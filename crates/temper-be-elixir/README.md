@@ -4,7 +4,7 @@ This experimental backend translates a single Temper module to an Elixir
 module. It is included in the default CLI build. Select it explicitly with
 `-b elixir`. The existing default output targets stay the same.
 
-[Combined illustrated guide](walkthrough.svg) · [Quick overview](backend.svg) · [Connection example and BEAM comparison](examples/connections/README.md)
+[Production roadmap](ROADMAP.md) · [Combined illustrated guide](walkthrough.svg) · [Quick overview](backend.svg) · [Connection example and BEAM comparison](examples/connections/README.md)
 
 ## Try it
 
@@ -257,12 +257,14 @@ writes or untracked effects are never merged.
 The [Plug example](examples/plug) runs generated Temper code in real
 Plug.Builder pipelines and compares it with Plug 1.18.1. It includes
 HEAD handling, method overrides, request URLs, HTML escaping and header
-tokens and lists. The host-facing callback modules are handwritten Elixir.
+tokens and lists. The compiler generates host-facing callback modules from an optional
+[checked manifest](examples/plug/src/elixir.bindings.json).
 
 ## Coverage
 
 - Exported functions become `def` and names use snake case. Calls and recursion work within the module.
   Immutable module-level scalar literals become zero-argument functions.
+  Private variables confined to initialization become ordinary locals.
 - Local assignments, conditionals, early returns and simple `while` loops
   are supported. Loops use tail recursion and carry updated variables in
   a tuple. Conditional assignments also return updated bindings.
@@ -278,7 +280,7 @@ tokens and lists. The host-facing callback modules are handwritten Elixir.
   arguments, instance and static methods, fields, getters and setters.
   Empty marker interfaces support message variants with `is` and `as`
   checks against local, non-generic classes.
-- Interface method dispatch, static fields, mutable module state,
+- Interface method dispatch, static fields, shared mutable module state,
   cross-module imports, most core and
   standard library APIs, generators, async functions and Mix packaging
   remain open. Unsupported reachable nodes produce translation errors. Check the source location when available.

@@ -1,0 +1,51 @@
+# Elixir production roadmap
+
+The backend is experimental. The active goal is a production compiler
+with an independently verified Plug port. Resume from Git and Deciduous,
+run the checks below, and update this matrix with each tested milestone.
+Use small commits for the compiler, its regression cases and the evidence
+for each architectural decision.
+
+| Area | Current evidence | Remaining release criterion |
+| --- | --- | --- |
+| Language semantics | All seven shared `temper_be_testkit::COVERED` cases run on Elixir | Inventory and pass the applicable broader functional and shared program suites. Track exclusions explicitly. |
+| Plug interop | Four generated host modules, six portable operations, seven comparisons against Plug 1.18.1 | Port the remaining modules and run upstream tests. Remove dependence on reference implementations from the port. |
+| Types and control flow | Sealed struct clauses, checked host arguments and results, callback diagnostics | Cover protocols, general dispatch, typed cross-module imports, stateful callbacks and errors. Test warnings on supported Elixir releases. |
+| OTP | Opt-in local actor demo with registry and lifecycle tests | Map supported semantics to RFC 665 and test lifecycle and failure cases under concurrency. |
+| Code generation | Local value replacement, explicit shared state, native ExUnit | Verify aliasing and exceptional paths against the interpreter. Compare generated code with idiomatic Elixir. |
+| BEAM parity | Two small connection modules compared byte for byte under controlled conditions | Keep a reproducible comparison with pinned toolchains and report debug metadata separately from functional differences. |
+| Delivery | CLI builds and standalone Elixir scripts | Reproducible Mix package, CI version matrix, performance baselines, migration notes and a tested release checklist. |
+
+## Next Plug work
+
+1. Add ordered request header pairs. Start with repeated values, missing keys,
+   value order and preservation of opaque connection fields. Compare with
+   `Plug.Conn.get_req_header/2` on actual connections.
+2. Extend checked bindings to multiple functions per module and host
+   callbacks. Cover halted pipelines, before-send ordering and error states.
+3. Expand to maps, arbitrary binaries, iodata and request-body readers.
+   Track replacements for Plug.Builder, the parser and adapters explicitly.
+4. Exercise routing, uploads, sessions and remaining modules with upstream
+   tests. Delegate cryptographic operations to established host libraries.
+
+## Verification from the repository root
+
+```sh
+cargo build -p tempest
+cargo test -p tempest --test cli
+TEMPER_REQUIRE_CHECKERS=1 cargo test -p temper-be-elixir
+cargo clippy -p temper-be-elixir --all-targets --no-deps -- -D warnings
+examples=crates/temper-be-elixir/examples
+TEMPER_STRICT_WARNINGS=1 target/debug/temper test -w "$examples/plug" -b interp -b elixir
+elixir "$examples/plug/compare.exs"
+target/debug/temper build -w "$examples/connections" -b elixir
+elixir "$examples/connections/compare.exs"
+deciduous audit
+deciduous sync --check
+```
+
+The CLI can skip checks when tools are missing. Verify that Elixir actually
+ran. The Plug script needs Hex on the first run or a configured Plug 1.18.1
+on the code path. The connection comparison uses matching module names and
+source positions. A byte match on that example says nothing about full Plug
+coverage.

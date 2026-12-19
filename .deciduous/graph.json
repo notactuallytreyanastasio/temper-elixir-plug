@@ -180,6 +180,16 @@
       "to_change_id": "7553e5b3-9ee7-4563-a1d9-5a6b69f0cef1",
       "weight": 1.0
     },
+    "51edb67d31f634404045": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T23:34:57.533651770+00:00",
+      "edge_id": "51edb67d31f634404045",
+      "edge_type": "leads_to",
+      "from_change_id": "3da04d05-f911-47ee-86f8-6a7386c05d9b",
+      "rationale": "Replace four handwritten modules while preserving opaque fields.",
+      "to_change_id": "f2e47d9a-f558-4ee2-8634-5331dcb6130a",
+      "weight": 1.0
+    },
     "594245fc3c6daefd15ba": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T23:28:29.256763291+00:00",
@@ -320,6 +330,16 @@
       "to_change_id": "2dcfc673-d3bd-4831-a219-4a2ba374b7ce",
       "weight": 1.0
     },
+    "8f448ad3271cc761891d": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T23:34:57.859650038+00:00",
+      "edge_id": "8f448ad3271cc761891d",
+      "edge_type": "leads_to",
+      "from_change_id": "f2e47d9a-f558-4ee2-8634-5331dcb6130a",
+      "rationale": "The first manifest handles scalar fields. Request headers require ordered pairs.",
+      "to_change_id": "46e0f934-c763-4486-8c1a-48faffefe833",
+      "weight": 1.0
+    },
     "966ac0fd5e695d5c1cd2": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T23:27:53.871510672+00:00",
@@ -430,6 +450,16 @@
       "to_change_id": "92810755-fb02-4a76-969d-f0e6b060d01d",
       "weight": 1.0
     },
+    "c851e731018f7d32da62": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T23:34:57.402020571+00:00",
+      "edge_id": "c851e731018f7d32da62",
+      "edge_type": "leads_to",
+      "from_change_id": "d070ee1b-23be-42fc-8a5b-762d5c9b6ee0",
+      "rationale": "The full Plug port drives validation of a production compiler.",
+      "to_change_id": "0a2458a1-b1a9-4378-863d-df02d84bd75f",
+      "weight": 1.0
+    },
     "c9d87ff6f1ab7c933a56": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T19:00:04.383696514+00:00",
@@ -468,6 +498,16 @@
       "from_change_id": "2494257c-0289-4a5d-90a0-a1add4e7b430",
       "rationale": "Elixir GenServer.cast supports ordered asynchronous requests with explicit replies.",
       "to_change_id": "d5e78ecf-46d3-497b-9644-07627fbe5dd7",
+      "weight": 1.0
+    },
+    "e0d462f62e1b0116bf90": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T23:34:57.773154391+00:00",
+      "edge_id": "e0d462f62e1b0116bf90",
+      "edge_type": "leads_to",
+      "from_change_id": "0a2458a1-b1a9-4378-863d-df02d84bd75f",
+      "rationale": "Track language conformance independently of Plug coverage.",
+      "to_change_id": "39fa4a07-a0dd-47f8-b49b-b09114d16fa6",
       "weight": 1.0
     },
     "e205a64ce4ce35529bc2": {
@@ -589,6 +629,22 @@
       "status": "completed",
       "title": "Propagate local copies before Elixir emission",
       "updated_at": "2026-12-19T22:36:04.851949057+00:00"
+    },
+    "0a2458a1-b1a9-4378-863d-df02d84bd75f": {
+      "author": "Robert  Grayson",
+      "change_id": "0a2458a1-b1a9-4378-863d-df02d84bd75f",
+      "created_at": "2026-12-19T23:34:57.317940478+00:00",
+      "description": "Active Codex goal. Use Plug as the primary integration benchmark. Verify language coverage, native interop, OTP, ExUnit, packaging, CI and benchmarks, tracking full behavioral and binary parity independently.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "files": [
+          "crates/temper-be-elixir/ROADMAP.md"
+        ]
+      },
+      "node_type": "goal",
+      "status": "active",
+      "title": "Complete the production Temper Elixir backend",
+      "updated_at": "2026-12-19T23:34:57.361143937+00:00"
     },
     "14b298b9-7d03-4ab6-a1f0-d2a719fb8455": {
       "author": "Robert  Grayson",
@@ -867,6 +923,24 @@
       "title": "Hidden state couples objects to a process",
       "updated_at": "2026-12-19T17:59:06.670867430+00:00"
     },
+    "39fa4a07-a0dd-47f8-b49b-b09114d16fa6": {
+      "author": "Robert  Grayson",
+      "change_id": "39fa4a07-a0dd-47f8-b49b-b09114d16fa6",
+      "created_at": "2026-12-19T23:34:57.686931555+00:00",
+      "description": "All seven COVERED programs pass after lowering private initializer-only variables to locals and supporting integer min and max. Exported or shared mutable module state still requires a design.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "58294832dcaa90957d35b3359d24ae3ddb29d946",
+        "files": [
+          "crates/temper-be-elixir/tests/functional.rs",
+          "crates/temper-be-elixir/src/init.rs"
+        ]
+      },
+      "node_type": "action",
+      "status": "completed",
+      "title": "Run the shared backend functional baseline in Elixir",
+      "updated_at": "2026-12-19T23:34:57.730080927+00:00"
+    },
     "3da04d05-f911-47ee-86f8-6a7386c05d9b": {
       "author": "Robert  Grayson",
       "change_id": "3da04d05-f911-47ee-86f8-6a7386c05d9b",
@@ -876,9 +950,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Generate the Plug boundary and preserve opaque host fields",
-      "updated_at": "2026-12-19T23:28:29.195480998+00:00"
+      "updated_at": "2026-12-19T23:34:57.644372425+00:00"
     },
     "3db42502-3c93-414b-bb0e-c851fcfb9c5d": {
       "author": "Robert  Grayson",
@@ -916,6 +990,19 @@
       "status": "completed",
       "title": "Exercise RFC 665 in a handwritten GenServer",
       "updated_at": "2026-12-19T17:59:05.023959013+00:00"
+    },
+    "46e0f934-c763-4486-8c1a-48faffefe833": {
+      "author": "Robert  Grayson",
+      "change_id": "46e0f934-c763-4486-8c1a-48faffefe833",
+      "created_at": "2026-12-19T23:34:57.816276465+00:00",
+      "description": "Implement get_req_header on real connections and compare duplicates, missing keys and order with Plug.Conn.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Preserve ordered repeated request headers across Plug bindings",
+      "updated_at": "2026-12-19T23:34:57.908440433+00:00"
     },
     "4c60ab64-7129-4269-b45c-6ff973926457": {
       "author": "Robert  Grayson",
@@ -1475,6 +1562,24 @@
       "status": "completed",
       "title": "Translate classes and marker interfaces",
       "updated_at": "2026-12-19T17:59:04.423748728+00:00"
+    },
+    "f2e47d9a-f558-4ee2-8634-5331dcb6130a": {
+      "author": "Robert  Grayson",
+      "change_id": "f2e47d9a-f558-4ee2-8634-5331dcb6130a",
+      "created_at": "2026-12-19T23:34:57.445685874+00:00",
+      "description": "Use a checked binding manifest to project fields from the native connection and update only one field. Keep the portable library independent from Plug. Reject unsupported signatures and unsafe field projections.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "5bcb5592bb5963f32b339fce66cb8b9e5df6b283",
+        "files": [
+          "crates/temper-be-elixir/src/bindings.rs",
+          "crates/temper-be-elixir/examples/plug/src/elixir.bindings.json"
+        ]
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Generate opt-in typed Plug callbacks in a separate Elixir file",
+      "updated_at": "2026-12-19T23:34:57.601639758+00:00"
     },
     "f6c8704a-37e5-4edc-b9cb-3c508f970f5f": {
       "author": "Robert  Grayson",

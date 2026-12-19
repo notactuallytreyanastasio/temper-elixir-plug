@@ -12,7 +12,8 @@ elixir compare.exs
 
 The second command installs Plug 1.18.1 with Mix when Plug is absent from
 the code path. It needs network access on the first run. The generated
-library itself has no Plug dependency. The script also works in a project
+portable library in `lib/main.ex` runs independently. Only `lib/bindings.ex`
+requires Plug. The script also works in a project
 that has already loaded and configured Plug 1.18.1.
 
 | Plug reference | Temper code | Elixir boundary |
@@ -24,7 +25,8 @@ that has already loaded and configured Plug 1.18.1.
 | Plug.Conn.Utils.token | token | Convert null to false and preserve empty strings |
 | Plug.Conn.Utils.list | list | Return an ordered list of strings |
 
-The adapters in `adapters.ex` implement the real Plug callbacks. The two
+The compiler reads [the binding manifest](src/elixir.bindings.json) and
+generates the real Plug callbacks in `lib/bindings.ex`. The two
 pipelines in `compare.exs` share Plug.Builder, the form parser and a final
 response step. HEAD reaches that step as GET, while the adapter suppresses
 the response body. Tests compare full connections separately from response
@@ -36,10 +38,33 @@ It checks behavior on these inputs. It does not establish binary equality
 or cover arbitrary non-UTF-8 data. Temper strings contain valid Unicode.
 HTML escaping currently builds a string, and the iodata API remains open.
 
+## Binding rules
+
+Place `elixir.bindings.json` beside `config.temper.md`. Each entry names
+one distinct module under `Temper.` outside the generated library namespace
+and one exported Temper function. Functions must have required arguments,
+no type parameters, no bubbles and no explicitly threaded mutable heap.
+
+* `plug` generates `@behaviour Plug`, `init([])` and `call(conn, [])`.
+  The function result replaces the single `update` field on the existing
+  struct, preserving the adapter and every unmentioned field.
+* `conn` projects ordered `inputs` from a connection and returns the
+  function result directly.
+* `string_or_false` exposes a `(String): String?` function and converts
+  a null result to Elixir's `false`.
+
+Supported inputs include `method`, `host`, `request_path`, `query_string`
+(String), `port` (Int), and `halted` (Boolean). The read-only `scheme` input
+converts an atom to a string. A plug can request a single
+`body_params.KEY` string with an ASCII alphanumeric or underscore key.
+Missing, unfetched, non-binary and invalid UTF-8 values bypass the call.
+The compiler checks field names, argument order and types, and the update
+result type before writing files.
+
 ## Remaining work
 
-1. Move the handwritten boundary into compiler-supported foreign struct
-   and behaviour bindings. Preserve unknown fields and host atom values.
+1. Extend the current single-field projection to typed host values, multiple
+   operations per module and configurable initialization.
 2. Add ordered header pairs, maps, binary data and iodata. Extend callbacks
    to safely carry state and model response lifecycle errors.
 3. Port request and response operations, then compose pipelines with halt
