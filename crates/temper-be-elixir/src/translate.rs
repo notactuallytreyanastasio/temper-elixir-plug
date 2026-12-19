@@ -2,6 +2,8 @@
 mod classes;
 #[path = "expressions.rs"]
 mod expressions;
+#[path = "updates.rs"]
+pub(crate) mod updates;
 
 use std::collections::HashSet;
 use temper_tmpl::analysis::walk;
@@ -9,6 +11,7 @@ use temper_tmpl::{DeclId, Facts, Kids, Module, Node, NodeId, Program, QNames, na
 
 pub struct Generator<'a> {
     pub effects: &'a crate::state::Effects,
+    pub layouts: &'a updates::Layouts,
     pub threaded: bool,
     pub p: &'a Program,
     pub names: &'a NameMap,
@@ -446,9 +449,7 @@ impl Generator<'_> {
                 self.call_member(callee, None, args, lines)
             }
             This {} => Ok("temper_this".into()),
-            New { ctor, args, .. } if self.local_member(ctor) => {
-                self.call_member(ctor, None, args, lines)
-            }
+            New { ctor, args, .. } if self.local_member(ctor) => self.construct(ctor, args, lines),
             GetField { field, object } if self.local_member(field) => {
                 self.read_field(field, object, lines)
             }

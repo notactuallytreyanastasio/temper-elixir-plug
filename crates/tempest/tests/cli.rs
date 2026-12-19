@@ -2027,6 +2027,10 @@ fn elixir_game_escapes_through_a_mutable_field() {
             .0;
         assert!(body.contains("Temper.Blocks.MoveTrace.new("));
         assert!(!body.contains("to_string("));
+        assert!(text.contains("%{temper_this | x: temper_wrap((temper_this.x + dx), 32)}"));
+        assert!(text.contains(
+            "%{temper_this | active: Temper.Blocks.Piece.shifted(temper_this.active, dx)}"
+        ));
         assert!(body.contains("Temper.Blocks.GameState.shifted("));
         assert!(!body.contains("temper_state") && !body.contains("Game.new("));
         assert!(text.contains("def install(temper_state, slot)"));
@@ -2120,6 +2124,70 @@ fn elixir_keeps_references_for_observable_identity() {
             assert!(text.contains(&format!("defmodule {name} do\n    defstruct [:x]")));
         }
         assert_eq!(text.matches("make_ref()").count(), 2, "{text}");
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = run("elixir");
+            assert_eq!(code, 0, "{err}");
+            assert_eq!(out, expected, "{err}");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_updates_only_plain_immutable_copies() {
+    let source = r#"
+export class Row(public x: Int, public y: Int, public z: Int) {}
+export let copy(r: Row): Row { new Row(r.x, r.y, r.z) }
+export let mix(a: Row, b: Row): Row { new Row(a.x, b.y, b.z) }
+export let swap(r: Row): Row { new Row(r.y, r.x, r.z) }
+export class Clock(public var tick: Int) {
+  public next(): Int { tick += 1; tick }
+}
+export let ordered(r: Row, clock: Clock): Row {
+  new Row(clock.next(), clock.next(), r.z)
+}
+export class Token(public x: Int, public y: Int) {
+  public copy(): Token { new Token(x, y) }
+}
+export let same(a: Token?, b: Token?): Boolean { a == b }
+export class Defaulted(public x: Int, public y: Int = 9) {
+  public reset(): Defaulted { new Defaulted(x) }
+}
+export class Adjusted {
+  public x: Int;
+  public y: Int;
+  public constructor(x: Int, y: Int) {
+    this.x = x;
+    this.y = y + 1;
+  }
+  public copy(): Adjusted { new Adjusted(x, y) }
+}
+let r = new Row(3, 4, 5);
+let other = new Row(6, 7, 8);
+let mixed = mix(r, other);
+let swapped = swap(r);
+let result = ordered(r, new Clock(0));
+let t = new Token(1, 2);
+console.log("${copy(r).x} ${mixed.x} ${mixed.y} ${swapped.x} ${swapped.y} ${result.x} ${result.y} ${result.z}");
+console.log("${same(t, t.copy())} ${new Defaulted(1, 2).reset().y} ${new Adjusted(1, 2).copy().y}");
+"#;
+    with_library("elixir-updates", &[("updates.temper", source)], |dir| {
+        let (code, _, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+        assert_eq!(code, 0, "{err}");
+        let text =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        assert!(text.contains("def copy(r) do\n    r\n"), "{text}");
+        assert!(text.contains("%{b | x: a.x}"), "{text}");
+        assert!(text.contains("%{r | x: r.y, y: r.x}"), "{text}");
+        assert!(text.contains("%{r | x: temper_value_"), "{text}");
+        // Both the observable Token and the computed Adjusted constructor
+        // must still run, even when every argument appears unchanged.
+        assert_eq!(text.matches("new(temper_this.x, temper_this.y)").count(), 2);
+        assert!(text.contains("new(temper_this.x, nil)"));
+        let run = |backend| tempest(&["run", "-b", backend, "-w", dir, "--library", "a"]);
+        let (code, expected, err) = run("interp");
+        assert_eq!(code, 0, "{err}");
+        assert_eq!(expected, "3 3 7 4 3 1 2 5\nfalse 9 4\n");
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = run("elixir");
             assert_eq!(code, 0, "{err}");

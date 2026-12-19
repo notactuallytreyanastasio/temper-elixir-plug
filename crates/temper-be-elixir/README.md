@@ -80,6 +80,21 @@ for backend in interp js py elixir; do
 done
 ```
 
+## Immutable struct updates
+
+The backend recognizes a copy when a constructor assigns every field exactly
+once from a distinct required parameter and has no other work. It maps each
+parameter to its destination field before examining the arguments. A direct
+read of that field from `this` or a local binding can be left out of the
+update. When several sources match, it chooses the one with the most matching
+fields and evaluates the remaining arguments in source order.
+
+In the blocks example, `new Piece(kind, x + dx, y, rotation)` becomes
+`%{temper_this | x: temper_wrap((temper_this.x + dx), 32)}`. An unchanged
+copy returns the existing value. Identity-bearing classes, generic classes,
+default parameters, computed constructors and calls with no matching fields
+keep the ordinary constructor call.
+
 ## Passing mutable state explicitly
 
 For a library named `demo`, start with this Temper class.

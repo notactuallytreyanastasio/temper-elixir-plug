@@ -59,8 +59,10 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
         }
         from_functions.extend(refs);
     }
+    let effects = state::Effects::analyze(&p, module);
     let generator = translate::Generator {
-        effects: &state::Effects::analyze(&p, module),
+        effects: &effects,
+        layouts: &translate::updates::layouts(&p, module, &effects),
         threaded: false,
         root: &alias,
         class: None,
