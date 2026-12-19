@@ -56,10 +56,11 @@ needs no Mix project.
 Each case gets an independent state map. A failed `assert` records its
 message and continues, so multiple failures can appear in one ExUnit
 report. `test.assertHard` stops the current case on failure. The generated
-helper evaluates assertion messages only on failure. Test-only classes
-and functions live with the tests. These bindings cover the testing
-subset of the standard library, with the same restrictions on supported
-expressions as production code.
+helper evaluates assertion messages only on failure. Use an inline
+function literal for a custom message. The supported `std/testing`
+operations are `assert`, `assertHard`, `passing`, `messages` and
+`softFailToHard`. Test-only classes and functions live with the suite.
+Tests have the same expression restrictions as production code.
 
 The [counter tests](examples/counter/src/counter.test.temper) cover the
 compiled Add and Read transitions. The [game tests](examples/blocks/src/probe.test.temper)

@@ -180,6 +180,16 @@
       "to_change_id": "246fc4a5-97d7-46c9-94d6-edd233c0628a",
       "weight": 1.0
     },
+    "75b46410a276cf48f049": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T22:06:17.847935123+00:00",
+      "edge_id": "75b46410a276cf48f049",
+      "edge_type": "leads_to",
+      "from_change_id": "289de32e-8881-4f42-8e5d-e15c0dfe9edf",
+      "rationale": "Keep OTP-specific lifecycle checks in Elixir and compile portable Temper assertions to ExUnit.",
+      "to_change_id": "1e9c479d-18a6-4298-889b-d7e0d2f4d161",
+      "weight": 1.0
+    },
     "7716cc795b65350996d9": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:05.992543814+00:00",
@@ -370,6 +380,16 @@
       "to_change_id": "668dd8a9-89bd-4b21-bea5-36b9adc37742",
       "weight": 1.0
     },
+    "e61fff43b5ac809f4173": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T22:06:18.154911311+00:00",
+      "edge_id": "e61fff43b5ac809f4173",
+      "edge_type": "leads_to",
+      "from_change_id": "1e9c479d-18a6-4298-889b-d7e0d2f4d161",
+      "rationale": "Exercise both immutable transitions and mutable handles in generated ExUnit.",
+      "to_change_id": "9b95b7e7-610e-4bae-91b5-548e224efe63",
+      "weight": 1.0
+    },
     "e6beb40ffdab23242e43": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T21:51:21.829525549+00:00",
@@ -489,6 +509,25 @@
       "status": "completed",
       "title": "Expand the illustrated guide with generated code and state traces",
       "updated_at": "2026-12-19T21:21:34.684678062+00:00"
+    },
+    "1e9c479d-18a6-4298-889b-d7e0d2f4d161": {
+      "author": "Robert  Grayson",
+      "change_id": "1e9c479d-18a6-4298-889b-d7e0d2f4d161",
+      "created_at": "2026-12-19T22:06:17.724249819+00:00",
+      "description": "Compile tests separately from production. Preserve soft failure ordering, hard stops, lazy messages and isolated object maps. The CLI reads JUnit XML while direct Elixir runs retain the native formatter.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "9403200bfcdd9fd63e91c3258a4cab53eabc6d27",
+        "files": [
+          "crates/temper-be-elixir/src/exunit.rs",
+          "crates/temper-be-elixir/src/runner.exs",
+          "crates/temper-driver/src/build.rs"
+        ]
+      },
+      "node_type": "action",
+      "status": "completed",
+      "title": "Generate ExUnit suites and feed native results to the Temper CLI",
+      "updated_at": "2026-12-19T22:06:17.783516601+00:00"
     },
     "230e453f-c7a7-45ad-a167-7c6dec1c37aa": {
       "author": "Robert  Grayson",
@@ -887,6 +926,24 @@
       "status": "completed",
       "title": "Translate Codex evidence before importing it",
       "updated_at": "2026-12-19T18:04:08.118570260+00:00"
+    },
+    "9b95b7e7-610e-4bae-91b5-548e224efe63": {
+      "author": "Robert  Grayson",
+      "change_id": "9b95b7e7-610e-4bae-91b5-548e224efe63",
+      "created_at": "2026-12-19T22:06:18.021807396+00:00",
+      "description": "Two counter transitions and three game state tests run on both backends. Negative fixtures check exit status, failure aggregation, escaping and isolation.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "da745708b8a67975cbc523c8e59f2c145a02a588",
+        "files": [
+          "crates/temper-be-elixir/examples/counter/src/counter.test.temper",
+          "crates/temper-be-elixir/examples/blocks/src/probe.test.temper"
+        ]
+      },
+      "node_type": "action",
+      "status": "completed",
+      "title": "Compare counter and game suites with the interpreter",
+      "updated_at": "2026-12-19T22:06:18.099523169+00:00"
     },
     "9bb6d942-7095-415b-b988-c7a6ca98f289": {
       "author": "Robert  Grayson",
