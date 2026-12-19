@@ -23,12 +23,25 @@ impl Generator<'_> {
         else {
             return Ok(vec![]);
         };
+        let mut system = "ActorSystem".to_owned();
+        while self.names.has_name(&system) {
+            system.push_str("Runtime");
+        }
         let mut adapters = vec![];
         for &item in &m.items {
             if let Node::Class { decl, members } = self.p.nodes.get(item)
                 && self.implements(decl, tag)
             {
-                adapters.push(self.actor(item, decl, members, m)?);
+                if adapters.is_empty() {
+                    // Keep the shared OTP infrastructure in ordinary Elixir.
+                    let runtime = include_str!("actor_system.ex").trim_end().replacen(
+                        "ActorSystem",
+                        &system,
+                        1,
+                    );
+                    adapters.push(runtime);
+                }
+                adapters.push(self.actor(item, decl, members, m, &system)?);
             }
         }
         Ok(adapters)
@@ -48,7 +61,16 @@ impl Generator<'_> {
             let mut var = self.names.get(decl).to_owned();
             if matches!(
                 var.as_str(),
-                "pid" | "token" | "initial" | "message" | "state" | "next"
+                "pid"
+                    | "token"
+                    | "initial"
+                    | "sender"
+                    | "owner"
+                    | "key"
+                    | "controls"
+                    | "message"
+                    | "state"
+                    | "next"
             ) || var.starts_with("field_")
             {
                 var.insert_str(0, "field_");
@@ -75,7 +97,7 @@ impl Generator<'_> {
         })
     }
 
-    fn actor(&self, id: NodeId, state: DeclId, members: Kids, m: &Module) -> Code {
+    fn actor(&self, id: NodeId, state: DeclId, members: Kids, m: &Module, system: &str) -> Code {
         let invalid = || {
             self.unsupported(
                 id,
@@ -131,9 +153,10 @@ impl Generator<'_> {
     do: enqueue(pid, {{token, message}})"#
             ));
             handlers.push(format!(
-                r#"defp dispatch({{token, {pattern} = message}}, {{token, %{name}{{}} = state}}){guard} do
+                r#"defp dispatch({{{{owner, sender, _}} = controls, %{name}{{}} = state}}, {{token, {pattern} = message}})
+    when (token == owner or token == sender){checks} do
   next = {name}.{handle}(state, message)
-  {{:reply, next, {{token, next}}}}
+  {{:reply, next, {{controls, next}}}}
 end"#
             ));
         }
@@ -143,13 +166,25 @@ end"#
         let requests = requests.join("\n\n");
         let handlers = handlers.join("\n\n");
         let body = format!(
-            r#"use {server}
+            r#"use {server}, restart: :temporary
 
 def start({pattern} = initial){guard} do
   token = make_ref()
-  {{:ok, pid}} = {server}.start(__MODULE__, {{token, initial}})
+  {{:ok, pid}} = {server}.start(__MODULE__, {{nil, token, initial}})
   {{pid, token}}
 end
+
+def start_named(key, {pattern} = initial) when is_binary(key){extra},
+  do: {system}.start_child(__MODULE__, key, initial)
+
+@doc false
+def start_link({{key, owner, initial}}) when is_binary(key) and is_reference(owner),
+  do: {server}.start_link(__MODULE__, {{key, owner, initial}})
+
+def lookup(key) when is_binary(key), do: {system}.lookup(__MODULE__, key)
+
+def sender({{pid, owner}}) when is_pid(pid) and is_reference(owner),
+  do: await(enqueue(pid, {{owner, :sender}}))
 
 {requests}
 
@@ -179,11 +214,19 @@ def await(ref, timeout \\ 2000) when is_reference(ref) do
 end
 
 @impl true
-def init({{token, {pattern}}} = initial) when is_reference(token){extra}, do: {{:ok, initial}}
+def init({{key, owner, {pattern} = initial}}) when is_reference(owner){extra} do
+  sender = make_ref()
+  registration = if is_nil(key), do: :ok, else: {system}.register(__MODULE__, key, sender)
+
+  case registration do
+    :ok -> {{:ok, {{{{owner, sender, key}}, initial}}}}
+    {{:stop, reason}} -> {{:stop, reason}}
+  end
+end
 
 @impl true
 def handle_cast({{ref, request}}, state) when is_reference(ref) do
-  case dispatch(request, state) do
+  case dispatch(state, request) do
     {{:reply, reply, next}} ->
       send(ref, {{ref, reply}})
       {{:noreply, next}}
@@ -197,14 +240,19 @@ end
 def handle_cast(_, state), do: {{:noreply, state}}
 
 @impl true
-def handle_call(request, _from, state), do: dispatch(request, state)
+def handle_call(request, _from, state), do: dispatch(state, request)
+
+defp dispatch({{{{owner, sender, _}}, _}} = state, {{owner, :sender}}),
+  do: {{:reply, {{:ok, {{self(), sender}}}}, state}}
 
 {handlers}
 
-defp dispatch({{token, :close}}, {{token, _}} = state),
-  do: {{:stop, :normal, :closed, state}}
+defp dispatch({{{{owner, _, key}}, _}} = state, {{owner, :close}}) do
+  unless is_nil(key), do: {system}.unregister(__MODULE__, key)
+  {{:stop, :normal, :closed, state}}
+end
 
-defp dispatch(_, state), do: {{:reply, {{:error, :rejected}}, state}}"#,
+defp dispatch(state, _), do: {{:reply, {{:error, :rejected}}, state}}"#,
             extra = guard.replacen(" when ", " and ", 1)
         );
         Ok(format!("defmodule {name}.Actor do\n{}\nend", indent(&body)))

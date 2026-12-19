@@ -1971,7 +1971,7 @@ fn elixir_genserver_example() {
             .split_once("defmodule CounterState do")
             .unwrap()
             .1
-            .split_once("defmodule CounterState.Actor do")
+            .split_once("\n  end\n")
             .unwrap()
             .0;
         assert_eq!(counter.matches("def handle(").count(), 2);
@@ -2458,6 +2458,7 @@ fn elixir_actor_adapter_requires_opt_in_and_value_messages() {
             let text =
                 fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
             assert!(!text.contains("GenServer"));
+            assert!(!text.contains("defmodule ActorSystem"));
         },
     );
     let mutable = source.replace("class Read()", "class Read(public var id: Int)");
@@ -2530,5 +2531,65 @@ console.log("${kind(a)} ${kind(b)} ${kind(c)} ${yes(a)} ${yes(c)} ${openTest(a)}
             assert_eq!(code, 0, "{err}");
             assert_eq!(out, expected, "{err}");
         }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_registry_names_are_scoped_by_actor_type() {
+    let source = r#"
+export interface ElixirActor {}
+export sealed interface Msg {}
+export class Read() extends Msg {}
+export class One(public key: Int) extends ElixirActor {
+  public handle(m: Msg): One { this }
+}
+export class Two(public owner: Int) extends ElixirActor {
+  public handle(m: Msg): Two { this }
+}
+export class ActorSystem() {}
+export class Supervisor() {}
+export class DynamicSupervisor() {}
+export class Registry() {}
+export class Process() {}
+"#;
+    let check = r#"
+alias Temper.A.{ActorSystemRuntime, One, Two, Read}
+{:ok, system} = ActorSystemRuntime.start_link()
+{:ok, first} = One.Actor.start_named("shared", One.new(1))
+:error = Two.Actor.lookup("shared")
+{:ok, second} = Two.Actor.start_named("shared", Two.new(2))
+{:ok, a} = One.Actor.lookup("shared")
+{:ok, b} = Two.Actor.lookup("shared")
+%One{key: 1} = One.Actor.await(One.Actor.request(a, Read.new()))
+%Two{owner: 2} = Two.Actor.await(Two.Actor.request(b, Read.new()))
+:closed = One.Actor.await(One.Actor.close(first))
+:error = One.Actor.lookup("shared")
+{:ok, ^b} = Two.Actor.lookup("shared")
+:closed = Two.Actor.await(Two.Actor.close(second))
+Supervisor.stop(system)
+"#;
+    with_library("elixir-registry", &[("actors.temper", source)], |dir| {
+        let (code, _, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+        assert_eq!(code, 0, "{err}");
+        let path = Path::new(dir).join("temper.out/elixir/a/lib/main.ex");
+        let text = fs::read_to_string(&path).unwrap();
+        assert_eq!(text.matches("defmodule ActorSystemRuntime do").count(), 1);
+        assert_eq!(text.matches("restart: :temporary").count(), 2);
+        let Some(elixir) = temper_be_testkit::tool("ELIXIR", "elixir") else {
+            return;
+        };
+        let result = Command::new(elixir)
+            .arg("-r")
+            .arg(path)
+            .arg("-e")
+            .arg(check)
+            .output()
+            .unwrap();
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
     });
 }
