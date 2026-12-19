@@ -310,6 +310,16 @@
       "to_change_id": "dd68dfe9-da40-4c8f-b1f2-ccd6add6f238",
       "weight": 1.0
     },
+    "b0a9e51484c6d7061266": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T22:36:04.901650044+00:00",
+      "edge_id": "b0a9e51484c6d7061266",
+      "edge_type": "leads_to",
+      "from_change_id": "e56f5889-196c-42a9-ab67-ab62cff1216d",
+      "rationale": "Scalar replacement exposed local copies in the independent game test.",
+      "to_change_id": "0741d559-5bde-469d-948e-41b476460b42",
+      "weight": 1.0
+    },
     "b1edf17f51ae79722c9f": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T22:01:57.692685023+00:00",
@@ -472,6 +482,24 @@
     }
   },
   "nodes": {
+    "0741d559-5bde-469d-948e-41b476460b42": {
+      "author": "Robert  Grayson",
+      "change_id": "0741d559-5bde-469d-948e-41b476460b42",
+      "created_at": "2026-12-19T22:36:01.352865682+00:00",
+      "description": "Substitute same-type local reads through the first direct update. For adjacent snapshots, name the original initializer after the snapshot. Preserve calls, captures and ambiguous control flow.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "5bbe8b255ca2ceea611f6f67a179aa1faf2f8f9b",
+        "files": [
+          "crates/temper-be-elixir/src/copies.rs",
+          "crates/tempest/tests/cli.rs"
+        ]
+      },
+      "node_type": "action",
+      "status": "completed",
+      "title": "Propagate local copies before Elixir emission",
+      "updated_at": "2026-12-19T22:36:04.851949057+00:00"
+    },
     "14b298b9-7d03-4ab6-a1f0-d2a719fb8455": {
       "author": "Robert  Grayson",
       "change_id": "14b298b9-7d03-4ab6-a1f0-d2a719fb8455",
