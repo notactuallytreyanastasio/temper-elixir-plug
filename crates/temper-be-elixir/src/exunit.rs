@@ -32,6 +32,7 @@ impl Generator<'_> {
             root: &root,
             testing: Some((self.root, parts)),
             modules: &RefCell::default(),
+            helpers: &Default::default(),
             needs_wrap: &Cell::new(false),
             ..*self
         };

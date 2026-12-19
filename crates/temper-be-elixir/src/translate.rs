@@ -4,6 +4,8 @@ mod actors;
 mod classes;
 #[path = "clauses.rs"]
 mod clauses;
+#[path = "collections.rs"]
+mod collections;
 #[path = "expressions.rs"]
 mod expressions;
 #[path = "exunit.rs"]
@@ -42,6 +44,7 @@ pub struct Generator<'a> {
     pub from_classes: &'a HashSet<DeclId>,
     pub from_functions: &'a HashSet<DeclId>,
     pub qnames: &'a QNames,
+    pub helpers: &'a RefCell<BTreeSet<&'static str>>,
     pub needs_wrap: &'a std::cell::Cell<bool>,
 }
 
@@ -317,7 +320,15 @@ impl Generator<'_> {
         self.finish_module(self.root, defs)
     }
 
+    fn string_helper(&self, helper: &'static str) {
+        self.helpers.borrow_mut().extend([
+            include_str!("string_boundary.ex").trim_end(),
+            helper.trim_end(),
+        ]);
+    }
+
     fn finish_module(&self, alias: &str, mut defs: Vec<String>) -> Code {
+        defs.extend(self.helpers.borrow().iter().map(|s| s.to_string()));
         if self.needs_wrap.get() {
             defs.push("defp temper_wrap(value, bits) do\n  <<signed::signed-size(bits)>> = <<value::size(bits)>>\n  signed\nend".into());
         }
@@ -344,6 +355,19 @@ impl Generator<'_> {
         }
     }
 
+    fn contains_return(&self, id: NodeId) -> bool {
+        match self.p.nodes.get(id) {
+            Node::Return { .. } => true,
+            Node::FunctionLiteral { .. } => false,
+            _ => self
+                .p
+                .nodes
+                .kids(id)
+                .iter()
+                .any(|&n| self.contains_return(n)),
+        }
+    }
+
     fn tail_block(&self, block: NodeId, early_return: &mut bool) -> Code {
         self.tail_statements(self.p.nodes.kids(block), false, early_return)
     }
@@ -367,17 +391,17 @@ impl Generator<'_> {
                 }
                 continue;
             }
-            if self.threaded
-                && !main
+            // A final conditional returns its selected branch directly,
+            // even when neither arm needs an explicit state map.
+            if !main
+                && (self.threaded || matches!(self.p.nodes.get(id), Node::If { .. }))
                 && let Some(code) =
                     self.tail_statement(id, &stmts[i + 1..], &mut lines, early_return)?
             {
                 tail = code;
                 break;
             }
-            walk(self.p, id, &mut |n| {
-                *early_return |= matches!(self.p.nodes.get(n), Node::Return { .. })
-            });
+            *early_return |= self.contains_return(id);
             let line = self.stmt(id, Some(&stmts[i + 1..]))?;
             if !line.is_empty() {
                 lines.push(line);
@@ -430,6 +454,9 @@ impl Generator<'_> {
         }
         match nodes.get(id) {
             If { cond, then, els } => {
+                if let Some(test) = self.membership(id) {
+                    return Ok(Some(test));
+                }
                 let test = self.eval(cond, lines)?;
                 let yes = self.tail_block(then, early_return)?;
                 let no = match els {
@@ -631,6 +658,9 @@ impl Generator<'_> {
                     self.eval(value, lines)?
                 ))
             }
+            GetStatic { target } if self.qname(target) == "core.type String.begin" => {
+                Ok("0".into())
+            }
             CallFunction { callee, args, .. } if self.local_member(callee) => {
                 self.call_member(callee, None, args, lines)
             }
@@ -755,6 +785,72 @@ impl Generator<'_> {
                     return self.test_call(id, receiver, op, args, lines);
                 }
                 match (q.as_str(), args) {
+                    ("core.type String.split()", [sep]) => self.split_string(receiver, *sep, lines),
+                    ("core.type List.get length()" | "core.type Listed.get length()", []) => {
+                        Ok(format!("length({})", self.eval(receiver, lines)?))
+                    }
+                    ("core.type Listed.get isEmpty()", []) => {
+                        Ok(format!("({} === [])", self.eval(receiver, lines)?))
+                    }
+                    ("core.type List.get()" | "core.type Listed.get()", [index]) => {
+                        // Preserve receiver-first evaluation. :lists.nth raises
+                        // for nonpositive positions, including negative Temper indices.
+                        self.helpers
+                            .borrow_mut()
+                            .insert("defp temper_at(xs, index), do: :lists.nth(index + 1, xs)");
+                        Ok(format!(
+                            "temper_at({}, {})",
+                            self.eval(receiver, lines)?,
+                            self.eval(*index, lines)?
+                        ))
+                    }
+                    ("core.type Listed.map()", [callback]) => {
+                        self.enumerate(receiver, *callback, "map", lines)
+                    }
+                    ("core.type Listed.filter()", [callback]) => {
+                        self.enumerate(receiver, *callback, "filter", lines)
+                    }
+                    ("core.type String.get end()", []) => {
+                        Ok(format!("byte_size({})", self.eval(receiver, lines)?))
+                    }
+                    ("core.type String.get isEmpty()", []) => {
+                        Ok(format!("({} === \"\")", self.eval(receiver, lines)?))
+                    }
+                    ("core.type String.hasIndex()", [index]) => Ok(format!(
+                        "(byte_size({}) > {})",
+                        self.eval(receiver, lines)?,
+                        self.eval(*index, lines)?
+                    )),
+                    ("core.type String.get()", [index]) => {
+                        self.string_helper(include_str!("string_get.ex"));
+                        Ok(format!(
+                            "temper_get({}, {})",
+                            self.eval(receiver, lines)?,
+                            self.eval(*index, lines)?
+                        ))
+                    }
+                    ("core.type String.next()" | "core.type String.prev()", [index]) => {
+                        self.string_helper(include_str!("string_step.ex"));
+                        let step = if q == "core.type String.next()" {
+                            1
+                        } else {
+                            -1
+                        };
+                        Ok(format!(
+                            "temper_step({}, {}, {step})",
+                            self.eval(receiver, lines)?,
+                            self.eval(*index, lines)?
+                        ))
+                    }
+                    ("core.type String.slice()", [start, end]) => {
+                        self.string_helper(include_str!("string_slice.ex"));
+                        Ok(format!(
+                            "temper_slice({}, {}, {})",
+                            self.eval(receiver, lines)?,
+                            self.eval(*start, lines)?,
+                            self.eval(*end, lines)?
+                        ))
+                    }
                     ("core.type Console.log()", [msg]) if matches!(self.p.nodes.get(receiver),GetModuleLet{target} if self.console(target)) => {
                         Ok(format!(
                             "{}IO.puts({})",

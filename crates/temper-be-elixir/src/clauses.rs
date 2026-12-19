@@ -179,3 +179,62 @@ impl Generator<'_> {
         Some(defs.map(|defs| defs.join("\n\n")))
     }
 }
+
+impl Generator<'_> {
+    // Temper lowers a tail-position disjunction to a chain of returning
+    // branches. Elixir's in/2 uses strict equality. Only a local read may
+    // be collapsed, and the alternatives must be side-effect-free literals.
+    pub(super) fn membership(&self, mut stmt: NodeId) -> Option<String> {
+        use Node::*;
+        let nodes = &self.p.nodes;
+        let single = |block| match nodes.kids(block) {
+            [one] => Some(*one),
+            _ => None,
+        };
+        let mut subject = None;
+        let mut choices = vec![];
+        loop {
+            let (test, next) = match nodes.get(stmt) {
+                If {
+                    cond,
+                    then,
+                    els: Some(other),
+                } => {
+                    let Return { value: Some(yes) } = nodes.get(single(then)?) else {
+                        return None;
+                    };
+                    if !matches!(nodes.get(yes), BoolLit { value: true }) {
+                        return None;
+                    }
+                    (cond, Some(single(other)?))
+                }
+                Return { value: Some(test) } => (test, None),
+                _ => return None,
+            };
+            let Op { op, args, .. } = nodes.get(test) else {
+                return None;
+            };
+            let [left, right] = nodes.list(args) else {
+                return None;
+            };
+            let Local { local } = nodes.get(*left) else {
+                return None;
+            };
+            if !matches!(op.info()?.name, "Int32.eq" | "Int64.eq" | "String.eq")
+                || subject.is_some_and(|d| d != local)
+                || !self.scalar_literal(*right)
+            {
+                return None;
+            }
+            subject = Some(local);
+            choices.push(self.render(*right, &mut vec![]).ok()?);
+            let Some(rest) = next else { break };
+            stmt = rest;
+        }
+        Some(self.result(&format!(
+            "{} in [{}]",
+            self.names.get(subject?),
+            choices.join(", ")
+        )))
+    }
+}

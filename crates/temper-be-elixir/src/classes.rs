@@ -177,6 +177,7 @@ impl Generator<'_> {
         }
         let class = Generator {
             class: Some(decl),
+            helpers: &Default::default(),
             needs_wrap: &std::cell::Cell::new(false),
             ..*self
         };

@@ -85,6 +85,7 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
         p: &p,
         names: &naming::assign_checked(&p, &names::RULES)?,
         qnames: &QNames::derive(&p),
+        helpers: &Default::default(),
         needs_wrap: &std::cell::Cell::new(false),
     };
     let text = generator.module(module)?;
