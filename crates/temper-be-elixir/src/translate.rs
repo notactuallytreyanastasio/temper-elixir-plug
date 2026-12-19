@@ -1,10 +1,18 @@
+#[path = "classes.rs"]
+mod classes;
+
+use std::collections::HashSet;
 use temper_tmpl::analysis::walk;
 use temper_tmpl::{DeclId, Facts, Kids, Module, Node, NodeId, Program, QNames, naming::NameMap};
 
 pub struct Generator<'a> {
     pub p: &'a Program,
-    pub names: NameMap,
-    pub qnames: QNames,
+    pub names: &'a NameMap,
+    pub root: &'a str,
+    pub class: Option<DeclId>,
+    pub from_classes: &'a HashSet<DeclId>,
+    pub from_functions: &'a HashSet<DeclId>,
+    pub qnames: &'a QNames,
     pub needs_wrap: std::cell::Cell<bool>,
 }
 
@@ -77,19 +85,81 @@ impl Generator<'_> {
                 .all(|&a| matches!(nodes.get(a), Node::Omitted {}))
     }
 
+    fn scalar_literal(&self, value: NodeId) -> bool {
+        matches!(
+            self.p.nodes.get(value),
+            Node::Int32Lit { .. }
+                | Node::Int64Lit { .. }
+                | Node::Float64Lit { .. }
+                | Node::StringLit { .. }
+                | Node::BoolLit { .. }
+                | Node::Null {}
+        )
+    }
+
+    // Non-literal module bindings only needed during initialization are real locals.
+    // In particular, reading a top-level object twice must not construct it twice.
+    fn main_local(&self, decl: DeclId) -> bool {
+        let facts = self.p.decls.get(decl).facts;
+        !facts.contains(Facts::EXPORTED)
+            && !facts.contains(Facts::VAR)
+            && !self.from_functions.contains(&decl)
+            && !self.console(decl)
+            && self
+                .initializer(decl)
+                .is_some_and(|value| !self.scalar_literal(value))
+    }
+
+    fn root_name(&self, decl: DeclId) -> String {
+        let name = self.names.get(decl);
+        if self.class.is_some() {
+            format!("{}.{name}", self.root)
+        } else {
+            name.to_string()
+        }
+    }
+
     fn visibility(&self, decl: DeclId) -> &'static str {
         if self.p.decls.get(decl).facts.contains(Facts::EXPORTED) {
             "def"
+        } else if self.from_classes.contains(&decl) {
+            // Elixir defp functions cannot be invoked across module boundaries.
+            "@doc false\ndef"
         } else {
             "defp"
         }
     }
 
-    pub fn module(&self, m: &Module, alias: &str) -> Code {
+    fn parameters(&self, params: Kids) -> Result<Vec<String>, String> {
+        let mut args = vec![];
+        for &param in self.p.nodes.list(params) {
+            let Node::Param { decl } = self.p.nodes.get(param) else {
+                return Err(self.unsupported(param, "parameter"));
+            };
+            let name = self.names.get(decl);
+            // The frontend emits a coalesce in the body to evaluate the
+            // actual default lazily, in parameter order.
+            args.push(if self.p.decls.get(decl).facts.contains(Facts::OPTIONAL) {
+                format!(r"{name} \\ nil")
+            } else {
+                name.to_owned()
+            });
+        }
+        Ok(args)
+    }
+
+    pub fn module(&self, m: &Module) -> Code {
         let mut defs = vec![];
         for &id in &m.items {
             match self.p.nodes.get(id) {
-                Node::ModuleLet { decl } if self.console(decl) => continue,
+                // Empty interfaces are tags. Concrete structs carry the runtime tag.
+                Node::Interface { decl, members }
+                    if members.is_empty() && self.p.decls.supers(decl).is_empty() =>
+                {
+                    continue;
+                }
+                Node::Class { decl, members } => defs.push(self.class_def(id, decl, members)?),
+                Node::ModuleLet { decl } if self.console(decl) || self.main_local(decl) => continue,
                 Node::ModuleLet { decl } => {
                     // A literal can be read repeatedly without sharing mutable
                     // state between processes or rerunning an initializer.
@@ -97,15 +167,7 @@ impl Generator<'_> {
                         .initializer(decl)
                         .ok_or_else(|| self.unsupported(id, "uninitialized module binding"))?;
                     if self.p.decls.get(decl).facts.contains(Facts::VAR)
-                        || !matches!(
-                            self.p.nodes.get(value),
-                            Node::Int32Lit { .. }
-                                | Node::Int64Lit { .. }
-                                | Node::Float64Lit { .. }
-                                | Node::StringLit { .. }
-                                | Node::BoolLit { .. }
-                                | Node::Null {}
-                        )
+                        || !self.scalar_literal(value)
                     {
                         return Err(self.unsupported(id, "non-literal or mutable module binding"));
                     }
@@ -118,16 +180,7 @@ impl Generator<'_> {
                 }
                 Node::Function { decl, params, body } => {
                     let visibility = self.visibility(decl);
-                    let mut args = vec![];
-                    for &param in self.p.nodes.list(params) {
-                        let Node::Param { decl } = self.p.nodes.get(param) else {
-                            return Err(self.unsupported(param, "parameter"));
-                        };
-                        if self.p.decls.get(decl).facts.contains(Facts::OPTIONAL) {
-                            return Err(self.unsupported(param, "optional parameter"));
-                        }
-                        args.push(self.names.get(decl));
-                    }
+                    let args = self.parameters(params)?;
                     let body = self.body(body)?;
                     defs.push(format!(
                         "{visibility} {}({}) do\n{body}\nend",
@@ -140,6 +193,10 @@ impl Generator<'_> {
         }
         let main = self.body(m.init)?;
         defs.push(format!("def temper_main() do\n{main}\nend"));
+        self.finish_module(self.root, defs)
+    }
+
+    fn finish_module(&self, alias: &str, mut defs: Vec<String>) -> Code {
         if self.needs_wrap.get() {
             defs.push("defp temper_wrap(value, bits) do\n  <<signed::signed-size(bits)>> = <<value::size(bits)>>\n  signed\nend".into());
         }
@@ -161,7 +218,14 @@ impl Generator<'_> {
                 }
                 break;
             }
-            if matches!(self.p.nodes.get(id), Node::InitLet { .. }) {
+            if let Node::InitLet { target, value } = self.p.nodes.get(id) {
+                if self.main_local(target) {
+                    lines.push(format!(
+                        "{} = {}",
+                        self.names.get(target),
+                        self.expr(value)?
+                    ));
+                }
                 continue;
             }
             walk(self.p, id, &mut |n| {
@@ -243,6 +307,19 @@ impl Generator<'_> {
             Assign { local, value } => {
                 Ok(format!("{} = {}", self.names.get(local), self.expr(value)?))
             }
+            Block { stmts } => self
+                .p
+                .nodes
+                .list(stmts)
+                .iter()
+                .map(|&s| self.stmt(s, None))
+                .collect::<Result<Vec<_>, _>>()
+                .map(|lines| lines.join("\n")),
+            SetField {
+                field,
+                object,
+                value,
+            } => self.write_field(id, field, object, value),
             ExprStatement { expr } => self.expr(expr),
             Return { value } => Ok(format!(
                 "throw({{:temper_return, {}}})",
@@ -308,15 +385,43 @@ impl Generator<'_> {
             Int64Lit { value } => Ok(value.to_string()),
             Float64Lit { value } if value.is_finite() => Ok(format!("{value:?}")),
             StringLit { value } => Ok(string(self.p.strings.get(value))),
-            VoidLit {} | Null {} => Ok("nil".into()),
+            VoidLit {} | Null {} | Omitted {} => Ok("nil".into()),
+            Is { ty, value } => {
+                let class = self.class_type(id, ty)?;
+                Ok(format!("is_struct({}, {class})", self.expr(value)?))
+            }
+            As { value, .. } => {
+                let class = self.class_type(id, self.p.nodes.ty(id))?;
+                Ok(format!(
+                    "(case {} do temper_result when is_struct(temper_result, {class}) -> temper_result; _ -> throw(:temper_bubble) end)",
+                    self.expr(value)?
+                ))
+            }
+            CallFunction { callee, args, .. } if self.local_member(callee) => {
+                self.call_member(callee, None, args)
+            }
+            This {} => Ok("temper_this".into()),
+            New { ctor, args, .. } if self.local_member(ctor) => self.call_member(ctor, None, args),
+            GetField { field, object } if self.local_member(field) => {
+                self.read_field(field, object)
+            }
+            CallMethod {
+                method,
+                receiver,
+                args,
+                ..
+            } if self.local_member(method) => self.call_member(method, Some(receiver), args),
+            GetModuleLet { target } if self.main_local(target) => Ok(self.names.get(target).into()),
             GetModuleLet { target }
                 if self.initializer(target).is_some() && !self.console(target) =>
             {
-                Ok(format!("{}()", self.names.get(target)))
+                Ok(format!("{}()", self.root_name(target)))
             }
             Local { local } => Ok(self.names.get(local).into()),
             ListLit { items } => Ok(format!("[{}]", self.args(items)?.join(", "))),
-            Upcast { value } | AsNullable { value } | NonNull { value } => self.expr(value),
+            Downcast { value } | Upcast { value } | AsNullable { value } | NonNull { value } => {
+                self.expr(value)
+            }
             IsNull { value } => Ok(format!("is_nil({})", self.expr(value)?)),
             Identical { left, right } | EqNullable { left, right, .. } => {
                 Ok(format!("({} === {})", self.expr(left)?, self.expr(right)?))
@@ -349,7 +454,7 @@ impl Generator<'_> {
             {
                 Ok(format!(
                     "{}({})",
-                    self.names.get(callee),
+                    self.root_name(callee),
                     self.args(args)?.join(", ")
                 ))
             }

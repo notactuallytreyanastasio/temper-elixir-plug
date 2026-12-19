@@ -1785,14 +1785,133 @@ console.log("#{1 + 2} λ");
 fn elixir_reports_unsupported_declarations() {
     with_library(
         "elixir-class",
-        &[("box.temper", "export class Box(public n: Int) {}\n")],
+        &[(
+            "box.temper",
+            "export class Box { public static answer = 42; }\n",
+        )],
         |dir| {
             let (code, _, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
             assert_eq!(code, 1);
             assert!(
-                err.contains("Elixir backend: Class") && err.contains("box.temper"),
+                err.contains("Elixir backend: StaticField") && err.contains("box.temper"),
                 "{err}"
             );
         },
     );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_classes_preserve_aliases_and_dispatch() {
+    let source = r#"
+let twice(n: Int): Int { n * 2 }
+export sealed interface Message {}
+export class Read() extends Message {}
+export class Add(public delta: Int = 3) extends Message {
+    public static initial(): Add { new Add() }
+    public scaled(): Int { twice(delta) }
+}
+export class Counter(private var backing: Int) {
+    private increase(n: Int): Void { backing += n; }
+    public get total(): Int { backing }
+    public set total(n: Int) { backing = n; }
+    public handle(message: Message): Int {
+        if (message is Add) { increase(message.scaled()); }
+        total
+    }
+}
+let delta(m: Message): Int { (m as Add).delta orelse 0 }
+let c = new Counter(4);
+let alias = c;
+let other = new Counter(4);
+alias.total = 7;
+console.log("${c.handle(Add.initial())} ${alias.handle(new Read())} ${other.total}");
+console.log("${delta(new Add(12))} ${delta(new Read())}");
+"#;
+    with_library("elixir-classes", &[("classes.temper", source)], |dir| {
+        let (code, _, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+        assert_eq!(code, 0, "{err}");
+        let path = Path::new(dir).join("temper.out/elixir/a/lib/main.ex");
+        let text = fs::read_to_string(&path).unwrap();
+        assert!(text.contains("defmodule Counter do"));
+        assert!(text.contains("defp increase("));
+        assert!(text.contains("defstruct [:temper_id, :delta]"));
+        let run = |backend| tempest(&["run", "-b", backend, "-w", dir, "--library", "a"]);
+        let (code, expected, err) = run("interp");
+        assert_eq!(code, 0, "{err}");
+        assert_eq!(expected, "13 13 4\n12 0\n");
+        let Some(elixir) = temper_be_testkit::tool("ELIXIR", "elixir") else {
+            return;
+        };
+        let (code, out, err) = run("elixir");
+        assert_eq!(code, 0, "{err}");
+        assert_eq!(out, expected, "{err}");
+        let check = r#"
+alias Temper.A.{Add, Counter}
+false = Add.new() === Add.new()
+c = Counter.new(4)
+read = fn ->
+  try do
+    Counter.total(c)
+  rescue
+    ArgumentError -> :unavailable
+  end
+end
+:unavailable = Task.await(Task.async(read))
+4 = read.()
+nil = Counter.temper_release(c)
+:unavailable = read.()
+"#;
+        let result = Command::new(elixir)
+            .arg("-r")
+            .arg(path)
+            .args(["-e", check])
+            .output()
+            .unwrap();
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_genserver_example() {
+    let files = [
+        (
+            "config.temper.md",
+            include_str!("../../temper-be-elixir/examples/counter/src/config.temper.md"),
+        ),
+        (
+            "counter.temper",
+            include_str!("../../temper-be-elixir/examples/counter/src/counter.temper"),
+        ),
+        (
+            "actors.exs",
+            include_str!("../../temper-be-elixir/examples/counter/actors.exs"),
+        ),
+    ];
+    with_library("elixir-genserver", &files, |dir| {
+        let (code, _, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+        assert_eq!(code, 0, "{err}");
+        let Some(elixir) = temper_be_testkit::tool("ELIXIR", "elixir") else {
+            return;
+        };
+        let result = Command::new(elixir)
+            .current_dir(dir)
+            .arg("actors.exs")
+            .output()
+            .unwrap();
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        assert_eq!(
+            String::from_utf8_lossy(&result.stdout).trim(),
+            "Isolated counters returned 5 and 11"
+        );
+    });
 }

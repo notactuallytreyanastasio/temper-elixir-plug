@@ -1,3 +1,17 @@
 export let addDelta(state: Int, delta: Int): Int {
   state + delta
 }
+
+export sealed interface Message {}
+export class Add(public delta: Int) extends Message {}
+export class Read() extends Message {}
+
+// The GenServer owns the current instance and replaces it after each message.
+export class CounterState(public total: Int) {
+  public handle(message: Message): CounterState {
+    if (message is Add) {
+      return new CounterState(addDelta(total, message.delta));
+    }
+    this
+  }
+}

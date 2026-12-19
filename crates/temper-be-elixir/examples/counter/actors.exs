@@ -1,63 +1,68 @@
 Code.require_file("temper.out/elixir/counter/lib/main.ex", __DIR__)
 
-# Local BEAM example for RFC 665. Only the state transition is generated.
+# Local BEAM example for RFC 665. The server selects the public operations
+# explicitly. It never dispatches an arbitrary function named by the caller.
 defmodule CounterActor do
-  def start(initial) do
+  use GenServer
+  alias Temper.Counter.{Add, CounterState, Read}
+
+  def start(initial) when initial in -2_147_483_648..2_147_483_647 do
     token = make_ref()
-    pid = spawn(fn -> loop(token, initial) end)
+    {:ok, pid} = GenServer.start(__MODULE__, {token, initial})
     {pid, token}
   end
 
   def request({pid, token}, message) do
-    ref = Process.monitor(pid)
-    send(pid, {token, self(), ref, message})
-    ref
+    :gen_server.send_request(pid, {token, message})
   end
 
-  def await(ref) do
-    receive do
-      {^ref, result} ->
-        Process.demonitor(ref, [:flush])
-        result
-
-      {:DOWN, ^ref, :process, _, reason} ->
-        {:error, reason}
-    after
-      2000 ->
-        Process.demonitor(ref, [:flush])
-        raise "counter timed out"
+  def await(request) do
+    case :gen_server.receive_response(request, 2000) do
+      {:reply, result} -> result
+      {:error, {reason, _server}} -> {:error, reason}
+      :timeout -> raise "counter timed out"
     end
   end
 
-  defp loop(token, state) do
-    receive do
-      {^token, from, ref, {:add, delta}}
-      when is_pid(from) and is_reference(ref) and delta in -2_147_483_648..2_147_483_647 ->
-        next = Temper.Counter.add_delta(state, delta)
-        send(from, {ref, next})
-        loop(token, next)
+  @impl true
+  def init({token, initial}), do: {:ok, {token, CounterState.new(initial)}}
 
-      {^token, from, ref, :close} when is_pid(from) and is_reference(ref) ->
-        send(from, {ref, :closed})
-        :ok
+  @impl true
+  def handle_call({token, %Add{delta: delta} = message}, _from, {token, counter})
+      when delta in -2_147_483_648..2_147_483_647 do
+    dispatch(token, counter, message)
+  end
 
-      _ ->
-        loop(token, state)
-    end
+  def handle_call({token, %Read{} = message}, _from, {token, counter}) do
+    dispatch(token, counter, message)
+  end
+
+  def handle_call({token, :close}, _from, {token, _} = state),
+    do: {:stop, :normal, :closed, state}
+
+  def handle_call(_, _from, state), do: {:reply, {:error, :rejected}, state}
+
+  defp dispatch(token, counter, message) do
+    next = CounterState.handle(counter, message)
+    {:reply, next.total, {token, next}}
   end
 end
 
+alias Temper.Counter.{Add, Read}
 alias CounterActor, as: Actor
 {pid, _} = a = Actor.start(0)
 b = Actor.start(10)
-send(pid, {make_ref(), self(), make_ref(), {:add, 100}})
-first = Actor.request(a, {:add, 2})
-second = Actor.request(a, {:add, 3})
-other = Actor.request(b, {:add, 1})
+{:error, :rejected} = Actor.await(Actor.request({pid, make_ref()}, Add.new(100)))
+{:error, :rejected} = Actor.await(Actor.request(a, Add.new("bad")))
+first = Actor.request(a, Add.new(2))
+second = Actor.request(a, Add.new(3))
+other = Actor.request(b, Add.new(1))
+snapshot = Actor.request(a, Read.new())
 closing = Actor.request(a, :close)
 
 # Await out of order to check correlation and draining of queued work.
 :closed = Actor.await(closing)
+5 = Actor.await(snapshot)
 5 = Actor.await(second)
 2 = Actor.await(first)
 11 = Actor.await(other)

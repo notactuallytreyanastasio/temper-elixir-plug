@@ -41,6 +41,16 @@ const RESERVED: &[&str] = &[
     "is_nil",
     "to_string",
     "temper_main",
+    "new",
+    "temper_this",
+    "temper_id",
+    "temper_release",
+    "temper_fields",
+    "make_ref",
+    "is_struct",
+    "__struct__",
+    "__info__",
+    "module_info",
     "temper_wrap",
     "temper_loop",
     "temper_recur",
@@ -52,12 +62,18 @@ pub const RULES: NamingRules = NamingRules {
     reserved: &[RESERVED],
     member_reserved: &[RESERVED],
     local_reserved: None,
-    case: |_, _| Case::Snake,
+    case: |kind, _| {
+        if kind == temper_tmpl::DeclKind::Class {
+            Case::Pascal
+        } else {
+            Case::Snake
+        }
+    },
     private_prefix: "",
     escape_suffix: "_",
     raw_keywords: &[],
     raw_prefix: "",
-    identifier: |c, first| c == '_' || c.is_ascii_lowercase() || (!first && c.is_ascii_digit()),
+    identifier: |c, first| c == '_' || c.is_ascii_alphabetic() || (!first && c.is_ascii_digit()),
     block_scoped: false,
     same_type_shares: false,
     hoists_block_values: false,

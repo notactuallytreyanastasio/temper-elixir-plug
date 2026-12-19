@@ -47,13 +47,26 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
         return Err(format!("invalid Elixir module name for {name}"));
     }
     let alias = format!("Temper.{alias}");
+    let mut from_classes = std::collections::HashSet::new();
+    let mut from_functions = std::collections::HashSet::new();
+    for &item in &module.items {
+        let refs = temper_tmpl::analysis::module_refs(&p, item);
+        if matches!(p.nodes.get(item), temper_tmpl::Node::Class { .. }) {
+            from_classes.extend(refs.iter().copied());
+        }
+        from_functions.extend(refs);
+    }
     let generator = translate::Generator {
+        root: &alias,
+        class: None,
+        from_classes: &from_classes,
+        from_functions: &from_functions,
         p: &p,
-        names: naming::assign_checked(&p, &names::RULES)?,
-        qnames: QNames::derive(&p),
+        names: &naming::assign_checked(&p, &names::RULES)?,
+        qnames: &QNames::derive(&p),
         needs_wrap: Default::default(),
     };
-    let text = generator.module(module, &alias)?;
+    let text = generator.module(module)?;
     Ok(vec![
         OutFile {
             path: format!("{name}/lib/main.ex"),
