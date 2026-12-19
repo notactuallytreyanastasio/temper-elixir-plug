@@ -240,6 +240,16 @@
       "to_change_id": "14d32af1-7455-48c9-adca-ad930e24c4bd",
       "weight": 1.0
     },
+    "fe4a6d41482b8c31c0c3": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T18:36:42.583343268+00:00",
+      "edge_id": "fe4a6d41482b8c31c0c3",
+      "edge_type": "rejected",
+      "from_change_id": "5683bd8f-615e-442b-94d8-b24ad22dc0d5",
+      "rationale": "The slot exposes a game allocated inside install even after the callee has returned.",
+      "to_change_id": "5d993daf-f076-4fb3-af5f-ec50c00a652d",
+      "weight": 1.0
+    },
     "ff1af3ec7960d7607b3b": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T18:04:08.414765132+00:00",
@@ -399,6 +409,23 @@
       "status": "completed",
       "title": "Saved x stayed 3 and both aliases read 4",
       "updated_at": "2026-12-19T17:59:09.992799901+00:00"
+    },
+    "5d993daf-f076-4fb3-af5f-ec50c00a652d": {
+      "author": "Robert  Grayson",
+      "change_id": "5d993daf-f076-4fb3-af5f-ec50c00a652d",
+      "created_at": "2026-12-19T18:36:42.478769153+00:00",
+      "description": "A fresh game stored in a caller-owned slot survives a string return. Keeping only pre-call keys leaves a dangling handle. The generated getter raises KeyError in the simulated cleanup.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "79286d7c626105454bf03983375dd6d25731cc6c",
+        "files": [
+          "crates/temper-be-elixir/examples/blocks/inspect_state.exs"
+        ]
+      },
+      "node_type": "option",
+      "status": "rejected",
+      "title": "Discard all new keys on a scalar return",
+      "updated_at": "2026-12-19T18:36:42.523325380+00:00"
     },
     "63b7fb00-7fe0-4649-9108-980be48b4072": {
       "author": "Robert  Grayson",
