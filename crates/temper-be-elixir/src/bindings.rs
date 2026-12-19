@@ -23,6 +23,10 @@ enum Binding {
         function: String,
         inputs: Vec<String>,
     },
+    BeforeSend {
+        module: String,
+        function: String,
+    },
     StringOrFalse {
         module: String,
         function: String,
@@ -37,6 +41,14 @@ fn field(name: &str) -> Result<TypeId, String> {
         "halted" => Ok(TypeId::BOOLEAN),
         _ => Err(format!("unsupported Plug.Conn field {name:?}")),
     }
+}
+
+// Plug checks response state before validating the remaining arguments.
+fn unsent_guard(name: &str, extra: usize) -> String {
+    let ignored = ", _".repeat(extra);
+    format!(
+        "def {name}(%Plug.Conn{{state: state}}{ignored}) when state not in [:unset, :set, :set_chunked, :set_file], do: raise(Plug.Conn.AlreadySentError)\n"
+    )
 }
 
 fn module_name(name: &str) -> bool {
@@ -64,6 +76,7 @@ impl Generator<'_> {
                 | Binding::Conn {
                     module, function, ..
                 }
+                | Binding::BeforeSend { module, function }
                 | Binding::StringOrFalse { module, function } => (module, function),
             };
             let context = format!("{FILE} binding {} ({function})", index + 1);
@@ -111,6 +124,30 @@ impl Generator<'_> {
             && self.p.types.args(*pair) == [TypeId::STRING, TypeId::STRING]
     }
 
+    // The host supplies an opaque connection type for T. No concrete
+    // Temper type can safely stand in for an arbitrary Plug.Conn.
+    fn callback_list(
+        &self,
+        params: &[temper_tmpl::DeclId],
+        sig: &temper_tmpl::Signature<'_>,
+    ) -> bool {
+        let ([param], [list, callback]) = (params, sig.params) else {
+            return false;
+        };
+        let types = &self.p.types;
+        let Some(f) = types.signature(*callback) else {
+            return false;
+        };
+        self.p.decls.supers(*param).is_empty()
+            && self.core_type(*list, "core.type List")
+            && types.args(*list) == [*callback]
+            && sig.result == *list
+            && !f.bubbles
+            && f.optional == [false]
+            && f.params == [f.result]
+            && matches!(types.get(f.result), temper_tmpl::TypeData::TypeParam { decl } if decl == *param)
+    }
+
     fn binding(
         &self,
         m: &Module,
@@ -134,16 +171,30 @@ impl Generator<'_> {
             .signature(d.ty)
             .ok_or("missing function signature")?;
         if !d.facts.contains(Facts::EXPORTED)
-            || !self.p.decls.type_params(decl).is_empty()
             || sig.bubbles
             || sig.optional.iter().any(|&x| x)
             || self.effects.needs(decl)
         {
-            return Err("expected an exported, non-generic function with required arguments, no bubbles and no mutable heap".into());
+            return Err("expected an exported function with required arguments, no bubbles and no mutable heap".into());
+        }
+        if !matches!(binding, Binding::BeforeSend { .. })
+            && !self.p.decls.type_params(decl).is_empty()
+        {
+            return Err("expected a non-generic function".into());
         }
         let name = self.names.get(decl);
         let target = format!("{}.{name}", self.root);
         let (inputs, update) = match binding {
+            Binding::BeforeSend { .. } => {
+                if !self.callback_list(self.p.decls.type_params(decl), &sig) {
+                    return Err("expected <T>(List<fn (T): T>, fn (T): T): List<fn (T): T>".into());
+                }
+                let guard = unsent_guard(name, 1);
+                let body = format!(
+                    "{guard}def {name}(%Plug.Conn{{}} = conn, callback) when is_function(callback, 1) do\n  update_in(conn.private[:before_send], &{target}(&1 || [], callback))\nend"
+                );
+                return Ok((name.to_owned(), 2, body));
+            }
             Binding::StringOrFalse { .. } => {
                 if sig.params != [TypeId::STRING]
                     || self.p.types.nullable_of(TypeId::STRING) != Some(sig.result)
@@ -250,11 +301,7 @@ impl Generator<'_> {
                                 "{field} update requires List<Pair<String, String>>"
                             ));
                         }
-                        // Plug raises before inspecting key arguments on sent connections.
-                        let ignored = ", _".repeat(extra.len());
-                        precondition = format!(
-                            "def {name}(%Plug.Conn{{state: state}}{ignored}) when state not in [:unset, :set, :set_chunked, :set_file], do: raise(Plug.Conn.AlreadySentError)\n"
-                        );
+                        precondition = unsent_guard(name, extra.len());
                     }
                     _ => return Err(format!("unsupported connection update {field:?}")),
                 }

@@ -2973,6 +2973,8 @@ fn elixir_plug_string_and_branch_semantics() {
         assert_eq!(adapters.matches("@behaviour Plug").count(), 2);
         assert!(adapters.contains("Temper.A.method_override(conn.method, value)"));
         assert!(adapters.contains("Temper.A.request_url(Atom.to_string(conn.scheme)"));
+        assert!(adapters.contains("when is_function(callback, 1)"));
+        assert!(adapters.contains("update_in(conn.private[:before_send], &Temper.A.register_before_send(&1 || [], callback))"));
         assert!(adapters.contains("def halt(%Plug.Conn{} = conn), do: %{conn | halted: true}"));
         assert!(adapters.contains("Temper.A.token(text) || false"));
         assert_eq!(adapters.matches("defmodule Temper.Plug.Conn do").count(), 1);
@@ -3172,6 +3174,31 @@ export let capture(): fn (Box): Int { read }
             "{out}{err}"
         );
     });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_before_send_requires_an_opaque_unary_callback() {
+    let config = r#"[{"kind":"before_send","module":"Temper.Example.Conn","function":"registerBeforeSend"}]"#;
+    let source = include_str!("../../temper-be-elixir/examples/plug/src/callbacks.temper");
+    with_library(
+        "elixir-before-send",
+        &[("elixir.bindings.json", config)],
+        |dir| {
+            for invalid in [
+                source.replace("fn (T): T", "fn (T, T): T"),
+                source.replace("fn (T): T", "fn (T): Boolean"),
+                source
+                    .replace("<T>", "")
+                    .replace("fn (T): T", "fn (Int): Int"),
+            ] {
+                fs::write(Path::new(dir).join("callbacks.temper"), invalid).unwrap();
+                let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+                assert_ne!(code, 0);
+                assert!(format!("{out}{err}").contains("expected <T>"), "{out}{err}");
+            }
+        },
+    );
 }
 
 #[cfg(feature = "elixir")]

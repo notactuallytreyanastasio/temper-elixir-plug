@@ -93,6 +93,62 @@ defmodule PlugParityTest do
     end
   end
 
+  test "before-send registration preserves callback identity and checks state first" do
+    base = conn(:get, "/") |> Plug.Conn.put_private(:opaque, make_ref())
+    callback = fn conn -> conn end
+
+    for state <- [:unset, :set, :set_chunked, :set_file] do
+      input = %{base | state: state}
+
+      for existing <- [input, Plug.Conn.register_before_send(input, callback)] do
+        assert Temper.Plug.Conn.register_before_send(existing, callback) ===
+                 Plug.Conn.register_before_send(existing, callback)
+      end
+
+      for invalid <- [nil, fn -> :invalid end, fn a, b -> {a, b} end],
+          module <- [Plug.Conn, Temper.Plug.Conn] do
+        assert_raise FunctionClauseError, fn -> module.register_before_send(input, invalid) end
+      end
+    end
+
+    for state <- [:file, :chunked, :sent, :upgraded],
+        arg <- [callback, nil],
+        module <- [Plug.Conn, Temper.Plug.Conn] do
+      assert_raise Plug.Conn.AlreadySentError, fn ->
+        module.register_before_send(%{base | state: state}, arg)
+      end
+    end
+  end
+
+  test "callbacks are deferred until send and receive the previous callback's result" do
+    run = fn module ->
+      tag = make_ref()
+
+      append = fn suffix ->
+        fn conn ->
+          send(self(), {tag, suffix, conn.state})
+          %{conn | resp_body: conn.resp_body <> suffix}
+        end
+      end
+
+      registered =
+        conn(:get, "/")
+        |> module.register_before_send(append.("A"))
+        |> module.register_before_send(append.("B"))
+
+      refute_received {^tag, _, _}
+      sent = Plug.Conn.send_resp(registered, 200, "body")
+      assert_received {^tag, "B", :set}
+      assert_received {^tag, "A", :set}
+      refute_received {^tag, _, _}
+      sent_resp(sent)
+    end
+
+    actual = run.(Temper.Plug.Conn)
+    assert {200, _, "bodyBA"} = actual
+    assert actual === run.(Plug.Conn)
+  end
+
   test "both adapters accept exactly the empty options list" do
     for module <- [Plug.Head, Temper.Plug.Head, Plug.MethodOverride, Temper.Plug.MethodOverride] do
       assert module.init([]) == []

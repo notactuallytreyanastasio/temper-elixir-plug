@@ -32,6 +32,10 @@
     "function": "halt", "inputs": [], "update": "halted"
   },
   {
+    "kind": "before_send", "module": "Temper.Plug.Conn",
+    "function": "registerBeforeSend"
+  },
+  {
     "kind": "string_or_false", "module": "Temper.Plug.Conn.Utils",
     "function": "token"
   }
