@@ -240,6 +240,16 @@
       "to_change_id": "92810755-fb02-4a76-969d-f0e6b060d01d",
       "weight": 1.0
     },
+    "c9d87ff6f1ab7c933a56": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T19:00:04.383696514+00:00",
+      "edge_id": "c9d87ff6f1ab7c933a56",
+      "edge_type": "leads_to",
+      "from_change_id": "3db42502-3c93-414b-bb0e-c851fcfb9c5d",
+      "rationale": "Reusing an old struct is valid only when construction has no observable effects or fresh identity.",
+      "to_change_id": "d0f93c10-4d38-4f49-a963-3319d351db36",
+      "weight": 1.0
+    },
     "d0183e645ba5e536afb6": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:08.168516629+00:00",
@@ -719,6 +729,24 @@
       "status": "completed",
       "title": "Keep the design history in Git",
       "updated_at": "2026-12-19T18:04:07.537148064+00:00"
+    },
+    "d0f93c10-4d38-4f49-a963-3319d351db36": {
+      "author": "Robert  Grayson",
+      "change_id": "d0f93c10-4d38-4f49-a963-3319d351db36",
+      "created_at": "2026-12-19T19:00:04.113117917+00:00",
+      "description": "Verify a one-to-one parameter-to-field constructor with no extra work. Pick the stable receiver with the most matching fields and evaluate changes in argument order. Keep constructors for observed identity, defaults and computed fields. The interpreter agrees on swaps, mixed sources and ordered mutations.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "4ca8e57c641b7d80990d4f536171d0a01b10c35f",
+        "files": [
+          "crates/temper-be-elixir/src/updates.rs",
+          "crates/tempest/tests/cli.rs"
+        ]
+      },
+      "node_type": "action",
+      "status": "completed",
+      "title": "Reuse unchanged fields in immutable Elixir copies",
+      "updated_at": "2026-12-19T19:00:04.252527852+00:00"
     },
     "d18efa04-4304-47e7-97aa-67b3aa0f20e3": {
       "author": "Robert  Grayson",
