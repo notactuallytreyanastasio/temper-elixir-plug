@@ -5,10 +5,20 @@ mod expressions;
 #[path = "updates.rs"]
 pub(crate) mod updates;
 
-use std::collections::HashSet;
+use std::cell::RefCell;
+use std::collections::{BTreeSet, HashSet};
+
 use temper_tmpl::analysis::walk;
 use temper_tmpl::{DeclId, Facts, Kids, Module, Node, NodeId, Program, QNames, naming::NameMap};
 
+// A nested defmodule introduces its own short name from that point on.
+// Only references emitted before the definition need an explicit alias.
+#[derive(Default)]
+pub(crate) struct Modules {
+    defined: HashSet<DeclId>,
+    forward: BTreeSet<String>,
+    alias_root: bool,
+}
 pub struct Generator<'a> {
     pub effects: &'a crate::state::Effects,
     pub layouts: &'a updates::Layouts,
@@ -17,6 +27,8 @@ pub struct Generator<'a> {
     pub names: &'a NameMap,
     pub root: &'a str,
     pub class: Option<DeclId>,
+    pub receiver: &'a str,
+    pub modules: &'a RefCell<Modules>,
     pub from_classes: &'a HashSet<DeclId>,
     pub from_functions: &'a HashSet<DeclId>,
     pub qnames: &'a QNames,
@@ -117,13 +129,28 @@ impl Generator<'_> {
                 .is_some_and(|value| !self.scalar_literal(value))
     }
 
+    // Nested modules can shadow the runtime modules used by the backend.
+    fn module_prefix(&self, name: &str) -> &'static str {
+        if self.names.has_name(name) {
+            "Elixir."
+        } else {
+            ""
+        }
+    }
+
     fn root_name(&self, decl: DeclId) -> String {
         let name = self.names.get(decl);
-        if self.class.is_some() {
-            format!("{}.{name}", self.root)
-        } else {
-            name.to_string()
+        if self.class.is_none() {
+            return name.to_string();
         }
+        let short = self.root.rsplit('.').next().unwrap();
+        if self.names.has_name(short)
+            || matches!(short, "Elixir" | "Map" | "IO" | "Kernel" | "Temper")
+        {
+            return format!("{}{}.{name}", self.module_prefix("Temper"), self.root);
+        }
+        self.modules.borrow_mut().alias_root = true;
+        format!("{short}.{name}")
     }
 
     fn visibility(&self, decl: DeclId) -> &'static str {
@@ -172,7 +199,10 @@ impl Generator<'_> {
                 {
                     continue;
                 }
-                Node::Class { decl, members } => defs.push(self.class_def(id, decl, members)?),
+                Node::Class { decl, members } => {
+                    self.modules.borrow_mut().defined.insert(decl);
+                    defs.push(self.class_def(id, decl, members)?);
+                }
                 Node::ModuleLet { decl } if self.console(decl) || self.main_local(decl) => continue,
                 Node::ModuleLet { decl } => {
                     // A literal can be read repeatedly without sharing mutable
@@ -211,6 +241,18 @@ impl Generator<'_> {
         }
         let main = self.function(DeclId::NONE).body(m.init)?;
         defs.push(format!("def temper_main() do\n{main}\nend"));
+        let modules = self.modules.borrow();
+        if modules.alias_root || !modules.forward.is_empty() {
+            let mut aliases = modules
+                .forward
+                .iter()
+                .map(|name| format!("alias __MODULE__.{name}"))
+                .collect::<Vec<_>>();
+            if modules.alias_root {
+                aliases.insert(0, "alias __MODULE__".into());
+            }
+            defs.insert(0, aliases.join("\n"));
+        }
         self.finish_module(self.root, defs)
     }
 
@@ -448,7 +490,7 @@ impl Generator<'_> {
             CallFunction { callee, args, .. } if self.local_member(callee) => {
                 self.call_member(callee, None, args, lines)
             }
-            This {} => Ok("temper_this".into()),
+            This {} => Ok(self.receiver.into()),
             New { ctor, args, .. } if self.local_member(ctor) => self.construct(ctor, args, lines),
             GetField { field, object } if self.local_member(field) => {
                 self.read_field(field, object, lines)
@@ -558,7 +600,11 @@ impl Generator<'_> {
                 }
                 match (q.as_str(), args) {
                     ("core.type Console.log()", [msg]) if matches!(self.p.nodes.get(receiver),GetModuleLet{target} if self.console(target)) => {
-                        Ok(format!("IO.puts({})", self.eval(*msg, lines)?))
+                        Ok(format!(
+                            "{}IO.puts({})",
+                            self.module_prefix("IO"),
+                            self.eval(*msg, lines)?
+                        ))
                     }
                     (
                         "core.type Int32.toString()"

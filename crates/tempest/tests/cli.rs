@@ -2025,13 +2025,14 @@ fn elixir_game_escapes_through_a_mutable_field() {
             .split_once("\n  end")
             .unwrap()
             .0;
-        assert!(body.contains("Temper.Blocks.MoveTrace.new("));
+        assert!(body.contains("MoveTrace.new("));
         assert!(!body.contains("to_string("));
-        assert!(text.contains("%{temper_this | x: temper_wrap((temper_this.x + dx), 32)}"));
-        assert!(text.contains(
-            "%{temper_this | active: Temper.Blocks.Piece.shifted(temper_this.active, dx)}"
-        ));
-        assert!(body.contains("Temper.Blocks.GameState.shifted("));
+        assert!(!text.contains("temper_this") && !text.contains("Temper.Blocks."));
+        assert!(text.contains("def shifted(%__MODULE__{} = piece, dx)"));
+        assert!(text.contains("def shifted(%__MODULE__{} = game, dx)"));
+        assert!(text.contains("%{piece | x: temper_wrap((piece.x + dx), 32)}"));
+        assert!(text.contains("%{game | active: Piece.shifted(game.active, dx)}"));
+        assert!(body.contains("GameState.shifted("));
         assert!(!body.contains("temper_state") && !body.contains("Game.new("));
         assert!(text.contains("def install(temper_state, slot)"));
         assert!(text.contains("defstruct [:saved, :current, :observed]"));
@@ -2182,12 +2183,59 @@ console.log("${same(t, t.copy())} ${new Defaulted(1, 2).reset().y} ${new Adjuste
         assert!(text.contains("%{r | x: temper_value_"), "{text}");
         // Both the observable Token and the computed Adjusted constructor
         // must still run, even when every argument appears unchanged.
-        assert_eq!(text.matches("new(temper_this.x, temper_this.y)").count(), 2);
-        assert!(text.contains("new(temper_this.x, nil)"));
+        assert!(text.contains("new(token.x, token.y)"));
+        assert!(text.contains("new(adjusted.x, adjusted.y)"));
+        assert!(text.contains("new(defaulted.x, nil)"));
         let run = |backend| tempest(&["run", "-b", backend, "-w", dir, "--library", "a"]);
         let (code, expected, err) = run("interp");
         assert_eq!(code, 0, "{err}");
         assert_eq!(expected, "3 3 7 4 3 1 2 5\nfalse 9 4\n");
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = run("elixir");
+            assert_eq!(code, 0, "{err}");
+            assert_eq!(out, expected, "{err}");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_receiver_names_and_forward_aliases_avoid_shadowing() {
+    let source = r#"
+let twice(n: Int): Int { n + n }
+export class Early(public n: Int) {
+  public plus(early: Int): Later { new Later(n + early) }
+  public same(): Boolean { this is Early }
+}
+export class Later(public n: Int) {
+  public back(): Early { new Early(n) }
+  public read(): Int {
+    let later = 10;
+    later + n
+  }
+}
+export class Temper(public var n: Int) {}
+export class Case(public n: Int) {
+  public value(): Int { twice(n) }
+}
+let first = new Early(3);
+let m = new Temper(2);
+console.log("${first.plus(4).read()} ${first.same()} ${m.n} ${new Case(5).value()}");
+"#;
+    with_library("elixir-names", &[("names.temper", source)], |dir| {
+        let (code, _, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+        assert_eq!(code, 0, "{err}");
+        let text =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        assert!(text.contains("alias __MODULE__.Early") || text.contains("alias __MODULE__.Later"));
+        assert!(text.contains("A.twice(case_.n)"));
+        assert!(text.contains("is_struct(early, __MODULE__)"));
+        assert!(text.contains("early_.n + early"));
+        assert!(text.contains("later + later_.n"));
+        let run = |backend| tempest(&["run", "-b", backend, "-w", dir, "--library", "a"]);
+        let (code, expected, err) = run("interp");
+        assert_eq!(code, 0, "{err}");
+        assert_eq!(expected, "17 true 2 10\n");
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = run("elixir");
             assert_eq!(code, 0, "{err}");

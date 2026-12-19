@@ -66,6 +66,8 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
         threaded: false,
         root: &alias,
         class: None,
+        receiver: "",
+        modules: &Default::default(),
         from_classes: &from_classes,
         from_functions: &from_functions,
         p: &p,

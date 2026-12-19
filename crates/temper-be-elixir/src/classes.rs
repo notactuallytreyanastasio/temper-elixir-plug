@@ -1,6 +1,7 @@
 //! Class modules. Only mutable handles and identity comparisons need references.
 //! Immutable fields live in the struct. Only mutable fields need indirection.
 use super::{Code, Generator, indent};
+use std::collections::HashSet;
 use temper_tmpl::{DeclId, DeclKind, Facts, Kids, Node, NodeId, analysis::walk};
 
 impl Generator<'_> {
@@ -11,7 +12,19 @@ impl Generator<'_> {
         if !self.local_class(d) || !self.p.decls.type_params(d).is_empty() {
             return Err(self.unsupported(id, "external or generic type check"));
         }
-        Ok(format!("{}.{}", self.root, self.names.get(d)))
+        Ok(self.module_name(d))
+    }
+
+    fn module_name(&self, decl: DeclId) -> String {
+        if self.class == Some(decl) {
+            return "__MODULE__".into();
+        }
+        let name = self.names.get(decl);
+        let mut modules = self.modules.borrow_mut();
+        if !modules.defined.contains(&decl) {
+            modules.forward.insert(name.into());
+        }
+        name.into()
     }
 
     pub(super) fn local_member(&self, member: DeclId) -> bool {
@@ -36,7 +49,7 @@ impl Generator<'_> {
         if self.class == Some(d.owner) {
             name.to_string()
         } else {
-            format!("{}.{}.{name}", self.root, self.names.get(d.owner))
+            format!("{}.{name}", self.module_name(d.owner))
         }
     }
 
@@ -105,6 +118,27 @@ impl Generator<'_> {
         ))
     }
 
+    // Keep the receiver local to one method. A parameter of another
+    // function (or an unrelated field) should not force a suffix here.
+    fn receiver_name(&self, class: &str, member: NodeId) -> String {
+        let full = temper_tmpl::naming::snake_case(class);
+        let mut name = full.strip_suffix("_state").unwrap_or(&full).to_owned();
+        let mut bound = HashSet::new();
+        walk(self.p, member, &mut |id| match self.p.nodes.get(id) {
+            Node::Param { decl } | Node::Let { local: decl, .. } | Node::Local { local: decl } => {
+                bound.insert(self.names.get(decl));
+            }
+            _ => {}
+        });
+        if name.starts_with("temper_value_") || name.starts_with('_') {
+            name = "receiver".into();
+        }
+        while crate::names::RESERVED.contains(&name.as_str()) || bound.contains(name.as_str()) {
+            name.push('_');
+        }
+        name
+    }
+
     pub(super) fn class_def(&self, id: NodeId, decl: DeclId, members: Kids) -> Code {
         // A marker interface has no dispatch table. Only a concrete class
         // can be the target of a runtime type test in this subset.
@@ -146,18 +180,19 @@ impl Generator<'_> {
         }
         let mut defs = vec![format!("defstruct [{}]", keys.join(", "))];
         if !vars.is_empty() {
+            let map = self.module_prefix("Map");
             for &field in &vars {
                 let vis = self.member_visibility(field);
                 let key = self.names.get(field);
                 defs.push(format!(
                     r#"{vis} {key}(state, %__MODULE__{{temper_id: id}}) do
-  fields = Map.fetch!(state, id)
-  {{Map.fetch!(fields, :{key}), state}}
+  fields = {map}Map.fetch!(state, id)
+  {{{map}Map.fetch!(fields, :{key}), state}}
 end
 
 {vis} {key}(state, %__MODULE__{{temper_id: id}}, value) do
-  fields = Map.put(Map.fetch!(state, id), :{key}, value)
-  {{nil, Map.put(state, id, fields)}}
+  fields = {map}Map.put({map}Map.fetch!(state, id), :{key}, value)
+  {{nil, {map}Map.put(state, id, fields)}}
 end"#
                 ));
             }
@@ -166,7 +201,11 @@ end"#
             match self.p.nodes.get(member) {
                 Node::Field { .. } => continue,
                 Node::Function { decl, params, body } | Node::Method { decl, params, body } => {
-                    let function = class.function(decl);
+                    let receiver = self.receiver_name(name, member);
+                    let function = Generator {
+                        receiver: &receiver,
+                        ..class.function(decl)
+                    };
                     let mut args = self.parameters(params)?;
                     let body = if self.p.decls.get(decl).kind == DeclKind::Constructor {
                         function.constructor(body, !vars.is_empty(), identity)?
@@ -180,7 +219,7 @@ end"#
                         args.insert(
                             0,
                             if used {
-                                "%__MODULE__{} = temper_this".into()
+                                format!("%__MODULE__{{}} = {receiver}")
                             } else {
                                 "%__MODULE__{}".into()
                             },
@@ -215,6 +254,7 @@ end"#
     }
 
     fn constructor(&self, body: NodeId, mutable: bool, identity: bool) -> Code {
+        let receiver = self.receiver;
         let mut fields = vec![];
         if identity {
             fields.push("temper_id: make_ref()".to_owned());
@@ -252,7 +292,7 @@ end"#
                 } if !self.mutable(field) && matches!(self.p.nodes.get(object), Node::This {}) => {
                     let value = self.eval(value, &mut lines)?;
                     lines.push(format!(
-                        "temper_this = %{{temper_this | {}: {}}}",
+                        "{receiver} = %{{{receiver} | {}: {}}}",
                         self.names.get(field),
                         value
                     ))
@@ -261,10 +301,13 @@ end"#
                 _ => lines.push(self.stmt(id, None)?),
             }
         }
-        lines.push(self.result("temper_this"));
-        let mut code = format!("temper_this = %__MODULE__{{{}}}\n", fields.join(", "));
+        lines.push(self.result(receiver));
+        let mut code = format!("{receiver} = %__MODULE__{{{}}}\n", fields.join(", "));
         if mutable {
-            code.push_str("temper_state = Map.put(temper_state, temper_this.temper_id, %{})\n");
+            code.push_str(&format!(
+                "temper_state = {}Map.put(temper_state, {receiver}.temper_id, %{{}})\n",
+                self.module_prefix("Map")
+            ));
         }
         code.push_str(&lines.join("\n"));
         Ok(indent(&code))

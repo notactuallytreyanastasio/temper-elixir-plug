@@ -1,6 +1,6 @@
 use temper_tmpl::naming::{Case, NamingRules};
 
-const RESERVED: &[&str] = &[
+pub(super) const RESERVED: &[&str] = &[
     "after",
     "and",
     "catch",
@@ -42,7 +42,7 @@ const RESERVED: &[&str] = &[
     "to_string",
     "temper_main",
     "new",
-    "temper_this",
+    "Elixir",
     "temper_id",
     "temper_state",
     "temper_fields",

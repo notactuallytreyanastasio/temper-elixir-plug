@@ -53,6 +53,13 @@ translation. Elixir callers can inspect all struct keys, including private
 fields. Private methods become `defp`. A top-level helper needed by a
 nested class becomes a callable function marked `@doc false`.
 
+Receiver names come from the class in snake case, dropping a trailing
+`_state` (`GameState` becomes `game`). The generator appends underscores
+when a parameter, local, or reserved word would collide with the receiver.
+Calls use the short names of nested modules. The generator adds explicit
+aliases for forward references and uses qualified names when a short
+name would shadow another module.
+
 ## Equality and identity
 
 For an ordinary class without an equality operator, this Tempest frontend
