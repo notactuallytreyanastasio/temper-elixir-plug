@@ -64,7 +64,7 @@ module `property-members`#0 {
 
   let dj#60: D#4<J#2>;
 
-  export interface SI#5<T#17 extends I#1> {
+  export sealed interface SI#5<T#17 extends I#1> {
     abstract get thing#27(): T#17;
   }
 
@@ -102,9 +102,9 @@ module `property-members`#0 {
 
   let heldAnd#63: List#32<C#3>;
 
-  interface AllAlone#10 extends I#1 {}
+  sealed interface AllAlone#10 extends I#1 {}
 
-  interface High#11 {
+  sealed interface High#11 {
     abstract method toString#41(): String;
     auto operator("==") abstract method eq#42(other#89: High#11): Boolean;
   }
@@ -126,7 +126,7 @@ module `property-members`#0 {
     }
   }
 
-  interface Mid#13 extends High#11 {}
+  sealed interface Mid#13 extends High#11 {}
 
   class Low2#14 extends Mid#13 {
     let s#47: String;

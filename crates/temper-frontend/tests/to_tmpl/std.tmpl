@@ -279,7 +279,7 @@ module regex#1 in "regex" {
     }
   }
 
-  export interface CodePart#7 extends RegexNode#22 {}
+  export sealed interface CodePart#7 extends RegexNode#22 {}
 
   export class CodePoints#8 extends CodePart#7 {
     let value#85: String;
@@ -421,7 +421,7 @@ module regex#1 in "regex" {
     }
   }
 
-  export interface Special#14 extends RegexNode#22 {}
+  export sealed interface Special#14 extends RegexNode#22 {}
 
   class Begin#23 extends Special#14 {
     constructor constructor#206(): Begin#23 {}
@@ -459,7 +459,7 @@ module regex#1 in "regex" {
 
   export let WordBoundary#470: Special#14;
 
-  export interface SpecialSet#15 extends CodePart#7, Special#14 {}
+  export sealed interface SpecialSet#15 extends CodePart#7, Special#14 {}
 
   class Digit#27 extends SpecialSet#15 {
     constructor constructor#214(): Digit#27 {}
@@ -822,7 +822,7 @@ module regex#1 in "regex" {
     connected private abstract method compiledSplit#197(compiled#602: AnyValue, text#603: String, regexRefs#604: RegexRefs#19): List#67<String>;
   }
 
-  export interface RegexNode#22 {
+  export sealed interface RegexNode#22 {
     method compiled#199(): Regex#21 {
       return new constructor#198(this);
     }
@@ -942,7 +942,7 @@ module json#2 in "json" {
     }
   }
 
-  export interface JsonSyntaxTree#34 {
+  export sealed interface JsonSyntaxTree#34 {
     abstract method produce#238(p#661: JsonProducer#33): Void;
   }
 
@@ -1029,7 +1029,7 @@ module json#2 in "json" {
     }
   }
 
-  export interface JsonNumeric#40 extends JsonSyntaxTree#34 {
+  export sealed interface JsonNumeric#40 extends JsonSyntaxTree#34 {
     abstract method asJsonNumericToken#255(): String;
     abstract method asInt32#256(): Int32 throws Bubble;
     abstract method asInt64#257(): Int64 throws Bubble;

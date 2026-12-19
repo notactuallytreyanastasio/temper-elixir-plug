@@ -622,6 +622,8 @@ fn joins_and_sealed_whens() {
 ";
         let program = translate_source("joins", source);
         let written = text::write(&program);
+        assert!(written.contains("export sealed interface E#"), "{written}");
+        assert_eq!(text::write(&text::read(&written).unwrap()), written);
         // The `when`'s missing `else` panics; `s` is a `String`, `xs` a list.
         assert!(written.contains("panic"), "{written}");
         assert!(written.contains("let s#25: String"), "{written}");

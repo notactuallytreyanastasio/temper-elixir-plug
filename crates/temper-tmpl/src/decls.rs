@@ -155,6 +155,8 @@ impl Facts {
     /// Marked `@keepTest`: kept for tests' host code, as `KEEP` is for the
     /// library's, so its name is claimed first too, and tests reach it.
     pub const KEEP_TEST: Facts = Facts(8192);
+    /// Direct implementations of this interface are declared in its module.
+    pub const SEALED: Facts = Facts(16384);
 
     pub fn contains(self, other: Facts) -> bool {
         self.0 & other.0 == other.0
