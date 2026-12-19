@@ -1,0 +1,78 @@
+export class Cell(public var x: Int, public var y: Int) {
+  public read(): Int { x }
+  public bump(): Void { x += 1; }
+  public changeY(): Void { y += 1; }
+}
+
+export let change(c: Cell): Void { c.bump(); }
+
+export let stable(c: Cell, flag: Boolean): Int {
+  let before = c.x;
+  if (flag) { c.changeY(); }
+  before + c.x
+}
+
+export let changed(c: Cell, other: Cell, flag: Boolean): Int {
+  let before = c.x;
+  if (flag) { change(other); }
+  before + c.x
+}
+
+export let early(c: Cell, flag: Boolean): Int {
+  let before = c.read();
+  if (flag) {
+    change(c);
+    return c.read();
+  }
+  before + c.read()
+}
+
+export let nested(c: Cell, a: Boolean, b: Boolean): Int {
+  let old = c.read();
+  var n = 0;
+  if (a) {
+    if (b) { change(c); }
+    n += c.read();
+  } else {
+    n += c.read();
+  }
+  old + n + c.read()
+}
+
+export let scoped(c: Cell, flag: Boolean): Int {
+  if (flag) {
+    let left = c.x;
+    c.y = left + c.x;
+  } else {
+    let right = c.x;
+    c.y = right + c.x;
+  }
+  c.x
+}
+
+export let rebind(c: Cell, flag: Boolean): Int {
+  var saved = c.x;
+  if (flag) { saved = 9; }
+  saved + c.x
+}
+
+export let choose(c: Cell, flag: Boolean): Int {
+  let x = c.x;
+  let v = if (flag) { c.x } else { c.x + 1 };
+  x + v + c.x
+}
+
+let c = new Cell(2, 0);
+let d = new Cell(7, 0);
+console.log("${stable(c,true)} ${stable(c,false)} ${changed(c,d,true)} ${changed(c,c,false)} ${changed(c,c,true)}");
+console.log("${early(c,false)} ${early(c,true)} ${nested(c,false,true)} ${nested(c,true,false)} ${nested(c,true,true)}");
+console.log("${scoped(c,true)} ${scoped(c,false)} ${rebind(c,true)} ${rebind(c,false)} ${choose(c,true)} ${choose(c,false)}");
+
+export let lazy(c: Cell, flag: Boolean): Boolean {
+  let old = c.x;
+  flag && (old == c.x)
+}
+export let arithmetic(n: Int, flag: Boolean): Int {
+  if (flag) { (n + 1) * (n + 1) } else { 0 }
+}
+console.log("${lazy(c,false)} ${lazy(c,true)} ${arithmetic(3,true)} ${arithmetic(3,false)}");

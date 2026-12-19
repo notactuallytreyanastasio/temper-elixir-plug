@@ -524,7 +524,8 @@ impl Generator<'_> {
                         Some(n) => format!("else\n{}\n", indent(&self.branch(n, "nil")?)),
                         None => String::new(),
                     };
-                    return Ok(format!("if {cond} do\n{yes}\n{no}end"));
+                    lines.push(format!("if {cond} do\n{yes}\n{no}end"));
+                    return Ok(lines.join("\n"));
                 }
                 let yes = indent(&self.branch(then, &state)?);
                 let no = indent(&match els {
@@ -566,6 +567,17 @@ impl Generator<'_> {
             .map(|q| q.to_string())
             .unwrap_or_else(|| self.p.name(d).into())
     }
+    // Keep any new CSE temporaries inside the selected expression arm.
+    fn lazy(&self, id: NodeId) -> Code {
+        let mut lines = vec![];
+        let result = self.eval(id, &mut lines)?;
+        if lines.is_empty() {
+            return Ok(result);
+        }
+        lines.push(result);
+        Ok(format!("(\n{}\n)", indent(&lines.join("\n"))))
+    }
+
     fn render(&self, id: NodeId, lines: &mut Vec<String>) -> Code {
         use Node::*;
         match self.p.nodes.get(id) {
@@ -633,7 +645,7 @@ impl Generator<'_> {
                     lines.append(&mut bindings);
                     self.eval(value, lines)
                 } else {
-                    bindings.push(self.eval(value, &mut vec![])?);
+                    bindings.push(self.lazy(value)?);
                     Ok(format!("(\n{}\n)", indent(&bindings.join("\n"))))
                 }
             }
@@ -645,23 +657,23 @@ impl Generator<'_> {
             Or { left, right } => Ok(format!(
                 "({} or {})",
                 self.eval(left, lines)?,
-                self.eval(right, lines)?
+                self.lazy(right)?
             )),
             And { left, right } => Ok(format!(
                 "({} and {})",
                 self.eval(left, lines)?,
-                self.eval(right, lines)?
+                self.lazy(right)?
             )),
             Coalesce { left, right } => Ok(format!(
                 "(case {} do nil -> {}; temper_result -> temper_result end)",
                 self.eval(left, lines)?,
-                self.eval(right, lines)?
+                self.lazy(right)?
             )),
             IfValue { cond, then, els } => Ok(format!(
                 "if({}, do: {}, else: {})",
                 self.eval(cond, lines)?,
-                self.eval(then, lines)?,
-                self.eval(els, lines)?
+                self.lazy(then)?,
+                self.lazy(els)?
             )),
             Bubble { .. } => Ok("throw(:temper_bubble)".into()),
             Panic {} => Ok("raise(\"Temper panic\")".into()),

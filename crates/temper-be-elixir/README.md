@@ -166,7 +166,7 @@ process dictionary API and `temper_release/1` have been removed.
 
 ## Common subexpression elimination
 
-Within straight-line code, the emitter can reuse a bound expression while
+The emitter can reuse a bound expression while
 its inputs and the fields it reads stay unchanged. In the blocks example,
 `let observer = slot.game;` followed by `slot.game.shift(1);` needs just one
 `Slot.game` call. The generated `Game.shift` takes `observer` and the latest
@@ -174,8 +174,12 @@ state.
 
 Field dependencies include reads and writes in callees. A write to `y`
 preserves a read of `x`, but a write to `x` through any alias invalidates
-reads of that field for every receiver. Reuse stops at local reassignments,
-unknown calls and control-flow boundaries. Constructors and calls with
+reads of that field for every receiver. Each branch starts with the bindings
+available after its condition. A binding survives the join only when every
+path that continues preserves it. A returning arm cannot invalidate a later
+read. Assignments invalidate the affected local and any result stored in it.
+Loops, unknown calls and exception recovery still stop reuse. See the
+[branch examples](examples/branches/branches.temper). Constructors and calls with
 writes or untracked effects are never merged.
 
 ## Coverage

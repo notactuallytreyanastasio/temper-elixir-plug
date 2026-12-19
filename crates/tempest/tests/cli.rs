@@ -2376,3 +2376,47 @@ console.log("${noisy(1) + noisy(1)}");
         }
     });
 }
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_cse_joins_only_reaching_paths() {
+    let source = include_str!("../../temper-be-elixir/examples/branches/branches.temper");
+    with_library("elixir-branches", &[("branches.temper", source)], |dir| {
+        let (code, _, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+        assert_eq!(code, 0, "{err}");
+        let text =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        for (name, read, count) in [
+            ("stable", "Cell.x(", 1),
+            ("changed", "Cell.x(", 2),
+            ("early", "Cell.read(", 2),
+            ("nested", "Cell.read(", 3),
+            ("scoped", "Cell.x(", 3),
+            ("rebind", "Cell.x(", 2),
+            ("choose", "Cell.x(", 1),
+            ("lazy", "Cell.x(", 1),
+            ("arithmetic", "n + 1", 1),
+        ] {
+            let body = text
+                .split_once(&format!("def {name}("))
+                .unwrap()
+                .1
+                .split_once("\n  end")
+                .unwrap()
+                .0;
+            assert_eq!(body.matches(read).count(), count, "{name}: {body}");
+        }
+        let run = |backend| tempest(&["run", "-b", backend, "-w", dir, "--library", "a"]);
+        let (code, expected, err) = run("interp");
+        assert_eq!(code, 0, "{err}");
+        assert_eq!(
+            expected,
+            "4 4 4 4 5\n6 4 12 12 14\n5 5 14 10 15 16\nfalse true 16 0\n"
+        );
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = run("elixir");
+            assert_eq!(code, 0, "{err}");
+            assert_eq!(out, expected, "{err}");
+        }
+    });
+}

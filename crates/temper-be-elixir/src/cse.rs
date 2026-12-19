@@ -1,4 +1,4 @@
-//! Local value numbering for the Elixir emitter. Record reuse in source
+//! Value numbering for the Elixir emitter. Record reuse in source
 //! order, never move a call to an earlier point or out of a lazy arm.
 use crate::state::{Effects, called};
 use std::collections::{HashMap, HashSet};
@@ -35,7 +35,7 @@ impl Plan {
     }
 }
 
-#[derive(Hash, Eq, PartialEq)]
+#[derive(Clone, Hash, Eq, PartialEq)]
 struct Key {
     kind: Kind,
     ty: TypeId,
@@ -46,6 +46,14 @@ struct Key {
 #[derive(Default)]
 struct Pass {
     plan: Plan,
+    flow: Flow,
+    // A mutable local can itself hold the cached result of a read.
+    bound: HashMap<DeclId, NodeId>,
+}
+
+#[derive(Clone, Default)]
+struct Flow {
+    returned: bool,
     available: HashMap<Key, NodeId>,
     // A write through any alias changes the version of this field for
     // every receiver. Distinct fields can still be reused.
@@ -53,28 +61,73 @@ struct Pass {
 }
 
 impl Pass {
+    // Both arms see the condition's effects. Only bindings from before
+    // the fork can be named outside Elixir's if. Merge field and local
+    // versions from paths that actually continue past the join.
+    fn fork(
+        &mut self,
+        p: &Program,
+        effects: &Effects,
+        id: NodeId,
+        yes: NodeId,
+        no: Option<NodeId>,
+    ) {
+        let mut entry = self.flow.clone();
+        self.visit(p, effects, yes);
+        let left = std::mem::replace(&mut self.flow, entry.clone());
+        if let Some(other) = no {
+            self.visit(p, effects, other);
+        }
+        let mut exits = 0;
+        for arm in [&left, &self.flow] {
+            if arm.returned {
+                continue;
+            }
+            exits += 1;
+            entry
+                .available
+                .retain(|key, first| arm.available.get(key) == Some(first));
+            for (&decl, &version) in &arm.written {
+                if entry.written.get(&decl) != Some(&version) {
+                    entry.written.insert(decl, id);
+                }
+            }
+        }
+        entry.returned = exits == 0;
+        self.flow = entry;
+    }
+
     fn visit(&mut self, p: &Program, effects: &Effects, id: NodeId) -> NodeId {
         use Node::*;
         let nodes = &p.nodes;
         let node = nodes.get(id);
         match node {
-            If { .. } | While { .. } => {
-                for &child in nodes.kids(id) {
-                    self.available.clear();
-                    self.visit(p, effects, child);
-                }
-                self.available.clear();
+            If { cond, then, els } => {
+                self.visit(p, effects, cond);
+                self.fork(p, effects, id, then, els);
                 return id;
             }
-            // Expression arms have separate bindings and failure paths.
-            IfValue { .. }
-            | OrElse { .. }
-            | And { .. }
-            | Or { .. }
-            | Coalesce { .. }
-            | BlockValue { .. }
-            | FunctionLiteral { .. } => {
-                self.available.clear();
+            IfValue { cond, then, els } => {
+                self.visit(p, effects, cond);
+                self.fork(p, effects, id, then, Some(els));
+                return id;
+            }
+            And { left, right } | Or { left, right } | Coalesce { left, right } => {
+                self.visit(p, effects, left);
+                self.fork(p, effects, id, right, None);
+                return id;
+            }
+            While { .. } => {
+                for &child in nodes.kids(id) {
+                    self.flow.available.clear();
+                    self.visit(p, effects, child);
+                }
+                // The body may execute zero times.
+                self.flow = Flow::default();
+                return id;
+            }
+            OrElse { .. } | BlockValue { .. } | FunctionLiteral { .. } => {
+                self.flow.available.clear();
                 return id;
             }
             _ => {}
@@ -85,8 +138,22 @@ impl Pass {
             .map(|&n| self.visit(p, effects, n))
             .collect();
         let bind = match node {
-            Local { .. }
-            | This {}
+            Return { .. } => {
+                self.flow.returned = true;
+                return id;
+            }
+            Let {
+                local,
+                init: Some(value),
+            } => {
+                self.bound.insert(local, value);
+                return id;
+            }
+            Local { local } => {
+                inputs.extend(self.flow.written.get(&local));
+                false
+            }
+            This {}
             | GetModuleLet { .. }
             | BoolLit { .. }
             | StringLit { .. }
@@ -95,29 +162,33 @@ impl Pass {
             | Float64Lit { .. }
             | Null {} => false,
             GetField { field, .. } => {
-                inputs.extend(self.written.get(&field));
+                inputs.extend(self.flow.written.get(&field));
                 true
             }
             SetField { field, .. } => {
-                self.written.insert(field, id);
+                self.flow.written.insert(field, id);
                 return id;
             }
-            Assign { .. } => {
-                self.available.clear();
+            Assign { local, value } => {
+                self.flow.written.insert(local, id);
+                let old = self.bound.get(&local);
+                self.flow
+                    .available
+                    .retain(|_, first| Some(&*first) != old && *first != value);
                 return id;
             }
             CallMethod { .. } | CallFunction { .. } | New { .. } => {
                 let Some(access) = called(node).and_then(|d| effects.access(d)) else {
-                    self.available.clear();
+                    self.flow.available.clear();
                     return id;
                 };
                 for &field in &access.writes {
-                    self.written.insert(field, id);
+                    self.flow.written.insert(field, id);
                 }
                 if access.opaque || !access.writes.is_empty() || matches!(node, New { .. }) {
                     return id;
                 }
-                inputs.extend(access.reads.iter().filter_map(|d| self.written.get(d)));
+                inputs.extend(access.reads.iter().filter_map(|d| self.flow.written.get(d)));
                 true
             }
             Op { op, .. } if op.info().is_some_and(|i| !i.bubbles) => true,
@@ -130,7 +201,7 @@ impl Pass {
             slots: nodes.slots(id),
             inputs,
         };
-        let first = *self.available.entry(key).or_insert(id);
+        let first = *self.flow.available.entry(key).or_insert(id);
         if bind && first != id {
             self.plan.first.insert(id, first);
             self.plan.shared.insert(first);

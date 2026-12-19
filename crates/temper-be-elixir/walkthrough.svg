@@ -181,7 +181,7 @@ text{font-family:'Liberation Sans',Arial,sans-serif;fill:#292239;font-size:24px}
 <text xml:space="preserve" x="662" y="420" class="tiny peach">A helper writes x through alias_.</text>
 <text xml:space="preserve" x="662" y="449" class="tiny lav">Repeat both reads of x.</text>
 <text xml:space="preserve" x="58" y="564" class="note">Even if c and alias_ are different objects at runtime, the compiler allows for them to be the same.</text>
-<text xml:space="preserve" x="58" y="599" class="note">Reuse stops at branches, loops, local reassignments and unknown calls. Allocations stay distinct.</text>
+<text xml:space="preserve" x="58" y="599" class="note">After a branch, a read survives only if every path reaching the next use preserves it.</text>
 <path class="rule" d="M58 644H1142"/>
 <text xml:space="preserve" x="58" y="690" class="b">What the generated code preserves</text>
 <text xml:space="preserve" x="58" y="739" class="code purple">Identity</text>
