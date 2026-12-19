@@ -1,4 +1,5 @@
 //! Experimental Elixir backend for single-module Temper libraries.
+mod bindings;
 mod copies;
 mod cse;
 mod names;
@@ -99,6 +100,12 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
             text: format!("Code.require_file(\"lib/main.ex\", __DIR__)\n{alias}.temper_main()\n"),
         },
     ];
+    if let Some(text) = generator.bindings(module)? {
+        files.push(OutFile {
+            path: format!("{name}/lib/bindings.ex"),
+            text,
+        });
+    }
     if !module.tests.is_empty() {
         files.push(OutFile {
             path: format!("{name}/test/main_test.exs"),

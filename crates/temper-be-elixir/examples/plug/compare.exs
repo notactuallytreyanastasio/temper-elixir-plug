@@ -1,6 +1,6 @@
 unless Code.ensure_loaded?(Plug.Conn), do: Mix.install([{:plug, "1.18.1"}])
 Code.require_file("temper.out/elixir/middleware/lib/main.ex", __DIR__)
-Code.require_file("adapters.ex", __DIR__)
+Code.require_file("temper.out/elixir/middleware/lib/bindings.ex", __DIR__)
 
 defmodule Pipeline do
   use Plug.Builder

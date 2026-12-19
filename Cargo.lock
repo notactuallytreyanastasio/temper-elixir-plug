@@ -398,6 +398,8 @@ dependencies = [
 name = "temper-be-elixir"
 version = "0.7.0"
 dependencies = [
+ "serde",
+ "serde_json",
  "temper-tmpl",
 ]
 

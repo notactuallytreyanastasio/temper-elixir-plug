@@ -1,0 +1,18 @@
+[
+  {
+    "kind": "plug", "module": "Temper.Plug.Head",
+    "function": "head", "inputs": ["method"], "update": "method"
+  },
+  {
+    "kind": "plug", "module": "Temper.Plug.MethodOverride",
+    "function": "methodOverride", "inputs": ["method", "body_params._method"], "update": "method"
+  },
+  {
+    "kind": "conn", "module": "Temper.Plug.Conn",
+    "function": "requestUrl", "inputs": ["scheme", "host", "port", "request_path", "query_string"]
+  },
+  {
+    "kind": "string_or_false", "module": "Temper.Plug.Conn.Utils",
+    "function": "token"
+  }
+]

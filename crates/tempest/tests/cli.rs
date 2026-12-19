@@ -2929,6 +2929,10 @@ fn elixir_connection_selections_return_directly() {
 fn elixir_plug_string_and_branch_semantics() {
     let files = [
         (
+            "elixir.bindings.json",
+            include_str!("../../temper-be-elixir/examples/plug/src/elixir.bindings.json"),
+        ),
+        (
             "middleware.temper",
             include_str!("../../temper-be-elixir/examples/plug/src/middleware.temper"),
         ),
@@ -2956,6 +2960,12 @@ fn elixir_plug_string_and_branch_semantics() {
             .0;
         assert!(!head.contains("throw") && !head.contains("catch"), "{head}");
         assert_eq!(text.matches("defp temper_get(").count(), 1);
+        let adapters =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
+        assert_eq!(adapters.matches("@behaviour Plug").count(), 2);
+        assert!(adapters.contains("Temper.A.method_override(conn.method, value)"));
+        assert!(adapters.contains("Temper.A.request_url(Atom.to_string(conn.scheme)"));
+        assert!(adapters.contains("Temper.A.token(text) || false"));
         assert!(!text.contains("Plug.Conn"));
         assert!(text.contains("Enum.map(:binary.split(text, \",\", [:global]), &strip_spaces/1)"));
         assert!(text.contains("Enum.filter(parts, fn item ->"));
@@ -3050,4 +3060,71 @@ export let change(c: Count): List<Int> {
             "{out}{err}"
         );
     });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_plug_binding_contracts() {
+    let config = r#"[{"kind":"plug","module":"Temper.Demo.Stop","function":"stop","inputs":["halted"],"update":"halted"}]"#;
+    let valid = "export let stop(value: Boolean): Boolean { !value }";
+    with_library(
+        "elixir-plug-boundary",
+        &[("stop.temper", valid), ("elixir.bindings.json", config)],
+        |dir| {
+            let build = || tempest(&["build", "-b", "elixir", "-w", dir]);
+            let (code, out, err) = build();
+            assert_eq!(code, 0, "{out}{err}");
+            let path = Path::new(dir);
+            let generated =
+                fs::read_to_string(path.join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
+            assert!(generated.contains("@behaviour Plug"));
+            assert!(generated.contains("%{conn | halted: Temper.A.stop(conn.halted)}"));
+            for (manifest, source, message) in [
+                (
+                    config.replace("Temper.Demo.Stop", "Bad;code"),
+                    valid,
+                    "invalid, conflicting",
+                ),
+                (
+                    config.replace("halted", "unknown"),
+                    valid,
+                    "unsupported Plug.Conn field",
+                ),
+                (
+                    config.replace("halted", "method"),
+                    valid,
+                    "incompatible input type",
+                ),
+                (
+                    config.replace("stop", "missing"),
+                    valid,
+                    "expected an exported",
+                ),
+                (
+                    config.replace("halted\"]", "halted\",\"port\"]"),
+                    valid,
+                    "expected 1 inputs",
+                ),
+                (
+                    config.to_owned(),
+                    "export let stop(value: Boolean): String { value.toString() }",
+                    "incompatible result type",
+                ),
+                (
+                    config.to_owned(),
+                    "export class Box(public var flag: Boolean) {}\nexport let stop(value: Boolean): Boolean { let b = new Box(value); read(b) }\nlet read(b: Box): Boolean { b.flag }",
+                    "no mutable heap",
+                ),
+            ] {
+                fs::write(path.join("elixir.bindings.json"), manifest).unwrap();
+                fs::write(path.join("stop.temper"), source).unwrap();
+                let (code, out, err) = build();
+                assert_ne!(code, 0, "{message}");
+                assert!(
+                    format!("{out}{err}").contains(message),
+                    "{message}: {out}{err}"
+                );
+            }
+        },
+    );
 }

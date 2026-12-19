@@ -50,7 +50,7 @@ pub struct Generator<'a> {
 
 type Code = Result<String, String>;
 
-fn indent(text: &str) -> String {
+pub(crate) fn indent(text: &str) -> String {
     text.lines()
         .map(|line| {
             if line.is_empty() {
