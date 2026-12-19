@@ -2048,7 +2048,9 @@ fn elixir_game_escapes_through_a_mutable_field() {
             .split_once("\n  end")
             .unwrap()
             .0;
-        assert!(body.contains("MoveTrace.new("));
+        assert!(body.contains("before = sample()"), "{body}");
+        assert!(body.contains("game = GameState.shifted(before, 1)"));
+        assert!(body.contains("MoveTrace.new(before, game, game)"));
         assert!(!body.contains("to_string("));
         assert!(!text.contains("temper_this") && !text.contains("Temper.Blocks."));
         assert!(text.contains("def shifted(%__MODULE__{} = piece, dx)"));
@@ -2721,7 +2723,10 @@ fn elixir_exunit_threads_mutable_game_state() {
             source.contains("{trace, _} = Temper.A.trace_escape(%{})"),
             "{source}"
         );
-        assert!(source.contains("left = GameState.shifted(left, -1)"));
+        assert!(source.contains("left = GameState.shifted(initial, -1)"));
+        assert!(source.contains("right = GameState.shifted(initial, 1)"));
+        assert!(!source.contains("left = initial"));
+        assert!(!source.contains("right = initial"));
         assert!(!source.contains("Checks.run"));
         assert!(!source.contains("state = %{}"));
         assert!(out.ends_with("Tests passed: 6 of 6\n"), "{out}{err}");
@@ -2778,6 +2783,52 @@ test("empty") {}
                 assert!(out.contains(line), "{line} missing from {out}{err}");
             }
             assert!(out.ends_with("Tests passed: 3 of 5\n"), "{out}{err}");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_propagates_copies_only_until_rebinding() {
+    let source = r#"
+export let chain(n: Int): Int {
+    let first = n;
+    var second = first;
+    second += 1;
+    second + n
+}
+export let snapshot(n: Int, flag: Boolean): Int {
+    var current = n + 1;
+    let saved = current;
+    if (flag) { current += 1; }
+    saved * 10 + current
+}
+export let conditional(n: Int, flag: Boolean): Int {
+    var copy = n;
+    if (flag) { copy += 1; }
+    copy + n
+}
+console.log("${chain(2)} ${snapshot(2,true)} ${snapshot(2,false)} ${conditional(2,true)} ${conditional(2,false)}");
+"#;
+    with_library("elixir-copies", &[("copies.temper", source)], |dir| {
+        let (code, _, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+        assert_eq!(code, 0, "{err}");
+        let text =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        assert!(
+            !text.contains("first =") && !text.contains("second = n\n"),
+            "{text}"
+        );
+        assert!(text.contains("saved = current"), "{text}");
+        assert!(text.contains("copy = n"), "{text}");
+        let run = |backend| tempest(&["run", "-b", backend, "-w", dir, "--library", "a"]);
+        let (code, expected, err) = run("interp");
+        assert_eq!(code, 0, "{err}");
+        assert_eq!(expected, "5 34 33 5 4\n");
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = run("elixir");
+            assert_eq!(code, 0, "{err}");
+            assert_eq!(out, expected, "{err}");
         }
     });
 }

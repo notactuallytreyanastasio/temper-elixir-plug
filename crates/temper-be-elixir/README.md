@@ -188,11 +188,19 @@ other_name = counter
 ```
 
 Before following calls, the compiler can replace a local, single-field
-mutable wrapper with its field value. This applies inside top-level functions
+mutable wrapper with its field value. This applies inside top-level functions and tests
 when the constructor simply stores its argument and every use is a read,
 an immutable alias, a straight-line write or a recognized update of the form
 `field = field.operation(arg)`. Returning the handle, passing it to another
 function or storing it in another object prevents the optimization.
+
+After scalar replacement, copy propagation removes redundant local bindings
+across functions, methods and tests. For example, both games can use
+`initial` directly until their first shift. When a snapshot immediately
+follows a binding, the compiler can name the original value `before` and
+bind `game` at its first update. Calls and field reads still execute once
+at their original positions. Captures and ambiguous writes across branches
+or loops keep separate bindings.
 
 This can change the generated Elixir calling convention. In the blocks
 example, `trace_move/0` now returns a `MoveTrace` struct directly. Previously
