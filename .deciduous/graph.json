@@ -120,6 +120,16 @@
       "to_change_id": "900fd5f3-91e3-4407-b0c2-cc3fdd8d0987",
       "weight": 1.0
     },
+    "771fef3e1eaca48336fd": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T18:50:34.612561737+00:00",
+      "edge_id": "771fef3e1eaca48336fd",
+      "edge_type": "leads_to",
+      "from_change_id": "14b298b9-7d03-4ab6-a1f0-d2a719fb8455",
+      "rationale": "Check that returning snapshots preserves local scalar replacement and exposes identity for direct assertions.",
+      "to_change_id": "d18efa04-4304-47e7-97aa-67b3aa0f20e3",
+      "weight": 1.0
+    },
     "79d5c26fee020c95d142": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:10.155193122+00:00",
@@ -647,6 +657,24 @@
       "status": "completed",
       "title": "Keep the design history in Git",
       "updated_at": "2026-12-19T18:04:07.537148064+00:00"
+    },
+    "d18efa04-4304-47e7-97aa-67b3aa0f20e3": {
+      "author": "Robert  Grayson",
+      "change_id": "d18efa04-4304-47e7-97aa-67b3aa0f20e3",
+      "created_at": "2026-12-19T18:50:34.416296378+00:00",
+      "description": "MoveTrace carries the saved, current and observed positions. EscapeTrace preserves the original and two later positions. Only the test harness prints diagnostics. The local game still compiles away.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "d115b9e7cdbf10bfaa6d7bde4dd5d18c1d05f559",
+        "files": [
+          "crates/temper-be-elixir/examples/blocks/src/probe.temper",
+          "crates/temper-be-elixir/examples/blocks/harness.temper"
+        ]
+      },
+      "node_type": "action",
+      "status": "completed",
+      "title": "Return typed snapshots from the blocks probes",
+      "updated_at": "2026-12-19T18:50:34.507822998+00:00"
     },
     "d3342f02-b33f-4d39-8db4-0afb6b8ac300": {
       "author": "Robert  Grayson",
