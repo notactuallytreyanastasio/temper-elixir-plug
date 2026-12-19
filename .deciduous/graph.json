@@ -20,6 +20,16 @@
       "to_change_id": "cb4b48af-2385-4d89-accb-216468ef116c",
       "weight": 1.0
     },
+    "0bc0ee70c7c353c41e2e": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T18:55:18.160029267+00:00",
+      "edge_id": "0bc0ee70c7c353c41e2e",
+      "edge_type": "leads_to",
+      "from_change_id": "246fc4a5-97d7-46c9-94d6-edd233c0628a",
+      "rationale": "Test both observable reference identity and direct structural comparisons of immutable snapshots.",
+      "to_change_id": "3db42502-3c93-414b-bb0e-c851fcfb9c5d",
+      "weight": 1.0
+    },
     "0f1c4191d9b0418f5684": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:06.427785262+00:00",
@@ -108,6 +118,16 @@
       "from_change_id": "92810755-fb02-4a76-969d-f0e6b060d01d",
       "rationale": "Keep the retention question open until alternatives pass the same alias and snapshot checks.",
       "to_change_id": "5683bd8f-615e-442b-94d8-b24ad22dc0d5",
+      "weight": 1.0
+    },
+    "6f8f96d818002e6a60c3": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T18:55:17.876785233+00:00",
+      "edge_id": "6f8f96d818002e6a60c3",
+      "edge_type": "leads_to",
+      "from_change_id": "dcdf7f71-10a7-4fd6-9c17-6fc0541cea4b",
+      "rationale": "Removing every immutable reference would break nullable identity comparisons.",
+      "to_change_id": "246fc4a5-97d7-46c9-94d6-edd233c0628a",
       "weight": 1.0
     },
     "7716cc795b65350996d9": {
@@ -260,6 +280,16 @@
       "to_change_id": "63b7fb00-7fe0-4649-9108-980be48b4072",
       "weight": 1.0
     },
+    "fb28a43c12f434ea4970": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T18:55:17.653757651+00:00",
+      "edge_id": "fb28a43c12f434ea4970",
+      "edge_type": "leads_to",
+      "from_change_id": "57a3523c-f378-4aea-a0eb-38849af902d5",
+      "rationale": "Independent snapshots had distinct references even when the Temper module never compared identities.",
+      "to_change_id": "dcdf7f71-10a7-4fd6-9c17-6fc0541cea4b",
+      "weight": 1.0
+    },
     "fde7b56fed11badabcc9": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:03.493743054+00:00",
@@ -349,6 +379,19 @@
       "title": "Store mutable fields in the process dictionary",
       "updated_at": "2026-12-19T17:59:06.292485511+00:00"
     },
+    "246fc4a5-97d7-46c9-94d6-edd233c0628a": {
+      "author": "Robert  Grayson",
+      "change_id": "246fc4a5-97d7-46c9-94d6-edd233c0628a",
+      "created_at": "2026-12-19T18:55:17.723118105+00:00",
+      "description": "Keep IDs for mutable objects and operands of Identical, including implementations of compared marker interfaces. Treat unknown operand types conservatively. Native Elixir equality can now compare plain snapshots structurally.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Omit unobserved immutable references in Elixir",
+      "updated_at": "2026-12-19T18:55:17.794607964+00:00"
+    },
     "25805296-0e3b-41f3-9428-ca685040630d": {
       "author": "Robert  Grayson",
       "change_id": "25805296-0e3b-41f3-9428-ca685040630d",
@@ -400,6 +443,25 @@
       "status": "completed",
       "title": "Hidden state couples objects to a process",
       "updated_at": "2026-12-19T17:59:06.670867430+00:00"
+    },
+    "3db42502-3c93-414b-bb0e-c851fcfb9c5d": {
+      "author": "Robert  Grayson",
+      "change_id": "3db42502-3c93-414b-bb0e-c851fcfb9c5d",
+      "created_at": "2026-12-19T18:55:17.983798270+00:00",
+      "description": "Four runtimes agree on aliases, distinct objects, nullable values and user-defined equality. Only Game and Slot carry references in the blocks module.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "1d97ce104f61f156d4cc5318a4487333659a12bf",
+        "files": [
+          "crates/temper-be-elixir/src/state.rs",
+          "crates/temper-be-elixir/src/classes.rs",
+          "crates/temper-be-elixir/examples/equality/equality.temper"
+        ]
+      },
+      "node_type": "action",
+      "status": "completed",
+      "title": "Lower nullable identity comparisons and specialize struct layouts",
+      "updated_at": "2026-12-19T18:55:18.070378412+00:00"
     },
     "3e06a367-7c7e-465d-bb41-bf7a6edaa01c": {
       "author": "Robert  Grayson",
@@ -688,6 +750,19 @@
       "status": "completed",
       "title": "Eliminate proven local wrappers before passing state",
       "updated_at": "2026-12-19T18:41:50.594493461+00:00"
+    },
+    "dcdf7f71-10a7-4fd6-9c17-6fc0541cea4b": {
+      "author": "Robert  Grayson",
+      "change_id": "dcdf7f71-10a7-4fd6-9c17-6fc0541cea4b",
+      "created_at": "2026-12-19T18:55:17.362952627+00:00",
+      "description": "The interpreter, JS and Python reject bare non-nullable class equality without an operator. Nullable class and marker interface comparisons distinguish aliases from otherwise equal objects. Auto and custom equality dispatch to methods.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "observation",
+      "status": "completed",
+      "title": "Nullable object equality can expose identity",
+      "updated_at": "2026-12-19T18:55:17.440041915+00:00"
     },
     "dd68dfe9-da40-4c8f-b1f2-ccd6add6f238": {
       "author": "Robert  Grayson",
