@@ -320,6 +320,16 @@
       "to_change_id": "230e453f-c7a7-45ad-a167-7c6dec1c37aa",
       "weight": 1.0
     },
+    "db15f895bff966a7de78": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T21:46:25.340660586+00:00",
+      "edge_id": "db15f895bff966a7de78",
+      "edge_type": "leads_to",
+      "from_change_id": "2494257c-0289-4a5d-90a0-a1add4e7b430",
+      "rationale": "Elixir GenServer.cast supports ordered asynchronous requests with explicit replies.",
+      "to_change_id": "d5e78ecf-46d3-497b-9644-07627fbe5dd7",
+      "weight": 1.0
+    },
     "e205a64ce4ce35529bc2": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:05.121881911+00:00",
@@ -975,6 +985,23 @@
       "status": "completed",
       "title": "Eliminate proven local wrappers before passing state",
       "updated_at": "2026-12-19T18:41:50.594493461+00:00"
+    },
+    "d5e78ecf-46d3-497b-9644-07627fbe5dd7": {
+      "author": "Robert  Grayson",
+      "change_id": "d5e78ecf-46d3-497b-9644-07627fbe5dd7",
+      "created_at": "2026-12-19T21:46:25.245824867+00:00",
+      "description": "Cast from the original caller to preserve ordering. Use one-use monitored reply aliases to correlate replies and clean up on timeout or server exit.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "9d67a34fc6c99ff842a3c85718a17b6f473c0525",
+        "files": [
+          "crates/temper-be-elixir/src/actors.rs"
+        ]
+      },
+      "node_type": "action",
+      "status": "completed",
+      "title": "Keep asynchronous requests in the Elixir GenServer API",
+      "updated_at": "2026-12-19T21:46:25.291666664+00:00"
     },
     "dcdf7f71-10a7-4fd6-9c17-6fc0541cea4b": {
       "author": "Robert  Grayson",
