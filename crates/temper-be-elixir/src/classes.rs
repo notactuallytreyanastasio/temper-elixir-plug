@@ -40,12 +40,21 @@ impl Generator<'_> {
         }
     }
 
-    pub(super) fn call_member(&self, member: DeclId, receiver: Option<NodeId>, args: Kids) -> Code {
+    pub(super) fn call_member(
+        &self,
+        member: DeclId,
+        receiver: Option<NodeId>,
+        args: Kids,
+        lines: &mut Vec<String>,
+    ) -> Code {
         let mut values = vec![];
-        if let Some(receiver) = receiver {
-            values.push(self.expr(receiver)?)
+        if self.effects.needs(member) {
+            values.push("temper_state".into());
         }
-        values.extend(self.args(args)?);
+        if let Some(receiver) = receiver {
+            values.push(self.eval(receiver, lines)?)
+        }
+        values.extend(self.args(args, lines)?);
         Ok(format!(
             "{}({})",
             self.member_name(member),
@@ -57,10 +66,15 @@ impl Generator<'_> {
         self.p.decls.get(d).facts.contains(Facts::VAR)
     }
 
-    pub(super) fn read_field(&self, field: DeclId, object: NodeId) -> Code {
-        let recv = self.expr(object)?;
+    pub(super) fn read_field(
+        &self,
+        field: DeclId,
+        object: NodeId,
+        lines: &mut Vec<String>,
+    ) -> Code {
+        let recv = self.eval(object, lines)?;
         if self.mutable(field) {
-            Ok(format!("{}({recv})", self.member_name(field)))
+            Ok(format!("{}(temper_state, {recv})", self.member_name(field)))
         } else {
             let name = self.names.get(field);
             match self.p.nodes.get(object) {
@@ -78,15 +92,16 @@ impl Generator<'_> {
         field: DeclId,
         object: NodeId,
         value: NodeId,
+        lines: &mut Vec<String>,
     ) -> Code {
         if !self.local_member(field) || !self.mutable(field) {
             return Err(self.unsupported(id, "field assignment outside a supported constructor"));
         }
         Ok(format!(
-            "{}({}, {})",
+            "{{nil, temper_state}} = {}(temper_state, {}, {})",
             self.member_name(field),
-            self.expr(object)?,
-            self.expr(value)?
+            self.eval(object, lines)?,
+            self.eval(value, lines)?
         ))
     }
 
@@ -110,7 +125,7 @@ impl Generator<'_> {
         }
         let class = Generator {
             class: Some(decl),
-            needs_wrap: Default::default(),
+            needs_wrap: &std::cell::Cell::new(false),
             ..*self
         };
         let members = self.p.nodes.list(members);
@@ -127,17 +142,18 @@ impl Generator<'_> {
         }
         let mut defs = vec![format!("defstruct [{}]", keys.join(", "))];
         if !vars.is_empty() {
-            defs.push(MUTABLE.into());
             for &field in &vars {
                 let vis = self.member_visibility(field);
                 let key = self.names.get(field);
                 defs.push(format!(
-                    r#"{vis} {key}(%__MODULE__{{}} = object), do: Map.fetch!(temper_fields(object), :{key})
+                    r#"{vis} {key}(state, %__MODULE__{{temper_id: id}}) do
+  fields = Map.fetch!(state, id)
+  {{Map.fetch!(fields, :{key}), state}}
+end
 
-{vis} {key}(%__MODULE__{{}} = object, value) do
-  fields = Map.put(temper_fields(object), :{key}, value)
-  Process.put({{__MODULE__, object.temper_id}}, fields)
-  nil
+{vis} {key}(state, %__MODULE__{{temper_id: id}}, value) do
+  fields = Map.put(Map.fetch!(state, id), :{key}, value)
+  {{nil, Map.put(state, id, fields)}}
 end"#
                 ));
             }
@@ -145,19 +161,13 @@ end"#
         for &member in members {
             match self.p.nodes.get(member) {
                 Node::Field { .. } => continue,
-                Node::Function { decl, params, body } => {
-                    defs.push(format!(
-                        "{} {}({}) do\n{}\nend",
-                        self.member_visibility(decl),
-                        class.member_name(decl),
-                        self.parameters(params)?.join(", "),
-                        class.body(body)?
-                    ));
-                }
-                Node::Method { decl, params, body } => {
+                Node::Function { decl, params, body } | Node::Method { decl, params, body } => {
+                    let function = class.function(decl);
                     let mut args = self.parameters(params)?;
                     let body = if self.p.decls.get(decl).kind == DeclKind::Constructor {
-                        class.constructor(body, !vars.is_empty())?
+                        function.constructor(body, !vars.is_empty())?
+                    } else if matches!(self.p.nodes.get(member), Node::Function { .. }) {
+                        function.body(body)?
                     } else {
                         let mut used = false;
                         walk(self.p, body, &mut |n| {
@@ -171,8 +181,11 @@ end"#
                                 "%__MODULE__{}".into()
                             },
                         );
-                        class.body(body)?
+                        function.body(body)?
                     };
+                    if function.threaded {
+                        args.insert(0, "temper_state".into());
+                    }
                     defs.push(format!(
                         "{} {}({}) do\n{body}\nend",
                         self.member_visibility(decl),
@@ -213,7 +226,11 @@ end"#
             let mut fields = vec!["temper_id: make_ref()".to_owned()];
             for &id in nodes.kids(body) {
                 if let Node::SetField { field, value, .. } = nodes.get(id) {
-                    fields.push(format!("{}: {}", self.names.get(field), self.expr(value)?));
+                    fields.push(format!(
+                        "{}: {}",
+                        self.names.get(field),
+                        self.render(value, &mut vec![])?
+                    ));
                 }
             }
             return Ok(indent(&format!("%__MODULE__{{{}}}", fields.join(", "))));
@@ -226,46 +243,23 @@ end"#
                     object,
                     value,
                 } if !self.mutable(field) && matches!(self.p.nodes.get(object), Node::This {}) => {
+                    let value = self.eval(value, &mut lines)?;
                     lines.push(format!(
                         "temper_this = %{{temper_this | {}: {}}}",
                         self.names.get(field),
-                        self.expr(value)?
+                        value
                     ))
                 }
                 Node::Return { value: None } => break,
                 _ => lines.push(self.stmt(id, None)?),
             }
         }
-        lines.push("temper_this".into());
+        lines.push(self.result("temper_this"));
         let mut code = "temper_this = %__MODULE__{temper_id: make_ref()}\n".to_owned();
-        let init = lines.join("\n");
         if mutable {
-            // Drop partial state when a constructor bubbles or panics.
-            code.push_str(&format!(
-                r#"Process.put({{__MODULE__, temper_this.temper_id}}, %{{}})
-try do
-{}
-catch
-  kind, reason ->
-    temper_release(temper_this)
-    :erlang.raise(kind, reason, __STACKTRACE__)
-end"#,
-                indent(&init)
-            ));
-        } else {
-            code.push_str(&init)
+            code.push_str("temper_state = Map.put(temper_state, temper_this.temper_id, %{})\n");
         }
+        code.push_str(&lines.join("\n"));
         Ok(indent(&code))
     }
 }
-
-// The owning BEAM process is the isolation boundary. No process per
-// object, global ETS table, or synchronous message to self on re-entry.
-const MUTABLE: &str = r#"defp temper_fields(%__MODULE__{temper_id: id}) do
-  Process.get({__MODULE__, id}) || raise ArgumentError, "foreign or released Temper object"
-end
-
-def temper_release(%__MODULE__{temper_id: id}) do
-  Process.delete({__MODULE__, id})
-  nil
-end"#;

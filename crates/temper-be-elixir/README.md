@@ -36,7 +36,7 @@ and runs the GenServer example. Tested with Elixir 1.18 and Erlang/OTP 27.
 ## Calling a class
 
 Each class becomes a nested module with a struct and a `new` function.
-Instance methods take the receiver first. The example above generates
+Methods on this immutable counter take the receiver first. The example generates
 the following API, which you can use in IEx after loading `lib/main.ex`.
 
 ```elixir
@@ -54,19 +54,44 @@ translation. Elixir callers can inspect all struct keys, including private
 fields. Private methods become `defp`. A top-level helper needed by a
 nested class becomes a callable function marked `@doc false`.
 
-A public mutable field `count` uses `MyClass.count(object)` and
-`MyClass.count(object, value)`. Explicit getters and setters use the same
-convention. The owning process stores mutable fields in its process
-dictionary under the class and instance reference. This preserves aliases
-and lets a method call back into the same instance. Accessing those fields
-from another process raises `ArgumentError`.
+## Passing mutable state explicitly
 
-**Lifetime limitation** — mutable field storage survives until the owner
-exits or Elixir calls `MyClass.temper_release(object)`. Release invalidates
-all aliases. Dropping the last reference in Temper does not reclaim this
-storage automatically. Prefer immutable state in long-lived processes
-that construct many objects. The counter example uses only immutable
-classes and allocates no process dictionary entries.
+For a library named `demo`, start with this Temper class.
+
+```temper
+export class Tally(public var n: Int) {
+  public inc(): Int { n += 1; n }
+}
+```
+
+The generated constructor, field accessors, and method take an immutable
+state map first and return `{result, state}`. Start with `%{}` and pass
+the returned map to the next call. The receiver holds a stable identity,
+so aliases see the same writes when given the same map.
+
+```elixir
+alias Temper.Demo.Tally
+{counter, initial} = Tally.new(%{}, 40)
+other_name = counter
+{41, next} = Tally.inc(initial, counter)
+{41, ^next} = Tally.n(next, other_name)
+{nil, final} = Tally.n(next, other_name, 42)
+{42, ^final} = Tally.n(final, counter)
+{40, ^initial} = Tally.n(initial, counter)
+```
+
+The compiler follows calls transitively. A function that reaches a mutable
+field also takes state and returns a pair, even for a read. Functions
+that need no mutable fields keep their ordinary signatures. The generated
+`temper_main/0` starts with an empty map when needed. A Temper `orelse`
+fallback sees the state at the point of failure, including earlier writes.
+
+No process owns the map. Passing a snapshot to a different process gives
+it an independent starting point. Discarding the map allows the BEAM to
+reclaim it. A retained map keeps its object entries even after the last
+handle goes out of scope. For long-lived workloads, bound the lifetime of
+each map or use immutable instances as in the counter example. The previous
+process dictionary API and `temper_release/1` have been removed.
 
 ## Coverage
 

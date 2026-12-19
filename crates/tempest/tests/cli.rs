@@ -1836,6 +1836,11 @@ console.log("${delta(new Add(12))} ${delta(new Read())}");
         assert!(text.contains("defmodule Counter do"));
         assert!(text.contains("defp increase("));
         assert!(text.contains("defstruct [:temper_id, :delta]"));
+        assert!(text.contains("def handle(temper_state, "));
+        assert!(text.contains("def new(delta"));
+        for hidden in ["Process.", ":ets.", "GenServer", "temper_release"] {
+            assert!(!text.contains(hidden), "{hidden} in generated code");
+        }
         let run = |backend| tempest(&["run", "-b", backend, "-w", dir, "--library", "a"]);
         let (code, expected, err) = run("interp");
         assert_eq!(code, 0, "{err}");
@@ -1849,18 +1854,19 @@ console.log("${delta(new Add(12))} ${delta(new Read())}");
         let check = r#"
 alias Temper.A.{Add, Counter}
 false = Add.new() === Add.new()
-c = Counter.new(4)
-read = fn ->
-  try do
-    Counter.total(c)
-  rescue
-    ArgumentError -> :unavailable
-  end
-end
-:unavailable = Task.await(Task.async(read))
-4 = read.()
-nil = Counter.temper_release(c)
-:unavailable = read.()
+{c, initial} = Counter.new(%{}, 4)
+{other, both} = Counter.new(initial, 10)
+{nil, changed} = Counter.total(both, c, 7)
+{13, updated} = Counter.handle(changed, c, Add.new())
+{13, ^updated} = Counter.total(updated, c)
+{10, ^updated} = Counter.total(updated, other)
+{4, ^initial} = Counter.total(initial, c)
+{7, ^changed} = Counter.total(changed, c)
+# Passing the snapshot explicitly works in any process. Forking it does
+# not affect the caller's state.
+{8, fork} = Task.await(Task.async(fn -> Counter.handle(initial, c, Add.new(2)) end))
+{8, ^fork} = Counter.total(fork, c)
+{4, ^initial} = Counter.total(initial, c)
 "#;
         let result = Command::new(elixir)
             .arg("-r")

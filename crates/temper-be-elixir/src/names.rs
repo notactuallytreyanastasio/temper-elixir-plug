@@ -44,7 +44,7 @@ const RESERVED: &[&str] = &[
     "new",
     "temper_this",
     "temper_id",
-    "temper_release",
+    "temper_state",
     "temper_fields",
     "make_ref",
     "is_struct",

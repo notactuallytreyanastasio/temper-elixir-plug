@@ -1,5 +1,6 @@
 //! Experimental Elixir backend for single-module Temper libraries.
 mod names;
+mod state;
 mod translate;
 
 use temper_tmpl::{Backend, OutFile, Program, QNames, naming, version::RuntimeVersion};
@@ -57,6 +58,8 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
         from_functions.extend(refs);
     }
     let generator = translate::Generator {
+        effects: &state::Effects::analyze(&p, module),
+        threaded: false,
         root: &alias,
         class: None,
         from_classes: &from_classes,
@@ -64,7 +67,7 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
         p: &p,
         names: &naming::assign_checked(&p, &names::RULES)?,
         qnames: &QNames::derive(&p),
-        needs_wrap: Default::default(),
+        needs_wrap: &std::cell::Cell::new(false),
     };
     let text = generator.module(module)?;
     Ok(vec![

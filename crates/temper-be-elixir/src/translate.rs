@@ -1,11 +1,15 @@
 #[path = "classes.rs"]
 mod classes;
+#[path = "expressions.rs"]
+mod expressions;
 
 use std::collections::HashSet;
 use temper_tmpl::analysis::walk;
 use temper_tmpl::{DeclId, Facts, Kids, Module, Node, NodeId, Program, QNames, naming::NameMap};
 
 pub struct Generator<'a> {
+    pub effects: &'a crate::state::Effects,
+    pub threaded: bool,
     pub p: &'a Program,
     pub names: &'a NameMap,
     pub root: &'a str,
@@ -13,7 +17,7 @@ pub struct Generator<'a> {
     pub from_classes: &'a HashSet<DeclId>,
     pub from_functions: &'a HashSet<DeclId>,
     pub qnames: &'a QNames,
-    pub needs_wrap: std::cell::Cell<bool>,
+    pub needs_wrap: &'a std::cell::Cell<bool>,
 }
 
 type Code = Result<String, String>;
@@ -130,6 +134,13 @@ impl Generator<'_> {
         }
     }
 
+    fn function(&self, decl: DeclId) -> Self {
+        Self {
+            threaded: self.effects.needs(decl),
+            ..*self
+        }
+    }
+
     fn parameters(&self, params: Kids) -> Result<Vec<String>, String> {
         let mut args = vec![];
         for &param in self.p.nodes.list(params) {
@@ -175,13 +186,17 @@ impl Generator<'_> {
                         "{} {}(), do: {}",
                         self.visibility(decl),
                         self.names.get(decl),
-                        self.expr(value)?
+                        self.render(value, &mut vec![])?
                     ));
                 }
                 Node::Function { decl, params, body } => {
                     let visibility = self.visibility(decl);
-                    let args = self.parameters(params)?;
-                    let body = self.body(body)?;
+                    let function = self.function(decl);
+                    let mut args = self.parameters(params)?;
+                    if function.threaded {
+                        args.insert(0, "temper_state".into());
+                    }
+                    let body = function.body(body)?;
                     defs.push(format!(
                         "{visibility} {}({}) do\n{body}\nend",
                         self.names.get(decl),
@@ -191,7 +206,7 @@ impl Generator<'_> {
                 _ => return Err(self.unsupported(id, self.p.nodes.kind(id).name())),
             }
         }
-        let main = self.body(m.init)?;
+        let main = self.function(DeclId::NONE).body(m.init)?;
         defs.push(format!("def temper_main() do\n{main}\nend"));
         self.finish_module(self.root, defs)
     }
@@ -208,23 +223,22 @@ impl Generator<'_> {
 
     fn body(&self, block: NodeId) -> Code {
         let mut lines = vec![];
-        let mut tail = "nil".to_string();
+        let main = block == self.p.modules[0].init;
+        if main && self.threaded {
+            lines.push("temper_state = %{}".into());
+        }
+        let mut tail = self.result("nil");
         let stmts = self.p.nodes.kids(block);
         let mut early_return = false;
         for (i, &id) in stmts.iter().enumerate() {
             if let Node::Return { value } = self.p.nodes.get(id) {
-                if let Some(v) = value {
-                    tail = self.expr(v)?
-                }
+                tail = self.returned(value, &mut lines)?;
                 break;
             }
             if let Node::InitLet { target, value } = self.p.nodes.get(id) {
                 if self.main_local(target) {
-                    lines.push(format!(
-                        "{} = {}",
-                        self.names.get(target),
-                        self.expr(value)?
-                    ));
+                    let value = self.eval(value, &mut lines)?;
+                    lines.push(format!("{} = {value}", self.names.get(target)));
                 }
                 continue;
             }
@@ -232,6 +246,10 @@ impl Generator<'_> {
                 early_return |= matches!(self.p.nodes.get(n), Node::Return { .. })
             });
             lines.push(self.stmt(id, Some(&stmts[i + 1..]))?);
+        }
+        if main && self.threaded {
+            lines.push("_ = temper_state".into());
+            tail = "nil".into();
         }
         lines.push(tail);
         let code = indent(&lines.join("\n"));
@@ -281,7 +299,7 @@ impl Generator<'_> {
             }
         }
         let tuple = |output: bool| {
-            let names = assigned
+            let mut names = assigned
                 .iter()
                 .map(|&d| {
                     if output && rest.is_some() && !read.contains(&d) {
@@ -291,22 +309,32 @@ impl Generator<'_> {
                     }
                 })
                 .collect::<Vec<_>>();
-            format!("{{{}}}", names.join(", "))
+            if self.threaded {
+                names.push("temper_state");
+            }
+            if names.len() == 1 {
+                names[0].to_owned()
+            } else {
+                format!("{{{}}}", names.join(", "))
+            }
         };
         (tuple(false), tuple(true))
     }
 
     fn stmt(&self, id: NodeId, rest: Option<&[NodeId]>) -> Code {
         use Node::*;
-        match self.p.nodes.get(id) {
+        let mut lines = vec![];
+        let stmt: Code = match self.p.nodes.get(id) {
             Let { local, init } => Ok(format!(
                 "{} = {}",
                 self.names.get(local),
-                self.optional(init)?
+                self.optional(init, &mut lines)?
             )),
-            Assign { local, value } => {
-                Ok(format!("{} = {}", self.names.get(local), self.expr(value)?))
-            }
+            Assign { local, value } => Ok(format!(
+                "{} = {}",
+                self.names.get(local),
+                self.eval(value, &mut lines)?
+            )),
             Block { stmts } => self
                 .p
                 .nodes
@@ -319,13 +347,25 @@ impl Generator<'_> {
                 field,
                 object,
                 value,
-            } => self.write_field(id, field, object, value),
-            ExprStatement { expr } => self.expr(expr),
+            } => self.write_field(id, field, object, value, &mut lines),
+            ExprStatement { expr } if self.returns_pair(expr) => Ok(format!(
+                "{{_, temper_state}} = {}",
+                self.render(expr, &mut lines)?
+            )),
+            ExprStatement { expr } => {
+                let value = self.eval(expr, &mut lines)?;
+                if self.threaded {
+                    Ok(format!("_ = {value}"))
+                } else {
+                    Ok(value)
+                }
+            }
             Return { value } => Ok(format!(
                 "throw({{:temper_return, {}}})",
-                self.optional(value)?
+                self.returned(value, &mut lines)?
             )),
             If { cond, then, els } => {
+                let cond = self.eval(cond, &mut lines)?;
                 let (state, output) = self.state(id, rest);
                 if state == "{}" {
                     let yes = indent(&self.branch(then, "nil")?);
@@ -333,42 +373,44 @@ impl Generator<'_> {
                         Some(n) => format!("else\n{}\n", indent(&self.branch(n, "nil")?)),
                         None => String::new(),
                     };
-                    return Ok(format!("if {} do\n{yes}\n{no}end", self.expr(cond)?));
+                    return Ok(format!("if {cond} do\n{yes}\n{no}end"));
                 }
                 let yes = indent(&self.branch(then, &state)?);
                 let no = indent(&match els {
                     Some(n) => self.branch(n, &state)?,
                     None => state.clone(),
                 });
-                Ok(format!(
-                    "{output} = if {} do\n{yes}\nelse\n{no}\nend",
-                    self.expr(cond)?
-                ))
+                Ok(format!("{output} = if {cond} do\n{yes}\nelse\n{no}\nend"))
             }
             While { cond, body, .. } => {
                 let (state, output) = self.state(id, rest);
+                let mut condition = vec![];
+                let test = self.eval(cond, &mut condition)?;
+                condition.push(format!("if {test} do"));
                 let step = indent(&indent(
                     &self.branch(body, &format!("temper_recur.(temper_recur, {state})"))?,
                 ));
                 Ok(format!(
-                    "temper_loop = fn temper_recur, {state} ->\n  if {} do\n{step}\n  else\n    {state}\n  end\nend\n{output} = temper_loop.(temper_loop, {state})",
-                    self.expr(cond)?
+                    "temper_loop = fn temper_recur, {state} ->\n{}\n{step}\n  else\n    {state}\n  end\nend\n{output} = temper_loop.(temper_loop, {state})",
+                    indent(&condition.join("\n"))
                 ))
             }
             _ => Err(self.unsupported(id, self.p.nodes.kind(id).name())),
-        }
+        };
+        lines.push(stmt?);
+        Ok(lines.join("\n"))
     }
 
-    fn optional(&self, value: Option<NodeId>) -> Code {
-        value.map_or_else(|| Ok("nil".into()), |v| self.expr(v))
+    fn optional(&self, value: Option<NodeId>, lines: &mut Vec<String>) -> Code {
+        value.map_or_else(|| Ok("nil".into()), |v| self.eval(v, lines))
     }
 
-    fn args(&self, args: Kids) -> Result<Vec<String>, String> {
+    fn args(&self, args: Kids, lines: &mut Vec<String>) -> Result<Vec<String>, String> {
         self.p
             .nodes
             .list(args)
             .iter()
-            .map(|&n| self.expr(n))
+            .map(|&n| self.eval(n, lines))
             .collect()
     }
     fn qname(&self, d: DeclId) -> String {
@@ -377,7 +419,7 @@ impl Generator<'_> {
             .map(|q| q.to_string())
             .unwrap_or_else(|| self.p.name(d).into())
     }
-    fn expr(&self, id: NodeId) -> Code {
+    fn render(&self, id: NodeId, lines: &mut Vec<String>) -> Code {
         use Node::*;
         match self.p.nodes.get(id) {
             BoolLit { value } => Ok(value.to_string()),
@@ -388,29 +430,31 @@ impl Generator<'_> {
             VoidLit {} | Null {} | Omitted {} => Ok("nil".into()),
             Is { ty, value } => {
                 let class = self.class_type(id, ty)?;
-                Ok(format!("is_struct({}, {class})", self.expr(value)?))
+                Ok(format!("is_struct({}, {class})", self.eval(value, lines)?))
             }
             As { value, .. } => {
                 let class = self.class_type(id, self.p.nodes.ty(id))?;
                 Ok(format!(
                     "(case {} do temper_result when is_struct(temper_result, {class}) -> temper_result; _ -> throw(:temper_bubble) end)",
-                    self.expr(value)?
+                    self.eval(value, lines)?
                 ))
             }
             CallFunction { callee, args, .. } if self.local_member(callee) => {
-                self.call_member(callee, None, args)
+                self.call_member(callee, None, args, lines)
             }
             This {} => Ok("temper_this".into()),
-            New { ctor, args, .. } if self.local_member(ctor) => self.call_member(ctor, None, args),
+            New { ctor, args, .. } if self.local_member(ctor) => {
+                self.call_member(ctor, None, args, lines)
+            }
             GetField { field, object } if self.local_member(field) => {
-                self.read_field(field, object)
+                self.read_field(field, object, lines)
             }
             CallMethod {
                 method,
                 receiver,
                 args,
                 ..
-            } if self.local_member(method) => self.call_member(method, Some(receiver), args),
+            } if self.local_member(method) => self.call_member(method, Some(receiver), args, lines),
             GetModuleLet { target } if self.main_local(target) => Ok(self.names.get(target).into()),
             GetModuleLet { target }
                 if self.initializer(target).is_some() && !self.console(target) =>
@@ -418,33 +462,43 @@ impl Generator<'_> {
                 Ok(format!("{}()", self.root_name(target)))
             }
             Local { local } => Ok(self.names.get(local).into()),
-            ListLit { items } => Ok(format!("[{}]", self.args(items)?.join(", "))),
+            ListLit { items } => Ok(format!("[{}]", self.args(items, lines)?.join(", "))),
             Downcast { value } | Upcast { value } | AsNullable { value } | NonNull { value } => {
-                self.expr(value)
+                self.eval(value, lines)
             }
-            IsNull { value } => Ok(format!("is_nil({})", self.expr(value)?)),
-            Identical { left, right } | EqNullable { left, right, .. } => {
-                Ok(format!("({} === {})", self.expr(left)?, self.expr(right)?))
-            }
-            Or { left, right } => Ok(format!("({} or {})", self.expr(left)?, self.expr(right)?)),
-            And { left, right } => Ok(format!("({} and {})", self.expr(left)?, self.expr(right)?)),
+            IsNull { value } => Ok(format!("is_nil({})", self.eval(value, lines)?)),
+            Identical { left, right } | EqNullable { left, right, .. } => Ok(format!(
+                "({} === {})",
+                self.eval(left, lines)?,
+                self.eval(right, lines)?
+            )),
+            Or { left, right } => Ok(format!(
+                "({} or {})",
+                self.eval(left, lines)?,
+                self.eval(right, lines)?
+            )),
+            And { left, right } => Ok(format!(
+                "({} and {})",
+                self.eval(left, lines)?,
+                self.eval(right, lines)?
+            )),
             Coalesce { left, right } => Ok(format!(
                 "(case {} do nil -> {}; temper_result -> temper_result end)",
-                self.expr(left)?,
-                self.expr(right)?
+                self.eval(left, lines)?,
+                self.eval(right, lines)?
             )),
             IfValue { cond, then, els } => Ok(format!(
                 "if({}, do: {}, else: {})",
-                self.expr(cond)?,
-                self.expr(then)?,
-                self.expr(els)?
+                self.eval(cond, lines)?,
+                self.eval(then, lines)?,
+                self.eval(els, lines)?
             )),
             Bubble { .. } => Ok("throw(:temper_bubble)".into()),
             Panic {} => Ok("raise(\"Temper panic\")".into()),
             OrElse { body, fallback } => Ok(format!(
                 "(try do {} catch :temper_bubble -> {} end)",
-                self.expr(body)?,
-                self.expr(fallback)?
+                self.eval(body, lines)?,
+                self.eval(fallback, lines)?
             )),
             CallFunction { callee, args, .. }
                 if self.p.modules[0]
@@ -452,11 +506,11 @@ impl Generator<'_> {
                     .iter()
                     .any(|&n| matches!(self.p.nodes.get(n),Function{decl,..} if decl==callee)) =>
             {
-                Ok(format!(
-                    "{}({})",
-                    self.root_name(callee),
-                    self.args(args)?.join(", ")
-                ))
+                let mut values = self.args(args, lines)?;
+                if self.effects.needs(callee) {
+                    values.insert(0, "temper_state".into());
+                }
+                Ok(format!("{}({})", self.root_name(callee), values.join(", ")))
             }
             CallFunction { callee, .. } => Err(self.unsupported(id, self.qname(callee))),
             CallMethod {
@@ -475,7 +529,7 @@ impl Generator<'_> {
                 }
                 match (q.as_str(), args) {
                     ("core.type Console.log()", [msg]) if matches!(self.p.nodes.get(receiver),GetModuleLet{target} if self.console(target)) => {
-                        Ok(format!("IO.puts({})", self.expr(*msg)?))
+                        Ok(format!("IO.puts({})", self.eval(*msg, lines)?))
                     }
                     (
                         "core.type Int32.toString()"
@@ -483,13 +537,13 @@ impl Generator<'_> {
                         | "core.type Boolean.toString()"
                         | "core.type String.toString()",
                         [],
-                    ) => Ok(format!("to_string({})", self.expr(receiver)?)),
+                    ) => Ok(format!("to_string({})", self.eval(receiver, lines)?)),
                     _ => Err(self.unsupported(id, q)),
                 }
             }
             Op { op, args, .. } => {
                 let name = op.info().unwrap().name;
-                operation(name, &self.args(args)?, &self.needs_wrap)
+                operation(name, &self.args(args, lines)?, self.needs_wrap)
                     .ok_or_else(|| self.unsupported(id, name))
             }
             _ => Err(self.unsupported(id, self.p.nodes.kind(id).name())),
