@@ -1965,6 +1965,14 @@ fn elixir_genserver_example() {
     with_library("elixir-genserver", &files, |dir| {
         let (code, _, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
         assert_eq!(code, 0, "{err}");
+        let text = fs::read_to_string(Path::new(dir).join("temper.out/elixir/counter/lib/main.ex"))
+            .unwrap();
+        assert_eq!(text.matches("use GenServer").count(), 1);
+        assert!(text.contains("defmodule CounterState.Actor do"));
+        assert!(text.contains("def request({pid, token}, %Add{delta: delta} = message)"));
+        assert!(text.contains("def request({pid, token}, %Read{} = message)"));
+        assert!(text.contains("is_integer(delta) and delta in -2147483648..2147483647"));
+        assert_eq!(text.matches("def request(").count(), 2);
         let Some(elixir) = temper_be_testkit::tool("ELIXIR", "elixir") else {
             return;
         };
@@ -2418,5 +2426,29 @@ fn elixir_cse_joins_only_reaching_paths() {
             assert_eq!(code, 0, "{err}");
             assert_eq!(out, expected, "{err}");
         }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_actor_adapter_requires_opt_in_and_value_messages() {
+    let source = include_str!("../../temper-be-elixir/examples/counter/src/counter.temper");
+    let ordinary = source.replace(" extends ElixirActor", "");
+    with_library(
+        "ordinary-counter",
+        &[("counter.temper", &ordinary)],
+        |dir| {
+            let (code, _, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+            assert_eq!(code, 0, "{err}");
+            let text =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+            assert!(!text.contains("GenServer"));
+        },
+    );
+    let mutable = source.replace("class Read()", "class Read(public var id: Int)");
+    with_library("mutable-message", &[("counter.temper", &mutable)], |dir| {
+        let (code, _, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+        assert_ne!(code, 0);
+        assert!(err.contains("actor payload requiring identity"), "{err}");
     });
 }

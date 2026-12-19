@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1460" viewBox="0 0 1200 1460" role="img" aria-labelledby="title desc">
 <title id="title">Temper to Elixir — a guide to the experimental backend</title>
-<desc id="desc">Tempest compiles a Temper module to Elixir. The diagrams show immutable snapshots, local values and shared handles, arithmetic and equality semantics, and a field read reused across a write to a different field. A handwritten GenServer demonstrates actor integration.</desc>
+<desc id="desc">Tempest compiles a Temper module to Elixir. The diagrams show immutable snapshots, local values and shared handles, arithmetic and equality semantics, and a field read reused across a write to a different field. An opt-in generated GenServer demonstrates actor integration.</desc>
 <style>
 text{font-family:'Liberation Sans',Arial,sans-serif;fill:#292239;font-size:24px}
 .title,.h{font-family:'Liberation Serif',Georgia,serif;font-size:82px;letter-spacing:-2px}
@@ -77,6 +77,6 @@ text{font-family:'Liberation Sans',Arial,sans-serif;fill:#292239;font-size:24px}
 <text class="k" x="635" y="1261">04 / CURRENT LIMITS</text>
 <text class="note" x="635" y="1305">Shared objects can outlive their last handle</text>
 <text class="note" x="635" y="1339">while the caller keeps the state map.</text>
-<text class="note" x="635" y="1373">The RFC 665 demo uses a handwritten</text>
-<text class="note" x="635" y="1407">GenServer. Actor generation is still open.</text>
+<text class="note" x="635" y="1373">An explicit ElixirActor marker generates a</text>
+<text class="note" x="635" y="1407">local GenServer. Mobility remains open.</text>
 </svg>

@@ -212,18 +212,46 @@ proposes isolated actor instances with typed mailboxes.
 `CounterState.handle` transition. The compiler generates the classes and
 uses the concrete struct type for the message check.
 
-[The handwritten GenServer](examples/counter/actors.exs) creates the
-initial state in `init/1`, validates the token and message in `handle_call/3`,
-then replies with the total and installs the returned state. OTP request
-IDs let callers await replies out of order. The example checks two
-independent servers, invalid requests, and a close request following
-queued additions from the same sender. A stop does not guarantee that
-requests from other senders have drained.
+The experimental backend convention is an empty local interface named
+`ElixirActor`. A class that implements it must expose a public, non-bubbling
+`handle(message: Message): State` method returning its own type. State and
+message variants must be immutable, identity-free, non-generic structs with
+only Int, Int64 or Boolean fields. The adapter enumerates local classes
+implementing the message interface. The IR does not expose sealedness,
+so this restriction depends on the single-module model.
 
-This is a local experiment for trusted code on a single BEAM node.
-A `make_ref()` token does not authenticate a sender or sign messages.
-Ordinary class construction never spawns a process. Emitting GenServer
-wrappers automatically will require an actor declaration or standard
-library contract that identifies initial state, messages, responses and
-lifecycle hooks. The draft's mobility checks, codecs, authenticated
-references and promise API remain open.
+```elixir
+alias Temper.Counter.{Add, CounterState}
+alias CounterState.Actor
+
+actor = Actor.start(CounterState.new(0))
+%CounterState{total: 3} = Actor.await(Actor.request(actor, Add.new(3)))
+:closed = Actor.await(Actor.close(actor))
+```
+
+Only `Actor.start/1` starts a process. The generated GenServer validates
+each request, runs the transition and returns the full next snapshot while
+installing it as state. The [Elixir harness](examples/counter/actors.exs)
+checks independent servers, invalid requests, replies awaited out of order
+and a close following additions from one sender. Closing does not guarantee
+that messages from other senders have drained.
+
+### What Elixir can infer
+
+The public `request/2` has one clause per struct and no catch-all. Elixir
+1.18.3 reports an incompatible argument for `:unknown` and lists both
+`%Add{}` and `%Read{}` as valid alternatives. To reproduce this intentional
+warning after the build, run from the repository root
+
+```sh
+elixirc -o "$(mktemp -d)" "$example/temper.out/elixir/counter/lib/main.ex" "$example/invalid_client.ex"
+```
+
+This version infers `delta: term()` in the diagnostic. Runtime guards
+check integers and their ranges on both sides of the mailbox. Invalid
+public calls fail clause matching. A raw OTP call with a bad token or
+payload gets `{:error, :rejected}` and leaves the state unchanged.
+
+This prototype is for trusted local code. A reference token does not
+authenticate senders. The marker is a backend convention. RFC 665
+mobility checks, codecs, authenticated references and promises remain open.

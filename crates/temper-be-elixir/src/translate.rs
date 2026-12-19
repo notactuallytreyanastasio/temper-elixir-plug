@@ -1,3 +1,5 @@
+#[path = "actors.rs"]
+mod actors;
 #[path = "classes.rs"]
 mod classes;
 #[path = "expressions.rs"]
@@ -271,6 +273,8 @@ impl Generator<'_> {
                 _ => return Err(self.unsupported(id, self.p.nodes.kind(id).name())),
             }
         }
+        // Struct patterns require all local message modules to be defined.
+        defs.extend(self.actors(m)?);
         let main = self
             .function(DeclId::NONE, m.init, &RefCell::default())
             .body(m.init)?;
