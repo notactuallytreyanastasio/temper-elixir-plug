@@ -2,8 +2,12 @@
 /target
 __pycache__/
 
-# A local decision-graph tool's database
+# Only share the root Deciduous graph and config. Keep local databases private.
 .deciduous/
+!/.deciduous/
+/.deciduous/*
+!/.deciduous/config.toml
+!/.deciduous/graph.json
 
 # javac's argument files, left behind when a compile fails
 javac.*.args

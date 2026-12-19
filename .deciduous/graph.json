@@ -1,0 +1,514 @@
+{
+  "edges": {
+    "054a02ea5a858f17101b": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T17:59:01.476783370+00:00",
+      "edge_id": "054a02ea5a858f17101b",
+      "edge_type": "leads_to",
+      "from_change_id": "7879a32c-60d7-4302-9739-cfe5b9cbafce",
+      "rationale": "Keep the current default targets and stable playground indices.",
+      "to_change_id": "25805296-0e3b-41f3-9428-ca685040630d",
+      "weight": 1.0
+    },
+    "0f1c4191d9b0418f5684": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T17:59:06.427785262+00:00",
+      "edge_id": "0f1c4191d9b0418f5684",
+      "edge_type": "leads_to",
+      "from_change_id": "e8becf24-e8e9-4d68-a667-b0245d2a238f",
+      "rationale": "Immutable struct updates alone would leave other aliases stale.",
+      "to_change_id": "24384464-48a3-425b-8bc0-3253d6cd8e21",
+      "weight": 1.0
+    },
+    "2eab4d392ec6a3778270": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T17:59:09.634422374+00:00",
+      "edge_id": "2eab4d392ec6a3778270",
+      "edge_type": "leads_to",
+      "from_change_id": "668dd8a9-89bd-4b21-bea5-36b9adc37742",
+      "rationale": "A realistic nested state makes aliasing and retention observable.",
+      "to_change_id": "640dd4c7-817c-4e2b-970e-9fb7afee2412",
+      "weight": 1.0
+    },
+    "2f5acdcd311990122fa0": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T17:59:03.844761685+00:00",
+      "edge_id": "2f5acdcd311990122fa0",
+      "edge_type": "chosen",
+      "from_change_id": "2dcfc673-d3bd-4831-a219-4a2ba374b7ce",
+      "rationale": "Constructors and methods need no OTP lifecycle.",
+      "to_change_id": "2f28590f-2f62-4d58-b6e9-283ab2f97cf1",
+      "weight": 1.0
+    },
+    "36538fcbd76d2ef80ada": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T17:59:06.755505740+00:00",
+      "edge_id": "36538fcbd76d2ef80ada",
+      "edge_type": "leads_to",
+      "from_change_id": "24384464-48a3-425b-8bc0-3253d6cd8e21",
+      "rationale": "The lifetime and state dependency were invisible at the call site.",
+      "to_change_id": "34afab09-0388-448c-8b18-096c1ff177e4",
+      "weight": 1.0
+    },
+    "4c67865ee409d6d5db4c": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T17:59:04.700468423+00:00",
+      "edge_id": "4c67865ee409d6d5db4c",
+      "edge_type": "leads_to",
+      "from_change_id": "2f28590f-2f62-4d58-b6e9-283ab2f97cf1",
+      "rationale": "This makes the ordinary class model independently usable.",
+      "to_change_id": "e8becf24-e8e9-4d68-a667-b0245d2a238f",
+      "weight": 1.0
+    },
+    "63ce88e99573f6d76db8": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T17:59:07.618660172+00:00",
+      "edge_id": "63ce88e99573f6d76db8",
+      "edge_type": "leads_to",
+      "from_change_id": "34afab09-0388-448c-8b18-096c1ff177e4",
+      "rationale": "Preserve the semantics that the process dictionary had provided.",
+      "to_change_id": "9bb6d942-7095-415b-b988-c7a6ca98f289",
+      "weight": 1.0
+    },
+    "6df82009365221c7abc9": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T17:59:11.132917984+00:00",
+      "edge_id": "6df82009365221c7abc9",
+      "edge_type": "leads_to",
+      "from_change_id": "92810755-fb02-4a76-969d-f0e6b060d01d",
+      "rationale": "Keep the retention question open until alternatives pass the same alias and snapshot checks.",
+      "to_change_id": "5683bd8f-615e-442b-94d8-b24ad22dc0d5",
+      "weight": 1.0
+    },
+    "7716cc795b65350996d9": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T17:59:05.992543814+00:00",
+      "edge_id": "7716cc795b65350996d9",
+      "edge_type": "leads_to",
+      "from_change_id": "dd68dfe9-da40-4c8f-b1f2-ccd6add6f238",
+      "rationale": "A working local example leaves the cross-runtime protocol open.",
+      "to_change_id": "900fd5f3-91e3-4407-b0c2-cc3fdd8d0987",
+      "weight": 1.0
+    },
+    "79d5c26fee020c95d142": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T17:59:10.155193122+00:00",
+      "edge_id": "79d5c26fee020c95d142",
+      "edge_type": "leads_to",
+      "from_change_id": "640dd4c7-817c-4e2b-970e-9fb7afee2412",
+      "rationale": "The same logical position can have multiple object identities.",
+      "to_change_id": "57a3523c-f378-4aea-a0eb-38849af902d5",
+      "weight": 1.0
+    },
+    "7d4f478a535600ba33f7": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T17:59:02.382663547+00:00",
+      "edge_id": "7d4f478a535600ba33f7",
+      "edge_type": "leads_to",
+      "from_change_id": "b8b3d40b-73fc-46e4-9ef2-1e972e689f82",
+      "rationale": "These operations are the baseline for class methods.",
+      "to_change_id": "52122e40-7a71-4747-8c6f-94d70ca7462b",
+      "weight": 1.0
+    },
+    "887a97105630ebf0140e": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T17:59:08.595724925+00:00",
+      "edge_id": "887a97105630ebf0140e",
+      "edge_type": "leads_to",
+      "from_change_id": "230e453f-c7a7-45ad-a167-7c6dec1c37aa",
+      "rationale": "Calling code chooses which snapshot to pass forward.",
+      "to_change_id": "78ef6923-dc4e-432f-bbc1-6d329f46e810",
+      "weight": 1.0
+    },
+    "8a062230658a7bfb2217": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T17:59:02.869435692+00:00",
+      "edge_id": "8a062230658a7bfb2217",
+      "edge_type": "leads_to",
+      "from_change_id": "52122e40-7a71-4747-8c6f-94d70ca7462b",
+      "rationale": "The actor draft permits ordinary local instances, and a class alone implies no mailbox.",
+      "to_change_id": "2dcfc673-d3bd-4831-a219-4a2ba374b7ce",
+      "weight": 1.0
+    },
+    "a72fa8ea67f77644bb9f": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T17:59:01.885223765+00:00",
+      "edge_id": "a72fa8ea67f77644bb9f",
+      "edge_type": "leads_to",
+      "from_change_id": "25805296-0e3b-41f3-9428-ca685040630d",
+      "rationale": "The shared driver can run generated code with the Elixir executable.",
+      "to_change_id": "b8b3d40b-73fc-46e4-9ef2-1e972e689f82",
+      "weight": 1.0
+    },
+    "acdcd4bbf2ea4e65316b": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T17:59:05.645117266+00:00",
+      "edge_id": "acdcd4bbf2ea4e65316b",
+      "edge_type": "leads_to",
+      "from_change_id": "3e06a367-7c7e-465d-bb41-bf7a6edaa01c",
+      "rationale": "The experiment demonstrates isolation and reply correlation only.",
+      "to_change_id": "dd68dfe9-da40-4c8f-b1f2-ccd6add6f238",
+      "weight": 1.0
+    },
+    "b41d6773bafb702cf1a7": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T17:59:10.616849421+00:00",
+      "edge_id": "b41d6773bafb702cf1a7",
+      "edge_type": "leads_to",
+      "from_change_id": "640dd4c7-817c-4e2b-970e-9fb7afee2412",
+      "rationale": "A live map can retain unreachable handles even when old versions are collectible.",
+      "to_change_id": "92810755-fb02-4a76-969d-f0e6b060d01d",
+      "weight": 1.0
+    },
+    "d0183e645ba5e536afb6": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T17:59:08.168516629+00:00",
+      "edge_id": "d0183e645ba5e536afb6",
+      "edge_type": "leads_to",
+      "from_change_id": "9bb6d942-7095-415b-b988-c7a6ca98f289",
+      "rationale": "Expose ownership without imposing state parameters on immutable code.",
+      "to_change_id": "230e453f-c7a7-45ad-a167-7c6dec1c37aa",
+      "weight": 1.0
+    },
+    "e205a64ce4ce35529bc2": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T17:59:05.121881911+00:00",
+      "edge_id": "e205a64ce4ce35529bc2",
+      "edge_type": "leads_to",
+      "from_change_id": "e8becf24-e8e9-4d68-a667-b0245d2a238f",
+      "rationale": "Test isolated state without assuming an unfinished actor API.",
+      "to_change_id": "3e06a367-7c7e-465d-bb41-bf7a6edaa01c",
+      "weight": 1.0
+    },
+    "e2fcc6dd9ca39fe1f0de": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T17:59:09.098729993+00:00",
+      "edge_id": "e2fcc6dd9ca39fe1f0de",
+      "edge_type": "leads_to",
+      "from_change_id": "78ef6923-dc4e-432f-bbc1-6d329f46e810",
+      "rationale": "The old ownership restriction is removed, but retention needs a workload.",
+      "to_change_id": "668dd8a9-89bd-4b21-bea5-36b9adc37742",
+      "weight": 1.0
+    },
+    "fde7b56fed11badabcc9": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T17:59:03.493743054+00:00",
+      "edge_id": "fde7b56fed11badabcc9",
+      "edge_type": "rejected",
+      "from_change_id": "2dcfc673-d3bd-4831-a219-4a2ba374b7ce",
+      "rationale": "Avoid scheduling overhead and reentrant calls to the same server.",
+      "to_change_id": "14d32af1-7455-48c9-adca-ad930e24c4bd",
+      "weight": 1.0
+    }
+  },
+  "nodes": {
+    "14d32af1-7455-48c9-adca-ad930e24c4bd": {
+      "author": "Robert  Grayson",
+      "change_id": "14d32af1-7455-48c9-adca-ad930e24c4bd",
+      "created_at": "2026-12-19T17:45:25Z",
+      "description": "Rejected design alternative. Never implemented. Local reads would require messaging and synchronous callbacks could re-enter a waiting process.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "option",
+      "status": "rejected",
+      "title": "Allocate a process for each ordinary instance",
+      "updated_at": "2026-12-19T17:59:03.328796312+00:00"
+    },
+    "230e453f-c7a7-45ad-a167-7c6dec1c37aa": {
+      "author": "Robert  Grayson",
+      "change_id": "230e453f-c7a7-45ad-a167-7c6dec1c37aa",
+      "created_at": "2026-12-19T17:50:00Z",
+      "description": "Propagate mutable access through the call graph. Affected functions take a map and return a value and updated map. Pure signatures stay unchanged.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Pass state only through affected calls",
+      "updated_at": "2026-12-19T17:59:07.972012407+00:00"
+    },
+    "24384464-48a3-425b-8bc0-3253d6cd8e21": {
+      "author": "Robert  Grayson",
+      "change_id": "24384464-48a3-425b-8bc0-3253d6cd8e21",
+      "created_at": "2026-12-19T17:45:25Z",
+      "description": "The first implementation indexed fields by class and object reference. Aliases in the same process saw the same writes.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "superseded",
+      "title": "Store mutable fields in the process dictionary",
+      "updated_at": "2026-12-19T17:59:06.292485511+00:00"
+    },
+    "25805296-0e3b-41f3-9428-ca685040630d": {
+      "author": "Robert  Grayson",
+      "change_id": "25805296-0e3b-41f3-9428-ca685040630d",
+      "created_at": "2026-12-19T17:45:25Z",
+      "description": "Reuse validation, naming and the shared intermediate representation. Select Elixir explicitly with -b elixir.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Use the existing Tempest backend interface",
+      "updated_at": "2026-12-19T17:59:01.370322413+00:00"
+    },
+    "2dcfc673-d3bd-4831-a219-4a2ba374b7ce": {
+      "author": "Robert  Grayson",
+      "change_id": "2dcfc673-d3bd-4831-a219-4a2ba374b7ce",
+      "created_at": "2026-12-19T17:45:25Z",
+      "description": "Ordinary classes compile to nested modules and structs. Reserve process creation for explicit actor lifecycles.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Separate class identity from process ownership",
+      "updated_at": "2026-12-19T17:59:02.702742409+00:00"
+    },
+    "2f28590f-2f62-4d58-b6e9-283ab2f97cf1": {
+      "author": "Robert  Grayson",
+      "change_id": "2f28590f-2f62-4d58-b6e9-283ab2f97cf1",
+      "created_at": "2026-12-19T17:45:25Z",
+      "description": "Immutable fields live in the struct. A fresh reference distinguishes instances with identical fields.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "option",
+      "status": "completed",
+      "title": "Use structs with stable instance references",
+      "updated_at": "2026-12-19T17:59:03.707363380+00:00"
+    },
+    "34afab09-0388-448c-8b18-096c1ff177e4": {
+      "author": "Robert  Grayson",
+      "change_id": "34afab09-0388-448c-8b18-096c1ff177e4",
+      "created_at": "2026-12-19T17:45:25Z",
+      "description": "Mutable access required the owner process. Field entries survived until explicit release or process exit.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "observation",
+      "status": "completed",
+      "title": "Hidden state couples objects to a process",
+      "updated_at": "2026-12-19T17:59:06.670867430+00:00"
+    },
+    "3e06a367-7c7e-465d-bb41-bf7a6edaa01c": {
+      "author": "Robert  Grayson",
+      "change_id": "3e06a367-7c7e-465d-bb41-bf7a6edaa01c",
+      "created_at": "2026-12-19T17:45:25Z",
+      "description": "Compile Add, Read and CounterState in Temper. Elixir owns the request IDs, validation, close operation and process lifecycle.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "7b3239c4216d89fadf2241eb7e762b02ecf63a00",
+        "files": [
+          "crates/temper-be-elixir/examples/counter/actors.exs",
+          "crates/temper-be-elixir/examples/counter/src/counter.temper"
+        ]
+      },
+      "node_type": "action",
+      "status": "completed",
+      "title": "Exercise RFC 665 in a handwritten GenServer",
+      "updated_at": "2026-12-19T17:59:05.023959013+00:00"
+    },
+    "52122e40-7a71-4747-8c6f-94d70ca7462b": {
+      "author": "Robert  Grayson",
+      "change_id": "52122e40-7a71-4747-8c6f-94d70ca7462b",
+      "created_at": "2026-12-19T17:45:25Z",
+      "description": "Compared recursion, overflow, early returns, conditional assignments, loops and division fallback.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Scalar examples match the interpreter",
+      "updated_at": "2026-12-19T17:59:02.232778725+00:00"
+    },
+    "5683bd8f-615e-442b-94d8-b24ad22dc0d5": {
+      "author": "Robert  Grayson",
+      "change_id": "5683bd8f-615e-442b-94d8-b24ad22dc0d5",
+      "created_at": "2026-12-19T17:57:24Z",
+      "description": "Investigate escape analysis or explicit lifetime boundaries. Preserve references returned or stored in other objects. No solution selected.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "How should local object state expire?",
+      "updated_at": "2026-12-19T17:59:10.883892567+00:00"
+    },
+    "57a3523c-f378-4aea-a0eb-38849af902d5": {
+      "author": "Robert  Grayson",
+      "change_id": "57a3523c-f378-4aea-a0eb-38849af902d5",
+      "created_at": "2026-12-19T17:57:24Z",
+      "description": "The interpreter and Elixir agreed. Two separately constructed snapshots with matching game data still have different reference identities.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Saved x stayed 3 and both aliases read 4",
+      "updated_at": "2026-12-19T17:59:09.992799901+00:00"
+    },
+    "640dd4c7-817c-4e2b-970e-9fb7afee2412": {
+      "author": "Robert  Grayson",
+      "change_id": "640dd4c7-817c-4e2b-970e-9fb7afee2412",
+      "created_at": "2026-12-19T17:57:24Z",
+      "description": "Use GameState as an immutable snapshot and Game as an identity with a mutable current field. Shift one piece and compare both compilation paths.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "f4e476cfd2ab88eb9fbed9ed0285fe76ca767295",
+        "files": [
+          "crates/temper-be-elixir/examples/blocks/src/blocks.temper",
+          "crates/temper-be-elixir/examples/blocks/src/probe.temper",
+          "crates/temper-be-elixir/examples/blocks/inspect_state.exs"
+        ]
+      },
+      "node_type": "action",
+      "status": "completed",
+      "title": "Compare a saved board with a live game",
+      "updated_at": "2026-12-19T17:59:09.471680813+00:00"
+    },
+    "668dd8a9-89bd-4b21-bea5-36b9adc37742": {
+      "author": "Robert  Grayson",
+      "change_id": "668dd8a9-89bd-4b21-bea5-36b9adc37742",
+      "created_at": "2026-12-19T17:50:00Z",
+      "description": "An alias sees writes via the latest map. A separate task can branch from an earlier map without changing the original. The CLI and driver checks passed.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Aliases and independent snapshots both work",
+      "updated_at": "2026-12-19T17:59:08.889488579+00:00"
+    },
+    "7879a32c-60d7-4302-9739-cfe5b9cbafce": {
+      "author": "Robert  Grayson",
+      "change_id": "7879a32c-60d7-4302-9739-cfe5b9cbafce",
+      "created_at": "2026-12-19T17:45:25Z",
+      "description": "Preserve observable Temper behavior while keeping ordinary code usable from Elixir. Reconstructed from the elixir-backend history and the interpreter comparisons.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "goal",
+      "status": "active",
+      "title": "Compile Temper libraries to readable Elixir",
+      "updated_at": "2026-12-19T17:57:52.111743489+00:00"
+    },
+    "78ef6923-dc4e-432f-bbc1-6d329f46e810": {
+      "author": "Robert  Grayson",
+      "change_id": "78ef6923-dc4e-432f-bbc1-6d329f46e810",
+      "created_at": "2026-12-19T17:50:00Z",
+      "description": "Use the instance reference as a map key. Sequence operands in source order. Carry state through branches, loops, returns and bubbles.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "d35de7949fe9e408f12cf865a6f58864a7a8ec2d",
+        "files": [
+          "crates/temper-be-elixir/src/state.rs",
+          "crates/temper-be-elixir/src/expressions.rs",
+          "crates/temper-be-elixir/src/classes.rs",
+          "crates/temper-be-elixir/src/translate.rs"
+        ]
+      },
+      "node_type": "action",
+      "status": "completed",
+      "title": "Thread snapshots through generated Elixir",
+      "updated_at": "2026-12-19T17:59:08.461178497+00:00"
+    },
+    "900fd5f3-91e3-4407-b0c2-cc3fdd8d0987": {
+      "author": "Robert  Grayson",
+      "change_id": "900fd5f3-91e3-4407-b0c2-cc3fdd8d0987",
+      "created_at": "2026-12-19T17:45:25Z",
+      "description": "RFC 665 remains a draft. Identify the spawn marker, mobility rules, codecs, authentication and lifecycle before automating wrappers. See https://github.com/temperlang/rfcs/tree/main/rfcs/665-actors",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Define the contract for actor generation",
+      "updated_at": "2026-12-19T17:59:05.865467377+00:00"
+    },
+    "92810755-fb02-4a76-969d-f0e6b060d01d": {
+      "author": "Robert  Grayson",
+      "change_id": "92810755-fb02-4a76-969d-f0e6b060d01d",
+      "created_at": "2026-12-19T17:57:24Z",
+      "description": "One game moved 1,000 times left one entry. Calling traceMove 1,000 times with successive maps left 1,000 entries despite returning only strings in Temper. Counts measure entries, not bytes.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "observation",
+      "status": "completed",
+      "title": "Local games accumulate in the returned map",
+      "updated_at": "2026-12-19T17:59:10.475020568+00:00"
+    },
+    "9bb6d942-7095-415b-b988-c7a6ca98f289": {
+      "author": "Robert  Grayson",
+      "change_id": "9bb6d942-7095-415b-b988-c7a6ca98f289",
+      "created_at": "2026-12-19T17:49:05Z",
+      "description": "Cover reads around a write, callbacks, recursion, lazy expressions, loops and recovery after a write. Tests live in crates/tempest/tests/cli.rs.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "74d7ca1bd71c54bb25aac8ce76e24d5f5de4ef42",
+        "files": [
+          "crates/tempest/tests/cli.rs"
+        ]
+      },
+      "node_type": "action",
+      "status": "completed",
+      "title": "Pin mutation order with interpreter comparisons",
+      "updated_at": "2026-12-19T17:59:59.309103+00:00"
+    },
+    "b8b3d40b-73fc-46e4-9ef2-1e972e689f82": {
+      "author": "Robert  Grayson",
+      "change_id": "b8b3d40b-73fc-46e4-9ef2-1e972e689f82",
+      "created_at": "2026-12-19T17:45:25Z",
+      "description": "Generate lib/main.ex and run.exs for a single module. Wrap integer arithmetic to the signed width expected by Temper.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "0edff16a62270302aa62e129d0102b915ead0ead",
+        "files": [
+          "crates/temper-be-elixir/src/lib.rs",
+          "crates/temper-be-elixir/src/translate.rs"
+        ]
+      },
+      "node_type": "action",
+      "status": "completed",
+      "title": "Register Elixir build and run targets",
+      "updated_at": "2026-12-19T17:59:01.735040902+00:00"
+    },
+    "dd68dfe9-da40-4c8f-b1f2-ccd6add6f238": {
+      "author": "Robert  Grayson",
+      "change_id": "dd68dfe9-da40-4c8f-b1f2-ccd6add6f238",
+      "created_at": "2026-12-19T17:45:25Z",
+      "description": "Checked rejected requests, out-of-order awaits and queued additions before close from one sender. The reference token is local and unauthenticated.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Two counters independently reached 5 and 11",
+      "updated_at": "2026-12-19T17:59:05.391791477+00:00"
+    },
+    "e8becf24-e8e9-4d68-a667-b0245d2a238f": {
+      "author": "Robert  Grayson",
+      "change_id": "e8becf24-e8e9-4d68-a667-b0245d2a238f",
+      "created_at": "2026-12-19T17:45:25Z",
+      "description": "Compile constructors, fields, methods and concrete type tests. Empty interfaces can group message variants.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "7b3239c4216d89fadf2241eb7e762b02ecf63a00",
+        "files": [
+          "crates/temper-be-elixir/src/classes.rs",
+          "crates/temper-be-elixir/src/names.rs"
+        ]
+      },
+      "node_type": "action",
+      "status": "completed",
+      "title": "Translate classes and marker interfaces",
+      "updated_at": "2026-12-19T17:59:04.423748728+00:00"
+    }
+  },
+  "tags": {},
+  "themes": {},
+  "version": 1
+}
