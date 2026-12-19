@@ -20,6 +20,7 @@ that has already loaded and configured Plug 1.18.1.
 | --- | --- | --- |
 | Plug.Head | head | Preserve every connection field except method |
 | Plug.MethodOverride | methodOverride | Extract a binary _method from fetched body parameters |
+| Plug.Conn.register_before_send | registerBeforeSend | Prepend a unary callback to the private list |
 | Plug.Conn.halt | halt | Set halted in any response state |
 | Plug.Conn.request_url | requestUrl | Project the scheme, host, port, path and query |
 | Plug.Conn.get_req_header | getHeader | Read matching values in request order |
@@ -58,7 +59,8 @@ Place `elixir.bindings.json` beside `config.temper.md`. Each entry names
 a module under `Temper.` outside the generated library namespace
 and one exported Temper function. Entries may share a module if their
 Elixir function names and arities do not collide. Functions must have required arguments,
-no type parameters, no bubbles and no explicitly threaded mutable heap.
+no bubbles and no explicitly threaded mutable heap. Only `before_send`
+accepts a generic function.
 
 * `plug` generates `@behaviour Plug`, `init([])` and `call(conn, [])`.
   The function result replaces the single `update` field on the existing
@@ -92,6 +94,22 @@ no type parameters, no bubbles and no explicitly threaded mutable heap.
     List.keydelete(headers, key, 0)
   end
   ```
+
+* `before_send` requires the generic signature
+  `<T>(List<fn (T): T>, fn (T): T): List<fn (T): T>`. The host supplies
+  the connection type. The binding checks response state before function
+  arity and updates only `conn.private[:before_send]`. This is the portable
+  function generated from [callbacks.temper](src/callbacks.temper).
+
+  ```elixir
+  def register_before_send(callbacks, callback) do
+    [callback | callbacks]
+  end
+  ```
+
+  The comparison checks that registration preserves the exact functions
+  and defers execution. Plug still runs the callbacks during `send_resp/3`.
+  Registering A then B appends B then A to the response body.
 
 * `string_or_false` exposes a `(String): String?` function and converts
   a null result to Elixir's `false`.

@@ -130,6 +130,16 @@
       "to_change_id": "2f28590f-2f62-4d58-b6e9-283ab2f97cf1",
       "weight": 1.0
     },
+    "3190d01a8775551e70f8": {
+      "author": "Codex",
+      "created_at": "2026-12-19T23:50:50.711935898+00:00",
+      "edge_id": "3190d01a8775551e70f8",
+      "edge_type": "leads_to",
+      "from_change_id": "2dfead4e-6ae3-47c0-a108-e4e669235ac5",
+      "rationale": "Use the same generic prepend with an opaque host connection",
+      "to_change_id": "ae2defea-a254-4fbd-a603-b3dddc978d76",
+      "weight": 1.0
+    },
     "335225765717be710c55": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T23:27:52.640659749+00:00",
@@ -340,6 +350,16 @@
       "to_change_id": "52122e40-7a71-4747-8c6f-94d70ca7462b",
       "weight": 1.0
     },
+    "7d95ff1110c75aa67823": {
+      "author": "Codex",
+      "created_at": "2026-12-19T23:50:50.878890471+00:00",
+      "edge_id": "7d95ff1110c75aa67823",
+      "edge_type": "leads_to",
+      "from_change_id": "ae2defea-a254-4fbd-a603-b3dddc978d76",
+      "rationale": "Registration is portable but execution currently belongs to Plug",
+      "to_change_id": "e1eb0baf-74cd-4b60-94f3-52ae7139d0bf",
+      "weight": 1.0
+    },
     "7f310674aa89d83e451e": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T21:20:17.967852484+00:00",
@@ -448,6 +468,16 @@
       "from_change_id": "26f1f66f-43e6-4946-b647-9be9f9452082",
       "rationale": "The generated operations can now be checked against native implementations.",
       "to_change_id": "3280f2fd-e30a-4093-85be-0cb6e0e9d371",
+      "weight": 1.0
+    },
+    "acb71b0b6498f9027fef": {
+      "author": "Codex",
+      "created_at": "2026-12-19T23:50:38.482172208+00:00",
+      "edge_id": "acb71b0b6498f9027fef",
+      "edge_type": "leads_to",
+      "from_change_id": "4df9dff1-6eed-4333-b770-03dd8d18ba69",
+      "rationale": "Preserve identity, order and deferred invocation without a mutable heap",
+      "to_change_id": "2dfead4e-6ae3-47c0-a108-e4e669235ac5",
       "weight": 1.0
     },
     "acdcd4bbf2ea4e65316b": {
@@ -952,6 +982,24 @@
       "title": "Separate class identity from process ownership",
       "updated_at": "2026-12-19T17:59:02.702742409+00:00"
     },
+    "2dfead4e-6ae3-47c0-a108-e4e669235ac5": {
+      "author": "Codex",
+      "change_id": "2dfead4e-6ae3-47c0-a108-e4e669235ac5",
+      "created_at": "2026-12-19T23:50:38.234860498+00:00",
+      "description": "A nonescaping singleton builder followed by addAll and a snapshot becomes a cons. Capture stateless named functions by arity. Indirect calls make enclosing functions opaque to CSE because callbacks can have effects.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "c7d9e2a76fb58b8aad67344eb0f84234430da775",
+        "files": [
+          "crates/temper-be-elixir/src/collections.rs",
+          "crates/temper-be-elixir/src/state.rs"
+        ]
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Represent unary callbacks as native function values in immutable lists",
+      "updated_at": "2026-12-19T23:50:38.365822791+00:00"
+    },
     "2f28590f-2f62-4d58-b6e9-283ab2f97cf1": {
       "author": "Robert  Grayson",
       "change_id": "2f28590f-2f62-4d58-b6e9-283ab2f97cf1",
@@ -1139,9 +1187,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Enable typed callback lists for before-send registration",
-      "updated_at": "2026-12-19T23:46:06.690888737+00:00"
+      "updated_at": "2026-12-19T23:50:38.071970911+00:00"
     },
     "52122e40-7a71-4747-8c6f-94d70ca7462b": {
       "author": "Robert  Grayson",
@@ -1570,6 +1618,23 @@
       "title": "Summarize the backend in a standalone SVG",
       "updated_at": "2026-12-19T21:20:17.889187087+00:00"
     },
+    "ae2defea-a254-4fbd-a603-b3dddc978d76": {
+      "author": "Codex",
+      "change_id": "ae2defea-a254-4fbd-a603-b3dddc978d76",
+      "created_at": "2026-12-19T23:50:50.528102987+00:00",
+      "description": "Require a generic unary endomorphism list, reject wrong arity or concrete argument types, and check connection state first. Native Plug delivery produced bodyBA for A then B and preserved function identity. Passed 15 Plug comparisons, 22 portable checks, 69 CLI tests, shared suite and clippy.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "2e89308dc320ea07869333da96ec3406133cdc1b",
+        "files": [
+          "crates/temper-be-elixir/examples/plug/compare.exs"
+        ]
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Register typed before-send callbacks on real Plug connections",
+      "updated_at": "2026-12-19T23:50:50.611682205+00:00"
+    },
     "b8b3d40b-73fc-46e4-9ef2-1e972e689f82": {
       "author": "Robert  Grayson",
       "change_id": "b8b3d40b-73fc-46e4-9ef2-1e972e689f82",
@@ -1706,6 +1771,19 @@
       "status": "completed",
       "title": "Two counters independently reached 5 and 11",
       "updated_at": "2026-12-19T17:59:05.391791477+00:00"
+    },
+    "e1eb0baf-74cd-4b60-94f3-52ae7139d0bf": {
+      "author": "Codex",
+      "change_id": "e1eb0baf-74cd-4b60-94f3-52ae7139d0bf",
+      "created_at": "2026-12-19T23:50:50.792332065+00:00",
+      "description": "Implement typed reduction in Temper. Compare callback result threading, delivery and invalid state changes against the upstream sender. Cookie merging and adapter delivery still depend on Plug.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Port callback reduction and test before-send state changes",
+      "updated_at": "2026-12-19T23:50:50.792332065+00:00"
     },
     "e56f5889-196c-42a9-ab67-ab62cff1216d": {
       "author": "Robert  Grayson",

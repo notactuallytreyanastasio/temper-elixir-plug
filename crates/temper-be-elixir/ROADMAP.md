@@ -9,7 +9,7 @@ for each architectural decision.
 | Area | Current evidence | Remaining release criterion |
 | --- | --- | --- |
 | Language semantics | All seven shared `temper_be_testkit::COVERED` cases run on Elixir | Inventory and pass the applicable broader functional and shared program suites. Track exclusions explicitly. |
-| Plug interop | Four generated host modules, nine portable functions covering eleven operations, thirteen comparisons against Plug 1.18.1 | Port the remaining modules and run upstream tests. Remove dependence on reference implementations from the port. |
+| Plug interop | Four generated host modules, ten portable functions covering twelve operations, fifteen comparisons against Plug 1.18.1 | Port the remaining modules and run upstream tests. Remove dependence on reference implementations from the port. |
 | Types and control flow | Sealed struct clauses, checked host arguments and results, callback diagnostics | Cover protocols, general dispatch, typed cross-module imports, stateful callbacks and errors. Test warnings on supported Elixir releases. |
 | OTP | Opt-in local actor demo with registry and lifecycle tests | Map supported semantics to RFC 665 and test lifecycle and failure cases under concurrency. |
 | Code generation | Local value replacement, explicit shared state, native ExUnit | Verify aliasing and exceptional paths against the interpreter. Compare generated code with idiomatic Elixir. |
@@ -18,9 +18,10 @@ for each architectural decision.
 
 ## Next Plug work
 
-1. Support typed callbacks and ordered callback lists. Exercise
-   `register_before_send/2` against Plug, including reverse registration
-   order, invalid callback arity and sent-state exception precedence.
+1. Port execution of before-send callbacks. Registration preserves
+   function identity, reverse ordering and sent-state exception precedence.
+   Plug still performs the reduction, validates the resulting state and
+   merges cookies. Test state-changing callbacks and response delivery.
 2. Replace upstream pipeline runners in the port. Generated halt already
    passes idempotence and adapter checks under Plug.Builder and Plug.run/3.
    Keep both upstream runners as independent references.

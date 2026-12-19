@@ -257,7 +257,7 @@ writes or untracked effects are never merged.
 The [Plug example](examples/plug) runs generated Temper code in real
 Plug.Builder pipelines and compares it with Plug 1.18.1. It includes
 HEAD handling, method overrides, request URLs, HTML escaping, header
-tokens and lists, ordered header lookup and deletion, and pipeline halting. The compiler generates host-facing callback modules from an optional
+tokens and lists, ordered header lookup and deletion, pipeline halting and before-send registration. The compiler generates host-facing callback modules from an optional
 [checked manifest](examples/plug/src/elixir.bindings.json).
 
 ## Coverage
@@ -276,7 +276,12 @@ tokens and lists, ordered header lookup and deletion, and pipeline halting. The 
   writes to captured bindings. A filter with a private flag that drops
   just the first matching pair compiles to `List.keydelete/3` when the
   complete function body proves that no other code can observe the flag.
-  Integer arithmetic wraps to signed 32 or 64 bits. Division and remainder
+  A singleton list builder with one append-all and an immediate snapshot
+  becomes a native list prepend when both operands are local.
+- Named functions without mutable heap parameters, optional arguments
+  or bubbles can be captured by arity. Indirect calls use Elixir function
+  invocation and prevent common subexpression elimination of enclosing calls.
+- Integer arithmetic wraps to signed 32 or 64 bits. Division and remainder
   by zero signal a Temper bubble that `orelse` can catch.
 - Classes support primary and straight-line explicit constructors, default
   arguments, instance and static methods, fields, getters and setters.
