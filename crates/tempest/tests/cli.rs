@@ -2978,12 +2978,46 @@ fn elixir_plug_string_and_branch_semantics() {
             assert!(adapters.contains(&format!("Temper.A.get_header(conn.{side}_headers, key)")));
         }
         assert!(!text.contains("Plug.Conn"));
+        assert!(text.contains("for {^key, value} <- headers, do: value"));
         assert!(text.contains("Enum.map(:binary.split(text, \",\", [:global]), &strip_spaces/1)"));
         assert!(text.contains("Enum.filter(parts, fn item ->"));
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
             assert!(out.ends_with("Tests passed: 16 of 16\n"), "{out}{err}");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_pair_lookup_fuses_only_exact_projections() {
+    let source = r#"
+export let choose(items: List<Pair<String, String>>, value: String): List<String> {
+  items.filter { (item: Pair<String, String>): Boolean => item.key == value }.map { (item: Pair<String, String>): String => item.value }
+}
+export let reverse(items: List<Pair<String, String>>, key: String): List<String> {
+  items.filter { (item: Pair<String, String>): Boolean => item.value == key }.map { (item: Pair<String, String>): String => item.key }
+}
+test("pin the captured value and preserve reversed projections") {
+  let items = [new Pair("a", "b"), new Pair("b", "c"), new Pair("a", "d")];
+  let chosen = choose(items, "a");
+  assert(chosen.length == 2);
+  assert(chosen[1] == "d");
+  assert(reverse(items, "c")[0] == "b");
+}
+"#;
+    with_library("elixir-pairs", &[("pairs.temper", source)], |dir| {
+        let (code, _, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+        assert_eq!(code, 0, "{err}");
+        let text =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        assert_eq!(text.matches("for {^").count(), 1, "{text}");
+        assert!(text.contains("Enum.map(Enum.filter("), "{text}");
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
         }
     });
 }

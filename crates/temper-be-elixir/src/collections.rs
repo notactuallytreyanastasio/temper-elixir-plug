@@ -3,7 +3,7 @@
 use super::{Code, Generator, indent};
 use crate::state::called;
 use std::cell::RefCell;
-use temper_tmpl::{Node, NodeId, analysis::walk};
+use temper_tmpl::{DeclId, Node, NodeId, analysis::walk};
 
 impl Generator<'_> {
     pub(crate) fn core_type(&self, ty: temper_tmpl::TypeId, name: &str) -> bool {
@@ -33,6 +33,71 @@ impl Generator<'_> {
         ))
     }
 
+    // Fuse only a direct projection of values selected by a literal
+    // callback comparing the pair key to a local. Neither callback can
+    // have effects, so no work crosses an observable evaluation boundary.
+    fn pair_lookup(&self, receiver: NodeId, mapper: NodeId) -> Option<(NodeId, DeclId)> {
+        use Node::*;
+        let nodes = &self.p.nodes;
+        let body = |callback| {
+            let FunctionLiteral { params, body, .. } = nodes.get(callback) else {
+                return None;
+            };
+            let ([param], [stmt]) = (nodes.list(params), nodes.kids(body)) else {
+                return None;
+            };
+            let Param { decl } = nodes.get(*param) else {
+                return None;
+            };
+            let Return { value: Some(value) } = nodes.get(*stmt) else {
+                return None;
+            };
+            Some((decl, value))
+        };
+        let reads = |expr, param, name: &str| {
+            let GetField { field, object } = nodes.get(expr) else {
+                return false;
+            };
+            self.core_type(nodes.ty(object), "core.type Pair")
+                && self.p.name(field) == name
+                && matches!(nodes.get(object),Local{local} if local==param)
+        };
+        let CallMethod {
+            method,
+            receiver: list,
+            args,
+            ..
+        } = nodes.get(receiver)
+        else {
+            return None;
+        };
+        if self.qname(method) != "core.type Listed.filter()" {
+            return None;
+        }
+        let [filter] = nodes.list(args) else {
+            return None;
+        };
+        let (item, projection) = body(mapper)?;
+        let (entry, predicate) = body(*filter)?;
+        let Op { op, args, .. } = nodes.get(predicate) else {
+            return None;
+        };
+        let [left, right] = nodes.list(args) else {
+            return None;
+        };
+        let Local { local: key } = nodes.get(*right) else {
+            return None;
+        };
+        (key != entry
+            && matches!(
+                op.info()?.name,
+                "String.eq" | "Int32.eq" | "Int64.eq" | "Boolean.eq"
+            )
+            && reads(*left, entry, "key")
+            && reads(projection, item, "value"))
+        .then_some((list, key))
+    }
+
     pub(super) fn enumerate(
         &self,
         receiver: NodeId,
@@ -40,6 +105,15 @@ impl Generator<'_> {
         op: &str,
         lines: &mut Vec<String>,
     ) -> Code {
+        if op == "map"
+            && let Some((list, key)) = self.pair_lookup(receiver, callback)
+        {
+            let values = self.eval(list, lines)?;
+            return Ok(format!(
+                "(for {{^{}, value}} <- {values}, do: value)",
+                self.names.get(key)
+            ));
+        }
         let Node::FunctionLiteral { decl, params, body } = self.p.nodes.get(callback) else {
             return Err(self.unsupported(callback, "expected a map or filter function literal"));
         };
