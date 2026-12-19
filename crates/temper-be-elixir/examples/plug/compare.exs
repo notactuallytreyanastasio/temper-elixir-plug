@@ -9,7 +9,8 @@ defmodule Pipeline do
   plug(Temper.Plug.MethodOverride)
   plug(:finish)
 
-  defp finish(conn, _opts), do: Plug.Conn.send_resp(conn, 200, conn.method)
+  defp finish(conn, _opts),
+    do: conn |> Plug.Conn.resp(200, conn.method) |> Temper.Plug.Conn.send_resp()
 end
 
 defmodule ReferencePipeline do
@@ -32,6 +33,15 @@ defmodule HaltPipeline do
   defp maybe_stop(%{request_path: "/continue"} = conn, _opts), do: conn
   defp maybe_stop(conn, _opts), do: conn.assigns.implementation.halt(conn)
   defp finish(conn, _opts), do: send_resp(conn, 200, "finished")
+end
+
+defmodule DeliveryProbe do
+  def send_resp(:fail, _, _, _), do: {:error, :closed}
+
+  def send_resp(ref, status, headers, body) do
+    send(self(), {ref, status, headers, body})
+    {:ok, :delivered, {:next, ref}}
+  end
 end
 
 ExUnit.start()
@@ -93,6 +103,102 @@ defmodule PlugParityTest do
     end
   end
 
+  test "ordinary delivery keeps original adapter and owner and returns the adapter payload" do
+    ref = make_ref()
+
+    change = fn c ->
+      %{
+        c
+        | status: 201,
+          resp_headers: [{"x", "changed"}],
+          resp_body: ["changed"],
+          owner: nil,
+          adapter: {DeliveryProbe, :fail}
+      }
+    end
+
+    input =
+      conn(:get, "/") |> Plug.Conn.resp(200, "initial") |> Plug.Conn.register_before_send(change)
+
+    input = %{input | adapter: {DeliveryProbe, ref}}
+
+    run = fn module ->
+      sent = module.send_resp(input)
+      assert_received first
+      assert {^ref, 201, [{"x", "changed"}], ["changed"]} = first
+      assert_received {:plug_conn, :sent}
+      assert sent.adapter == {DeliveryProbe, {:next, ref}}
+      assert sent.resp_body == :delivered
+      assert sent.state == :sent
+      assert_raise Plug.Conn.AlreadySentError, fn -> module.send_resp(sent) end
+      refute_received {:plug_conn, :sent}
+      refute_received {^ref, _, _, _}
+      sent
+    end
+
+    assert run.(Temper.Plug.Conn) === run.(Plug.Conn)
+  end
+
+  test "failed delivery and invalid states never notify the owner" do
+    base = conn(:get, "/")
+
+    for module <- [Plug.Conn, Temper.Plug.Conn] do
+      assert_raise ArgumentError, "cannot send a response that was not set", fn ->
+        module.send_resp(base)
+      end
+
+      for state <- [:set_file, :set_chunked, :file, :chunked, :sent, :upgraded] do
+        assert_raise Plug.Conn.AlreadySentError, fn ->
+          module.send_resp(%{base | state: state})
+        end
+      end
+
+      assert_raise MatchError, fn ->
+        module.send_resp(%{base | state: :set, adapter: {DeliveryProbe, :fail}})
+      end
+
+      refute_received {:plug_conn, :sent}
+    end
+  end
+
+  test "cookie headers merge after callbacks and preserve iodata and HEAD delivery" do
+    for method <- [:get, :head],
+        size <- [0, 1, 4096 - byte_size(Plug.Conn.Cookies.encode("a", %{value: ""}))] do
+      run = fn module ->
+        sent =
+          conn(method, "/")
+          |> Plug.Conn.resp(202, ["a", [98], "c"])
+          |> Plug.Conn.put_resp_cookie("a", String.duplicate("v", size))
+          |> module.register_before_send(fn c ->
+            Plug.Conn.put_resp_cookie(c, "b", "two", secure: true)
+          end)
+          |> module.send_resp()
+
+        assert_received {:plug_conn, :sent}
+        refute_received {:plug_conn, :sent}
+        {sent.resp_headers, sent.resp_body, sent_resp(sent)}
+      end
+
+      assert run.(Temper.Plug.Conn) === run.(Plug.Conn)
+    end
+  end
+
+  test "invalid cookie bytes and overflow fail before adapter delivery" do
+    for {value, error} <- [
+          {"a\rb", Plug.Conn.InvalidHeaderError},
+          {"a\nb", Plug.Conn.InvalidHeaderError},
+          {"a\0b", Plug.Conn.InvalidHeaderError},
+          {String.duplicate("v", 4097), Plug.Conn.CookieOverflowError}
+        ] do
+      input = conn(:get, "/") |> Plug.Conn.resp(200, "body")
+      input = %{input | resp_cookies: %{"x" => %{value: value}}}
+      expected = assert_raise error, fn -> Plug.Conn.send_resp(input) end
+      assert_raise error, Exception.message(expected), fn -> Temper.Plug.Conn.send_resp(input) end
+      assert_raise RuntimeError, ~r/no sent response/, fn -> sent_resp(input) end
+      refute_received {:plug_conn, :sent}
+    end
+  end
+
   test "before-send registration preserves callback identity and checks state first" do
     base = conn(:get, "/") |> Plug.Conn.put_private(:opaque, make_ref())
     callback = fn conn -> conn end
@@ -120,7 +226,7 @@ defmodule PlugParityTest do
     end
   end
 
-  # The adapter and cookie merge stay upstream. Replace only the callback
+  # File and chunked delivery still use the upstream sender. Replace only the callback
   # loop, restoring the original private list before any user callback runs.
   defp with_runner(conn, Plug.Conn), do: conn
 
@@ -136,7 +242,7 @@ defmodule PlugParityTest do
 
   test "normal, file and chunked sends expose the right state to each callback" do
     for {state, deliver} <- [
-          {:set, &Plug.Conn.send_resp(&1, 200, "normal")},
+          {:set, nil},
           {:set_file, &Plug.Conn.send_file(&1, 200, __ENV__.file, 0, 6)},
           {:set_chunked, &Plug.Conn.send_chunked(&1, 200)}
         ] do
@@ -151,8 +257,13 @@ defmodule PlugParityTest do
           input
           |> module.register_before_send(observe.(:first))
           |> module.register_before_send(observe.(:second))
-          |> with_runner(module)
-          |> deliver.()
+          |> then(fn registered ->
+            if state == :set do
+              registered |> Plug.Conn.resp(200, "normal") |> module.send_resp()
+            else
+              registered |> with_runner(module) |> deliver.()
+            end
+          end)
 
         assert output.assigns.seen == [{:second, state}, {:first, state}]
         {output.state, output.status, output.resp_headers, output.resp_body}
@@ -191,12 +302,12 @@ defmodule PlugParityTest do
       input = conn(:get, "/")
       changed = fn c -> %{c | state: :unset} end
       restore = fn %{state: :unset} = c -> %{c | state: :set} end
-      invalid = input |> module.register_before_send(changed) |> with_runner(module)
+      invalid = input |> module.register_before_send(changed) |> Plug.Conn.resp(200, "body")
 
       assert_raise ArgumentError,
                    "cannot send/change response from run_before_send callback",
                    fn ->
-                     Plug.Conn.send_resp(invalid, 200, "body")
+                     module.send_resp(invalid)
                    end
 
       assert_raise RuntimeError, ~r/no sent response/, fn -> sent_resp(input) end
@@ -205,18 +316,18 @@ defmodule PlugParityTest do
         input
         |> module.register_before_send(fn _ -> flunk("continued after exception") end)
         |> module.register_before_send(fn _ -> raise "callback failed" end)
-        |> with_runner(module)
+        |> Plug.Conn.resp(200, "body")
 
       assert_raise RuntimeError, "callback failed", fn ->
-        Plug.Conn.send_resp(failing, 200, "body")
+        module.send_resp(failing)
       end
 
       restored =
         input
         |> module.register_before_send(restore)
         |> module.register_before_send(changed)
-        |> with_runner(module)
-        |> Plug.Conn.send_resp(200, "restored")
+        |> Plug.Conn.resp(200, "restored")
+        |> module.send_resp()
 
       assert {200, _, "restored"} = sent_resp(restored)
     end
@@ -239,7 +350,7 @@ defmodule PlugParityTest do
         |> module.register_before_send(append.("B"))
 
       refute_received {^tag, _, _}
-      sent = registered |> with_runner(module) |> Plug.Conn.send_resp(200, "body")
+      sent = registered |> Plug.Conn.resp(200, "body") |> module.send_resp()
       assert_received {^tag, "B", :set}
       assert_received {^tag, "A", :set}
       refute_received {^tag, _, _}
