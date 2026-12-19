@@ -120,6 +120,108 @@ defmodule PlugParityTest do
     end
   end
 
+  # The adapter and cookie merge stay upstream. Replace only the callback
+  # loop, restoring the original private list before any user callback runs.
+  defp with_runner(conn, Plug.Conn), do: conn
+
+  defp with_runner(conn, Temper.Plug.Conn) do
+    private = conn.private
+
+    run = fn incoming ->
+      Temper.Plug.Conn.run_callbacks(%{incoming | private: private}, incoming.state)
+    end
+
+    put_in(conn.private[:before_send], [run])
+  end
+
+  test "normal, file and chunked sends expose the right state to each callback" do
+    for {state, deliver} <- [
+          {:set, &Plug.Conn.send_resp(&1, 200, "normal")},
+          {:set_file, &Plug.Conn.send_file(&1, 200, __ENV__.file, 0, 6)},
+          {:set_chunked, &Plug.Conn.send_chunked(&1, 200)}
+        ] do
+      run = fn module ->
+        input = conn(:get, "/") |> Plug.Conn.assign(:seen, [])
+
+        observe = fn label ->
+          fn c -> Plug.Conn.assign(c, :seen, c.assigns.seen ++ [{label, c.state}]) end
+        end
+
+        output =
+          input
+          |> module.register_before_send(observe.(:first))
+          |> module.register_before_send(observe.(:second))
+          |> with_runner(module)
+          |> deliver.()
+
+        assert output.assigns.seen == [{:second, state}, {:first, state}]
+        {output.state, output.status, output.resp_headers, output.resp_body}
+      end
+
+      assert run.(Temper.Plug.Conn) === run.(Plug.Conn)
+      assert Temper.Plug.Conn.run_callbacks(conn(:get, "/"), state).state == state
+    end
+  end
+
+  test "generated runner enforces the final state independently of Plug delivery" do
+    for state <- [:set, :set_file, :set_chunked] do
+      input = conn(:get, "/") |> Plug.Conn.put_private(:opaque, make_ref())
+      change = fn %{state: ^state} = c -> %{c | state: :unset} end
+      invalid = Temper.Plug.Conn.register_before_send(input, change)
+
+      assert_raise ArgumentError,
+                   "cannot send/change response from run_before_send callback",
+                   fn ->
+                     Temper.Plug.Conn.run_callbacks(invalid, state)
+                   end
+
+      restore = fn %{state: :unset} = c -> %{c | state: state} end
+
+      valid =
+        input
+        |> Temper.Plug.Conn.register_before_send(restore)
+        |> Temper.Plug.Conn.register_before_send(change)
+
+      assert Temper.Plug.Conn.run_callbacks(valid, state) === %{valid | state: state}
+    end
+  end
+
+  test "only the final response state is validated and exceptions stop reduction" do
+    for module <- [Plug.Conn, Temper.Plug.Conn] do
+      input = conn(:get, "/")
+      changed = fn c -> %{c | state: :unset} end
+      restore = fn %{state: :unset} = c -> %{c | state: :set} end
+      invalid = input |> module.register_before_send(changed) |> with_runner(module)
+
+      assert_raise ArgumentError,
+                   "cannot send/change response from run_before_send callback",
+                   fn ->
+                     Plug.Conn.send_resp(invalid, 200, "body")
+                   end
+
+      assert_raise RuntimeError, ~r/no sent response/, fn -> sent_resp(input) end
+
+      failing =
+        input
+        |> module.register_before_send(fn _ -> flunk("continued after exception") end)
+        |> module.register_before_send(fn _ -> raise "callback failed" end)
+        |> with_runner(module)
+
+      assert_raise RuntimeError, "callback failed", fn ->
+        Plug.Conn.send_resp(failing, 200, "body")
+      end
+
+      restored =
+        input
+        |> module.register_before_send(restore)
+        |> module.register_before_send(changed)
+        |> with_runner(module)
+        |> Plug.Conn.send_resp(200, "restored")
+
+      assert {200, _, "restored"} = sent_resp(restored)
+    end
+  end
+
   test "callbacks are deferred until send and receive the previous callback's result" do
     run = fn module ->
       tag = make_ref()
@@ -137,7 +239,7 @@ defmodule PlugParityTest do
         |> module.register_before_send(append.("B"))
 
       refute_received {^tag, _, _}
-      sent = Plug.Conn.send_resp(registered, 200, "body")
+      sent = registered |> with_runner(module) |> Plug.Conn.send_resp(200, "body")
       assert_received {^tag, "B", :set}
       assert_received {^tag, "A", :set}
       refute_received {^tag, _, _}

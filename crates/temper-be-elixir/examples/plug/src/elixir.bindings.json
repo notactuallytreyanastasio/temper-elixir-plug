@@ -36,6 +36,10 @@
     "function": "registerBeforeSend"
   },
   {
+    "kind": "run_before_send", "module": "Temper.Plug.Conn",
+    "function": "runCallbacks"
+  },
+  {
     "kind": "string_or_false", "module": "Temper.Plug.Conn.Utils",
     "function": "token"
   }

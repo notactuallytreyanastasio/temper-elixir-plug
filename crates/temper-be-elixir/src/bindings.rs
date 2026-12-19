@@ -27,6 +27,10 @@ enum Binding {
         module: String,
         function: String,
     },
+    RunBeforeSend {
+        module: String,
+        function: String,
+    },
     StringOrFalse {
         module: String,
         function: String,
@@ -76,6 +80,7 @@ impl Generator<'_> {
                 | Binding::Conn {
                     module, function, ..
                 }
+                | Binding::RunBeforeSend { module, function }
                 | Binding::BeforeSend { module, function }
                 | Binding::StringOrFalse { module, function } => (module, function),
             };
@@ -130,18 +135,25 @@ impl Generator<'_> {
         &self,
         params: &[temper_tmpl::DeclId],
         sig: &temper_tmpl::Signature<'_>,
+        binding: &Binding,
     ) -> bool {
-        let ([param], [list, callback]) = (params, sig.params) else {
+        let ([param], [list, arg]) = (params, sig.params) else {
             return false;
         };
         let types = &self.p.types;
+        let [callback] = types.args(*list) else {
+            return false;
+        };
         let Some(f) = types.signature(*callback) else {
             return false;
         };
         self.p.decls.supers(*param).is_empty()
             && self.core_type(*list, "core.type List")
-            && types.args(*list) == [*callback]
-            && sig.result == *list
+            && match binding {
+                Binding::BeforeSend { .. } => arg == callback && sig.result == *list,
+                Binding::RunBeforeSend { .. } => *arg == f.result && sig.result == f.result,
+                _ => false,
+            }
             && !f.bubbles
             && f.optional == [false]
             && f.params == [f.result]
@@ -177,16 +189,35 @@ impl Generator<'_> {
         {
             return Err("expected an exported function with required arguments, no bubbles and no mutable heap".into());
         }
-        if !matches!(binding, Binding::BeforeSend { .. })
-            && !self.p.decls.type_params(decl).is_empty()
+        if !matches!(
+            binding,
+            Binding::BeforeSend { .. } | Binding::RunBeforeSend { .. }
+        ) && !self.p.decls.type_params(decl).is_empty()
         {
             return Err("expected a non-generic function".into());
         }
         let name = self.names.get(decl);
         let target = format!("{}.{name}", self.root);
         let (inputs, update) = match binding {
+            Binding::RunBeforeSend { .. } => {
+                if !self.callback_list(self.p.decls.type_params(decl), &sig, binding) {
+                    return Err("expected <T>(List<fn (T): T>, T): T".into());
+                }
+                let body = format!(
+                    r#"def {name}(%Plug.Conn{{private: private}} = conn, state) when state in [:set, :set_file, :set_chunked] do
+  result = {target}(private[:before_send] || [], %{{conn | state: state}})
+
+  if result.state != state do
+    raise ArgumentError, "cannot send/change response from run_before_send callback"
+  end
+
+  result
+end"#
+                );
+                return Ok((name.to_owned(), 2, body));
+            }
             Binding::BeforeSend { .. } => {
-                if !self.callback_list(self.p.decls.type_params(decl), &sig) {
+                if !self.callback_list(self.p.decls.type_params(decl), &sig, binding) {
                     return Err("expected <T>(List<fn (T): T>, fn (T): T): List<fn (T): T>".into());
                 }
                 let guard = unsent_guard(name, 1);
