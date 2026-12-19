@@ -100,6 +100,16 @@
       "to_change_id": "2f28590f-2f62-4d58-b6e9-283ab2f97cf1",
       "weight": 1.0
     },
+    "335225765717be710c55": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T23:27:52.640659749+00:00",
+      "edge_id": "335225765717be710c55",
+      "edge_type": "leads_to",
+      "from_change_id": "7bb4b5dc-5464-4eaa-ae85-4fbf4a210d80",
+      "rationale": "The small example established a byte comparison but did not use the real Plug connection.",
+      "to_change_id": "d070ee1b-23be-42fc-8a5b-762d5c9b6ee0",
+      "weight": 1.0
+    },
     "3522df4d990b8cf23ea4": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T18:04:08.671284933+00:00",
@@ -160,6 +170,26 @@
       "to_change_id": "e8becf24-e8e9-4d68-a667-b0245d2a238f",
       "weight": 1.0
     },
+    "502bf2ae4d2b1f97455d": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T23:27:53.033903704+00:00",
+      "edge_id": "502bf2ae4d2b1f97455d",
+      "edge_type": "leads_to",
+      "from_change_id": "d070ee1b-23be-42fc-8a5b-762d5c9b6ee0",
+      "rationale": "A model connection alone cannot test the request adapter or preservation of host fields.",
+      "to_change_id": "7553e5b3-9ee7-4563-a1d9-5a6b69f0cef1",
+      "weight": 1.0
+    },
+    "594245fc3c6daefd15ba": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T23:28:29.256763291+00:00",
+      "edge_id": "594245fc3c6daefd15ba",
+      "edge_type": "leads_to",
+      "from_change_id": "33f3202e-5ebd-4abe-87a0-6eb66bbb0065",
+      "rationale": "Replacing adapters requires host type and callback support beyond the current UTF-8 subset.",
+      "to_change_id": "3da04d05-f911-47ee-86f8-6a7386c05d9b",
+      "weight": 1.0
+    },
     "63ce88e99573f6d76db8": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:07.618660172+00:00",
@@ -168,6 +198,16 @@
       "from_change_id": "34afab09-0388-448c-8b18-096c1ff177e4",
       "rationale": "Preserve the semantics that the process dictionary had provided.",
       "to_change_id": "9bb6d942-7095-415b-b988-c7a6ca98f289",
+      "weight": 1.0
+    },
+    "6b03f684e44c5b114009": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T23:28:29.084617703+00:00",
+      "edge_id": "6b03f684e44c5b114009",
+      "edge_type": "leads_to",
+      "from_change_id": "17e88de0-5dc4-415a-86d9-1ceada224383",
+      "rationale": "Both pipelines agree after distinguishing the response body from the method.",
+      "to_change_id": "33f3202e-5ebd-4abe-87a0-6eb66bbb0065",
       "weight": 1.0
     },
     "6df82009365221c7abc9": {
@@ -280,6 +320,16 @@
       "to_change_id": "2dcfc673-d3bd-4831-a219-4a2ba374b7ce",
       "weight": 1.0
     },
+    "966ac0fd5e695d5c1cd2": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T23:27:53.871510672+00:00",
+      "edge_id": "966ac0fd5e695d5c1cd2",
+      "edge_type": "leads_to",
+      "from_change_id": "6b86ac62-776f-4835-8154-c25622154f05",
+      "rationale": "Comma-separated headers require splitting, trimming and filtering without reordering.",
+      "to_change_id": "26f1f66f-43e6-4946-b647-9be9f9452082",
+      "weight": 1.0
+    },
     "9753d6d3fe4c84d0c718": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T18:04:08.174347513+00:00",
@@ -310,6 +360,16 @@
       "to_change_id": "b8b3d40b-73fc-46e4-9ef2-1e972e689f82",
       "weight": 1.0
     },
+    "a807c303e29ad6fb61fb": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T23:28:28.718461455+00:00",
+      "edge_id": "a807c303e29ad6fb61fb",
+      "edge_type": "leads_to",
+      "from_change_id": "26f1f66f-43e6-4946-b647-9be9f9452082",
+      "rationale": "The generated operations can now be checked against native implementations.",
+      "to_change_id": "3280f2fd-e30a-4093-85be-0cb6e0e9d371",
+      "weight": 1.0
+    },
     "acdcd4bbf2ea4e65316b": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:05.645117266+00:00",
@@ -318,6 +378,16 @@
       "from_change_id": "3e06a367-7c7e-465d-bb41-bf7a6edaa01c",
       "rationale": "The experiment demonstrates isolation and reply correlation only.",
       "to_change_id": "dd68dfe9-da40-4c8f-b1f2-ccd6add6f238",
+      "weight": 1.0
+    },
+    "ae5c9993531d8c898401": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T23:27:53.512760679+00:00",
+      "edge_id": "ae5c9993531d8c898401",
+      "edge_type": "leads_to",
+      "from_change_id": "7553e5b3-9ee7-4563-a1d9-5a6b69f0cef1",
+      "rationale": "Case folding, HTML escaping and token recognition need code-point semantics.",
+      "to_change_id": "6b86ac62-776f-4835-8154-c25622154f05",
       "weight": 1.0
     },
     "b0a9e51484c6d7061266": {
@@ -378,6 +448,16 @@
       "from_change_id": "9bb6d942-7095-415b-b988-c7a6ca98f289",
       "rationale": "Expose ownership without imposing state parameters on immutable code.",
       "to_change_id": "230e453f-c7a7-45ad-a167-7c6dec1c37aa",
+      "weight": 1.0
+    },
+    "d828935d3cb9d97cb1b6": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T23:28:28.894491611+00:00",
+      "edge_id": "d828935d3cb9d97cb1b6",
+      "edge_type": "leads_to",
+      "from_change_id": "3280f2fd-e30a-4093-85be-0cb6e0e9d371",
+      "rationale": "The native response adapter exposed a distinction the model missed.",
+      "to_change_id": "17e88de0-5dc4-415a-86d9-1ceada224383",
       "weight": 1.0
     },
     "db15f895bff966a7de78": {
@@ -558,6 +638,20 @@
       "title": "Expand the illustrated guide with generated code and state traces",
       "updated_at": "2026-12-19T21:21:34.684678062+00:00"
     },
+    "17e88de0-5dc4-415a-86d9-1ceada224383": {
+      "author": "Robert  Grayson",
+      "change_id": "17e88de0-5dc4-415a-86d9-1ceada224383",
+      "created_at": "2026-12-19T23:28:28.773072542+00:00",
+      "description": "The first test predicted a GET response body. Plug.Test retains the original HEAD method in the adapter. Compare downstream method, response state and wire body with the native pipeline.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "7bb758771f268592b857b6ac198aa836b02ffe46"
+      },
+      "node_type": "observation",
+      "status": "completed",
+      "title": "HEAD becomes GET downstream and still sends an empty body",
+      "updated_at": "2026-12-19T23:28:28.830210331+00:00"
+    },
     "1e9c479d-18a6-4298-889b-d7e0d2f4d161": {
       "author": "Robert  Grayson",
       "change_id": "1e9c479d-18a6-4298-889b-d7e0d2f4d161",
@@ -647,6 +741,23 @@
       "title": "Use the existing Tempest backend interface",
       "updated_at": "2026-12-19T17:59:01.370322413+00:00"
     },
+    "26f1f66f-43e6-4946-b647-9be9f9452082": {
+      "author": "Robert  Grayson",
+      "change_id": "26f1f66f-43e6-4946-b647-9be9f9452082",
+      "created_at": "2026-12-19T23:27:53.637007632+00:00",
+      "description": "Use Enum.map and Enum.filter for synchronous callbacks, isolate their return and CSE scopes and lower direct forwarding to a function capture. Diagnose heap access and outer writes until their effects can be preserved.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "a229e50e257c6e817bd594a8683abea0aec2e544",
+        "files": [
+          "crates/temper-be-elixir/src/collections.rs"
+        ]
+      },
+      "node_type": "action",
+      "status": "completed",
+      "title": "Lower immutable list operations to native Elixir callbacks",
+      "updated_at": "2026-12-19T23:27:53.737783159+00:00"
+    },
     "289de32e-8881-4f42-8e5d-e15c0dfe9edf": {
       "author": "Robert  Grayson",
       "change_id": "289de32e-8881-4f42-8e5d-e15c0dfe9edf",
@@ -691,6 +802,26 @@
       "title": "Use structs with stable instance references",
       "updated_at": "2026-12-19T17:59:03.707363380+00:00"
     },
+    "3280f2fd-e30a-4093-85be-0cb6e0e9d371": {
+      "author": "Robert  Grayson",
+      "change_id": "3280f2fd-e30a-4093-85be-0cb6e0e9d371",
+      "created_at": "2026-12-19T23:28:28.599516845+00:00",
+      "description": "Compare HEAD conversion, POST override, URL reconstruction, HTML escaping and header token and list parsing. Use real Plug.Builder, Plug.Parsers and Plug.Test with handwritten host adapters.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "7bb758771f268592b857b6ac198aa836b02ffe46",
+        "files": [
+          "crates/temper-be-elixir/examples/plug/compare.exs",
+          "crates/temper-be-elixir/examples/plug/adapters.ex",
+          "crates/temper-be-elixir/examples/plug/src/middleware.temper",
+          "crates/temper-be-elixir/examples/plug/src/token.temper"
+        ]
+      },
+      "node_type": "action",
+      "status": "completed",
+      "title": "Exercise six Temper operations against Plug 1.18.1",
+      "updated_at": "2026-12-19T23:28:28.654823602+00:00"
+    },
     "32d964a7-9200-4a67-ab8d-165e6741b05c": {
       "author": "Robert  Grayson",
       "change_id": "32d964a7-9200-4a67-ab8d-165e6741b05c",
@@ -709,6 +840,20 @@
       "title": "Lower sealed parameter tests to Elixir function heads",
       "updated_at": "2026-12-19T21:51:21.965152936+00:00"
     },
+    "33f3202e-5ebd-4abe-87a0-6eb66bbb0065": {
+      "author": "Robert  Grayson",
+      "change_id": "33f3202e-5ebd-4abe-87a0-6eb66bbb0065",
+      "created_at": "2026-12-19T23:28:28.951590239+00:00",
+      "description": "Seven Temper tests passed on each backend and seven host tests passed against locally compiled Plug. The comparisons include 32768 ASCII token pairs, 16384 HTML pairs and 1000 header lists. These are behavioral results. Full Plug and BEAM parity are open.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "7bb758771f268592b857b6ac198aa836b02ffe46"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Pass seven Plug comparisons and 62 CLI tests",
+      "updated_at": "2026-12-19T23:28:29.027783185+00:00"
+    },
     "34afab09-0388-448c-8b18-096c1ff177e4": {
       "author": "Robert  Grayson",
       "change_id": "34afab09-0388-448c-8b18-096c1ff177e4",
@@ -721,6 +866,19 @@
       "status": "completed",
       "title": "Hidden state couples objects to a process",
       "updated_at": "2026-12-19T17:59:06.670867430+00:00"
+    },
+    "3da04d05-f911-47ee-86f8-6a7386c05d9b": {
+      "author": "Robert  Grayson",
+      "change_id": "3da04d05-f911-47ee-86f8-6a7386c05d9b",
+      "created_at": "2026-12-19T23:28:29.134835096+00:00",
+      "description": "Next support foreign structs and behaviour callbacks, ordered headers, maps, arbitrary binaries, iodata and stateful callbacks. Handwritten adapters and Plug itself still supply the connection lifecycle.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Generate the Plug boundary and preserve opaque host fields",
+      "updated_at": "2026-12-19T23:28:29.195480998+00:00"
     },
     "3db42502-3c93-414b-bb0e-c851fcfb9c5d": {
       "author": "Robert  Grayson",
@@ -884,6 +1042,24 @@
       "title": "Aliases and independent snapshots both work",
       "updated_at": "2026-12-19T17:59:08.889488579+00:00"
     },
+    "6b86ac62-776f-4835-8154-c25622154f05": {
+      "author": "Robert  Grayson",
+      "change_id": "6b86ac62-776f-4835-8154-c25622154f05",
+      "created_at": "2026-12-19T23:27:53.194968279+00:00",
+      "description": "Use byte offsets at UTF-8 boundaries, code-point reads, direct tail conditionals and strict membership only for repeated comparisons of one local to literals.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "a229e50e257c6e817bd594a8683abea0aec2e544",
+        "files": [
+          "crates/temper-be-elixir/src/translate.rs",
+          "crates/temper-be-elixir/src/clauses.rs"
+        ]
+      },
+      "node_type": "action",
+      "status": "completed",
+      "title": "Compile UTF-8 traversal and literal membership for HTTP processing",
+      "updated_at": "2026-12-19T23:27:53.317108546+00:00"
+    },
     "6de3fb3b-16cf-49d5-b101-f6d1595deac6": {
       "author": "Robert  Grayson",
       "change_id": "6de3fb3b-16cf-49d5-b101-f6d1595deac6",
@@ -902,6 +1078,19 @@
       "status": "completed",
       "title": "Bind named results and forward matching state pairs",
       "updated_at": "2026-12-19T21:09:16.267595797+00:00"
+    },
+    "7553e5b3-9ee7-4563-a1d9-5a6b69f0cef1": {
+      "author": "Robert  Grayson",
+      "change_id": "7553e5b3-9ee7-4563-a1d9-5a6b69f0cef1",
+      "created_at": "2026-12-19T23:27:52.810940527+00:00",
+      "description": "Use Plug 1.18.1 as a behavioral reference. Keep host structs, behaviour callbacks and parameter representation at an explicit Elixir boundary while the portable algorithms run in Temper.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Test Temper middleware against real Plug connections",
+      "updated_at": "2026-12-19T23:27:52.922072156+00:00"
     },
     "7879a32c-60d7-4302-9739-cfe5b9cbafce": {
       "author": "Robert  Grayson",
@@ -1143,6 +1332,20 @@
       "status": "completed",
       "title": "Keep the design history in Git",
       "updated_at": "2026-12-19T18:04:07.537148064+00:00"
+    },
+    "d070ee1b-23be-42fc-8a5b-762d5c9b6ee0": {
+      "author": "Robert  Grayson",
+      "change_id": "d070ee1b-23be-42fc-8a5b-762d5c9b6ee0",
+      "created_at": "2026-12-19T23:27:52.325118241+00:00",
+      "description": "Long-term target: implement the Plug API in Temper, exercise it in host pipelines and measure behavioral and byte-level parity separately. The two-module connection example was a controlled proof of concept.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "prompt": "Now keep on improving this til we can earnestly port all of plug to temper"
+      },
+      "node_type": "goal",
+      "status": "active",
+      "title": "Port Plug to Temper with native Elixir interoperability",
+      "updated_at": "2026-12-19T23:27:52.520116601+00:00"
     },
     "d0f93c10-4d38-4f49-a963-3319d351db36": {
       "author": "Robert  Grayson",
