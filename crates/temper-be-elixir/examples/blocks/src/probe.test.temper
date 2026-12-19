@@ -1,0 +1,24 @@
+test("A saved snapshot stays put while both live references move") {
+  let trace = traceMove();
+  assert(trace.saved.active.x == 3);
+  assert(trace.current.active.x == 4);
+  assert(trace.observed.active.x == 4);
+}
+
+test("Replacing the game in a slot leaves the original alone") {
+  let trace = traceEscape();
+  assert(trace.original.active.x == 3);
+  assert(trace.saved.active.x == 4);
+  assert(trace.observed.active.x == 5);
+}
+
+test("Two games can start from one board and move independently") {
+  let initial = sample();
+  let left = new Game(initial);
+  let right = new Game(initial);
+  left.shift(-1);
+  right.shift(1);
+  assert(left.current.active.x == 2);
+  assert(right.current.active.x == 4);
+  assert(initial.active.x == 3);
+}

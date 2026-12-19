@@ -9,9 +9,13 @@ outside this experiment.
 With a freshly built `temper` and Elixir on PATH, run from this directory.
 
 ```sh
-temper build -b elixir
+temper test -b interp -b elixir
+elixir temper.out/elixir/blocks/test/main_test.exs
 elixir inspect_state.exs
 ```
+
+Compare `src/probe.test.temper` with the generated ExUnit suite in
+`temper.out/elixir/blocks/test/main_test.exs`.
 
 Read `src/blocks.temper` alongside `temper.out/elixir/blocks/lib/main.ex`.
 The immutable `GameState.shifted/2` returns a snapshot. The mutable

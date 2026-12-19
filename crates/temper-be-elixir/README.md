@@ -35,6 +35,38 @@ diagnostics. With Elixir installed this also compares the output of a
 translated program with the Temper interpreter, checks mutable object isolation,
 and runs the GenServer example. Tested with Elixir 1.18 and Erlang/OTP 27.
 
+## Running generated tests
+
+Temper `test("…")` declarations compile to a separate ExUnit suite. From
+the repository root, build the CLI as above and run the counter tests with
+
+```sh
+example=crates/temper-be-elixir/examples/counter
+target/debug/temper test -w "$example" -b elixir -v
+elixir "$example/temper.out/elixir/counter/test/main_test.exs"
+```
+
+`temper test` builds the library and runs its tests. The CLI reads the
+original Temper names and failure messages from
+`temper.out/elixir/counter/test-results.xml`. A failing test makes the CLI
+return a nonzero status. The last command runs the generated file directly
+with ExUnit's normal formatter. It loads the sibling `lib/main.ex` and
+needs no Mix project.
+
+Each case gets an independent state map. A failed `assert` records its
+message and continues, so multiple failures can appear in one ExUnit
+report. `test.assertHard` stops the current case on failure. The generated
+helper evaluates assertion messages only on failure. Test-only classes
+and functions live with the tests. These bindings cover the testing
+subset of the standard library, with the same restrictions on supported
+expressions as production code.
+
+The [counter tests](examples/counter/src/counter.test.temper) cover the
+compiled Add and Read transitions. The [game tests](examples/blocks/src/probe.test.temper)
+exercise snapshots, aliases and independent mutable instances. The
+[OTP harness](examples/counter/actors.exs) is separate handwritten Elixir
+for process behavior such as simultaneous starts, crashes and closure.
+
 ## Calling a class
 
 Each class becomes a nested module with a struct and a `new` function.
@@ -215,9 +247,8 @@ writes or untracked effects are never merged.
   checks against local, non-generic classes.
 - Interface method dispatch, static fields, mutable module state,
   cross-module imports, most core and
-  standard library APIs, generators, async functions, test generation
-  and Mix packaging remain open. Unsupported reachable nodes produce
-  translation errors. Check the source location when available.
+  standard library APIs, generators, async functions and Mix packaging
+  remain open. Unsupported reachable nodes produce translation errors. Check the source location when available.
 
 ## Isolated state on the BEAM
 

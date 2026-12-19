@@ -2593,3 +2593,116 @@ Supervisor.stop(system)
         );
     });
 }
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_generates_and_runs_exunit() {
+    let files = [
+        (
+            "counter.temper",
+            include_str!("../../temper-be-elixir/examples/counter/src/counter.temper"),
+        ),
+        (
+            "counter.test.temper",
+            include_str!("../../temper-be-elixir/examples/counter/src/counter.test.temper"),
+        ),
+    ];
+    with_library("elixir-exunit", &files, |dir| {
+        let (code, _, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+        assert_eq!(code, 0, "{err}");
+        let library = Path::new(dir).join("temper.out/elixir/a");
+        let source = fs::read_to_string(library.join("test/main_test.exs")).unwrap();
+        assert!(source.contains("use ExUnit.Case"), "{source}");
+        assert!(
+            source.contains("test \"Read observes the total"),
+            "{source}"
+        );
+        assert!(source.contains("assert"), "{source}");
+        let main = fs::read_to_string(library.join("lib/main.ex")).unwrap();
+        assert!(!main.contains("ExUnit"));
+        assert!(!main.contains("Read observes the total"));
+
+        let Some(elixir) = temper_be_testkit::tool("ELIXIR", "elixir") else {
+            return;
+        };
+        // The generated file also works without the CLI's report formatter.
+        let result = Command::new(elixir)
+            .current_dir(&library)
+            .arg("test/main_test.exs")
+            .output()
+            .unwrap();
+        let stdout = String::from_utf8_lossy(&result.stdout);
+        let stderr = String::from_utf8_lossy(&result.stderr);
+        assert!(result.status.success(), "{stdout}{stderr}");
+        assert!(stdout.contains("2 tests, 0 failures"), "{stdout}{stderr}");
+
+        let (code, out, err) = tempest(&["test", "-b", "elixir", dir]);
+        assert_eq!(code, 0, "{out}{err}");
+        assert_eq!(out, "Tests passed: 2 of 2\n");
+
+        // Rebuild in place. The previous passing report must not mask a new
+        // failure. Its name must survive the ExUnit and XML round trip.
+        fs::write(
+            Path::new(dir).join("wrong.test.temper"),
+            r#"
+let wrongTotal(): Int { new CounterState(1).handle(new Add(2)).total }
+test("Add & Read <wrong>") {
+  assert(wrongTotal() == 4);
+  assert(false) { "extra context" }
+}
+test("hard stop") { t =>
+  t.assertHard(false) { "stop here" }
+  assert(false) { "unreachable" }
+}
+"#,
+        )
+        .unwrap();
+        let (code, expected, err) = tempest(&["test", "-b", "interp", dir]);
+        assert_eq!(code, 1, "{expected}{err}");
+        let failure = expected
+            .lines()
+            .find(|line| line.starts_with("  failed  Add & Read <wrong> - expected"))
+            .unwrap_or_else(|| panic!("{expected}{err}"));
+        assert!(failure.contains("extra context"), "{expected}");
+        let (code, out, err) = tempest(&["test", "-b", "elixir", "-v", dir]);
+        assert_eq!(code, 1, "{out}{err}");
+        assert!(
+            out.contains("  ok      Read observes the total"),
+            "{out}{err}"
+        );
+        assert!(out.contains(failure), "{out}{err}");
+        assert!(out.contains("failed  hard stop - stop here"), "{out}{err}");
+        assert!(!out.contains("unreachable"), "{out}{err}");
+        assert!(out.ends_with("Tests passed: 2 of 4\n"), "{out}{err}");
+        assert!(library.join("test-results.xml").is_file());
+        let main = fs::read_to_string(library.join("lib/main.ex")).unwrap();
+        assert!(!main.contains("wrong_total"));
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_exunit_threads_mutable_game_state() {
+    let files = [
+        (
+            "blocks.temper",
+            include_str!("../../temper-be-elixir/examples/blocks/src/blocks.temper"),
+        ),
+        (
+            "probe.temper",
+            include_str!("../../temper-be-elixir/examples/blocks/src/probe.temper"),
+        ),
+        (
+            "probe.test.temper",
+            include_str!("../../temper-be-elixir/examples/blocks/src/probe.test.temper"),
+        ),
+    ];
+    with_library("elixir-game-tests", &files, |dir| {
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_none() {
+            return;
+        }
+        let (code, out, err) = tempest(&["test", "-b", "interp", "-b", "elixir", dir]);
+        assert_eq!(code, 0, "{out}{err}");
+        assert!(out.ends_with("Tests passed: 6 of 6\n"), "{out}{err}");
+    });
+}

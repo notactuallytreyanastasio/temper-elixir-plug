@@ -1,0 +1,13 @@
+test("Add returns a fresh counter and leaves the original unchanged") {
+  let initial = new CounterState(40);
+  let next = initial.handle(new Add(2));
+  assert(next.total == 42);
+  assert(initial.total == 40);
+}
+
+test("Read observes the total after consecutive additions") {
+  let initial = new CounterState(10);
+  let next = initial.handle(new Add(3)).handle(new Add(-2));
+  let snapshot = next.handle(new Read());
+  assert(snapshot.total == 11);
+}
