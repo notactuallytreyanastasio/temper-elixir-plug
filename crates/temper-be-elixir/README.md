@@ -145,6 +145,16 @@ that need no mutable fields keep their ordinary signatures. The generated
 `temper_main/0` starts with an empty map when needed. A Temper `orelse`
 fallback sees the state at the point of failure, including earlier writes.
 
+The map is named `state` unless that name is taken, in which case the
+generator uses `temper_state`. Intermediate results use source bindings,
+field names or call names, with numeric suffixes to prevent collisions.
+Arguments that can change state are still evaluated in source order.
+
+In tail position, a setter or another stateful `Void` call already returns
+the required `{nil, state}` pair. The compiler forwards it directly. When a
+`Void` function ends by discarding a non-void result, the generated function
+still extracts the updated state and returns `{nil, state}`.
+
 No process owns the map. Passing a snapshot to a different process gives
 it an independent starting point. Discarding the map allows the BEAM to
 reclaim it. A retained map keeps its object entries even after the last

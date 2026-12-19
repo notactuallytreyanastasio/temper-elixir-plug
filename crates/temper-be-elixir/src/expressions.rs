@@ -2,20 +2,77 @@
 //! evaluations in source order before the enclosing statement, including
 //! the receiver. Lazy branches get their own bindings and return a pair.
 use super::{Code, Generator, indent};
-use temper_tmpl::{Flags, Node, NodeId};
+use temper_tmpl::{Flags, Node, NodeId, naming::snake_case};
+
+/// A call may need sequencing before the next operand even if it has
+/// no state argument. Only Pair already carries the updated state.
+pub(super) enum Value {
+    Inline(String),
+    Ordered(String),
+    Pair(String),
+}
+
+impl Value {
+    pub(super) fn bind(self, name: &str, state: &str) -> String {
+        match self {
+            Self::Pair(code) => format!("{{{name}, {state}}} = {code}"),
+            Self::Inline(code) | Self::Ordered(code) => format!("{name} = {code}"),
+        }
+    }
+}
 
 impl Generator<'_> {
     fn temp(&self, id: NodeId) -> String {
-        let mut name = format!("temper_value_{}", id.index());
-        while self.names.has_name(&name) {
-            name.push('_');
+        use Node::*;
+        let base = match self.p.nodes.get(id) {
+            GetField { object, field } => {
+                let field = self.names.get(field);
+                match self.p.nodes.get(object) {
+                    Local { local } => format!("{}_{field}", self.names.get(local)),
+                    _ => field.to_owned(),
+                }
+            }
+            New { ctor, .. } => snake_case(self.names.get(self.p.decls.get(ctor).owner)),
+            CallFunction { callee, .. } => self.names.get(callee).to_owned(),
+            CallMethod { method, .. } if self.local_member(method) => {
+                self.names.get(method).to_owned()
+            }
+            CallMethod { .. } => "text".into(),
+            IfValue { .. } => "selected".into(),
+            OrElse { .. } => "recovered".into(),
+            Coalesce { .. } => "resolved".into(),
+            And { .. } | Or { .. } => "condition".into(),
+            As { .. } => "converted".into(),
+            Op { op, .. } => match op.info().map(|info| info.name) {
+                Some("Int32.div" | "Int64.div") => "quotient",
+                Some("Int32.mod" | "Int64.mod") => "remainder",
+                _ => "result",
+            }
+            .into(),
+            _ => "result".into(),
+        };
+        let base = if base.starts_with(|c: char| c.is_ascii_lowercase()) {
+            base.as_str()
+        } else {
+            "result"
+        };
+        let mut bound = self.locals.borrow_mut();
+        let mut name = base.to_owned();
+        let mut suffix = 2;
+        while name == self.receiver
+            || name == self.heap
+            || crate::names::RESERVED.contains(&name.as_str())
+            || !bound.insert(name.clone())
+        {
+            name = format!("{base}_{suffix}");
+            suffix += 1;
         }
         name
     }
 
     pub(super) fn result(&self, value: &str) -> String {
         if self.threaded {
-            format!("{{{value}, temper_state}}")
+            format!("{{{value}, {}}}", self.heap)
         } else {
             value.into()
         }
@@ -28,12 +85,13 @@ impl Generator<'_> {
     // Forward the pair directly in tail position. In particular, a recursive
     // call should not need another stack frame to unpack and repack it.
     pub(super) fn returned(&self, value: Option<NodeId>, lines: &mut Vec<String>) -> Code {
-        if let Some(id) = value {
-            if self.returns_pair(id) {
-                return self.render(id, lines);
-            }
+        let Some(id) = value else {
+            return Ok(self.result("nil"));
+        };
+        match self.expression(id, lines)? {
+            Value::Pair(code) => Ok(code),
+            Value::Inline(code) | Value::Ordered(code) => Ok(self.result(&code)),
         }
-        Ok(self.result(&self.optional(value, lines)?))
     }
 
     fn pair(&self, id: NodeId) -> Code {
@@ -44,7 +102,18 @@ impl Generator<'_> {
     }
 
     pub(super) fn eval(&self, id: NodeId, lines: &mut Vec<String>) -> Code {
+        let value = self.expression(id, lines)?;
+        if let Value::Inline(code) = value {
+            return Ok(code);
+        }
+        let name = self.temp(id);
+        lines.push(value.bind(&name, self.heap));
+        Ok(name)
+    }
+
+    pub(super) fn expression(&self, id: NodeId, lines: &mut Vec<String>) -> Result<Value, String> {
         use Node::*;
+        let state = self.heap;
         let nodes = &self.p.nodes;
         if !self.threaded
             || self.scalar_literal(id)
@@ -53,11 +122,19 @@ impl Generator<'_> {
                 Local { .. } | This {} | VoidLit {} | Omitted {} | GetModuleLet { .. }
             )
         {
-            return self.render(id, lines);
+            return self.render(id, lines).map(Value::Inline);
         }
 
         let mut pair = true;
         let code = match nodes.get(id) {
+            // These conversions have no runtime representation. Preserve
+            // the operand's calling convention, including in tail position.
+            Upcast { value, .. }
+            | Downcast { value }
+            | AsNullable { value }
+            | NonNull { value } => {
+                return self.expression(value, lines);
+            }
             IfValue { cond, then, els } => {
                 let cond = self.eval(cond, lines)?;
                 format!(
@@ -74,7 +151,7 @@ impl Generator<'_> {
                     _ => format!("is_nil({left})"),
                 };
                 format!(
-                    "if {test} do\n{}\nelse\n  {{{left}, temper_state}}\nend",
+                    "if {test} do\n{}\nelse\n  {{{left}, {state}}}\nend",
                     indent(&self.pair(right)?)
                 )
             }
@@ -82,7 +159,7 @@ impl Generator<'_> {
                 let body = self.pair(body)?;
                 let fallback = self.pair(fallback)?;
                 format!(
-                    "try do\n{}\ncatch\n  {{:temper_bubble, temper_state}} ->\n{}\nend",
+                    "try do\n{}\ncatch\n  {{:temper_bubble, {state}}} ->\n{}\nend",
                     indent(&body),
                     indent(&indent(&fallback))
                 )
@@ -92,20 +169,18 @@ impl Generator<'_> {
                 // Pure operations on already evaluated values can stay inline.
                 // Keep calls and possible failures ordered before later siblings.
                 match nodes.get(id) {
-                    Upcast { .. }
-                    | Downcast { .. }
-                    | AsNullable { .. }
-                    | NonNull { .. }
-                    | Is { .. }
+                    Is { .. }
                     | IsNull { .. }
                     | Identical { .. }
                     | EqNullable { .. }
-                    | ListLit { .. } => return Ok(code),
+                    | ListLit { .. } => return Ok(Value::Inline(code)),
                     Op { op, .. } if op.info().is_some_and(|info| !info.bubbles) => {
-                        return Ok(code);
+                        return Ok(Value::Inline(code));
                     }
-                    GetField { .. } if !self.returns_pair(id) => return Ok(code),
-                    Bubble { .. } => return Ok("throw({:temper_bubble, temper_state})".into()),
+                    GetField { .. } if !self.returns_pair(id) => return Ok(Value::Inline(code)),
+                    Bubble { .. } => {
+                        return Ok(Value::Inline(format!("throw({{:temper_bubble, {state}}})")));
+                    }
                     _ => {}
                 }
                 pair = self.returns_pair(id);
@@ -116,16 +191,17 @@ impl Generator<'_> {
                         || matches!(nodes.get(id), As { .. } | Op { .. }))
                 {
                     format!(
-                        "(try do {code} catch :temper_bubble -> throw({{:temper_bubble, temper_state}}) end)"
+                        "(try do {code} catch :temper_bubble -> throw({{:temper_bubble, {state}}}) end)"
                     )
                 } else {
                     code
                 }
             }
         };
-        let var = self.temp(id);
-        let pattern = if pair { self.result(&var) } else { var.clone() };
-        lines.push(format!("{pattern} = {code}"));
-        Ok(var)
+        Ok(if pair {
+            Value::Pair(code)
+        } else {
+            Value::Ordered(code)
+        })
     }
 }

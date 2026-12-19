@@ -28,6 +28,8 @@ pub struct Generator<'a> {
     pub root: &'a str,
     pub class: Option<DeclId>,
     pub receiver: &'a str,
+    pub heap: &'static str,
+    pub locals: &'a RefCell<HashSet<String>>,
     pub modules: &'a RefCell<Modules>,
     pub from_classes: &'a HashSet<DeclId>,
     pub from_functions: &'a HashSet<DeclId>,
@@ -164,8 +166,34 @@ impl Generator<'_> {
         }
     }
 
-    fn function(&self, decl: DeclId) -> Self {
-        Self {
+    fn function<'a>(
+        &'a self,
+        decl: DeclId,
+        root: NodeId,
+        locals: &'a RefCell<HashSet<String>>,
+    ) -> Generator<'a> {
+        // Reserve even later bindings. Elixir rebinding must never capture
+        // an earlier intermediate result (or the caller's state map).
+        let mut names = HashSet::new();
+        walk(self.p, root, &mut |id| match self.p.nodes.get(id) {
+            Node::Param { decl }
+            | Node::Let { local: decl, .. }
+            | Node::Local { local: decl }
+            | Node::InitLet { target: decl, .. }
+            | Node::GetModuleLet { target: decl } => {
+                names.insert(self.names.get(decl).to_owned());
+            }
+            _ => {}
+        });
+        let heap = if names.contains("state") || self.receiver == "state" {
+            "temper_state"
+        } else {
+            "state"
+        };
+        locals.replace(names);
+        Generator {
+            locals,
+            heap,
             threaded: self.effects.needs(decl),
             ..*self
         }
@@ -224,10 +252,11 @@ impl Generator<'_> {
                 }
                 Node::Function { decl, params, body } => {
                     let visibility = self.visibility(decl);
-                    let function = self.function(decl);
+                    let locals = RefCell::default();
+                    let function = self.function(decl, id, &locals);
                     let mut args = self.parameters(params)?;
                     if function.threaded {
-                        args.insert(0, "temper_state".into());
+                        args.insert(0, function.heap.into());
                     }
                     let body = function.body(body)?;
                     defs.push(format!(
@@ -239,7 +268,9 @@ impl Generator<'_> {
                 _ => return Err(self.unsupported(id, self.p.nodes.kind(id).name())),
             }
         }
-        let main = self.function(DeclId::NONE).body(m.init)?;
+        let main = self
+            .function(DeclId::NONE, m.init, &RefCell::default())
+            .body(m.init)?;
         defs.push(format!("def temper_main() do\n{main}\nend"));
         let modules = self.modules.borrow();
         if modules.alias_root || !modules.forward.is_empty() {
@@ -267,40 +298,8 @@ impl Generator<'_> {
     }
 
     fn body(&self, block: NodeId) -> Code {
-        let mut lines = vec![];
-        let main = block == self.p.modules[0].init;
-        if main && self.threaded {
-            lines.push("temper_state = %{}".into());
-        }
-        let mut tail = self.result("nil");
-        let stmts = self.p.nodes.kids(block);
         let mut early_return = false;
-        for (i, &id) in stmts.iter().enumerate() {
-            if let Node::Return { value } = self.p.nodes.get(id) {
-                tail = self.returned(value, &mut lines)?;
-                break;
-            }
-            if let Node::InitLet { target, value } = self.p.nodes.get(id) {
-                if self.main_local(target) {
-                    let value = self.eval(value, &mut lines)?;
-                    lines.push(format!("{} = {value}", self.names.get(target)));
-                }
-                continue;
-            }
-            walk(self.p, id, &mut |n| {
-                early_return |= matches!(self.p.nodes.get(n), Node::Return { .. })
-            });
-            let line = self.stmt(id, Some(&stmts[i + 1..]))?;
-            if !line.is_empty() {
-                lines.push(line);
-            }
-        }
-        if main && self.threaded {
-            lines.push("_ = temper_state".into());
-            tail = "nil".into();
-        }
-        lines.push(tail);
-        let code = indent(&lines.join("\n"));
+        let code = self.tail_block(block, &mut early_return)?;
         // Returns inside a branch leave the enclosing Temper function.
         if early_return {
             Ok(format!(
@@ -308,6 +307,111 @@ impl Generator<'_> {
             ))
         } else {
             Ok(code)
+        }
+    }
+
+    fn tail_block(&self, block: NodeId, early_return: &mut bool) -> Code {
+        let mut lines = vec![];
+        let main = block == self.p.modules[0].init;
+        if main && self.threaded {
+            lines.push(format!("{} = %{{}}", self.heap));
+        }
+        let mut tail = self.result("nil");
+        let stmts = self.p.nodes.kids(block);
+        for (i, &id) in stmts.iter().enumerate() {
+            if let Node::Return { value } = self.p.nodes.get(id) {
+                tail = self.returned(value, &mut lines)?;
+                break;
+            }
+            if let Node::InitLet { target, value } = self.p.nodes.get(id) {
+                if self.main_local(target) {
+                    let value = self.expression(value, &mut lines)?;
+                    lines.push(value.bind(self.names.get(target), self.heap));
+                }
+                continue;
+            }
+            if self.threaded
+                && !main
+                && let Some(code) =
+                    self.tail_statement(id, &stmts[i + 1..], &mut lines, early_return)?
+            {
+                tail = code;
+                break;
+            }
+            walk(self.p, id, &mut |n| {
+                *early_return |= matches!(self.p.nodes.get(n), Node::Return { .. })
+            });
+            let line = self.stmt(id, Some(&stmts[i + 1..]))?;
+            if !line.is_empty() {
+                lines.push(line);
+            }
+        }
+        if main && self.threaded {
+            lines.push(format!("_ = {}", self.heap));
+            tail = "nil".into();
+        }
+        lines.push(tail);
+        Ok(indent(&lines.join("\n")))
+    }
+
+    // Forward a final write or Void call only when the caller also
+    // returns nil. A discarded non-Void result must stay discarded.
+    fn tail_statement(
+        &self,
+        id: NodeId,
+        rest: &[NodeId],
+        lines: &mut Vec<String>,
+        early_return: &mut bool,
+    ) -> Result<Option<String>, String> {
+        use Node::*;
+        let nodes = &self.p.nodes;
+        let ret = match rest {
+            [] => None,
+            [last] => match nodes.get(*last) {
+                Return { value } => value,
+                _ => return Ok(None),
+            },
+            _ => return Ok(None),
+        };
+        if let Some(value) = ret {
+            if let Local { local } = nodes.get(value)
+                && let Let {
+                    local: bound,
+                    init: Some(rhs),
+                }
+                | Assign {
+                    local: bound,
+                    value: rhs,
+                } = nodes.get(id)
+                && local == bound
+            {
+                return self.returned(Some(rhs), lines).map(Some);
+            }
+            if !matches!(nodes.get(value), VoidLit {}) {
+                return Ok(None);
+            }
+        }
+        match nodes.get(id) {
+            If { cond, then, els } => {
+                let test = self.eval(cond, lines)?;
+                let yes = self.tail_block(then, early_return)?;
+                let no = match els {
+                    Some(block) => self.tail_block(block, early_return)?,
+                    None => indent(&self.result("nil")),
+                };
+                Ok(Some(format!("if {test} do\n{yes}\nelse\n{no}\nend")))
+            }
+            SetField {
+                field,
+                object,
+                value,
+            } => self.write_field(id, field, object, value, lines).map(Some),
+            ExprStatement { expr }
+                if self.returns_pair(expr) && nodes.ty(expr) == temper_tmpl::TypeId::VOID =>
+            {
+                self.render(expr, lines).map(Some)
+            }
+            _ => Ok(None),
         }
     }
 
@@ -358,7 +462,7 @@ impl Generator<'_> {
                 })
                 .collect::<Vec<_>>();
             if self.threaded {
-                names.push("temper_state");
+                names.push(self.heap);
             }
             if names.len() == 1 {
                 names[0].to_owned()
@@ -373,16 +477,15 @@ impl Generator<'_> {
         use Node::*;
         let mut lines = vec![];
         let stmt: Code = match self.p.nodes.get(id) {
-            Let { local, init } => Ok(format!(
-                "{} = {}",
-                self.names.get(local),
-                self.optional(init, &mut lines)?
-            )),
-            Assign { local, value } => Ok(format!(
-                "{} = {}",
-                self.names.get(local),
-                self.eval(value, &mut lines)?
-            )),
+            Let {
+                local,
+                init: Some(value),
+            }
+            | Assign { local, value } => {
+                let rhs = self.expression(value, &mut lines)?;
+                Ok(rhs.bind(self.names.get(local), self.heap))
+            }
+            Let { local, init: None } => Ok(format!("{} = nil", self.names.get(local))),
             Block { stmts } => self
                 .p
                 .nodes
@@ -395,19 +498,14 @@ impl Generator<'_> {
                 field,
                 object,
                 value,
-            } => self.write_field(id, field, object, value, &mut lines),
-            ExprStatement { expr } if self.returns_pair(expr) => Ok(format!(
-                "{{_, temper_state}} = {}",
-                self.render(expr, &mut lines)?
-            )),
-            ExprStatement { expr } => {
-                let value = self.eval(expr, &mut lines)?;
-                if self.threaded {
-                    Ok(format!("_ = {value}"))
-                } else {
-                    Ok(value)
-                }
+            } => {
+                let call = self.write_field(id, field, object, value, &mut lines)?;
+                Ok(format!("{} = {call}", self.result("nil")))
             }
+            ExprStatement { expr } if self.threaded => {
+                Ok(self.expression(expr, &mut lines)?.bind("_", self.heap))
+            }
+            ExprStatement { expr } => self.eval(expr, &mut lines),
             Return { value } => Ok(format!(
                 "throw({{:temper_return, {}}})",
                 self.returned(value, &mut lines)?
@@ -447,10 +545,6 @@ impl Generator<'_> {
         };
         lines.push(stmt?);
         Ok(lines.join("\n"))
-    }
-
-    fn optional(&self, value: Option<NodeId>, lines: &mut Vec<String>) -> Code {
-        value.map_or_else(|| Ok("nil".into()), |v| self.eval(v, lines))
     }
 
     fn args(&self, args: Kids, lines: &mut Vec<String>) -> Result<Vec<String>, String> {
@@ -579,7 +673,7 @@ impl Generator<'_> {
             {
                 let mut values = self.args(args, lines)?;
                 if self.effects.needs(callee) {
-                    values.insert(0, "temper_state".into());
+                    values.insert(0, self.heap.into());
                 }
                 Ok(format!("{}({})", self.root_name(callee), values.join(", ")))
             }

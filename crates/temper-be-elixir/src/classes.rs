@@ -62,7 +62,7 @@ impl Generator<'_> {
     ) -> Code {
         let mut values = vec![];
         if self.effects.needs(member) {
-            values.push("temper_state".into());
+            values.push(self.heap.into());
         }
         if let Some(receiver) = receiver {
             values.push(self.eval(receiver, lines)?)
@@ -87,7 +87,11 @@ impl Generator<'_> {
     ) -> Code {
         let recv = self.eval(object, lines)?;
         if self.mutable(field) {
-            Ok(format!("{}(temper_state, {recv})", self.member_name(field)))
+            Ok(format!(
+                "{}({}, {recv})",
+                self.member_name(field),
+                self.heap
+            ))
         } else {
             let name = self.names.get(field);
             match self.p.nodes.get(object) {
@@ -111,8 +115,9 @@ impl Generator<'_> {
             return Err(self.unsupported(id, "field assignment outside a supported constructor"));
         }
         Ok(format!(
-            "{{nil, temper_state}} = {}(temper_state, {}, {})",
+            "{}({}, {}, {})",
             self.member_name(field),
+            self.heap,
             self.eval(object, lines)?,
             self.eval(value, lines)?
         ))
@@ -202,10 +207,12 @@ end"#
                 Node::Field { .. } => continue,
                 Node::Function { decl, params, body } | Node::Method { decl, params, body } => {
                     let receiver = self.receiver_name(name, member);
-                    let function = Generator {
+                    let locals = std::cell::RefCell::default();
+                    let method = Generator {
                         receiver: &receiver,
-                        ..class.function(decl)
+                        ..class
                     };
+                    let function = method.function(decl, member, &locals);
                     let mut args = self.parameters(params)?;
                     let body = if self.p.decls.get(decl).kind == DeclKind::Constructor {
                         function.constructor(body, !vars.is_empty(), identity)?
@@ -227,7 +234,7 @@ end"#
                         function.body(body)?
                     };
                     if function.threaded {
-                        args.insert(0, "temper_state".into());
+                        args.insert(0, function.heap.into());
                     }
                     defs.push(format!(
                         "{} {}({}) do\n{body}\nend",
@@ -304,8 +311,9 @@ end"#
         lines.push(self.result(receiver));
         let mut code = format!("{receiver} = %__MODULE__{{{}}}\n", fields.join(", "));
         if mutable {
+            let state = self.heap;
             code.push_str(&format!(
-                "temper_state = {}Map.put(temper_state, {receiver}.temper_id, %{{}})\n",
+                "{state} = {}Map.put({state}, {receiver}.temper_id, %{{}})\n",
                 self.module_prefix("Map")
             ));
         }

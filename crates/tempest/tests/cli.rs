@@ -1836,7 +1836,7 @@ console.log("${delta(new Add(12))} ${delta(new Read())}");
         assert!(text.contains("defmodule Counter do"));
         assert!(text.contains("defp increase("));
         assert!(text.contains("defstruct [:delta]"));
-        assert!(text.contains("def handle(temper_state, "));
+        assert!(text.contains("def handle(state, "));
         assert!(text.contains("def new(delta"));
         for hidden in ["Process.", ":ets.", "GenServer", "temper_release"] {
             assert!(!text.contains(hidden), "{hidden} in generated code");
@@ -2034,7 +2034,15 @@ fn elixir_game_escapes_through_a_mutable_field() {
         assert!(text.contains("%{game | active: Piece.shifted(game.active, dx)}"));
         assert!(body.contains("GameState.shifted("));
         assert!(!body.contains("temper_state") && !body.contains("Game.new("));
-        assert!(text.contains("def install(temper_state, slot)"));
+        assert!(text.contains("def install(state, slot)"));
+        assert!(!text.contains("temper_value_"));
+        assert!(text.contains("{fresh, state} = Game.new(state, sample)"));
+        assert!(text.contains("{current, state} = current(state, game)"));
+        assert!(text.contains("shifted = GameState.shifted(current, dx)"));
+        assert!(text.contains("    current(state, game, shifted)\n    end"));
+        assert!(
+            text.contains("{EscapeTrace.new(original_current, saved, observer_current), state}")
+        );
         assert!(text.contains("defstruct [:saved, :current, :observed]"));
         assert_eq!(text.matches("make_ref()").count(), 2, "{text}");
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
@@ -2078,11 +2086,8 @@ console.log("${localBox(3)} ${escapeBox(8).value} ${viaBranch(true)} ${viaBranch
         let text =
             fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
         assert!(text.contains("def local_box(n)"), "{text}");
-        assert!(text.contains("def escape_box(temper_state, n)"), "{text}");
-        assert!(
-            text.contains("def via_branch(temper_state, flag)"),
-            "{text}"
-        );
+        assert!(text.contains("def escape_box(state, n)"), "{text}");
+        assert!(text.contains("def via_branch(state, flag)"), "{text}");
         let run = |backend| tempest(&["run", "-b", backend, "-w", dir, "--library", "a"]);
         let (code, expected, err) = run("interp");
         assert_eq!(code, 0, "{err}");
@@ -2180,7 +2185,7 @@ console.log("${same(t, t.copy())} ${new Defaulted(1, 2).reset().y} ${new Adjuste
         assert!(text.contains("def copy(r) do\n    r\n"), "{text}");
         assert!(text.contains("%{b | x: a.x}"), "{text}");
         assert!(text.contains("%{r | x: r.y, y: r.x}"), "{text}");
-        assert!(text.contains("%{r | x: temper_value_"), "{text}");
+        assert!(text.contains("%{r | x: next, y: next_2}"), "{text}");
         // Both the observable Token and the computed Adjusted constructor
         // must still run, even when every argument appears unchanged.
         assert!(text.contains("new(token.x, token.y)"));
@@ -2241,5 +2246,70 @@ console.log("${first.plus(4).read()} ${first.same()} ${m.n} ${new Case(5).value(
             assert_eq!(code, 0, "{err}");
             assert_eq!(out, expected, "{err}");
         }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_forwards_only_matching_state_pairs() {
+    let source = r#"
+export class Meter(public var n: Int) {
+  public next(): Int { n += 1; n }
+  public set(x: Int): Void { n = x; }
+  public reset(): Void { set(0); }
+  public discard(): Void { next(); }
+  public read(): Int { let value = n; value }
+  public choose(flag: Boolean): Int { if (flag) { next() } else { n } }
+}
+export let collect(m: Meter, state: Int, next: Int): Int {
+  state + next + m.next() * 10 + m.next()
+}
+let m = new Meter(7);
+m.reset();
+m.discard();
+console.log("${m.read()} ${collect(m, 10, 20)} ${m.choose(false)} ${m.choose(true)}");
+"#;
+    with_library("elixir-pair-results", &[("meter.temper", source)], |dir| {
+        let (code, _, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+        assert_eq!(code, 0, "{err}");
+        let path = Path::new(dir).join("temper.out/elixir/a/lib/main.ex");
+        let text = fs::read_to_string(&path).unwrap();
+        assert!(text.contains("def collect(temper_state, m, state, next)"));
+        assert!(text.contains("{next_2, temper_state} = Meter.next("));
+        assert!(text.contains("{next_3, temper_state} = Meter.next("));
+        assert!(text.contains("do\n      set(state, meter, 0)\n    end"));
+        assert!(text.contains("def read(state, %__MODULE__{} = meter) do\n      n(state, meter)"));
+        assert!(text.contains("if flag do\n        next(state, meter)"));
+        let run = |backend| tempest(&["run", "-b", backend, "-w", dir, "--library", "a"]);
+        let (code, expected, err) = run("interp");
+        assert_eq!(code, 0, "{err}");
+        assert_eq!(expected, "1 53 3 4\n");
+        let Some(elixir) = temper_be_testkit::tool("ELIXIR", "elixir") else {
+            return;
+        };
+        let (code, out, err) = run("elixir");
+        assert_eq!(code, 0, "{err}");
+        assert_eq!(out, expected, "{err}");
+        // Calling from Elixir also checks the Void result discarded by Temper.
+        let result = Command::new(elixir)
+            .arg("-r")
+            .arg(path)
+            .args([
+                "-e",
+                r#"
+alias Temper.A.Meter
+{meter, state} = Meter.new(%{}, 8)
+{nil, state} = Meter.reset(state, meter)
+{nil, state} = Meter.discard(state, meter)
+{1, ^state} = Meter.choose(state, meter, false)
+"#,
+            ])
+            .output()
+            .unwrap();
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
     });
 }
