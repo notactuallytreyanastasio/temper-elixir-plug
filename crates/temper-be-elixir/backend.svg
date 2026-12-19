@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1460" viewBox="0 0 1200 1460" role="img" aria-labelledby="title desc">
+<title id="title">Temper to Elixir — a guide to the experimental backend</title>
+<desc id="desc">Tempest compiles a Temper module to Elixir. The diagrams show immutable snapshots, local values and shared handles, arithmetic and equality semantics, and a field read reused across a write to a different field. A handwritten GenServer demonstrates actor integration.</desc>
+<style>
+text{font-family:'Liberation Sans',Arial,sans-serif;fill:#292239;font-size:24px}
+.title,.h{font-family:'Liberation Serif',Georgia,serif;font-size:82px;letter-spacing:-2px}
+.h{font-size:42px;letter-spacing:-1px}
+.k,.code,.tiny{font-family:'Liberation Mono',monospace;font-size:19px}
+.k{font-weight:bold;letter-spacing:1.7px;fill:#6540a7}
+.b{font-weight:bold;font-size:26px}
+.note{font-size:22px;fill:#574f66}
+.tiny{font-size:17px;fill:#675c75}
+.purple{fill:#6943ad}.rust{fill:#ad4021}.white{fill:#fffaf5}.lav{fill:#ccafff}.peach{fill:#ffac88}
+.rule{stroke:#d6cfd2;stroke-width:1.5}
+</style>
+<defs>
+<g id="sheet" stroke="#392652" stroke-width="2" stroke-linejoin="round">
+<path d="M0 0 85 -40 170 0 85 40Z" fill="#e4d7fa"/>
+<path d="M0 0 85 40 170 0V10L85 50 0 10Z" fill="#9f7add"/>
+<path d="M85 40V50" />
+</g>
+<path id="arrow" d="M0 0H53m-10 -9 10 9-10 9" stroke="#6540a7" stroke-width="3" fill="none"/>
+</defs>
+<rect width="1200" height="1460" fill="#faf8f2"/>
+<rect x="58" y="47" width="14" height="14" fill="#f16b40"/>
+<text class="k" x="86" y="61">TEMPEST  /  COMPILER NOTES</text>
+<text class="title" x="54" y="153">Temper <tspan class="purple">→ Elixir</tspan></text>
+<text x="58" y="200">How the Rust compiler turns classes and mutation into Elixir values.</text>
+<g transform="translate(955 142)"><use href="#sheet"/><use href="#sheet" y="-31"/><use href="#sheet" y="-62"/>
+<path d="M51 -62 85 -78 119 -62 85 -46Z" fill="#ff8050" stroke="#392652" stroke-width="2"/></g>
+<rect x="58" y="240" width="1084" height="116" rx="12" fill="#eee8f8"/>
+<text class="b" x="84" y="286">Temper source</text><text class="code" x="84" y="321">one module</text>
+<use href="#arrow" x="329" y="298"/>
+<text class="b" x="423" y="286">Tempest</text><text class="code" x="423" y="321">temper build -b elixir</text>
+<use href="#arrow" x="737" y="298"/>
+<text class="b" x="832" y="286">Elixir on the BEAM</text><text class="code" x="832" y="321">lib/main.ex + run.exs</text>
+<text class="k" x="58" y="414">01 / REPRESENTATION</text>
+<text class="h" x="56" y="470">Where does the state go?</text>
+<path class="rule" d="M58 498H1142M58 598H1142M58 698H1142M58 798H1142"/>
+<g transform="translate(60 516)">
+<rect x="0" y="0" width="65" height="65" rx="10" fill="#e7dcfa"/>
+<path d="M13 17H52M13 32H52M13 47H36" stroke="#6943ad" stroke-width="6"/>
+<text class="b" x="92" y="24">Immutable snapshot</text><text class="code purple" x="92" y="55">GameState</text>
+<text x="427" y="23">A plain struct holds the fields. A move updates one key.</text>
+<text class="code purple" x="427" y="56">%{game | active: Piece.shifted(game.active, dx)}</text>
+</g>
+<g transform="translate(60 616)">
+<circle cx="20" cy="33" r="17" fill="#c6afea"/><path d="M20 33H55m-9 -9 9 9-9 9" stroke="#6943ad" stroke-width="4" fill="none"/>
+<text class="b" x="92" y="24">Local mutable object</text><text class="code purple" x="92" y="55">trace_move/0</text>
+<text x="427" y="23">A proven local wrapper becomes a variable. Its aliases</text>
+<text x="427" y="55">read the new binding while the saved snapshot stays put.</text>
+</g>
+<g transform="translate(60 716)">
+<path d="M8 12 47 33 8 54" fill="none" stroke="#a74826" stroke-width="3"/>
+<circle cx="8" cy="12" r="7" fill="#e76b41"/><circle cx="8" cy="54" r="7" fill="#e76b41"/><rect x="40" y="18" width="28" height="30" rx="5" fill="#ffb492"/>
+<text class="b" x="92" y="24">Shared handle</text><text class="code rust" x="92" y="55">Game + Slot</text>
+<text x="427" y="23">A reference keys a map passed through affected calls.</text>
+<text class="code rust" x="427" y="56">state → {result, updated_state}</text>
+</g>
+<text class="k" x="58" y="850">02 / COMMON SUBEXPRESSION ELIMINATION</text>
+<text class="h" x="56" y="903">One read serves two uses</text>
+<rect x="58" y="932" width="1084" height="170" rx="12" fill="#2b233c"/>
+<text class="tiny lav" x="86" y="969">TEMPER</text><text class="tiny lav" x="492" y="969">GENERATED ELIXIR</text>
+<path d="M455 955V1078" stroke="#655775"/>
+<text class="code white" x="86" y="1017">let <tspan class="peach">observer</tspan> = slot.game;</text>
+<text class="code white" x="86" y="1061">slot.game.shift(1);</text>
+<text class="code white" x="492" y="1017">{<tspan class="peach">observer</tspan>, state} = Slot.game(state, slot)</text>
+<text class="code white" x="492" y="1061">{_, state} = Game.shift(state, <tspan class="peach">observer</tspan>, 1)</text>
+<text x="58" y="1144">The compiler reuses a read while its inputs stay valid. Changing <tspan class="code purple">y</tspan> preserves a read of <tspan class="code purple">x</tspan>.</text>
+<text x="58" y="1179">Writing <tspan class="code rust">x</tspan> through any alias forces a fresh read, even when a helper performs the write.</text>
+<path class="rule" d="M58 1214H1142M600 1246V1415"/>
+<text class="k" x="58" y="1261">03 / SEMANTICS</text>
+<text class="note" x="58" y="1305">Signed integers wrap at their declared width.</text>
+<text class="note" x="58" y="1339">Identity checks keep references where needed.</text>
+<text class="note" x="58" y="1373">Calls preserve write order and forward matching</text>
+<text class="note" x="58" y="1407">state pairs directly to the caller.</text>
+<text class="k" x="635" y="1261">04 / CURRENT LIMITS</text>
+<text class="note" x="635" y="1305">Shared objects can outlive their last handle</text>
+<text class="note" x="635" y="1339">while the caller keeps the state map.</text>
+<text class="note" x="635" y="1373">The RFC 665 demo uses a handwritten</text>
+<text class="note" x="635" y="1407">GenServer. Actor generation is still open.</text>
+</svg>

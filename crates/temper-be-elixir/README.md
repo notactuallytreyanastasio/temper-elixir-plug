@@ -4,6 +4,8 @@ This experimental backend translates a single Temper module to an Elixir
 module. It is included in the default CLI build. Select it explicitly with
 `-b elixir`. The existing default output targets stay the same.
 
+[View the one-page backend overview](backend.svg)
+
 ## Try it
 
 From the Tempest repository root, with Rust and Elixir on your PATH, run
@@ -161,6 +163,20 @@ reclaim it. A retained map keeps its object entries even after the last
 handle goes out of scope. For long-lived workloads, bound the lifetime of
 each map or use immutable instances as in the counter example. The previous
 process dictionary API and `temper_release/1` have been removed.
+
+## Common subexpression elimination
+
+Within straight-line code, the emitter can reuse a bound expression while
+its inputs and the fields it reads stay unchanged. In the blocks example,
+`let observer = slot.game;` followed by `slot.game.shift(1);` needs just one
+`Slot.game` call. The generated `Game.shift` takes `observer` and the latest
+state.
+
+Field dependencies include reads and writes in callees. A write to `y`
+preserves a read of `x`, but a write to `x` through any alias invalidates
+reads of that field for every receiver. Reuse stops at local reassignments,
+unknown calls and control-flow boundaries. Constructors and calls with
+writes or untracked effects are never merged.
 
 ## Coverage
 
