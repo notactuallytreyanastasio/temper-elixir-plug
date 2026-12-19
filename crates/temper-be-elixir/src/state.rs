@@ -8,7 +8,16 @@ use temper_tmpl::{
 };
 
 #[derive(Default)]
+pub struct Access {
+    pub reads: HashSet<DeclId>,
+    pub writes: HashSet<DeclId>,
+    // Calls with external effects or fresh identities cannot be merged.
+    pub opaque: bool,
+}
+
+#[derive(Default)]
 pub struct Effects {
+    access: HashMap<DeclId, Access>,
     threaded: HashSet<DeclId>,
     identity: HashSet<DeclId>,
 }
@@ -29,7 +38,9 @@ impl Effects {
         let mut work = vec![];
         let mut compared = HashSet::new();
         let mut unknown_identity = false;
+        let mut access = HashMap::<DeclId, Access>::new();
         let mut scan = |decl, body| {
+            let summary = access.entry(decl).or_default();
             walk(p, body, &mut |id| {
                 // User-defined and synthesized == are ordinary calls. Only
                 // Identical observes the reference of a class instance.
@@ -42,6 +53,16 @@ impl Effects {
                             None => unknown_identity = true,
                         }
                     }
+                }
+                match p.nodes.get(id) {
+                    Node::GetField { field, .. } => {
+                        summary.reads.insert(field);
+                    }
+                    Node::SetField { field, .. } => {
+                        summary.writes.insert(field);
+                    }
+                    Node::New { .. } | Node::FunctionLiteral { .. } => summary.opaque = true,
+                    _ => {}
                 }
                 if let Some(target) = called(p.nodes.get(id)) {
                     callers.entry(target).or_default().push(decl);
@@ -60,6 +81,37 @@ impl Effects {
                 _ => {}
             });
         }
+        // Propagate field dependencies and non-repeatable calls, including
+        // through recursive call cycles. Builtins without bodies include IO.
+        let mut pending: Vec<_> = access.keys().copied().collect();
+        for (&target, users) in &callers {
+            if !access.contains_key(&target) && p.decls.get(target).kind != DeclKind::Field {
+                for user in users {
+                    access.get_mut(user).unwrap().opaque = true;
+                }
+            }
+        }
+        while let Some(target) = pending.pop() {
+            let Some(users) = callers.get(&target) else {
+                continue;
+            };
+            let source = access.remove(&target).unwrap();
+            for user in users {
+                if *user == target {
+                    continue;
+                }
+                let dest = access.get_mut(user).unwrap();
+                let size = |a: &Access| (a.reads.len(), a.writes.len(), a.opaque);
+                let old = size(dest);
+                dest.reads.extend(&source.reads);
+                dest.writes.extend(&source.writes);
+                dest.opaque |= source.opaque;
+                if old != size(dest) {
+                    pending.push(*user);
+                }
+            }
+            access.insert(target, source);
+        }
         // Constructors allocate an entry even if no field has an initializer.
         let owners: HashSet<_> = work.iter().map(|&field| p.decls.get(field).owner).collect();
         work.extend(p.decls.ids().filter(|&id| {
@@ -70,6 +122,7 @@ impl Effects {
         // direct marker interfaces, so check those as well as concrete types.
         let mut effects = Self {
             identity: owners,
+            access,
             ..Self::default()
         };
         for &item in &module.items {
@@ -90,6 +143,10 @@ impl Effects {
             }
         }
         effects
+    }
+
+    pub fn access(&self, decl: DeclId) -> Option<&Access> {
+        self.access.get(&decl)
     }
 
     pub fn needs_identity(&self, class: DeclId) -> bool {

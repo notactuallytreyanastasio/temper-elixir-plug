@@ -103,16 +103,22 @@ impl Generator<'_> {
 
     pub(super) fn eval(&self, id: NodeId, lines: &mut Vec<String>) -> Code {
         let value = self.expression(id, lines)?;
-        if let Value::Inline(code) = value {
-            return Ok(code);
+        if let Value::Inline(ref code) = value
+            && !(self.cse.borrow().shared(id) && crate::cse::total(self.p, id))
+        {
+            return Ok(code.clone());
         }
         let name = self.temp(id);
+        self.cse.borrow_mut().bind(id, &name);
         lines.push(value.bind(&name, self.heap));
         Ok(name)
     }
 
     pub(super) fn expression(&self, id: NodeId, lines: &mut Vec<String>) -> Result<Value, String> {
         use Node::*;
+        if let Some(name) = self.cse.borrow().lookup(id) {
+            return Ok(Value::Inline(name));
+        }
         let state = self.heap;
         let nodes = &self.p.nodes;
         if !self.threaded

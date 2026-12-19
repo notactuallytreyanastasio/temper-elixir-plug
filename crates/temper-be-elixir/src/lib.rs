@@ -1,4 +1,5 @@
 //! Experimental Elixir backend for single-module Temper libraries.
+mod cse;
 mod names;
 mod scalar;
 mod state;
@@ -69,6 +70,7 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
         receiver: "",
         heap: "state",
         locals: &Default::default(),
+        cse: &Default::default(),
         modules: &Default::default(),
         from_classes: &from_classes,
         from_functions: &from_functions,

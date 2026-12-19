@@ -29,6 +29,7 @@ pub struct Generator<'a> {
     pub class: Option<DeclId>,
     pub receiver: &'a str,
     pub heap: &'static str,
+    pub cse: &'a RefCell<crate::cse::Plan>,
     pub locals: &'a RefCell<HashSet<String>>,
     pub modules: &'a RefCell<Modules>,
     pub from_classes: &'a HashSet<DeclId>,
@@ -191,6 +192,8 @@ impl Generator<'_> {
             "state"
         };
         locals.replace(names);
+        self.cse
+            .replace(crate::cse::Plan::analyze(self.p, self.effects, root));
         Generator {
             locals,
             heap,
@@ -325,8 +328,9 @@ impl Generator<'_> {
             }
             if let Node::InitLet { target, value } = self.p.nodes.get(id) {
                 if self.main_local(target) {
-                    let value = self.expression(value, &mut lines)?;
-                    lines.push(value.bind(self.names.get(target), self.heap));
+                    let rhs = self.expression(value, &mut lines)?;
+                    self.cse.borrow_mut().bind(value, self.names.get(target));
+                    lines.push(rhs.bind(self.names.get(target), self.heap));
                 }
                 continue;
             }
@@ -483,6 +487,7 @@ impl Generator<'_> {
             }
             | Assign { local, value } => {
                 let rhs = self.expression(value, &mut lines)?;
+                self.cse.borrow_mut().bind(value, self.names.get(local));
                 Ok(rhs.bind(self.names.get(local), self.heap))
             }
             Let { local, init: None } => Ok(format!("{} = nil", self.names.get(local))),

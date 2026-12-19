@@ -2037,6 +2037,8 @@ fn elixir_game_escapes_through_a_mutable_field() {
         assert!(text.contains("def install(state, slot)"));
         assert!(!text.contains("temper_value_"));
         assert!(text.contains("{fresh, state} = Game.new(state, sample)"));
+        assert_eq!(text.matches("Slot.game(state, slot)").count(), 1);
+        assert!(text.contains("Game.shift(state, observer, 1)"));
         assert!(text.contains("{current, state} = current(state, game)"));
         assert!(text.contains("shifted = GameState.shifted(current, dx)"));
         assert!(text.contains("    current(state, game, shifted)\n    end"));
@@ -2311,5 +2313,66 @@ alias Temper.A.Meter
             "{}",
             String::from_utf8_lossy(&result.stderr)
         );
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_reuses_only_stable_expressions() {
+    let source = r#"
+export class Cell(public var x: Int, public var y: Int) {
+  public read(): Int { x }
+  public bump(): Void { x += 1; }
+  public changeY(): Void { y += 1; }
+}
+export let change(c: Cell): Void { c.bump(); }
+export let check(c: Cell, alias: Cell): Int {
+  let start = c.x;
+  let prior = c.read();
+  alias.changeY();
+  let mid = c.x + c.read();
+  change(alias);
+  start * 1000 + prior * 100 + mid * 10 + c.x + c.read()
+}
+export let repeated(c: Cell): Int { c.x * c.x + c.x }
+export let arithmetic(n: Int): Int { (n + 1) * (n + 1) }
+export let flow(c: Cell, flag: Boolean): Int {
+  let old = c.x;
+  if (flag) { change(c); }
+  var i = 0;
+  while (i < 2) { c.bump(); i += 1; }
+  old * 10 + c.x
+}
+export let noisy(n: Int): Int { console.log("called"); n }
+let c = new Cell(2, 9);
+console.log("${check(c,c)} ${repeated(c)} ${arithmetic(3)} ${flow(c,true)}");
+console.log("${noisy(1) + noisy(1)}");
+"#;
+    with_library("elixir-cse", &[("cse.temper", source)], |dir| {
+        let (code, _, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+        assert_eq!(code, 0, "{err}");
+        let text =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        let body = |name: &str| {
+            text.split_once(&format!("def {name}("))
+                .unwrap()
+                .1
+                .split_once("\n  end")
+                .unwrap()
+                .0
+        };
+        assert_eq!(body("check").matches("Cell.x(").count(), 2);
+        assert_eq!(body("check").matches("Cell.read(").count(), 2);
+        assert_eq!(body("repeated").matches("Cell.x(").count(), 1);
+        assert_eq!(body("arithmetic").matches("n + 1").count(), 1);
+        let run = |backend| tempest(&["run", "-b", backend, "-w", dir, "--library", "a"]);
+        let (code, expected, err) = run("interp");
+        assert_eq!(code, 0, "{err}");
+        assert_eq!(expected, "2246 12 16 36\ncalled\ncalled\n2\n");
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = run("elixir");
+            assert_eq!(code, 0, "{err}");
+            assert_eq!(out, expected, "{err}");
+        }
     });
 }
