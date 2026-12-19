@@ -86,3 +86,7 @@ test("delete only the first matching header") {
   assert(deleteHeader(result, "missing").length == 2);
   assert(headers.length == 3);
 }
+
+test("halt always sets the flag") {
+  assert(halt());
+}

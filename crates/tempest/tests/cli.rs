@@ -2969,6 +2969,7 @@ fn elixir_plug_string_and_branch_semantics() {
         assert_eq!(adapters.matches("@behaviour Plug").count(), 2);
         assert!(adapters.contains("Temper.A.method_override(conn.method, value)"));
         assert!(adapters.contains("Temper.A.request_url(Atom.to_string(conn.scheme)"));
+        assert!(adapters.contains("def halt(%Plug.Conn{} = conn), do: %{conn | halted: true}"));
         assert!(adapters.contains("Temper.A.token(text) || false"));
         assert_eq!(adapters.matches("defmodule Temper.Plug.Conn do").count(), 1);
         for side in ["req", "resp"] {
@@ -2988,7 +2989,7 @@ fn elixir_plug_string_and_branch_semantics() {
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 18 of 18\n"), "{out}{err}");
+            assert!(out.ends_with("Tests passed: 20 of 20\n"), "{out}{err}");
         }
     });
 }
@@ -3134,6 +3135,28 @@ export let change(c: Count): List<Int> {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_binding_literals_preserve_effects() {
+    let manifest = r#"[{"kind":"conn","module":"Temper.Example.Conn","function":"stop","inputs":[],"update":"halted"}]"#;
+    let source = r#"export let stop(): Boolean { console.log("stopping"); true }"#;
+    with_library(
+        "elixir-binding-literals",
+        &[("stop.temper", source), ("elixir.bindings.json", manifest)],
+        |dir| {
+            let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+            assert_eq!(code, 0, "{out}{err}");
+            let generated =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/bindings.ex"))
+                    .unwrap();
+            assert!(
+                generated.contains("%{conn | halted: Temper.A.stop()}"),
+                "{generated}"
+            );
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_plug_binding_contracts() {
     let config = r#"[{"kind":"plug","module":"Temper.Demo.Stop","function":"stop","inputs":["halted"],"update":"halted"}]"#;
     let valid = "export let stop(value: Boolean): Boolean { !value }";
@@ -3217,6 +3240,11 @@ fn elixir_rejects_invalid_header_bindings() {
                 valid,
                 item.replace('}', r#","update":"req_headers"}"#),
                 "update requires List<Pair<String, String>>",
+            ),
+            (
+                valid,
+                item.replace('}', r#","update":"halted"}"#),
+                "halted update requires Boolean",
             ),
             (
                 valid,

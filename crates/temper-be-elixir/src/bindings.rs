@@ -117,12 +117,12 @@ impl Generator<'_> {
         function: &str,
         binding: &Binding,
     ) -> Result<(String, usize, String), String> {
-        let (decl, params) = m
+        let (decl, params, body) = m
             .items
             .iter()
             .find_map(|&id| match self.p.nodes.get(id) {
-                Node::Function { decl, params, .. } if self.p.name(decl) == function => {
-                    Some((decl, params))
+                Node::Function { decl, params, body } if self.p.name(decl) == function => {
+                    Some((decl, params, body))
                 }
                 _ => None,
             })
@@ -205,7 +205,15 @@ impl Generator<'_> {
             }
             args.push(value);
         }
-        let call = format!("{target}({})", args.join(", "));
+        // Only inline a complete literal body with no inputs. Otherwise
+        // evaluating the projections or the body may have observable effects.
+        let call = if args.is_empty()
+            && let Some(literal) = self.literal_return(body)
+        {
+            literal?
+        } else {
+            format!("{target}({})", args.join(", "))
+        };
         let Some(update) = update else {
             let name = match binding {
                 Binding::Conn {
@@ -225,27 +233,34 @@ impl Generator<'_> {
             };
             let mut precondition = String::new();
             let mut result = call;
-            if let Binding::Conn {
-                update: Some(field),
-                ..
-            } = binding
-            {
-                if !matches!(field.as_str(), "req_headers" | "resp_headers") {
-                    return Err(format!("unsupported connection update {field:?}"));
+            let update = match binding {
+                Binding::Conn { update, .. } => update.as_deref(),
+                _ => None,
+            };
+            if let Some(field) = update {
+                match field {
+                    "halted" => {
+                        if sig.result != TypeId::BOOLEAN {
+                            return Err("halted update requires Boolean".into());
+                        }
+                    }
+                    "req_headers" | "resp_headers" => {
+                        if !self.header_list(sig.result) {
+                            return Err(format!(
+                                "{field} update requires List<Pair<String, String>>"
+                            ));
+                        }
+                        // Plug raises before inspecting key arguments on sent connections.
+                        let ignored = ", _".repeat(extra.len());
+                        precondition = format!(
+                            "def {name}(%Plug.Conn{{state: state}}{ignored}) when state not in [:unset, :set, :set_chunked, :set_file], do: raise(Plug.Conn.AlreadySentError)\n"
+                        );
+                    }
+                    _ => return Err(format!("unsupported connection update {field:?}")),
                 }
-                if !self.header_list(sig.result) {
-                    return Err(format!(
-                        "{field} update requires List<Pair<String, String>>"
-                    ));
-                }
-                // Plug raises before inspecting key arguments on sent connections.
-                let ignored = ", _".repeat(extra.len());
-                precondition = format!(
-                    "def {name}(%Plug.Conn{{state: state}}{ignored}) when state not in [:unset, :set, :set_chunked, :set_file], do: raise(Plug.Conn.AlreadySentError)\n"
-                );
                 result = format!("%{{conn | {field}: {result}}}");
             }
-            let conn = if args.len() == extra.len() && precondition.is_empty() {
+            let conn = if args.len() == extra.len() && update.is_none() {
                 "_conn"
             } else {
                 "conn"

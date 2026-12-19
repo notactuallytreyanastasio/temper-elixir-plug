@@ -118,6 +118,17 @@ impl Generator<'_> {
                 .all(|&a| matches!(nodes.get(a), Node::Omitted {}))
     }
 
+    pub(super) fn literal_return(&self, body: NodeId) -> Option<Code> {
+        let [stmt] = self.p.nodes.kids(body) else {
+            return None;
+        };
+        let Node::Return { value: Some(value) } = self.p.nodes.get(*stmt) else {
+            return None;
+        };
+        self.scalar_literal(value)
+            .then(|| self.eval(value, &mut vec![]))
+    }
+
     fn scalar_literal(&self, value: NodeId) -> bool {
         matches!(
             self.p.nodes.get(value),

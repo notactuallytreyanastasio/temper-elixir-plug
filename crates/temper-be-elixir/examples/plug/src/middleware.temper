@@ -64,3 +64,6 @@ export let requestUrl(
   let suffix = if (query.isEmpty) { "" } else { "?${query}" };
   "${scheme}://${host}${portPart}${path}${suffix}"
 }
+
+// The binding writes this field even if the response has already been sent.
+export let halt(): Boolean { true }

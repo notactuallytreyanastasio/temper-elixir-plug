@@ -28,6 +28,10 @@
     "function": "deleteHeader", "inputs": ["resp_headers", "arg"], "update": "resp_headers"
   },
   {
+    "kind": "conn", "module": "Temper.Plug.Conn",
+    "function": "halt", "inputs": [], "update": "halted"
+  },
+  {
     "kind": "string_or_false", "module": "Temper.Plug.Conn.Utils",
     "function": "token"
   }
