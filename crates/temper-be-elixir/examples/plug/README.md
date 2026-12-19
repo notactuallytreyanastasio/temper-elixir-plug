@@ -21,6 +21,8 @@ that has already loaded and configured Plug 1.18.1.
 | Plug.Head | head | Preserve every connection field except method |
 | Plug.MethodOverride | methodOverride | Extract a binary _method from fetched body parameters |
 | Plug.Conn.request_url | requestUrl | Project the scheme, host, port, path and query |
+| Plug.Conn.get_req_header | getHeader | Read matching values in request order |
+| Plug.Conn.get_resp_header | getHeader | Read matching values in response order |
 | Plug.HTML.html_escape | htmlEscape | Return UTF-8 text |
 | Plug.Conn.Utils.token | token | Convert null to false and preserve empty strings |
 | Plug.Conn.Utils.list | list | Return an ordered list of strings |
@@ -34,6 +36,8 @@ tuples, which contain request-specific adapter state.
 
 The comparison exercises all ASCII pairs for escaping and both quoted and
 unquoted tokens, mixed Unicode, raw URL queries and 1,000 header lists.
+It also compares 1,000 request and response lookups across combinations
+of repeated keys, empty values, exact case and missing keys.
 It checks behavior on these inputs. It does not establish binary equality
 or cover arbitrary non-UTF-8 data. Temper strings contain valid Unicode.
 HTML escaping currently builds a string, and the iodata API remains open.
@@ -41,15 +45,28 @@ HTML escaping currently builds a string, and the iodata API remains open.
 ## Binding rules
 
 Place `elixir.bindings.json` beside `config.temper.md`. Each entry names
-one distinct module under `Temper.` outside the generated library namespace
-and one exported Temper function. Functions must have required arguments,
+a module under `Temper.` outside the generated library namespace
+and one exported Temper function. Entries may share a module if their
+Elixir function names and arities do not collide. Functions must have required arguments,
 no type parameters, no bubbles and no explicitly threaded mutable heap.
 
 * `plug` generates `@behaviour Plug`, `init([])` and `call(conn, [])`.
   The function result replaces the single `update` field on the existing
   struct, preserving the adapter and every unmentioned field.
 * `conn` projects ordered `inputs` from a connection and returns the
-  function result directly.
+  function result directly. An optional `name` chooses the Elixir function
+  name. Each `arg` input exposes a String parameter guarded by `is_binary/1`.
+  The `req_headers` and `resp_headers` inputs require
+  `List<Pair<String, String>>`. Plug already stores them as lists of tuples.
+  A filter comparing the key with a captured string followed by a direct
+  value projection compiles to one traversal.
+
+  ```elixir
+  def get_header(headers, key) do
+    (for {^key, value} <- headers, do: value)
+  end
+  ```
+
 * `string_or_false` exposes a `(String): String?` function and converts
   a null result to Elixir's `false`.
 
@@ -63,9 +80,9 @@ result type before writing files.
 
 ## Remaining work
 
-1. Extend the current single-field projection to typed host values, multiple
-   operations per module and configurable initialization.
-2. Add ordered header pairs, maps, binary data and iodata. Extend callbacks
+1. Extend the current single-field projection to typed host updates
+   and configurable initialization.
+2. Add maps, binary data and iodata. Extend callbacks
    to safely carry state and model response lifecycle errors.
 3. Port request and response operations, then compose pipelines with halt
    and before-send callbacks. Test each transition against the host adapter.

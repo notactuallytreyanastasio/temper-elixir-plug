@@ -9,7 +9,7 @@ for each architectural decision.
 | Area | Current evidence | Remaining release criterion |
 | --- | --- | --- |
 | Language semantics | All seven shared `temper_be_testkit::COVERED` cases run on Elixir | Inventory and pass the applicable broader functional and shared program suites. Track exclusions explicitly. |
-| Plug interop | Four generated host modules, six portable operations, seven comparisons against Plug 1.18.1 | Port the remaining modules and run upstream tests. Remove dependence on reference implementations from the port. |
+| Plug interop | Four generated host modules, seven portable functions covering eight operations, eight comparisons against Plug 1.18.1 | Port the remaining modules and run upstream tests. Remove dependence on reference implementations from the port. |
 | Types and control flow | Sealed struct clauses, checked host arguments and results, callback diagnostics | Cover protocols, general dispatch, typed cross-module imports, stateful callbacks and errors. Test warnings on supported Elixir releases. |
 | OTP | Opt-in local actor demo with registry and lifecycle tests | Map supported semantics to RFC 665 and test lifecycle and failure cases under concurrency. |
 | Code generation | Local value replacement, explicit shared state, native ExUnit | Verify aliasing and exceptional paths against the interpreter. Compare generated code with idiomatic Elixir. |
@@ -18,11 +18,10 @@ for each architectural decision.
 
 ## Next Plug work
 
-1. Add ordered request header pairs. Start with repeated values, missing keys,
-   value order and preservation of opaque connection fields. Compare with
-   `Plug.Conn.get_req_header/2` on actual connections.
-2. Extend checked bindings to multiple functions per module and host
-   callbacks. Cover halted pipelines, before-send ordering and error states.
+1. Extend ordered header reads to checked connection updates. Match
+   `delete_req_header/2` and `delete_resp_header/2` on the first occurrence,
+   untouched fields and AlreadySentError precedence across response states.
+2. Extend checked bindings to host callbacks. Cover halted pipelines, before-send ordering and error states.
 3. Expand to maps, arbitrary binaries, iodata and request-body readers.
    Track replacements for Plug.Builder, the parser and adapters explicitly.
 4. Exercise routing, uploads, sessions and remaining modules with upstream

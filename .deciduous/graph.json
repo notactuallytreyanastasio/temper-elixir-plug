@@ -200,6 +200,16 @@
       "to_change_id": "3da04d05-f911-47ee-86f8-6a7386c05d9b",
       "weight": 1.0
     },
+    "5b3ceabd4126ccb5d9de": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T23:40:04.583389843+00:00",
+      "edge_id": "5b3ceabd4126ccb5d9de",
+      "edge_type": "leads_to",
+      "from_change_id": "ff8535e0-6393-4529-93f4-b620d9e5e812",
+      "rationale": "Pinned patterns implement strict equality while preserving value order",
+      "to_change_id": "9510b667-0c40-4280-96c2-8016d78321c8",
+      "weight": 1.0
+    },
     "63ce88e99573f6d76db8": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:07.618660172+00:00",
@@ -400,6 +410,16 @@
       "to_change_id": "dd68dfe9-da40-4c8f-b1f2-ccd6add6f238",
       "weight": 1.0
     },
+    "ad34e39628e72607ccf7": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T23:40:04.704597425+00:00",
+      "edge_id": "ad34e39628e72607ccf7",
+      "edge_type": "leads_to",
+      "from_change_id": "9510b667-0c40-4280-96c2-8016d78321c8",
+      "rationale": "Move from reads to immutable updates on real connections",
+      "to_change_id": "fd2826ad-efab-4061-8404-526169a10b06",
+      "weight": 1.0
+    },
     "ae5c9993531d8c898401": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T23:27:53.512760679+00:00",
@@ -468,6 +488,16 @@
       "from_change_id": "3db42502-3c93-414b-bb0e-c851fcfb9c5d",
       "rationale": "Reusing an old struct is valid only when construction has no observable effects or fresh identity.",
       "to_change_id": "d0f93c10-4d38-4f49-a963-3319d351db36",
+      "weight": 1.0
+    },
+    "cbfcb88e8c64642425e9": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T23:40:04.353076738+00:00",
+      "edge_id": "cbfcb88e8c64642425e9",
+      "edge_type": "leads_to",
+      "from_change_id": "46e0f934-c763-4486-8c1a-48faffefe833",
+      "rationale": "Preserve all repeated values in both header fields",
+      "to_change_id": "ff8535e0-6393-4529-93f4-b620d9e5e812",
       "weight": 1.0
     },
     "d0183e645ba5e536afb6": {
@@ -1000,9 +1030,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Preserve ordered repeated request headers across Plug bindings",
-      "updated_at": "2026-12-19T23:34:57.908440433+00:00"
+      "updated_at": "2026-12-19T23:39:55.951320731+00:00"
     },
     "4c60ab64-7129-4269-b45c-6ff973926457": {
       "author": "Robert  Grayson",
@@ -1255,6 +1285,20 @@
       "status": "completed",
       "title": "Local games accumulate in the returned map",
       "updated_at": "2026-12-19T17:59:10.475020568+00:00"
+    },
+    "9510b667-0c40-4280-96c2-8016d78321c8": {
+      "author": "Robert  Grayson",
+      "change_id": "9510b667-0c40-4280-96c2-8016d78321c8",
+      "created_at": "2026-12-19T23:40:04.456691039+00:00",
+      "description": "Fuse only direct key equality against a captured primitive and a direct value projection. Reversed projections retain callbacks. Passed 1000 differential lookups, eight Plug comparisons, 16 interpreter and Elixir tests, 65 CLI tests, seven shared cases and strict clippy. Separate connection BEAM fixtures still match.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "b3e8f59dcde2ff92200d3c97401d7c649b0bd27f"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "One-pass pair lookups agree with Plug 1.18.1",
+      "updated_at": "2026-12-19T23:40:04.538441583+00:00"
     },
     "962ac1ce-73a6-4b08-98f4-2e75e3c7d08d": {
       "author": "Robert  Grayson",
@@ -1599,6 +1643,37 @@
       "status": "completed",
       "title": "Port four Deciduous hooks to Codex",
       "updated_at": "2026-12-19T18:04:08.331329395+00:00"
+    },
+    "fd2826ad-efab-4061-8404-526169a10b06": {
+      "author": "Robert  Grayson",
+      "change_id": "fd2826ad-efab-4061-8404-526169a10b06",
+      "created_at": "2026-12-19T23:40:04.644322671+00:00",
+      "description": "Cover both header fields and every connection state, preserving all unrelated fields. Keep portable logic in Temper and errors at the generated boundary.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Check first-match header deletion and AlreadySentError precedence",
+      "updated_at": "2026-12-19T23:40:04.644322671+00:00"
+    },
+    "ff8535e0-6393-4529-93f4-b620d9e5e812": {
+      "author": "Robert  Grayson",
+      "change_id": "ff8535e0-6393-4529-93f4-b620d9e5e812",
+      "created_at": "2026-12-19T23:39:55.996693142+00:00",
+      "description": "Tuple representation lets both connection fields pass through unchanged. A map would lose duplicate keys and wire order. Expose separately named guarded functions sharing one checked portable implementation.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "b25e9fa58f462cb886ed73626246219c52cfe905",
+        "files": [
+          "crates/temper-be-elixir/src/bindings.rs",
+          "crates/temper-be-elixir/examples/plug/src/headers.temper"
+        ]
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Represent ordered Plug headers as lists of native pairs",
+      "updated_at": "2026-12-19T23:40:04.264830399+00:00"
     }
   },
   "tags": {},
