@@ -88,7 +88,7 @@ an immutable alias, a straight-line write or a recognized update of the form
 function or storing it in another object prevents the optimization.
 
 This can change the generated Elixir calling convention. In the blocks
-example, `trace_move/0` now returns a string directly. Previously
+example, `trace_move/0` now returns a `MoveTrace` struct directly. Previously
 `trace_move/1` took a map and returned a pair. Recompile callers together.
 
 The compiler follows remaining calls transitively. A function that reaches a mutable

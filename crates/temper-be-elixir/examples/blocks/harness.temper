@@ -1,0 +1,5 @@
+// Included only in the CLI comparison test.
+let move = traceMove();
+console.log("saved=${move.saved.active.x} game=${move.current.active.x} alias=${move.observed.active.x}");
+let escape = traceEscape();
+console.log("installed original=${escape.original.active.x} saved=${escape.saved.active.x} alias=${escape.observed.active.x}");

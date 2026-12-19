@@ -1,31 +1,38 @@
-export let traceMove(): String {
+export class MoveTrace(
+  public saved: GameState,
+  public current: GameState,
+  public observed: GameState,
+) {}
+
+export let traceMove(): MoveTrace {
   let game = new Game(sample());
   let observer = game;
   let before = game.current;
   game.shift(1);
-  "saved=${before.active.x} game=${game.current.active.x} alias=${observer.current.active.x}"
+  new MoveTrace(before, game.current, observer.current)
 }
 
-console.log(traceMove());
-
-// The caller can reach the new game even though install returns only a string.
+// The new handle escapes through the slot. The return value is a snapshot.
 export class Slot(public var game: Game) {}
 
-export let install(slot: Slot): String {
+export let install(slot: Slot): GameState {
   let fresh = new Game(sample());
   slot.game = fresh;
   fresh.shift(1);
-  "installed"
+  fresh.current
 }
 
-export let traceEscape(): String {
+export class EscapeTrace(
+  public original: GameState,
+  public saved: GameState,
+  public observed: GameState,
+) {}
+
+export let traceEscape(): EscapeTrace {
   let original = new Game(sample());
   let slot = new Slot(original);
-  let result = install(slot);
+  let saved = install(slot);
   let observer = slot.game;
-  let saved = observer.current;
   slot.game.shift(1);
-  "${result} original=${original.current.active.x} saved=${saved.active.x} alias=${observer.current.active.x}"
+  new EscapeTrace(original.current, saved, observer.current)
 }
-
-console.log(traceEscape());

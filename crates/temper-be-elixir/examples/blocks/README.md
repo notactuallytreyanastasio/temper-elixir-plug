@@ -9,8 +9,7 @@ outside this experiment.
 With a freshly built `temper` and Elixir on PATH, run from this directory.
 
 ```sh
-temper run --library blocks -b interp
-temper run --library blocks -b elixir
+temper build -b elixir
 elixir inspect_state.exs
 ```
 
@@ -20,23 +19,29 @@ The immutable `GameState.shifted/2` returns a snapshot. The mutable
 `{nil, updated_map}`. Two handles with the same identity observe the
 same position when given the same map. The old snapshot still has x = 3.
 
-Both runs start with `saved=3 game=4 alias=4`. Run the Elixir probe to inspect
-two consequences of the representation.
+The library is silent. Only the CLI test includes `harness.temper`, which
+prints the coordinates for comparison with the interpreter. Run it with
+`cargo test -p tempest --test cli elixir_game_escapes_through_a_mutable_field`.
+
+The Elixir probe checks the snapshots directly.
 
 * Each generated constructor adds a fresh reference. Independently constructed
   snapshots with the same game data compare unequal under Elixir's `===`.
 * Moving one game 1,000 times leaves one entry in the latest map. Calling
   `traceMove` 1,000 times used to retain 1,000 entries. The compiler now
   replaces the local game with its current snapshot and treats both aliases
-  as one binding. The generated `trace_move/0` returns a string directly.
+  as one binding. The generated `trace_move/0` returns a `MoveTrace` struct.
+  Its `saved` field holds the old position. Both `current` and `observed`
+  hold the same updated snapshot.
   The probe checks the arity and all 1,000 results. No game handle is
   allocated in this function. The snapshots themselves still allocate.
 
 ## A game can escape through a field
 
-The second line is `installed original=3 saved=4 alias=5`. The function
-`install(slot)` returns only a string, just like `traceMove()`. It also puts
-a new game in an existing slot and shifts it once. The caller saves that
+`trace_escape/1` returns an `EscapeTrace` struct paired with an updated map.
+Its three snapshots have x coordinates 3, 4 and 5. The function `install(slot)`
+stores a new game in the slot, shifts it once and returns its current
+`GameState` snapshot. The caller saves that
 position, shifts the game again through the slot and reads it via an alias.
 The original game remains accessible independently.
 

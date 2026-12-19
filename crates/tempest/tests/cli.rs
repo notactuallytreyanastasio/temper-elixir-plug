@@ -2001,6 +2001,10 @@ fn elixir_game_escapes_through_a_mutable_field() {
             "probe.temper",
             include_str!("../../temper-be-elixir/examples/blocks/src/probe.temper"),
         ),
+        (
+            "harness.temper",
+            include_str!("../../temper-be-elixir/examples/blocks/harness.temper"),
+        ),
     ];
     with_library("elixir-escape", &files, |dir| {
         let run = |backend| tempest(&["run", "-b", backend, "-w", dir, "--library", "blocks"]);
@@ -2021,6 +2025,8 @@ fn elixir_game_escapes_through_a_mutable_field() {
             .split_once("\n  end")
             .unwrap()
             .0;
+        assert!(body.contains("Temper.Blocks.MoveTrace.new("));
+        assert!(!body.contains("to_string("));
         assert!(body.contains("Temper.Blocks.GameState.shifted("));
         assert!(!body.contains("temper_state") && !body.contains("Game.new("));
         assert!(text.contains("def install(temper_state, slot)"));

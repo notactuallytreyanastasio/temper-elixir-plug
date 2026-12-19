@@ -1,7 +1,7 @@
 Code.require_file("temper.out/elixir/blocks/lib/main.ex", __DIR__)
 
 alias Temper.Blocks
-alias Temper.Blocks.{Game, GameState}
+alias Temper.Blocks.{EscapeTrace, Game, GameState, MoveTrace, Slot}
 
 saved = Blocks.sample()
 shifted = GameState.shifted(saved, 1)
@@ -40,21 +40,29 @@ one_game =
 true = function_exported?(Blocks, :trace_move, 0)
 false = function_exported?(Blocks, :trace_move, 1)
 for _ <- 1..1000 do
-  "saved=3 game=4 alias=4" = Blocks.trace_move()
+  %{__struct__: MoveTrace, saved: before, current: live, observed: live} =
+    Blocks.trace_move()
+  3 = before.active.x
+  4 = live.active.x
 end
 
 IO.puts("One game, 1000 moves: #{map_size(one_game)} map entries")
-IO.puts("1000 calls to trace_move/0 returned strings without a state map")
+IO.puts("1000 calls to trace_move/0 returned MoveTrace structs without a state map")
 
-# The returned string contains no handle, but the caller's slot does.
-alias Temper.Blocks.Slot
+{%{__struct__: EscapeTrace, original: original, saved: installed, observed: latest}, _state} =
+  Blocks.trace_escape(%{})
+3 = original.active.x
+4 = installed.active.x
+5 = latest.active.x
+
+# The returned snapshot contains no game handle, but the caller's slot does.
 {slot, prior} = Slot.new(initial, game)
-{"installed", after_install} = Blocks.install(prior, slot)
+{%{__struct__: GameState} = snapshot, after_install} = Blocks.install(prior, slot)
 {^game, ^prior} = Slot.game(prior, slot)
 {fresh, ^after_install} = Slot.game(after_install, slot)
 true = fresh != game
-{position, ^after_install} = Game.current(after_install, fresh)
-4 = position.active.x
+{^snapshot, ^after_install} = Game.current(after_install, fresh)
+4 = snapshot.active.x
 
 # Simulate dropping every key created during install. The field survives,
 # but following it now fails in the generated getter.
