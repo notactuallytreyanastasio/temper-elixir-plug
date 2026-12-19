@@ -4,7 +4,7 @@ This experimental backend translates a single Temper module to an Elixir
 module. It is included in the default CLI build. Select it explicitly with
 `-b elixir`. The existing default output targets stay the same.
 
-[View the one-page backend overview](backend.svg)
+[One-page overview](backend.svg) · [Illustrated walkthrough](walkthrough.svg)
 
 ## Try it
 
@@ -99,7 +99,7 @@ update. When several sources match, it chooses the one with the most matching
 fields and evaluates the remaining arguments in source order.
 
 In the blocks example, `new Piece(kind, x + dx, y, rotation)` becomes
-`%{temper_this | x: temper_wrap((temper_this.x + dx), 32)}`. An unchanged
+`%{piece | x: temper_wrap((piece.x + dx), 32)}`. An unchanged
 copy returns the existing value. Identity-bearing classes, generic classes,
 default parameters, computed constructors and calls with no matching fields
 keep the ordinary constructor call.
