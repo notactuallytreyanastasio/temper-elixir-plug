@@ -9,3 +9,14 @@ export let runCallbacks<T>(callbacks: List<fn (T): T>, initial: T): T {
     callback(current)
   }
 }
+
+// A failed callback or delivery must leave the owner unnotified.
+export let sendResponse<T>(
+  callbacks: List<fn (T): T>, initial: T,
+  deliver: fn (T): T, notify: fn (): Void,
+): T {
+  let ready = runCallbacks<T>(callbacks, initial);
+  let sent = deliver(ready);
+  notify();
+  sent
+}

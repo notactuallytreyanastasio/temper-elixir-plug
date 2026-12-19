@@ -107,3 +107,9 @@ test("callbacks carry the result through the list") {
   assert(runCallbacks<Int>([inc, twice], 3) == 8);
   assert(runCallbacks<Int>(registerBeforeSend<Int>([inc], twice), 3) == 7);
 }
+
+let ignoreNotification(): Void {}
+
+test("deliver the result after all callbacks") {
+  assert(sendResponse<Int>([inc, twice], 3, inc, ignoreNotification) == 9);
+}
