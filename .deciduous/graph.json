@@ -40,6 +40,16 @@
       "to_change_id": "3db42502-3c93-414b-bb0e-c851fcfb9c5d",
       "weight": 1.0
     },
+    "0e8c8e0eb542d57b2439": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T21:51:22.026484500+00:00",
+      "edge_id": "0e8c8e0eb542d57b2439",
+      "edge_type": "leads_to",
+      "from_change_id": "9d865257-8db3-4740-b870-e440cebd7db6",
+      "rationale": "The sealed declaration justifies explicit heads for the remaining variants.",
+      "to_change_id": "32d964a7-9200-4a67-ab8d-165e6741b05c",
+      "weight": 1.0
+    },
     "0f1c4191d9b0418f5684": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:06.427785262+00:00",
@@ -350,6 +360,16 @@
       "to_change_id": "668dd8a9-89bd-4b21-bea5-36b9adc37742",
       "weight": 1.0
     },
+    "e6beb40ffdab23242e43": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T21:51:21.829525549+00:00",
+      "edge_id": "e6beb40ffdab23242e43",
+      "edge_type": "leads_to",
+      "from_change_id": "2494257c-0289-4a5d-90a0-a1add4e7b430",
+      "rationale": "The transition needs the sealedness of its parameter independently of the actor adapter.",
+      "to_change_id": "9d865257-8db3-4740-b870-e440cebd7db6",
+      "weight": 1.0
+    },
     "eb2271f96140b095916b": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T18:04:07.923825015+00:00",
@@ -555,6 +575,24 @@
       "status": "completed",
       "title": "Use structs with stable instance references",
       "updated_at": "2026-12-19T17:59:03.707363380+00:00"
+    },
+    "32d964a7-9200-4a67-ab8d-165e6741b05c": {
+      "author": "Robert  Grayson",
+      "change_id": "32d964a7-9200-4a67-ab8d-165e6741b05c",
+      "created_at": "2026-12-19T21:51:21.901291794+00:00",
+      "description": "Match each reachable variant directly for leading decisions. Keep shared continuations and open interfaces on the existing control-flow path. Elixir inferred Add and Read on handle/2 and warned about an unknown atom.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "682e6dff302126d1ded4b9d8ef41a3bdcfec7ebd",
+        "files": [
+          "crates/temper-be-elixir/src/clauses.rs",
+          "crates/tempest/tests/cli.rs"
+        ]
+      },
+      "node_type": "action",
+      "status": "completed",
+      "title": "Lower sealed parameter tests to Elixir function heads",
+      "updated_at": "2026-12-19T21:51:21.965152936+00:00"
     },
     "34afab09-0388-448c-8b18-096c1ff177e4": {
       "author": "Robert  Grayson",
@@ -838,6 +876,24 @@
       "status": "completed",
       "title": "Pin mutation order with interpreter comparisons",
       "updated_at": "2026-12-19T17:59:59.309103+00:00"
+    },
+    "9d865257-8db3-4740-b870-e440cebd7db6": {
+      "author": "Robert  Grayson",
+      "change_id": "9d865257-8db3-4740-b870-e440cebd7db6",
+      "created_at": "2026-12-19T21:51:21.624452691+00:00",
+      "description": "Keep the frontend declaration flag through text round trips so backends can distinguish a closed set of variants from an open marker.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "b6a889034c365ff2071e050a8bc6a9af46b27aec",
+        "files": [
+          "crates/temper-tmpl/src/decls.rs",
+          "crates/temper-frontend/src/to_tmpl_classes.rs"
+        ]
+      },
+      "node_type": "action",
+      "status": "completed",
+      "title": "Carry sealed interface facts into template IR",
+      "updated_at": "2026-12-19T21:51:21.747231019+00:00"
     },
     "a2035c39-fdc8-4a5c-8eed-ab9ac723de63": {
       "author": "Robert  Grayson",
