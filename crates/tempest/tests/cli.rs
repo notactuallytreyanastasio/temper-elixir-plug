@@ -2617,7 +2617,18 @@ fn elixir_generates_and_runs_exunit() {
             source.contains("test \"Read observes the total"),
             "{source}"
         );
-        assert!(source.contains("assert"), "{source}");
+        assert!(source.contains("next = CounterState.handle(initial, Add.new(2))"));
+        assert!(source.contains("assert {next.total, initial.total} === {42, 40}"));
+        assert!(source.contains("assert snapshot.total === 11"));
+        for hidden in [
+            "Checks.",
+            "make_ref()",
+            "state = %{}",
+            "temper_wrap",
+            "actual =",
+        ] {
+            assert!(!source.contains(hidden), "{source}");
+        }
         let main = fs::read_to_string(library.join("lib/main.ex")).unwrap();
         assert!(!main.contains("ExUnit"));
         assert!(!main.contains("Read observes the total"));
@@ -2703,6 +2714,70 @@ fn elixir_exunit_threads_mutable_game_state() {
         }
         let (code, out, err) = tempest(&["test", "-b", "interp", "-b", "elixir", dir]);
         assert_eq!(code, 0, "{out}{err}");
+        let source =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/test/main_test.exs"))
+                .unwrap();
+        assert!(
+            source.contains("{trace, _} = Temper.A.trace_escape(%{})"),
+            "{source}"
+        );
+        assert!(source.contains("left = GameState.shifted(left, -1)"));
+        assert!(!source.contains("Checks.run"));
+        assert!(!source.contains("state = %{}"));
         assert!(out.ends_with("Tests passed: 6 of 6\n"), "{out}{err}");
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_native_assertions_preserve_soft_failures_and_observable_state() {
+    let source = r#"
+class Box(public var n: Int) {
+  public bump(): Void { n += 1; }
+}
+test("several failures") {
+  assert(1 == 8);
+  assert(3 == 3);
+  assert("red" == "blue");
+}
+test("observes failure") { t =>
+  assert(false) { "first" }
+  assert(!t.passing);
+  assert(false) { "last" }
+}
+test("live state") {
+  let box = new Box(1);
+  box.bump();
+  assert(box.n == 2);
+}
+test("predicate") { assert(3 > 1); }
+test("empty") {}
+"#;
+    with_library("elixir-native", &[("suite.test.temper", source)], |dir| {
+        let (code, _, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_eq!(code, 0, "{err}");
+        let tests =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/test/main_test.exs"))
+                .unwrap();
+        assert!(
+            tests.contains(r#"assert {1, 3, "red"} === {8, 3, "blue"}"#),
+            "{tests}"
+        );
+        assert_eq!(tests.matches("Checks.run(").count(), 1, "{tests}");
+        assert!(tests.contains("Box.bump(state, "), "{tests}");
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let run = |backend| tempest(&["test", "-w", dir, "-b", backend]);
+            let (code, expected, err) = run("interp");
+            assert_eq!(code, 1, "{expected}{err}");
+            let (code, out, err) = run("elixir");
+            assert_eq!(code, 1, "{out}{err}");
+            for line in expected
+                .lines()
+                .filter(|line| line.starts_with("  failed  "))
+            {
+                assert!(out.contains(line), "{line} missing from {out}{err}");
+            }
+            assert!(out.ends_with("Tests passed: 3 of 5\n"), "{out}{err}");
+        }
     });
 }

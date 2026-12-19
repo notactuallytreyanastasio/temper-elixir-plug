@@ -53,10 +53,18 @@ return a nonzero status. The last command runs the generated file directly
 with ExUnit's normal formatter. It loads the sibling `lib/main.ex` and
 needs no Mix project.
 
-Each case gets an independent state map. A failed `assert` records its
-message and continues, so multiple failures can appear in one ExUnit
-report. `test.assertHard` stops the current case on failure. The generated
-helper evaluates assertion messages only on failure. Use an inline
+Straight-line tests ending in simple checks use ExUnit's native `assert`.
+Temper soft assertions keep going after a mismatch, so the backend groups
+adjacent final checks into one strict tuple comparison when evaluation
+order is safe. ExUnit shows one tuple diff. The CLI uses the
+`@tag temper_checks` labels to report each mismatch in source order
+without evaluating the operands again.
+
+Local games that never escape become ordinary Elixir bindings. Calls that
+share mutable objects still pass a state map. An isolated setup call can
+take `%{}` and discard its returned map. Tests that inspect prior failures,
+stop early with `test.assertHard`, or need lazy custom diagnostics retain
+the per-case helper. Use an inline
 function literal for a custom message. The supported `std/testing`
 operations are `assert`, `assertHard`, `passing`, `messages` and
 `softFailToHard`. Test-only classes and functions live with the suite.

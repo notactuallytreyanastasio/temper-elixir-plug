@@ -8,12 +8,15 @@ defmodule TemperCLI.ExUnitReporter do
 
   @impl true
   def handle_cast({:test_finished, test}, {cases, failures}) do
-    name = escape(test.tags.temper_name)
+    original =
+      test.tags[:temper_name] || String.replace_prefix(Atom.to_string(test.name), "test ", "")
+
+    name = escape(original)
 
     {failure, count} =
       case test.state do
         nil -> {"", failures}
-        state -> {~s(<failure message="#{escape(reason(state))}"/>), failures + 1}
+        state -> {~s(<failure message="#{escape(reason(state, test.tags))}"/>), failures + 1}
       end
 
     entry = ~s(  <testcase name="#{name}">#{failure}</testcase>\n)
@@ -31,6 +34,24 @@ defmodule TemperCLI.ExUnitReporter do
   end
 
   def handle_cast(_, state), do: {:noreply, state}
+
+  # ExUnit retains the compared values on failure. Recover Temper's
+  # per-check diagnostics without re-evaluating either operand.
+  defp reason(
+         {:failed, [{:error, %ExUnit.AssertionError{left: left, right: right}, _} | _]},
+         %{temper_checks: checks}
+       ) do
+    values = fn value -> if length(checks) == 1, do: [value], else: Tuple.to_list(value) end
+
+    Enum.zip([checks, values.(left), values.(right)])
+    |> Enum.reject(fn {_, actual, expected} -> actual === expected end)
+    |> Enum.map_join(", ", fn
+      {{:truth, message}, _, _} -> message
+      {label, actual, expected} -> "expected #{label} == (#{expected}) not (#{actual})"
+    end)
+  end
+
+  defp reason(state, _tags), do: reason(state)
 
   defp reason({:failed, [{:error, %ExUnit.AssertionError{message: message}, _} | _]})
        when is_binary(message),

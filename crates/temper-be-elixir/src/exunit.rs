@@ -5,9 +5,17 @@ use super::{Code, Generator, indent, string};
 use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
 use temper_tmpl::{
-    Module, Node, NodeId,
+    DeclId, Module, Node, NodeId,
     analysis::{TestParts, walk},
 };
+
+#[path = "native_tests.rs"]
+mod native_tests;
+
+enum Part<'a> {
+    Text(&'a str),
+    Local(DeclId),
+}
 
 impl Generator<'_> {
     fn test_name(&self, preferred: &str) -> String {
@@ -28,12 +36,8 @@ impl Generator<'_> {
             ..*self
         };
         let checks = self.test_name("Checks");
-        let mut defs = vec![
-            format!("use {}ExUnit.Case", self.module_prefix("ExUnit")),
-            include_str!("exunit.ex")
-                .trim_end()
-                .replacen("Checks", &checks, 1),
-        ];
+        let mut defs = vec![format!("use {}ExUnit.Case", self.module_prefix("ExUnit"))];
+        let mut needs_checks = false;
         defs.extend(suite.declarations(&module.test_items)?);
         let mut names = HashSet::new();
         for &id in &module.tests {
@@ -61,22 +65,40 @@ impl Generator<'_> {
             }
             let locals = RefCell::default();
             let function = suite.function(decl, id, &locals);
-            let mut used = false;
-            walk(self.p, body, &mut |id| {
-                used |= matches!(self.p.nodes.get(id),Node::Local{local} if local == param);
-            });
-            let test = if used { self.names.get(param) } else { "_" };
-            let heap = function.heap;
-            let code = function.tail_block(body, &mut false)?;
-            let run = format!(
-                "{checks}.run(fn {test}, {heap} ->\n{}\n  end)",
-                indent(&code)
-            );
+            let (tags, run) = if let Some(plan) = function.native_test(body, param) {
+                plan.render(&function)?
+            } else {
+                needs_checks = true;
+                let mut used = false;
+                walk(self.p, body, &mut |id| {
+                    used |= matches!(self.p.nodes.get(id),Node::Local{local} if local == param);
+                });
+                let test = if used { self.names.get(param) } else { "_" };
+                let heap = function.heap;
+                let code = function.tail_block(body, &mut false)?;
+                let run = format!(
+                    "{checks}.run(fn {test}, {heap} ->\n{}\n  end)",
+                    indent(&code)
+                );
+                (String::new(), format!("  {run}"))
+            };
+            let original = if title == label {
+                String::new()
+            } else {
+                format!("@tag temper_name: {}\n", string(label))
+            };
             defs.push(format!(
-                "@tag temper_name: {}\ntest {} do\n  {run}\nend",
-                string(label),
+                "{original}{tags}test {} do\n{run}\nend",
                 string(&title)
             ));
+        }
+        if needs_checks {
+            defs.insert(
+                1,
+                include_str!("exunit.ex")
+                    .trim_end()
+                    .replacen("Checks", &checks, 1),
+            );
         }
         Ok(format!(
             "Code.require_file(\"../lib/main.ex\", __DIR__)\nExUnit.start()\n{}.temper_main()\n\n{}",
@@ -88,14 +110,14 @@ impl Generator<'_> {
     // Equality assertions expand to a fixed diagnostic assembled from
     // strings and the already evaluated operands. Restrict interpolation
     // to primitive locals whose conversion is exactly Elixir's to_string.
-    fn diagnostic(&self, body: NodeId) -> Option<String> {
+    fn parts(&self, body: NodeId) -> Option<Vec<Part<'_>>> {
         let nodes = &self.p.nodes;
         let [ret] = nodes.kids(body) else { return None };
         let Node::Return { value: Some(value) } = nodes.get(*ret) else {
             return None;
         };
         let mut parts = vec![value];
-        let mut text = String::new();
+        let mut result = vec![];
         while let Some(id) = parts.pop() {
             let local = match nodes.get(id) {
                 Node::Op { op, args, .. } if op.info()?.name == "String.cat" => {
@@ -103,8 +125,7 @@ impl Generator<'_> {
                     continue;
                 }
                 Node::StringLit { value } => {
-                    let quoted = string(self.p.strings.get(value));
-                    text.push_str(&quoted[1..quoted.len() - 1]);
+                    result.push(Part::Text(self.p.strings.get(value)));
                     continue;
                 }
                 Node::Local { local } if nodes.ty(id) == temper_tmpl::TypeId::STRING => local,
@@ -131,8 +152,21 @@ impl Generator<'_> {
                 }
                 _ => return None,
             };
-            let name = self.names.get(local);
-            text.push_str(&format!("#{{{name}}}"));
+            result.push(Part::Local(local));
+        }
+        Some(result)
+    }
+
+    fn diagnostic(&self, body: NodeId) -> Option<String> {
+        let mut text = String::new();
+        for part in self.parts(body)? {
+            match part {
+                Part::Text(value) => {
+                    let quoted = string(value);
+                    text.push_str(&quoted[1..quoted.len() - 1]);
+                }
+                Part::Local(local) => text.push_str(&format!("#{{{}}}", self.names.get(local))),
+            }
         }
         text.starts_with("expected ")
             .then(|| format!("  {{\"{text}\", {}}}", self.heap))
