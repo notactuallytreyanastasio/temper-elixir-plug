@@ -35,15 +35,16 @@ one_game =
 {last, ^one_game} = Game.current(one_game, game)
 3 = last.active.x
 
-# traceMove returns only a String in Temper. No game handle is returned.
-locals =
-  Enum.reduce(1..1000, %{}, fn _, state ->
-    {"saved=3 game=4 alias=4", next} = Blocks.trace_move(state)
-    next
-  end)
+# The local game has been compiled away. There is no state argument or
+# returned map in which its handle could be retained.
+true = function_exported?(Blocks, :trace_move, 0)
+false = function_exported?(Blocks, :trace_move, 1)
+for _ <- 1..1000 do
+  "saved=3 game=4 alias=4" = Blocks.trace_move()
+end
 
 IO.puts("One game, 1000 moves: #{map_size(one_game)} map entries")
-IO.puts("1000 calls to traceMove: #{map_size(locals)} map entries")
+IO.puts("1000 calls to trace_move/0 returned strings without a state map")
 
 # The returned string contains no handle, but the caller's slot does.
 alias Temper.Blocks.Slot

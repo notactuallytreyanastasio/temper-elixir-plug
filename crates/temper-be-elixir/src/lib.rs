@@ -1,5 +1,6 @@
 //! Experimental Elixir backend for single-module Temper libraries.
 mod names;
+mod scalar;
 mod state;
 mod translate;
 
@@ -37,6 +38,7 @@ pub const BACKEND: Backend = Backend {
 pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
     let lowered = temper_tmpl::switches::to_if_chains(p);
     let p = temper_tmpl::reach::partition(lowered.as_ref().unwrap_or(p), |_| false);
+    let p = scalar::lower(p);
     let [module] = p.modules.as_slice() else {
         return Err("Elixir currently requires one module per library".into());
     };

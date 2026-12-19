@@ -245,7 +245,10 @@ impl Generator<'_> {
             walk(self.p, id, &mut |n| {
                 early_return |= matches!(self.p.nodes.get(n), Node::Return { .. })
             });
-            lines.push(self.stmt(id, Some(&stmts[i + 1..]))?);
+            let line = self.stmt(id, Some(&stmts[i + 1..]))?;
+            if !line.is_empty() {
+                lines.push(line);
+            }
         }
         if main && self.threaded {
             lines.push("_ = temper_state".into());

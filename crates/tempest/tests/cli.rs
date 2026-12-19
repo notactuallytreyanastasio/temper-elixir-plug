@@ -2010,6 +2010,70 @@ fn elixir_game_escapes_through_a_mutable_field() {
             expected,
             "saved=3 game=4 alias=4\ninstalled original=3 saved=4 alias=5\n"
         );
+        let (code, _, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+        assert_eq!(code, 0, "{err}");
+        let text = fs::read_to_string(Path::new(dir).join("temper.out/elixir/blocks/lib/main.ex"))
+            .unwrap();
+        let body = text
+            .split_once("def trace_move() do")
+            .unwrap()
+            .1
+            .split_once("\n  end")
+            .unwrap()
+            .0;
+        assert!(body.contains("Temper.Blocks.GameState.shifted("));
+        assert!(!body.contains("temper_state") && !body.contains("Game.new("));
+        assert!(text.contains("def install(temper_state, slot)"));
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = run("elixir");
+            assert_eq!(code, 0, "{err}");
+            assert_eq!(out, expected, "{err}");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_scalar_replacement_preserves_aliases_and_returned_handles() {
+    let source = r#"
+export class Box(public var value: Int) {}
+export let localBox(n: Int): Int {
+    let box = new Box(n);
+    let other = box;
+    let third = other;
+    let saved = box.value;
+    third.value = other.value + 1;
+    box.value = box.value + 2;
+    saved * 10 + other.value
+}
+export let escapeBox(n: Int): Box {
+    let box = new Box(n);
+    let other = box;
+    box.value = box.value + 1;
+    other
+}
+export let viaBranch(flag: Boolean): Int {
+    let box = new Box(4);
+    if (flag) { box.value = 5; }
+    box.value
+}
+console.log("${localBox(3)} ${escapeBox(8).value} ${viaBranch(true)} ${viaBranch(false)}");
+"#;
+    with_library("elixir-local-box", &[("box.temper", source)], |dir| {
+        let (code, _, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+        assert_eq!(code, 0, "{err}");
+        let text =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        assert!(text.contains("def local_box(n)"), "{text}");
+        assert!(text.contains("def escape_box(temper_state, n)"), "{text}");
+        assert!(
+            text.contains("def via_branch(temper_state, flag)"),
+            "{text}"
+        );
+        let run = |backend| tempest(&["run", "-b", backend, "-w", dir, "--library", "a"]);
+        let (code, expected, err) = run("interp");
+        assert_eq!(code, 0, "{err}");
+        assert_eq!(expected, "36 9 5 4\n");
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = run("elixir");
             assert_eq!(code, 0, "{err}");

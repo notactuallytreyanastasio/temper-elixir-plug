@@ -26,12 +26,11 @@ two consequences of the representation.
 * Each generated constructor adds a fresh reference. Independently constructed
   snapshots with the same game data compare unequal under Elixir's `===`.
 * Moving one game 1,000 times leaves one entry in the latest map. Calling
-  `traceMove` 1,000 times while carrying its output map forward leaves 1,000
-  entries, although its only Temper result is a string. The probe reports
-  this count so a future change to lifetime management remains visible.
-
-The issue is retention inside a live map. Old map versions can be collected
-when no caller holds them. This example measures entries, not bytes.
+  `traceMove` 1,000 times used to retain 1,000 entries. The compiler now
+  replaces the local game with its current snapshot and treats both aliases
+  as one binding. The generated `trace_move/0` returns a string directly.
+  The probe checks the arity and all 1,000 results. No game handle is
+  allocated in this function. The snapshots themselves still allocate.
 
 ## A game can escape through a field
 

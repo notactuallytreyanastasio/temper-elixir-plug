@@ -80,7 +80,18 @@ other_name = counter
 {40, ^initial} = Tally.n(initial, counter)
 ```
 
-The compiler follows calls transitively. A function that reaches a mutable
+Before following calls, the compiler can replace a local, single-field
+mutable wrapper with its field value. This applies inside top-level functions
+when the constructor simply stores its argument and every use is a read,
+an immutable alias, a straight-line write or a recognized update of the form
+`field = field.operation(arg)`. Returning the handle, passing it to another
+function or storing it in another object prevents the optimization.
+
+This can change the generated Elixir calling convention. In the blocks
+example, `trace_move/0` now returns a string directly. Previously
+`trace_move/1` took a map and returned a pair. Recompile callers together.
+
+The compiler follows remaining calls transitively. A function that reaches a mutable
 field also takes state and returns a pair, even for a read. Functions
 that need no mutable fields keep their ordinary signatures. The generated
 `temper_main/0` starts with an empty map when needed. A Temper `orelse`
