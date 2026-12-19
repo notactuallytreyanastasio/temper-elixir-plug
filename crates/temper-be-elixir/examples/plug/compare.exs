@@ -22,11 +22,76 @@ defmodule ReferencePipeline do
   defp finish(conn, _opts), do: Plug.Conn.send_resp(conn, 200, conn.method)
 end
 
+defmodule HaltPipeline do
+  use Plug.Builder
+  plug(:prepare)
+  plug(:maybe_stop)
+  plug(:finish)
+
+  defp prepare(conn, _opts), do: assign(conn, :prepared, true)
+  defp maybe_stop(%{request_path: "/continue"} = conn, _opts), do: conn
+  defp maybe_stop(conn, _opts), do: conn.assigns.implementation.halt(conn)
+  defp finish(conn, _opts), do: send_resp(conn, 200, "finished")
+end
+
 ExUnit.start()
 
 defmodule PlugParityTest do
   use ExUnit.Case, async: true
   import Plug.Test
+
+  test "halt only sets the halted field and is idempotent in every response state" do
+    base = conn(:get, "/") |> Plug.Conn.assign(:opaque, make_ref())
+
+    for state <- [:unset, :set, :set_chunked, :set_file, :file, :chunked, :sent, :upgraded],
+        halted <- [false, true] do
+      input = %{base | state: state, halted: halted}
+      output = Temper.Plug.Conn.halt(input)
+      assert output === Plug.Conn.halt(input)
+      assert Temper.Plug.Conn.halt(output) === output
+    end
+  end
+
+  test "Plug.Builder stops before the response adapter only on halt" do
+    for implementation <- [Plug.Conn, Temper.Plug.Conn] do
+      input = conn(:get, "/stop") |> Plug.Conn.assign(:implementation, implementation)
+      expected = input |> Plug.Conn.assign(:prepared, true) |> Plug.Conn.halt()
+      output = HaltPipeline.call(input, [])
+      assert output === expected
+      assert_raise RuntimeError, ~r/no sent response/, fn -> sent_resp(output) end
+
+      sent = Plug.Conn.send_resp(input, 202, "accepted")
+
+      assert HaltPipeline.call(sent, []) ===
+               sent |> Plug.Conn.assign(:prepared, true) |> Plug.Conn.halt()
+
+      assert {202, _, "accepted"} = sent_resp(sent)
+
+      continued =
+        conn(:get, "/continue")
+        |> Plug.Conn.assign(:implementation, implementation)
+        |> HaltPipeline.call([])
+
+      refute continued.halted
+      assert {200, _, "finished"} = sent_resp(continued)
+    end
+  end
+
+  test "Plug.run skips initialization after halt and skips all steps on pre-halted input" do
+    input = conn(:head, "/")
+
+    for {head, stop, later} <- [
+          {Plug.Head, &Plug.Conn.halt/1, Plug.MethodOverride},
+          {Temper.Plug.Head, &Temper.Plug.Conn.halt/1, Temper.Plug.MethodOverride}
+        ] do
+      # Invalid options would raise if the later module were initialized.
+      steps = [{head, []}, stop, {later, [:unexpected]}]
+      assert Plug.run(input, steps) === Plug.Conn.halt(%{input | method: "GET"})
+      halted = stop.(input)
+      assert Plug.run(halted, steps) === halted
+      assert_raise FunctionClauseError, fn -> Plug.run(input, [{later, [:unexpected]}]) end
+    end
+  end
 
   test "both adapters accept exactly the empty options list" do
     for module <- [Plug.Head, Temper.Plug.Head, Plug.MethodOverride, Temper.Plug.MethodOverride] do
