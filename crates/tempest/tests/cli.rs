@@ -1967,6 +1967,19 @@ fn elixir_genserver_example() {
         assert_eq!(code, 0, "{err}");
         let text = fs::read_to_string(Path::new(dir).join("temper.out/elixir/counter/lib/main.ex"))
             .unwrap();
+        let counter = text
+            .split_once("defmodule CounterState do")
+            .unwrap()
+            .1
+            .split_once("defmodule CounterState.Actor do")
+            .unwrap()
+            .0;
+        assert_eq!(counter.matches("def handle(").count(), 2);
+        assert!(counter.contains("def handle(%__MODULE__{} = counter, %Add{} = message)"));
+        assert!(counter.contains("def handle(%__MODULE__{} = counter, %Read{})"));
+        for hidden in ["throw", "catch", "is_struct"] {
+            assert!(!counter.contains(hidden), "{counter}");
+        }
         assert_eq!(text.matches("use GenServer").count(), 1);
         assert!(text.contains("GenServer.cast(pid, {ref, request})"));
         assert!(!text.contains(":gen_server"));
@@ -2452,5 +2465,70 @@ fn elixir_actor_adapter_requires_opt_in_and_value_messages() {
         let (code, _, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
         assert_ne!(code, 0);
         assert!(err.contains("actor payload requiring identity"), "{err}");
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_sealed_parameter_dispatch() {
+    let source = r#"
+export sealed interface Msg {}
+export interface Open {}
+export class Sum(public var total: Int) {
+  public apply(m: Msg): Int {
+    if (m is Plus) {
+      total += m.amount;
+      return total;
+    }
+    total
+  }
+}
+export class Plus(public amount: Int) extends Msg, Open {}
+export class Skip() extends Msg {}
+export class Clear() extends Msg {}
+export let tag(m: Msg, n: Int): Int {
+  if (m is Plus) { return m.amount + n; }
+  if (m is Skip) { return 2; }
+  3
+}
+export let choose(m: Msg): Int { if (m is Skip) { 1 } else { 0 } }
+export let yes(m: Msg): Boolean { m is Clear }
+export let kind(m: Msg): Int { when (m) { is Plus -> 1; is Skip -> 2; else -> 3; } }
+export let openTest(m: Open): Boolean { m is Plus }
+export let continueAfter(m: Msg, s: Sum): Int {
+  if (m is Plus) { s.apply(m); }
+  s.total + 1
+}
+let a = new Plus(4);
+let b = new Skip();
+let c = new Clear();
+let sum = new Sum(1);
+console.log("${sum.apply(a)} ${sum.apply(b)} ${sum.apply(c)} ${continueAfter(a,sum)} ${continueAfter(b,sum)}");
+console.log("${tag(a,3)} ${tag(b,3)} ${tag(c,3)} ${choose(b)} ${choose(c)}");
+console.log("${kind(a)} ${kind(b)} ${kind(c)} ${yes(a)} ${yes(c)} ${openTest(a)}");
+"#;
+    with_library("elixir-sealed", &[("dispatch.temper", source)], |dir| {
+        let (code, _, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+        assert_eq!(code, 0, "{err}");
+        let text =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        for name in ["tag", "apply", "choose", "yes", "kind"] {
+            assert_eq!(text.matches(&format!("def {name}(")).count(), 3, "{text}");
+        }
+        assert!(text.contains("def tag(%Plus{} = m, n)"));
+        assert!(text.contains("def tag(%Skip{}, _)"));
+        assert!(text.contains("def yes(%Clear{})"));
+        assert!(text.contains("def open_test(m) do\n    is_struct(m, Plus)"));
+        assert!(text.contains("state = if is_struct(m, Plus)"));
+        assert!(!text.contains(":temper_return"));
+        let run = |backend| tempest(&["run", "-b", backend, "-w", dir, "--library", "a"]);
+        let (code, expected, err) = run("interp");
+        assert_eq!(code, 0, "{err}");
+        assert_eq!(expected, "5 5 5 10 10\n7 2 3 1 0\n1 2 3 false true true\n");
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = run("elixir");
+            assert_eq!(code, 0, "{err}");
+            assert_eq!(out, expected, "{err}");
+        }
     });
 }

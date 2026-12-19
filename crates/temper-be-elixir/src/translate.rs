@@ -2,6 +2,8 @@
 mod actors;
 #[path = "classes.rs"]
 mod classes;
+#[path = "clauses.rs"]
+mod clauses;
 #[path = "expressions.rs"]
 mod expressions;
 #[path = "updates.rs"]
@@ -263,12 +265,8 @@ impl Generator<'_> {
                     if function.threaded {
                         args.insert(0, function.heap.into());
                     }
-                    let body = function.body(body)?;
-                    defs.push(format!(
-                        "{visibility} {}({}) do\n{body}\nend",
-                        self.names.get(decl),
-                        args.join(", ")
-                    ));
+                    let head = format!("{visibility} {}", self.names.get(decl));
+                    defs.push(function.definition(&head, params, &args, body)?);
                 }
                 _ => return Err(self.unsupported(id, self.p.nodes.kind(id).name())),
             }
@@ -305,8 +303,12 @@ impl Generator<'_> {
     }
 
     fn body(&self, block: NodeId) -> Code {
+        self.statements(self.p.nodes.kids(block), block == self.p.modules[0].init)
+    }
+
+    fn statements(&self, stmts: &[NodeId], main: bool) -> Code {
         let mut early_return = false;
-        let code = self.tail_block(block, &mut early_return)?;
+        let code = self.tail_statements(stmts, main, &mut early_return)?;
         // Returns inside a branch leave the enclosing Temper function.
         if early_return {
             Ok(format!(
@@ -318,13 +320,15 @@ impl Generator<'_> {
     }
 
     fn tail_block(&self, block: NodeId, early_return: &mut bool) -> Code {
+        self.tail_statements(self.p.nodes.kids(block), false, early_return)
+    }
+
+    fn tail_statements(&self, stmts: &[NodeId], main: bool, early_return: &mut bool) -> Code {
         let mut lines = vec![];
-        let main = block == self.p.modules[0].init;
         if main && self.threaded {
             lines.push(format!("{} = %{{}}", self.heap));
         }
         let mut tail = self.result("nil");
-        let stmts = self.p.nodes.kids(block);
         for (i, &id) in stmts.iter().enumerate() {
             if let Node::Return { value } = self.p.nodes.get(id) {
                 tail = self.returned(value, &mut lines)?;

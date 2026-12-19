@@ -1,0 +1,181 @@
+//! Split a leading type decision on a sealed parameter into function heads.
+//! No test is moved past work, and no branch-local binding escapes a clause.
+use super::{Code, Generator, indent};
+use temper_tmpl::{
+    DeclId, DeclKind, Facts, Kids, Node, NodeId,
+    analysis::{nominal_decl, walk},
+};
+
+#[derive(Clone, Copy)]
+enum Arm<'a> {
+    Body(&'a [NodeId]),
+    Predicate(bool),
+}
+
+impl Generator<'_> {
+    fn test(&self, stmt: NodeId) -> Option<(DeclId, DeclId)> {
+        let nodes = &self.p.nodes;
+        let value = match nodes.get(stmt) {
+            Node::If { cond, .. } | Node::Return { value: Some(cond) } => cond,
+            _ => return None,
+        };
+        let Node::Is { value, ty } = nodes.get(value) else {
+            return None;
+        };
+        let Node::Local { local } = nodes.get(value) else {
+            return None;
+        };
+        let target = nominal_decl(self.p, ty)?;
+        (self.p.decls.get(target).kind == DeclKind::Class).then_some((local, target))
+    }
+
+    // A matching arm must finish the function. Otherwise the following
+    // statements would also run on the matched path.
+    fn select<'a>(&'a self, mut stmts: &'a [NodeId], param: DeclId, variant: DeclId) -> Arm<'a> {
+        let nodes = &self.p.nodes;
+        while let Some((&stmt, rest)) = stmts.split_first() {
+            let Some((subject, target)) = self.test(stmt) else {
+                break;
+            };
+            if subject != param {
+                break;
+            }
+            let Node::If { then, els, .. } = nodes.get(stmt) else {
+                return Arm::Predicate(variant == target);
+            };
+            let yes = nodes.kids(then);
+            if !rest.is_empty()
+                && (els.is_some()
+                    || !yes
+                        .last()
+                        .is_some_and(|&n| matches!(nodes.get(n), Node::Return { .. })))
+            {
+                break;
+            }
+            stmts = if variant == target {
+                yes
+            } else if let Some(no) = els {
+                nodes.kids(no)
+            } else {
+                rest
+            };
+        }
+        Arm::Body(stmts)
+    }
+
+    pub(super) fn definition(
+        &self,
+        head: &str,
+        params: Kids,
+        args: &[String],
+        body: NodeId,
+    ) -> Code {
+        if let Some(clauses) = self.clauses(head, params, args, body) {
+            return clauses;
+        }
+        Ok(format!(
+            "{head}({}) do\n{}\nend",
+            args.join(", "),
+            self.body(body)?
+        ))
+    }
+
+    fn clauses(&self, head: &str, params: Kids, args: &[String], body: NodeId) -> Option<Code> {
+        let p = self.p;
+        let nodes = &p.nodes;
+        let mut stmts = nodes.kids(body);
+        // A tail 'when' can introduce a single enclosing block.
+        while let [one] = stmts
+            && matches!(nodes.get(*one), Node::Block { .. })
+        {
+            stmts = nodes.kids(*one);
+        }
+        let (param, target) = self.test(*stmts.first()?)?;
+        let tag = nominal_decl(p, p.decls.get(param).ty)?;
+        if !p.decls.get(tag).facts.contains(Facts::SEALED) || !p.decls.type_params(tag).is_empty() {
+            return None;
+        }
+        let params = nodes
+            .list(params)
+            .iter()
+            .map(|&n| match nodes.get(n) {
+                Node::Param { decl } if !p.decls.get(decl).facts.contains(Facts::OPTIONAL) => {
+                    Some(decl)
+                }
+                _ => None,
+            })
+            .collect::<Option<Vec<_>>>()?;
+        if !params.contains(&param) {
+            return None;
+        }
+        let variants = p.modules[0]
+            .items
+            .iter()
+            .filter_map(|&n| match nodes.get(n) {
+                Node::Class { decl, .. } if self.implements(decl, tag) => Some(decl),
+                _ => None,
+            })
+            .collect::<Vec<_>>();
+        if !variants.contains(&target) {
+            return None;
+        }
+        let arms = variants
+            .iter()
+            .map(|&variant| self.select(stmts, param, variant))
+            .collect::<Vec<_>>();
+        if arms
+            .iter()
+            .any(|arm| matches!(arm, Arm::Body(body) if *body == stmts))
+        {
+            return None;
+        }
+        let defs = variants
+            .into_iter()
+            .zip(arms)
+            .map(|(variant, arm)| {
+                let mut inputs = args.to_vec();
+                let offset = inputs.len() - params.len();
+                let mut receiver = false;
+                let mut used = std::collections::HashSet::new();
+                let code = match arm {
+                    Arm::Predicate(value) => indent(&self.result(&value.to_string())),
+                    Arm::Body(stmts) => {
+                        for &stmt in stmts {
+                            walk(p, stmt, &mut |n| match nodes.get(n) {
+                                Node::Local { local } => {
+                                    used.insert(local);
+                                }
+                                Node::This {} => receiver = true,
+                                _ => {}
+                            });
+                        }
+                        self.statements(stmts, false)?
+                    }
+                };
+                // The optional heap and receiver precede source parameters.
+                if offset > usize::from(self.threaded) && !receiver {
+                    inputs[offset - 1] = "%__MODULE__{}".into();
+                }
+                for (arg, &decl) in inputs[offset..].iter_mut().zip(&params) {
+                    if decl == param {
+                        let name = self.module_name(variant);
+                        // Struct expansion requires a previously compiled module.
+                        let mut pattern = if self.modules.borrow().defined.contains(&variant) {
+                            format!("%{name}{{}}")
+                        } else {
+                            format!("%{{__struct__: {name}}}")
+                        };
+                        if used.contains(&decl) {
+                            pattern.push_str(&format!(" = {arg}"));
+                        }
+                        *arg = pattern;
+                    } else if !used.contains(&decl) {
+                        *arg = "_".into();
+                    }
+                }
+                Ok(format!("{head}({}) do\n{code}\nend", inputs.join(", ")))
+            })
+            .collect::<Result<Vec<_>, String>>();
+        Some(defs.map(|defs| defs.join("\n\n")))
+    }
+}

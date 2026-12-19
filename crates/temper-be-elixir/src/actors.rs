@@ -12,14 +12,6 @@ struct Shape {
 }
 
 impl Generator<'_> {
-    fn implements(&self, class: DeclId, tag: DeclId) -> bool {
-        self.p
-            .decls
-            .supers(class)
-            .iter()
-            .any(|&t| nominal_decl(self.p, t) == Some(tag))
-    }
-
     pub(super) fn actors(&self, m: &Module) -> Result<Vec<String>, String> {
         let Some(tag) = m
             .items

@@ -62,6 +62,22 @@ Calls use the short names of nested modules. The generator adds explicit
 aliases for forward references and uses qualified names when a short
 name would shadow another module.
 
+## Sealed interface dispatch
+
+For a leading `is` test on a required, non-nullable sealed marker parameter,
+the backend can emit a function clause for each local variant. This works
+for functions and methods, including a direct Boolean test, a chain of
+early returns and a tail `when`. The counter's implicit fallback becomes
+a head matching `%Read{}`. An Elixir caller passing an unrelated value to
+`handle/2` now gets a function clause error. The actor still validates
+messages before dispatch.
+
+The pass leaves open interfaces, generic interfaces, default arguments
+and decisions after other work on the ordinary control-flow path. It
+also leaves a branch in place when it must fall through into shared code.
+A forward reference uses a map pattern on `__struct__` until Elixir can
+expand the struct.
+
 ## Equality and identity
 
 For an ordinary class without an equality operator, this Tempest frontend
@@ -217,8 +233,8 @@ The experimental backend convention is an empty local interface named
 `handle(message: Message): State` method returning its own type. State and
 message variants must be immutable, identity-free, non-generic structs with
 only Int, Int64 or Boolean fields. The adapter enumerates local classes
-implementing the message interface. The IR does not expose sealedness,
-so this restriction depends on the single-module model.
+implementing the message interface. Only a sealed interface enables
+the function clause optimization in the transition itself.
 
 ```elixir
 alias Temper.Counter.{Add, CounterState}

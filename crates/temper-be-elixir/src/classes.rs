@@ -5,6 +5,14 @@ use std::collections::HashSet;
 use temper_tmpl::{DeclId, DeclKind, Facts, Kids, Node, NodeId, analysis::walk};
 
 impl Generator<'_> {
+    pub(super) fn implements(&self, class: DeclId, tag: DeclId) -> bool {
+        self.p
+            .decls
+            .supers(class)
+            .iter()
+            .any(|&t| temper_tmpl::analysis::nominal_decl(self.p, t) == Some(tag))
+    }
+
     pub(super) fn class_type(&self, id: NodeId, ty: temper_tmpl::TypeId) -> Code {
         let Some(d) = temper_tmpl::analysis::nominal_decl(self.p, ty) else {
             return Err(self.unsupported(id, "non-class type check"));
@@ -15,7 +23,7 @@ impl Generator<'_> {
         Ok(self.module_name(d))
     }
 
-    fn module_name(&self, decl: DeclId) -> String {
+    pub(super) fn module_name(&self, decl: DeclId) -> String {
         if self.class == Some(decl) {
             return "__MODULE__".into();
         }
@@ -96,6 +104,11 @@ impl Generator<'_> {
             let name = self.names.get(field);
             match self.p.nodes.get(object) {
                 Node::This {} | Node::Local { .. } | Node::GetModuleLet { .. } => {
+                    Ok(format!("{recv}.{name}"))
+                }
+                Node::Downcast { value }
+                    if matches!(self.p.nodes.get(value), Node::Local { .. }) =>
+                {
                     Ok(format!("{recv}.{name}"))
                 }
                 _ => Ok(format!("({recv}).{name}")),
@@ -214,11 +227,8 @@ end"#
                     };
                     let function = method.function(decl, member, &locals);
                     let mut args = self.parameters(params)?;
-                    let body = if self.p.decls.get(decl).kind == DeclKind::Constructor {
-                        function.constructor(body, !vars.is_empty(), identity)?
-                    } else if matches!(self.p.nodes.get(member), Node::Function { .. }) {
-                        function.body(body)?
-                    } else {
+                    let ctor = self.p.decls.get(decl).kind == DeclKind::Constructor;
+                    if !ctor && matches!(self.p.nodes.get(member), Node::Method { .. }) {
                         let mut used = false;
                         walk(self.p, body, &mut |n| {
                             used |= matches!(self.p.nodes.get(n), Node::This {})
@@ -231,17 +241,21 @@ end"#
                                 "%__MODULE__{}".into()
                             },
                         );
-                        function.body(body)?
-                    };
+                    }
                     if function.threaded {
                         args.insert(0, function.heap.into());
                     }
-                    defs.push(format!(
-                        "{} {}({}) do\n{body}\nend",
+                    let head = format!(
+                        "{} {}",
                         self.member_visibility(decl),
-                        class.member_name(decl),
-                        args.join(", ")
-                    ));
+                        class.member_name(decl)
+                    );
+                    defs.push(if ctor {
+                        let body = function.constructor(body, !vars.is_empty(), identity)?;
+                        format!("{head}({}) do\n{body}\nend", args.join(", "))
+                    } else {
+                        function.definition(&head, params, &args, body)?
+                    });
                 }
                 _ => return Err(self.unsupported(member, self.p.nodes.kind(member).name())),
             }
