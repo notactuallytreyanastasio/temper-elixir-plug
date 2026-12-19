@@ -4,7 +4,7 @@ This experimental backend translates a single Temper module to an Elixir
 module. It is included in the default CLI build. Select it explicitly with
 `-b elixir`. The existing default output targets stay the same.
 
-[One-page overview](backend.svg) · [Illustrated walkthrough](walkthrough.svg)
+[Combined illustrated guide](walkthrough.svg) · [Quick overview](backend.svg) · [Connection example and BEAM comparison](examples/connections/README.md)
 
 ## Try it
 
@@ -199,8 +199,13 @@ across functions, methods and tests. For example, both games can use
 `initial` directly until their first shift. When a snapshot immediately
 follows a binding, the compiler can name the original value `before` and
 bind `game` at its first update. Calls and field reads still execute once
-at their original positions. Captures and ambiguous writes across branches
-or loops keep separate bindings.
+at their original positions. The backend turns a branch that assigns the same local in each arm into a
+lazy Elixir `if`. An arm with no assignment uses the incoming value. A
+selection returned immediately can become the function’s final expression.
+For other branches, only paths that reach the next read can invalidate a
+copy. Captures, ambiguous writes and loop-carried changes keep separate
+bindings. The [connection example](examples/connections) exercises nested
+branches and compares both compiled modules with a handwritten reference.
 
 This can change the generated Elixir calling convention. In the blocks
 example, `trace_move/0` now returns a `MoveTrace` struct directly. Previously

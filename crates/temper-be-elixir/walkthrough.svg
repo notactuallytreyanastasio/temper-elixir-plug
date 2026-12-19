@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="4380" viewBox="0 0 1200 4380" role="img" aria-labelledby="title desc">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" width="3600" height="2920" viewBox="0 0 3600 2920" role="img" aria-labelledby="title desc">
 <title id="title">Temper to Elixir — a guide to the experimental backend</title>
-<desc id="desc">Tempest compiles a Temper module to Elixir. The diagrams show immutable snapshots, local values and shared handles, arithmetic and equality semantics, and a field read reused across a write to a different field. An opt-in generated GenServer demonstrates actor integration.</desc>
+<desc id="desc">Tempest compiles a Temper module to Elixir. The diagrams show immutable snapshots, local values and shared handles, arithmetic and equality semantics, and a field read reused across a write to a different field. The guide also covers generated GenServers, ExUnit, copy propagation and a byte comparison of two connection modules.</desc>
 <style>
 text{font-family:'Liberation Sans',Arial,sans-serif;fill:#292239;font-size:24px}
 .title,.h{font-family:'Liberation Serif',Georgia,serif;font-size:82px;letter-spacing:-2px}
@@ -25,16 +25,16 @@ text{font-family:'Liberation Sans',Arial,sans-serif;fill:#292239;font-size:24px}
 
 <rect width="1200" height="1460" fill="#faf8f2"/>
 <rect x="58" y="47" width="14" height="14" fill="#f16b40"/>
-<text class="k" x="86" y="61">TEMPEST  /  COMPILER NOTES</text>
+<text class="k" x="86" y="61">TEMPEST  /  COMPILER NOTES      01 / 06</text>
 <text class="title" x="54" y="153">Temper <tspan class="purple">→ Elixir</tspan></text>
-<text x="58" y="200">How the Rust compiler turns classes and mutation into Elixir values.</text>
-<g transform="translate(955 142)"><use href="#sheet"/><use href="#sheet" y="-31"/><use href="#sheet" y="-62"/>
+<text x="58" y="200">From Temper classes to Elixir values, OTP processes and native tests.</text>
+<g transform="translate(955 142)"><use xlink:href="#sheet"/><use xlink:href="#sheet" y="-31"/><use xlink:href="#sheet" y="-62"/>
 <path d="M51 -62 85 -78 119 -62 85 -46Z" fill="#ff8050" stroke="#392652" stroke-width="2"/></g>
 <rect x="58" y="240" width="1084" height="116" rx="12" fill="#eee8f8"/>
 <text class="b" x="84" y="286">Temper source</text><text class="code" x="84" y="321">one module</text>
-<use href="#arrow" x="329" y="298"/>
+<use xlink:href="#arrow" x="329" y="298"/>
 <text class="b" x="423" y="286">Tempest</text><text class="code" x="423" y="321">temper build -b elixir</text>
-<use href="#arrow" x="737" y="298"/>
+<use xlink:href="#arrow" x="737" y="298"/>
 <text class="b" x="832" y="286">Elixir on the BEAM</text><text class="code" x="832" y="321">lib/main.ex + run.exs</text>
 <text class="k" x="58" y="414">01 / REPRESENTATION</text>
 <text class="h" x="56" y="470">Where does the state go?</text>
@@ -82,10 +82,10 @@ text{font-family:'Liberation Sans',Arial,sans-serif;fill:#292239;font-size:24px}
 <text class="note" x="635" y="1373">An explicit ElixirActor marker generates a</text>
 <text class="note" x="635" y="1407">local GenServer. Mobility remains open.</text>
 </g>
-<g transform="translate(0 1460)">
+<g transform="translate(1200 0)">
 <rect width="1200" height="1460" fill="#faf8f2"/><path d="M0 0H1200" stroke="#6943ad" stroke-width="10"/>
 <text xml:space="preserve" x="58" y="73" class="k">TEMPEST  /  FOLLOW A MOVE</text>
-<text xml:space="preserve" x="1040" y="73" class="k">02 / 03</text>
+<text xml:space="preserve" x="1040" y="73" class="k">02 / 06</text>
 <text xml:space="preserve" x="56" y="144" class="h">What changes when a piece moves?</text>
 <text xml:space="preserve" x="58" y="190" class="note">The sample starts at x = 3. A move shifts the active piece one column and leaves the board alone.</text>
 <rect x="58" y="229" width="1084" height="175" rx="12" fill="#2b233c"/>
@@ -108,11 +108,11 @@ text{font-family:'Liberation Sans',Arial,sans-serif;fill:#292239;font-size:24px}
 <text xml:space="preserve" x="78" y="859" class="src">}</text>
 <text xml:space="preserve" x="669" y="647" class="tiny lav">GENERATED ELIXIR</text>
 <text xml:space="preserve" x="669" y="685" class="src">def trace_move() do</text>
-<text xml:space="preserve" x="669" y="714" class="src">  game = sample()</text>
-<text xml:space="preserve" x="669" y="743" class="src">  before = game</text>
-<text xml:space="preserve" x="669" y="772" class="src">  game = GameState.shifted(game, 1)</text>
-<text xml:space="preserve" x="669" y="801" class="src">  MoveTrace.new(before, game, game)</text>
-<text xml:space="preserve" x="669" y="830" class="src">end</text>
+<text xml:space="preserve" x="669" y="714" class="src">  before = sample()</text>
+<text xml:space="preserve" x="669" y="743" class="src">  game = GameState.shifted(before, 1)</text>
+<text xml:space="preserve" x="669" y="772" class="src">  MoveTrace.new(before, game, game)</text>
+<text xml:space="preserve" x="669" y="801" class="src">end</text>
+
 <path d="M643 629V858" stroke="#655775"/>
 <rect x="58" y="905" width="348" height="136" rx="12" fill="#f9e6db"/>
 <text xml:space="preserve" x="78" y="943" class="code rust">saved   /   x = 3</text>
@@ -147,7 +147,7 @@ text{font-family:'Liberation Sans',Arial,sans-serif;fill:#292239;font-size:24px}
 <rect x="1043" y="963" width="33" height="25" rx="12" fill="#fffaf5"/>
 <rect x="1081" y="963" width="33" height="25" rx="12" fill="#fffaf5"/>
 <text xml:space="preserve" x="814" y="1020" class="tiny">Read through the alias</text>
-<text xml:space="preserve" x="58" y="1087" class="note">Only snapshots escape. Elixir can bind game again and use its new value for both live reads.</text>
+<text xml:space="preserve" x="58" y="1087" class="note">The original board becomes before. Both live reads use game after the shift.</text>
 <path class="rule" d="M58 1134H1142"/>
 <text xml:space="preserve" x="58" y="1180" class="b">A shared game needs a stable handle</text>
 <text xml:space="preserve" x="58" y="1225" class="note">In traceEscape, install puts a fresh game in a slot and shifts it once. The caller shifts it again.</text>
@@ -160,10 +160,10 @@ text{font-family:'Liberation Sans',Arial,sans-serif;fill:#292239;font-size:24px}
 <text xml:space="preserve" x="799" y="1342" class="b">Seen through slot</text>
 <text xml:space="preserve" x="799" y="1382" class="code purple">x = 5</text>
 </g>
-<g transform="translate(0 2920)">
+<g transform="translate(2400 0)">
 <rect width="1200" height="1460" fill="#faf8f2"/><path d="M0 0H1200" stroke="#6943ad" stroke-width="10"/>
 <text xml:space="preserve" x="58" y="73" class="k">TEMPEST  /  EFFECTS AND ACTORS</text>
-<text xml:space="preserve" x="1040" y="73" class="k">03 / 03</text>
+<text xml:space="preserve" x="1040" y="73" class="k">03 / 06</text>
 <text xml:space="preserve" x="56" y="144" class="h">When is a previous result still valid?</text>
 <text xml:space="preserve" x="58" y="190" class="note">A call can change state through an alias. The compiler follows the fields each helper reads and writes.</text>
 <rect x="58" y="225" width="1084" height="294" rx="12" fill="#2b233c"/>
@@ -203,4 +203,148 @@ text{font-family:'Liberation Sans',Arial,sans-serif;fill:#292239;font-size:24px}
 <text xml:space="preserve" x="82" y="1253" class="src">{:reply, next, {controls, next}}</text>
 <text xml:space="preserve" x="58" y="1346" class="note">Named actors publish a send-only reference. The owner can close the mailbox. Actor mobility,</text>
 <text xml:space="preserve" x="58" y="1380" class="note">cross-module imports, general interface dispatch and Mix packaging remain open.</text>
-</g></svg>
+</g>
+<g transform="translate(0 1460)"><rect width="1200" height="1460" fill="#faf8f2"/><path d="M0 0H1200" stroke="#6943ad" stroke-width="10"/>
+<text xml:space="preserve" x="58" y="73" class="k">TEMPEST  /  OTP AND EXUNIT</text>
+<text xml:space="preserve" x="1040" y="73" class="k">04 / 06</text>
+<text xml:space="preserve" x="56" y="144" class="h">Who can send a message?</text>
+<text xml:space="preserve" x="58" y="190" class="note">The generated counter runs as an Elixir GenServer. Its transition function also works on its own.</text>
+<rect x="58" y="229" width="289" height="116" rx="12" fill="#eee8f8"/>
+<text xml:space="preserve" x="77" y="273" class="b">Registry</text>
+<text xml:space="preserve" x="77" y="312" class="code purple">name → sender</text>
+<rect x="425" y="229" width="330" height="116" rx="12" fill="#eee8f8"/>
+<text xml:space="preserve" x="444" y="273" class="b">CounterState.Actor</text>
+<text xml:space="preserve" x="444" y="312" class="code purple">check token + message</text>
+<rect x="834" y="229" width="308" height="116" rx="12" fill="#eee8f8"/>
+<text xml:space="preserve" x="853" y="273" class="b">CounterState</text>
+<text xml:space="preserve" x="853" y="312" class="code purple">handle(state, msg)</text>
+<use xlink:href="#arrow" x="358" y="287"/>
+<use xlink:href="#arrow" x="767" y="287"/>
+<text xml:space="preserve" x="58" y="390" class="note">A DynamicSupervisor starts each named actor. Lookup grants send access. Only the owner can close it.</text>
+<text xml:space="preserve" x="58" y="425" class="note">A fresh start creates a new PID and tokens. Old references cannot address the replacement.</text>
+<text xml:space="preserve" x="58" y="498" class="b">Sealed messages become function clauses</text>
+<rect x="58" y="528" width="450" height="217" rx="12" fill="#2b233c"/>
+<text xml:space="preserve" x="80" y="562" class="tiny lav">TEMPER   /   HANDLE BODY</text>
+<text xml:space="preserve" x="80" y="598" class="src">if (message is Add) {</text>
+<text xml:space="preserve" x="80" y="626" class="src">  return new CounterState(</text>
+<text xml:space="preserve" x="80" y="654" class="src">    addDelta(total, message.delta));</text>
+<text xml:space="preserve" x="80" y="682" class="src">}</text>
+<text xml:space="preserve" x="80" y="710" class="src">this</text>
+<rect x="525" y="528" width="617" height="245" rx="12" fill="#2b233c"/>
+<text xml:space="preserve" x="547" y="562" class="tiny lav">GENERATED ELIXIR</text>
+<text xml:space="preserve" x="547" y="598" class="src">def handle(%__MODULE__{} = counter, %Add{} = message) do</text>
+<text xml:space="preserve" x="547" y="626" class="src">  new(Counter.add_delta(counter.total, message.delta))</text>
+<text xml:space="preserve" x="547" y="654" class="src">end</text>
+<text xml:space="preserve" x="547" y="682" class="src">def handle(%__MODULE__{} = counter, %Read{}) do</text>
+<text xml:space="preserve" x="547" y="710" class="src">  counter</text>
+<text xml:space="preserve" x="547" y="738" class="src">end</text>
+<text xml:space="preserve" x="58" y="821" class="note">Struct patterns expose each message type to Elixir’s type checker. Read returns the same counter.</text>
+<path class="rule" d="M58 866H1142"/>
+<text xml:space="preserve" x="58" y="922" class="h">Two games, one starting board</text>
+<text xml:space="preserve" x="58" y="965" class="note">The compiler proves both games stay local. Their first updates can read the same immutable value.</text>
+<rect x="58" y="1000" width="456" height="217" rx="12" fill="#2b233c"/>
+<text xml:space="preserve" x="80" y="1034" class="tiny lav">TEMPER   /   TEST BODY</text>
+<text xml:space="preserve" x="80" y="1070" class="src">let initial = sample();</text>
+<text xml:space="preserve" x="80" y="1098" class="src">let left = new Game(initial);</text>
+<text xml:space="preserve" x="80" y="1126" class="src">let right = new Game(initial);</text>
+<text xml:space="preserve" x="80" y="1154" class="src">left.shift(-1);</text>
+<text xml:space="preserve" x="80" y="1182" class="src">right.shift(1);</text>
+<rect x="530" y="1000" width="612" height="161" rx="12" fill="#2b233c"/>
+<text xml:space="preserve" x="552" y="1034" class="tiny lav">GENERATED EXUNIT   /   SETUP</text>
+<text xml:space="preserve" x="552" y="1070" class="src">initial = Temper.Blocks.sample()</text>
+<text xml:space="preserve" x="552" y="1098" class="src">left = GameState.shifted(initial, -1)</text>
+<text xml:space="preserve" x="552" y="1126" class="src">right = GameState.shifted(initial, 1)</text>
+<rect x="58" y="1238" width="1084" height="65" rx="12" fill="#eee8f8"/>
+<text xml:space="preserve" x="80" y="1279" class="code purple">assert {left.active.x, right.active.x, initial.active.x} === {2, 4, 3}</text>
+<text xml:space="preserve" x="58" y="1352" class="note">A single ExUnit assertion checks all three results. The CLI uses the test’s tags to report each mismatch.</text>
+<text xml:space="preserve" x="58" y="1387" class="note">If a test reads prior failures or needs an early stop, the compiler keeps the Temper test helper.</text>
+</g>
+<g transform="translate(1200 1460)"><rect width="1200" height="1460" fill="#faf8f2"/><path d="M0 0H1200" stroke="#6943ad" stroke-width="10"/>
+<text xml:space="preserve" x="58" y="73" class="k">TEMPEST  /  COPY PROPAGATION</text>
+<text xml:space="preserve" x="1040" y="73" class="k">05 / 06</text>
+<text xml:space="preserve" x="56" y="144" class="h">Which connection reaches the caller?</text>
+<text xml:space="preserve" x="58" y="190" class="note">A small HTTP example follows the Plug convention of passing a connection through functions.</text>
+<rect x="58" y="230" width="1084" height="217" rx="12" fill="#2b233c"/>
+<text xml:space="preserve" x="80" y="264" class="tiny lav">TEMPER</text>
+<text xml:space="preserve" x="80" y="300" class="src">export let authorize(conn: Conn, allowed: Boolean): Conn {</text>
+<text xml:space="preserve" x="80" y="328" class="src">  var result = conn;</text>
+<text xml:space="preserve" x="80" y="356" class="src">  if (!allowed) { result = result.withStatus(403); }</text>
+<text xml:space="preserve" x="80" y="384" class="src">  result</text>
+<text xml:space="preserve" x="80" y="412" class="src">}</text>
+<rect x="58" y="472" width="1084" height="161" rx="12" fill="#2b233c"/>
+<text xml:space="preserve" x="80" y="506" class="tiny lav">GENERATED ELIXIR</text>
+<text xml:space="preserve" x="80" y="542" class="src">def authorize(conn, allowed) do</text>
+<text xml:space="preserve" x="80" y="570" class="src">  if(not allowed, do: Conn.with_status(conn, 403), else: conn)</text>
+<text xml:space="preserve" x="80" y="598" class="src">end</text>
+<rect x="58" y="711" width="246" height="119" rx="12" fill="#eee8f8"/>
+<text xml:space="preserve" x="79" y="755" class="b">Incoming</text>
+<text xml:space="preserve" x="79" y="795" class="code purple">conn  /  200</text>
+<path d="M304 770H360V716H415M360 770V831H415M403 707L415 716L403 725M403 822L415 831L403 840" stroke="#6943ad" stroke-width="3" fill="none"/>
+<rect x="431" y="668" width="711" height="96" rx="12" fill="#eee8f8"/>
+<text xml:space="preserve" x="453" y="724" class="b">Allowed</text>
+<text xml:space="preserve" x="610" y="723" class="code purple">Return conn unchanged.</text>
+<rect x="431" y="783" width="711" height="96" rx="12" fill="#ffe5d7"/>
+<text xml:space="preserve" x="453" y="839" class="b">Denied</text>
+<text xml:space="preserve" x="610" y="838" class="code rust">Keep the path and set status to 403.</text>
+<text xml:space="preserve" x="58" y="932" class="note">Each arm supplies a value. Only the selected arm runs. An early return cannot affect a later read.</text>
+<text xml:space="preserve" x="58" y="968" class="note">The compiler keeps a snapshot if a reaching write could change its value. Loops can carry writes.</text>
+<path class="rule" d="M58 1007H1142"/>
+<text xml:space="preserve" x="58" y="1066" class="h">Do the compiled bytes match?</text>
+<text xml:space="preserve" x="58" y="1110" class="note">The same Elixir compiler built the generated example and a handwritten reference with debug info.</text>
+<rect x="58" y="1152" width="527" height="119" rx="12" fill="#eee8f8"/>
+<text xml:space="preserve" x="79" y="1197" class="code">Temper.Connections</text>
+<text xml:space="preserve" x="79" y="1240" class="b purple">Identical BEAM bytes</text>
+<rect x="604" y="1152" width="538" height="119" rx="12" fill="#eee8f8"/>
+<text xml:space="preserve" x="625" y="1197" class="code">Temper.Connections.Conn</text>
+<text xml:space="preserve" x="625" y="1240" class="b purple">Identical BEAM bytes</text>
+<text xml:space="preserve" x="58" y="1321" class="note">Elixir 1.18.3 and OTP 27 used the same virtual filename, source positions and compiler settings.</text>
+<text xml:space="preserve" x="58" y="1358" class="note">Even a redundant parenthesis can shift debug columns. These results cover the two example modules.</text>
+<text xml:space="preserve" x="58" y="1395" class="note">Compiling Plug itself and comparing its outputs remains a longer-term goal.</text>
+</g>
+<g transform="translate(2400 1460)"><rect width="1200" height="1460" fill="#faf8f2"/><path d="M0 0H1200" stroke="#6943ad" stroke-width="10"/>
+<text xml:space="preserve" x="58" y="73" class="k">TEMPEST  /  NESTED BRANCHES</text>
+<text xml:space="preserve" x="1040" y="73" class="k">06 / 06</text>
+<text xml:space="preserve" x="56" y="144" class="h">What survives a second decision?</text>
+<text xml:space="preserve" x="58" y="190" class="note">A missing path produces 404. A cache hit on a known path produces 304. Other requests keep 200.</text>
+<rect x="58" y="227" width="1084" height="329" rx="12" fill="#2b233c"/>
+<text xml:space="preserve" x="80" y="261" class="tiny lav">TEMPER   /   TWO BRANCHES</text>
+<text xml:space="preserve" x="80" y="297" class="src">export let respond(conn: Conn, found: Boolean, cached: Boolean): Conn {</text>
+<text xml:space="preserve" x="80" y="325" class="src">  var result = conn;</text>
+<text xml:space="preserve" x="80" y="353" class="src">  if (found) {</text>
+<text xml:space="preserve" x="80" y="381" class="src">    if (cached) { result = result.withStatus(304); }</text>
+<text xml:space="preserve" x="80" y="409" class="src">  } else {</text>
+<text xml:space="preserve" x="80" y="437" class="src">    result = result.withStatus(404);</text>
+<text xml:space="preserve" x="80" y="465" class="src">  }</text>
+<text xml:space="preserve" x="80" y="493" class="src">  result</text>
+<text xml:space="preserve" x="80" y="521" class="src">}</text>
+<rect x="58" y="587" width="1084" height="177" rx="12" fill="#2b233c"/>
+<text xml:space="preserve" x="80" y="623" class="tiny lav">GENERATED ELIXIR   /   ONE EXPRESSION</text>
+<text xml:space="preserve" x="80" y="665" class="src" style="font-size:15.5px">def respond(conn, found, cached) do</text>
+<text xml:space="preserve" x="80" y="697" class="src" style="font-size:15.5px">  if(found, do: if(cached, do: Conn.with_status(conn, 304), else: conn), else: Conn.with_status(conn, 404))</text>
+<text xml:space="preserve" x="80" y="729" class="src" style="font-size:15.5px">end</text>
+<text xml:space="preserve" x="76" y="832" class="k">FOUND</text>
+<text xml:space="preserve" x="272" y="832" class="k">CACHED</text>
+<text xml:space="preserve" x="535" y="832" class="k">STATUS</text>
+<text xml:space="preserve" x="770" y="832" class="k">RETURN VALUE</text>
+<rect x="58" y="862" width="1084" height="70" rx="12" fill="#f2eae3"/>
+<text xml:space="preserve" x="76" y="905" class="code">true</text>
+<text xml:space="preserve" x="272" y="905" class="code">true</text>
+<text xml:space="preserve" x="535" y="905" class="code">304</text>
+<text xml:space="preserve" x="770" y="905" class="code">Updated connection</text>
+<rect x="58" y="945" width="1084" height="70" rx="12" fill="#eee8f8"/>
+<text xml:space="preserve" x="76" y="988" class="code purple">true</text>
+<text xml:space="preserve" x="272" y="988" class="code purple">false</text>
+<text xml:space="preserve" x="535" y="988" class="code purple">200</text>
+<text xml:space="preserve" x="770" y="988" class="code purple">Original connection</text>
+<rect x="58" y="1028" width="1084" height="70" rx="12" fill="#f2eae3"/>
+<text xml:space="preserve" x="76" y="1071" class="code">false</text>
+<text xml:space="preserve" x="272" y="1071" class="code">either</text>
+<text xml:space="preserve" x="535" y="1071" class="code">404</text>
+<text xml:space="preserve" x="770" y="1071" class="code">Updated connection</text>
+<path class="rule" d="M58 1148H1142"/>
+<text xml:space="preserve" x="58" y="1205" class="b">How to reproduce the comparison</text>
+<text xml:space="preserve" x="58" y="1253" class="note">From examples/connections, build with the experimental Tempest CLI and run both checks.</text>
+<rect x="58" y="1285" width="1084" height="124" rx="12" fill="#2b233c"/>
+<text xml:space="preserve" x="82" y="1336" class="src">temper test -w . -b interp -b elixir -v</text>
+<text xml:space="preserve" x="82" y="1375" class="src">elixir compare.exs</text>
+</g><path stroke="#d6cfd2" stroke-width="3" d="M1200 0V2920M2400 0V2920"/></svg>

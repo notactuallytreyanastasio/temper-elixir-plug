@@ -290,6 +290,16 @@
       "to_change_id": "962ac1ce-73a6-4b08-98f4-2e75e3c7d08d",
       "weight": 1.0
     },
+    "9e5ae22e6d4231b11f80": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T22:43:17.821184957+00:00",
+      "edge_id": "9e5ae22e6d4231b11f80",
+      "edge_type": "leads_to",
+      "from_change_id": "0741d559-5bde-469d-948e-41b476460b42",
+      "rationale": "Conditional updates can use the incoming value as the fallback on paths without a write.",
+      "to_change_id": "7bb4b5dc-5464-4eaa-ae85-4fbf4a210d80",
+      "weight": 1.0
+    },
     "a72fa8ea67f77644bb9f": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:01.885223765+00:00",
@@ -925,6 +935,24 @@
       "status": "completed",
       "title": "Thread snapshots through generated Elixir",
       "updated_at": "2026-12-19T17:59:08.461178497+00:00"
+    },
+    "7bb4b5dc-5464-4eaa-ae85-4fbf4a210d80": {
+      "author": "Robert  Grayson",
+      "change_id": "7bb4b5dc-5464-4eaa-ae85-4fbf4a210d80",
+      "created_at": "2026-12-19T22:43:17.715373801+00:00",
+      "description": "Lower conditional updates to lazy selections. Preserve snapshots across ambiguous writes, loops and captures. Compare the two connection example modules with a handwritten reference under identical compiler settings, including debug columns.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "b7b9526cc1777bb853d38488eea9567e5200e9ce",
+        "files": [
+          "crates/temper-be-elixir/src/copies.rs",
+          "crates/temper-be-elixir/examples/connections/compare.exs"
+        ]
+      },
+      "node_type": "action",
+      "status": "completed",
+      "title": "Propagate copies on reaching paths and check BEAM bytes",
+      "updated_at": "2026-12-19T22:43:17.765045924+00:00"
     },
     "900fd5f3-91e3-4407-b0c2-cc3fdd8d0987": {
       "author": "Robert  Grayson",
