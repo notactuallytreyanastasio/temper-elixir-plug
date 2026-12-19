@@ -110,6 +110,16 @@
       "to_change_id": "a334cb04-7f0e-436f-8751-ac2fb96d1069",
       "weight": 1.0
     },
+    "43885ae85c5e6aa1b776": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T21:21:34.775709438+00:00",
+      "edge_id": "43885ae85c5e6aa1b776",
+      "edge_type": "leads_to",
+      "from_change_id": "ac4a44cc-623b-42ed-8d48-c4d73ad5d778",
+      "rationale": "A worked move shows what the three representations mean for a caller.",
+      "to_change_id": "150f8802-e9df-4cee-883e-411714271a3d",
+      "weight": 1.0
+    },
     "4c67865ee409d6d5db4c": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:04.700468423+00:00",
@@ -402,6 +412,23 @@
       "status": "rejected",
       "title": "Allocate a process for each ordinary instance",
       "updated_at": "2026-12-19T17:59:03.328796312+00:00"
+    },
+    "150f8802-e9df-4cee-883e-411714271a3d": {
+      "author": "Robert  Grayson",
+      "change_id": "150f8802-e9df-4cee-883e-411714271a3d",
+      "created_at": "2026-12-19T21:21:34.613214248+00:00",
+      "description": "Keep the synopsis and add two detailed sheets to show alias behavior, field invalidation and where the handwritten OTP adapter calls generated code.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "acba337d2c9124a27d985eed5abc1048d40f1438",
+        "files": [
+          "crates/temper-be-elixir/walkthrough.svg"
+        ]
+      },
+      "node_type": "action",
+      "status": "completed",
+      "title": "Expand the illustrated guide with generated code and state traces",
+      "updated_at": "2026-12-19T21:21:34.684678062+00:00"
     },
     "230e453f-c7a7-45ad-a167-7c6dec1c37aa": {
       "author": "Robert  Grayson",
