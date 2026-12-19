@@ -1,4 +1,4 @@
-//! Class modules. A fresh reference distinguishes equal-looking instances.
+//! Class modules. Only mutable handles and identity comparisons need references.
 //! Immutable fields live in the struct. Only mutable fields need indirection.
 use super::{Code, Generator, indent};
 use temper_tmpl::{DeclId, DeclKind, Facts, Kids, Node, NodeId, analysis::walk};
@@ -129,7 +129,11 @@ impl Generator<'_> {
             ..*self
         };
         let members = self.p.nodes.list(members);
-        let mut keys = vec![":temper_id".to_owned()];
+        let identity = self.effects.needs_identity(decl);
+        let mut keys = vec![];
+        if identity {
+            keys.push(":temper_id".to_owned());
+        }
         let mut vars = vec![];
         for &member in members {
             if let Node::Field { decl } = self.p.nodes.get(member) {
@@ -165,7 +169,7 @@ end"#
                     let function = class.function(decl);
                     let mut args = self.parameters(params)?;
                     let body = if self.p.decls.get(decl).kind == DeclKind::Constructor {
-                        function.constructor(body, !vars.is_empty())?
+                        function.constructor(body, !vars.is_empty(), identity)?
                     } else if matches!(self.p.nodes.get(member), Node::Function { .. }) {
                         function.body(body)?
                     } else {
@@ -210,7 +214,11 @@ end"#
         }
     }
 
-    fn constructor(&self, body: NodeId, mutable: bool) -> Code {
+    fn constructor(&self, body: NodeId, mutable: bool, identity: bool) -> Code {
+        let mut fields = vec![];
+        if identity {
+            fields.push("temper_id: make_ref()".to_owned());
+        }
         // Primary constructors commonly copy their parameters directly.
         // No intermediate instance is observable in this case.
         let nodes = &self.p.nodes;
@@ -223,7 +231,6 @@ end"#
                     && matches!(nodes.get(value), Node::Local { .. })
             })
         {
-            let mut fields = vec!["temper_id: make_ref()".to_owned()];
             for &id in nodes.kids(body) {
                 if let Node::SetField { field, value, .. } = nodes.get(id) {
                     fields.push(format!(
@@ -255,7 +262,7 @@ end"#
             }
         }
         lines.push(self.result("temper_this"));
-        let mut code = "temper_this = %__MODULE__{temper_id: make_ref()}\n".to_owned();
+        let mut code = format!("temper_this = %__MODULE__{{{}}}\n", fields.join(", "));
         if mutable {
             code.push_str("temper_state = Map.put(temper_state, temper_this.temper_id, %{})\n");
         }

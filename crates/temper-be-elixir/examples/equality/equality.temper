@@ -1,0 +1,22 @@
+export sealed interface Shape {}
+export class Dot(public x: Int) extends Shape {}
+export class Token(public x: Int) {}
+export class Plain(public x: Int) {}
+export let sameShape(a: Shape?, b: Shape?): Boolean { a == b }
+export let sameToken(a: Token?, b: Token?): Boolean { a == b }
+let dot = new Dot(1);
+let token = new Token(1);
+console.log("interface=${sameShape(dot, dot)} ${sameShape(dot, new Dot(1))}");
+console.log("identity=${sameToken(token, token)} ${sameToken(token, new Token(1))} ${sameToken(token, null)} ${sameToken(null, null)}");
+@auto("==")
+export class Point(public x: Int) {}
+export class Label(public id: Int, public name: String) {
+  @operator("==")
+  public eq(other: Label): Boolean { id == other.id }
+}
+export let same(a: Point, b: Point): Boolean { a == b }
+export let nullable(a: Point?, b: Point?): Boolean { a == b }
+let a = new Point(1);
+let b = new Point(1);
+console.log("alias=${same(a,a)} distinct=${same(a,b)} different=${same(a,new Point(2))}");
+console.log("custom=${new Label(1, "a") == new Label(1, "b")} nullable=${nullable(a,b)} nulls=${nullable(null,null)} oneNull=${nullable(a,null)}");

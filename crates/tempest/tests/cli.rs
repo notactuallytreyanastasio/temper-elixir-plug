@@ -1835,7 +1835,7 @@ console.log("${delta(new Add(12))} ${delta(new Read())}");
         let text = fs::read_to_string(&path).unwrap();
         assert!(text.contains("defmodule Counter do"));
         assert!(text.contains("defp increase("));
-        assert!(text.contains("defstruct [:temper_id, :delta]"));
+        assert!(text.contains("defstruct [:delta]"));
         assert!(text.contains("def handle(temper_state, "));
         assert!(text.contains("def new(delta"));
         for hidden in ["Process.", ":ets.", "GenServer", "temper_release"] {
@@ -1853,7 +1853,7 @@ console.log("${delta(new Add(12))} ${delta(new Read())}");
         assert_eq!(out, expected, "{err}");
         let check = r#"
 alias Temper.A.{Add, Counter}
-false = Add.new() === Add.new()
+true = Add.new() === Add.new()
 {c, initial} = Counter.new(%{}, 4)
 {other, both} = Counter.new(initial, 10)
 {nil, changed} = Counter.total(both, c, 7)
@@ -2030,6 +2030,8 @@ fn elixir_game_escapes_through_a_mutable_field() {
         assert!(body.contains("Temper.Blocks.GameState.shifted("));
         assert!(!body.contains("temper_state") && !body.contains("Game.new("));
         assert!(text.contains("def install(temper_state, slot)"));
+        assert!(text.contains("defstruct [:saved, :current, :observed]"));
+        assert_eq!(text.matches("make_ref()").count(), 2, "{text}");
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = run("elixir");
             assert_eq!(code, 0, "{err}");
@@ -2080,6 +2082,44 @@ console.log("${localBox(3)} ${escapeBox(8).value} ${viaBranch(true)} ${viaBranch
         let (code, expected, err) = run("interp");
         assert_eq!(code, 0, "{err}");
         assert_eq!(expected, "36 9 5 4\n");
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = run("elixir");
+            assert_eq!(code, 0, "{err}");
+            assert_eq!(out, expected, "{err}");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_keeps_references_for_observable_identity() {
+    let source = include_str!("../../temper-be-elixir/examples/equality/equality.temper");
+    with_library("elixir-equality", &[("eq.temper", source)], |dir| {
+        let run = |backend| tempest(&["run", "-b", backend, "-w", dir, "--library", "a"]);
+        let (code, expected, err) = run("interp");
+        assert_eq!(code, 0, "{err}");
+        assert_eq!(
+            expected,
+            concat!(
+                "interface=true false\n",
+                "identity=true false false true\n",
+                "alias=true distinct=true different=false\n",
+                "custom=true nullable=true nulls=true oneNull=false\n",
+            )
+        );
+        let (code, _, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+        assert_eq!(code, 0, "{err}");
+        let text =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        for name in ["Dot", "Token"] {
+            assert!(text.contains(&format!(
+                "defmodule {name} do\n    defstruct [:temper_id, :x]"
+            )));
+        }
+        for name in ["Plain", "Point"] {
+            assert!(text.contains(&format!("defmodule {name} do\n    defstruct [:x]")));
+        }
+        assert_eq!(text.matches("make_ref()").count(), 2, "{text}");
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = run("elixir");
             assert_eq!(code, 0, "{err}");

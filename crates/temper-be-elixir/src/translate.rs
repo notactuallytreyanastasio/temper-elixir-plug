@@ -470,6 +470,31 @@ impl Generator<'_> {
                 self.eval(value, lines)
             }
             IsNull { value } => Ok(format!("is_nil({})", self.eval(value, lines)?)),
+            // Nullable identity tests bind operands once before testing
+            // for nil. Keep the bindings inside lazy branches in pure code.
+            BlockValue { stmts, value }
+                if self
+                    .p
+                    .nodes
+                    .list(stmts)
+                    .iter()
+                    .all(|&s| matches!(self.p.nodes.get(s), Let { .. })) =>
+            {
+                let mut bindings = self
+                    .p
+                    .nodes
+                    .list(stmts)
+                    .iter()
+                    .map(|&s| self.stmt(s, None))
+                    .collect::<Result<Vec<_>, _>>()?;
+                if self.threaded {
+                    lines.append(&mut bindings);
+                    self.eval(value, lines)
+                } else {
+                    bindings.push(self.eval(value, &mut vec![])?);
+                    Ok(format!("(\n{}\n)", indent(&bindings.join("\n"))))
+                }
+            }
             Identical { left, right } | EqNullable { left, right, .. } => Ok(format!(
                 "({} === {})",
                 self.eval(left, lines)?,

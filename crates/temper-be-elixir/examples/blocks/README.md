@@ -25,8 +25,9 @@ prints the coordinates for comparison with the interpreter. Run it with
 
 The Elixir probe checks the snapshots directly.
 
-* Each generated constructor adds a fresh reference. Independently constructed
-  snapshots with the same game data compare unequal under Elixir's `===`.
+* The library has no identity comparisons on snapshots. Independently
+  constructed snapshots with the same data compare equal under Elixir's
+  `===`. Only `Game` and `Slot` carry references for their mutable state.
 * Moving one game 1,000 times leaves one entry in the latest map. Calling
   `traceMove` 1,000 times used to retain 1,000 entries. The compiler now
   replaces the local game with its current snapshot and treats both aliases

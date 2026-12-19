@@ -48,11 +48,37 @@ next = CounterState.handle(initial, Add.new(2))
 ^next = CounterState.handle(next, Read.new())
 ```
 
-An immutable field is a struct key. Each construction adds a fresh
-`temper_id` reference for object identity. Temper checks visibility before
+An immutable field is a struct key. Temper checks visibility before
 translation. Elixir callers can inspect all struct keys, including private
 fields. Private methods become `defp`. A top-level helper needed by a
 nested class becomes a callable function marked `@doc false`.
+
+## Equality and identity
+
+For an ordinary class without an equality operator, this Tempest frontend
+rejects a direct non-nullable `a == b`. With nullable operands it can emit a
+reference comparison after the null checks. The backend looks for those
+`Identical` instructions in the compiled module. It keeps a fresh `temper_id`
+for compared classes, implementations of compared marker interfaces, and
+all mutable handles. Unresolved operand types conservatively retain IDs.
+
+Other immutable structs have no reference field. Two independently constructed
+snapshots with identical data can therefore compare equal under Elixir
+`===`. This is a change for callers inspecting generated structs. The layout
+can change if a later build adds a Temper identity comparison. Recompile
+consumers together and avoid treating these structs as a stable wire format.
+
+Temper's `@auto("==")` and `@operator("==")` dispatch to methods. Call the
+generated method to use that policy from Elixir. For example, `Label.eq/2`
+in the probe compares only IDs, while Elixir compares all struct fields.
+
+Run the comparison from `examples/equality` with the relevant runtimes on PATH.
+
+```sh
+for backend in interp js py elixir; do
+  temper run -b "$backend" --library eq
+done
+```
 
 ## Passing mutable state explicitly
 

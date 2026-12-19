@@ -7,8 +7,8 @@ saved = Blocks.sample()
 shifted = GameState.shifted(saved, 1)
 3 = saved.active.x
 4 = shifted.active.x
-true = Map.drop(saved, [:active, :temper_id]) == Map.drop(shifted, [:active, :temper_id])
-true = Map.drop(saved.active, [:x, :temper_id]) == Map.drop(shifted.active, [:x, :temper_id])
+true = Map.drop(saved, [:active]) == Map.drop(shifted, [:active])
+true = Map.drop(saved.active, [:x]) == Map.drop(shifted.active, [:x])
 
 # The same handle can be read against two different versions of the map.
 {game, initial} = Game.new(%{}, saved)
@@ -18,10 +18,14 @@ observer = game
 {observed, ^updated} = Game.current(updated, observer)
 4 = observed.active.x
 
-# Equal gameplay data, distinct Temper instances.
-false = observed === shifted
-true = Map.drop(observed.active, [:temper_id]) == Map.drop(shifted.active, [:temper_id])
-true = Map.drop(observed, [:active, :temper_id]) == Map.drop(shifted, [:active, :temper_id])
+# No identity operation observes these snapshots in this module.
+true = observed === shifted
+true = Blocks.sample() === saved
+true = Blocks.trace_move() === Blocks.trace_move()
+for struct <- [saved, saved.active, saved.board, hd(saved.board.settled), Blocks.trace_move()] do
+  false = Map.has_key?(struct, :temper_id)
+end
+true = is_reference(game.temper_id)
 
 # Alternate left and right to stay within the fixture's board.
 one_game =
