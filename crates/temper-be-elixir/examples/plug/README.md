@@ -20,6 +20,7 @@ that has already loaded and configured Plug 1.18.1.
 | --- | --- | --- |
 | Plug.Head | head | Preserve every connection field except method |
 | Plug.MethodOverride | methodOverride | Extract a binary _method from fetched body parameters |
+| Plug.Conn.halt | halt | Set halted in any response state |
 | Plug.Conn.request_url | requestUrl | Project the scheme, host, port, path and query |
 | Plug.Conn.get_req_header | getHeader | Read matching values in request order |
 | Plug.Conn.get_resp_header | getHeader | Read matching values in response order |
@@ -30,11 +31,16 @@ that has already loaded and configured Plug 1.18.1.
 | Plug.Conn.Utils.list | list | Return an ordered list of strings |
 
 The compiler reads [the binding manifest](src/elixir.bindings.json) and
-generates the real Plug callbacks in `lib/bindings.ex`. The two
+generates the real Plug callbacks in `lib/bindings.ex`. The two method-handling
 pipelines in `compare.exs` share Plug.Builder, the form parser and a final
 response step. HEAD reaches that step as GET, while the adapter suppresses
 the response body. Tests compare full connections separately from response
 tuples, which contain request-specific adapter state.
+
+The halt tests use upstream Plug.Builder and Plug.run/3 as hosts. They
+check already-halted inputs, skipped initialization, the normal continuation
+path and adapter responses before and after a halt. Neither pipeline runner
+has been ported yet.
 
 The comparison exercises all ASCII pairs for escaping and both quoted and
 unquoted tokens, mixed Unicode, raw URL queries and 1,000 header lists.
@@ -62,7 +68,15 @@ no type parameters, no bubbles and no explicitly threaded mutable heap.
   or `resp_headers` requires a result of type `List<Pair<String, String>>`.
   The generated function raises `Plug.Conn.AlreadySentError` before argument
   validation outside the four unsent states, then updates just that field
-  on valid calls. An optional `name` chooses the Elixir function
+  on valid calls. Updating `halted` instead requires a Boolean result and
+  works in every state. A zero-input function returning only a scalar literal
+  can be inlined, as in the generated `halt/1` below.
+
+  ```elixir
+  def halt(%Plug.Conn{} = conn), do: %{conn | halted: true}
+  ```
+
+  An optional `name` chooses the Elixir function
   name. Each `arg` input exposes a String parameter guarded by `is_binary/1`.
   The `req_headers` and `resp_headers` inputs require
   `List<Pair<String, String>>`. Plug already stores them as lists of tuples.
@@ -96,8 +110,8 @@ result type before writing files.
    and configurable initialization.
 2. Add maps, binary data and iodata. Extend callbacks
    to safely carry state and model response lifecycle errors.
-3. Port request and response operations, then compose pipelines with halt
-   and before-send callbacks. Test each transition against the host adapter.
+3. Port request and response operations, then compose pipelines with
+   before-send callbacks. Test each transition against the host adapter.
 4. Expand to routing, body readers, multipart parsing, sessions and the
    remaining library modules. Keep using established host cryptographic
    libraries for signing and encryption.

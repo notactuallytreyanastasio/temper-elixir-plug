@@ -257,7 +257,7 @@ writes or untracked effects are never merged.
 The [Plug example](examples/plug) runs generated Temper code in real
 Plug.Builder pipelines and compares it with Plug 1.18.1. It includes
 HEAD handling, method overrides, request URLs, HTML escaping, header
-tokens and lists, and ordered request and response header lookup and deletion. The compiler generates host-facing callback modules from an optional
+tokens and lists, ordered header lookup and deletion, and pipeline halting. The compiler generates host-facing callback modules from an optional
 [checked manifest](examples/plug/src/elixir.bindings.json).
 
 ## Coverage
