@@ -123,6 +123,74 @@ impl Generator<'_> {
             .then_some((list, key))
     }
 
+    // A private singleton builder followed by one append-all and a
+    // snapshot is just a cons. Require local operands and no insertion
+    // index, so neither side can observe the builder or reorder effects.
+    pub(super) fn prepend(&self, stmts: &[NodeId]) -> Option<String> {
+        use Node::*;
+        let n = &self.p.nodes;
+        let [init, append, ret] = stmts else {
+            return None;
+        };
+        let Let {
+            local: builder,
+            init: Some(make),
+        } = n.get(*init)
+        else {
+            return None;
+        };
+        let ExprStatement { expr } = n.get(*append) else {
+            return None;
+        };
+        let Return {
+            value: Some(finish),
+        } = n.get(*ret)
+        else {
+            return None;
+        };
+        let method = |id, expected: &str| {
+            let CallMethod {
+                method,
+                receiver,
+                args,
+                ..
+            } = n.get(id)
+            else {
+                return None;
+            };
+            (self.qname(method) == expected).then_some((receiver, n.list(args)))
+        };
+        let (literal, []) = method(make, "core.type List.toListBuilder()")? else {
+            return None;
+        };
+        let ListLit { items } = n.get(literal) else {
+            return None;
+        };
+        let [head] = n.list(items) else { return None };
+        let Local { local: first } = n.get(*head) else {
+            return None;
+        };
+        let (dest, [items, index]) = method(expr, "core.type ListBuilder.addAll()")? else {
+            return None;
+        };
+        let (source, []) = method(finish, "core.type ListBuilder.toList()")? else {
+            return None;
+        };
+        let tail = match n.get(*items) {
+            Upcast { value } => value,
+            _ => *items,
+        };
+        let Local { local: rest } = n.get(tail) else {
+            return None;
+        };
+        (matches!(n.get(*index), Omitted {})
+            && self.core_type(n.ty(tail), "core.type List")
+            && [source, dest]
+                .iter()
+                .all(|&id| matches!(n.get(id), Local {local} if local == builder)))
+        .then(|| format!("[{} | {}]", self.names.get(first), self.names.get(rest)))
+    }
+
     // Match the whole body. The false flag is private, becomes true only
     // on the first match, and cannot be read after the filter returns.
     pub(super) fn pair_delete(&self, stmts: &[NodeId]) -> Option<String> {

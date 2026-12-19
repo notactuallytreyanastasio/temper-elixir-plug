@@ -2937,6 +2937,10 @@ fn elixir_plug_string_and_branch_semantics() {
             include_str!("../../temper-be-elixir/examples/plug/src/middleware.temper"),
         ),
         (
+            "callbacks.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/callbacks.temper"),
+        ),
+        (
             "headers.temper",
             include_str!("../../temper-be-elixir/examples/plug/src/headers.temper"),
         ),
@@ -2983,13 +2987,14 @@ fn elixir_plug_string_and_branch_semantics() {
         }
         assert!(!text.contains("Plug.Conn"));
         assert!(text.contains("List.keydelete(headers, key, 0)"));
+        assert!(text.contains("[callback | callbacks]"));
         assert!(text.contains("for {^key, value} <- headers, do: value"));
         assert!(text.contains("Enum.map(:binary.split(text, \",\", [:global]), &strip_spaces/1)"));
         assert!(text.contains("Enum.filter(parts, fn item ->"));
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 20 of 20\n"), "{out}{err}");
+            assert!(out.ends_with("Tests passed: 22 of 22\n"), "{out}{err}");
         }
     });
 }
@@ -3128,6 +3133,42 @@ export let change(c: Count): List<Int> {
         assert_ne!(code, 0);
         assert!(
             format!("{out}{err}").contains("callback requiring mutable state"),
+            "{out}{err}"
+        );
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_callbacks_preserve_effects_and_reject_stateful_captures() {
+    let source = r#"
+export let invoke(f: fn (Int): Int, x: Int): Int { f(x) }
+export let repeat(f: fn (Int): Int): Int {
+  let a = invoke(f, 5);
+  let b = invoke(f, 5);
+  a + b
+}
+"#;
+    with_library("elixir-callbacks", &[("callback.temper", source)], |dir| {
+        let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+        assert_eq!(code, 0, "{out}{err}");
+        let text =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        assert_eq!(text.matches("invoke(f, 5)").count(), 2, "{text}");
+        assert!(text.contains("f.(x)"), "{text}");
+        fs::write(
+            Path::new(dir).join("callback.temper"),
+            r#"
+export class Box(public var n: Int) {}
+let read(box: Box): Int { box.n }
+export let capture(): fn (Box): Int { read }
+"#,
+        )
+        .unwrap();
+        let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+        assert_ne!(code, 0);
+        assert!(
+            format!("{out}{err}").contains("capture requiring state"),
             "{out}{err}"
         );
     });

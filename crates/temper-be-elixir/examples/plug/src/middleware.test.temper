@@ -90,3 +90,13 @@ test("delete only the first matching header") {
 test("halt always sets the flag") {
   assert(halt());
 }
+
+let inc(value: Int): Int { value + 1 }
+let twice(value: Int): Int { value * 2 }
+
+test("callbacks run newest first") {
+  let steps = registerBeforeSend<Int>([inc], twice);
+  let first = steps[0];
+  let second = steps[1];
+  assert(second(first(3)) == 7);
+}

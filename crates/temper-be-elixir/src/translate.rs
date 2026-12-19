@@ -384,8 +384,8 @@ impl Generator<'_> {
     }
 
     fn tail_statements(&self, stmts: &[NodeId], main: bool, early_return: &mut bool) -> Code {
-        if !main && let Some(delete) = self.pair_delete(stmts) {
-            return Ok(indent(&self.result(&delete)));
+        if !main && let Some(value) = self.pair_delete(stmts).or_else(|| self.prepend(stmts)) {
+            return Ok(indent(&self.result(&value)));
         }
         let mut lines = vec![];
         if main && self.threaded {
@@ -716,6 +716,38 @@ impl Generator<'_> {
                 Ok(format!("{}()", self.root_name(target)))
             }
             Local { local } => Ok(self.names.get(local).into()),
+            FunctionRef { target }
+                if self.p.modules[0].all_items().any(
+                    |item| matches!(self.p.nodes.get(item), Function {decl, ..} if decl == target),
+                ) =>
+            {
+                let sig = self
+                    .p
+                    .types
+                    .signature(self.p.decls.get(target).ty)
+                    .ok_or_else(|| self.unsupported(id, "missing function signature"))?;
+                if self.effects.needs(target) || sig.bubbles || sig.optional.contains(&true) {
+                    return Err(self.unsupported(
+                        id,
+                        "capture requiring state, optional arguments or bubbles",
+                    ));
+                }
+                Ok(format!("&{}/{}", self.root_name(target), sig.params.len()))
+            }
+            CallValue {
+                callee,
+                args,
+                may_bubble: false,
+            } => {
+                let function = self.eval(callee, lines)?;
+                let values = self.args(args, lines)?;
+                let function = if matches!(self.p.nodes.get(callee), Local { .. }) {
+                    function
+                } else {
+                    format!("({function})")
+                };
+                Ok(format!("{function}.({})", values.join(", ")))
+            }
             ListLit { items } => Ok(format!("[{}]", self.args(items, lines)?.join(", "))),
             Downcast { value } | Upcast { value } | AsNullable { value } | NonNull { value } => {
                 self.eval(value, lines)

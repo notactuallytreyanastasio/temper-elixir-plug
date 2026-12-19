@@ -1,0 +1,5 @@
+export let registerBeforeSend<T>(callbacks: List<fn (T): T>, callback: fn (T): T): List<fn (T): T> {
+  let result = [callback].toListBuilder();
+  result.addAll(callbacks);
+  result.toList()
+}

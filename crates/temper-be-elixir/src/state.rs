@@ -76,7 +76,9 @@ impl Effects {
                     Node::SetField { field, .. } => {
                         summary.writes.insert(field);
                     }
-                    Node::New { .. } | Node::FunctionLiteral { .. } => summary.opaque = true,
+                    Node::New { .. } | Node::FunctionLiteral { .. } | Node::CallValue { .. } => {
+                        summary.opaque = true
+                    }
                     _ => {}
                 }
                 if let Some(target) = called(p.nodes.get(id)) {
