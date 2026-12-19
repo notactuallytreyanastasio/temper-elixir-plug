@@ -190,6 +190,16 @@
       "to_change_id": "52122e40-7a71-4747-8c6f-94d70ca7462b",
       "weight": 1.0
     },
+    "7f310674aa89d83e451e": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T21:20:17.967852484+00:00",
+      "edge_id": "7f310674aa89d83e451e",
+      "edge_type": "leads_to",
+      "from_change_id": "4c60ab64-7129-4269-b45c-6ff973926457",
+      "rationale": "The slot example illustrates when mutation analysis permits reuse.",
+      "to_change_id": "ac4a44cc-623b-42ed-8d48-c4d73ad5d778",
+      "weight": 1.0
+    },
     "887a97105630ebf0140e": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:08.595724925+00:00",
@@ -308,6 +318,16 @@
       "from_change_id": "cb4b48af-2385-4d89-accb-216468ef116c",
       "rationale": "Git records the patches. Edges explain how one observation informed the next choice.",
       "to_change_id": "63b7fb00-7fe0-4649-9108-980be48b4072",
+      "weight": 1.0
+    },
+    "f5bbd72f6b877f5fe153": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T21:20:17.743243705+00:00",
+      "edge_id": "f5bbd72f6b877f5fe153",
+      "edge_type": "leads_to",
+      "from_change_id": "6de3fb3b-16cf-49d5-b101-f6d1595deac6",
+      "rationale": "The observer binding already holds the value needed by Game.shift.",
+      "to_change_id": "4c60ab64-7129-4269-b45c-6ff973926457",
       "weight": 1.0
     },
     "fb28a43c12f434ea4970": {
@@ -510,6 +530,25 @@
       "status": "completed",
       "title": "Exercise RFC 665 in a handwritten GenServer",
       "updated_at": "2026-12-19T17:59:05.023959013+00:00"
+    },
+    "4c60ab64-7129-4269-b45c-6ff973926457": {
+      "author": "Robert  Grayson",
+      "change_id": "4c60ab64-7129-4269-b45c-6ff973926457",
+      "created_at": "2026-12-19T21:20:17.619818967+00:00",
+      "description": "Track field reads and writes through callees. Invalidate a modified field across all receivers because aliases can share handles. Keep allocations and effectful calls distinct.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "2424c0109e7bfc7ce7ccd85386c9ee3e45ae475c",
+        "files": [
+          "crates/temper-be-elixir/src/cse.rs",
+          "crates/temper-be-elixir/src/state.rs",
+          "crates/tempest/tests/cli.rs"
+        ]
+      },
+      "node_type": "action",
+      "status": "completed",
+      "title": "Reuse stable reads and repeated expressions in generated Elixir",
+      "updated_at": "2026-12-19T21:20:17.683997096+00:00"
     },
     "52122e40-7a71-4747-8c6f-94d70ca7462b": {
       "author": "Robert  Grayson",
@@ -756,6 +795,23 @@
       "status": "completed",
       "title": "Use readable receiver names and lexical Elixir aliases",
       "updated_at": "2026-12-19T21:00:03.357054952+00:00"
+    },
+    "ac4a44cc-623b-42ed-8d48-c4d73ad5d778": {
+      "author": "Robert  Grayson",
+      "change_id": "ac4a44cc-623b-42ed-8d48-c4d73ad5d778",
+      "created_at": "2026-12-19T21:20:17.827763934+00:00",
+      "description": "Show the three state representations, generated code and the current limit of handwritten actor integration.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "87c7eeddd16540532dd61b50fd5caa7cc81a8700",
+        "files": [
+          "crates/temper-be-elixir/backend.svg"
+        ]
+      },
+      "node_type": "action",
+      "status": "completed",
+      "title": "Summarize the backend in a standalone SVG",
+      "updated_at": "2026-12-19T21:20:17.889187087+00:00"
     },
     "b8b3d40b-73fc-46e4-9ef2-1e972e689f82": {
       "author": "Robert  Grayson",
