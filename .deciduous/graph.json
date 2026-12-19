@@ -290,6 +290,16 @@
       "to_change_id": "dd68dfe9-da40-4c8f-b1f2-ccd6add6f238",
       "weight": 1.0
     },
+    "b1edf17f51ae79722c9f": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T22:01:57.692685023+00:00",
+      "edge_id": "b1edf17f51ae79722c9f",
+      "edge_type": "leads_to",
+      "from_change_id": "d5e78ecf-46d3-497b-9644-07627fbe5dd7",
+      "rationale": "Keep the caller monitor tied to its original PID across public name reuse.",
+      "to_change_id": "289de32e-8881-4f42-8e5d-e15c0dfe9edf",
+      "weight": 1.0
+    },
     "b3a80b126b3a38faeca5": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T18:41:50.853758682+00:00",
@@ -549,6 +559,24 @@
       "status": "completed",
       "title": "Use the existing Tempest backend interface",
       "updated_at": "2026-12-19T17:59:01.370322413+00:00"
+    },
+    "289de32e-8881-4f42-8e5d-e15c0dfe9edf": {
+      "author": "Robert  Grayson",
+      "change_id": "289de32e-8881-4f42-8e5d-e15c0dfe9edf",
+      "created_at": "2026-12-19T22:01:57.564274303+00:00",
+      "description": "A unique local Registry holds the send token under actor module and binary key. Closing requires an owner reference. Supervised workers are temporary because no persisted state exists. Old references never rebind to a replacement.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "ce61f1b99602c72452c2bde2799002d65d88bca6",
+        "files": [
+          "crates/temper-be-elixir/src/actor_system.ex",
+          "crates/temper-be-elixir/examples/counter/actors.exs"
+        ]
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Separate registry senders from actor ownership and explicit restart",
+      "updated_at": "2026-12-19T22:01:57.629903516+00:00"
     },
     "2dcfc673-d3bd-4831-a219-4a2ba374b7ce": {
       "author": "Robert  Grayson",
