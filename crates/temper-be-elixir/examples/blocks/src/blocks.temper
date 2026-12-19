@@ -1,0 +1,50 @@
+// Origin at the top left. Settled cells exclude the active piece.
+export class Cell(public x: Int, public y: Int, public kind: String) {}
+
+export class Board(
+  public width: Int,
+  public height: Int,
+  public settled: List<Cell>,
+) {}
+
+// The anchor is in board coordinates. Rotation counts clockwise quarter turns.
+export class Piece(
+  public kind: String,
+  public x: Int,
+  public y: Int,
+  public rotation: Int,
+) {
+  public shifted(dx: Int): Piece {
+    new Piece(kind, x + dx, y, rotation)
+  }
+}
+
+// A snapshot. The caller supplies a legal displacement.
+export class GameState(
+  public board: Board,
+  public active: Piece,
+  public upcoming: List<String>,
+  public held: String?,
+  public score: Int,
+  public lines: Int,
+  public level: Int,
+  public gameOver: Boolean,
+) {
+  public shifted(dx: Int): GameState {
+    new GameState(
+      board, active.shifted(dx), upcoming, held, score, lines, level, gameOver,
+    )
+  }
+}
+
+// A live game has identity. Two references to it see the same current snapshot.
+export class Game(public var current: GameState) {
+  public shift(dx: Int): Void {
+    current = current.shifted(dx);
+  }
+}
+
+export let sample(): GameState {
+  let board = new Board(8, 16, [new Cell(0, 15, "L"), new Cell(1, 15, "L")]);
+  new GameState(board, new Piece("T", 3, 2, 0), ["I", "S"], null, 120, 2, 1, false)
+}

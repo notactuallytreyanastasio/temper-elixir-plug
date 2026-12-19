@@ -1,0 +1,9 @@
+export let traceMove(): String {
+  let game = new Game(sample());
+  let observer = game;
+  let before = game.current;
+  game.shift(1);
+  "saved=${before.active.x} game=${game.current.active.x} alias=${observer.current.active.x}"
+}
+
+console.log(traceMove());
