@@ -106,6 +106,37 @@ defmodule PlugParityTest do
     assert_raise FunctionClauseError, fn -> Temper.Plug.Conn.get_req_header(base, :host) end
   end
 
+  test "delete the first matching header and preserve the complete connection" do
+    base = conn(:get, "/") |> Plug.Conn.assign(:opaque, make_ref())
+    items = [{"x", "a"}, {"X", "b"}, {"x", ""}, {"x", "東京"}]
+    lists = [[] | for(a <- items, b <- items, c <- items, do: [a, b, c])]
+
+    for state <- [:unset, :set, :set_chunked, :set_file],
+        headers <- lists,
+        key <- ["x", "X", "missing"],
+        operation <- [:delete_req_header, :delete_resp_header] do
+      input = %{base | state: state, req_headers: headers, resp_headers: Enum.reverse(headers)}
+
+      assert apply(Temper.Plug.Conn, operation, [input, key]) ===
+               apply(Plug.Conn, operation, [input, key])
+    end
+  end
+
+  test "sent connections reject header deletion before validating the key" do
+    base = conn(:get, "/")
+
+    for operation <- [:delete_req_header, :delete_resp_header],
+        module <- [Plug.Conn, Temper.Plug.Conn] do
+      for state <- [:file, :chunked, :sent, :upgraded], key <- ["x", :invalid] do
+        assert_raise Plug.Conn.AlreadySentError, fn ->
+          apply(module, operation, [%{base | state: state}, key])
+        end
+      end
+
+      assert_raise FunctionClauseError, fn -> apply(module, operation, [base, :invalid]) end
+    end
+  end
+
   test "raw paths, ports, repeated keys and percent escapes" do
     base = conn(:get, "/")
 

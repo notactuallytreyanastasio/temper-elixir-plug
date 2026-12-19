@@ -20,6 +20,14 @@
     "function": "getHeader", "inputs": ["resp_headers", "arg"]
   },
   {
+    "kind": "conn", "module": "Temper.Plug.Conn", "name": "delete_req_header",
+    "function": "deleteHeader", "inputs": ["req_headers", "arg"], "update": "req_headers"
+  },
+  {
+    "kind": "conn", "module": "Temper.Plug.Conn", "name": "delete_resp_header",
+    "function": "deleteHeader", "inputs": ["resp_headers", "arg"], "update": "resp_headers"
+  },
+  {
     "kind": "string_or_false", "module": "Temper.Plug.Conn.Utils",
     "function": "token"
   }

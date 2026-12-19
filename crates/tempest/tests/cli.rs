@@ -2975,6 +2975,9 @@ fn elixir_plug_string_and_branch_semantics() {
             assert!(adapters.contains(&format!(
                 "def get_{side}_header(%Plug.Conn{{}} = conn, key) when is_binary(key)"
             )));
+            assert!(adapters.contains(&format!(
+                "%{{conn | {side}_headers: Temper.A.delete_header(conn.{side}_headers, key)}}"
+            )));
             assert!(adapters.contains(&format!("Temper.A.get_header(conn.{side}_headers, key)")));
         }
         assert!(!text.contains("Plug.Conn"));
@@ -3210,6 +3213,16 @@ fn elixir_rejects_invalid_header_bindings() {
                 "requires List<Pair<String, String>>",
             ),
             (valid, format!("{item},{item}"), "duplicate definition"),
+            (
+                valid,
+                item.replace('}', r#","update":"req_headers"}"#),
+                "update requires List<Pair<String, String>>",
+            ),
+            (
+                valid,
+                item.replace('}', r#","update":"state"}"#),
+                "unsupported connection update",
+            ),
             (
                 valid,
                 item.replace("count_headers", "end"),

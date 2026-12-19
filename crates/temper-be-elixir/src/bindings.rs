@@ -19,6 +19,7 @@ enum Binding {
     Conn {
         module: String,
         name: Option<String>,
+        update: Option<String>,
         function: String,
         inputs: Vec<String>,
     },
@@ -222,7 +223,29 @@ impl Generator<'_> {
                 }
                 _ => name,
             };
-            let conn = if args.len() == extra.len() {
+            let mut precondition = String::new();
+            let mut result = call;
+            if let Binding::Conn {
+                update: Some(field),
+                ..
+            } = binding
+            {
+                if !matches!(field.as_str(), "req_headers" | "resp_headers") {
+                    return Err(format!("unsupported connection update {field:?}"));
+                }
+                if !self.header_list(sig.result) {
+                    return Err(format!(
+                        "{field} update requires List<Pair<String, String>>"
+                    ));
+                }
+                // Plug raises before inspecting key arguments on sent connections.
+                let ignored = ", _".repeat(extra.len());
+                precondition = format!(
+                    "def {name}(%Plug.Conn{{state: state}}{ignored}) when state not in [:unset, :set, :set_chunked, :set_file], do: raise(Plug.Conn.AlreadySentError)\n"
+                );
+                result = format!("%{{conn | {field}: {result}}}");
+            }
+            let conn = if args.len() == extra.len() && precondition.is_empty() {
                 "_conn"
             } else {
                 "conn"
@@ -246,7 +269,7 @@ impl Generator<'_> {
             return Ok((
                 name.to_owned(),
                 extra.len() + 1,
-                format!("def {name}({params}){guard}, do: {call}"),
+                format!("{precondition}def {name}({params}){guard}, do: {result}"),
             ));
         };
         if field(update)? != sig.result {
