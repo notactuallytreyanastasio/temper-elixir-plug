@@ -50,6 +50,16 @@
       "to_change_id": "e56f5889-196c-42a9-ab67-ab62cff1216d",
       "weight": 1.0
     },
+    "0e35c4f9f811e335edd8": {
+      "author": "Codex",
+      "created_at": "2026-12-19T23:43:23.633127386+00:00",
+      "edge_id": "0e35c4f9f811e335edd8",
+      "edge_type": "leads_to",
+      "from_change_id": "ff767361-299d-4268-ade9-5b880a1dd67e",
+      "rationale": "Test connection updates outside header semantics",
+      "to_change_id": "9c23992c-884b-4237-9195-3ce3cb637ec1",
+      "weight": 1.0
+    },
     "0e8c8e0eb542d57b2439": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T21:51:22.026484500+00:00",
@@ -78,6 +88,16 @@
       "from_change_id": "a334cb04-7f0e-436f-8751-ac2fb96d1069",
       "rationale": "Source names make mutation order visible. Forwarding an existing pair must preserve the declared result and all preceding writes.",
       "to_change_id": "6de3fb3b-16cf-49d5-b101-f6d1595deac6",
+      "weight": 1.0
+    },
+    "12ccfdcab51d29510520": {
+      "author": "Codex",
+      "created_at": "2026-12-19T23:43:23.488145415+00:00",
+      "edge_id": "12ccfdcab51d29510520",
+      "edge_type": "leads_to",
+      "from_change_id": "94e1b107-de98-45a5-b957-c84f3f4257b2",
+      "rationale": "Expose the same portable operation on both fields with checked immutable updates",
+      "to_change_id": "ff767361-299d-4268-ade9-5b880a1dd67e",
       "weight": 1.0
     },
     "2eab4d392ec6a3778270": {
@@ -588,6 +608,16 @@
       "from_change_id": "cb4b48af-2385-4d89-accb-216468ef116c",
       "rationale": "Git records the patches. Edges explain how one observation informed the next choice.",
       "to_change_id": "63b7fb00-7fe0-4649-9108-980be48b4072",
+      "weight": 1.0
+    },
+    "eb4e70aa38aa1a465186": {
+      "author": "Codex",
+      "created_at": "2026-12-19T23:43:23.162299827+00:00",
+      "edge_id": "eb4e70aa38aa1a465186",
+      "edge_type": "leads_to",
+      "from_change_id": "fd2826ad-efab-4061-8404-526169a10b06",
+      "rationale": "Remove only one occurrence without runtime state",
+      "to_change_id": "94e1b107-de98-45a5-b957-c84f3f4257b2",
       "weight": 1.0
     },
     "f5bbd72f6b877f5fe153": {
@@ -1286,6 +1316,23 @@
       "title": "Local games accumulate in the returned map",
       "updated_at": "2026-12-19T17:59:10.475020568+00:00"
     },
+    "94e1b107-de98-45a5-b957-c84f3f4257b2": {
+      "author": "Codex",
+      "change_id": "94e1b107-de98-45a5-b957-c84f3f4257b2",
+      "created_at": "2026-12-19T23:43:23.007175334+00:00",
+      "description": "Match an initially false private flag, primitive pair key equality, a single flag assignment and exact keep/drop returns. List.keydelete preserves duplicates after the first. Three near misses still reject unsupported captured writes.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "b549dd64907f929e5a486e7f6b403526a75dd0f6",
+        "files": [
+          "crates/temper-be-elixir/src/collections.rs"
+        ]
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Recognize private first-match filters by their complete body",
+      "updated_at": "2026-12-19T23:43:23.088390108+00:00"
+    },
     "9510b667-0c40-4280-96c2-8016d78321c8": {
       "author": "Robert  Grayson",
       "change_id": "9510b667-0c40-4280-96c2-8016d78321c8",
@@ -1347,6 +1394,19 @@
       "status": "completed",
       "title": "Pin mutation order with interpreter comparisons",
       "updated_at": "2026-12-19T17:59:59.309103+00:00"
+    },
+    "9c23992c-884b-4237-9195-3ce3cb637ec1": {
+      "author": "Codex",
+      "change_id": "9c23992c-884b-4237-9195-3ce3cb637ec1",
+      "created_at": "2026-12-19T23:43:23.569392480+00:00",
+      "description": "Verify halt independently of header lifecycle rules and prove later pipeline steps do not run. Compare full connections and adapter effects.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Check halt idempotence and pipeline short circuit",
+      "updated_at": "2026-12-19T23:43:23.569392480+00:00"
     },
     "9d865257-8db3-4740-b870-e440cebd7db6": {
       "author": "Robert  Grayson",
@@ -1645,7 +1705,7 @@
       "updated_at": "2026-12-19T18:04:08.331329395+00:00"
     },
     "fd2826ad-efab-4061-8404-526169a10b06": {
-      "author": "Robert  Grayson",
+      "author": "Codex",
       "change_id": "fd2826ad-efab-4061-8404-526169a10b06",
       "created_at": "2026-12-19T23:40:04.644322671+00:00",
       "description": "Cover both header fields and every connection state, preserving all unrelated fields. Keep portable logic in Temper and errors at the generated boundary.",
@@ -1653,9 +1713,26 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Check first-match header deletion and AlreadySentError precedence",
-      "updated_at": "2026-12-19T23:40:04.644322671+00:00"
+      "updated_at": "2026-12-19T23:43:22.917219527+00:00"
+    },
+    "ff767361-299d-4268-ade9-5b880a1dd67e": {
+      "author": "Codex",
+      "change_id": "ff767361-299d-4268-ade9-5b880a1dd67e",
+      "created_at": "2026-12-19T23:43:23.347326987+00:00",
+      "description": "Guard sent states before argument validation and check the header result type. Compared 1560 whole unsent connections and both deletion operations on all sent states with valid and invalid keys. Passed 10 Plug comparisons, 18 portable tests, 66 CLI tests, shared suite and clippy.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "2c5f5eec6d85fb26f71fa09eb30359801950de67",
+        "files": [
+          "crates/temper-be-elixir/examples/plug/compare.exs"
+        ]
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Generated header updates match Plug across all eight states",
+      "updated_at": "2026-12-19T23:43:23.415998220+00:00"
     },
     "ff8535e0-6393-4529-93f4-b620d9e5e812": {
       "author": "Robert  Grayson",

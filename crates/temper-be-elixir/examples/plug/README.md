@@ -23,6 +23,8 @@ that has already loaded and configured Plug 1.18.1.
 | Plug.Conn.request_url | requestUrl | Project the scheme, host, port, path and query |
 | Plug.Conn.get_req_header | getHeader | Read matching values in request order |
 | Plug.Conn.get_resp_header | getHeader | Read matching values in response order |
+| Plug.Conn.delete_req_header | deleteHeader | Remove the first match from request headers |
+| Plug.Conn.delete_resp_header | deleteHeader | Remove the first match from response headers |
 | Plug.HTML.html_escape | htmlEscape | Return UTF-8 text |
 | Plug.Conn.Utils.token | token | Convert null to false and preserve empty strings |
 | Plug.Conn.Utils.list | list | Return an ordered list of strings |
@@ -38,6 +40,8 @@ The comparison exercises all ASCII pairs for escaping and both quoted and
 unquoted tokens, mixed Unicode, raw URL queries and 1,000 header lists.
 It also compares 1,000 request and response lookups across combinations
 of repeated keys, empty values, exact case and missing keys.
+Deletion tests compare 1,560 whole connections across four unsent states
+and check exception precedence across the four remaining states.
 It checks behavior on these inputs. It does not establish binary equality
 or cover arbitrary non-UTF-8 data. Temper strings contain valid Unicode.
 HTML escaping currently builds a string, and the iodata API remains open.
@@ -54,7 +58,11 @@ no type parameters, no bubbles and no explicitly threaded mutable heap.
   The function result replaces the single `update` field on the existing
   struct, preserving the adapter and every unmentioned field.
 * `conn` projects ordered `inputs` from a connection and returns the
-  function result directly. An optional `name` chooses the Elixir function
+  function result directly by default. An optional `update` of `req_headers`
+  or `resp_headers` requires a result of type `List<Pair<String, String>>`.
+  The generated function raises `Plug.Conn.AlreadySentError` before argument
+  validation outside the four unsent states, then updates just that field
+  on valid calls. An optional `name` chooses the Elixir function
   name. Each `arg` input exposes a String parameter guarded by `is_binary/1`.
   The `req_headers` and `resp_headers` inputs require
   `List<Pair<String, String>>`. Plug already stores them as lists of tuples.
@@ -64,6 +72,10 @@ no type parameters, no bubbles and no explicitly threaded mutable heap.
   ```elixir
   def get_header(headers, key) do
     (for {^key, value} <- headers, do: value)
+  end
+
+  def delete_header(headers, key) do
+    List.keydelete(headers, key, 0)
   end
   ```
 

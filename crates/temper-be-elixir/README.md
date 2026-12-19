@@ -257,7 +257,7 @@ writes or untracked effects are never merged.
 The [Plug example](examples/plug) runs generated Temper code in real
 Plug.Builder pipelines and compares it with Plug 1.18.1. It includes
 HEAD handling, method overrides, request URLs, HTML escaping, header
-tokens and lists, and ordered request and response header lookup. The compiler generates host-facing callback modules from an optional
+tokens and lists, and ordered request and response header lookup and deletion. The compiler generates host-facing callback modules from an optional
 [checked manifest](examples/plug/src/elixir.bindings.json).
 
 ## Coverage
@@ -273,7 +273,9 @@ tokens and lists, and ordered request and response header lookup. The compiler g
   uses UTF-8 byte offsets and moves by code point. Splitting on an empty
   delimiter returns code points. Immutable lists support length, indexing,
   and synchronous map and filter literals that need no mutable heap or
-  writes to captured bindings.
+  writes to captured bindings. A filter with a private flag that drops
+  just the first matching pair compiles to `List.keydelete/3` when the
+  complete function body proves that no other code can observe the flag.
   Integer arithmetic wraps to signed 32 or 64 bits. Division and remainder
   by zero signal a Temper bubble that `orelse` can catch.
 - Classes support primary and straight-line explicit constructors, default
