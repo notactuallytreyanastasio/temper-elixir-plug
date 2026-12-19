@@ -1968,6 +1968,8 @@ fn elixir_genserver_example() {
         let text = fs::read_to_string(Path::new(dir).join("temper.out/elixir/counter/lib/main.ex"))
             .unwrap();
         assert_eq!(text.matches("use GenServer").count(), 1);
+        assert!(text.contains("GenServer.cast(pid, {ref, request})"));
+        assert!(!text.contains(":gen_server"));
         assert!(text.contains("defmodule CounterState.Actor do"));
         assert!(text.contains("def request({pid, token}, %Add{delta: delta} = message)"));
         assert!(text.contains("def request({pid, token}, %Read{} = message)"));

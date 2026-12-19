@@ -25,4 +25,22 @@ closing = Actor.close(a)
 %{__struct__: CounterState, total: 2} = Actor.await(first)
 %{__struct__: CounterState, total: 11} = Actor.await(other)
 :closed = Actor.await(Actor.close(b))
+# Hold replies until the timeout has deactivated the first address.
+slow = spawn(fn ->
+  receive do
+    {:release, late} -> send(late, {late, :late_reply})
+  end
+end)
+waiting = {slow, make_ref()}
+late = Actor.request(waiting, Read.new())
+{:error, :timeout} = Actor.await(late, 0)
+pending = Actor.request(waiting, Read.new())
+send(slow, {:release, late})
+{:error, :normal} = Actor.await(pending)
+receive do
+  {^late, _} -> raise "late reply leaked into the caller mailbox"
+after
+  0 -> :ok
+end
+
 IO.puts("Isolated counters returned 5 and 11")

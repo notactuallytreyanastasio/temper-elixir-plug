@@ -198,7 +198,7 @@ text{font-family:'Liberation Sans',Arial,sans-serif;fill:#292239;font-size:24px}
 <text xml:space="preserve" x="58" y="1080" class="note">Ordinary classes start no processes. In the counter demo, a generated GenServer checks each</text>
 <text xml:space="preserve" x="58" y="1113" class="note">message, calls the compiled transition and keeps its return value for the next request.</text>
 <rect x="58" y="1146" width="1084" height="152" rx="12" fill="#2b233c"/>
-<text xml:space="preserve" x="82" y="1186" class="tiny lav">GENERATED OTP ADAPTER   /   handle_call</text>
+<text xml:space="preserve" x="82" y="1186" class="tiny lav">GENERATED OTP ADAPTER   /   dispatch</text>
 <text xml:space="preserve" x="82" y="1224" class="src">next = CounterState.handle(state, message)</text>
 <text xml:space="preserve" x="82" y="1253" class="src">{:reply, next, {token, next}}</text>
 <text xml:space="preserve" x="58" y="1346" class="note">The demo runs two independent counters on one BEAM node. Actor mobility,</text>

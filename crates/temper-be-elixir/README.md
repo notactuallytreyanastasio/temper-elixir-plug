@@ -229,7 +229,13 @@ actor = Actor.start(CounterState.new(0))
 :closed = Actor.await(Actor.close(actor))
 ```
 
-Only `Actor.start/1` starts a process. The generated GenServer validates
+Only `Actor.start/1` starts a process. The caller sends requests with
+`GenServer.cast/2` in order. Each request returns a monitor reference that
+also serves as a one-use reply address. Call `Actor.await/2` in the sending
+process to receive the reply or a server exit. A timeout discards the
+reply address and leaves queued work in place.
+
+The generated GenServer validates
 each request, runs the transition and returns the full next snapshot while
 installing it as state. The [Elixir harness](examples/counter/actors.exs)
 checks independent servers, invalid requests, replies awaited out of order

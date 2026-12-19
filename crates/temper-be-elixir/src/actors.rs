@@ -121,6 +121,7 @@ impl Generator<'_> {
         let name = self.names.get(state);
         let handle = self.names.get(method);
         let server = format!("{}GenServer", self.module_prefix("GenServer"));
+        let process = format!("{}Process", self.module_prefix("Process"));
         let mut requests = vec![];
         let mut handlers = vec![];
         for &item in &m.items {
@@ -135,10 +136,10 @@ impl Generator<'_> {
             requests.push(format!(
                 r#"def request({{pid, token}}, {pattern} = message)
     when is_pid(pid) and is_reference(token){checks},
-    do: :gen_server.send_request(pid, {{token, message}})"#
+    do: enqueue(pid, {{token, message}})"#
             ));
             handlers.push(format!(
-                r#"def handle_call({{token, {pattern} = message}}, _from, {{token, %{name}{{}} = state}}){guard} do
+                r#"defp dispatch({{token, {pattern} = message}}, {{token, %{name}{{}} = state}}){guard} do
   next = {name}.{handle}(state, message)
   {{:reply, next, {{token, next}}}}
 end"#
@@ -161,13 +162,27 @@ end
 {requests}
 
 def close({{pid, token}}) when is_pid(pid) and is_reference(token),
-  do: :gen_server.send_request(pid, {{token, :close}})
+  do: enqueue(pid, {{token, :close}})
 
-def await(request, timeout \\ 2000) do
-  case :gen_server.receive_response(request, timeout) do
-    {{:reply, result}} -> result
-    {{:error, {{reason, _server}}}} -> {{:error, reason}}
-    :timeout -> {{:error, :timeout}}
+defp enqueue(pid, request) do
+  ref = {process}.monitor(pid, alias: :reply_demonitor)
+  {server}.cast(pid, {{ref, request}})
+  ref
+end
+
+def await(ref, timeout \\ 2000) when is_reference(ref) do
+  receive do
+    {{^ref, reply}} -> reply
+    {{:DOWN, ^ref, :process, _, reason}} -> {{:error, reason}}
+  after
+    timeout ->
+      {process}.demonitor(ref, [:flush])
+      # A reply may have arrived just before the alias was deactivated.
+      receive do
+        {{^ref, reply}} -> reply
+      after
+        0 -> {{:error, :timeout}}
+      end
   end
 end
 
@@ -175,12 +190,29 @@ end
 def init({{token, {pattern}}} = initial) when is_reference(token){extra}, do: {{:ok, initial}}
 
 @impl true
+def handle_cast({{ref, request}}, state) when is_reference(ref) do
+  case dispatch(request, state) do
+    {{:reply, reply, next}} ->
+      send(ref, {{ref, reply}})
+      {{:noreply, next}}
+
+    {{:stop, reason, reply, next}} ->
+      send(ref, {{ref, reply}})
+      {{:stop, reason, next}}
+  end
+end
+
+def handle_cast(_, state), do: {{:noreply, state}}
+
+@impl true
+def handle_call(request, _from, state), do: dispatch(request, state)
+
 {handlers}
 
-def handle_call({{token, :close}}, _from, {{token, _}} = state),
+defp dispatch({{token, :close}}, {{token, _}} = state),
   do: {{:stop, :normal, :closed, state}}
 
-def handle_call(_, _from, state), do: {{:reply, {{:error, :rejected}}, state}}"#,
+defp dispatch(_, state), do: {{:reply, {{:error, :rejected}}, state}}"#,
             extra = guard.replacen(" when ", " and ", 1)
         );
         Ok(format!("defmodule {name}.Actor do\n{}\nend", indent(&body)))
