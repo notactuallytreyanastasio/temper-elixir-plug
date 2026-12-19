@@ -3,3 +3,9 @@ export let registerBeforeSend<T>(callbacks: List<fn (T): T>, callback: fn (T): T
   result.addAll(callbacks);
   result.toList()
 }
+
+export let runCallbacks<T>(callbacks: List<fn (T): T>, initial: T): T {
+  callbacks.reduceFrom(initial) { (current: T, callback: fn (T): T): T =>
+    callback(current)
+  }
+}

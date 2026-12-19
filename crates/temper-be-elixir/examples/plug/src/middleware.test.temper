@@ -100,3 +100,10 @@ test("callbacks run newest first") {
   let second = steps[1];
   assert(second(first(3)) == 7);
 }
+
+test("callbacks carry the result through the list") {
+  let empty: List<fn (Int): Int> = [];
+  assert(runCallbacks<Int>(empty, 3) == 3);
+  assert(runCallbacks<Int>([inc, twice], 3) == 8);
+  assert(runCallbacks<Int>(registerBeforeSend<Int>([inc], twice), 3) == 7);
+}

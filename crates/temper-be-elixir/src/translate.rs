@@ -885,10 +885,13 @@ impl Generator<'_> {
                         ))
                     }
                     ("core.type Listed.map()", [callback]) => {
-                        self.enumerate(receiver, *callback, "map", lines)
+                        self.enumerate(receiver, *callback, "map", None, lines)
                     }
                     ("core.type Listed.filter()", [callback]) => {
-                        self.enumerate(receiver, *callback, "filter", lines)
+                        self.enumerate(receiver, *callback, "filter", None, lines)
+                    }
+                    ("core.type Listed.reduceFrom()", [initial, callback]) => {
+                        self.enumerate(receiver, *callback, "reduce", Some(*initial), lines)
                     }
                     ("core.type String.get end()", []) => {
                         Ok(format!("byte_size({})", self.eval(receiver, lines)?))

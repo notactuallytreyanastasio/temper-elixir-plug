@@ -2990,13 +2990,14 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(!text.contains("Plug.Conn"));
         assert!(text.contains("List.keydelete(headers, key, 0)"));
         assert!(text.contains("[callback | callbacks]"));
+        assert!(text.contains("Enum.reduce(callbacks, initial, & &1.(&2))"));
         assert!(text.contains("for {^key, value} <- headers, do: value"));
         assert!(text.contains("Enum.map(:binary.split(text, \",\", [:global]), &strip_spaces/1)"));
         assert!(text.contains("Enum.filter(parts, fn item ->"));
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 22 of 22\n"), "{out}{err}");
+            assert!(out.ends_with("Tests passed: 24 of 24\n"), "{out}{err}");
         }
     });
 }
@@ -3131,6 +3132,55 @@ export let change(c: Count): List<Int> {
 }
 "#;
     with_library("elixir-list-writes", &[("writes.temper", writes)], |dir| {
+        let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+        assert_ne!(code, 0);
+        assert!(
+            format!("{out}{err}").contains("callback requiring mutable state"),
+            "{out}{err}"
+        );
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_reduce_from_preserves_argument_order_and_callback_scope() {
+    let source = r#"
+export let digits(items: List<Int>, seed: Int, base: Int): Int {
+  items.reduceFrom(seed) { (total: Int, digit: Int): Int =>
+    if (digit < 0) { return total; }
+    total * base + digit
+  }
+}
+test("fold from the seed in list order") {
+  assert(digits([1, -1, 2], 3, 10) == 312);
+  let empty: List<Int> = [];
+  assert(digits(empty, 4, 10) == 4);
+}
+"#;
+    with_library("elixir-reduce", &[("digits.temper", source)], |dir| {
+        let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+        assert_eq!(code, 0, "{out}{err}");
+        let text =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        assert!(
+            text.contains("Enum.reduce(items, seed, fn digit, total ->"),
+            "{text}"
+        );
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+        }
+        let writes = r#"
+export let sum(items: List<Int>): Int {
+  var count = 0;
+  items.reduceFrom(0) { (total: Int, digit: Int): Int =>
+    count += 1;
+    total + digit + count
+  }
+}
+"#;
+        fs::write(Path::new(dir).join("digits.temper"), writes).unwrap();
         let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
         assert_ne!(code, 0);
         assert!(

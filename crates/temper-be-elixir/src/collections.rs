@@ -262,6 +262,7 @@ impl Generator<'_> {
         receiver: NodeId,
         callback: NodeId,
         op: &str,
+        initial: Option<NodeId>,
         lines: &mut Vec<String>,
     ) -> Code {
         if op == "map"
@@ -274,7 +275,7 @@ impl Generator<'_> {
             ));
         }
         let Node::FunctionLiteral { decl, params, body } = self.p.nodes.get(callback) else {
-            return Err(self.unsupported(callback, "expected a map or filter function literal"));
+            return Err(self.unsupported(callback, "expected a collection function literal"));
         };
         let captures = self.p.decls.captures(decl);
         let mut safe = true;
@@ -287,13 +288,36 @@ impl Generator<'_> {
             }
         });
         if !safe {
-            return Err(
-                self.unsupported(callback, "map or filter callback requiring mutable state")
-            );
+            return Err(self.unsupported(callback, "collection callback requiring mutable state"));
         }
         let list = self.eval(receiver, lines)?;
-        // A unary forwarding closure can use an ordinary function capture.
         let nodes = &self.p.nodes;
+        let inputs = if let Some(seed) = initial {
+            let initial = self.eval(seed, lines)?;
+            // Temper passes the accumulator first. Enum.reduce passes
+            // the element first. A direct application needs no wrapper.
+            if let ([acc, item], [stmt]) = (nodes.list(params), nodes.kids(body))
+                && let Node::Param { decl: state } = nodes.get(*acc)
+                && let Node::Param { decl: function } = nodes.get(*item)
+                && let Node::Return { value: Some(call) } = nodes.get(*stmt)
+                && let Node::CallValue {
+                    callee,
+                    args,
+                    may_bubble: false,
+                } = nodes.get(call)
+                && matches!(nodes.get(callee), Node::Local {local} if local == function)
+                && matches!(nodes.list(args), [a] if matches!(nodes.get(*a), Node::Local {local} if local == state))
+            {
+                return Ok(format!(
+                    "{}Enum.reduce({list}, {initial}, & &1.(&2))",
+                    self.module_prefix("Enum")
+                ));
+            }
+            format!("{list}, {initial}")
+        } else {
+            list
+        };
+        // A unary forwarding closure can use an ordinary function capture.
         if let ([param], [stmt]) = (nodes.list(params), nodes.kids(body))
             && let Node::Param { decl: arg } = nodes.get(*param)
             && let Node::Return { value: Some(call) } = nodes.get(*stmt)
@@ -304,7 +328,7 @@ impl Generator<'_> {
                 .any(|n| matches!(nodes.get(n), Node::Function{decl,..} if decl == callee))
         {
             return Ok(format!(
-                "{}Enum.{op}({list}, &{}/1)",
+                "{}Enum.{op}({inputs}, &{}/1)",
                 self.module_prefix("Enum"),
                 self.root_name(callee)
             ));
@@ -313,7 +337,11 @@ impl Generator<'_> {
         let cse = RefCell::default();
         let scope = Generator { cse: &cse, ..*self };
         let f = scope.function(decl, callback, &locals);
-        let args = f.parameters(params)?.join(", ");
+        let mut args = f.parameters(params)?;
+        if initial.is_some() {
+            args.reverse();
+        }
+        let args = args.join(", ");
         let mut early_return = false;
         let code = f.tail_block(body, &mut early_return)?;
         let code = if early_return {
@@ -324,7 +352,7 @@ impl Generator<'_> {
             code
         };
         Ok(format!(
-            "{}Enum.{op}({list}, fn {args} ->\n{code}\nend)",
+            "{}Enum.{op}({inputs}, fn {args} ->\n{code}\nend)",
             self.module_prefix("Enum")
         ))
     }
