@@ -126,6 +126,16 @@ impl Built {
     }
 }
 
+/// A uses section lists only the external declarations the program needs.
+fn uses_non_testing_std(p: &Program) -> bool {
+    p.uses.iter().any(|library| {
+        p.name(library.decl) == "std"
+            && p.decls
+                .ids()
+                .any(|d| p.decls.get(d).owner == library.decl && p.name(d) != "testing")
+    })
+}
+
 /// Builds the libraries under a work root for the backends given,
 /// writing to `ROOT/temper.out` (or `options.out_dir`), and diagnostics
 /// and failures to `err`, and with `verbose`, what was written to `out`.
@@ -189,8 +199,11 @@ pub fn build(
         }
         // std's output beside the libraries, which their tests and
         // imports of std's modules need, as `temper.out/BACKEND/std`, as
-        // Kotlin's.
-        if let Some(std) = &std {
+        // Kotlin's. ExUnit implements std/testing directly, so an Elixir
+        // test alone needs std's interface but no compiled std library.
+        if let Some(std) = &std
+            && (backend.name != "elixir" || programs.iter().any(|(_, p)| uses_non_testing_std(p)))
+        {
             let dir = temper_out.join(backend.name);
             let result = translate(std, backend, None).and_then(|files| {
                 let files: Vec<(String, String)> = (files.into_iter())

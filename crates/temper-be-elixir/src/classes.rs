@@ -41,9 +41,8 @@ impl Generator<'_> {
 
     fn local_class(&self, owner: DeclId) -> bool {
         self.p.modules[0]
-            .items
-            .iter()
-            .any(|&id| matches!(self.p.nodes.get(id), Node::Class { decl, .. } if decl == owner))
+            .all_items()
+            .any(|id| matches!(self.p.nodes.get(id), Node::Class { decl, .. } if decl == owner))
     }
 
     // Calls within the defining class must be local to reach defp.

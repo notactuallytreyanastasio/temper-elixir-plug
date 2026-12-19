@@ -6,6 +6,8 @@ mod classes;
 mod clauses;
 #[path = "expressions.rs"]
 mod expressions;
+#[path = "exunit.rs"]
+mod exunit;
 #[path = "updates.rs"]
 pub(crate) mod updates;
 
@@ -29,6 +31,7 @@ pub struct Generator<'a> {
     pub threaded: bool,
     pub p: &'a Program,
     pub names: &'a NameMap,
+    pub testing: Option<(&'a str, &'a temper_tmpl::analysis::TestParts)>,
     pub root: &'a str,
     pub class: Option<DeclId>,
     pub receiver: &'a str,
@@ -88,9 +91,10 @@ impl Generator<'_> {
 
     fn initializer(&self, decl: DeclId) -> Option<NodeId> {
         let nodes = &self.p.nodes;
-        nodes
-            .kids(self.p.modules[0].init)
-            .iter()
+        let module = &self.p.modules[0];
+        std::iter::once(module.init)
+            .chain(module.test_init)
+            .flat_map(|id| nodes.kids(id))
             .find_map(|&n| match nodes.get(n) {
                 Node::InitLet { target, value } if target == decl => Some(value),
                 _ => None,
@@ -147,6 +151,11 @@ impl Generator<'_> {
 
     fn root_name(&self, decl: DeclId) -> String {
         let name = self.names.get(decl);
+        if let Some((library, parts)) = self.testing
+            && !parts.own.contains(&decl)
+        {
+            return format!("{library}.{name}");
+        }
         if self.class.is_none() {
             return name.to_string();
         }
@@ -224,9 +233,9 @@ impl Generator<'_> {
         Ok(args)
     }
 
-    pub fn module(&self, m: &Module) -> Code {
+    fn declarations(&self, items: &[NodeId]) -> Result<Vec<String>, String> {
         let mut defs = vec![];
-        for &id in &m.items {
+        for &id in items {
             match self.p.nodes.get(id) {
                 // Empty interfaces are tags. Concrete structs carry the runtime tag.
                 Node::Interface { decl, members }
@@ -271,18 +280,34 @@ impl Generator<'_> {
                 _ => return Err(self.unsupported(id, self.p.nodes.kind(id).name())),
             }
         }
+        Ok(defs)
+    }
+
+    pub fn module(&self, m: &Module) -> Code {
+        let mut defs = self.declarations(&m.items)?;
         // Struct patterns require all local message modules to be defined.
         defs.extend(self.actors(m)?);
         let main = self
             .function(DeclId::NONE, m.init, &RefCell::default())
             .body(m.init)?;
         defs.push(format!("def temper_main() do\n{main}\nend"));
+        self.finish_scope(defs)
+    }
+
+    fn finish_scope(&self, mut defs: Vec<String>) -> Code {
         let modules = self.modules.borrow();
         if modules.alias_root || !modules.forward.is_empty() {
             let mut aliases = modules
                 .forward
                 .iter()
-                .map(|name| format!("alias __MODULE__.{name}"))
+                .map(|name| {
+                    if let Some((library, parts)) = self.testing
+                        && parts.used.iter().any(|&d| self.names.get(d) == name)
+                    {
+                        return format!("alias {library}.{name}");
+                    }
+                    format!("alias __MODULE__.{name}")
+                })
                 .collect::<Vec<_>>();
             if modules.alias_root {
                 aliases.insert(0, "alias __MODULE__".into());
@@ -692,9 +717,8 @@ impl Generator<'_> {
             )),
             CallFunction { callee, args, .. }
                 if self.p.modules[0]
-                    .items
-                    .iter()
-                    .any(|&n| matches!(self.p.nodes.get(n),Function{decl,..} if decl==callee)) =>
+                    .all_items()
+                    .any(|n| matches!(self.p.nodes.get(n),Function{decl,..} if decl==callee)) =>
             {
                 let mut values = self.args(args, lines)?;
                 if self.effects.needs(callee) {
@@ -716,6 +740,11 @@ impl Generator<'_> {
                     .is_some_and(|&n| matches!(self.p.nodes.get(n), Omitted {}))
                 {
                     args = &args[..args.len() - 1];
+                }
+                if self.testing.is_some()
+                    && let Some(op) = crate::state::test_op(self.p, method)
+                {
+                    return self.test_call(id, receiver, op, args, lines);
                 }
                 match (q.as_str(), args) {
                     ("core.type Console.log()", [msg]) if matches!(self.p.nodes.get(receiver),GetModuleLet{target} if self.console(target)) => {

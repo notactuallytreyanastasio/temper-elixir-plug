@@ -32,6 +32,20 @@ pub fn called(node: Node) -> Option<DeclId> {
     }
 }
 
+pub fn test_op(p: &Program, decl: DeclId) -> Option<&str> {
+    let method = p.name(decl);
+    if !matches!(
+        method,
+        "assert" | "assertHard" | "softFailToHard" | "passing" | "messages"
+    ) {
+        return None;
+    }
+    let owner = p.decls.get(decl).owner;
+    (temper_tmpl::qname::is_external(p, decl)
+        && temper_tmpl::qname::std_key(p, owner).as_deref() == Some("std/testing.type Test"))
+    .then_some(method)
+}
+
 impl Effects {
     pub fn analyze(p: &Program, module: &Module) -> Self {
         let mut callers: HashMap<DeclId, Vec<DeclId>> = HashMap::new();
@@ -39,6 +53,7 @@ impl Effects {
         let mut compared = HashSet::new();
         let mut unknown_identity = false;
         let mut access = HashMap::<DeclId, Access>::new();
+        let mut test_calls = HashSet::new();
         let mut scan = |decl, body| {
             let summary = access.entry(decl).or_default();
             walk(p, body, &mut |id| {
@@ -65,13 +80,20 @@ impl Effects {
                     _ => {}
                 }
                 if let Some(target) = called(p.nodes.get(id)) {
+                    if test_op(p, target).is_some() {
+                        test_calls.insert(target);
+                    }
                     callers.entry(target).or_default().push(decl);
                 }
             });
         };
         scan(DeclId::NONE, module.init);
-        for &item in &module.items {
+        for item in module.all_items().chain(module.tests.iter().copied()) {
             walk(p, item, &mut |id| match p.nodes.get(id) {
+                Node::Test { decl, body, .. } => {
+                    work.push(decl);
+                    scan(decl, body);
+                }
                 Node::Function { decl, body, .. } | Node::Method { decl, body, .. } => {
                     scan(decl, body)
                 }
@@ -81,6 +103,7 @@ impl Effects {
                 _ => {}
             });
         }
+        work.extend(test_calls);
         // Propagate field dependencies and non-repeatable calls, including
         // through recursive call cycles. Builtins without bodies include IO.
         let mut pending: Vec<_> = access.keys().copied().collect();
@@ -125,7 +148,7 @@ impl Effects {
             access,
             ..Self::default()
         };
-        for &item in &module.items {
+        for item in module.all_items() {
             if let Node::Class { decl, .. } = p.nodes.get(item)
                 && (unknown_identity
                     || compared.contains(&decl)

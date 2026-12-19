@@ -1,6 +1,8 @@
 //! Experimental Elixir backend for single-module Temper libraries.
 mod cse;
 mod names;
+#[cfg(any(unix, windows))]
+mod runner;
 mod scalar;
 mod state;
 mod translate;
@@ -21,7 +23,7 @@ pub const BACKEND: Backend = Backend {
     #[cfg(any(unix, windows))]
     tools: Some(&temper_tmpl::Tools {
         prepare: None,
-        test: |_, _, _| Err("temper test -b elixir is not supported yet".into()),
+        test: runner::test,
         run: |dir, lib, _| {
             use temper_tmpl::tools::{program, tool};
             program(
@@ -53,19 +55,24 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
     let alias = format!("Temper.{alias}");
     let mut from_classes = std::collections::HashSet::new();
     let mut from_functions = std::collections::HashSet::new();
-    for &item in &module.items {
+    for item in module.all_items().chain(module.tests.iter().copied()) {
         let refs = temper_tmpl::analysis::module_refs(&p, item);
         if matches!(p.nodes.get(item), temper_tmpl::Node::Class { .. }) {
             from_classes.extend(refs.iter().copied());
         }
         from_functions.extend(refs);
     }
+    // Tests run in a separate ExUnit module. Expose only the private
+    // library functions it actually calls across the module boundary.
+    let parts = temper_tmpl::analysis::test_parts(&p, module);
+    from_classes.extend(&parts.used);
     let effects = state::Effects::analyze(&p, module);
     let generator = translate::Generator {
         effects: &effects,
         layouts: &translate::updates::layouts(&p, module, &effects),
         threaded: false,
         root: &alias,
+        testing: None,
         class: None,
         receiver: "",
         heap: "state",
@@ -80,7 +87,7 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
         needs_wrap: &std::cell::Cell::new(false),
     };
     let text = generator.module(module)?;
-    Ok(vec![
+    let mut files = vec![
         OutFile {
             path: format!("{name}/lib/main.ex"),
             text,
@@ -89,5 +96,12 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
             path: format!("{name}/run.exs"),
             text: format!("Code.require_file(\"lib/main.ex\", __DIR__)\n{alias}.temper_main()\n"),
         },
-    ])
+    ];
+    if !module.tests.is_empty() {
+        files.push(OutFile {
+            path: format!("{name}/test/main_test.exs"),
+            text: generator.tests(module, &parts)?,
+        });
+    }
+    Ok(files)
 }

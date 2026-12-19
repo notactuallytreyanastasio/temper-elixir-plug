@@ -1,0 +1,179 @@
+//! Native ExUnit cases. A test gets a private object heap. Its Test value
+//! keys a list of soft failures there, shared with helpers through the
+//! ordinary state-passing convention.
+use super::{Code, Generator, indent, string};
+use std::cell::{Cell, RefCell};
+use std::collections::HashSet;
+use temper_tmpl::{
+    Module, Node, NodeId,
+    analysis::{TestParts, walk},
+};
+
+impl Generator<'_> {
+    fn test_name(&self, preferred: &str) -> String {
+        let mut name = preferred.to_owned();
+        while self.names.has_name(&name) {
+            name.push_str("Test");
+        }
+        name
+    }
+
+    pub fn tests(&self, module: &Module, parts: &TestParts) -> Code {
+        let root = format!("{}.{}", self.root, self.test_name("TemperTests"));
+        let suite = Generator {
+            root: &root,
+            testing: Some((self.root, parts)),
+            modules: &RefCell::default(),
+            needs_wrap: &Cell::new(false),
+            ..*self
+        };
+        let checks = self.test_name("Checks");
+        let mut defs = vec![
+            format!("use {}ExUnit.Case", self.module_prefix("ExUnit")),
+            include_str!("exunit.ex")
+                .trim_end()
+                .replacen("Checks", &checks, 1),
+        ];
+        defs.extend(suite.declarations(&module.test_items)?);
+        let mut names = HashSet::new();
+        for &id in &module.tests {
+            let Node::Test {
+                decl,
+                name,
+                params,
+                body,
+            } = self.p.nodes.get(id)
+            else {
+                return Err(self.unsupported(id, "test declaration"));
+            };
+            let [param] = self.p.nodes.list(params) else {
+                return Err(self.unsupported(id, "test without one Test parameter"));
+            };
+            let Node::Param { decl: param } = self.p.nodes.get(*param) else {
+                return Err(self.unsupported(id, "test parameter"));
+            };
+            let label = self.p.strings.get(name);
+            let mut title = label.to_string();
+            let mut count = 1;
+            while !names.insert(title.clone()) {
+                count += 1;
+                title = format!("{label} ({count})");
+            }
+            let locals = RefCell::default();
+            let function = suite.function(decl, id, &locals);
+            let mut used = false;
+            walk(self.p, body, &mut |id| {
+                used |= matches!(self.p.nodes.get(id),Node::Local{local} if local == param);
+            });
+            let test = if used { self.names.get(param) } else { "_" };
+            let heap = function.heap;
+            let code = function.tail_block(body, &mut false)?;
+            let run = format!(
+                "{checks}.run(fn {test}, {heap} ->\n{}\n  end)",
+                indent(&code)
+            );
+            defs.push(format!(
+                "@tag temper_name: {}\ntest {} do\n  {run}\nend",
+                string(label),
+                string(&title)
+            ));
+        }
+        Ok(format!(
+            "Code.require_file(\"../lib/main.ex\", __DIR__)\nExUnit.start()\n{}.temper_main()\n\n{}",
+            self.root,
+            suite.finish_scope(defs)?
+        ))
+    }
+
+    // Equality assertions expand to a fixed diagnostic assembled from
+    // strings and the already evaluated operands. Restrict interpolation
+    // to primitive locals whose conversion is exactly Elixir's to_string.
+    fn diagnostic(&self, body: NodeId) -> Option<String> {
+        let nodes = &self.p.nodes;
+        let [ret] = nodes.kids(body) else { return None };
+        let Node::Return { value: Some(value) } = nodes.get(*ret) else {
+            return None;
+        };
+        let mut parts = vec![value];
+        let mut text = String::new();
+        while let Some(id) = parts.pop() {
+            let local = match nodes.get(id) {
+                Node::Op { op, args, .. } if op.info()?.name == "String.cat" => {
+                    parts.extend(nodes.list(args).iter().rev().copied());
+                    continue;
+                }
+                Node::StringLit { value } => {
+                    let quoted = string(self.p.strings.get(value));
+                    text.push_str(&quoted[1..quoted.len() - 1]);
+                    continue;
+                }
+                Node::Local { local } if nodes.ty(id) == temper_tmpl::TypeId::STRING => local,
+                Node::CallMethod {
+                    method,
+                    receiver,
+                    args,
+                    ..
+                } if matches!(
+                    self.qname(method).as_str(),
+                    "core.type Int32.toString()"
+                        | "core.type Int64.toString()"
+                        | "core.type Boolean.toString()"
+                        | "core.type String.toString()"
+                ) && nodes
+                    .list(args)
+                    .iter()
+                    .all(|&a| matches!(nodes.get(a), Node::Omitted {})) =>
+                {
+                    let Node::Local { local } = nodes.get(receiver) else {
+                        return None;
+                    };
+                    local
+                }
+                _ => return None,
+            };
+            let name = self.names.get(local);
+            text.push_str(&format!("#{{{name}}}"));
+        }
+        text.starts_with("expected ")
+            .then(|| format!("  {{\"{text}\", {}}}", self.heap))
+    }
+
+    pub(super) fn test_call(
+        &self,
+        id: NodeId,
+        receiver: NodeId,
+        op: &str,
+        args: &[NodeId],
+        lines: &mut Vec<String>,
+    ) -> Code {
+        let test = self.eval(receiver, lines)?;
+        let heap = self.heap;
+        let checks = self.test_name("Checks");
+        match (op, args) {
+            ("assert" | "assertHard", [success, message]) => {
+                let condition = self.eval(*success, lines)?;
+                let Node::FunctionLiteral { body, .. } = self.p.nodes.get(*message) else {
+                    return Err(self.unsupported(*message, "assertion message callback"));
+                };
+                // The diagnostic closes over the assertion operands. Evaluate
+                // it lazily, preserving any writes on the failing path.
+                let message = match self.diagnostic(body) {
+                    Some(text) => text,
+                    None => self.body(body)?,
+                };
+                let check = if op == "assert" {
+                    "assert_soft"
+                } else {
+                    "assert_hard"
+                };
+                Ok(format!(
+                    "{checks}.{check}({heap}, {test}, {condition}, fn {heap} ->\n{message}\nend)"
+                ))
+            }
+            ("passing", []) => Ok(self.result(&format!("{checks}.messages({heap}, {test}) == []"))),
+            ("messages", []) => Ok(self.result(&format!("{checks}.messages({heap}, {test})"))),
+            ("softFailToHard", []) => Ok(format!("{checks}.harden({heap}, {test})")),
+            _ => Err(self.unsupported(id, format!("Test.{op}"))),
+        }
+    }
+}
