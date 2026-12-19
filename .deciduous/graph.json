@@ -1,5 +1,15 @@
 {
   "edges": {
+    "022116c728aee7d7f3b9": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T21:32:21.475833715+00:00",
+      "edge_id": "022116c728aee7d7f3b9",
+      "edge_type": "leads_to",
+      "from_change_id": "aa637a11-1832-4100-a29c-316fa6eeccf6",
+      "rationale": "With branch reuse in place, extend the typed counter experiment while keeping ordinary classes process-free.",
+      "to_change_id": "2494257c-0289-4a5d-90a0-a1add4e7b430",
+      "weight": 1.0
+    },
     "054a02ea5a858f17101b": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:01.476783370+00:00",
@@ -188,6 +198,16 @@
       "from_change_id": "640dd4c7-817c-4e2b-970e-9fb7afee2412",
       "rationale": "The same logical position can have multiple object identities.",
       "to_change_id": "57a3523c-f378-4aea-a0eb-38849af902d5",
+      "weight": 1.0
+    },
+    "7bad148f4be983c5a141": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T21:32:21.290874536+00:00",
+      "edge_id": "7bad148f4be983c5a141",
+      "edge_type": "leads_to",
+      "from_change_id": "4c60ab64-7129-4269-b45c-6ff973926457",
+      "rationale": "An unrelated write on a branch preserves prior reads.",
+      "to_change_id": "aa637a11-1832-4100-a29c-316fa6eeccf6",
       "weight": 1.0
     },
     "7d4f478a535600ba33f7": {
@@ -468,6 +488,24 @@
       "status": "completed",
       "title": "Omit unobserved immutable references in Elixir",
       "updated_at": "2026-12-19T18:55:17.794607964+00:00"
+    },
+    "2494257c-0289-4a5d-90a0-a1add4e7b430": {
+      "author": "Robert  Grayson",
+      "change_id": "2494257c-0289-4a5d-90a0-a1add4e7b430",
+      "created_at": "2026-12-19T21:32:21.376184700+00:00",
+      "description": "ElixirActor marks immutable transitions. Elixir 1.18.3 infers Add or Read from request heads but reports delta as term(), so guard payloads and validate raw OTP traffic separately.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "696d71877359ee95996ddc9e6bbeb3103d79c8aa",
+        "files": [
+          "crates/temper-be-elixir/src/actors.rs",
+          "crates/temper-be-elixir/examples/counter/invalid_client.ex"
+        ]
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Opt into local actors and expose the mailbox through struct clauses",
+      "updated_at": "2026-12-19T21:32:21.425260391+00:00"
     },
     "25805296-0e3b-41f3-9428-ca685040630d": {
       "author": "Robert  Grayson",
@@ -822,6 +860,24 @@
       "status": "completed",
       "title": "Use readable receiver names and lexical Elixir aliases",
       "updated_at": "2026-12-19T21:00:03.357054952+00:00"
+    },
+    "aa637a11-1832-4100-a29c-316fa6eeccf6": {
+      "author": "Robert  Grayson",
+      "change_id": "aa637a11-1832-4100-a29c-316fa6eeccf6",
+      "created_at": "2026-12-19T21:32:21.147522386+00:00",
+      "description": "Fork after the condition. Exclude returning arms and merge field and local versions without leaking arm-local bindings. Tested against the interpreter.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "e3b6fb1f60c9e462e53aa1f7e179fb768ab6fa9a",
+        "files": [
+          "crates/temper-be-elixir/src/cse.rs",
+          "crates/temper-be-elixir/examples/branches/branches.temper"
+        ]
+      },
+      "node_type": "action",
+      "status": "completed",
+      "title": "Reuse pre-branch bindings on all continuing paths",
+      "updated_at": "2026-12-19T21:32:21.234425002+00:00"
     },
     "ac4a44cc-623b-42ed-8d48-c4d73ad5d778": {
       "author": "Robert  Grayson",
