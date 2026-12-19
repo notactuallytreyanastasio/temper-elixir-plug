@@ -395,6 +395,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "temper-be-elixir"
+version = "0.7.0"
+dependencies = [
+ "temper-tmpl",
+]
+
+[[package]]
 name = "temper-be-java"
 version = "0.7.0"
 dependencies = [
@@ -450,6 +457,7 @@ dependencies = [
  "temper-analysis",
  "temper-be-cpp",
  "temper-be-csharp",
+ "temper-be-elixir",
  "temper-be-java",
  "temper-be-js",
  "temper-be-lua",

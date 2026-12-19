@@ -1,0 +1,67 @@
+//! Experimental Elixir backend for single-module Temper libraries.
+mod names;
+mod translate;
+
+use temper_tmpl::{Backend, OutFile, Program, QNames, naming, version::RuntimeVersion};
+
+pub const BACKEND: Backend = Backend {
+    name: "elixir",
+    comment: "#",
+    runtime: &[],
+    runtime_version: &RuntimeVersion {
+        spots: &[],
+        unpublished: &[],
+    },
+    rules: &names::RULES,
+    translate: |p, _| translate(p),
+    default: false,
+    #[cfg(any(unix, windows))]
+    tools: Some(&temper_tmpl::Tools {
+        prepare: None,
+        test: |_, _, _| Err("temper test -b elixir is not supported yet".into()),
+        run: |dir, lib, _| {
+            use temper_tmpl::tools::{program, tool};
+            program(
+                std::process::Command::new(tool("ELIXIR", "elixir"))
+                    .current_dir(dir.join(&lib.name))
+                    .arg("run.exs"),
+                "elixir",
+            )
+        },
+    }),
+    #[cfg(not(any(unix, windows)))]
+    tools: None,
+};
+
+pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
+    let lowered = temper_tmpl::switches::to_if_chains(p);
+    let p = temper_tmpl::reach::partition(lowered.as_ref().unwrap_or(p), |_| false);
+    let [module] = p.modules.as_slice() else {
+        return Err("Elixir currently requires one module per library".into());
+    };
+    let name = &p.library.name;
+    let alias = naming::pascal_case(&name.replace('-', "_"));
+    if !alias.starts_with(|c: char| c.is_ascii_uppercase())
+        || !alias.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+    {
+        return Err(format!("invalid Elixir module name for {name}"));
+    }
+    let alias = format!("Temper.{alias}");
+    let generator = translate::Generator {
+        p: &p,
+        names: naming::assign_checked(&p, &names::RULES)?,
+        qnames: QNames::derive(&p),
+        needs_wrap: Default::default(),
+    };
+    let text = generator.module(module, &alias)?;
+    Ok(vec![
+        OutFile {
+            path: format!("{name}/lib/main.ex"),
+            text,
+        },
+        OutFile {
+            path: format!("{name}/run.exs"),
+            text: format!("Code.require_file(\"lib/main.ex\", __DIR__)\n{alias}.temper_main()\n"),
+        },
+    ])
+}

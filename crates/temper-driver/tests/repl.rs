@@ -8,6 +8,7 @@
 #![cfg(all(
     feature = "cpp",
     feature = "csharp",
+    feature = "elixir",
     feature = "java",
     feature = "js",
     feature = "lua",

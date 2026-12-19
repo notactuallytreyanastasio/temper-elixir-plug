@@ -88,7 +88,7 @@ const IGNOREFILE: &str = "    -ign, --ignorefile FILE
 ";
 
 const BACKEND: &str = "    -b, --backend BACKEND
-            A backend; may be given more than once: cpp, csharp, java,
+            A backend; may be given more than once: cpp, csharp, elixir, java,
             js, lua, py, or rust.
 ";
 
@@ -169,7 +169,7 @@ pub fn command(name: &str) -> Option<String> {
              \x20   --library NAME\n\
              \x20           The library to run, by its dashed name (required).\n\
              \x20   -b, --backend BACKEND\n\
-             \x20           cpp, csharp, java, js, lua, py, rust, or interp (required).\n\
+             \x20           cpp, csharp, elixir, java, js, lua, py, rust, or interp (required).\n\
              {WORKROOT}{IGNOREFILE}\
              \x20   -o, --output-directory DIR\n\
              \x20           As for build.\n\

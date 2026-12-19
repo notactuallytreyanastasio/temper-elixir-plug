@@ -19,7 +19,7 @@ path = "src/main.rs"
 # smaller build can leave some out; `temper build -b js` and such then
 # say it wasn't built in. `net` is temper-frontend's web client for std `net`.
 [features]
-default = ["net", "py", "rust", "js", "java", "csharp", "cpp", "lua"]
+default = ["net", "py", "rust", "js", "java", "csharp", "cpp", "lua", "elixir"]
 net = ["temper-frontend/net"]
 py = ["temper-driver/py"]
 rust = ["temper-driver/rust"]
@@ -28,6 +28,7 @@ java = ["temper-driver/java"]
 csharp = ["temper-driver/csharp"]
 cpp = ["temper-driver/cpp"]
 lua = ["temper-driver/lua"]
+elixir = ["temper-driver/elixir"]
 
 [dependencies]
 # Line editing for `temper repl` on a terminal (history, multi-line

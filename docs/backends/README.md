@@ -14,6 +14,10 @@ Each backend has an ID, which the `-b` (`--backend`) flag of
 By default, `temper build` builds C#, Java, JavaScript, Lua, Python,
 and Rust; C++ is built when asked for (`-b cpp`).
 
+An [experimental Elixir backend](../../crates/temper-be-elixir/README.md)
+accepts single-module libraries with `temper build -b elixir` and
+`temper run -b elixir --library NAME`. It has no test runner yet.
+
 | Language | ID | Targets | Package | Tests run with |
 |---|---|---|---|---|
 | [C++](#c-cpp) | `cpp` | C++14 (C++20 for `co_await`) | a CMake project | its own test program |

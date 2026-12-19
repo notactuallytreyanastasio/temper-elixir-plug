@@ -184,7 +184,12 @@ pub fn built_in() -> impl Iterator<Item = &'static str> {
 /// The backends this build has ([`Registry`]).
 fn registry() -> &'static Registry {
     static REGISTRY: OnceLock<Registry> = OnceLock::new();
-    REGISTRY.get_or_init(Registry::built_in)
+    REGISTRY.get_or_init(|| {
+        let mut registry = Registry::built_in();
+        // The experimental Elixir backend is currently CLI-only.
+        registry.retain(|backend| backend.name != "elixir");
+        registry
+    })
 }
 
 /// Settles the input buffer once, as `generate` does, and keeps all a
@@ -870,7 +875,8 @@ mod tests {
                 }
             }
         }
-        assert!(generate_source(String::new(), 7).contains("no backend 7"));
+        let missing = temper_driver::KNOWN.len() as u32;
+        assert!(generate_source(String::new(), missing).contains(&format!("no backend {missing}")));
     }
 
     /// `compile`'s JSON for source, natively, with room to recurse.

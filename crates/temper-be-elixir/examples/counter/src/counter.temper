@@ -1,0 +1,3 @@
+export let addDelta(state: Int, delta: Int): Int {
+  state + delta
+}

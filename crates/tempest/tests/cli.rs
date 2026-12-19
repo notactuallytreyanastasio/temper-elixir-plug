@@ -1734,3 +1734,65 @@ fn killing_tempest_kills_its_children() {
         }
     });
 }
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_build_and_run() {
+    let source = r##"
+export let limit = 2147483647;
+export let addDelta(state: Int, delta: Int): Int { state + delta }
+let fib(n: Int): Int {
+    if (n < 2) { return n; }
+    fib(n - 1) + fib(n - 2)
+}
+let sum(n: Int): Int {
+    var acc = 0;
+    var i = 0;
+    while (i < n) {
+        if (i % 2 == 0) { acc += i; }
+        i += 1;
+    }
+    acc
+}
+let divide(a: Int, b: Int): Int { (a / b) orelse 999 }
+console.log("fib=${fib(8)} sum=${sum(5)}");
+console.log("${addDelta(limit, 1)} ${divide(-5, 2)} ${divide(5, 0)}");
+console.log("#{1 + 2} λ");
+"##;
+    with_library("elixir", &[("demo.temper", source)], |dir| {
+        let (code, _, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+        assert_eq!(code, 0, "{err}");
+        let file = Path::new(dir).join("temper.out/elixir/a/lib/main.ex");
+        let text = fs::read_to_string(file).unwrap();
+        assert!(text.contains("def add_delta(state, delta)"));
+        assert!(text.contains("defp fib(n)"));
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_none() {
+            eprintln!("skipping Elixir execution, elixir unavailable");
+            return;
+        }
+        let run = |backend| tempest(&["run", "-b", backend, "-w", dir, "--library", "a"]);
+        let (code, expected, err) = run("interp");
+        assert_eq!(code, 0, "{err}");
+        assert_eq!(expected, "fib=21 sum=6\n-2147483648 -2 999\n#{1 + 2} λ\n");
+        let (code, out, err) = run("elixir");
+        assert_eq!(code, 0, "{err}");
+        assert_eq!(out, expected, "{err}");
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_reports_unsupported_declarations() {
+    with_library(
+        "elixir-class",
+        &[("box.temper", "export class Box(public n: Int) {}\n")],
+        |dir| {
+            let (code, _, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+            assert_eq!(code, 1);
+            assert!(
+                err.contains("Elixir backend: Class") && err.contains("box.temper"),
+                "{err}"
+            );
+        },
+    );
+}

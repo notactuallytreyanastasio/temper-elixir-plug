@@ -8,7 +8,7 @@
 //! ([`temper_tmpl::Tools`]); `temper init`'s skeleton ([`init`]); and
 //! the build's version, from git ([`version`]).
 //!
-//! Each built-in backend is a cargo feature (`cpp`, `csharp`, `java`,
+//! Each built-in backend is a cargo feature (`cpp`, `csharp`, `elixir`, `java`,
 //! `js`, `lua`, `py`, and `rust`), all on by default.
 
 pub mod build;
@@ -27,10 +27,10 @@ use temper_frontend::to_tmpl::to_tmpl;
 use temper_tmpl::naming::{Interface, assign};
 use temper_tmpl::{Backend, Profile, Program, validate};
 
-/// Every backend's name, alphabetically, whether or not this build has
+/// Every backend name, in stable wasm index order, whether or not this build has
 /// it, so a name left out can say so; the playground's wasm numbers
 /// backends by their places here.
-pub const KNOWN: [&str; 7] = ["cpp", "csharp", "java", "js", "lua", "py", "rust"];
+pub const KNOWN: [&str; 8] = ["cpp", "csharp", "java", "js", "lua", "py", "rust", "elixir"];
 
 /// Kotlin Temper's backends that tempest doesn't have yet, alphabetically,
 /// so the command can say so rather than that there's no such backend:
@@ -55,6 +55,8 @@ impl Registry {
             &temper_be_cpp::BACKEND,
             #[cfg(feature = "csharp")]
             &temper_be_csharp::BACKEND,
+            #[cfg(feature = "elixir")]
+            &temper_be_elixir::BACKEND,
             #[cfg(feature = "java")]
             &temper_be_java::BACKEND,
             #[cfg(feature = "js")]
@@ -67,6 +69,12 @@ impl Registry {
             &temper_be_rust::BACKEND,
         ];
         Registry { backends }
+    }
+
+    /// Limit a tool to its supported targets when Cargo unifies features
+    /// across workspace members.
+    pub fn retain(&mut self, keep: impl Fn(&Backend) -> bool) {
+        self.backends.retain(|backend| keep(backend));
     }
 
     /// Every backend it has.

@@ -1,0 +1,433 @@
+use temper_tmpl::analysis::walk;
+use temper_tmpl::{DeclId, Facts, Kids, Module, Node, NodeId, Program, QNames, naming::NameMap};
+
+pub struct Generator<'a> {
+    pub p: &'a Program,
+    pub names: NameMap,
+    pub qnames: QNames,
+    pub needs_wrap: std::cell::Cell<bool>,
+}
+
+type Code = Result<String, String>;
+
+fn indent(text: &str) -> String {
+    text.lines()
+        .map(|line| {
+            if line.is_empty() {
+                String::new()
+            } else {
+                format!("  {line}")
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+fn string(s: &str) -> String {
+    let mut out = String::from("\"");
+    for c in s.chars() {
+        match c {
+            '"' | '\\' | '#' => {
+                out.push('\\');
+                out.push(c)
+            }
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if c.is_control() => out.push_str(&format!("\\u{{{:x}}}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    out
+}
+
+impl Generator<'_> {
+    fn unsupported(&self, id: NodeId, what: impl std::fmt::Display) -> String {
+        let at = self
+            .p
+            .location(self.p.nodes.span(id))
+            .map(|s| format!(" at {s}"))
+            .unwrap_or_default();
+        format!("not yet in the Elixir backend: {what}{at}")
+    }
+
+    fn initializer(&self, decl: DeclId) -> Option<NodeId> {
+        let nodes = &self.p.nodes;
+        nodes
+            .kids(self.p.modules[0].init)
+            .iter()
+            .find_map(|&n| match nodes.get(n) {
+                Node::InitLet { target, value } if target == decl => Some(value),
+                _ => None,
+            })
+    }
+
+    fn console(&self, decl: DeclId) -> bool {
+        let nodes = &self.p.nodes;
+        let Some(Node::CallFunction { callee, args, .. }) =
+            self.initializer(decl).map(|id| nodes.get(id))
+        else {
+            return false;
+        };
+        self.qname(callee) == "core.getConsole()"
+            && nodes
+                .list(args)
+                .iter()
+                .all(|&a| matches!(nodes.get(a), Node::Omitted {}))
+    }
+
+    fn visibility(&self, decl: DeclId) -> &'static str {
+        if self.p.decls.get(decl).facts.contains(Facts::EXPORTED) {
+            "def"
+        } else {
+            "defp"
+        }
+    }
+
+    pub fn module(&self, m: &Module, alias: &str) -> Code {
+        let mut defs = vec![];
+        for &id in &m.items {
+            match self.p.nodes.get(id) {
+                Node::ModuleLet { decl } if self.console(decl) => continue,
+                Node::ModuleLet { decl } => {
+                    // A literal can be read repeatedly without sharing mutable
+                    // state between processes or rerunning an initializer.
+                    let value = self
+                        .initializer(decl)
+                        .ok_or_else(|| self.unsupported(id, "uninitialized module binding"))?;
+                    if self.p.decls.get(decl).facts.contains(Facts::VAR)
+                        || !matches!(
+                            self.p.nodes.get(value),
+                            Node::Int32Lit { .. }
+                                | Node::Int64Lit { .. }
+                                | Node::Float64Lit { .. }
+                                | Node::StringLit { .. }
+                                | Node::BoolLit { .. }
+                                | Node::Null {}
+                        )
+                    {
+                        return Err(self.unsupported(id, "non-literal or mutable module binding"));
+                    }
+                    defs.push(format!(
+                        "{} {}(), do: {}",
+                        self.visibility(decl),
+                        self.names.get(decl),
+                        self.expr(value)?
+                    ));
+                }
+                Node::Function { decl, params, body } => {
+                    let visibility = self.visibility(decl);
+                    let mut args = vec![];
+                    for &param in self.p.nodes.list(params) {
+                        let Node::Param { decl } = self.p.nodes.get(param) else {
+                            return Err(self.unsupported(param, "parameter"));
+                        };
+                        if self.p.decls.get(decl).facts.contains(Facts::OPTIONAL) {
+                            return Err(self.unsupported(param, "optional parameter"));
+                        }
+                        args.push(self.names.get(decl));
+                    }
+                    let body = self.body(body)?;
+                    defs.push(format!(
+                        "{visibility} {}({}) do\n{body}\nend",
+                        self.names.get(decl),
+                        args.join(", ")
+                    ));
+                }
+                _ => return Err(self.unsupported(id, self.p.nodes.kind(id).name())),
+            }
+        }
+        let main = self.body(m.init)?;
+        defs.push(format!("def temper_main() do\n{main}\nend"));
+        if self.needs_wrap.get() {
+            defs.push("defp temper_wrap(value, bits) do\n  <<signed::signed-size(bits)>> = <<value::size(bits)>>\n  signed\nend".into());
+        }
+        Ok(format!(
+            "defmodule {alias} do\n{}\nend\n",
+            indent(&defs.join("\n\n"))
+        ))
+    }
+
+    fn body(&self, block: NodeId) -> Code {
+        let mut lines = vec![];
+        let mut tail = "nil".to_string();
+        let stmts = self.p.nodes.kids(block);
+        let mut early_return = false;
+        for (i, &id) in stmts.iter().enumerate() {
+            if let Node::Return { value } = self.p.nodes.get(id) {
+                if let Some(v) = value {
+                    tail = self.expr(v)?
+                }
+                break;
+            }
+            if matches!(self.p.nodes.get(id), Node::InitLet { .. }) {
+                continue;
+            }
+            walk(self.p, id, &mut |n| {
+                early_return |= matches!(self.p.nodes.get(n), Node::Return { .. })
+            });
+            lines.push(self.stmt(id, Some(&stmts[i + 1..]))?);
+        }
+        lines.push(tail);
+        let code = indent(&lines.join("\n"));
+        // Returns inside a branch leave the enclosing Temper function.
+        if early_return {
+            Ok(format!(
+                "{code}\ncatch\n  {{:temper_return, temper_result}} -> temper_result"
+            ))
+        } else {
+            Ok(code)
+        }
+    }
+
+    fn branch(&self, id: NodeId, state: &str) -> Code {
+        let mut lines = vec![];
+        for &child in self.p.nodes.kids(id) {
+            lines.push(self.stmt(child, None)?);
+            if matches!(self.p.nodes.get(child), Node::Return { .. }) {
+                return Ok(lines.join("\n"));
+            }
+        }
+        lines.push(state.into());
+        Ok(lines.join("\n"))
+    }
+
+    // Elixir bindings made in an if or anonymous function do not escape.
+    // Return exactly the locals written here and declared outside the block.
+    fn state(&self, id: NodeId, rest: Option<&[NodeId]>) -> (String, String) {
+        let mut assigned = vec![];
+        let mut declared = vec![];
+        walk(self.p, id, &mut |n| match self.p.nodes.get(n) {
+            Node::Assign { local, .. } if !assigned.contains(&local) => assigned.push(local),
+            Node::Let { local, .. } => declared.push(local),
+            _ => {}
+        });
+        assigned.retain(|d| !declared.contains(d));
+        // A loop index may only be needed during iteration. Avoid binding
+        // it again at the exit when the rest of the function never reads it.
+        let mut read = std::collections::HashSet::new();
+        if let Some(rest) = rest {
+            for &stmt in rest {
+                walk(self.p, stmt, &mut |n| {
+                    if let Node::Local { local } = self.p.nodes.get(n) {
+                        read.insert(local);
+                    }
+                });
+            }
+        }
+        let tuple = |output: bool| {
+            let names = assigned
+                .iter()
+                .map(|&d| {
+                    if output && rest.is_some() && !read.contains(&d) {
+                        "_"
+                    } else {
+                        self.names.get(d)
+                    }
+                })
+                .collect::<Vec<_>>();
+            format!("{{{}}}", names.join(", "))
+        };
+        (tuple(false), tuple(true))
+    }
+
+    fn stmt(&self, id: NodeId, rest: Option<&[NodeId]>) -> Code {
+        use Node::*;
+        match self.p.nodes.get(id) {
+            Let { local, init } => Ok(format!(
+                "{} = {}",
+                self.names.get(local),
+                self.optional(init)?
+            )),
+            Assign { local, value } => {
+                Ok(format!("{} = {}", self.names.get(local), self.expr(value)?))
+            }
+            ExprStatement { expr } => self.expr(expr),
+            Return { value } => Ok(format!(
+                "throw({{:temper_return, {}}})",
+                self.optional(value)?
+            )),
+            If { cond, then, els } => {
+                let (state, output) = self.state(id, rest);
+                if state == "{}" {
+                    let yes = indent(&self.branch(then, "nil")?);
+                    let no = match els {
+                        Some(n) => format!("else\n{}\n", indent(&self.branch(n, "nil")?)),
+                        None => String::new(),
+                    };
+                    return Ok(format!("if {} do\n{yes}\n{no}end", self.expr(cond)?));
+                }
+                let yes = indent(&self.branch(then, &state)?);
+                let no = indent(&match els {
+                    Some(n) => self.branch(n, &state)?,
+                    None => state.clone(),
+                });
+                Ok(format!(
+                    "{output} = if {} do\n{yes}\nelse\n{no}\nend",
+                    self.expr(cond)?
+                ))
+            }
+            While { cond, body, .. } => {
+                let (state, output) = self.state(id, rest);
+                let step = indent(&indent(
+                    &self.branch(body, &format!("temper_recur.(temper_recur, {state})"))?,
+                ));
+                Ok(format!(
+                    "temper_loop = fn temper_recur, {state} ->\n  if {} do\n{step}\n  else\n    {state}\n  end\nend\n{output} = temper_loop.(temper_loop, {state})",
+                    self.expr(cond)?
+                ))
+            }
+            _ => Err(self.unsupported(id, self.p.nodes.kind(id).name())),
+        }
+    }
+
+    fn optional(&self, value: Option<NodeId>) -> Code {
+        value.map_or_else(|| Ok("nil".into()), |v| self.expr(v))
+    }
+
+    fn args(&self, args: Kids) -> Result<Vec<String>, String> {
+        self.p
+            .nodes
+            .list(args)
+            .iter()
+            .map(|&n| self.expr(n))
+            .collect()
+    }
+    fn qname(&self, d: DeclId) -> String {
+        self.qnames
+            .get(d)
+            .map(|q| q.to_string())
+            .unwrap_or_else(|| self.p.name(d).into())
+    }
+    fn expr(&self, id: NodeId) -> Code {
+        use Node::*;
+        match self.p.nodes.get(id) {
+            BoolLit { value } => Ok(value.to_string()),
+            Int32Lit { value } => Ok(value.to_string()),
+            Int64Lit { value } => Ok(value.to_string()),
+            Float64Lit { value } if value.is_finite() => Ok(format!("{value:?}")),
+            StringLit { value } => Ok(string(self.p.strings.get(value))),
+            VoidLit {} | Null {} => Ok("nil".into()),
+            GetModuleLet { target }
+                if self.initializer(target).is_some() && !self.console(target) =>
+            {
+                Ok(format!("{}()", self.names.get(target)))
+            }
+            Local { local } => Ok(self.names.get(local).into()),
+            ListLit { items } => Ok(format!("[{}]", self.args(items)?.join(", "))),
+            Upcast { value } | AsNullable { value } | NonNull { value } => self.expr(value),
+            IsNull { value } => Ok(format!("is_nil({})", self.expr(value)?)),
+            Identical { left, right } | EqNullable { left, right, .. } => {
+                Ok(format!("({} === {})", self.expr(left)?, self.expr(right)?))
+            }
+            Or { left, right } => Ok(format!("({} or {})", self.expr(left)?, self.expr(right)?)),
+            And { left, right } => Ok(format!("({} and {})", self.expr(left)?, self.expr(right)?)),
+            Coalesce { left, right } => Ok(format!(
+                "(case {} do nil -> {}; temper_result -> temper_result end)",
+                self.expr(left)?,
+                self.expr(right)?
+            )),
+            IfValue { cond, then, els } => Ok(format!(
+                "if({}, do: {}, else: {})",
+                self.expr(cond)?,
+                self.expr(then)?,
+                self.expr(els)?
+            )),
+            Bubble { .. } => Ok("throw(:temper_bubble)".into()),
+            Panic {} => Ok("raise(\"Temper panic\")".into()),
+            OrElse { body, fallback } => Ok(format!(
+                "(try do {} catch :temper_bubble -> {} end)",
+                self.expr(body)?,
+                self.expr(fallback)?
+            )),
+            CallFunction { callee, args, .. }
+                if self.p.modules[0]
+                    .items
+                    .iter()
+                    .any(|&n| matches!(self.p.nodes.get(n),Function{decl,..} if decl==callee)) =>
+            {
+                Ok(format!(
+                    "{}({})",
+                    self.names.get(callee),
+                    self.args(args)?.join(", ")
+                ))
+            }
+            CallFunction { callee, .. } => Err(self.unsupported(id, self.qname(callee))),
+            CallMethod {
+                method,
+                receiver,
+                args,
+                ..
+            } => {
+                let q = self.qname(method);
+                let mut args = self.p.nodes.list(args);
+                while args
+                    .last()
+                    .is_some_and(|&n| matches!(self.p.nodes.get(n), Omitted {}))
+                {
+                    args = &args[..args.len() - 1];
+                }
+                match (q.as_str(), args) {
+                    ("core.type Console.log()", [msg]) if matches!(self.p.nodes.get(receiver),GetModuleLet{target} if self.console(target)) => {
+                        Ok(format!("IO.puts({})", self.expr(*msg)?))
+                    }
+                    (
+                        "core.type Int32.toString()"
+                        | "core.type Int64.toString()"
+                        | "core.type Boolean.toString()"
+                        | "core.type String.toString()",
+                        [],
+                    ) => Ok(format!("to_string({})", self.expr(receiver)?)),
+                    _ => Err(self.unsupported(id, q)),
+                }
+            }
+            Op { op, args, .. } => {
+                let name = op.info().unwrap().name;
+                operation(name, &self.args(args)?, &self.needs_wrap)
+                    .ok_or_else(|| self.unsupported(id, name))
+            }
+            _ => Err(self.unsupported(id, self.p.nodes.kind(id).name())),
+        }
+    }
+}
+
+fn operation(name: &str, args: &[String], needs_wrap: &std::cell::Cell<bool>) -> Option<String> {
+    let (ty, op) = name.split_once('.')?;
+    let width = match ty {
+        "Int32" => Some(32),
+        "Int64" => Some(64),
+        _ => None,
+    };
+    let value = match (op, args) {
+        ("not", [a]) => return Some(format!("(not {a})")),
+        ("neg", [a]) => format!("(-{a})"),
+        ("div" | "divSafe" | "mod" | "modSafe", [a, b]) if width.is_some() => {
+            let f = if op.starts_with("div") { "div" } else { "rem" };
+            format!("(try do {f}({a}, {b}) rescue ArithmeticError -> throw(:temper_bubble) end)")
+        }
+        (op, [a, b]) => {
+            let symbol = match op {
+                "add" => "+",
+                "sub" => "-",
+                "mul" => "*",
+                "cat" => "<>",
+                "eq" => "===",
+                "lt" => "<",
+                "le" => "<=",
+                "gt" => ">",
+                "ge" => ">=",
+                _ => return None,
+            };
+            format!("({a} {symbol} {b})")
+        }
+        _ => return None,
+    };
+    match (width, op) {
+        (Some(bits), "add" | "sub" | "mul" | "neg" | "div" | "divSafe") => {
+            needs_wrap.set(true);
+            Some(format!("temper_wrap({value}, {bits})"))
+        }
+        _ => Some(value),
+    }
+}

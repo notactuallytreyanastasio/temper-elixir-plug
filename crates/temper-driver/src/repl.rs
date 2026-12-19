@@ -149,7 +149,9 @@ impl temper_frontend::repl::ReplTools for ReplTools {
 /// entry points and re-exports, and support code.
 fn own_code(path: &str) -> bool {
     let name = path.rsplit('/').next().unwrap_or(path);
-    let source = [".py", ".js", ".lua", ".java", ".cs", ".cpp", ".hpp", ".rs"];
+    let source = [
+        ".ex", ".py", ".js", ".lua", ".java", ".cs", ".cpp", ".hpp", ".rs",
+    ];
     let boilerplate = [
         "__init__.py",
         "index.js",

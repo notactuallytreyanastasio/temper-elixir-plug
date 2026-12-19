@@ -17,7 +17,8 @@ The REPL's own functions:
       "module"  the module translate shows: input n after the inputs it uses
       "tmpl"    that module as tmpl, what backends translate
   translate(n, lang)  that module translated into lang, which is cpp, csharp,
-                      java, js, lua, py, or rust; translate(n) into each
+                      elixir, java, js, lua, py, or rust; translate(n) into
+                      each
   runTests()          input 0's tests again, against the newest declarations
 
 An input's own help, describe, translate, or runTests shadows the REPL's
@@ -103,7 +104,7 @@ const x = 1;
 const x__2 = (x + 1) | 0;
 twice(x__2);
 interactive#5: void
-Failed: translate: the language is cpp, csharp, java, js, lua, py, or rust
+Failed: translate: the language is cpp, csharp, elixir, java, js, lua, py, or rust
 interactive#6: fail
 
 === translate into each language
@@ -145,6 +146,14 @@ namespace Interactive;
 public static class InteractiveGlobal
 {
 }
+// interactive/lib/main.ex
+defmodule Temper.Interactive do
+  defp answer(), do: 42
+
+  def temper_main() do
+    nil
+  end
+end
 // interactive/src/main/java/interactive/InteractiveGlobal.java
 package interactive;
 
