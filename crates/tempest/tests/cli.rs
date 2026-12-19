@@ -2937,6 +2937,10 @@ fn elixir_plug_string_and_branch_semantics() {
             include_str!("../../temper-be-elixir/examples/plug/src/middleware.temper"),
         ),
         (
+            "headers.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/headers.temper"),
+        ),
+        (
             "token.temper",
             include_str!("../../temper-be-elixir/examples/plug/src/token.temper"),
         ),
@@ -2966,13 +2970,20 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(adapters.contains("Temper.A.method_override(conn.method, value)"));
         assert!(adapters.contains("Temper.A.request_url(Atom.to_string(conn.scheme)"));
         assert!(adapters.contains("Temper.A.token(text) || false"));
+        assert_eq!(adapters.matches("defmodule Temper.Plug.Conn do").count(), 1);
+        for side in ["req", "resp"] {
+            assert!(adapters.contains(&format!(
+                "def get_{side}_header(%Plug.Conn{{}} = conn, key) when is_binary(key)"
+            )));
+            assert!(adapters.contains(&format!("Temper.A.get_header(conn.{side}_headers, key)")));
+        }
         assert!(!text.contains("Plug.Conn"));
         assert!(text.contains("Enum.map(:binary.split(text, \",\", [:global]), &strip_spaces/1)"));
         assert!(text.contains("Enum.filter(parts, fn item ->"));
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 14 of 14\n"), "{out}{err}");
+            assert!(out.ends_with("Tests passed: 16 of 16\n"), "{out}{err}");
         }
     });
 }
@@ -3127,4 +3138,45 @@ fn elixir_plug_binding_contracts() {
             }
         },
     );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_rejects_invalid_header_bindings() {
+    let source = "export let count(headers: List<Pair<String, Int>>): Int { headers.length }";
+    let valid = "export let count(headers: List<Pair<String, String>>): Int { headers.length }";
+    let item = r#"{"kind":"conn","module":"Temper.Example.Conn","name":"count_headers","function":"count","inputs":["req_headers"]}"#;
+    with_library("elixir-header-contracts", &[], |dir| {
+        for (declaration, fields, expected) in [
+            (
+                source,
+                item.to_owned(),
+                "requires List<Pair<String, String>>",
+            ),
+            (valid, format!("{item},{item}"), "duplicate definition"),
+            (
+                valid,
+                item.replace("count_headers", "end"),
+                "invalid Elixir function name",
+            ),
+            (
+                valid,
+                item.replace("req_headers", "arg"),
+                "arg requires a String",
+            ),
+        ] {
+            fs::write(Path::new(dir).join("headers.temper"), declaration).unwrap();
+            fs::write(
+                Path::new(dir).join("elixir.bindings.json"),
+                format!("[{fields}]"),
+            )
+            .unwrap();
+            let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+            assert_ne!(code, 0);
+            assert!(
+                format!("{out}{err}").contains(expected),
+                "{expected}: {out}{err}"
+            );
+        }
+    });
 }

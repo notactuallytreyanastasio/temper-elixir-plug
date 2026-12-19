@@ -665,6 +665,26 @@ impl Generator<'_> {
                 self.call_member(callee, None, args, lines)
             }
             This {} => Ok(self.receiver.into()),
+            New { ctor, args, .. } if self.qname(ctor) == "core.type Pair.constructor()" => {
+                let [key, value] = self.p.nodes.list(args) else {
+                    return Err(self.unsupported(id, "Pair constructor arity"));
+                };
+                Ok(format!(
+                    "{{{}, {}}}",
+                    self.eval(*key, lines)?,
+                    self.eval(*value, lines)?
+                ))
+            }
+            GetField { field, object }
+                if self.core_type(self.p.nodes.ty(object), "core.type Pair") =>
+            {
+                let index = match self.p.name(field) {
+                    "key" => 0,
+                    "value" => 1,
+                    _ => return Err(self.unsupported(id, "unknown Pair field")),
+                };
+                Ok(format!("elem({}, {index})", self.eval(object, lines)?))
+            }
             New { ctor, args, .. } if self.local_member(ctor) => self.construct(ctor, args, lines),
             GetField { field, object } if self.local_member(field) => {
                 self.read_field(field, object, lines)

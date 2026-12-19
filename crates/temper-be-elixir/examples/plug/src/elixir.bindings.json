@@ -12,6 +12,14 @@
     "function": "requestUrl", "inputs": ["scheme", "host", "port", "request_path", "query_string"]
   },
   {
+    "kind": "conn", "module": "Temper.Plug.Conn", "name": "get_req_header",
+    "function": "getHeader", "inputs": ["req_headers", "arg"]
+  },
+  {
+    "kind": "conn", "module": "Temper.Plug.Conn", "name": "get_resp_header",
+    "function": "getHeader", "inputs": ["resp_headers", "arg"]
+  },
+  {
     "kind": "string_or_false", "module": "Temper.Plug.Conn.Utils",
     "function": "token"
   }

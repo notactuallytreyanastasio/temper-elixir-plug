@@ -89,6 +89,23 @@ defmodule PlugParityTest do
     end
   end
 
+  test "ordered headers retain duplicates, empty values and exact key matching" do
+    base = conn(:get, "/") |> Plug.Conn.assign(:opaque, make_ref())
+    items = [{"x-tag", "a"}, {"other", "x"}, {"x-tag", ""}, {"x-tag", "東京"}, {"X-Tag", "b"}]
+
+    for a <- items, b <- items, c <- items, key <- ["x-tag", "X-Tag", "missing", "other"] do
+      input = %{base | req_headers: [a, b, c], resp_headers: [c, b, a]}
+      assert Temper.Plug.Conn.get_req_header(input, key) === Plug.Conn.get_req_header(input, key)
+
+      assert Temper.Plug.Conn.get_resp_header(input, key) ===
+               Plug.Conn.get_resp_header(input, key)
+    end
+
+    assert Temper.Plug.Conn.get_req_header(%{base | req_headers: []}, "x") == []
+    assert Temper.Plug.Conn.get_resp_header(%{base | resp_headers: []}, "x") == []
+    assert_raise FunctionClauseError, fn -> Temper.Plug.Conn.get_req_header(base, :host) end
+  end
+
   test "raw paths, ports, repeated keys and percent escapes" do
     base = conn(:get, "/")
 

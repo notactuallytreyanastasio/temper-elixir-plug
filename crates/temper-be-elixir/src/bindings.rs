@@ -2,7 +2,7 @@
 //! can exercise the portable functions without loading Plug or starting Mix.
 use crate::translate::{Generator, indent};
 use serde::Deserialize;
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 use temper_tmpl::{Facts, Module, Node, TypeId};
 
 const FILE: &str = "elixir.bindings.json";
@@ -18,6 +18,7 @@ enum Binding {
     },
     Conn {
         module: String,
+        name: Option<String>,
         function: String,
         inputs: Vec<String>,
     },
@@ -53,7 +54,7 @@ impl Generator<'_> {
         let bindings: Vec<Binding> =
             serde_json::from_str(&file.text).map_err(|e| format!("{FILE}: {e}"))?;
         let mut seen = HashSet::new();
-        let mut modules = vec![];
+        let mut modules = BTreeMap::<&str, Vec<String>>::new();
         for (index, binding) in bindings.iter().enumerate() {
             let (module, function) = match binding {
                 Binding::Plug {
@@ -68,26 +69,60 @@ impl Generator<'_> {
             if !module_name(module)
                 || module == self.root
                 || module.starts_with(&format!("{}.", self.root))
-                || !seen.insert(module)
             {
                 return Err(format!(
                     "{context}: invalid, conflicting or duplicate module {module:?}"
                 ));
             }
-            let body = self
+            let (name, arity, body) = self
                 .binding(m, function, binding)
                 .map_err(|e| format!("{context}: {e}"))?;
-            modules.push(format!("defmodule {module} do\n{}\nend\n", indent(&body)));
+            if !seen.insert((module, name.clone(), arity))
+                || (matches!(binding, Binding::Plug { .. })
+                    && !seen.insert((module, "init".into(), 1)))
+            {
+                return Err(format!(
+                    "{context}: duplicate definition in {module} for {name}/{arity} or init/1"
+                ));
+            }
+            modules.entry(module).or_default().push(body);
         }
-        Ok(Some(modules.join("\n")))
+        Ok(Some(
+            modules
+                .into_iter()
+                .map(|(module, functions)| {
+                    format!(
+                        "defmodule {module} do\n{}\nend\n",
+                        indent(&functions.join("\n\n"))
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join("\n"),
+        ))
     }
 
-    fn binding(&self, m: &Module, function: &str, binding: &Binding) -> Result<String, String> {
-        let decl = m
+    fn header_list(&self, ty: TypeId) -> bool {
+        let [pair] = self.p.types.args(ty) else {
+            return false;
+        };
+        self.core_type(ty, "core.type List")
+            && self.core_type(*pair, "core.type Pair")
+            && self.p.types.args(*pair) == [TypeId::STRING, TypeId::STRING]
+    }
+
+    fn binding(
+        &self,
+        m: &Module,
+        function: &str,
+        binding: &Binding,
+    ) -> Result<(String, usize, String), String> {
+        let (decl, params) = m
             .items
             .iter()
             .find_map(|&id| match self.p.nodes.get(id) {
-                Node::Function { decl, .. } if self.p.name(decl) == function => Some(decl),
+                Node::Function { decl, params, .. } if self.p.name(decl) == function => {
+                    Some((decl, params))
+                }
                 _ => None,
             })
             .ok_or("expected an exported top-level function")?;
@@ -114,8 +149,10 @@ impl Generator<'_> {
                 {
                     return Err("expected (String): String?".into());
                 }
-                return Ok(format!(
-                    "def {name}(text) when is_binary(text), do: {target}(text) || false"
+                return Ok((
+                    name.to_owned(),
+                    1,
+                    format!("def {name}(text) when is_binary(text), do: {target}(text) || false"),
                 ));
             }
             Binding::Conn { inputs, .. } => (inputs, None),
@@ -124,9 +161,29 @@ impl Generator<'_> {
         if inputs.len() != sig.params.len() {
             return Err(format!("expected {} inputs", sig.params.len()));
         }
+        let mut extra = vec![];
         let mut body_key = None;
         let mut args = vec![];
-        for (input, &ty) in inputs.iter().zip(sig.params) {
+        for ((input, &ty), &param) in inputs.iter().zip(sig.params).zip(self.p.nodes.list(params)) {
+            if input == "arg" && update.is_none() {
+                let Node::Param { decl } = self.p.nodes.get(param) else {
+                    return Err("invalid parameter".into());
+                };
+                let arg = self.names.get(decl);
+                if ty != TypeId::STRING || arg == "conn" {
+                    return Err("arg requires a String parameter distinct from conn".into());
+                }
+                extra.push(arg);
+                args.push(arg.to_owned());
+                continue;
+            }
+            if matches!(input.as_str(), "req_headers" | "resp_headers") {
+                if !self.header_list(ty) {
+                    return Err(format!("{input} requires List<Pair<String, String>>"));
+                }
+                args.push(format!("conn.{input}"));
+                continue;
+            }
             let (expected, value) = if let Some(key) = input.strip_prefix("body_params.") {
                 if update.is_none()
                     || body_key.is_some()
@@ -149,8 +206,48 @@ impl Generator<'_> {
         }
         let call = format!("{target}({})", args.join(", "));
         let Some(update) = update else {
-            let conn = if args.is_empty() { "_conn" } else { "conn" };
-            return Ok(format!("def {name}(%Plug.Conn{{}} = {conn}), do: {call}"));
+            let name = match binding {
+                Binding::Conn {
+                    name: Some(alias), ..
+                } => {
+                    if !alias.starts_with(|c: char| c.is_ascii_lowercase())
+                        || !alias
+                            .bytes()
+                            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'_')
+                        || crate::names::RESERVED.contains(&alias.as_str())
+                    {
+                        return Err(format!("invalid Elixir function name {alias:?}"));
+                    }
+                    alias.as_str()
+                }
+                _ => name,
+            };
+            let conn = if args.len() == extra.len() {
+                "_conn"
+            } else {
+                "conn"
+            };
+            let mut params = format!("%Plug.Conn{{}} = {conn}");
+            for arg in &extra {
+                params.push_str(&format!(", {arg}"));
+            }
+            let guard = if extra.is_empty() {
+                String::new()
+            } else {
+                format!(
+                    " when {}",
+                    extra
+                        .iter()
+                        .map(|arg| format!("is_binary({arg})"))
+                        .collect::<Vec<_>>()
+                        .join(" and ")
+                )
+            };
+            return Ok((
+                name.to_owned(),
+                extra.len() + 1,
+                format!("def {name}({params}){guard}, do: {call}"),
+            ));
         };
         if field(update)? != sig.result {
             return Err(format!("incompatible result type for {update}"));
@@ -165,8 +262,12 @@ end"#
         } else {
             format!("def call(%Plug.Conn{{}} = conn, []), do: {write}")
         };
-        Ok(format!(
-            "@behaviour Plug\n\n@impl true\ndef init([]), do: []\n\n@impl true\n{callback}\ndef call(conn, []), do: conn"
+        Ok((
+            "call".into(),
+            2,
+            format!(
+                "@behaviour Plug\n\n@impl true\ndef init([]), do: []\n\n@impl true\n{callback}\ndef call(conn, []), do: conn"
+            ),
         ))
     }
 }

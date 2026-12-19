@@ -57,3 +57,22 @@ test("comma lists keep ordering and repeated values") {
   assert(list(" , , ").length == 0);
   assert("é🐙".split("").length == 3);
 }
+test("header lookup preserves duplicates and compares exact names") {
+  let headers = [
+    new Pair("x-tag", "one"),
+    new Pair("other", "middle"),
+    new Pair("x-tag", ""),
+    new Pair("x-tag", "one"),
+    new Pair("x-tag", "last"),
+  ];
+  let values = getHeader(headers, "x-tag");
+  assert(values.length == 4);
+  assert(values[0] == "one");
+  assert(values[1] == "");
+  assert(values[2] == "one");
+  assert(values[3] == "last");
+  assert(getHeader(headers, "X-Tag").length == 0);
+  assert(getHeader(headers, "missing").length == 0);
+  assert(headers[1].key == "other");
+  assert(headers[1].value == "middle");
+}

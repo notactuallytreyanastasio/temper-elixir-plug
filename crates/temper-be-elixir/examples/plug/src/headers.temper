@@ -1,0 +1,4 @@
+// Keep duplicates in wire order. Match the key exactly, as Plug.Conn does.
+export let getHeader(headers: List<Pair<String, String>>, key: String): List<String> {
+  headers.filter { (entry: Pair<String, String>): Boolean => entry.key == key }.map { (entry: Pair<String, String>): String => entry.value }
+}

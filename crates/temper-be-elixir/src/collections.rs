@@ -6,6 +6,10 @@ use std::cell::RefCell;
 use temper_tmpl::{Node, NodeId, analysis::walk};
 
 impl Generator<'_> {
+    pub(crate) fn core_type(&self, ty: temper_tmpl::TypeId, name: &str) -> bool {
+        temper_tmpl::analysis::nominal_decl(self.p, ty).is_some_and(|d| self.qname(d) == name)
+    }
+
     pub(super) fn split_string(
         &self,
         text: NodeId,
