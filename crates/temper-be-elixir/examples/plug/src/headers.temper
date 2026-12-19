@@ -2,3 +2,16 @@
 export let getHeader(headers: List<Pair<String, String>>, key: String): List<String> {
   headers.filter { (entry: Pair<String, String>): Boolean => entry.key == key }.map { (entry: Pair<String, String>): String => entry.value }
 }
+
+// Only the first matching pair is removed, even when keys repeat.
+export let deleteHeader(headers: List<Pair<String, String>>, key: String): List<Pair<String, String>> {
+  var removed = false;
+  headers.filter { (entry: Pair<String, String>): Boolean =>
+    if (!removed && entry.key == key) {
+      removed = true;
+      false
+    } else {
+      true
+    }
+  }
+}

@@ -2978,13 +2978,35 @@ fn elixir_plug_string_and_branch_semantics() {
             assert!(adapters.contains(&format!("Temper.A.get_header(conn.{side}_headers, key)")));
         }
         assert!(!text.contains("Plug.Conn"));
+        assert!(text.contains("List.keydelete(headers, key, 0)"));
         assert!(text.contains("for {^key, value} <- headers, do: value"));
         assert!(text.contains("Enum.map(:binary.split(text, \",\", [:global]), &strip_spaces/1)"));
         assert!(text.contains("Enum.filter(parts, fn item ->"));
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 16 of 16\n"), "{out}{err}");
+            assert!(out.ends_with("Tests passed: 18 of 18\n"), "{out}{err}");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_pair_delete_requires_a_private_first_match_flag() {
+    let source = include_str!("../../temper-be-elixir/examples/plug/src/headers.temper");
+    with_library("elixir-delete", &[], |dir| {
+        for variant in [
+            source.replace("removed = true", "removed = false"),
+            source.replace("entry.key == key", "entry.value == key"),
+            source.replace("var removed = false", "var removed = true"),
+        ] {
+            fs::write(Path::new(dir).join("headers.temper"), variant).unwrap();
+            let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+            assert_ne!(code, 0);
+            assert!(
+                format!("{out}{err}").contains("callback requiring mutable state"),
+                "{out}{err}"
+            );
         }
     });
 }

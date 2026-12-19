@@ -76,3 +76,13 @@ test("header lookup preserves duplicates and compares exact names") {
   assert(headers[1].key == "other");
   assert(headers[1].value == "middle");
 }
+
+test("delete only the first matching header") {
+  let headers = [new Pair("X", "one"), new Pair("x", "two"), new Pair("x", "three")];
+  let result = deleteHeader(headers, "x");
+  assert(result.length == 2);
+  assert(result[0].key == "X");
+  assert(result[1].value == "three");
+  assert(deleteHeader(result, "missing").length == 2);
+  assert(headers.length == 3);
+}

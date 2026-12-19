@@ -373,6 +373,9 @@ impl Generator<'_> {
     }
 
     fn tail_statements(&self, stmts: &[NodeId], main: bool, early_return: &mut bool) -> Code {
+        if !main && let Some(delete) = self.pair_delete(stmts) {
+            return Ok(indent(&self.result(&delete)));
+        }
         let mut lines = vec![];
         if main && self.threaded {
             lines.push(format!("{} = %{{}}", self.heap));

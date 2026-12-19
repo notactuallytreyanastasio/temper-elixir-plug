@@ -33,52 +33,34 @@ impl Generator<'_> {
         ))
     }
 
-    // Fuse only a direct projection of values selected by a literal
-    // callback comparing the pair key to a local. Neither callback can
-    // have effects, so no work crosses an observable evaluation boundary.
-    fn pair_lookup(&self, receiver: NodeId, mapper: NodeId) -> Option<(NodeId, DeclId)> {
+    fn unary_body(&self, callback: NodeId) -> Option<(DeclId, NodeId)> {
         use Node::*;
         let nodes = &self.p.nodes;
-        let body = |callback| {
-            let FunctionLiteral { params, body, .. } = nodes.get(callback) else {
-                return None;
-            };
-            let ([param], [stmt]) = (nodes.list(params), nodes.kids(body)) else {
-                return None;
-            };
-            let Param { decl } = nodes.get(*param) else {
-                return None;
-            };
-            let Return { value: Some(value) } = nodes.get(*stmt) else {
-                return None;
-            };
-            Some((decl, value))
-        };
-        let reads = |expr, param, name: &str| {
-            let GetField { field, object } = nodes.get(expr) else {
-                return false;
-            };
-            self.core_type(nodes.ty(object), "core.type Pair")
-                && self.p.name(field) == name
-                && matches!(nodes.get(object),Local{local} if local==param)
-        };
-        let CallMethod {
-            method,
-            receiver: list,
-            args,
-            ..
-        } = nodes.get(receiver)
-        else {
+        let FunctionLiteral { params, body, .. } = nodes.get(callback) else {
             return None;
         };
-        if self.qname(method) != "core.type Listed.filter()" {
-            return None;
-        }
-        let [filter] = nodes.list(args) else {
+        let ([param], [stmt]) = (nodes.list(params), nodes.kids(body)) else {
             return None;
         };
-        let (item, projection) = body(mapper)?;
-        let (entry, predicate) = body(*filter)?;
+        let Param { decl } = nodes.get(*param) else {
+            return None;
+        };
+        Some((decl, *stmt))
+    }
+
+    fn pair_field(&self, expr: NodeId, param: DeclId, name: &str) -> bool {
+        let nodes = &self.p.nodes;
+        let Node::GetField { field, object } = nodes.get(expr) else {
+            return false;
+        };
+        self.core_type(nodes.ty(object), "core.type Pair")
+            && self.p.name(field) == name
+            && matches!(nodes.get(object), Node::Local { local } if local == param)
+    }
+
+    fn pair_key(&self, predicate: NodeId, entry: DeclId) -> Option<DeclId> {
+        use Node::*;
+        let nodes = &self.p.nodes;
         let Op { op, args, .. } = nodes.get(predicate) else {
             return None;
         };
@@ -93,9 +75,118 @@ impl Generator<'_> {
                 op.info()?.name,
                 "String.eq" | "Int32.eq" | "Int64.eq" | "Boolean.eq"
             )
-            && reads(*left, entry, "key")
-            && reads(projection, item, "value"))
-        .then_some((list, key))
+            && self.pair_field(*left, entry, "key"))
+        .then_some(key)
+    }
+
+    fn filter_body(&self, call: NodeId) -> Option<(NodeId, DeclId, NodeId)> {
+        let nodes = &self.p.nodes;
+        let Node::CallMethod {
+            method,
+            receiver,
+            args,
+            ..
+        } = nodes.get(call)
+        else {
+            return None;
+        };
+        let [filter] = nodes.list(args) else {
+            return None;
+        };
+        if self.qname(method) != "core.type Listed.filter()" {
+            return None;
+        }
+        let (entry, stmt) = self.unary_body(*filter)?;
+        Some((receiver, entry, stmt))
+    }
+
+    // A direct projection and a primitive comparison have no observable
+    // effects, so a single comprehension can perform both operations.
+    fn pair_lookup(&self, receiver: NodeId, mapper: NodeId) -> Option<(NodeId, DeclId)> {
+        let nodes = &self.p.nodes;
+        let (list, entry, filter) = self.filter_body(receiver)?;
+        let (item, map) = self.unary_body(mapper)?;
+        let Node::Return {
+            value: Some(predicate),
+        } = nodes.get(filter)
+        else {
+            return None;
+        };
+        let Node::Return {
+            value: Some(projection),
+        } = nodes.get(map)
+        else {
+            return None;
+        };
+        let key = self.pair_key(predicate, entry)?;
+        self.pair_field(projection, item, "value")
+            .then_some((list, key))
+    }
+
+    // Match the whole body. The false flag is private, becomes true only
+    // on the first match, and cannot be read after the filter returns.
+    pub(super) fn pair_delete(&self, stmts: &[NodeId]) -> Option<String> {
+        use Node::*;
+        let nodes = &self.p.nodes;
+        let [init, ret] = stmts else { return None };
+        let Let {
+            local: flag,
+            init: Some(start),
+        } = nodes.get(*init)
+        else {
+            return None;
+        };
+        let Return { value: Some(call) } = nodes.get(*ret) else {
+            return None;
+        };
+        let (receiver, entry, stmt) = self.filter_body(call)?;
+        let Local { local: list } = nodes.get(receiver) else {
+            return None;
+        };
+        let If {
+            cond,
+            then,
+            els: Some(els),
+        } = nodes.get(stmt)
+        else {
+            return None;
+        };
+        let And { left, right } = nodes.get(cond) else {
+            return None;
+        };
+        let Op { op, args, .. } = nodes.get(left) else {
+            return None;
+        };
+        let [read] = nodes.list(args) else {
+            return None;
+        };
+        let key = self.pair_key(right, entry)?;
+        let ([set, drop], [keep]) = (nodes.kids(then), nodes.kids(els)) else {
+            return None;
+        };
+        let Assign { local, value } = nodes.get(*set) else {
+            return None;
+        };
+        let returns = |stmt, expected| {
+            matches!(nodes.get(stmt), Return {value: Some(v)}
+            if matches!(nodes.get(v), BoolLit { value } if value == expected))
+        };
+        (key != flag
+            && local == flag
+            && op.info()?.name == "Boolean.not"
+            && matches!(nodes.get(*read), Local { local } if local == flag)
+            && matches!(nodes.get(start), BoolLit { value: false })
+            && matches!(nodes.get(value), BoolLit { value: true })
+            && returns(*drop, false)
+            && returns(*keep, true))
+        .then(|| {
+            format!(
+                "{}List.keydelete({}, {}, 0)",
+                self.module_prefix("List"),
+                self.names.get(list),
+                self.names.get(key)
+            )
+        })
     }
 
     pub(super) fn enumerate(
