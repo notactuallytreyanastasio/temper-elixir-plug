@@ -40,6 +40,16 @@
       "to_change_id": "24384464-48a3-425b-8bc0-3253d6cd8e21",
       "weight": 1.0
     },
+    "0f33119c85cde4d8cd3d": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T21:09:16.324192425+00:00",
+      "edge_id": "0f33119c85cde4d8cd3d",
+      "edge_type": "leads_to",
+      "from_change_id": "a334cb04-7f0e-436f-8751-ac2fb96d1069",
+      "rationale": "Source names make mutation order visible. Forwarding an existing pair must preserve the declared result and all preceding writes.",
+      "to_change_id": "6de3fb3b-16cf-49d5-b101-f6d1595deac6",
+      "weight": 1.0
+    },
     "2eab4d392ec6a3778270": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:09.634422374+00:00",
@@ -606,6 +616,25 @@
       "status": "completed",
       "title": "Aliases and independent snapshots both work",
       "updated_at": "2026-12-19T17:59:08.889488579+00:00"
+    },
+    "6de3fb3b-16cf-49d5-b101-f6d1595deac6": {
+      "author": "Robert  Grayson",
+      "change_id": "6de3fb3b-16cf-49d5-b101-f6d1595deac6",
+      "created_at": "2026-12-19T21:09:16.178362673+00:00",
+      "description": "Reserve local names before choosing state and intermediate bindings. A final setter or Void call can return its existing pair. A discarded non-void result still requires nil with the updated state. Verified by 48 CLI tests and the blocks probe.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "a6779a6927809b4fdaa33683a09df0d04cf5348c",
+        "files": [
+          "crates/temper-be-elixir/src/expressions.rs",
+          "crates/temper-be-elixir/src/translate.rs",
+          "crates/tempest/tests/cli.rs"
+        ]
+      },
+      "node_type": "action",
+      "status": "completed",
+      "title": "Bind named results and forward matching state pairs",
+      "updated_at": "2026-12-19T21:09:16.267595797+00:00"
     },
     "7879a32c-60d7-4302-9739-cfe5b9cbafce": {
       "author": "Robert  Grayson",
