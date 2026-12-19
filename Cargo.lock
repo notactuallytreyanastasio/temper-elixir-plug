@@ -400,6 +400,7 @@ version = "0.7.0"
 dependencies = [
  "serde",
  "serde_json",
+ "temper-be-testkit",
  "temper-tmpl",
 ]
 

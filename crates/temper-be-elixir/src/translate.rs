@@ -785,6 +785,20 @@ impl Generator<'_> {
                     return self.test_call(id, receiver, op, args, lines);
                 }
                 match (q.as_str(), args) {
+                    (
+                        "core.type Int32.min()"
+                        | "core.type Int64.min()"
+                        | "core.type Int32.max()"
+                        | "core.type Int64.max()",
+                        [other],
+                    ) => {
+                        let op = if q.ends_with(".min()") { "min" } else { "max" };
+                        Ok(format!(
+                            "Elixir.Kernel.{op}({}, {})",
+                            self.eval(receiver, lines)?,
+                            self.eval(*other, lines)?
+                        ))
+                    }
                     ("core.type String.split()", [sep]) => self.split_string(receiver, *sep, lines),
                     ("core.type List.get length()" | "core.type Listed.get length()", []) => {
                         Ok(format!("length({})", self.eval(receiver, lines)?))
