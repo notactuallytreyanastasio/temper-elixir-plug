@@ -245,18 +245,60 @@ actor = Actor.start(CounterState.new(0))
 :closed = Actor.await(Actor.close(actor))
 ```
 
-Only `Actor.start/1` starts a process. The caller sends requests with
+`Actor.start/1` starts an anonymous actor. The caller sends requests with
 `GenServer.cast/2` in order. Each request returns a monitor reference that
 also serves as a one-use reply address. Call `Actor.await/2` in the sending
 process to receive the reply or a server exit. A timeout discards the
 reply address and leaves queued work in place.
 
-The generated GenServer validates
-each request, runs the transition and returns the full next snapshot while
+The generated GenServer validates each request, runs the transition
+and returns the full next snapshot while
 installing it as state. The [Elixir harness](examples/counter/actors.exs)
 checks independent servers, invalid requests, replies awaited out of order
 and a close following additions from one sender. Closing does not guarantee
 that messages from other senders have drained.
+
+### Named actors and supervision
+
+One optional `ActorSystem` per generated library supervises a unique
+Elixir `Registry` and a `DynamicSupervisor` on the local BEAM node. Put
+`Temper.Counter.ActorSystem` in your application's children or start it
+explicitly. Anonymous actors run independently of this supervisor. The
+compiler appends `Runtime` to the system module name if a Temper class
+already uses it.
+
+```elixir
+alias Temper.Counter.{ActorSystem, Add, CounterState}
+alias CounterState.Actor
+
+{:ok, system} = ActorSystem.start_link()
+{:ok, owner} = Actor.start_named("score", CounterState.new(40))
+{:ok, sender} = Actor.lookup("score")
+%CounterState{total: 42} = Actor.await(Actor.request(sender, Add.new(2)))
+{:error, :rejected} = Actor.await(Actor.close(sender))
+:closed = Actor.await(Actor.close(owner))
+:error = Actor.lookup("score")
+Supervisor.stop(system)
+```
+
+* Names are binary keys scoped to an actor type. The actor registers
+  itself during initialization, so competing starts yield one owner and
+  `{:error, :already_registered}` for the others. A missing key yields
+  `:error`. Before the system starts, lookup and named start return
+  `{:error, :not_started}`.
+* Registering a name opts into public local discovery. Lookup exposes
+  only the send token. The creator can also call `Actor.sender(owner)`
+  to obtain a send-only reference for an anonymous actor. The owner
+  retains the separate authority to close the mailbox.
+* Closing releases the name before acknowledging the request. A crash
+  removes the registration. Workers use `restart: :temporary` because
+  their current state lives only in memory. Starting a replacement takes
+  a new initial state and creates fresh references. An old reference
+  stays bound to its original PID, even after the name is reused.
+* Use `Process.monitor(pid)` to observe termination. Requests already
+  waiting for replies report the exit reason if the actor dies. Stopping
+  the system terminates its named workers. If the registry supervisor
+  fails, the `:rest_for_one` strategy also retires those workers.
 
 ### What Elixir can infer
 

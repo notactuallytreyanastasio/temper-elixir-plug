@@ -200,7 +200,7 @@ text{font-family:'Liberation Sans',Arial,sans-serif;fill:#292239;font-size:24px}
 <rect x="58" y="1146" width="1084" height="152" rx="12" fill="#2b233c"/>
 <text xml:space="preserve" x="82" y="1186" class="tiny lav">GENERATED OTP ADAPTER   /   dispatch</text>
 <text xml:space="preserve" x="82" y="1224" class="src">next = CounterState.handle(state, message)</text>
-<text xml:space="preserve" x="82" y="1253" class="src">{:reply, next, {token, next}}</text>
-<text xml:space="preserve" x="58" y="1346" class="note">The demo runs two independent counters on one BEAM node. Actor mobility,</text>
+<text xml:space="preserve" x="82" y="1253" class="src">{:reply, next, {controls, next}}</text>
+<text xml:space="preserve" x="58" y="1346" class="note">Named actors publish a send-only reference. The owner can close the mailbox. Actor mobility,</text>
 <text xml:space="preserve" x="58" y="1380" class="note">cross-module imports, general interface dispatch and Mix packaging remain open.</text>
 </g></svg>

@@ -78,13 +78,22 @@ end</pre></div>
 <svg id="actor" viewBox="0 0 540 167" role="img" aria-label="Local function call or request to a GenServer which owns the counter"></svg>
 <p id="actorText" aria-live="polite"></p></figure>
 <p>We gave ordinary Temper classes a nested module, a struct and a constructor. An immutable counter method takes its receiver as its first argument. The <code>Add</code> and <code>Read</code> messages are structs too. An empty interface groups the message variants.</p>
-<p>For our experiment with <a href="https://github.com/temperlang/rfcs/tree/main/rfcs/665-actors">RFC 665</a>, we wrote a small GenServer by hand. It owns one counter, accepts specific messages and delegates the arithmetic to compiled Temper code.</p>
-<div class="code"><div class="codehead">Handwritten Elixir · actors.exs</div><pre>defp dispatch(token, counter, message) do
-  next = CounterState.handle(counter, message)
-  {:reply, next.total, {token, next}}
+<p>In our experiment with <a href="https://github.com/temperlang/rfcs/tree/main/rfcs/665-actors">RFC 665</a>, a Temper class opts into a generated GenServer by implementing <code>ElixirActor</code>. The transition is still a function. Because the message interface is sealed, the compiler can give each variant a clause.</p>
+<div class="code"><div class="codehead">Generated Elixir · CounterState</div><pre>def handle(%__MODULE__{} = counter, %Add{} = message) do
+  new(Counter.add_delta(counter.total, message.delta))
+end
+
+def handle(%__MODULE__{} = counter, %Read{}) do
+  counter
 end</pre></div>
 <p>We started two counters at 0 and 10, sent additions of 2 and 3 to the first and 1 to the second, and awaited replies out of order. They ended at 5 and 11. We also checked that an invalid request was rejected and that a close request followed earlier work from the same sender.</p>
-<p>That’s the extent of the actor support. The wrapper uses local BEAM references and request IDs. A cross-runtime actor compiler still needs rules for spawning, moving values, authenticating requests and shutting down. We left those decisions open.</p>
+<p>Who gets to stop the counter? If we let anyone look up a counter by name, we probably don’t want every reader closing it. So the registry publishes a reference that can send messages. The creator keeps the close token.</p>
+<div class="code"><div class="codehead">Elixir · client</div><pre>{:ok, owner} = Actor.start_named("score", CounterState.new(40))
+{:ok, sender} = Actor.lookup("score")
+%CounterState{total: 42} = Actor.await(Actor.request(sender, Add.new(2)))
+{:error, :rejected} = Actor.await(Actor.close(sender))
+:closed = Actor.await(Actor.close(owner))</pre></div>
+<p>The example assumes the application started <code>ActorSystem</code>. Its Registry and DynamicSupervisor live on one BEAM node. If the counter crashes, a new counter can take the same name. An old reference still addresses the old process, so a delayed move cannot change a replacement game.</p>
 </section>
 <section id="state" data-name="Explicit state">
 <h2>A reference and a map</h2>
