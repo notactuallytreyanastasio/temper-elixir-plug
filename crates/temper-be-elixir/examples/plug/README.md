@@ -21,6 +21,7 @@ that has already loaded and configured Plug 1.18.1.
 | Plug.Head | head | Preserve every connection field except method |
 | Plug.MethodOverride | methodOverride | Extract a binary _method from fetched body parameters |
 | Plug.Conn.register_before_send | registerBeforeSend | Prepend a unary callback to the private list |
+| Plug.Conn.run_before_send (callback phase) | runCallbacks | Reduce over the connection and check the final state |
 | Plug.Conn.halt | halt | Set halted in any response state |
 | Plug.Conn.request_url | requestUrl | Project the scheme, host, port, path and query |
 | Plug.Conn.get_req_header | getHeader | Read matching values in request order |
@@ -60,7 +61,7 @@ a module under `Temper.` outside the generated library namespace
 and one exported Temper function. Entries may share a module if their
 Elixir function names and arities do not collide. Functions must have required arguments,
 no bubbles and no explicitly threaded mutable heap. Only `before_send`
-accepts a generic function.
+and `run_before_send` accept generic functions.
 
 * `plug` generates `@behaviour Plug`, `init([])` and `call(conn, [])`.
   The function result replaces the single `update` field on the existing
@@ -108,8 +109,24 @@ accepts a generic function.
   ```
 
   The comparison checks that registration preserves the exact functions
-  and defers execution. Plug still runs the callbacks during `send_resp/3`.
-  Registering A then B appends B then A to the response body.
+  and defers execution. Registering A then B appends B then A to the
+  response body.
+
+* `run_before_send` requires `<T>(List<fn (T): T>, T): T`. The generated
+  binding initializes the connection state for a normal, file or chunked
+  send. It checks the state only after every callback has run. A temporary
+  change is valid when a later callback restores the expected state.
+
+  ```elixir
+  def run_callbacks(callbacks, initial) do
+    Enum.reduce(callbacks, initial, & &1.(&2))
+  end
+  ```
+
+  The comparison tests the runner directly and installs it as a single
+  callback in the upstream sender. The test restores the original private
+  list before running user callbacks. Plug still merges response cookies,
+  calls the adapter and notifies the owner.
 
 * `string_or_false` exposes a `(String): String?` function and converts
   a null result to Elixir's `false`.

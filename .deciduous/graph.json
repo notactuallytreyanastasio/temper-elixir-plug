@@ -440,6 +440,26 @@
       "to_change_id": "7bb4b5dc-5464-4eaa-ae85-4fbf4a210d80",
       "weight": 1.0
     },
+    "a11214cba377d659856e": {
+      "author": "Codex",
+      "created_at": "2026-12-19T23:54:44.625845594+00:00",
+      "edge_id": "a11214cba377d659856e",
+      "edge_type": "leads_to",
+      "from_change_id": "21668cdb-b4ce-45d6-a6e2-e323ec7cd140",
+      "rationale": "Validate callback execution directly and under the upstream sender",
+      "to_change_id": "8f6502b0-7676-4516-b4eb-2ff68ad88dad",
+      "weight": 1.0
+    },
+    "a23c3fa8d914a430f24d": {
+      "author": "Codex",
+      "created_at": "2026-12-19T23:54:44.442302892+00:00",
+      "edge_id": "a23c3fa8d914a430f24d",
+      "edge_type": "leads_to",
+      "from_change_id": "e1eb0baf-74cd-4b60-94f3-52ae7139d0bf",
+      "rationale": "Use a generic Temper fold for delayed function execution",
+      "to_change_id": "21668cdb-b4ce-45d6-a6e2-e323ec7cd140",
+      "weight": 1.0
+    },
     "a28ba4474570b54f711a": {
       "author": "Codex",
       "created_at": "2026-12-19T23:46:06.738014538+00:00",
@@ -578,6 +598,16 @@
       "from_change_id": "46e0f934-c763-4486-8c1a-48faffefe833",
       "rationale": "Preserve all repeated values in both header fields",
       "to_change_id": "ff8535e0-6393-4529-93f4-b620d9e5e812",
+      "weight": 1.0
+    },
+    "cfbca8da59670a48f950": {
+      "author": "Codex",
+      "created_at": "2026-12-19T23:54:44.750523074+00:00",
+      "edge_id": "cfbca8da59670a48f950",
+      "edge_type": "leads_to",
+      "from_change_id": "8f6502b0-7676-4516-b4eb-2ff68ad88dad",
+      "rationale": "Isolate delivery now that the callback runner works independently",
+      "to_change_id": "a95429e4-6234-4589-aa31-f107874cdb73",
       "weight": 1.0
     },
     "d0183e645ba5e536afb6": {
@@ -863,6 +893,23 @@
       "status": "completed",
       "title": "Generate ExUnit suites and feed native results to the Temper CLI",
       "updated_at": "2026-12-19T22:06:17.783516601+00:00"
+    },
+    "21668cdb-b4ce-45d6-a6e2-e323ec7cd140": {
+      "author": "Codex",
+      "change_id": "21668cdb-b4ce-45d6-a6e2-e323ec7cd140",
+      "created_at": "2026-12-19T23:54:44.311467890+00:00",
+      "description": "Evaluate the list and seed in order. Reverse the formal arguments of the reducer, and use a short capture only for direct element application to the accumulator. Test noncommutative digits, empty inputs, early returns and unsupported captured mutation.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "5682947627afa542d5035a2a7ddcbcb96ba00b80",
+        "files": [
+          "crates/temper-be-elixir/src/collections.rs"
+        ]
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Lower seeded reductions with the accumulator in Elixir argument order",
+      "updated_at": "2026-12-19T23:54:44.390170825+00:00"
     },
     "230e453f-c7a7-45ad-a167-7c6dec1c37aa": {
       "author": "Robert  Grayson",
@@ -1415,6 +1462,23 @@
       "title": "Propagate copies on reaching paths and check BEAM bytes",
       "updated_at": "2026-12-19T22:43:17.765045924+00:00"
     },
+    "8f6502b0-7676-4516-b4eb-2ff68ad88dad": {
+      "author": "Codex",
+      "change_id": "8f6502b0-7676-4516-b4eb-2ff68ad88dad",
+      "created_at": "2026-12-19T23:54:44.503220916+00:00",
+      "description": "Normal, file and chunked sends preserve order and temporary state changes. Independently verified invalid final states without the host guard. Upstream still owns cookies, adapter delivery and notification. Passed 18 Plug tests, 24 portable checks, 70 CLI tests, shared cases and clippy.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "e3daf38f986a68abdcd039756cca4d97ab54799f",
+        "files": [
+          "crates/temper-be-elixir/examples/plug/compare.exs"
+        ]
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify deferred reduction and final state checks through three Plug send modes",
+      "updated_at": "2026-12-19T23:54:44.558795502+00:00"
+    },
     "900fd5f3-91e3-4407-b0c2-cc3fdd8d0987": {
       "author": "Robert  Grayson",
       "change_id": "900fd5f3-91e3-4407-b0c2-cc3fdd8d0987",
@@ -1582,6 +1646,19 @@
       "status": "completed",
       "title": "Use readable receiver names and lexical Elixir aliases",
       "updated_at": "2026-12-19T21:00:03.357054952+00:00"
+    },
+    "a95429e4-6234-4589-aa31-f107874cdb73": {
+      "author": "Codex",
+      "change_id": "a95429e4-6234-4589-aa31-f107874cdb73",
+      "created_at": "2026-12-19T23:54:44.691081475+00:00",
+      "description": "Start with the ordinary response lifecycle, typed adapter result and owner notification. Cover cookie merging, payload replacement, failure precedence and duplicate sends. Keep file and chunked coverage separate.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Move response delivery off the upstream sender",
+      "updated_at": "2026-12-19T23:54:44.691081475+00:00"
     },
     "aa637a11-1832-4100-a29c-316fa6eeccf6": {
       "author": "Robert  Grayson",
@@ -1781,9 +1858,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Port callback reduction and test before-send state changes",
-      "updated_at": "2026-12-19T23:50:50.792332065+00:00"
+      "updated_at": "2026-12-19T23:54:44.247631824+00:00"
     },
     "e56f5889-196c-42a9-ab67-ab62cff1216d": {
       "author": "Robert  Grayson",
