@@ -2975,6 +2975,13 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(adapters.contains("Temper.A.request_url(Atom.to_string(conn.scheme)"));
         assert!(adapters.contains("when is_function(callback, 1)"));
         assert!(adapters.contains(
+            "Temper.A.send_response(conn.private[:before_send] || [], conn, deliver, notify)"
+        ));
+        assert!(!adapters.contains("Plug.Conn.send_resp("));
+        assert!(
+            adapters.contains("adapter.send_resp(payload, ready.status, headers, ready.resp_body)")
+        );
+        assert!(adapters.contains(
             "Temper.A.run_callbacks(private[:before_send] || [], %{conn | state: state})"
         ));
         assert!(adapters.contains("update_in(conn.private[:before_send], &Temper.A.register_before_send(&1 || [], callback))"));
@@ -3241,6 +3248,8 @@ fn elixir_before_send_requires_an_opaque_unary_callback() {
             for (kind, function) in [
                 ("before_send", "runCallbacks"),
                 ("run_before_send", "registerBeforeSend"),
+                ("run_before_send", "sendResponse"),
+                ("send_resp", "runCallbacks"),
             ] {
                 let invalid = config
                     .replace("before_send", kind)
@@ -3251,6 +3260,18 @@ fn elixir_before_send_requires_an_opaque_unary_callback() {
                 assert_ne!(code, 0);
                 assert!(format!("{out}{err}").contains("expected <T>"), "{out}{err}");
             }
+            let send = config
+                .replace("before_send", "send_resp")
+                .replace("registerBeforeSend", "sendResponse");
+            fs::write(Path::new(dir).join("elixir.bindings.json"), send).unwrap();
+            fs::write(
+                Path::new(dir).join("callbacks.temper"),
+                source.replace("notify: fn (): Void", "notify: fn (): Int"),
+            )
+            .unwrap();
+            let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+            assert_ne!(code, 0);
+            assert!(format!("{out}{err}").contains("fn (): Void"), "{out}{err}");
             fs::write(Path::new(dir).join("elixir.bindings.json"), config).unwrap();
             let source = source.split_once("export let runCallbacks").unwrap().0;
             for invalid in [

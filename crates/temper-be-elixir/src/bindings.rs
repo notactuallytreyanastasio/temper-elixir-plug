@@ -27,6 +27,10 @@ enum Binding {
         module: String,
         function: String,
     },
+    SendResp {
+        module: String,
+        function: String,
+    },
     RunBeforeSend {
         module: String,
         function: String,
@@ -80,6 +84,7 @@ impl Generator<'_> {
                 | Binding::Conn {
                     module, function, ..
                 }
+                | Binding::SendResp { module, function }
                 | Binding::RunBeforeSend { module, function }
                 | Binding::BeforeSend { module, function }
                 | Binding::StringOrFalse { module, function } => (module, function),
@@ -137,7 +142,7 @@ impl Generator<'_> {
         sig: &temper_tmpl::Signature<'_>,
         binding: &Binding,
     ) -> bool {
-        let ([param], [list, arg]) = (params, sig.params) else {
+        let ([param], [list, arg, rest @ ..]) = (params, sig.params) else {
             return false;
         };
         let types = &self.p.types;
@@ -150,8 +155,23 @@ impl Generator<'_> {
         self.p.decls.supers(*param).is_empty()
             && self.core_type(*list, "core.type List")
             && match binding {
-                Binding::BeforeSend { .. } => arg == callback && sig.result == *list,
-                Binding::RunBeforeSend { .. } => *arg == f.result && sig.result == f.result,
+                Binding::BeforeSend { .. } => {
+                    rest.is_empty() && arg == callback && sig.result == *list
+                }
+                Binding::RunBeforeSend { .. } => {
+                    rest.is_empty() && *arg == f.result && sig.result == f.result
+                }
+                Binding::SendResp { .. } => {
+                    let [deliver, notify] = rest else {
+                        return false;
+                    };
+                    *arg == f.result
+                        && sig.result == f.result
+                        && deliver == callback
+                        && types.signature(*notify).is_some_and(|n| {
+                            n.params.is_empty() && n.result == TypeId::VOID && !n.bubbles
+                        })
+                }
                 _ => false,
             }
             && !f.bubbles
@@ -191,7 +211,7 @@ impl Generator<'_> {
         }
         if !matches!(
             binding,
-            Binding::BeforeSend { .. } | Binding::RunBeforeSend { .. }
+            Binding::BeforeSend { .. } | Binding::RunBeforeSend { .. } | Binding::SendResp { .. }
         ) && !self.p.decls.type_params(decl).is_empty()
         {
             return Err("expected a non-generic function".into());
@@ -199,6 +219,17 @@ impl Generator<'_> {
         let name = self.names.get(decl);
         let target = format!("{}.{name}", self.root);
         let (inputs, update) = match binding {
+            Binding::SendResp { .. } => {
+                if !self.callback_list(self.p.decls.type_params(decl), &sig, binding) {
+                    return Err(
+                        "expected <T>(List<fn (T): T>, T, fn (T): T, fn (): Void): T".into(),
+                    );
+                }
+                let body = include_str!("send_resp.ex")
+                    .trim_end()
+                    .replace("Temper.Portable.send_response", &target);
+                return Ok(("send_resp".to_owned(), 1, body));
+            }
             Binding::RunBeforeSend { .. } => {
                 if !self.callback_list(self.p.decls.type_params(decl), &sig, binding) {
                     return Err("expected <T>(List<fn (T): T>, T): T".into());
