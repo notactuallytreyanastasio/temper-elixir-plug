@@ -70,6 +70,16 @@
       "to_change_id": "34afab09-0388-448c-8b18-096c1ff177e4",
       "weight": 1.0
     },
+    "3afa2b1e89ad50bc2c2d": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T18:41:50.658455360+00:00",
+      "edge_id": "3afa2b1e89ad50bc2c2d",
+      "edge_type": "leads_to",
+      "from_change_id": "5683bd8f-615e-442b-94d8-b24ad22dc0d5",
+      "rationale": "Eliminating an allocation avoids guessing which map entries survive a return.",
+      "to_change_id": "d3342f02-b33f-4d39-8db4-0afb6b8ac300",
+      "weight": 1.0
+    },
     "4c67865ee409d6d5db4c": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:04.700468423+00:00",
@@ -180,6 +190,16 @@
       "to_change_id": "dd68dfe9-da40-4c8f-b1f2-ccd6add6f238",
       "weight": 1.0
     },
+    "b3a80b126b3a38faeca5": {
+      "author": "Robert  Grayson",
+      "created_at": "2026-12-19T18:41:50.853758682+00:00",
+      "edge_id": "b3a80b126b3a38faeca5",
+      "edge_type": "leads_to",
+      "from_change_id": "d3342f02-b33f-4d39-8db4-0afb6b8ac300",
+      "rationale": "Run the rewrite before computing state requirements so callers can drop redundant state arguments.",
+      "to_change_id": "14b298b9-7d03-4ab6-a1f0-d2a719fb8455",
+      "weight": 1.0
+    },
     "b41d6773bafb702cf1a7": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:10.616849421+00:00",
@@ -262,6 +282,24 @@
     }
   },
   "nodes": {
+    "14b298b9-7d03-4ab6-a1f0-d2a719fb8455": {
+      "author": "Robert  Grayson",
+      "change_id": "14b298b9-7d03-4ab6-a1f0-d2a719fb8455",
+      "created_at": "2026-12-19T18:41:50.725396781+00:00",
+      "description": "trace_move/0 returns the original string for 1,000 calls without passing a map. The install function retains its state argument. Returned aliases and writes inside branches still use the heap.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "affd45145a93f32a4ae875173898939441bff1e0",
+        "files": [
+          "crates/temper-be-elixir/src/scalar.rs",
+          "crates/tempest/tests/cli.rs"
+        ]
+      },
+      "node_type": "action",
+      "status": "completed",
+      "title": "Lower local field reads and updates to Elixir rebindings",
+      "updated_at": "2026-12-19T18:41:50.783171804+00:00"
+    },
     "14d32af1-7455-48c9-adca-ad930e24c4bd": {
       "author": "Robert  Grayson",
       "change_id": "14d32af1-7455-48c9-adca-ad930e24c4bd",
@@ -609,6 +647,19 @@
       "status": "completed",
       "title": "Keep the design history in Git",
       "updated_at": "2026-12-19T18:04:07.537148064+00:00"
+    },
+    "d3342f02-b33f-4d39-8db4-0afb6b8ac300": {
+      "author": "Robert  Grayson",
+      "change_id": "d3342f02-b33f-4d39-8db4-0afb6b8ac300",
+      "created_at": "2026-12-19T18:41:50.524111405+00:00",
+      "description": "For a simple single-field class, inspect every use of the local and its immutable aliases. Replace the wrapper with a binding when all uses are recognized. Keep other allocations in the state map.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Eliminate proven local wrappers before passing state",
+      "updated_at": "2026-12-19T18:41:50.594493461+00:00"
     },
     "dd68dfe9-da40-4c8f-b1f2-ccd6add6f238": {
       "author": "Robert  Grayson",
