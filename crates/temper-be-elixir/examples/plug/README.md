@@ -22,6 +22,7 @@ that has already loaded and configured Plug 1.18.1.
 | Plug.MethodOverride | methodOverride | Extract a binary _method from fetched body parameters |
 | Plug.Conn.register_before_send | registerBeforeSend | Prepend a unary callback to the private list |
 | Plug.Conn.run_before_send (callback phase) | runCallbacks | Reduce over the connection and check the final state |
+| Plug.Conn.send_resp/1 | sendResponse | Deliver a prepared response and notify its original owner |
 | Plug.Conn.halt | halt | Set halted in any response state |
 | Plug.Conn.request_url | requestUrl | Project the scheme, host, port, path and query |
 | Plug.Conn.get_req_header | getHeader | Read matching values in request order |
@@ -34,8 +35,9 @@ that has already loaded and configured Plug 1.18.1.
 
 The compiler reads [the binding manifest](src/elixir.bindings.json) and
 generates the real Plug callbacks in `lib/bindings.ex`. The two method-handling
-pipelines in `compare.exs` share Plug.Builder, the form parser and a final
-response step. HEAD reaches that step as GET, while the adapter suppresses
+pipelines in `compare.exs` share Plug.Builder and the form parser. One
+uses generated delivery after Plug.Conn.resp/3 prepares the response.
+The reference uses Plug.Conn.send_resp/3. HEAD reaches that step as GET, while the adapter suppresses
 the response body. Tests compare full connections separately from response
 tuples, which contain request-specific adapter state.
 
@@ -60,8 +62,8 @@ Place `elixir.bindings.json` beside `config.temper.md`. Each entry names
 a module under `Temper.` outside the generated library namespace
 and one exported Temper function. Entries may share a module if their
 Elixir function names and arities do not collide. Functions must have required arguments,
-no bubbles and no explicitly threaded mutable heap. Only `before_send`
-and `run_before_send` accept generic functions.
+no bubbles and no explicitly threaded mutable heap. Only `before_send`,
+`run_before_send` and `send_resp` accept generic functions.
 
 * `plug` generates `@behaviour Plug`, `init([])` and `call(conn, [])`.
   The function result replaces the single `update` field on the existing
@@ -123,10 +125,29 @@ and `run_before_send` accept generic functions.
   end
   ```
 
-  The comparison tests the runner directly and installs it as a single
-  callback in the upstream sender. The test restores the original private
-  list before running user callbacks. Plug still merges response cookies,
-  calls the adapter and notifies the owner.
+  The file and chunked comparisons install this runner as one callback in
+  the upstream sender. Ordinary responses use the generated sender directly.
+
+* `send_resp` requires `<T>(List<fn (T): T>, T, fn (T): T, fn (): Void): T`.
+  Temper controls the order of effects. A callback or adapter failure
+  prevents notification.
+
+  ```elixir
+  def send_response(callbacks, initial, deliver, notify) do
+    ready = run_callbacks(callbacks, initial)
+    sent = deliver.(ready)
+    notify.()
+    sent
+  end
+  ```
+
+  The compiler's [Elixir template](../../src/send_resp.ex) checks the
+  state, merges cookie headers using Plug.Conn.Cookies.encode/2, checks
+  size and control bytes, and calls the original adapter. Its result
+  replaces the body and adapter payload. A successful send notifies the
+  original owner once. Tests cover callbacks changing the owner or adapter,
+  malformed cookies, duplicate sends, adapter errors, HEAD and iodata.
+  This template still contains Plug-specific logic to move into Temper.
 
 * `string_or_false` exposes a `(String): String?` function and converts
   a null result to Elixir's `false`.

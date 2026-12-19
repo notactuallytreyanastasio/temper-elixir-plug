@@ -230,6 +230,16 @@
       "to_change_id": "f2e47d9a-f558-4ee2-8634-5331dcb6130a",
       "weight": 1.0
     },
+    "53477f690640ce79a852": {
+      "author": "Codex",
+      "created_at": "2026-12-19T23:57:45.440528300+00:00",
+      "edge_id": "53477f690640ce79a852",
+      "edge_type": "leads_to",
+      "from_change_id": "07be3f18-d4b7-4de6-964e-d06aec32846c",
+      "rationale": "Expand verification beyond local comparisons",
+      "to_change_id": "4a712bf5-27cb-4785-9599-fdcfa63116d9",
+      "weight": 1.0
+    },
     "594245fc3c6daefd15ba": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T23:28:29.256763291+00:00",
@@ -410,6 +420,16 @@
       "to_change_id": "46e0f934-c763-4486-8c1a-48faffefe833",
       "weight": 1.0
     },
+    "906133f119cd07375dca": {
+      "author": "Codex",
+      "created_at": "2026-12-19T23:57:45.279261431+00:00",
+      "edge_id": "906133f119cd07375dca",
+      "edge_type": "leads_to",
+      "from_change_id": "1e506739-457e-4f9f-85df-5b332cc9b2a4",
+      "rationale": "Verify both real and instrumented adapter behavior",
+      "to_change_id": "07be3f18-d4b7-4de6-964e-d06aec32846c",
+      "weight": 1.0
+    },
     "966ac0fd5e695d5c1cd2": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T23:27:53.871510672+00:00",
@@ -570,6 +590,16 @@
       "to_change_id": "92810755-fb02-4a76-969d-f0e6b060d01d",
       "weight": 1.0
     },
+    "be07ea50f79e021e9544": {
+      "author": "Codex",
+      "created_at": "2026-12-19T23:57:45.048275961+00:00",
+      "edge_id": "be07ea50f79e021e9544",
+      "edge_type": "leads_to",
+      "from_change_id": "6a012755-3ab4-438c-8d53-91fda03c0090",
+      "rationale": "The host owns dispatch and message delivery",
+      "to_change_id": "1e506739-457e-4f9f-85df-5b332cc9b2a4",
+      "weight": 1.0
+    },
     "c851e731018f7d32da62": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T23:34:57.402020571+00:00",
@@ -668,6 +698,16 @@
       "from_change_id": "78ef6923-dc4e-432f-bbc1-6d329f46e810",
       "rationale": "The old ownership restriction is removed, but retention needs a workload.",
       "to_change_id": "668dd8a9-89bd-4b21-bea5-36b9adc37742",
+      "weight": 1.0
+    },
+    "e370f2e14ddb018899f9": {
+      "author": "Codex",
+      "created_at": "2026-12-19T23:57:44.827695958+00:00",
+      "edge_id": "e370f2e14ddb018899f9",
+      "edge_type": "leads_to",
+      "from_change_id": "a95429e4-6234-4589-aa31-f107874cdb73",
+      "rationale": "Make success ordering explicit in portable code",
+      "to_change_id": "6a012755-3ab4-438c-8d53-91fda03c0090",
       "weight": 1.0
     },
     "e61fff43b5ac809f4173": {
@@ -780,6 +820,23 @@
       "title": "Propagate local copies before Elixir emission",
       "updated_at": "2026-12-19T22:36:04.851949057+00:00"
     },
+    "07be3f18-d4b7-4de6-964e-d06aec32846c": {
+      "author": "Codex",
+      "change_id": "07be3f18-d4b7-4de6-964e-d06aec32846c",
+      "created_at": "2026-12-19T23:57:45.142794647+00:00",
+      "description": "22 Plug comparisons, 26 portable checks, 70 CLI tests, shared suite and strict clippy passed. Includes success order, payload replacement, invalid cookies, HEAD, duplicate sends and failure without notification. File and chunked delivery still use Plug.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "3e766e8e48bf90cd08dcd6d0e9e762b7a0f41022",
+        "files": [
+          "crates/temper-be-elixir/examples/plug/compare.exs"
+        ]
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Ordinary response delivery passes Plug differential tests",
+      "updated_at": "2026-12-19T23:57:45.223123551+00:00"
+    },
     "0a2458a1-b1a9-4378-863d-df02d84bd75f": {
       "author": "Robert  Grayson",
       "change_id": "0a2458a1-b1a9-4378-863d-df02d84bd75f",
@@ -874,6 +931,23 @@
       "status": "completed",
       "title": "HEAD becomes GET downstream and still sends an empty body",
       "updated_at": "2026-12-19T23:28:28.830210331+00:00"
+    },
+    "1e506739-457e-4f9f-85df-5b332cc9b2a4": {
+      "author": "Codex",
+      "change_id": "1e506739-457e-4f9f-85df-5b332cc9b2a4",
+      "created_at": "2026-12-19T23:57:44.914624951+00:00",
+      "description": "Validate the four-argument signature. The native template merges headers after callbacks and checks cookie sizes and bytes. Plug still provides cookie encoding. Move template logic to Temper as host interop expands.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "88a4f04eac9ca9b78f544cbe7f89c59e002fc857",
+        "files": [
+          "crates/temper-be-elixir/src/send_resp.ex"
+        ]
+      },
+      "node_type": "action",
+      "status": "completed",
+      "title": "Bind ordinary delivery to the original Plug adapter and owner",
+      "updated_at": "2026-12-19T23:57:44.976513436+00:00"
     },
     "1e9c479d-18a6-4298-889b-d7e0d2f4d161": {
       "author": "Robert  Grayson",
@@ -1206,6 +1280,19 @@
       "title": "Preserve ordered repeated request headers across Plug bindings",
       "updated_at": "2026-12-19T23:39:55.951320731+00:00"
     },
+    "4a712bf5-27cb-4785-9599-fdcfa63116d9": {
+      "author": "Codex",
+      "change_id": "4a712bf5-27cb-4785-9599-fdcfa63116d9",
+      "created_at": "2026-12-19T23:57:45.367946366+00:00",
+      "description": "Track upstream tests separately from local differential checks. Account for unsupported functions and remaining host dependencies. Hex package lacks upstream test files.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Exercise pinned upstream Plug tests on generated APIs",
+      "updated_at": "2026-12-19T23:57:45.367946366+00:00"
+    },
     "4c60ab64-7129-4269-b45c-6ff973926457": {
       "author": "Robert  Grayson",
       "change_id": "4c60ab64-7129-4269-b45c-6ff973926457",
@@ -1343,6 +1430,23 @@
       "status": "completed",
       "title": "Aliases and independent snapshots both work",
       "updated_at": "2026-12-19T17:59:08.889488579+00:00"
+    },
+    "6a012755-3ab4-438c-8d53-91fda03c0090": {
+      "author": "Codex",
+      "change_id": "6a012755-3ab4-438c-8d53-91fda03c0090",
+      "created_at": "2026-12-19T23:57:44.667826162+00:00",
+      "description": "A generic Temper function runs callbacks, then delivery, then notification. Failure prevents subsequent effects. Keep arbitrary payloads opaque while compiling each effect as a native function argument.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "f825bb51881ec3c181f02791872486f1b021102d",
+        "files": [
+          "crates/temper-be-elixir/examples/plug/src/callbacks.temper"
+        ]
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Separate portable send ordering from native adapter and owner operations",
+      "updated_at": "2026-12-19T23:57:44.736675073+00:00"
     },
     "6b86ac62-776f-4835-8154-c25622154f05": {
       "author": "Robert  Grayson",
@@ -1656,9 +1760,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Move response delivery off the upstream sender",
-      "updated_at": "2026-12-19T23:54:44.691081475+00:00"
+      "updated_at": "2026-12-19T23:57:44.600530782+00:00"
     },
     "aa637a11-1832-4100-a29c-316fa6eeccf6": {
       "author": "Robert  Grayson",
