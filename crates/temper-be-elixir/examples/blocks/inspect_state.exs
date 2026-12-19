@@ -44,3 +44,26 @@ locals =
 
 IO.puts("One game, 1000 moves: #{map_size(one_game)} map entries")
 IO.puts("1000 calls to traceMove: #{map_size(locals)} map entries")
+
+# The returned string contains no handle, but the caller's slot does.
+alias Temper.Blocks.Slot
+{slot, prior} = Slot.new(initial, game)
+{"installed", after_install} = Blocks.install(prior, slot)
+{^game, ^prior} = Slot.game(prior, slot)
+{fresh, ^after_install} = Slot.game(after_install, slot)
+true = fresh != game
+{position, ^after_install} = Game.current(after_install, fresh)
+4 = position.active.x
+
+# Simulate dropping every key created during install. The field survives,
+# but following it now fails in the generated getter.
+pruned = Map.take(after_install, Map.keys(prior))
+{^fresh, ^pruned} = Slot.game(pruned, slot)
+try do
+  Game.current(pruned, fresh)
+  raise "expected the pruned game to be missing"
+rescue
+  error in KeyError ->
+    true = error.key == fresh.temper_id
+    IO.puts("Pruning new keys broke the slot's game reference")
+end

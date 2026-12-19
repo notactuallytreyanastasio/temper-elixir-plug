@@ -7,3 +7,25 @@ export let traceMove(): String {
 }
 
 console.log(traceMove());
+
+// The caller can reach the new game even though install returns only a string.
+export class Slot(public var game: Game) {}
+
+export let install(slot: Slot): String {
+  let fresh = new Game(sample());
+  slot.game = fresh;
+  fresh.shift(1);
+  "installed"
+}
+
+export let traceEscape(): String {
+  let original = new Game(sample());
+  let slot = new Slot(original);
+  let result = install(slot);
+  let observer = slot.game;
+  let saved = observer.current;
+  slot.game.shift(1);
+  "${result} original=${original.current.active.x} saved=${saved.active.x} alias=${observer.current.active.x}"
+}
+
+console.log(traceEscape());

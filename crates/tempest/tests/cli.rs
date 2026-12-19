@@ -1984,3 +1984,36 @@ fn elixir_genserver_example() {
         );
     });
 }
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_game_escapes_through_a_mutable_field() {
+    let files = [
+        (
+            "config.temper.md",
+            include_str!("../../temper-be-elixir/examples/blocks/src/config.temper.md"),
+        ),
+        (
+            "blocks.temper",
+            include_str!("../../temper-be-elixir/examples/blocks/src/blocks.temper"),
+        ),
+        (
+            "probe.temper",
+            include_str!("../../temper-be-elixir/examples/blocks/src/probe.temper"),
+        ),
+    ];
+    with_library("elixir-escape", &files, |dir| {
+        let run = |backend| tempest(&["run", "-b", backend, "-w", dir, "--library", "blocks"]);
+        let (code, expected, err) = run("interp");
+        assert_eq!(code, 0, "{err}");
+        assert_eq!(
+            expected,
+            "saved=3 game=4 alias=4\ninstalled original=3 saved=4 alias=5\n"
+        );
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = run("elixir");
+            assert_eq!(code, 0, "{err}");
+            assert_eq!(out, expected, "{err}");
+        }
+    });
+}
