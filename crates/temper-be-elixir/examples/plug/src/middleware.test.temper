@@ -1,0 +1,59 @@
+test("HEAD becomes GET without changing other methods") {
+  assert(head("HEAD") == "GET");
+  assert(head("head") == "head");
+  assert(head("POST") == "POST");
+}
+test("only POST accepts the three override verbs") {
+  assert(methodOverride("POST", "pAtCh") == "PATCH");
+  assert(methodOverride("POST", "put") == "PUT");
+  assert(methodOverride("POST", "DELETE") == "DELETE");
+  assert(methodOverride("GET", "PUT") == "GET");
+  assert(methodOverride("POST", "GET") == "POST");
+  assert(methodOverride("POST", "PUT ") == "POST");
+  assert(methodOverride("POST", "") == "POST");
+}
+test("escape preserves Unicode and encodes HTML delimiters once") {
+  assert(htmlEscape("") == "");
+  assert(htmlEscape("a🐙é東京") == "a🐙é東京");
+  assert(htmlEscape("<\"&'>") == "&lt;&quot;&amp;&#39;&gt;");
+  assert(htmlEscape("&amp;") == "&amp;amp;");
+}
+test("indices step by code point including combining marks") {
+  let s = "🐙é";
+  let i = s.next(String.begin);
+  let j = s.next(i);
+  assert(s[String.begin] == 128025);
+  assert(s[i] == 101);
+  assert(s[s.prev(s.end)] == 769);
+  assert(s[s.prev(i)] == 128025);
+  assert(s.slice(j, i) == "");
+  assert(s[j] == 769);
+  assert(s.slice(String.begin, i) == "🐙");
+  assert(s.slice(j, s.end) == "́");
+  assert(s.slice(s.end, s.end) == "");
+  assert(!s.hasIndex(s.next(s.end)));
+  assert(!s.isEmpty);
+}
+test("request URLs preserve the path and raw query") {
+  assert(requestUrl("http", "example.org", 80, "/", "") == "http://example.org/");
+  assert(requestUrl("https", "example.org", 443, "/a", "k=%20") == "https://example.org/a?k=%20");
+  assert(requestUrl("http", "example.org", 443, "/b", "") == "http://example.org:443/b");
+}
+test("HTTP tokens distinguish quoted empty text and malformed text") {
+  assert(token("abc  ") == "abc");
+  assert(token("\"\"") == "");
+  assert(token("a b") == null);
+  assert(token("a;b") == null);
+  assert(token("\"x\\\"y\"") == "x\"y");
+  assert(token("\"🐙\"\r\n ") == "🐙");
+  assert(token("\"x") == null);
+}
+test("comma lists keep ordering and repeated values") {
+  let items = list("text/plain, ,\tapplication/json, text/plain,");
+  assert(items.length == 3);
+  assert(items[0] == "text/plain");
+  assert(items[1] == "application/json");
+  assert(items[2] == "text/plain");
+  assert(list(" , , ").length == 0);
+  assert("é🐙".split("").length == 3);
+}

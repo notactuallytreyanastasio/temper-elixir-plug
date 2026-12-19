@@ -252,6 +252,13 @@ Loops, unknown calls and exception recovery still stop reuse. See the
 [branch examples](examples/branches/branches.temper). Constructors and calls with
 writes or untracked effects are never merged.
 
+## Plug interoperability
+
+The [Plug example](examples/plug) runs generated Temper code in real
+Plug.Builder pipelines and compares it with Plug 1.18.1. It includes
+HEAD handling, method overrides, request URLs, HTML escaping and header
+tokens and lists. The host-facing callback modules are handwritten Elixir.
+
 ## Coverage
 
 - Exported functions become `def` and names use snake case. Calls and recursion work within the module.
@@ -260,7 +267,11 @@ writes or untracked effects are never merged.
   are supported. Loops use tail recursion and carry updated variables in
   a tuple. Conditional assignments also return updated bindings.
 - The backend handles strings, interpolation, console logging, booleans,
-  list literals, some nullable operations and basic numeric operations.
+  some nullable operations and basic numeric operations. String traversal
+  uses UTF-8 byte offsets and moves by code point. Splitting on an empty
+  delimiter returns code points. Immutable lists support length, indexing,
+  and synchronous map and filter literals that need no mutable heap or
+  writes to captured bindings.
   Integer arithmetic wraps to signed 32 or 64 bits. Division and remainder
   by zero signal a Temper bubble that `orelse` can catch.
 - Classes support primary and straight-line explicit constructors, default

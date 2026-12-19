@@ -1,0 +1,135 @@
+unless Code.ensure_loaded?(Plug.Conn), do: Mix.install([{:plug, "1.18.1"}])
+Code.require_file("temper.out/elixir/middleware/lib/main.ex", __DIR__)
+Code.require_file("adapters.ex", __DIR__)
+
+defmodule Pipeline do
+  use Plug.Builder
+  plug(Temper.Plug.Head)
+  plug(Plug.Parsers, parsers: [:urlencoded])
+  plug(Temper.Plug.MethodOverride)
+  plug(:finish)
+
+  defp finish(conn, _opts), do: Plug.Conn.send_resp(conn, 200, conn.method)
+end
+
+defmodule ReferencePipeline do
+  use Plug.Builder
+  plug(Plug.Head)
+  plug(Plug.Parsers, parsers: [:urlencoded])
+  plug(Plug.MethodOverride)
+  plug(:finish)
+
+  defp finish(conn, _opts), do: Plug.Conn.send_resp(conn, 200, conn.method)
+end
+
+ExUnit.start()
+
+defmodule PlugParityTest do
+  use ExUnit.Case, async: true
+  import Plug.Test
+
+  test "both adapters accept exactly the empty options list" do
+    for module <- [Plug.Head, Temper.Plug.Head, Plug.MethodOverride, Temper.Plug.MethodOverride] do
+      assert module.init([]) == []
+      assert_raise FunctionClauseError, fn -> module.init([:unexpected]) end
+    end
+  end
+
+  test "the entire connection agrees, including unfetched and malformed parameters" do
+    original = conn(:get, "/items/42?_method=DELETE") |> Plug.Conn.assign(:kept, make_ref())
+
+    params =
+      [original.body_params, %{}, %{_method: "DELETE"}] ++
+        for v <- [
+              nil,
+              false,
+              true,
+              0,
+              [],
+              %{},
+              "",
+              "PUT",
+              "put",
+              "pAtCh",
+              "Delete",
+              "PATCH ",
+              "GET",
+              "HEAD",
+              "POST",
+              "DÉLETE",
+              <<255>>
+            ],
+            do: %{"_method" => v}
+
+    for m <- ["HEAD", "GET", "POST", "post", "head", "OPTIONS"], p <- params do
+      input = %{original | method: m, body_params: p}
+      assert Temper.Plug.Head.call(input, []) === Plug.Head.call(input, [])
+      assert Temper.Plug.MethodOverride.call(input, []) === Plug.MethodOverride.call(input, [])
+    end
+  end
+
+  test "real Plug.Builder dispatch and response adapter" do
+    for {method, expected, body} <- [
+          {:head, "GET", ""},
+          {:get, "GET", "GET"},
+          {:post, "PATCH", "PATCH"}
+        ] do
+      run = fn pipeline ->
+        input =
+          conn(method, "/", "_method=pAtCh")
+          |> Plug.Conn.put_req_header("content-type", "application/x-www-form-urlencoded")
+
+        output = pipeline.call(input, pipeline.init([]))
+        {output.method, output.state, sent_resp(output)}
+      end
+
+      actual = run.(Pipeline)
+      assert actual === run.(ReferencePipeline)
+      assert {^expected, :sent, {200, _, ^body}} = actual
+    end
+  end
+
+  test "raw paths, ports, repeated keys and percent escapes" do
+    base = conn(:get, "/")
+
+    for scheme <- [:http, :https],
+        port <- [80, 443, 8080],
+        path <- ["/", "/a%20b", "/東京"],
+        query <- ["", "q=a+b&q=a%20b", "x=%26"] do
+      input = %{base | scheme: scheme, port: port, request_path: path, query_string: query}
+      assert Temper.Plug.Conn.request_url(input) === Plug.Conn.request_url(input)
+    end
+  end
+
+  test "token parsing agrees for ASCII, quoted pairs, line endings and Unicode" do
+    for a <- 0..127, b <- 0..127 do
+      for text <- [<<a, b>>, <<34, a, b, 34>>] do
+        assert Temper.Plug.Conn.Utils.token(text) === Plug.Conn.Utils.token(text), inspect(text)
+      end
+    end
+
+    for text <- ["", " ", "a\r\n\t", "x\r", "東京", "\"x\\\"y\"", "\"\\🐙\" ", "\"x\" y", "\"a\\"] do
+      assert Temper.Plug.Conn.Utils.token(text) === Plug.Conn.Utils.token(text), inspect(text)
+    end
+  end
+
+  test "header lists preserve order and discard only empty elements" do
+    values = ["", " ", "\t", "\r\n", "a", "a b", "é", "text/plain", "a\r\n", "🐙"]
+
+    for a <- values, b <- values, c <- values do
+      text = a <> "," <> b <> ", " <> c
+      assert Temper.Middleware.list(text) === Plug.Conn.Utils.list(text), inspect(text)
+    end
+  end
+
+  test "HTML escaping agrees for every ASCII pair and mixed Unicode" do
+    for a <- 0..127, b <- 0..127 do
+      text = <<a, b>>
+      assert Temper.Middleware.html_escape(text) === Plug.HTML.html_escape(text)
+    end
+
+    for text <- ["", "🐙<&>é東京", String.duplicate("a&é", 1000)] do
+      assert Temper.Middleware.html_escape(text) === Plug.HTML.html_escape(text)
+    end
+  end
+end

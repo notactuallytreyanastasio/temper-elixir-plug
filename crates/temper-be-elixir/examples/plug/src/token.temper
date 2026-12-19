@@ -1,0 +1,91 @@
+// HTTP header tokens. Null represents a malformed token. A quoted empty
+// string is a valid token and is distinct from a missing value.
+let trailingSpace(text: String, start: StringIndex): Boolean {
+  var i = start;
+  while (text.hasIndex(i)) {
+    let c = text[i];
+    i = text.next(i);
+    if (c == 13 && text.hasIndex(i) && text[i] == 10) {
+      i = text.next(i);
+    } else if (c != 32 && c != 9) {
+      return false;
+    }
+  }
+  true
+}
+
+let special(c: Int): Boolean {
+  c < 32 || c == 127 || c == char'(' || c == char')' ||
+    c == char'<' || c == char'>' || c == char'@' ||
+    c == char',' || c == char';' || c == char':' ||
+    c == 92 || c == 34 || c == char'/' || c == char'[' ||
+    c == char']' || c == char'?' || c == char'=' ||
+    c == char'{' || c == char'}'
+}
+
+let quotedToken(text: String): String? {
+  var i = text.next(String.begin);
+  var start = i;
+  var result = "";
+  while (text.hasIndex(i)) {
+    let c = text[i];
+    let after = text.next(i);
+    if (c == 34) {
+      if (!trailingSpace(text, after)) { return null; }
+      return "${result}${text.slice(start, i)}";
+    }
+    if (c == 92) {
+      if (!text.hasIndex(after)) { return null; }
+      result = "${result}${text.slice(start, i)}";
+      start = after;
+      i = text.next(after);
+    } else {
+      i = after;
+    }
+  }
+  null
+}
+
+export let token(text: String): String? {
+  if (text.isEmpty) { return null; }
+  if (text[String.begin] == 34) { return quotedToken(text); }
+  var i = String.begin;
+  while (text.hasIndex(i)) {
+    let c = text[i];
+    if (c == 32 || c == 9 || c == 13) {
+      if (!trailingSpace(text, i)) { return null; }
+      return text.slice(String.begin, i);
+    }
+    if (special(c)) { return null; }
+    i = text.next(i);
+  }
+  text
+}
+
+// Plug trims leading spaces, tabs and CRLF pairs, and trailing spaces or tabs.
+// Keep track of the end of the last non-whitespace code point.
+let stripSpaces(text: String): String {
+  var start = String.begin;
+  var end = String.begin;
+  var leading = true;
+  var i = String.begin;
+  while (text.hasIndex(i)) {
+    let c = text[i];
+    i = text.next(i);
+    if (leading && c == 13 && text.hasIndex(i) && text[i] == 10) {
+      i = text.next(i);
+      start = i;
+    } else if (c == 32 || c == 9) {
+      if (leading) { start = i; }
+    } else {
+      leading = false;
+      end = i;
+    }
+  }
+  if (leading) { "" } else { text.slice(start, end) }
+}
+
+export let list(text: String): List<String> {
+  let parts = text.split(",").map { (item: String): String => stripSpaces(item) };
+  parts.filter { (item: String): Boolean => !item.isEmpty }
+}

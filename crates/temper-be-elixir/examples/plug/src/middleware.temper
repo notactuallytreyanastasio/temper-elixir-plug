@@ -1,0 +1,66 @@
+export let head(method: String): String {
+  if (method == "HEAD") { "GET" } else { method }
+}
+
+// HTTP method tokens use ASCII case folding. Compare only as far as the
+// candidate verb, even if a client supplies a very long parameter.
+let matchesVerb(value: String, verb: String): Boolean {
+  var i = String.begin;
+  var j = String.begin;
+  var matches = true;
+  while (matches && verb.hasIndex(j) && value.hasIndex(i)) {
+    let c = value[i];
+    let upper = if (c >= char'a' && c <= char'z') { c - 32 } else { c };
+    matches = upper == verb[j];
+    i = value.next(i);
+    j = verb.next(j);
+  }
+  matches && !verb.hasIndex(j) && !value.hasIndex(i)
+}
+
+export let methodOverride(method: String, requested: String): String {
+  if (method != "POST") {
+    method
+  } else if (matchesVerb(requested, "PUT")) {
+    "PUT"
+  } else if (matchesVerb(requested, "PATCH")) {
+    "PATCH"
+  } else if (matchesVerb(requested, "DELETE")) {
+    "DELETE"
+  } else { method }
+}
+
+export let htmlEscape(data: String): String {
+  var output = "";
+  var index = String.begin;
+  while (data.hasIndex(index)) {
+    let c = data[index];
+    let after = data.next(index);
+    let escaped = if (c == char'&') {
+      "&amp;"
+    } else if (c == char'<') {
+      "&lt;"
+    } else if (c == char'>') {
+      "&gt;"
+    } else if (c == 34) {
+      "&quot;"
+    } else if (c == 39) {
+      "&#39;"
+    } else { data.slice(index, after) };
+    output = "${output}${escaped}";
+    index = after;
+  }
+  output
+}
+
+// Preserve the original path and query bytes. This reconstructs a URL,
+// so decoding and re-encoding the parameters would lose information.
+export let requestUrl(
+  scheme: String, host: String, port: Int, path: String, query: String,
+): String {
+  let standard = (scheme == "http" && port == 80) ||
+    (scheme == "https" && port == 443);
+  let portPart = if (standard) { "" } else { ":${port}" };
+  let suffix = if (query.isEmpty) { "" } else { "?${query}" };
+  "${scheme}://${host}${portPart}${path}${suffix}"
+}

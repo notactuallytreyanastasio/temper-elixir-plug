@@ -2923,3 +2923,131 @@ fn elixir_connection_selections_return_directly() {
         },
     );
 }
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_plug_string_and_branch_semantics() {
+    let files = [
+        (
+            "middleware.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/middleware.temper"),
+        ),
+        (
+            "token.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/token.temper"),
+        ),
+        (
+            "middleware.test.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/middleware.test.temper"),
+        ),
+    ];
+    with_library("elixir-plug", &files, |dir| {
+        let (code, _, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+        assert_eq!(code, 0, "{err}");
+        let text =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        assert!(text.contains("c in [127, 40, 41"), "{text}");
+        let head = text
+            .split_once("def head(method)")
+            .unwrap()
+            .1
+            .split_once("\n  end")
+            .unwrap()
+            .0;
+        assert!(!head.contains("throw") && !head.contains("catch"), "{head}");
+        assert_eq!(text.matches("defp temper_get(").count(), 1);
+        assert!(!text.contains("Plug.Conn"));
+        assert!(text.contains("Enum.map(:binary.split(text, \",\", [:global]), &strip_spaces/1)"));
+        assert!(text.contains("Enum.filter(parts, fn item ->"));
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 14 of 14\n"), "{out}{err}");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_membership_preserves_short_circuit_and_subject() {
+    let source = r#"
+export let verb(m: String): Boolean { m == "GET" || m == "HEAD" }
+export let mixed(a: Int, b: Int): Boolean { a == 1 || b == 2 }
+export class Counter(public var count: Int) {
+  public next(): Int { count += 1; count }
+}
+export let twice(c: Counter): Boolean { c.next() == 0 || c.next() == 2 }
+test("only equivalent subject reads are merged") {
+  assert(verb("GET"));
+  assert(!verb("POST"));
+  assert(!mixed(2, 3));
+  let c = new Counter(0);
+  assert(twice(c));
+  assert(c.count == 2);
+}
+"#;
+    with_library("elixir-membership", &[("verbs.temper", source)], |dir| {
+        let (code, _, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+        assert_eq!(code, 0, "{err}");
+        let text =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        assert!(text.contains(r#"m in ["GET", "HEAD"]"#), "{text}");
+        assert!(!text.contains("a in ["), "{text}");
+        assert_eq!(text.matches("Counter.next(").count(), 2, "{text}");
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_list_callbacks_keep_local_returns_and_captures() {
+    let source = r#"
+export let parts(s: String, delimiter: String, suffix: String): List<String> {
+  s.split(delimiter).map { (value: String): String =>
+    if (value.isEmpty) { return suffix; }
+    "${value}${suffix}"
+  }
+}
+test("dynamic separators and callback scope") {
+  let items = parts("a||b|", "|", "!");
+  assert(items.length == 4);
+  assert(items[0] == "a!");
+  assert(items[1] == "!");
+  assert(items[2] == "b!");
+  assert(items[3] == "!");
+  assert(parts("🍵é", "", ".").length == 3);
+}
+"#;
+    with_library(
+        "elixir-list-callbacks",
+        &[("parts.temper", source)],
+        |dir| {
+            let (code, _, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+            assert_eq!(code, 0, "{err}");
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let (code, out, err) =
+                    tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                assert_eq!(code, 0, "{out}{err}");
+                assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+            }
+        },
+    );
+    let writes = r#"
+export class Count(public var n: Int) {}
+export let change(c: Count): List<Int> {
+  [1, 2].map { (i: Int): Int => c.n = i; i }
+}
+"#;
+    with_library("elixir-list-writes", &[("writes.temper", writes)], |dir| {
+        let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+        assert_ne!(code, 0);
+        assert!(
+            format!("{out}{err}").contains("callback requiring mutable state"),
+            "{out}{err}"
+        );
+    });
+}
