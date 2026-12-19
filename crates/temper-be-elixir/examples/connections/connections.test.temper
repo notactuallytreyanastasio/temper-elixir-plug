@@ -1,0 +1,15 @@
+test("authorization preserves the request path and original status") {
+  let conn = new Conn("/health", 200);
+  let denied = authorize(conn, false);
+  assert(denied.path == "/health");
+  assert(denied.status == 403);
+  assert(authorize(conn, true).status == 200);
+  assert(conn.status == 200);
+}
+test("responses cover both levels of the conditional") {
+  let conn = new Conn("/health", 200);
+  assert(respond(conn, true, true).status == 304);
+  assert(respond(conn, true, false).status == 200);
+  assert(respond(conn, false, true).status == 404);
+  assert(respond(conn, false, false).status == 404);
+}

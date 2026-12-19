@@ -702,12 +702,20 @@ impl Generator<'_> {
                 self.eval(left, lines)?,
                 self.lazy(right)?
             )),
-            IfValue { cond, then, els } => Ok(format!(
-                "if({}, do: {}, else: {})",
-                self.eval(cond, lines)?,
-                self.lazy(then)?,
-                self.lazy(els)?
-            )),
+            IfValue { cond, then, els } => {
+                let test = self.eval(cond, lines)?;
+                // The argument list already delimits a negated predicate.
+                let test = if test.starts_with("(not ") && test.ends_with(')') {
+                    &test[1..test.len() - 1]
+                } else {
+                    &test
+                };
+                Ok(format!(
+                    "if({test}, do: {}, else: {})",
+                    self.lazy(then)?,
+                    self.lazy(els)?
+                ))
+            }
             Bubble { .. } => Ok("throw(:temper_bubble)".into()),
             Panic {} => Ok("raise(\"Temper panic\")".into()),
             OrElse { body, fallback } => Ok(format!(

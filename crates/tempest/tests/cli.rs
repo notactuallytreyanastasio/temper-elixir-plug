@@ -2819,8 +2819,14 @@ console.log("${chain(2)} ${snapshot(2,true)} ${snapshot(2,false)} ${conditional(
             !text.contains("first =") && !text.contains("second = n\n"),
             "{text}"
         );
-        assert!(text.contains("saved = current"), "{text}");
-        assert!(text.contains("copy = n"), "{text}");
+        assert!(
+            text.contains("current = if(flag, do: temper_wrap((saved + 1), 32), else: saved)"),
+            "{text}"
+        );
+        assert!(
+            text.contains("copy = if(flag, do: temper_wrap((n + 1), 32), else: n)"),
+            "{text}"
+        );
         let run = |backend| tempest(&["run", "-b", backend, "-w", dir, "--library", "a"]);
         let (code, expected, err) = run("interp");
         assert_eq!(code, 0, "{err}");
@@ -2831,4 +2837,89 @@ console.log("${chain(2)} ${snapshot(2,true)} ${snapshot(2,false)} ${conditional(
             assert_eq!(out, expected, "{err}");
         }
     });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_branch_copies_respect_reaching_writes() {
+    let source = r#"
+export let early(n: Int, flag: Boolean): Int {
+    var current = n + 1;
+    let prior = current;
+    if (flag) { current += 2; return current; }
+    prior
+}
+export let reaching(n: Int, flag: Boolean): Int {
+    var current = n + 1;
+    let saved = current;
+    if (flag) { current += 2; current += 3; }
+    saved * 10 + current
+}
+export let loopCopy(n: Int): Int {
+    var current = n + 1;
+    let old = current;
+    while (current < 5) { current += 1; }
+    old * 10 + current
+}
+export class Calls(public var count: Int) {
+    public bump(): Int { count += 1; count }
+}
+export let lazyCopy(n: Int, calls: Calls, flag: Boolean): Int {
+    var copy = n;
+    if (flag) { copy += calls.bump(); }
+    copy
+}
+let calls = new Calls(0);
+console.log("${early(2,true)} ${early(2,false)} ${reaching(2,true)} ${reaching(2,false)} ${loopCopy(2)}");
+console.log("${lazyCopy(5,calls,false)} ${lazyCopy(5,calls,true)} ${calls.count}");
+"#;
+    with_library(
+        "elixir-branch-copies",
+        &[("branches.temper", source)],
+        |dir| {
+            let (code, _, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+            assert_eq!(code, 0, "{err}");
+            let text =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+            assert!(!text.contains("prior ="), "{text}");
+            assert!(text.contains("saved = current"), "{text}");
+            assert!(text.contains("old = current"), "{text}");
+            assert!(!text.contains("copy = n\n"), "{text}");
+            let run = |backend| tempest(&["run", "-b", backend, "-w", dir, "--library", "a"]);
+            let (code, expected, err) = run("interp");
+            assert_eq!(code, 0, "{err}");
+            assert_eq!(expected, "5 3 38 33 35\n5 6 1\n");
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let (code, out, err) = run("elixir");
+                assert_eq!(code, 0, "{err}");
+                assert_eq!(out, expected, "{err}");
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_connection_selections_return_directly() {
+    let source = include_str!("../../temper-be-elixir/examples/connections/connections.temper");
+    let tests = include_str!("../../temper-be-elixir/examples/connections/connections.test.temper");
+    with_library(
+        "elixir-connections",
+        &[("conn.temper", source), ("conn.test.temper", tests)],
+        |dir| {
+            let (code, _, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+            assert_eq!(code, 0, "{err}");
+            let text =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+            assert!(!text.contains("result ="), "{text}");
+            assert!(text.contains("if(not allowed, do: Conn.with_status(conn, 403), else: conn)"));
+            assert!(text.contains("if(found, do: if(cached, do:"));
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let (code, out, err) =
+                    tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                assert_eq!(code, 0, "{out}{err}");
+                assert!(out.ends_with("Tests passed: 4 of 4\n"), "{out}{err}");
+            }
+        },
+    );
 }

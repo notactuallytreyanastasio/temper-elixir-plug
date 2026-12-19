@@ -1,0 +1,19 @@
+export class Conn(public path: String, public status: Int) {
+  public withStatus(code: Int): Conn { new Conn(path, code) }
+}
+
+export let authorize(conn: Conn, allowed: Boolean): Conn {
+  var result = conn;
+  if (!allowed) { result = result.withStatus(403); }
+  result
+}
+
+export let respond(conn: Conn, found: Boolean, cached: Boolean): Conn {
+  var result = conn;
+  if (found) {
+    if (cached) { result = result.withStatus(304); }
+  } else {
+    result = result.withStatus(404);
+  }
+  result
+}
