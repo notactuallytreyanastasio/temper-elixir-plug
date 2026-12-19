@@ -1878,6 +1878,69 @@ nil = Counter.temper_release(c)
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_orders_mutations_across_calls_and_control_flow() {
+    let control = r#"
+export class Tally(public var n: Int) {
+  public inc(): Int { n += 1; n }
+  public fail(): Int throws Bubble { n += 1; bubble() }
+  public loop(limit: Int): Int {
+    var i = 0;
+    while (inc() < limit) {
+      if (n == 2) { i += inc(); }
+    }
+    i + n
+  }
+}
+export let step(t: Tally, count: Int): Int {
+  if (count == 0) { return t.n; }
+  t.inc();
+  step(t, count - 1)
+}
+let lazy(t: Tally, flag: Boolean): Boolean {
+  flag && t.inc() > 0
+}
+let t = new Tally(0);
+console.log("${t.loop(5)} ${t.n}");
+console.log("${lazy(t, false)} ${lazy(t, true)} ${t.n}");
+console.log("${step(t, 2)}");
+console.log("${t.fail() orelse t.n} ${t.n}");
+let divide(x: Int, y: Int): Int throws Bubble { x / y }
+console.log("${divide(t.inc(), 0) orelse t.n} ${t.n}");
+console.log("${t.n + t.inc() + t.n}");
+"#;
+    let callback = include_str!(
+        "../../temper-funtests/cases/classes/write-back-through-field/write-back-through-field.temper.md"
+    );
+    for (name, file, source, expected) in [
+        (
+            "elixir-control",
+            "test.temper",
+            control,
+            "8 5\nfalse true 6\n8\n9 9\n10 10\n32\n",
+        ),
+        (
+            "elixir-callback",
+            "test.temper.md",
+            callback,
+            "ping=1\npass=2\nrecord=true most=3\naround=29 n=13\n",
+        ),
+    ] {
+        with_library(name, &[(file, source)], |dir| {
+            let run = |backend| tempest(&["run", "-b", backend, "-w", dir, "--library", "a"]);
+            let (code, out, err) = run("interp");
+            assert_eq!(code, 0, "{err}");
+            assert_eq!(out, expected, "{name}");
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let (code, out, err) = run("elixir");
+                assert_eq!(code, 0, "{err}");
+                assert_eq!(out, expected, "{name}: {err}");
+            }
+        });
+    }
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_genserver_example() {
     let files = [
         (
