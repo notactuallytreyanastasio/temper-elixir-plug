@@ -105,6 +105,7 @@ impl Generator<'_> {
                 Node::This {} | Node::Local { .. } | Node::GetModuleLet { .. } => {
                     Ok(format!("{recv}.{name}"))
                 }
+                Node::GetField { .. } => Ok(format!("{recv}.{name}")),
                 Node::Downcast { value }
                     if matches!(self.p.nodes.get(value), Node::Local { .. }) =>
                 {

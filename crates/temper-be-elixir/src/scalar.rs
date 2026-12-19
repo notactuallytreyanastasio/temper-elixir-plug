@@ -171,7 +171,13 @@ impl Plan {
             }
             Local { local } if aliases.contains(&local) => uses.push(id),
             Assign { local, .. } if aliases.contains(&local) => safe = false,
-            FunctionLiteral { .. } => safe = false,
+            // An assertion's lazy diagnostic often captures only the
+            // compared primitives. Block replacement if the cell escapes.
+            FunctionLiteral { decl, .. }
+                if p.decls.captures(decl).iter().any(|d| aliases.contains(d)) =>
+            {
+                safe = false
+            }
             _ => {}
         });
         (safe && uses.len() == allowed.len() && uses.iter().all(|id| allowed.contains(id)))
@@ -224,8 +230,8 @@ pub fn lower(p: Program) -> Program {
         }
     }
     let mut plans = vec![];
-    for &item in &module.items {
-        if let Node::Function { body, .. } = p.nodes.get(item) {
+    for item in module.all_items().chain(module.tests.iter().copied()) {
+        if let Node::Function { body, .. } | Node::Test { body, .. } = p.nodes.get(item) {
             for &stmt in p.nodes.kids(body) {
                 if let Some(plan) = Plan::analyze(&p, &cells, body, stmt) {
                     plans.push(plan);

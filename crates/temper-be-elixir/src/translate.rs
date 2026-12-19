@@ -766,6 +766,17 @@ impl Generator<'_> {
             }
             Op { op, args, .. } => {
                 let name = op.info().unwrap().name;
+                if let [arg] = self.p.nodes.list(args) {
+                    match (name, self.p.nodes.get(*arg)) {
+                        ("Int32.neg", Int32Lit { value }) => {
+                            return Ok(value.wrapping_neg().to_string());
+                        }
+                        ("Int64.neg", Int64Lit { value }) => {
+                            return Ok(value.wrapping_neg().to_string());
+                        }
+                        _ => {}
+                    }
+                }
                 operation(name, &self.args(args, lines)?, self.needs_wrap)
                     .ok_or_else(|| self.unsupported(id, name))
             }
