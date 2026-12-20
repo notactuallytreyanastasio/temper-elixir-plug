@@ -69,6 +69,9 @@
     "kind": "inform", "module": "Temper.Plug.Conn", "function": "informAction"
   },
   {
+    "kind": "adapter_conn", "module": "Temper.Plug.Conn.Adapter", "function": "buildRequest"
+  },
+  {
     "kind": "upgrade_adapter", "module": "Temper.Plug.Conn", "function": "upgradeAdapter"
   },
   {

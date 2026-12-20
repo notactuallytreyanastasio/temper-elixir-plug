@@ -6634,6 +6634,50 @@ fn elixir_ets_store_validates_policy_callbacks_and_declares_crypto() {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_adapter_conn_requires_nullable_query_and_opaque_constructor() {
+    let source = include_str!("../../temper-be-elixir/examples/plug/src/adapter.temper");
+    let binding =
+        r#"[{"kind":"adapter_conn","module":"Temper.Adapter","function":"buildRequest"}]"#;
+    with_library(
+        "elixir-adapter-conn",
+        &[("adapter.temper", source)],
+        |dir| {
+            let root = Path::new(dir);
+            fs::write(root.join("elixir.bindings.json"), binding).unwrap();
+            let build = || tempest(&["build", "-w", dir, "-b", "elixir"]);
+            let (status, out, err) = build();
+            assert_eq!(status, 0, "{out}{err}");
+            let code =
+                fs::read_to_string(root.join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
+            assert!(
+                code.contains("Temper.A.build_request(path, query,"),
+                "{code}"
+            );
+            assert!(!code.contains("Plug.Conn.Adapter.conn("), "{code}");
+            for signature in [
+                "<C>(path: String, query: String, build: fn (List<String>, String): C): C",
+                "<C>(path: String, query: String?, build: fn (List<Int>, String): C): C",
+                "<C>(path: String, query: String?, build: fn (String, List<String>): C): C",
+                "<C>(path: String, query: String?, build: fn (List<String>, String): String): C",
+                "(path: String, query: String?, build: fn (List<String>, String): Int): Int",
+            ] {
+                fs::write(
+                    root.join("adapter.temper"),
+                    format!("export let buildRequest{signature} {{ panic() }}"),
+                )
+                .unwrap();
+                let (status, out, err) = build();
+                assert!(
+                    status != 0 && format!("{out}{err}").contains("expected request builder"),
+                    "{signature}: {out}{err}"
+                );
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_module_resolver_checks_namespace_and_expansion_without_plug() {
     let source = include_str!("../../temper-be-elixir/examples/plug/src/store.temper");
     let sessions = include_str!("../../temper-be-elixir/examples/plug/src/sessions.temper");

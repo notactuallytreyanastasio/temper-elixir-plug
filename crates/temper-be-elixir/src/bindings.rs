@@ -131,6 +131,10 @@ enum Binding {
         module: String,
         function: String,
     },
+    AdapterConn {
+        module: String,
+        function: String,
+    },
     UpgradeAdapter {
         module: String,
         function: String,
@@ -462,6 +466,7 @@ impl Generator<'_> {
                     module, function, ..
                 }
                 | Binding::Inform { module, function }
+                | Binding::AdapterConn { module, function }
                 | Binding::UpgradeAdapter { module, function }
                 | Binding::MultipartReader {
                     module, function, ..
@@ -1554,6 +1559,7 @@ impl Generator<'_> {
                 | Binding::QueryDecoder { .. }
                 | Binding::FetchQuery { .. }
                 | Binding::Inform { .. }
+                | Binding::AdapterConn { .. }
                 | Binding::UpgradeAdapter { .. }
                 | Binding::MultipartReader { .. }
                 | Binding::ReadBody { .. }
@@ -2035,6 +2041,23 @@ end"
                     .trim_end()
                     .replace("Temper.Portable.inform_action", &target);
                 return Ok(("inform".into(), 3, code));
+            }
+            Binding::AdapterConn { .. } => {
+                if !matches!((self.p.decls.type_params(decl), sig.params),
+                ([c], [TypeId::STRING, query, build]) if opaque(sig.result, *c)
+                && self.p.types.nullable_of(TypeId::STRING) == Some(*query)
+                && self.host_callback(*build).is_some_and(|f| {
+                    f.result == sig.result
+                        && matches!(f.params, [parts, TypeId::STRING]
+                            if self.core_type(*parts, "core.type List")
+                            && self.p.types.args(*parts) == [TypeId::STRING])
+                })) {
+                    return Err("expected request builder (String, String?, fn (List<String>, String): C): C".into());
+                }
+                let code = include_str!("adapter_conn.ex")
+                    .trim_end()
+                    .replace("Temper.Portable.build_request", &target);
+                return Ok(("conn".into(), 5, code));
             }
             Binding::UpgradeAdapter { .. } => {
                 if !self.adapter_signature(
