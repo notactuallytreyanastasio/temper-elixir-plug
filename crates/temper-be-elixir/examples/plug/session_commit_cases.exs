@@ -70,8 +70,13 @@ defmodule Consumer.SessionCommitTest do
       request.("old")
       |> api.register_before_send(&tap(&1, fn _ -> CommitProbe.step(fault, :after_store) end))
       |> api.fetch_session()
-      |> api.put_session(:count, 2)
-      |> api.configure_session([{action, true}])
+      |> then(fn conn ->
+        if action == :read do
+          conn
+        else
+          conn |> api.put_session(:count, 2) |> api.configure_session([{action, true}])
+        end
+      end)
       |> api.register_before_send(&tap(&1, fn _ -> CommitProbe.step(fault, :before_store) end))
 
     result =
@@ -104,10 +109,25 @@ defmodule Consumer.SessionCommitTest do
     assert actual === expected
     {result, steps, records, next} = actual
 
+    if action in [:read, :ignore] do
+      refute :put in steps
+      refute :delete in steps
+      assert records == %{"old" => @old}
+      if fault == :none, do: assert(result == {:ok, :sent, %{}})
+    end
+
     if fault == :none do
       assert {:ok, :sent, _} = result
       assert List.last(steps) == :sent
-      assert next == if(action == :drop, do: %{}, else: @updated)
+
+      expected =
+        case action do
+          :drop -> %{}
+          idle when idle in [:read, :ignore] -> @old
+          _ -> @updated
+        end
+
+      assert next == expected
     else
       kind =
         case fault do
@@ -125,12 +145,12 @@ defmodule Consumer.SessionCommitTest do
   end
 
   test "later failures preserve store changes even when the client receives no cookie" do
-    for action <- [:write, :renew, :drop],
+    for action <- [:read, :ignore, :write, :renew, :drop],
         fault <- [:none, :before_store, :after_store, :delivery] do
       records = compare(action, fault)
 
       cond do
-        fault == :before_store -> assert records == %{"old" => @old}
+        fault == :before_store or action in [:read, :ignore] -> assert records == %{"old" => @old}
         action == :drop -> assert records == %{}
         action == :renew -> assert records == %{"new" => @updated}
         true -> assert records == %{"old" => @updated}
