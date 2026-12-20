@@ -528,6 +528,36 @@ defmodule PlugParityTest do
     end
   end
 
+  test "cookie shorthand selects the generated store and keeps explicit modules" do
+    for {name, expected} <- [{:cookie, Temper.Plug.Session.COOKIE},
+                            {Plug.Session.COOKIE, Plug.Session.COOKIE}] do
+      assert %{store: ^expected} = Temper.Plug.Session.init(
+        store: name, key: "example", signing_salt: "test signing")
+    end
+    assert :ok = Temper.Plug.Session.COOKIE.delete(conn(:get, "/"), nil, %{})
+  end
+
+  test "fresh cookies round trip between the generated and reference stores" do
+    base = :crypto.strong_rand_bytes(64)
+    input = %{conn(:get, "/") | secret_key_base: base}
+    data = %{"locale" => "日本語", "cart" => [1, 2, 3]}
+    generated = Temper.Plug.Session.COOKIE
+    reference = Plug.Session.COOKIE
+
+    for encryption <- [nil, "test encryption"], prederive <- [false, true] do
+      options = [signing_salt: "test signing", encryption_salt: encryption, log: false]
+      options = if prederive, do: [secret_key_base: base] ++ options, else: options
+      cfg = generated.init(options)
+      refute Map.has_key?(cfg, :secret_key_base)
+      ref = reference.init(options)
+      left = generated.put(input, nil, data, cfg)
+      right = reference.put(input, nil, data, ref)
+      assert {:term, ^data} = reference.get(input, left, ref)
+      assert {:term, ^data} = generated.get(input, right, cfg)
+      if is_nil(encryption), do: assert(left == right)
+    end
+  end
+
   test "ETS shorthand uses generated code and explicit store modules keep their identity" do
     for {name, expected} <- [{:ets, Temper.Plug.Session.ETS}, {Plug.Session.ETS, Plug.Session.ETS}] do
       assert %{store: ^expected, store_config: :records} =

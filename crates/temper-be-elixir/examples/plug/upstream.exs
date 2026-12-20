@@ -23,6 +23,7 @@ defmodule Upstream do
       "02c1e1ae7bc556f4002289e80d3eeadd88272eb83b9590d95b6d0b6491f85115",
     "plug/conn/query_test" => "7cf8bdff3e4fc49a44d8d05d91b473eed3a5d1640740a653b05041946fa9718e",
     "lib/plug/session/store.ex" => "1fe6b7f64d6be91f2993779f57bef3b0e741b8c249c2965f7ebdd35069eb2eb0",
+    "plug/session/cookie_test" => "54474bd287d2e2c6776b3f7adee1173290e6b412f36ef05e9545a66ea8638bb2",
     "plug/session/ets_test" => "5bc6ea3766841475fdc22695a03c1d50bcec0d44b21eaf04379928e383cac6f4",
     "plug/session_test" => "37d67da0a03702847979da2ffe29843e1e92fd956b77c2fd6fced200d16d146c",
     "lib/plug/conn/cookies.ex" =>
@@ -274,7 +275,7 @@ defmodule Upstream do
       {:__aliases__, meta, [:Plug, :Router]} when suite == "router" ->
         {:__aliases__, meta, [:Temper, :Plug, :Router]}
 
-      {:__aliases__, meta, [:Plug, :Test]} when suite in ["conn", "session", "adapters/test/conn", "router", "builder", "static"] ->
+      {:__aliases__, meta, [:Plug, :Test]} when suite in ["conn", "session", "session/cookie", "adapters/test/conn", "router", "builder", "static"] ->
         {:__aliases__, meta, [:Temper, :Plug, :Test]}
 
       # The inspection and upgrade error assertions include the adapter module name.
@@ -309,6 +310,9 @@ defmodule Upstream do
 
       {:__aliases__, meta, [:Plug, :Upload]} when suite == "upload" ->
         {:__aliases__, meta, [:Temper, :Plug, :Upload]}
+
+      {:__aliases__, meta, [:Plug, :Session, :COOKIE]} when suite == "session/cookie" ->
+        {:__aliases__, meta, [:Temper, :Plug, :Session, :COOKIE]}
 
       {:__aliases__, meta, [:Plug, :Session, :ETS]} when suite in ["session", "session/ets"] ->
         {:__aliases__, meta, [:Temper, :Plug, :Session, :ETS]}
@@ -425,6 +429,16 @@ defmodule Upstream do
         "upload" ->
           {Plug.Upload, Temper.Plug.Upload, [random_file: 1, give_away: 2, terminate: 2]}
 
+        "session/cookie" ->
+          {Plug.Session.COOKIE, Temper.Plug.Session.COOKIE, [init: 1, get: 3, put: 4]}
+
+        "cookie_pipeline" ->
+          {Plug.Conn, Temper.Plug.Conn, [fetch_session: 1, put_session: 3, get_session: 2,
+             configure_session: 2, send_resp: 3]}
+
+        "cookie_helpers" ->
+          {Plug.Test, Temper.Plug.Test, [conn: 2, recycle_cookies: 2]}
+
         "session/ets" ->
           {Plug.Session.ETS, Temper.Plug.Session.ETS, [init: 1, get: 3, put: 4, delete: 3]}
 
@@ -492,7 +506,7 @@ defmodule Upstream do
           {Plug.Conn.Status, Temper.Plug.Conn.Status, [code: 1, reason_atom: 1, reason_phrase: 1]}
       end
 
-    if name in ["conn", "session"] do
+    if name in ["conn", "session", "session/cookie"] do
       {session, other} =
         if mode == "generated",
           do: {Temper.Plug.Session, Plug.Session},
@@ -796,6 +810,17 @@ defmodule Upstream do
       true = {:ets, :insert_new, 2} in store_calls
       false = Enum.any?(store_calls, &match?({Plug.Session.ETS, _, _}, &1))
 
+      {_, cookie_store} = List.keyfind(modules, Temper.Plug.Session.COOKIE, 0)
+      {:ok, {_, [imports: cookie_calls]}} = :beam_lib.chunks(cookie_store, [:imports])
+      for call <- [{Temper.Middleware, :read_stored_cookie, 4},
+                   {Temper.Middleware, :write_stored_cookie, 3},
+                   {Plug.Crypto, :non_executable_binary_to_term, 1},
+                   {Plug.Crypto.MessageVerifier, :verify, 2},
+                   {Plug.Crypto.MessageEncryptor, :decrypt, 3}] do
+        true = call in cookie_calls
+      end
+      false = Enum.any?(cookie_calls, &match?({Plug.Session.COOKIE, _, _}, &1))
+
       {_, middleware} = List.keyfind(modules, Temper.Plug.Session, 0)
       {:ok, {_, [imports: session_calls]}} = :beam_lib.chunks(middleware, [:imports])
       true = {Temper.Middleware, :commit_session, 7} in session_calls
@@ -886,6 +911,7 @@ defmodule Upstream do
             "conn",
             "session",
             "session/ets",
+            "session/cookie",
             "upload",
             "router/utils",
             "router",
@@ -1033,6 +1059,11 @@ defmodule Upstream do
           verify_imports!("test_metadata", mode, beam)
         end
 
+        if name == "session/cookie" do
+          verify_imports!("cookie_pipeline", mode, beam)
+          verify_imports!("cookie_helpers", mode, beam)
+        end
+
         if name == "session" do
           verify_imports!("session/store", mode, beam)
           verify_imports!("session_helpers", mode, beam)
@@ -1048,7 +1079,7 @@ defmodule Upstream do
         count
       end
 
-    [3, 8, 7, 13, 10, 35, 5, 5, 5, 8, 135, 15, 4, 4, 25, 51, 7, 45, 18, 1, 2, 12, 16, 29, 41, 32, 16, 6] = counts
+    [3, 8, 7, 13, 10, 35, 5, 5, 5, 8, 135, 15, 4, 20, 4, 25, 51, 7, 45, 18, 1, 2, 12, 16, 29, 41, 32, 16, 6] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = File.cd!(sandbox, fn -> ExUnit.run() end)
     true = total == Enum.sum(counts)
   end
