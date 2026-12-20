@@ -17,3 +17,29 @@ test("HSTS orders flags and redirect preserves raw query") {
   assert(redirectLocation("https://x", "/", "") == "https://x/");
   assert(redirectLocation("https://x:8443", "/%2f", "x=+&x=%20") == "https://x:8443/%2f?x=+&x=%20");
 }
+
+test("SSL credentials check key before certificate and accept SNI or pairs") {
+  assert(sslMissingOption(false, false, false, false) == "missing option :key/:keyfile/:certs_keys");
+  assert(sslMissingOption(false, false, true, false) == "missing option :cert/:certfile/:certs_keys");
+  assert(sslMissingOption(false, false, true, true) == null);
+  assert(sslMissingOption(true, false, false, false) == null);
+  assert(sslMissingOption(false, true, false, false) == null);
+}
+
+test("TLS versions select session options independently of managed profiles") {
+  assert(!sslSessionDefaults([]));
+  assert(!sslSessionDefaults(["tlsv1.3"]));
+  assert(sslSessionDefaults(["tlsv1.3", "tlsv1.2"]));
+  assert(sslSessionDefaults(["tlsv1.1"]));
+  assert(sslSessionDefaults(["tlsv1"]));
+}
+
+test("Plug profile order keeps the strong entries first") {
+  let strong = sslCiphers(false);
+  let compatible = sslCiphers(true);
+  assert(strong.length == 6);
+  assert(compatible.length == 16);
+  for (var i = 0; i < strong.length; i += 1) {
+    assert(strong[i] == compatible[i]);
+  }
+}

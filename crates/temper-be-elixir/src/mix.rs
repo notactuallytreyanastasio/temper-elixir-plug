@@ -32,11 +32,14 @@ pub fn project(
         }
     }
     let deps = format!("[{}]", packages.join(", "));
-    let applications = if host.is_some_and(|h| h.needs_crypto) {
-        "[:logger, :crypto]"
-    } else {
-        "[:logger]"
-    };
+    let mut applications = vec![":logger"];
+    if host.is_some_and(|h| h.needs_crypto) {
+        applications.push(":crypto");
+    }
+    if host.is_some_and(|h| h.needs_ssl) {
+        applications.push(":ssl");
+    }
+    let applications = format!("[{}]", applications.join(", "));
     let startup = if host.is_some_and(|h| !h.children.is_empty()) {
         format!(", mod: {{TemperMix.{library}.Application, []}}")
     } else {

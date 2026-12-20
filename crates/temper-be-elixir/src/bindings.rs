@@ -26,6 +26,14 @@ struct HeaderChecks {
 }
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SslOptions {
+    missing: String,
+    sessions: String,
+    ciphers: String,
+}
+
+#[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 enum Binding {
     ByteEscape {
@@ -257,6 +265,7 @@ enum Binding {
         challenge: String,
     },
     PlugSsl {
+        configure: Option<SslOptions>,
         module: String,
         function: String,
         connection: String,
@@ -443,6 +452,7 @@ pub(crate) struct HostModule {
     pub needs_telemetry: bool,
     pub needs_mime: bool,
     pub needs_crypto: bool,
+    pub needs_ssl: bool,
     pub children: Vec<String>,
 }
 
@@ -1581,6 +1591,15 @@ impl Generator<'_> {
                 .iter()
                 .any(|b| matches!(b, Binding::PlugStatic { .. })),
             needs_crypto,
+            needs_ssl: bindings.iter().any(|b| {
+                matches!(
+                    b,
+                    Binding::PlugSsl {
+                        configure: Some(_),
+                        ..
+                    }
+                )
+            }),
             children,
         }))
     }
@@ -3191,6 +3210,7 @@ end"
                 return Ok(("basic_auth".into(), 2, code));
             }
             Binding::PlugSsl {
+                configure,
                 connection,
                 rewrite,
                 hsts,
@@ -3220,7 +3240,7 @@ end"
                     }
                     Ok(format!("{}.{}", self.root, self.names.get(decl)))
                 };
-                let code = include_str!("plug_ssl.ex")
+                let mut code = include_str!("plug_ssl.ex")
                     .trim_end()
                     .replace(":ssl_portable.secure_request", &target)
                     .replace(
@@ -3233,6 +3253,39 @@ end"
                     )
                     .replace(":ssl_connection.", &format!("{connection}."))
                     .replace(":ssl_rewriter.", &format!("{rewrite}."));
+                if let Some(options) = configure {
+                    let (missing, _, _, check) = exported(&options.missing)?;
+                    let (sessions, _, _, defaults) = exported(&options.sessions)?;
+                    let (ciphers, _, _, names) = exported(&options.ciphers)?;
+                    if !self.p.decls.type_params(missing).is_empty()
+                        || check.params != [TypeId::BOOLEAN; 4]
+                        || self.p.types.nullable_of(TypeId::STRING) != Some(check.result)
+                    {
+                        return Err("expected SSL credential check with four Boolean arguments returning String?".into());
+                    }
+                    if !self.p.decls.type_params(ciphers).is_empty()
+                        || names.params != [TypeId::BOOLEAN]
+                        || !self.core_type(names.result, "core.type List")
+                        || self.p.types.args(names.result) != [TypeId::STRING]
+                    {
+                        return Err("expected SSL cipher profile (Boolean): List<String>".into());
+                    }
+                    if !self.p.decls.type_params(sessions).is_empty()
+                        || defaults.params != [names.result]
+                        || defaults.result != TypeId::BOOLEAN
+                    {
+                        return Err("expected SSL session defaults (List<String>): Boolean".into());
+                    }
+                    let portable = |d| format!("{}.{}", self.root, self.names.get(d));
+                    code.push_str("\n\n");
+                    code.push_str(
+                        &include_str!("ssl_options.ex")
+                            .trim_end()
+                            .replace(":ssl_portable.ssl_missing_option", &portable(missing))
+                            .replace(":ssl_portable.ssl_session_defaults", &portable(sessions))
+                            .replace(":ssl_portable.ssl_ciphers", &portable(ciphers)),
+                    );
+                }
                 return Ok(("call".into(), 2, code));
             }
             Binding::RewriteOn {

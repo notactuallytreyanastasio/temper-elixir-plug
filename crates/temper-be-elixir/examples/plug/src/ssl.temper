@@ -19,3 +19,44 @@ export let redirectLocation(origin: String, path: String, query: String): String
   let suffix = if (query.isEmpty) { "" } else { "?${query}" };
   "${origin}${path}${suffix}"
 }
+
+// Presence matters here, even for keys whose value is nil.
+export let sslMissingOption(sni: Boolean, pairs: Boolean, key: Boolean, cert: Boolean): String? {
+  if (sni || pairs) { return null; }
+  if (!key) { return "missing option :key/:keyfile/:certs_keys"; }
+  if (!cert) { return "missing option :cert/:certfile/:certs_keys"; }
+  null
+}
+
+// These two options are invalid for TLS 1.3 alone.
+export let sslSessionDefaults(versions: List<String>): Boolean {
+  for (let version of versions) {
+    if (version == "tlsv1" || version == "tlsv1.1" || version == "tlsv1.2") {
+      return true;
+    }
+  }
+  false
+}
+
+// Preserve the order of Plug 1.18.1's explicitly selected profiles.
+export let sslCiphers(compatible: Boolean): List<String> {
+  let names = [
+    "ECDHE-RSA-AES256-GCM-SHA384",
+    "ECDHE-ECDSA-AES256-GCM-SHA384",
+    "ECDHE-RSA-AES128-GCM-SHA256",
+    "ECDHE-ECDSA-AES128-GCM-SHA256",
+    "DHE-RSA-AES256-GCM-SHA384",
+    "DHE-RSA-AES128-GCM-SHA256",
+    "ECDHE-RSA-AES256-SHA384",
+    "ECDHE-ECDSA-AES256-SHA384",
+    "ECDHE-RSA-AES128-SHA256",
+    "ECDHE-ECDSA-AES128-SHA256",
+    "DHE-RSA-AES256-SHA256",
+    "DHE-RSA-AES128-SHA256",
+    "ECDHE-RSA-AES256-SHA",
+    "ECDHE-ECDSA-AES256-SHA",
+    "ECDHE-RSA-AES128-SHA",
+    "ECDHE-ECDSA-AES128-SHA",
+  ];
+  if (compatible) { names } else { names.slice(0, 6) }
+}

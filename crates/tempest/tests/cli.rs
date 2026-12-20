@@ -3702,6 +3702,13 @@ fn elixir_plug_string_and_branch_semantics() {
             text.contains(r#":binary.replace(realm, "\"", "", [:global])"#),
             "{text}"
         );
+        let mix = fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/mix.exs")).unwrap();
+        assert!(mix.contains("[:logger, :crypto, :ssl]"), "{mix}");
+        assert!(adapters.contains("def configure(options)"));
+        assert!(!adapters.contains("Plug.SSL.configure("));
+        for hook in ["ssl_missing_option", "ssl_session_defaults", "ssl_ciphers"] {
+            assert!(adapters.contains(&format!("Temper.A.{hook}(")), "{hook}");
+        }
         let ssl = text
             .split_once("def secure_request(")
             .unwrap()
@@ -3834,6 +3841,21 @@ fn elixir_plug_string_and_branch_semantics() {
                 "basic_auth requires put_resp_header/3",
             ),
             ("secureRequest", "rewriteOn", "expected SSL policy"),
+            (
+                "sslMissingOption",
+                "hstsHeader",
+                "expected SSL credential check",
+            ),
+            (
+                "sslSessionDefaults",
+                "sslCiphers",
+                "expected SSL session defaults",
+            ),
+            (
+                "sslCiphers",
+                "sslSessionDefaults",
+                "expected SSL cipher profile",
+            ),
             ("hstsHeader", "redirectLocation", "expected SSL formatter"),
             ("redirectLocation", "hstsHeader", "expected SSL formatter"),
             (
