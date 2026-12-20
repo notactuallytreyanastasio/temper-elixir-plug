@@ -16,6 +16,8 @@ mod expressions;
 mod exunit;
 #[path = "list_builders.rs"]
 mod list_builders;
+#[path = "map_builders.rs"]
+mod map_builders;
 #[path = "maps.rs"]
 mod maps;
 #[path = "protocols.rs"]
@@ -1130,6 +1132,7 @@ end"#
                 self.call_member(callee, None, args, lines)
             }
             This {} => Ok(self.receiver.into()),
+            New { args, .. } if self.effects.map_calls.contains(&id) && self.p.nodes.list(args).is_empty() => Ok(self.new_map_builder("{[], %{}}")),
             New { args, .. } if self.effects.list_calls.contains(&id) && self.p.nodes.list(args).is_empty() => Ok(self.new_list_builder("[]")),
             New { ctor, args, .. } if self.qname(ctor) == "core.type StringBuilder.constructor()" => {
                 if !self.p.nodes.list(args).is_empty() {
@@ -1369,6 +1372,9 @@ end"#
                 {
                     return self.test_call(id, receiver, op, args, lines);
                 }
+                if self.effects.map_calls.contains(&id) {
+                    return self.map_method(id, &q, receiver, args, lines);
+                }
                 if self.effects.list_calls.contains(&id) {
                     return self.list_method(id, &q, receiver, args, lines);
                 }
@@ -1417,6 +1423,7 @@ end"#
                     }
                     (name, args) if let Some(projection) = maps::Projection::of(name) =>
                         self.map_projection(id, receiver, name, projection, args, lines),
+                    ("core.type Mapped.toMap()", []) => self.eval(receiver, lines),
                     ("core.type Mapped.get length()", []) => {
                         Ok(format!("map_size({})", self.eval(receiver, lines)?))
                     }

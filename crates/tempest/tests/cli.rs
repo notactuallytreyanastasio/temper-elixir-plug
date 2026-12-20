@@ -5943,6 +5943,63 @@ new Map<String, Int>([]).forEach { k, v => console.log("unexpected"); }
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_shared_map_builders_preserve_order_aliases_and_snapshots() {
+    let source = r#"
+let read(values: Mapped<String, Int>): String {
+  values.toList().join(",") { entry => "${entry.key}=${entry.value}" }
+}
+let builder = new MapBuilder<String, Int>();
+builder["z"] = 1;
+builder["a"] = 2;
+let other = builder;
+other["z"] = 3;
+console.log(read(builder));
+let snapshot = builder.toMap();
+console.log("removed ${builder.remove("z") orelse -1}");
+console.log("missing ${other.remove("z") orelse -1}");
+other["z"] = 4;
+console.log(read(builder));
+console.log(read(snapshot));
+let copy = other.toMapBuilder();
+builder.clear();
+console.log("cleared [${read(other)}]");
+console.log(read(copy));
+let mapped: Mapped<String, Int> = new Map([new Pair("b", 2), new Pair("a", 1)]);
+console.log("${mapped.keys()[0]} ${read(mapped)}");
+let view: Mapped<String, Int> = copy;
+console.log("${view.getOr("a", -1)} ${view.length} ${view.has("z")} ${view["q"] orelse -1}");
+let native = new Map([new Pair("c", 1), new Pair("a", 99)]);
+let derived = native.toMapBuilder();
+derived["a"] = 2;
+console.log(read(derived));
+console.log("${native.getOr("a", -1)}");
+let nullable = new MapBuilder<Int, String?>();
+nullable[1] = null;
+console.log("${nullable.has(1)} ${nullable.remove(1) orelse "missing"} ${nullable.has(1)}");
+"#;
+    with_library(
+        "elixir-map-builders",
+        &[("builder.temper", source)],
+        |dir| {
+            for backend in ["interp", "elixir"] {
+                if backend == "elixir" && temper_be_testkit::tool("ELIXIR", "elixir").is_none() {
+                    continue;
+                }
+                let (code, out, err) =
+                    tempest(&["run", "-w", dir, "--library", "a", "-b", backend]);
+                assert_eq!(code, 0, "{backend}: {out}{err}");
+                assert_eq!(
+                    out,
+                    "z=3,a=2\nremoved 3\nmissing -1\na=2,z=4\nz=3,a=2\ncleared []\na=2,z=4\nb b=2,a=1\n2 2 true -1\nc=1,a=2\n99\ntrue null false\n",
+                    "{backend}: {err}"
+                );
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_map_queries() {
     with_library(
         "elixir-map-queries",

@@ -159,6 +159,14 @@ impl Generator<'_> {
         }
         let state = self.heap;
         let nodes = &self.p.nodes;
+        if let Upcast { value } = nodes.get(id)
+            && self.core_type(nodes.ty(id), "core.type Mapped")
+            && self.core_type(nodes.ty(value), "core.type Map")
+        {
+            return self
+                .ordered_receiver(id, value, "Map to Mapped", lines)
+                .map(Value::Inline);
+        }
         if !self.threaded
             || self.scalar_literal(id)
             || matches!(

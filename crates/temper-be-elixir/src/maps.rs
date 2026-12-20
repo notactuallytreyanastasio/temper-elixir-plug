@@ -59,6 +59,46 @@ impl Generator<'_> {
         }
     }
 
+    fn snapshot_source(&self, value: NodeId) -> Option<NodeId> {
+        if let Node::CallMethod {
+            receiver, method, ..
+        } = self.p.nodes.get(self.uncast(value))
+            && self.qname(method) == "core.type Mapped.toMap()"
+        {
+            Some(receiver)
+        } else {
+            None
+        }
+    }
+
+    fn map_origin(&self, value: NodeId) -> bool {
+        self.map_pairs(value).is_some() || self.snapshot_source(value).is_some()
+    }
+
+    pub(super) fn ordered_receiver(
+        &self,
+        id: NodeId,
+        receiver: NodeId,
+        method: &str,
+        lines: &mut Vec<String>,
+    ) -> Code {
+        let value = self.uncast(receiver);
+        if !self.core_type(self.p.nodes.ty(value), "core.type Map") {
+            return self.map_view(receiver, lines);
+        }
+        if let Some(pairs) = self.map_pairs(value) {
+            self.ordered_map(pairs, lines)
+        } else if let Some(local) = self.map_local(value)
+            && self.ordered_maps.contains(&local)
+        {
+            Ok(self.names.get(local).to_owned())
+        } else if let Some(source) = self.snapshot_source(value) {
+            self.ordered_receiver(id, source, method, lines)
+        } else {
+            Err(self.unsupported(id, method))
+        }
+    }
+
     // Only keep the order alongside a native map for a stable binding whose
     // constructor we can see and whose order is actually observed.
     pub(crate) fn ordered_map_locals(&self, module: &Module) -> HashSet<DeclId> {
@@ -69,25 +109,37 @@ impl Generator<'_> {
                 Node::Let {
                     local,
                     init: Some(value),
-                } if !self.assigned.contains(&local) && self.map_pairs(value).is_some() => {
+                } if !self.assigned.contains(&local) && self.map_origin(value) => {
                     constructed.insert(local);
                 }
                 Node::InitLet { target, value }
-                    if self.map_pairs(value).is_some() && self.main_local(target) =>
+                    if self.map_origin(value) && self.main_local(target) =>
                 {
                     constructed.insert(target);
+                }
+                Node::Upcast { value }
+                    if self.core_type(self.p.nodes.ty(id), "core.type Mapped")
+                        && let Some(local) = self.map_local(value) =>
+                {
+                    projected.insert(local);
                 }
                 Node::CallMethod {
                     receiver, method, ..
                 } if let Some(local) = self.map_local(receiver)
-                    && Projection::of(&self.qname(method)).is_some() =>
+                    && (Projection::of(&self.qname(method)).is_some()
+                        || matches!(
+                            self.qname(method).as_str(),
+                            "core.type Mapped.toMapBuilder()" | "core.type Mapped.toMap()"
+                        )) =>
                 {
                     projected.insert(local);
                 }
                 _ => {}
             });
         }
-        constructed.retain(|d| projected.contains(d));
+        constructed.retain(|d| {
+            projected.contains(d) && self.core_type(self.p.decls.get(*d).ty, "core.type Map")
+        });
         constructed
     }
 
@@ -111,10 +163,9 @@ impl Generator<'_> {
 
     pub(super) fn bind_local(&self, local: DeclId, value: NodeId, lines: &mut Vec<String>) -> Code {
         let name = self.names.get(local);
-        if self.ordered_maps.contains(&local)
-            && let Some(pairs) = self.map_pairs(value)
-        {
-            return Ok(format!("{name} = {}", self.ordered_map(pairs, lines)?));
+        if self.ordered_maps.contains(&local) {
+            let ordered = self.ordered_receiver(value, value, "ordered map snapshot", lines)?;
+            return Ok(format!("{name} = {ordered}"));
         }
         let rhs = self.expression(value, lines)?;
         self.cse.borrow_mut().bind(value, name);
@@ -131,21 +182,15 @@ impl Generator<'_> {
         lines: &mut Vec<String>,
     ) -> Code {
         let prefix = self.module_prefix("Enum");
-        let ordered = if let Some(pairs) = self.map_pairs(receiver) {
-            if projection == Projection::Keys {
-                let input = self.eval(pairs, lines)?;
-                return Ok(format!(
-                    "{prefix}Enum.uniq({prefix}Enum.map({input}, &elem(&1, 0)))"
-                ));
-            }
-            self.ordered_map(pairs, lines)?
-        } else if let Some(local) = self.map_local(receiver)
-            && self.ordered_maps.contains(&local)
+        if projection == Projection::Keys
+            && let Some(pairs) = self.map_pairs(receiver)
         {
-            self.names.get(local).to_owned()
-        } else {
-            return Err(self.unsupported(id, method));
-        };
+            let input = self.eval(pairs, lines)?;
+            return Ok(format!(
+                "{prefix}Enum.uniq({prefix}Enum.map({input}, &elem(&1, 0)))"
+            ));
+        }
+        let ordered = self.ordered_receiver(id, receiver, method, lines)?;
         let transform = match (projection, args) {
             (Projection::Keys, []) => return Ok(format!("elem({ordered}, 0)")),
             (Projection::Values, []) => "fn _, value -> value end".to_owned(),

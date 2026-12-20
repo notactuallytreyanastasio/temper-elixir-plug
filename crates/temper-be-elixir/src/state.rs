@@ -21,6 +21,7 @@ pub struct Effects {
     threaded: HashSet<DeclId>,
     identity: HashSet<DeclId>,
     pub immutable_params: HashSet<DeclId>,
+    pub map_calls: HashSet<temper_tmpl::NodeId>,
     pub list_calls: HashSet<temper_tmpl::NodeId>,
 }
 
@@ -115,10 +116,11 @@ impl Effects {
         let mut unknown_identity = false;
         let mut access = HashMap::<DeclId, Access>::new();
         let mut test_calls = HashSet::new();
+        let mut map_calls = HashSet::new();
         let mut list_calls = HashSet::new();
-        let mut list_users = HashSet::new();
+        let mut collection_users = HashSet::new();
         let mut maps = vec![];
-        let mut scan = |decl, body, private_list: bool| {
+        let mut scan = |decl, body, private_list: bool, private_map: bool| {
             let summary = access.entry(decl).or_default();
             walk(p, body, &mut |id| {
                 // User-defined and synthesized == are ordinary calls. Only
@@ -146,11 +148,15 @@ impl Effects {
                     _ => {}
                 }
                 if let Some(target) = called(p.nodes.get(id)) {
+                    if !private_map && generator.map_state_call(id, target) {
+                        map_calls.insert(id);
+                        collection_users.insert(decl);
+                    }
                     // Listed methods share their declaration between lists
                     // and builders. Only the latter require state.
                     if !private_list && generator.list_state_call(id, target) {
                         list_calls.insert(id);
-                        list_users.insert(decl);
+                        collection_users.insert(decl);
                     }
                     if !private_list
                         && let Node::CallMethod { args, .. } = p.nodes.get(id)
@@ -167,19 +173,24 @@ impl Effects {
                 }
             });
         };
-        scan(DeclId::NONE, module.init, false);
+        scan(DeclId::NONE, module.init, false, false);
         for item in module.all_items().chain(module.tests.iter().copied()) {
             walk(p, item, &mut |id| match p.nodes.get(id) {
                 Node::Test { decl, body, .. } => {
                     work.push(decl);
-                    scan(decl, body, false);
+                    scan(decl, body, false, false);
                 }
                 Node::Function { decl, body, params } => {
                     let private = generator.pair_store(params, body)
                         || generator.concatenate(p.nodes.kids(body)).is_some();
-                    scan(decl, body, private)
+                    scan(
+                        decl,
+                        body,
+                        private,
+                        generator.map_update(params, body).is_some(),
+                    )
                 }
-                Node::Method { decl, body, .. } => scan(decl, body, false),
+                Node::Method { decl, body, .. } => scan(decl, body, false, false),
                 Node::Field { decl } if p.decls.get(decl).facts.contains(Facts::VAR) => {
                     work.push(decl)
                 }
@@ -266,12 +277,13 @@ impl Effects {
                 .get(p.decls.get(target).owner)
                 .is_some_and(|name| name.to_string() == "core.type StringBuilder")
         }));
-        work.extend(list_users);
+        work.extend(collection_users);
         // Mutable handles always need a key. An identity check
         // through any ancestor also observes the concrete instance.
         let mut effects = Self {
             identity: owners,
             immutable_params: proof.immutable_params,
+            map_calls,
             list_calls,
             access,
             ..Self::default()
@@ -307,7 +319,9 @@ impl Effects {
     }
 
     pub fn returns_pair(&self, p: &Program, id: temper_tmpl::NodeId) -> bool {
-        self.list_calls.contains(&id) || called(p.nodes.get(id)).is_some_and(|d| self.needs(d))
+        self.map_calls.contains(&id)
+            || self.list_calls.contains(&id)
+            || called(p.nodes.get(id)).is_some_and(|d| self.needs(d))
     }
 
     pub fn access(&self, decl: DeclId) -> Option<&Access> {
