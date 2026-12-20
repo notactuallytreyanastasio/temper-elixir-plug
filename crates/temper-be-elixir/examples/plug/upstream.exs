@@ -885,6 +885,9 @@ defmodule Upstream do
       true = {Temper.Middleware, :multipart_body, 8} in scan_calls
       true = {Temper.Middleware, :multipart_headers, 11} in scan_calls
       true = {Temper.Middleware, :multipart_frame, 6} in scan_calls
+      true = {Temper.Middleware, :multipart_content, 5} in scan_calls
+      true = {Temper.Middleware, :multipart_parameter, 6} in scan_calls
+      true = {Temper.Middleware, :multipart_form, 5} in scan_calls
       true = {Temper.Middleware, :multipart_boundary, 1} in scan_calls
       true = {:binary, :match, 3} in scan_calls
       false = Enum.any?(scan_calls, &match?({:plug_multipart, _, _}, &1))

@@ -11,10 +11,11 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 # Build and parse a message before adding Plug to the code path.
 mkdir -p "$work/scanner/src"
-cp src/multipart_builder.temper src/multipart_body.temper src/multipart_headers.temper "$work/scanner/src/"
+cp src/multipart_content.temper src/multipart_builder.temper src/multipart_body.temper src/multipart_headers.temper "$work/scanner/src/"
 echo '    export let name = "scanner";' > "$work/scanner/src/config.temper.md"
 cat > "$work/scanner/src/elixir.bindings.json" <<'JSON'
 [
+  {"kind":"multipart_content","module":"Temper.Scan","function":"multipartContent","parameter":"multipartParameter","form":"multipartForm"},
   {"kind":"multipart_builder","module":"Temper.Scan","function":"multipartFrame","boundary":"multipartBoundary"},
   {"kind":"multipart_body","module":"Temper.Scan","function":"multipartBody"},
   {"kind":"multipart_headers","module":"Temper.Scan","function":"multipartHeaders"}
@@ -28,10 +29,13 @@ JSON
       false = Code.ensure_loaded?(:plug_multipart)
       boundary = Temper.Scan.boundary()
       wire = IO.iodata_to_binary([
-        Temper.Scan.first_part(boundary, [{"Key", "val\r\n ue"}]),
+        Temper.Scan.first_part(boundary, [{"Content-Disposition", "form-data;\r\n name=x"}, {"Content-Type", "Text/Plain"}]),
         "bytes", Temper.Scan.close(boundary), "tail"
       ])
-      {:ok, [{"key", "value"}], body} = Temper.Scan.parse_headers(wire, boundary)
+      {:ok, [{"content-type", type} | _] = headers, body} = Temper.Scan.parse_headers(wire, boundary)
+      {:data, "x"} = Temper.Scan.form_data(headers)
+      {"text", "plain", []} = Temper.Scan.parse_content_type(type)
+      "8bit" = Temper.Scan.parse_content_transfer_encoding("8BIT")
       {:done, "bytes", rest} = Temper.Scan.parse_body(body, boundary)
       {:done, "tail"} = Temper.Scan.parse_headers(rest, boundary)
       IO.puts("Standalone multipart round trip passed")
