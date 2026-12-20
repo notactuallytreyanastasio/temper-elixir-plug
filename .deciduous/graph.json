@@ -2100,6 +2100,16 @@
       "to_change_id": "1b0d483f-5f1c-4581-ba1e-994607738fa4",
       "weight": 1.0
     },
+    "71e769dc18c14414552d": {
+      "author": "Codex",
+      "created_at": "2026-12-20T10:53:32.571193683+00:00",
+      "edge_id": "71e769dc18c14414552d",
+      "edge_type": "leads_to",
+      "from_change_id": "4ace2f76-38f0-4936-9e8e-c821d1d9ad2f",
+      "rationale": "Check both API families against pinned Plug behavior with generated connections",
+      "to_change_id": "f5ba2640-04d5-4fcb-bea6-5d501705d37e",
+      "weight": 1.0
+    },
     "7235079162c07afc73ae": {
       "author": "Codex",
       "created_at": "2026-12-20T03:37:21.710266757+00:00",
@@ -3880,6 +3890,16 @@
       "to_change_id": "f1cbad8f-0272-4d45-8b8d-903b99190691",
       "weight": 1.0
     },
+    "c5781abd6dd8c6f70fa5": {
+      "author": "Codex",
+      "created_at": "2026-12-20T10:55:21.878420953+00:00",
+      "edge_id": "c5781abd6dd8c6f70fa5",
+      "edge_type": "leads_to",
+      "from_change_id": "bceee111-17a6-42b7-bf9f-a2595f83b0eb",
+      "rationale": "Struct constructors are the last missing exports on the connection",
+      "to_change_id": "eb99e541-faa9-4646-a4d1-5f03572de7f4",
+      "weight": 1.0
+    },
     "c5e6158f611d4085c7f5": {
       "author": "Codex",
       "created_at": "2026-12-20T02:44:54.207795728+00:00",
@@ -4138,6 +4158,16 @@
       "from_change_id": "3684c1d4-728e-45e9-bd13-3711567c918e",
       "rationale": "Needed by the shared map fixture and checked against interpreter behavior",
       "to_change_id": "83dc4e9d-6fde-473d-a6b7-f9e4d8fd7686",
+      "weight": 1.0
+    },
+    "d689bc58f2dd61245f0b": {
+      "author": "Codex",
+      "created_at": "2026-12-20T10:55:21.553337160+00:00",
+      "edge_id": "d689bc58f2dd61245f0b",
+      "edge_type": "leads_to",
+      "from_change_id": "f5ba2640-04d5-4fcb-bea6-5d501705d37e",
+      "rationale": "Check the adapter boundary both in isolation and through the generated Builder",
+      "to_change_id": "bceee111-17a6-42b7-bf9f-a2595f83b0eb",
       "weight": 1.0
     },
     "d781934da45481483649": {
@@ -6932,9 +6962,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Cover the remaining Plug.Conn task assignment and server push calls",
-      "updated_at": "2026-12-20T10:48:57.014827915+00:00"
+      "updated_at": "2026-12-20T10:53:31.123456364+00:00"
     },
     "4bf93d52-efd0-4fa8-aec9-a2b521db29a8": {
       "author": "Codex",
@@ -10016,6 +10046,20 @@
       "title": "Preserve nullable exception messages for uploads and malformed request encoding",
       "updated_at": "2026-12-20T09:59:21.565085962+00:00"
     },
+    "bceee111-17a6-42b7-bf9f-a2595f83b0eb": {
+      "author": "Codex",
+      "change_id": "bceee111-17a6-42b7-bf9f-a2595f83b0eb",
+      "created_at": "2026-12-20T10:55:21.168439627+00:00",
+      "description": "Plug.Conn matches 70/72, leaving the struct constructors. Total 309/362 exports. Passed 124 portable tests per backend, 204 local comparisons, 14 pipeline tests per profile and both upstream variants with 502 tests plus 76 doctests each. The pinned verifier passed, then the expanded Mix consumer passed 140 tests including the task-to-push pipeline. The BEAM import check requires push_action/6, MIME and Task calls without delegating to Plug.Conn.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "fd304073e57251de7cda72a3d09d810152ebd32e"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify all non-constructor Plug.Conn exports through native task and push dispatch",
+      "updated_at": "2026-12-20T10:55:21.373343246+00:00"
+    },
     "bcefe59f-1dfc-4af4-8d9f-a31a2cb9f0cf": {
       "author": "Codex",
       "change_id": "bcefe59f-1dfc-4af4-8d9f-a31a2cb9f0cf",
@@ -11282,6 +11326,19 @@
       "title": "Plug cookie interpolation and eleven builder appends emit identical portable BEAM files",
       "updated_at": "2026-12-20T05:03:20.524543678+00:00"
     },
+    "eb99e541-faa9-4646-a4d1-5f03572de7f4": {
+      "author": "Codex",
+      "change_id": "eb99e541-faa9-4646-a4d1-5f03572de7f4",
+      "created_at": "2026-12-20T10:55:21.688353590+00:00",
+      "description": "Keep host Plug.Conn by default. Generate checked struct and type declarations in the connection module, order markers before the struct and constructors before clients. Exercise a separate native profile with adapter and test construction, routing, cookie and parser state, send callbacks and explicit host interoperability. Compare inspection separately.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Introduce an opt-in native connection struct and verify all default fields",
+      "updated_at": "2026-12-20T10:55:21.688353590+00:00"
+    },
     "ec2ae2a2-b66b-4548-8108-e0b1a87eac1b": {
       "author": "Codex",
       "change_id": "ec2ae2a2-b66b-4548-8108-e0b1a87eac1b",
@@ -11519,6 +11576,20 @@
       "status": "completed",
       "title": "Thread current builder state through stored event handlers",
       "updated_at": "2026-12-20T08:28:02.625041914+00:00"
+    },
+    "f5ba2640-04d5-4fcb-bea6-5d501705d37e": {
+      "author": "Codex",
+      "change_id": "f5ba2640-04d5-4fcb-bea6-5d501705d37e",
+      "created_at": "2026-12-20T10:53:31.689834385+00:00",
+      "description": "Bind tasks only to checked assigns insertion, preserving Task.async and Task.await semantics. A server_push binding passes a lazy host callback into pushAction. Temper rejects completed responses before dispatch and distinguishes required from optional success. Preserve deprecation messages for compatibility.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "77d1748844f7f10209908d54757cc2c338064ac4"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Keep Task ownership native and control optional push behavior in Temper",
+      "updated_at": "2026-12-20T10:53:32.053759364+00:00"
     },
     "f5f7b40b-f33f-493a-b31d-200926a6a60d": {
       "author": "Codex",

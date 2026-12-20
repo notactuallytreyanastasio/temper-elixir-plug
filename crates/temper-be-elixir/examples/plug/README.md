@@ -28,8 +28,8 @@ compiler path supplied in `TEMPER`.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 123 generated tests
-plus fifteen integration tests covering consolidated protocols, legacy imports, generated and reference transports,
+loads the compiled middleware application and runs its 124 generated tests
+plus sixteen integration tests covering consolidated protocols, legacy imports, task assignment and server push, generated and reference transports,
 error handling, binary file ranges, nested routing, pipeline dispatch, structured JSON, buffered multipart
 reads, streamed uploads, worker and application restarts, form decoding with path precedence and an ETS
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
@@ -91,7 +91,7 @@ still run concurrently.
 | conn/wrapper_error_test.exs | 2 | All tests including throw and exit |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 502 tests and 76 doctests are separate from the 198 local comparisons.
+These 502 tests and 76 doctests are separate from the 204 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
 `Plug.Conn.Query.decode_pair/2` directly. The selection omits two test files and
@@ -450,6 +450,7 @@ ERL_LIBS="$build/lib" elixir api_coverage.exs
 | Plug.Conn.Adapter.conn/5 | splitPath, buildRequest | Project the URI, retain the adapter payload and construct a native connection owned by the caller |
 | Plug.Conn.get_peer_data, get_http_protocol | queryAdapter | Pass the adapter payload directly to a required callback |
 | Plug.Conn.get_sock_data, get_ssl_data | queryAdapter | Check the optional callback before dispatch and preserve errors from its implementation |
+| Plug.Conn.push/2,3 and push!/2,3 | pushAction | Delay MIME inference and adapter dispatch until the connection state permits a push |
 | Plug.Conn.inform/2,3 and inform!/2,3 | informAction | Validate the status before checking the connection state and choose whether to raise for unsupported adapters |
 | Plug.Conn.upgrade_adapter/3 | upgradeAdapter, adapterReply | Forward protocol and arguments, install the new payload and set the connection state to `:upgraded` |
 | Plug.Conn.read_part_headers/1,2 and read_part_body/2 | readWhile | Resume from the connection buffer and return the latest adapter state |
@@ -461,6 +462,7 @@ ERL_LIBS="$build/lib" elixir api_coverage.exs
 | Plug.Conn.send_resp/1 | sendAction, deliveryMode, sendResponse | Deliver a prepared response and notify its original owner |
 | Plug.Conn.halt | halt | Set halted in any response state |
 | Plug.Conn.request_url | requestUrl | Project the scheme, host, port, path and query |
+| Plug.Conn.async_assign/3 and await_assign/2,3 | setEntry | Start or await an Elixir task and store the result through assign/3 |
 | Plug.Conn.assign, put_private | setEntry | Require an atom key and update one connection map |
 | Plug.Conn.merge_assigns, merge_private | mergeEntries | Merge a host enumerable into the selected map |
 | Plug.Conn.prepend_req_headers | prependHeaders | Reject host and validate case on the test adapter |
@@ -1308,6 +1310,16 @@ before passing opaque host values into generated code.
   host keys or lazy enumerables. This ensures that the generated code
   passes host values straight to `Map.put/3` or `Enum.into/2` without
   converting keys or traversing an input twice.
+
+  Setting `"tasks": true` on the `assigns` insertion also generates the
+  deprecated task helpers. The compiler rejects this option on merges or
+  private data. The task belongs to the calling process. Awaiting it reads
+  the task with `Map.fetch!/2`, waits up to 5,000 ms by default and replaces
+  only its key via `assign/3`. A missing key, a different owner and a timeout
+  retain their native error behavior. The [Mix consumer](mix_smoke.sh)
+  passes an asset path between two plugs this way before pushing it and
+  sending the final response.
+
 * `conn` projects ordered `inputs` from a connection and returns the
   function result directly by default. An optional `update` of `req_headers`
   or `resp_headers` requires a result of type `List<Pair<String, String>>`.
@@ -1555,6 +1567,32 @@ before passing opaque host values into generated code.
   result unchanged. The manifest selects one of the four metadata
   callbacks above. The compiler emits a direct call and checks
   `function_exported?/3` only for optional callbacks, matching Plug 1.18.1.
+* `server_push` generates the deprecated `push` and `push!` arities.
+  The [Temper policy](src/callbacks.temper) receives a zero-argument
+  dispatch callback. This keeps header inspection, MIME lookup and adapter
+  effects inside the unsent branch. Here is the generated Elixir.
+
+  ```elixir
+  def push_action(unsent, strict, dispatch, sent, unsupported, keep) do
+    if (not unsent) do
+      sent
+    else
+      accepted = dispatch.()
+      if (strict and (not accepted)) do
+        unsupported
+      else
+        keep
+      end
+    end
+  end
+  ```
+
+  The [adapter binding](../../src/server_push.ex) prepends the MIME type
+  inferred from the path only if the header list lacks an exact `"accept"`
+  key. Duplicate headers retain their order. Both calls return the original
+  connection on success. Only `push!` raises for a reply other than `:ok`.
+  Exceptions from the adapter propagate in both cases. The comparison
+  checks deprecation messages and arities against the pinned Plug release.
 * `inform` uses the same status module and unsent states as `send_resp`.
   The [Temper selector](src/callbacks.temper) accepts the status, unsent
   flag, strict flag and four opaque action values. Its generated `cond`
