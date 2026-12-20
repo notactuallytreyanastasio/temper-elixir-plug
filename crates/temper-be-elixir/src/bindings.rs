@@ -537,6 +537,17 @@ enum Binding {
         states: Option<String>,
         function: String,
     },
+    OptionalDelegate {
+        module: String,
+        function: String,
+        target: String,
+        name: String,
+        params: Vec<String>,
+        #[serde(default)]
+        default_options: bool,
+        #[serde(default)]
+        deprecated: bool,
+    },
     LegacyMime {
         module: String,
         function: String,
@@ -955,6 +966,9 @@ impl Generator<'_> {
                     module, function, ..
                 }
                 | Binding::Utf8Validator { module, function }
+                | Binding::OptionalDelegate {
+                    module, function, ..
+                }
                 | Binding::LegacyMime { module, function }
                 | Binding::MediaType { module, function }
                 | Binding::BinaryList { module, function }
@@ -996,6 +1010,10 @@ impl Generator<'_> {
                     &[(&merge, 2)]
                 }
                 Binding::Plug { .. } => &[("init", 1)],
+                Binding::OptionalDelegate {
+                    default_options: true,
+                    ..
+                } => &[(name.as_str(), arity - 1)],
                 Binding::LegacyMime { .. } => &[("extensions", 1), ("type", 1), ("path", 1)],
                 Binding::MediaType { .. } => &[("content_type", 1)],
                 Binding::PlugParsers {
@@ -2296,6 +2314,7 @@ end"#
                     | Binding::QueryEncoder { .. }
                     | Binding::Utf8Validator { .. }
                     | Binding::BinaryList { .. }
+                    | Binding::OptionalDelegate { .. }
                     | Binding::LegacyMime { .. }
                     | Binding::MultipartBuilder { .. }
                     | Binding::CsrfState { .. }
@@ -5228,6 +5247,68 @@ end"#
                     "{guard}def {name}(%{conn_type}{{}} = conn, callback) when is_function(callback, 1) do\n  update_in(conn.private[:before_send], &{target}(&1 || [], callback))\nend"
                 );
                 return Ok((name.to_owned(), 2, body));
+            }
+            Binding::OptionalDelegate {
+                module,
+                target: host,
+                name,
+                params: args,
+                default_options,
+                deprecated,
+                ..
+            } => {
+                if !sig.params.is_empty()
+                    || !self.core_type(sig.result, "core.type Pair")
+                    || self.p.types.args(sig.result) != [TypeId::STRING; 2]
+                {
+                    return Err(
+                        "expected optional dependency failure policy (): Pair<String, String>"
+                            .into(),
+                    );
+                }
+                if !alias_name(host)
+                    || host == module
+                    || host.starts_with("Temper.")
+                    || host == "Temper"
+                    || host.starts_with("Elixir.")
+                    || host == "Elixir"
+                {
+                    return Err("expected an external Elixir module for optional delegate".into());
+                }
+                check_name(name)?;
+                let arity = args.len();
+                if arity > 255 || (*default_options && arity == 0) {
+                    return Err(
+                        "invalid optional delegate arity or missing final options parameter".into(),
+                    );
+                }
+                let mut seen = HashSet::new();
+                for arg in args {
+                    check_name(arg)?;
+                    if !seen.insert(arg) {
+                        return Err(format!("duplicate optional delegate parameter {arg}"));
+                    }
+                }
+                let arguments = args.join(", ");
+                let default = if *default_options { r" \\ []" } else { "" };
+                let deprecation = if *deprecated {
+                    format!("@deprecated \"Use {host}.{name}/{arity} instead\"\n")
+                } else {
+                    String::new()
+                };
+                let code = format!(
+                    r#"@compile {{:no_warn_undefined, {{{host}, :{name}, {arity}}}}}
+{deprecation}def {name}({arguments}{default}) do
+  if Code.ensure_loaded?({host}) do
+    {host}.{name}({arguments})
+  else
+    {{warning, reason}} = {target}()
+    IO.warn(warning, [])
+    :erlang.raise(:exit, reason, [])
+  end
+end"#
+                );
+                return Ok((name.clone(), arity, code));
             }
             Binding::LegacyMime { .. } => {
                 if !matches!(sig.params, [list] if self.core_type(*list, "core.type List")
