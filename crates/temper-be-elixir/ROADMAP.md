@@ -9,7 +9,7 @@ for each architectural decision.
 | Area | Current evidence | Remaining release criterion |
 | --- | --- | --- |
 | Language semantics | [94 shared cases](tests/conformance.tsv) with 28 interpreter and Elixir matches including all seven mandatory cases, one IR-only match and 65 translation gaps | Resolve or justify each gap, then check coverage beyond this testkit inventory. |
-| Plug interop | Six generated host modules, sixteen portable functions, 29 local comparisons, 77 upstream tests and six doctests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
+| Plug interop | Seven generated host modules, eighteen portable functions, 31 local comparisons, 83 upstream tests and six doctests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
 | Types and control flow | Sealed struct clauses, checked host arguments and results, callback diagnostics | Cover protocols, general dispatch, typed cross-module imports, stateful callbacks and errors. Test warnings on supported Elixir releases. |
 | OTP | Opt-in local actor demo with registry and lifecycle tests | Map supported semantics to RFC 665 and test lifecycle and failure cases under concurrency. |
 | Code generation | Local value replacement, explicit shared state, native ExUnit | Verify aliasing and exceptional paths against the interpreter. Compare generated code with idiomatic Elixir. |
@@ -18,9 +18,9 @@ for each architectural decision.
 
 ## Next Plug work
 
-1. Extend the unary middleware runner to module and options pairs.
-   Preserve lazy initialization, bad-return errors and halt logging.
-   Keep Plug.run/3 and Plug.Builder as independent references.
+1. Measure and reduce pipeline dispatch overhead. The [baseline](examples/plug/README.md#pipeline-benchmark)
+   shows 112 reductions for eight unary steps against 34 upstream.
+   Keep upstream behavior checks independent of timing.
 2. Support shared mutable captures and outer assignments in block
    expressions. Inspect the remaining cases before promoting them.
    Cookie encoding, file delivery and chunked delivery still use Plug.
@@ -39,6 +39,7 @@ cargo clippy -p temper-be-elixir --all-targets --no-deps -- -D warnings
 examples=crates/temper-be-elixir/examples
 TEMPER_STRICT_WARNINGS=1 target/debug/temper test -w "$examples/plug" -b interp -b elixir
 elixir "$examples/plug/compare.exs"
+ERL_FLAGS='+S 2:2' elixir "$examples/plug/benchmark.exs"
 "$examples/plug/upstream.sh"
 target/debug/temper build -w "$examples/connections" -b elixir
 elixir "$examples/connections/compare.exs"

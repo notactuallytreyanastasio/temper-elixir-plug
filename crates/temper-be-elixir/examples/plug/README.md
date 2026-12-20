@@ -34,14 +34,15 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 
 | Plug 1.18.1 source | Passing on each target | Selection |
 | --- | ---: | --- |
+| plug_test.exs | 6 | All run and forward tests |
 | head_test.exs | 3 | All tests |
 | method_override_test.exs | 8 | All tests |
 | html_test.exs | 8 | Both tests and all six doctests |
 | conn_test.exs | 52 | Top-level tests with direct calls to a supported imported name and arity |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 77 tests and six doctests are separate from the 29 local comparisons. The selection
-omits 83 connection tests, non-HTML doctests and 26 other
+These 83 tests and six doctests are separate from the 31 local comparisons. The selection
+omits 83 connection tests, non-HTML doctests and 25 other
 test files. A mixed test can still use upstream operations for setup or
 assertions. Passing these tests establishes no BEAM byte parity.
 
@@ -49,6 +50,8 @@ assertions. Passing these tests establishes no BEAM byte parity.
 
 | Plug reference | Temper code | Elixir boundary |
 | --- | --- | --- |
+| Plug.run/2,3 | runSteps | Resolve function or module callbacks, check returned connections and log halts |
+| Plug.forward/4 | forwardPath | Scope the path and script fields, dispatch to a module or named function, then restore both fields |
 | Plug.Head | head | Preserve every connection field except method |
 | Plug.MethodOverride | methodOverride | Extract a binary _method from fetched body parameters |
 | Plug.Conn.register_before_send | registerBeforeSend | Prepend a unary callback to the private list |
@@ -79,29 +82,48 @@ The reference uses Plug.Conn.send_resp/3. HEAD reaches that step as GET, while t
 the response body. Tests compare full connections separately from response
 tuples, which contain request-specific adapter state.
 
-## Running unary middleware
+## Running middleware
 
-The generic Temper function `runPipeline` in [callbacks.temper](src/callbacks.temper)
-accepts a starting value, a list of unary functions and a stop predicate.
-The compiler recognizes the indexed loop that the frontend generates for a
-list traversal. The emitted function visits each item at most once.
+[runSteps](src/callbacks.temper) accepts a starting value, a list of opaque
+steps, a stop predicate and an invocation callback. The compiler recognizes
+the list traversal and generates a single pass.
 
 ```elixir
-def run_pipeline(initial, steps, halted) do
+def run_steps(initial, steps, halted, invoke) do
   Enum.reduce_while(steps, initial, fn step, current ->
-    if halted.(current), do: {:halt, current}, else: {:cont, step.(current)}
+    if halted.(current), do: {:halt, current}, else: {:cont, invoke.(current, step)}
   end)
 end
 ```
 
-Pass `& &1.halted` for Plug connections. The harness compares full
-connections with `Plug.run/3` and checks adapter delivery, exceptions,
-pre-halted inputs and skipped callbacks. For HEAD, the adapter still
-suppresses the body after middleware rewrites the method to GET.
+`Temper.Plug.run/3` accepts unary functions and module/options pairs.
+The host binding resolves each pair on demand. A step skipped after a halt
+never runs its initializer. The portable `runPipeline` remains available
+for lists of unary functions. Plug.Builder and the forwarded router are
+still provided by Plug. The test adapter suppresses the response body
+for HEAD even after middleware rewrites the method to GET.
 
-This covers unary functions returning valid connections. Module and
-options pairs, return validation and halt logging remain upstream.
-The separate builder tests still run on Plug.Builder.
+The comparison harness checks 176 forwarding combinations, including
+nonmatching requested paths. Plug selects a suffix by length. The
+Temper implementation also handles negative split offsets when a
+requested path is longer than the incoming path. The host restores
+`path_info` and `script_name` and preserves changes to other fields.
+
+### Pipeline benchmark
+
+Run `ERL_FLAGS='+S 2:2' elixir benchmark.exs` here after building.
+The benchmark checks the returned connections and alternates execution
+order over nine samples of 20,000 calls. On Elixir 1.18.3 and OTP 27,
+one local run gave these medians. Wall times vary with host load.
+Both module scenarios use the same upstream Plug.Head implementation.
+
+| Scenario | Plug ns/run | Generated ns/run | Plug reductions | Generated reductions |
+| --- | ---: | ---: | ---: | ---: |
+| One unary step | 64 | 196 | 13 | 35 |
+| Eight unary steps | 266 | 641 | 34 | 112 |
+| 64 unary steps | 1741 | 4136 | 202 | 728 |
+| Eight modules | 819 | 1326 | 50 | 128 |
+| Halt at first step | 111 | 233 | 12 | 40 |
 
 The comparison exercises all ASCII pairs for escaping and both quoted and
 unquoted tokens, mixed Unicode, raw URL queries and 1,000 header lists.
@@ -121,7 +143,15 @@ a module under `Temper.` outside the generated library namespace
 and one exported Temper function. Entries may share a module if their
 Elixir function names and arities do not collide. Functions must have required arguments,
 no bubbles and no explicitly threaded mutable heap. Only `before_send`,
-`run_before_send` and `send_resp` accept generic functions.
+`run_before_send`, `plug_run` and `send_resp` accept generic functions.
+
+* `plug_run` requires `<T, S>(T, List<S>, fn (T): Boolean, fn (T, S): T): T`.
+  Separate unconstrained parameters keep connections and steps opaque.
+  The [host binding](../../src/plug_run.ex) checks returned connections and
+  supports `log_on_halt`.
+* `plug_forward` accepts three lists of strings and returns a pair of lists
+  of strings. The [host binding](../../src/plug_forward.ex) passes options
+  through directly, without calling the target's initializer.
 
 * `byte_escape` takes a function of type `(Int): String?` and a target
   `name`. Each branch must compare the parameter to a distinct ASCII value

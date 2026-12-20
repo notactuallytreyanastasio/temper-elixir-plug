@@ -266,7 +266,8 @@ writes or untracked effects are never merged.
 The [Plug example](examples/plug) runs generated Temper code in real
 Plug.Builder pipelines and compares it with Plug 1.18.1. It includes
 HEAD handling, method overrides, request URLs, binary and iodata HTML escaping, header
-tokens and lists, ordered header lookup and deletion, pipeline halting,
+tokens and lists, ordered header lookup and deletion, module and function
+dispatch with halt logging, forwarded path scoping,
 before-send registration and execution, and ordinary response delivery.
 The compiler generates host-facing callback modules from an optional
 [checked manifest](examples/plug/src/elixir.bindings.json).
@@ -291,8 +292,9 @@ The compiler generates host-facing callback modules from an optional
   `join` uses `Enum.map_join/3`. The backend reverses the callback
   parameters for `reduce` and `reduceFrom` so that `Enum.reduce/2` and
   `Enum.reduce/3` pass the accumulator to the correct Temper parameter.
-  A singleton list builder with one append-all and an immediate snapshot
-  becomes a native list prepend when both operands are local.
+  List slices clamp both endpoints. A private builder with one append-all
+  and an immediate snapshot becomes native list concatenation when both
+  lists are local. A singleton literal on the left uses a native prepend.
 - Named functions without mutable heap parameters, optional arguments
   or bubbles can be captured by arity. Indirect calls use Elixir function
   invocation and prevent common subexpression elimination of enclosing calls.

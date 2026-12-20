@@ -160,6 +160,16 @@
       "to_change_id": "0efdef68-7aae-4b51-bd80-697c68308f05",
       "weight": 1.0
     },
+    "1d50ef5068cfd0ab39a3": {
+      "author": "Codex",
+      "created_at": "2026-12-20T00:37:44.573043915+00:00",
+      "edge_id": "1d50ef5068cfd0ab39a3",
+      "edge_type": "leads_to",
+      "from_change_id": "9de6e39d-45a6-436d-98b4-c25181d954ee",
+      "rationale": "The second public dispatch entry in PlugTest covers path scoping and targets that receive options directly.",
+      "to_change_id": "a48624b9-ad1a-4a3f-b405-bd85d5e53b0d",
+      "weight": 1.0
+    },
     "27dd91bee7f1b47f4ab9": {
       "author": "Codex",
       "created_at": "2026-12-20T00:30:49.853976884+00:00",
@@ -168,6 +178,16 @@
       "from_change_id": "4ea74f75-189a-4a8b-962f-4308c8ca5ed4",
       "rationale": "The next obstacle after block effects was checked casts and numeric conversion.",
       "to_change_id": "59513279-5fc8-484c-96d6-b6e31a5a8ebf",
+      "weight": 1.0
+    },
+    "2bdca32a7c14d0c500db": {
+      "author": "Codex",
+      "created_at": "2026-12-20T00:39:00.503638965+00:00",
+      "edge_id": "2bdca32a7c14d0c500db",
+      "edge_type": "leads_to",
+      "from_change_id": "0e8d9f7d-98bf-43b0-8dca-7971fbd98efb",
+      "rationale": "Functional parity is independent of the measured cost.",
+      "to_change_id": "079e0291-5f25-458d-b8c0-df7261ed2556",
       "weight": 1.0
     },
     "2eab4d392ec6a3778270": {
@@ -238,6 +258,16 @@
       "from_change_id": "5683bd8f-615e-442b-94d8-b24ad22dc0d5",
       "rationale": "Eliminating an allocation avoids guessing which map entries survive a return.",
       "to_change_id": "d3342f02-b33f-4d39-8db4-0afb6b8ac300",
+      "weight": 1.0
+    },
+    "3bfedecfc9f401c943f2": {
+      "author": "Codex",
+      "created_at": "2026-12-20T00:39:00.626310550+00:00",
+      "edge_id": "3bfedecfc9f401c943f2",
+      "edge_type": "leads_to",
+      "from_change_id": "079e0291-5f25-458d-b8c0-df7261ed2556",
+      "rationale": "Eight unary calls cost about three times the reductions of Plug.run.",
+      "to_change_id": "ef5fe932-99fd-4124-8176-3192c8773e7e",
       "weight": 1.0
     },
     "3c609a0fb82f7ad8fc95": {
@@ -358,6 +388,16 @@
       "from_change_id": "92810755-fb02-4a76-969d-f0e6b060d01d",
       "rationale": "Keep the retention question open until alternatives pass the same alias and snapshot checks.",
       "to_change_id": "5683bd8f-615e-442b-94d8-b24ad22dc0d5",
+      "weight": 1.0
+    },
+    "6e1aa94529d9aefd2613": {
+      "author": "Codex",
+      "created_at": "2026-12-20T00:39:00.444877565+00:00",
+      "edge_id": "6e1aa94529d9aefd2613",
+      "edge_type": "leads_to",
+      "from_change_id": "a48624b9-ad1a-4a3f-b405-bd85d5e53b0d",
+      "rationale": "Validated scope restoration with the real upstream router and additional target combinations.",
+      "to_change_id": "079e0291-5f25-458d-b8c0-df7261ed2556",
       "weight": 1.0
     },
     "6f8f96d818002e6a60c3": {
@@ -740,6 +780,16 @@
       "to_change_id": "f39c7ed5-d2b5-4f82-884d-a0694d4c1c86",
       "weight": 1.0
     },
+    "c68250febb97670427ea": {
+      "author": "Codex",
+      "created_at": "2026-12-20T00:37:44.172649220+00:00",
+      "edge_id": "c68250febb97670427ea",
+      "edge_type": "leads_to",
+      "from_change_id": "da1adc65-b354-4701-8d50-f92ed64e0352",
+      "rationale": "Reuses the same short-circuiting Temper loop for unary functions and module descriptors.",
+      "to_change_id": "9de6e39d-45a6-436d-98b4-c25181d954ee",
+      "weight": 1.0
+    },
     "c851e731018f7d32da62": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T23:34:57.402020571+00:00",
@@ -940,6 +990,16 @@
       "to_change_id": "c1b17213-2ceb-439a-b022-8c13e8776cbc",
       "weight": 1.0
     },
+    "ea9cd02ab1fb0f3cc3d4": {
+      "author": "Codex",
+      "created_at": "2026-12-20T00:38:07.164582412+00:00",
+      "edge_id": "ea9cd02ab1fb0f3cc3d4",
+      "edge_type": "leads_to",
+      "from_change_id": "9de6e39d-45a6-436d-98b4-c25181d954ee",
+      "rationale": "The specialized host boundary and generic fold add measurable per-step cost.",
+      "to_change_id": "0e8d9f7d-98bf-43b0-8dca-7971fbd98efb",
+      "weight": 1.0
+    },
     "eb19f8a491583561b385": {
       "author": "Codex",
       "created_at": "2026-12-20T00:30:49.480311042+00:00",
@@ -1050,6 +1110,20 @@
       "title": "Propagate local copies before Elixir emission",
       "updated_at": "2026-12-19T22:36:04.851949057+00:00"
     },
+    "079e0291-5f25-458d-b8c0-df7261ed2556": {
+      "author": "Codex",
+      "change_id": "079e0291-5f25-458d-b8c0-df7261ed2556",
+      "created_at": "2026-12-20T00:39:00.311258186+00:00",
+      "description": "Verified imports in PlugTest and PlugTest.Forward and both portable calls in generated Temper.Plug. Both runs passed 83 tests and six doctests. 31 local comparisons include 176 forward combinations. Strict portable suite passed 36 checks. Full shared inventory 28 interpreter matches, 1 IR match, 65 translation gaps. 79 CLI tests passed after isolating parallel fixture paths. Clippy and formatting clean.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "6e8a7963b2bb3994ae220f29ff0dbd744398a2ad"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Pass all six PlugTest cases plus 77 other upstream tests and six doctests",
+      "updated_at": "2026-12-20T00:39:00.383009246+00:00"
+    },
     "07be3f18-d4b7-4de6-964e-d06aec32846c": {
       "author": "Codex",
       "change_id": "07be3f18-d4b7-4de6-964e-d06aec32846c",
@@ -1082,6 +1156,20 @@
       "status": "active",
       "title": "Complete the production Temper Elixir backend",
       "updated_at": "2026-12-19T23:34:57.361143937+00:00"
+    },
+    "0e8d9f7d-98bf-43b0-8dca-7971fbd98efb": {
+      "author": "Codex",
+      "change_id": "0e8d9f7d-98bf-43b0-8dca-7971fbd98efb",
+      "created_at": "2026-12-20T00:38:06.696004404+00:00",
+      "description": "Elixir 1.18.3 OTP 27 with two schedulers. Alternating medians across nine samples of 20000 invocations show 112 versus 34 reductions for eight unary calls and 128 versus 50 for eight module steps. Keep a portable control flow implementation until a faster lowering is proven safe.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "7628065659b6255abd497a9c9d4d77cea4db9a25"
+      },
+      "node_type": "observation",
+      "status": "completed",
+      "title": "Measure dispatch overhead using identical Plug.Head and unary callbacks",
+      "updated_at": "2026-12-20T00:38:06.906516546+00:00"
     },
     "0efdef68-7aae-4b51-bd80-697c68308f05": {
       "author": "Codex",
@@ -2104,6 +2192,20 @@
       "title": "Carry sealed interface facts into template IR",
       "updated_at": "2026-12-19T21:51:21.747231019+00:00"
     },
+    "9de6e39d-45a6-436d-98b4-c25181d954ee": {
+      "author": "Codex",
+      "change_id": "9de6e39d-45a6-436d-98b4-c25181d954ee",
+      "created_at": "2026-12-20T00:37:43.987522744+00:00",
+      "description": "Temper runSteps distinguishes opaque connection and step types. The host only initializes reached module steps, validates connection returns and handles Logger. Calling init before the stop predicate would run skipped side effects.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "a36812f0c411e6500ce354f29a8a901e6d6e65fe"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Keep middleware traversal portable and defer host dispatch until each step",
+      "updated_at": "2026-12-20T00:37:44.068271584+00:00"
+    },
     "a0108e62-41a3-4c1a-bf2b-0bbf52e0ba73": {
       "author": "Codex",
       "change_id": "a0108e62-41a3-4c1a-bf2b-0bbf52e0ba73",
@@ -2163,6 +2265,20 @@
       "status": "completed",
       "title": "Use readable receiver names and lexical Elixir aliases",
       "updated_at": "2026-12-19T21:00:03.357054952+00:00"
+    },
+    "a48624b9-ad1a-4a3f-b405-bd85d5e53b0d": {
+      "author": "Codex",
+      "change_id": "a48624b9-ad1a-4a3f-b405-bd85d5e53b0d",
+      "created_at": "2026-12-20T00:37:44.344320902+00:00",
+      "description": "Plug.forward uses the original suffix, even if requested path contents differ. Preserve negative split behavior and restore both outer fields after dispatch. List slices clamp indices and the immutable append-all snapshot uses native concatenation.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "5925619713879822b95e993687caa6dbddc1898a"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Compute forwarded scope from path lengths in Temper",
+      "updated_at": "2026-12-20T00:37:44.473384528+00:00"
     },
     "a95429e4-6234-4589-aa31-f107874cdb73": {
       "author": "Codex",
@@ -2442,9 +2558,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Extend generated middleware execution to Plug module and option pairs",
-      "updated_at": "2026-12-20T00:31:04.682969940+00:00"
+      "updated_at": "2026-12-20T00:37:43.898433999+00:00"
     },
     "db173dcf-488a-43d5-9316-a33b801bfdf2": {
       "author": "Codex",
@@ -2556,6 +2672,19 @@
       "status": "completed",
       "title": "Check 94 shared cases with 20 source matches and one IR match",
       "updated_at": "2026-12-20T00:23:50.149380504+00:00"
+    },
+    "ef5fe932-99fd-4124-8176-3192c8773e7e": {
+      "author": "Codex",
+      "change_id": "ef5fe932-99fd-4124-8176-3192c8773e7e",
+      "created_at": "2026-12-20T00:39:00.570175913+00:00",
+      "description": "Compare structured tail recursion and safe specialization against the Enum.reduce_while baseline. Measure unary, module and early halt paths. Verify no skipped step effects and keep negative shape tests, host checks and independent upstream call targets. Mix packaging and broader conformance remain open.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Reduce middleware dispatch overhead while retaining generic Temper semantics",
+      "updated_at": "2026-12-20T00:39:00.570175913+00:00"
     },
     "f2e47d9a-f558-4ee2-8634-5331dcb6130a": {
       "author": "Robert  Grayson",
