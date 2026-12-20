@@ -71,6 +71,10 @@ enum Binding {
         function: String,
         callback: String,
     },
+    QueryEncoder {
+        module: String,
+        function: String,
+    },
     QueryDecoder {
         path: String,
         module: String,
@@ -292,6 +296,7 @@ impl Generator<'_> {
                 | Binding::AdapterQuery {
                     module, function, ..
                 }
+                | Binding::QueryEncoder { module, function }
                 | Binding::QueryDecoder {
                     module, function, ..
                 }
@@ -347,6 +352,12 @@ impl Generator<'_> {
                     &[(&merge, 2)]
                 }
                 Binding::Plug { .. } => &[("init", 1)],
+                Binding::QueryEncoder { .. } => &[
+                    ("encode", 1),
+                    ("query_value", 3),
+                    ("query_named", 3),
+                    ("query_scalar", 3),
+                ],
                 Binding::QueryDecoder { .. } => &[
                     ("decode", 1),
                     ("decode", 2),
@@ -580,6 +591,7 @@ impl Generator<'_> {
             !matches!(
                 b,
                 Binding::ByteEscape { .. }
+                    | Binding::QueryEncoder { .. }
                     | Binding::BinaryMap { .. }
                     | Binding::StringOrFalse { .. }
                     | Binding::Status { .. }
@@ -906,6 +918,42 @@ impl Generator<'_> {
             && callback(*invoke, &[*initial, *item], *initial)
     }
 
+    // Both the entry and the resulting iodata are opaque. The host
+    // supplies callbacks for the map, keyword and list representations.
+    fn query_encoder_signature(
+        &self,
+        params: &[temper_tmpl::DeclId],
+        sig: &temper_tmpl::Signature<'_>,
+    ) -> bool {
+        let ([e, i], [TypeId::STRING, entries, omit, name, encode]) = (params, sig.params) else {
+            return false;
+        };
+        let types = &self.p.types;
+        let ([entry], [fragment], Some(nullable)) = (
+            types.args(*entries),
+            types.args(sig.result),
+            types.nullable_of(TypeId::STRING),
+        ) else {
+            return false;
+        };
+        let callback = |ty, args: &[TypeId], result| {
+            types.signature(ty).is_some_and(|f| {
+                !f.bubbles
+                    && !f.optional.iter().any(|&opt| opt)
+                    && f.params == args
+                    && f.result == result
+            })
+        };
+        params.iter().all(|&d| self.p.decls.supers(d).is_empty())
+            && self.core_type(*entries, "core.type List")
+            && self.core_type(sig.result, "core.type List")
+            && matches!(types.get(*entry), temper_tmpl::TypeData::TypeParam {decl} if decl == *e)
+            && matches!(types.get(*fragment), temper_tmpl::TypeData::TypeParam {decl} if decl == *i)
+            && callback(*omit, &[*entry], TypeId::BOOLEAN)
+            && callback(*name, &[*entry], nullable)
+            && callback(*encode, &[TypeId::STRING, *entry], *fragment)
+    }
+
     // Plug passes host atoms and arbitrary enumerable entries. The body
     // proof additionally prevents observing keys as strings or indexing a stream.
     fn map_signature(
@@ -1024,6 +1072,7 @@ impl Generator<'_> {
                 | Binding::SendResp { .. }
                 | Binding::PlugRun { .. }
                 | Binding::AdapterQuery { .. }
+                | Binding::QueryEncoder { .. }
                 | Binding::QueryDecoder { .. }
                 | Binding::FetchQuery { .. }
                 | Binding::Inform { .. }
@@ -1237,6 +1286,15 @@ end"
                     indent(&expr)
                 );
                 return Ok((callback.clone(), 1, text));
+            }
+            Binding::QueryEncoder { .. } => {
+                if !self.query_encoder_signature(self.p.decls.type_params(decl), &sig) {
+                    return Err("expected a generic query encoder with opaque entries, nullable field names and opaque fragments".into());
+                }
+                let code = include_str!("query_encoder.ex")
+                    .trim_end()
+                    .replace("Temper.Portable.query_fields", &target);
+                return Ok(("encode".into(), 2, code));
             }
             Binding::QueryDecoder { path, .. } => {
                 if !matches!((self.p.decls.type_params(decl), sig.params),

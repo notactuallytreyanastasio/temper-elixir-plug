@@ -3017,6 +3017,8 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(!adapters.contains("Temper.A.query_adapter("));
         assert!(adapters.contains("Temper.A.query_params(query, existing)"));
         assert!(adapters.contains("Temper.A.query_pairs(query,"));
+        assert_eq!(adapters.matches("Temper.A.query_fields(").count(), 2);
+        assert!(!adapters.contains("Plug.Conn.Query.encode("));
         assert!(adapters.contains("Temper.A.query_path(key)"));
         assert!(!adapters.contains("Plug.Conn.Utils.validate_utf8!"));
         assert!(!adapters.contains(" Plug.Conn.Query.decode_"));
@@ -4614,6 +4616,70 @@ test("later conditions run only on fallthrough") {
             }
         },
     );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_query_encoder_requires_opaque_entries_and_fragments_without_plug() {
+    let source = include_str!("../../temper-be-elixir/examples/plug/src/query.temper");
+    let source = &source[source.find("export let queryFields").unwrap()..];
+    let binding = r#"{"kind":"query_encoder","module":"Temper.Query","function":"queryFields"}"#;
+    with_library("elixir-query-encoder", &[], |dir| {
+        let path = Path::new(dir);
+        let build = |code: &str, manifest: &str| {
+            fs::write(path.join("fields.temper"), code).unwrap();
+            fs::write(path.join("elixir.bindings.json"), format!("[{manifest}]")).unwrap();
+            tempest(&["build", "-w", dir, "-b", "elixir"])
+        };
+        let (status, out, err) = build(source, binding);
+        assert_eq!(status, 0, "{out}{err}");
+        let mix = fs::read_to_string(path.join("temper.out/elixir/a/mix.exs")).unwrap();
+        assert!(mix.contains("deps: []"), "{mix}");
+        if let Some(elixir) = temper_be_testkit::tool("ELIXIR", "elixir") {
+            let result = std::process::Command::new(elixir)
+                .current_dir(path.join("temper.out/elixir/a"))
+                .args([
+                    "-r",
+                    "lib/main.ex",
+                    "-r",
+                    "lib/bindings.ex",
+                    "-e",
+                    r#"false = Code.ensure_loaded?(Plug.Conn.Query)
+                       "a[]=1&a[]=2&b[c]=%26" = Temper.Query.encode(a: [1, 2], b: %{c: "&"})"#,
+                ])
+                .output()
+                .unwrap();
+            assert!(
+                result.status.success(),
+                "{}",
+                String::from_utf8_lossy(&result.stderr)
+            );
+        }
+        let (status, out, err) = build(source, &format!("{binding},{binding}"));
+        assert!(
+            status != 0 && format!("{out}{err}").contains("duplicate definition"),
+            "{out}{err}"
+        );
+        for code in [
+            source
+                .replace("<E, I>", "<E>")
+                .replace("): I", "): E")
+                .replace("List<I>", "List<E>"),
+            source.replace("name: fn (E): String?", "name: fn (E): String"),
+            source
+                .replace("omit: fn (E): Boolean", "omit: fn (E): Int")
+                .replace("!omit(entry)", "omit(entry) == 0"),
+            source
+                .replace("encode: fn (String, E)", "encode: fn (E, String)")
+                .replace("encode(field, entry)", "encode(entry, field)"),
+        ] {
+            let (status, out, err) = build(&code, binding);
+            assert!(
+                status != 0 && format!("{out}{err}").contains("expected a generic query encoder"),
+                "{out}{err}"
+            );
+        }
+    });
 }
 
 #[cfg(feature = "elixir")]

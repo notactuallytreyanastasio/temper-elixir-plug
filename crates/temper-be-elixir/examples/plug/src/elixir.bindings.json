@@ -1,5 +1,8 @@
 [
   {
+    "kind": "query_encoder", "module": "Temper.Plug.Conn.Query", "function": "queryFields"
+  },
+  {
     "kind": "query_decoder", "module": "Temper.Plug.Conn.Query", "function": "queryPairs", "path": "queryPath"
   },
   {
