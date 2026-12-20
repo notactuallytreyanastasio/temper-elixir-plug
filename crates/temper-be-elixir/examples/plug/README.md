@@ -25,7 +25,7 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 86 generated tests
+loads the compiled middleware application and runs its 88 generated tests
 plus ten integration tests covering both generated and reference transports,
 error handling, pipeline dispatch, structured JSON, buffered multipart
 reads, streamed uploads, supervised shutdown, form decoding with path precedence and an ETS
@@ -67,6 +67,7 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | adapters/test/conn_test.exs | 18 | All test adapter cases, including setup, metadata and mailbox assertions |
 | parsers/json_test.exs | 16 | All JSON decoder, reader, nesting and error tests |
 | parsers_test.exs | 32 | All dispatcher tests, including fallthrough, pass rules and multipart uploads with the generated parser |
+| router/utils_test.exs | 25 | All 15 tests and ten doctests including quoted match patterns |
 | upload_test.exs | 4 | All ownership transfer, process exit and termination tests |
 | session/ets_test.exs | 4 | All store tests |
 | session_test.exs | 15 | All 13 middleware tests and both Plug.Session.Store doctests |
@@ -77,10 +78,10 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | conn/wrapper_error_test.exs | 2 | All tests including throw and exit |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 319 tests and 66 doctests are separate from the 159 local comparisons.
+These 334 tests and 76 doctests are separate from the 163 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
-`Plug.Conn.Query.decode_pair/2` directly. The selection omits nine test files and
+`Plug.Conn.Query.decode_pair/2` directly. The selection omits eight test files and
 doctests outside HTML, cookies, query, session store and utilities. The
 connection suite redirects the adapter module name in inspection and
 upgrade error expectations. Plug still provides the connection struct,
@@ -89,10 +90,26 @@ test adapter suites import the generated test client. Other suites may still
 use Plug.Test during setup.
 Passing these tests establishes no BEAM byte parity.
 
+## Compiling route declarations
+
+[Portable route policies](src/routes.temper) classify segments and validate
+parameter names, suffixes and final globs. An opaque result lets the same
+code return a string in a Temper test or assemble quoted syntax in Elixir.
+The host supplies the last Unicode grapheme for prefix matching. The
+[Elixir binding](../../src/router_utils.ex) preserves the caller's variable
+context and Plug's quote metadata. Use it only with trusted route definitions
+because parameter names become atoms. Request paths are decoded separately.
+
+The local suite checks full syntax trees against Plug and evaluates a
+generated matcher with multiple suffix guards, a Unicode prefix and a glob.
+The upstream runner changes the utility call target while preserving expected
+syntax tree metadata. The router DSL and dispatch still require Plug.
+
 ## API coverage
 
 | Plug reference | Temper code | Elixir boundary |
 | --- | --- | --- |
+| Plug.Router.Utils | splitPath, routeSegment, routeHost | Build hygienic patterns, suffix guards and bindings, decode URI components and normalize methods |
 | Plug.run/2,3 | runSteps | Resolve function or module callbacks, check returned connections and log halts |
 | Plug.forward/4 | forwardPath | Scope the path and script fields, dispatch to a module or named function, then restore both fields |
 | Plug.RequestId | requestId | Measure wire bytes, generate missing IDs, log metadata and update the connection |

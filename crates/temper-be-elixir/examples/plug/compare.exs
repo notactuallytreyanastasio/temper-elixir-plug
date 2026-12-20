@@ -3442,3 +3442,70 @@ defmodule PlugParityTest do
     end
   end
 end
+
+defmodule RouteParityTest do
+  use ExUnit.Case, async: true
+  alias Plug.Router.Utils, as: Reference
+  alias Temper.Plug.Router.Utils, as: Generated
+
+  test "route declarations retain caller context, guard order and repeated variables" do
+    for context <- [nil, Reference, __MODULE__],
+        path <- ["/", "/:a/:b/:a", "/*tail", "/π-:id.é/:a.txt/*tail", "/:_hidden/a-:n1"] do
+      assert Generated.build_path_clause(path, true, context) ===
+               Reference.build_path_clause(path, true, context)
+    end
+
+    for params <- [[], ["_a", "b"], [:_a, :b]] do
+      assert Generated.build_path_params_match(params, __MODULE__) ===
+               Reference.build_path_params_match(params, __MODULE__)
+    end
+  end
+
+  test "a generated clause matches, strips suffixes and binds a trailing glob" do
+    {names, pattern, guard, trims} = Generated.build_path_clause("/π-:id.é/:a.txt/*tail", true, __MODULE__)
+    params = Generated.build_path_params_match(names, __MODULE__)
+
+    matcher = quote do
+      fn
+        unquote(pattern) when unquote(guard) ->
+          unquote_splicing(trims)
+          Map.new(unquote(params))
+
+        _ -> :miss
+      end
+    end
+
+    {run, _} = Code.eval_quoted(matcher)
+    assert run.(["π-42.é", "x.txt", "a", "b"]) == %{"id" => "42", "a" => "x", "tail" => ["a", "b"]}
+    assert run.(["π-42.é", "x.txt"]) == %{"id" => "42", "a" => "x", "tail" => []}
+    assert run.(["π-42.e", "x.txt"]) == :miss
+    assert run.(["π-42.é", "x"]) == :miss
+  end
+
+  test "invalid route errors agree including guard conflicts and marker precedence" do
+    for path <- ["/*a.txt/foo", "/:a:b", "/:9", "/π*💻", "/:id.txt"] do
+      failure = fn module ->
+        try do
+          module.build_path_clause(path, false)
+          flunk("accepted #{path}")
+        rescue
+          e in [Plug.Router.InvalidSpecError, ArgumentError] -> e
+        end
+      end
+      assert failure.(Generated) === failure.(Reference)
+    end
+  end
+
+  test "host graphemes, decoded segments and method normalization agree" do
+    for host <- [nil, "", "foo.", "api.org", "\u0600."] do
+      assert Generated.build_host_match(host) === Reference.build_host_match(host)
+    end
+
+    for method <- [:get, "post", "ß"] do
+      assert Generated.normalize_method(method) === Reference.normalize_method(method)
+    end
+
+    conn = %Plug.Conn{path_info: ["a+b", "x%2Fy", "%FF", "%zz"]}
+    assert Generated.decode_path_info!(conn) === Reference.decode_path_info!(conn)
+  end
+end

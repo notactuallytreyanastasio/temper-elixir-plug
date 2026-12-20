@@ -6,6 +6,8 @@ Application.put_env(:plug, :validate_header_keys_during_test, true)
 
 defmodule Upstream do
   @files %{
+    "plug/router/utils_test" => "ed48e47b592f961a55c1fb9b02ba7ba71e228c439231c5dea4969f1edacc492e",
+    "lib/plug/router/utils.ex" => "e507d7e2d388dfadda3fab05da540c90e1356d276887fc65fb7d07127688b80f",
     "plug/upload_test" => "90251dc6626deaece9b5709ec108293c96c2334ae45486964855b91119c92a98",
     "plug/parsers/json_test" =>
       "76800492755f0ac391e7f1a5f05e156e29ad03bdbe8da0669322f67ff0451c06",
@@ -130,6 +132,16 @@ defmodule Upstream do
     {_, {:defmodule, _, [_, [do: {:__block__, _, forms}]]}} =
       read!(root, "lib/plug/conn/utils.ex")
 
+    write_utils_examples(forms, work, "utils.md", "reference")
+  end
+
+  defp router_examples(root, mode, work) do
+    {_, {:__block__, _, modules}} = read!(root, "lib/plug/router/utils.ex")
+    {:defmodule, _, [_, [do: {:__block__, _, forms}]]} = List.last(modules)
+    write_utils_examples(forms, work, "router.md", mode)
+  end
+
+  defp write_utils_examples(forms, work, file, mode) do
     docs =
       for {:@, _, [{:doc, _, [doc]}]} <- forms do
         case doc do
@@ -138,8 +150,11 @@ defmodule Upstream do
         end
       end
 
-    path = Path.expand("utils.md", work)
-    File.write!(path, Enum.join(docs, "\n\n"))
+    path = Path.expand(file, work)
+    text = Enum.join(docs, "\n\n")
+    # Keep Plug.Router.Utils in expected hygiene metadata.
+    File.write!(path, if(mode == "generated",
+      do: String.replace(text, "Plug.Router.Utils.", "Temper.Plug.Router.Utils."), else: text))
     path
   end
 
@@ -231,6 +246,10 @@ defmodule Upstream do
       import Plug.Conn, except: unquote(calls)
       import Temper.Plug.Conn, only: unquote(calls), warn: false
     end
+  end
+
+  defp redirect({:require, meta, [{:__aliases__, m, [:Plug, :Router, :Utils]}, opts]}, "router/utils") do
+    {:require, meta, [{:__aliases__, m, [:Temper, :Plug, :Router, :Utils]}, opts]}
   end
 
   defp redirect(form, suite) do
@@ -358,6 +377,10 @@ defmodule Upstream do
 
         "session/store" ->
           {Plug.Session.Store, Temper.Plug.Session.Store, [get: 1]}
+
+        "router/utils" ->
+          {Plug.Router.Utils, Temper.Plug.Router.Utils, [split: 1, build_path_match: 2,
+            normalize_method: 1, build_host_match: 1, build_path_params_match: 1]}
 
         "upload" ->
           {Plug.Upload, Temper.Plug.Upload, [random_file: 1, give_away: 2, terminate: 2]}
@@ -585,6 +608,14 @@ defmodule Upstream do
           dispatcher_module.init(parsers: [name])
       end
 
+      {_, router} = List.keyfind(modules, Temper.Plug.Router.Utils, 0)
+      {:ok, {_, [imports: calls]}} = :beam_lib.chunks(router, [:imports])
+      true = {Temper.Middleware, :route_segment, 5} in calls
+      true = {Temper.Middleware, :route_host, 5} in calls
+      true = {Temper.Middleware, :split_path, 1} in calls
+      true = {Temper.Plug, :forward, 4} in calls
+      false = Enum.any?(calls, &match?({Plug.Router.Utils, _, _}, &1))
+
       {_, upload} = List.keyfind(modules, Temper.Plug.Upload, 0)
       {:ok, {_, [imports: upload_calls]}} = :beam_lib.chunks(upload, [:imports])
       true = {Temper.Middleware, :reserve_upload, 2} in upload_calls
@@ -751,6 +782,7 @@ defmodule Upstream do
             "session",
             "session/ets",
             "upload",
+            "router/utils",
             "adapters/test/conn",
             "conn/adapter",
             "conn/wrapper_error",
@@ -779,6 +811,9 @@ defmodule Upstream do
           Enum.map(forms, fn
             {:doctest, meta, _} when name == "session" ->
               {:doctest_file, meta, [store_examples(root, mode, work)]}
+
+            {:doctest, meta, _} when name == "router/utils" ->
+              {:doctest_file, meta, [router_examples(root, mode, work)]}
 
             {:doctest, meta, _} when name == "conn/utils" ->
               {:doctest_file, meta, [utils_examples(root, work)]}
@@ -866,7 +901,7 @@ defmodule Upstream do
         count
       end
 
-    [3, 8, 7, 13, 5, 5, 5, 8, 135, 15, 4, 4, 18, 1, 2, 12, 16, 29, 41, 32, 16, 6] = counts
+    [3, 8, 7, 13, 5, 5, 5, 8, 135, 15, 4, 4, 25, 18, 1, 2, 12, 16, 29, 41, 32, 16, 6] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = ExUnit.run()
     true = total == Enum.sum(counts)
   end
