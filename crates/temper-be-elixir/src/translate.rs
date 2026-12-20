@@ -94,6 +94,21 @@ pub(crate) fn indent(text: &str) -> String {
         .join("\n")
 }
 
+#[test]
+fn string_escapes_directional_controls_only() {
+    for code in [0x61c, 0x200e, 0x200f]
+        .into_iter()
+        .chain(0x202a..=0x202e)
+        .chain(0x2066..=0x2069)
+    {
+        let c = char::from_u32(code).unwrap();
+        assert_eq!(
+            string(&format!("אב{c}a")),
+            format!("\"אב\\u{{{code:x}}}a\"")
+        );
+    }
+}
+
 pub(crate) fn string(s: &str) -> String {
     let mut out = String::from("\"");
     for c in s.chars() {
@@ -105,6 +120,13 @@ pub(crate) fn string(s: &str) -> String {
             '\n' => out.push_str("\\n"),
             '\r' => out.push_str("\\r"),
             '\t' => out.push_str("\\t"),
+            // Keep Unicode Bidi_Control characters out of the source while
+            // preserving their UTF-8 bytes in the resulting Elixir binary.
+            '\u{061c}'
+            | '\u{200e}'
+            | '\u{200f}'
+            | '\u{202a}'..='\u{202e}'
+            | '\u{2066}'..='\u{2069}' => out.push_str(&format!("\\u{{{:x}}}", c as u32)),
             c if c.is_control() => out.push_str(&format!("\\u{{{:x}}}", c as u32)),
             c => out.push(c),
         }
