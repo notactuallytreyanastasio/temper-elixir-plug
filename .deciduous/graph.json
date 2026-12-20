@@ -420,6 +420,16 @@
       "to_change_id": "23c2f6e8-12c3-43e1-a575-6aa5e4c9f3f5",
       "weight": 1.0
     },
+    "139c5537fc32bc8caeca": {
+      "author": "Codex",
+      "created_at": "2026-12-20T08:06:28.084884589+00:00",
+      "edge_id": "139c5537fc32bc8caeca",
+      "edge_type": "leads_to",
+      "from_change_id": "2043e922-c58c-4c7a-93f7-eee058c3a441",
+      "rationale": "First remaining failure is the local mapper at functions-locals line 114",
+      "to_change_id": "24bd384b-3bff-4dfa-bcde-6a0d80190d9f",
+      "weight": 1.0
+    },
     "139e3861bf40bda0a05f": {
       "author": "Codex",
       "created_at": "2026-12-20T00:31:04.801425512+00:00",
@@ -2370,6 +2380,16 @@
       "to_change_id": "ccbbc1fc-bc5c-4f4b-9416-25baaac83b1d",
       "weight": 1.0
     },
+    "8d189dd2f95455c8e4fe": {
+      "author": "Codex",
+      "created_at": "2026-12-20T08:02:55.579525848+00:00",
+      "edge_id": "8d189dd2f95455c8e4fe",
+      "edge_type": "leads_to",
+      "from_change_id": "7c7fa6cd-3ace-484b-993c-0181145ef687",
+      "rationale": "Use structural proof and preserve the ordinary callback path for all other shapes",
+      "to_change_id": "73470337-5d07-4f2e-acdc-c5fb32fe9f85",
+      "weight": 1.0
+    },
     "8d5054bc8f07e63fe7bf": {
       "author": "Codex",
       "created_at": "2026-12-20T06:30:01.920623676+00:00",
@@ -3670,6 +3690,16 @@
       "to_change_id": "f6af963f-f3cc-4f97-9877-818bd04381c0",
       "weight": 1.0
     },
+    "e0925908538ce311fbfb": {
+      "author": "Codex",
+      "created_at": "2026-12-20T08:06:27.856843385+00:00",
+      "edge_id": "e0925908538ce311fbfb",
+      "edge_type": "leads_to",
+      "from_change_id": "73470337-5d07-4f2e-acdc-c5fb32fe9f85",
+      "rationale": "Confirmed the narrow proof and unchanged behavior outside the map calls",
+      "to_change_id": "2043e922-c58c-4c7a-93f7-eee058c3a441",
+      "weight": 1.0
+    },
     "e0d462f62e1b0116bf90": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T23:34:57.773154391+00:00",
@@ -4871,6 +4901,20 @@
       "title": "Validate callback nesting and gate the direct telemetry dependency",
       "updated_at": "2026-12-20T03:50:00.862436619+00:00"
     },
+    "2043e922-c58c-4c7a-93f7-eee058c3a441": {
+      "author": "Codex",
+      "change_id": "2043e922-c58c-4c7a-93f7-eee058c3a441",
+      "created_at": "2026-12-20T08:06:27.569975354+00:00",
+      "description": "Verified first six shared outputs against interpreter, negative skipped, repeated and conditional wrapper cases and separate mixed-use test. 157 CLI tests passed with unrelated tools skipped plus the added mixed-use regression in the focused run. Clean Clippy, 216 portable checks, 120 Mix and 182 local comparisons. Both reference and generated passed 502 upstream tests and 76 doctests. Controlled Plug.Head byte match retained. Inventory 49 interpreter matches, one IR-only and 44 translation gaps.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "251bb1d95a526dbd8bb1e0c2942346f774d3ea5e"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Nested maps match all six pre-recursion outputs in functions-locals",
+      "updated_at": "2026-12-20T08:06:27.681856331+00:00"
+    },
     "212a527f-c779-4818-aed0-de7a29861a77": {
       "author": "Codex",
       "change_id": "212a527f-c779-4818-aed0-de7a29861a77",
@@ -5000,6 +5044,19 @@
       "status": "completed",
       "title": "Opt into local actors and expose the mailbox through struct clauses",
       "updated_at": "2026-12-19T21:32:21.425260391+00:00"
+    },
+    "24bd384b-3bff-4dfa-bcde-6a0d80190d9f": {
+      "author": "Codex",
+      "change_id": "24bd384b-3bff-4dfa-bcde-6a0d80190d9f",
+      "created_at": "2026-12-20T08:06:27.971703026+00:00",
+      "description": "Use temper_tmpl::analysis::function_groups to identify a single self-recursive function called directly without escaping. Consider lifting to a private module function before reachability, passing stable captures explicitly and letting normal effect analysis thread ListBuilder writes. Verify the selfRecursion example and negative escaping or rebound cases. Nested Void wrapper, mutual recursion and stored handlers are separate proofs.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Lift direct self-recursive locals with stable captures",
+      "updated_at": "2026-12-20T08:06:27.971703026+00:00"
     },
     "25805296-0e3b-41f3-9428-ca685040630d": {
       "author": "Robert  Grayson",
@@ -6839,6 +6896,20 @@
       "title": "Emit the twelve native test transport callbacks and extend header validation",
       "updated_at": "2026-12-20T04:42:49.487848845+00:00"
     },
+    "73470337-5d07-4f2e-acdc-c5fb32fe9f85": {
+      "author": "Codex",
+      "change_id": "73470337-5d07-4f2e-acdc-c5fb32fe9f85",
+      "created_at": "2026-12-20T08:02:55.289525073+00:00",
+      "description": "Prove a direct top-level wrapper solely returns its unique parameter invoked without arguments. Match only an argument-free literal returning a same-typed Listed.map on a local with a literal mapper. The existing emitter handles the snapshot and accumulator. Preserve wrappers with other references, optional or connected behavior, conditional work, multiple calls or no calls.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "f1082e4c710e5b4e0d0eca83ba0d98643234a063"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Expose exactly-once map literals before reachability and effect analysis",
+      "updated_at": "2026-12-20T08:02:55.444520038+00:00"
+    },
     "73781628-3c8c-4960-b279-1a161880be89": {
       "author": "Codex",
       "change_id": "73781628-3c8c-4960-b279-1a161880be89",
@@ -7092,9 +7163,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Prove exactly-once wrapper calls around nested maps",
-      "updated_at": "2026-12-20T07:59:52.188382344+00:00"
+      "updated_at": "2026-12-20T08:02:55.051675815+00:00"
     },
     "7e15a12f-967d-40a7-a74c-48e15434d794": {
       "author": "Codex",

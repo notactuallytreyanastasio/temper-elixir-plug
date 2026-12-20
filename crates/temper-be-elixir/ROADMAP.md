@@ -21,9 +21,12 @@ for each architectural decision.
 1. Continue the shared `functions-locals` fixture. A direct
    [map with a captured accumulator](README.md#mapping-with-a-captured-accumulator)
    passes interpreter comparisons including branching, loops, wrapping,
-   empty input and builder snapshots. The first remaining error occurs
-   at the nested constant capture. Prove when a wrapper invokes a literal
-   exactly once, then cover recursive locals and stored handlers separately.
+   empty input and builder snapshots. The first six outputs of the shared
+   fixture now match, including [nested maps](README.md#a-map-inside-an-immediate-callback).
+   The first remaining error occurs at the recursive local mapper.
+   Use the compiler’s function groups to identify direct recursive calls
+   and stable captures. Check nested recursion, mutual recursion and
+   stored handlers separately.
 2. Move more connection transitions out of Elixir templates. Support
    shared mutable captures and outer assignments in block expressions
    beyond the private accumulator cases.

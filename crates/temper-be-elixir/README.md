@@ -300,6 +300,42 @@ by a return. Both expressions must be total and the callback must run
 without shared heap state. A `Listed` input can still use a snapshot of
 a shared builder taken before the first iteration.
 
+### A map inside an immediate callback
+
+The same lowering works through a generic function when its entire
+body calls its only argument once and returns the result. The shared
+[`functions-locals` fixture](../temper-funtests/cases/functions/locals/locals.temper.md)
+contains this example, shown here without the logging code.
+
+```temper
+let nestBlock<T>(b: fn (): T): T { b() }
+
+let mutableCaptureNested(x: Listed<Int>): Void {
+  var sum = 0;
+  let out = nestBlock { (): List<Int> =>
+    x.map { (n: Int): Int => sum += n; sum }
+  };
+  // Read out and sum here.
+}
+```
+
+The generated body starts with the same map as the direct version.
+
+```elixir
+sum = 0
+{out, sum} = Enum.map_reduce(temper_items(state, x), sum, fn n, sum ->
+  sum = temper_wrap((sum + n), 32)
+  {sum, sum}
+end)
+```
+
+The compiler checks the wrapper and the call site before determining
+which functions are reachable. It requires a parameterless literal
+returning a map on a local list with a literal mapper and the expected
+result type. A private wrapper disappears if no references remain.
+Skipping, repeating or conditionally invoking the callback prevents
+this optimization. The usual capture checks then apply.
+
 ## Common subexpression elimination
 
 The emitter can reuse a bound expression while
