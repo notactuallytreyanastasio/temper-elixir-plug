@@ -30,7 +30,7 @@ compiler path supplied in `TEMPER`.
 It checks SHA-256 digests of nine Hex archives and the upstream source
 archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
-loads the compiled middleware application and runs its 172 generated tests
+loads the compiled middleware application and runs its 174 generated tests
 plus two [request pipeline checks](request_pipeline_cases.exs),
 six [custom parser checks](parser_chain_cases.exs),
 seven [multipart pipeline checks](upload_pipeline_cases.exs),
@@ -743,21 +743,42 @@ query value, without relying on a particular temporary path.
 | Empty filename | No file parameter and the caption intact |
 
 A final JSON request to `/json/after` returns only its own route ID.
-The 40 requests run on each of three connections over cleartext and
+
+### Upload ranges over Cowboy
+
+Next, twelve requests to `POST /ranges` send small octet-stream bodies.
+The router reads the body even on rejection and passes the byte count
+and one Content-Range value to [Temper](src/range.temper). The reference
+uses Elixir Regex and integer conversion independently. This endpoint
+validates a window without storing the payload.
+
+| Content-Range | Body | Response |
+| --- | --- | --- |
+| `bytes 0-2/9` | Three bytes including 0 and 255 | 200 with first 0, last 2, total 9 and size 3 |
+| `bytes 3-6/*` | 🌍 | 200 with first 3, last 6, null total and size 4 |
+| `bytes 0-0/*` | 🌍 | 422 because the window covers one byte |
+| `bytes 07-08/9` | ok | 200 with first 7 and last 8 after prior errors |
+
+Missing or duplicate headers, other units, reversed bounds, a total
+equal to the last offset, an empty body and values above the signed
+32-bit limit return 422 with `{"error":422}`.
+
+The 52 requests run on each of three connections over cleartext and
 verified TLS. HTTP/1.1 uses one connection with content lengths and
 another with chunked requests. HTTP/2 uses successive streams and retains
 header compression state. The large upload spans multiple request and
 response DATA frames.
 
 Plug 1.18.1 and both replacement builds (precompiled and Mix-built
-plug_cowboy) each run 240 exchanges. Across all builds this gives 162 initial
+plug_cowboy) each run 312 exchanges. Across all builds this gives 162 initial
 JSON and error cases, 216 subscription cases, 216 calendar cases, 108 multipart
-cases and 18 follow-ups. Of these 720 requests, 480 use HTTP/1.1 and 240 use HTTP/2. The in-process matrix and
+cases, 18 follow-ups and 216 upload windows. Of these 936 requests,
+624 use HTTP/1.1 and 312 use HTTP/2. The in-process matrix and
 streaming scenarios below are counted separately.
 
 ### Request IDs over Cowboy
 
-The 720 parser exchanges above also check request correlation. Each
+The 936 parser exchanges above also check request correlation. Each
 40-request connection cycles through no ID, a client ID, a short ID and
 a 200-byte client ID. TLS shifts that cycle by one place so every input,
 including each 400, 415 and 422, runs with a supplied and a generated ID.
@@ -767,8 +788,8 @@ The router runs RequestId and Telemetry before parsing. For every response
 the test compares the single wire header with the connection assign and
 Logger metadata captured by the request process at both start and stop.
 Both events must name the same process and path. The stop status must
-match the wire status. Across all three builds this checks 360 supplied IDs,
-360 generated IDs and 1,440 telemetry events without adding any requests.
+match the wire status. Across all three builds this checks 468 supplied IDs,
+468 generated IDs and 1,872 telemetry events without adding any requests.
 
 ### Cancelling multipart uploads over Cowboy
 
@@ -789,7 +810,7 @@ The worker must exit with `:shutdown` without a response stop event.
 The test waits for both paths to disappear before the follow-up. Across
 cleartext and verified TLS on upstream Plug and the two replacement
 builds, this covers 12 HTTP/1.1 disconnects, six HTTP/2 resets and 36
-file removals. These interrupted requests are separate from the 720
+file removals. These interrupted requests are separate from the 936
 completed parser exchanges.
 
 ### Static files over Cowboy

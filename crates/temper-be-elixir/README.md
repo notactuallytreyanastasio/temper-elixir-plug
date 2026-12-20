@@ -267,6 +267,33 @@ The compiler still rejects captures of functions with optional parameters.
 A dependency may log inside a default expression. Executing a log during
 dependency initialization remains unsupported.
 
+## Pattern matching with std/regex
+
+The [Plug upload handler](examples/plug/src/range.temper) uses named
+captures to parse a Content-Range header. For example, this prints 3.
+
+```temper
+let { ... } = import("std/regex");
+let pattern = /^bytes (?first=[0-9]+)-(?last=[0-9]+)\/(?total=[0-9]+|\*)$/;
+console.log(pattern.find("bytes 3-6/*").groups["first"].value);
+```
+
+Generated Elixir builds an OTP `:re` pattern from Temper nodes. Literal
+characters are encoded as code points and capture names stay in a list
+of strings. `found` returns a boolean. A failed `find` bubbles. On success
+`full` holds the entire match and `groups` contains participating captures,
+including empty captures. A group named `full` has its own entry.
+
+`split` and pure callback `replace` advance one Unicode scalar after
+an empty match while preserving that character in the output. For
+`/a*/` on `🌍a`, replacing each match with a dash gives `-🌍-`.
+Splitting gives `["", "🌍", "", ""]`.
+
+The shared match and zero-advance cases and the CLI regression cover
+this subset. Closed module patterns are rebuilt on access. Stateful
+replacement callbacks, capture map iteration order, invalid dynamic
+patterns and engine limits on repetition still need parity checks.
+
 ## Calendar dates with std/temporal
 
 Temper dates cross the Elixir boundary as `%Date{}` values in the ISO

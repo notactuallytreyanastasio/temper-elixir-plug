@@ -1080,6 +1080,16 @@
       "to_change_id": "2e94dadb-4247-4141-a1bc-7dfc71fe1e0a",
       "weight": 1.0
     },
+    "1f85f61105a0b64ac41b": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:04:31.309868720+00:00",
+      "edge_id": "1f85f61105a0b64ac41b",
+      "edge_type": "leads_to",
+      "from_change_id": "913e9163-dbf0-40a3-9c89-4c8977bd05fd",
+      "rationale": "Apply matching to Content-Range and verify recovery",
+      "to_change_id": "597fce86-654e-4229-bee1-77ccd87d3b3e",
+      "weight": 1.0
+    },
     "1f886a05d9445f90b935": {
       "author": "Codex",
       "created_at": "2026-12-20T12:46:08.571061785+00:00",
@@ -3908,6 +3918,16 @@
       "from_change_id": "c881e7d2-6c0f-4ac3-933d-75a525b0ef28",
       "rationale": "Functional interfaces are the remaining Interface diagnostics in the shared inventory.",
       "to_change_id": "d0bcc2cd-1d64-4b42-b6d9-71071009db79",
+      "weight": 1.0
+    },
+    "73514da976bf234309df": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:05:35.262856744+00:00",
+      "edge_id": "73514da976bf234309df",
+      "edge_type": "leads_to",
+      "from_change_id": "89159cd0-8dcb-43af-b6fe-974633d548c6",
+      "rationale": "Key lookup alone does not exercise iteration",
+      "to_change_id": "ba6e33b7-9a28-47f0-b43a-764c947cea30",
       "weight": 1.0
     },
     "73db16878aadd3282045": {
@@ -8490,6 +8510,16 @@
       "to_change_id": "e4358530-1e22-49b5-b178-d85945fb3c00",
       "weight": 1.0
     },
+    "f78062b808b3450448c8": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:05:34.120254464+00:00",
+      "edge_id": "f78062b808b3450448c8",
+      "edge_type": "leads_to",
+      "from_change_id": "597fce86-654e-4229-bee1-77ccd87d3b3e",
+      "rationale": "Verified in CLI, Mix and real HTTP exchanges",
+      "to_change_id": "89159cd0-8dcb-43af-b6fe-974633d548c6",
+      "weight": 1.0
+    },
     "f7896e54566cbb8d6002": {
       "author": "Codex",
       "created_at": "2026-12-20T15:30:20.945991045+00:00",
@@ -12926,6 +12956,19 @@
       "title": "Compute source windows in Temper and render frame metadata from the BEAM",
       "updated_at": "2026-12-20T13:07:52.582816197+00:00"
     },
+    "597fce86-654e-4229-bee1-77ccd87d3b3e": {
+      "author": "Codex",
+      "change_id": "597fce86-654e-4229-bee1-77ccd87d3b3e",
+      "created_at": "2026-12-20T22:04:31.084268628+00:00",
+      "description": "Compile structural patterns with escaped code points and numbered captures. Track byte spans separately from empty-match advancement. Check the observable result through an independent Elixir range parser, the interpreter and compiled requests over real sockets.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Keep Temper regex names as data and use OTP for matching",
+      "updated_at": "2026-12-20T22:04:31.084268628+00:00"
+    },
     "59a26b67-c532-443c-aaab-e29339b56bb2": {
       "author": "Codex",
       "change_id": "59a26b67-c532-443c-aaab-e29339b56bb2",
@@ -15262,6 +15305,20 @@
       "title": "Replace the Unfetched Access callback template and measure the BEAM differences",
       "updated_at": "2026-12-20T16:10:32.592654376+00:00"
     },
+    "89159cd0-8dcb-43af-b6fe-974633d548c6": {
+      "author": "Codex",
+      "change_id": "89159cd0-8dcb-43af-b6fe-974633d548c6",
+      "created_at": "2026-12-20T22:05:33.543818586+00:00",
+      "description": "1d5caab, 21c9902, 51c6434. Functional suite 77 interpreter matches, one IR-only and 16 gaps, zero deferred. Ten CLI checks and 174 Plug tests per backend. 327 host and 146 native Mix tests. All 936 parser requests across reference and two replacements passed including duplicate Content-Range, binary length, overflow and recovery. Cowboy 3/5/5 checks, all 362 exports, 565 upstream tests and 76 doctests passed. Small validation-only bodies, no storage.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "51c643484b15720c01f8969af3489ca4d7a50b40"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Both shared regex cases and 216 upload window exchanges agree",
+      "updated_at": "2026-12-20T22:05:34.730996797+00:00"
+    },
     "8927fa7f-a18d-4c00-890c-1d03ad557bd3": {
       "author": "Codex",
       "change_id": "8927fa7f-a18d-4c00-890c-1d03ad557bd3",
@@ -15689,9 +15746,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Support std/regex matching and captures through an observable Plug input",
-      "updated_at": "2026-12-20T21:56:51.430286614+00:00"
+      "updated_at": "2026-12-20T22:05:34.447170009+00:00"
     },
     "918b391b-35a6-4b63-8e2e-685c74e6d724": {
       "author": "Codex",
@@ -17484,6 +17541,19 @@
       "status": "completed",
       "title": "Packaged native connections pass the selected upstream Plug suites",
       "updated_at": "2026-12-20T11:12:54.199460999+00:00"
+    },
+    "ba6e33b7-9a28-47f0-b43a-764c947cea30": {
+      "author": "Codex",
+      "change_id": "ba6e33b7-9a28-47f0-b43a-764c947cea30",
+      "created_at": "2026-12-20T22:05:35.097329221+00:00",
+      "description": "Probe optional, duplicate and nested capture names through ordered map projections and a structured Plug response. Check interpreter output. Stateful replacement callbacks, engine limits, the 16 shared gaps and broader production roadmap remain.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Preserve capture order when enumerating Match.groups",
+      "updated_at": "2026-12-20T22:05:35.097329221+00:00"
     },
     "ba9f31c9-cac3-45fa-94d6-99628dd361e3": {
       "author": "Codex",
