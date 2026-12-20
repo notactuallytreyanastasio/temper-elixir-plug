@@ -236,7 +236,7 @@ impl Generator<'_> {
         }
     }
 
-    fn parameters(&self, params: Kids) -> Result<Vec<String>, String> {
+    fn parameters(&self, params: Kids, defaults: bool) -> Result<Vec<String>, String> {
         let mut args = vec![];
         for &param in self.p.nodes.list(params) {
             let Node::Param { decl } = self.p.nodes.get(param) else {
@@ -245,11 +245,13 @@ impl Generator<'_> {
             let name = self.names.get(decl);
             // The frontend emits a coalesce in the body to evaluate the
             // actual default lazily, in parameter order.
-            args.push(if self.p.decls.get(decl).facts.contains(Facts::OPTIONAL) {
-                format!(r"{name} \\ nil")
-            } else {
-                name.to_owned()
-            });
+            args.push(
+                if defaults && self.p.decls.get(decl).facts.contains(Facts::OPTIONAL) {
+                    format!(r"{name} \\ nil")
+                } else {
+                    name.to_owned()
+                },
+            );
         }
         Ok(args)
     }
@@ -291,7 +293,7 @@ impl Generator<'_> {
                     let visibility = self.visibility(decl);
                     let locals = RefCell::default();
                     let function = self.function(decl, id, &locals);
-                    let mut args = self.parameters(params)?;
+                    let mut args = self.parameters(params, visibility != "defp")?;
                     if function.threaded {
                         args.insert(0, function.heap.into());
                     }

@@ -506,7 +506,7 @@ impl Generator<'_> {
         let cse = RefCell::default();
         let scope = Generator { cse: &cse, ..*self };
         let f = scope.function(decl, callback, &locals);
-        let mut args = f.parameters(params)?;
+        let mut args = f.parameters(params, false)?;
         // Preserve callback arity, including unused parameters on error
         // paths. Nested closures can still read an outer parameter.
         let mut reads = std::collections::HashSet::new();

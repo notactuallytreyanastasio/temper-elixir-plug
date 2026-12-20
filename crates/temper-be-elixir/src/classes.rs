@@ -227,7 +227,7 @@ end"#
                         ..class
                     };
                     let function = method.function(decl, member, &locals);
-                    let mut args = self.parameters(params)?;
+                    let mut args = self.parameters(params, true)?;
                     let ctor = self.p.decls.get(decl).kind == DeclKind::Constructor;
                     if !ctor && matches!(self.p.nodes.get(member), Node::Method { .. }) {
                         let mut used = false;
