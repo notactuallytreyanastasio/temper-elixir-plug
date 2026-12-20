@@ -1240,6 +1240,16 @@
       "to_change_id": "eb4ba7ef-c57f-4cee-b618-3fad7b487eaf",
       "weight": 1.0
     },
+    "2911a0d6f588e0818dc5": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:00:39.207907657+00:00",
+      "edge_id": "2911a0d6f588e0818dc5",
+      "edge_type": "leads_to",
+      "from_change_id": "fa34d787-775f-4230-9f15-829cbf9cc04e",
+      "rationale": "Multipart uses different error wrapping than JSON or URL encoding",
+      "to_change_id": "bded1438-54a4-42f6-8423-da73c3df3c3f",
+      "weight": 1.0
+    },
     "2983a7bf5bca48b36be9": {
       "author": "Codex",
       "created_at": "2026-12-20T18:57:08.855994015+00:00",
@@ -2338,6 +2348,16 @@
       "from_change_id": "837b023b-044a-4765-9951-3946209ef906",
       "rationale": "Runtime and type dependencies are now resolved in the namespaced package.",
       "to_change_id": "a277bcae-e0f9-41fb-850a-101516a46e33",
+      "weight": 1.0
+    },
+    "4a1da2982087d5a67801": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:00:56.597666148+00:00",
+      "edge_id": "4a1da2982087d5a67801",
+      "edge_type": "leads_to",
+      "from_change_id": "bded1438-54a4-42f6-8423-da73c3df3c3f",
+      "rationale": "Exercise cleanup while a writer is still open as well as after error handling",
+      "to_change_id": "91daa68b-f017-47f8-869a-aa65b1186b30",
       "weight": 1.0
     },
     "4b91b26994415c7be2d1": {
@@ -3868,6 +3888,16 @@
       "from_change_id": "1e751640-7f95-4096-8d08-94827789b286",
       "rationale": "Avoid allocating transport closures or converting atoms to strings at runtime",
       "to_change_id": "362eb52f-3e06-484c-9c22-991c6280545c",
+      "weight": 1.0
+    },
+    "78af4f9f2f1fed30d1e1": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:01:22.667137463+00:00",
+      "edge_id": "78af4f9f2f1fed30d1e1",
+      "edge_type": "leads_to",
+      "from_change_id": "91daa68b-f017-47f8-869a-aa65b1186b30",
+      "rationale": "Confirm after-return and in-flight cleanup in both consumers",
+      "to_change_id": "1972f74a-e704-4d43-bb95-251a7add087b",
       "weight": 1.0
     },
     "78d54a350edd88e96a6f": {
@@ -6248,6 +6278,16 @@
       "from_change_id": "da1adc65-b354-4701-8d50-f92ed64e0352",
       "rationale": "Reuses the same short-circuiting Temper loop for unary functions and module descriptors.",
       "to_change_id": "9de6e39d-45a6-436d-98b4-c25181d954ee",
+      "weight": 1.0
+    },
+    "c76109b9c90537705aae": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:01:23.991427142+00:00",
+      "edge_id": "c76109b9c90537705aae",
+      "edge_type": "leads_to",
+      "from_change_id": "1972f74a-e704-4d43-bb95-251a7add087b",
+      "rationale": "Connect deterministic adapter interruption coverage to network behavior",
+      "to_change_id": "802a9806-1907-4168-8982-a3416ce229e3",
       "weight": 1.0
     },
     "c778ed486e94c78a2eb8": {
@@ -9074,6 +9114,20 @@
       "status": "completed",
       "title": "Port Plug.RewriteOn and optimize exact singleton list branches",
       "updated_at": "2026-12-20T03:45:07.868207431+00:00"
+    },
+    "1972f74a-e704-4d43-bb95-251a7add087b": {
+      "author": "Codex",
+      "change_id": "1972f74a-e704-4d43-bb95-251a7add087b",
+      "created_at": "2026-12-20T20:01:22.436944625+00:00",
+      "description": "Host Mix 287 tests and native 123 passed with warnings as errors. Each profile compared 24 multipart failures, 24 retries and 8 concurrent requests against Plug 1.18.1 using a scripted adapter and real files. Timeout, closed and premature EOF returned 400, temporary file contents matched through 128 KiB, and only surviving writers delivered a response.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "42742e22e8d4a44a9dfe1bb289c8b178d502731c"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify multipart failure cleanup and isolated cancellation across 1157 scenarios per consumer",
+      "updated_at": "2026-12-20T20:01:23.380624182+00:00"
     },
     "19872d6d-56c5-492e-8df5-89a86ca5ba9e": {
       "author": "Codex",
@@ -13582,6 +13636,19 @@
       "title": "Give the generated Plug application its own supervisor name and cookie key cache",
       "updated_at": "2026-12-20T10:28:08.883027228+00:00"
     },
+    "802a9806-1907-4168-8982-a3416ce229e3": {
+      "author": "Codex",
+      "change_id": "802a9806-1907-4168-8982-a3416ce229e3",
+      "created_at": "2026-12-20T20:01:23.663860455+00:00",
+      "description": "Gate client disconnect or stream reset on an observed multipart allocation. Check upload worker and file cleanup, independent stream progress and successful follow-ups on HTTP/1.1 and HTTP/2. Use isolated upload roots to avoid unrelated files.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Exercise multipart cancellation on real Cowboy listeners",
+      "updated_at": "2026-12-20T20:01:23.663860455+00:00"
+    },
     "8042f742-d5b2-426e-8bb1-380f324b654a": {
       "author": "Codex",
       "change_id": "8042f742-d5b2-426e-8bb1-380f324b654a",
@@ -14455,6 +14522,20 @@
       "status": "completed",
       "title": "Port Plug.RequestId using generated connection helpers and a lazy ID generator",
       "updated_at": "2026-12-20T03:37:21.270435825+00:00"
+    },
+    "91daa68b-f017-47f8-869a-aa65b1186b30": {
+      "author": "Codex",
+      "change_id": "91daa68b-f017-47f8-869a-aa65b1186b30",
+      "created_at": "2026-12-20T20:00:56.329041800+00:00",
+      "description": "Compare the same pair of open uploads with either request killed before the final delimiter. Verify cleanup by path, preserve the other owner’s bytes and resume only that request. Observe the result using the original Plug.Test adapter reference.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "42742e22e8d4a44a9dfe1bb289c8b178d502731c"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Gate concurrent upload cancellation on a blocked boundary read",
+      "updated_at": "2026-12-20T20:00:56.329041800+00:00"
     },
     "91f85377-3a13-40c4-9888-380b1d6e8bde": {
       "author": "Codex",
@@ -16224,6 +16305,20 @@
       "status": "completed",
       "title": "Exercise 19 upstream parser cases and the generated method override pipeline",
       "updated_at": "2026-12-20T02:34:15.637387241+00:00"
+    },
+    "bded1438-54a4-42f6-8423-da73c3df3c3f": {
+      "author": "Codex",
+      "change_id": "bded1438-54a4-42f6-8423-da73c3df3c3f",
+      "created_at": "2026-12-20T20:00:38.531327902+00:00",
+      "description": "Compare partial headers, complete first upload, empty second upload and 128 KiB partial file. Assert the inner MatchError or RuntimeError, 400 response and one callback. Inspect file contents while the request is alive, wait for removal after exit or kill and retry in a fresh request.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "b3a00d11afd7dfa4726c1b56781f0d7203a79ce1"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Check multipart errors through the handler and inspect files before owner exit",
+      "updated_at": "2026-12-20T20:00:38.531327902+00:00"
     },
     "be76811d-cecc-49a0-9c8b-0fb2a1afc948": {
       "author": "Codex",
@@ -18868,9 +18963,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Check multipart read failures after upload allocation",
-      "updated_at": "2026-12-20T19:57:48.824818332+00:00"
+      "updated_at": "2026-12-20T20:01:23.061508963+00:00"
     },
     "fb1fc2be-47ae-4a9e-93bf-12574dc4a851": {
       "author": "Codex",
