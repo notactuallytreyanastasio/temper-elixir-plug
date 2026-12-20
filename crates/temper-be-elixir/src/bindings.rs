@@ -250,6 +250,12 @@ enum Binding {
         function: String,
         connection: String,
     },
+    BasicAuth {
+        module: String,
+        function: String,
+        connection: String,
+        challenge: String,
+    },
     PlugSsl {
         module: String,
         function: String,
@@ -468,6 +474,9 @@ impl Generator<'_> {
                     module, function, ..
                 }
                 | Binding::Telemetry {
+                    module, function, ..
+                }
+                | Binding::BasicAuth {
                     module, function, ..
                 }
                 | Binding::PlugSsl {
@@ -914,6 +923,13 @@ impl Generator<'_> {
                 ],
                 Binding::Logger { .. } | Binding::Telemetry { .. } => &[("init", 1)],
                 Binding::RewriteOn { .. } => &[("init", 1), ("apply_rule", 2), ("rewrite", 3)],
+                Binding::BasicAuth { .. } => &[
+                    ("basic_auth", 1),
+                    ("request_basic_auth", 1),
+                    ("request_basic_auth", 2),
+                    ("parse_basic_auth", 1),
+                    ("encode_basic_auth", 2),
+                ],
                 Binding::RequestId { .. } => &[("init", 1), ("generate_request_id", 0)],
                 Binding::TestConnection { .. } => &[
                     ("request_fields", 4),
@@ -1131,24 +1147,24 @@ impl Generator<'_> {
                     ));
                 }
             }
-            if let Binding::PlugStatic { connection, .. } | Binding::PlugSsl { connection, .. } =
-                binding
+            if let Binding::PlugStatic { connection, .. }
+            | Binding::PlugSsl { connection, .. }
+            | Binding::BasicAuth { connection, .. } = binding
             {
                 let (kind, extra): (_, &[(&str, usize)]) = match binding {
                     Binding::PlugStatic { .. } => (
                         "plug_static",
                         &[
+                            ("send_resp", 3),
                             ("merge_resp_headers", 2),
                             ("prepend_resp_headers", 2),
                             ("send_file", 5),
                         ],
                     ),
-                    _ => ("plug_ssl", &[]),
+                    Binding::BasicAuth { .. } => ("basic_auth", &[("resp", 3)]),
+                    _ => ("plug_ssl", &[("send_resp", 3)]),
                 };
-                for &(name, arity) in [("put_resp_header", 3), ("halt", 1), ("send_resp", 3)]
-                    .iter()
-                    .chain(extra)
-                {
+                for &(name, arity) in [("put_resp_header", 3), ("halt", 1)].iter().chain(extra) {
                     let owner = definitions
                         .get(&(connection, name.to_owned(), arity))
                         .copied();
@@ -1168,7 +1184,7 @@ impl Generator<'_> {
                             }),
                         ) => field == "halted",
                         ("send_file", Some(Binding::SendFile { .. }))
-                        | ("send_resp", Some(Binding::SendResp { .. })) => true,
+                        | ("send_resp" | "resp", Some(Binding::SendResp { .. })) => true,
                         _ => false,
                     };
                     if !valid {
@@ -1330,11 +1346,14 @@ impl Generator<'_> {
                     ));
                 }
             }
-            if let Binding::RequestId { connection, .. }
+            if let Binding::BasicAuth { connection, .. }
+            | Binding::RequestId { connection, .. }
             | Binding::RewriteOn { connection, .. }
             | Binding::PlugStatic { connection, .. } = binding
             {
-                let kind = if matches!(binding, Binding::PlugStatic { .. }) {
+                let kind = if matches!(binding, Binding::BasicAuth { .. }) {
+                    "basic_auth"
+                } else if matches!(binding, Binding::PlugStatic { .. }) {
                     "plug_static"
                 } else if matches!(binding, Binding::RequestId { .. }) {
                     "request_id"
@@ -1375,7 +1394,9 @@ impl Generator<'_> {
                 }
                 if matches!(
                     binding,
-                    Binding::RewriteOn { .. } | Binding::PlugStatic { .. }
+                    Binding::RewriteOn { .. }
+                        | Binding::PlugStatic { .. }
+                        | Binding::BasicAuth { .. }
                 ) {
                     continue;
                 }
@@ -2070,6 +2091,7 @@ impl Generator<'_> {
                 | Binding::ExceptionWrapper { .. }
                 | Binding::Logger { .. }
                 | Binding::Telemetry { .. }
+                | Binding::BasicAuth { .. }
                 | Binding::PlugSsl { .. }
                 | Binding::RewriteOn { .. }
                 | Binding::ModuleResolver { .. }
@@ -3055,6 +3077,39 @@ end"
                     .replace("Temper.Portable.instrument", &target)
                     .replace("Temper.Connection", connection);
                 return Ok(("call".into(), 2, code));
+            }
+            Binding::BasicAuth {
+                connection,
+                challenge,
+                ..
+            } => {
+                if !module_name(connection) {
+                    return Err("invalid basic_auth connection module".into());
+                }
+                if !matches!((self.p.decls.type_params(decl), sig.params),
+                    ([c], [conn, TypeId::STRING, TypeId::STRING, TypeId::STRING, TypeId::STRING, compare, deny])
+                    if opaque(*conn,*c) && sig.result == *conn
+                    && self.matches_callback(*compare, &[TypeId::STRING; 2], TypeId::BOOLEAN)
+                    && self.matches_callback(*deny, &[], *conn))
+                {
+                    return Err("expected basic access policy with a binary comparator and lazy rejection returning the opaque connection".into());
+                }
+                let (formatter, _, _, signature) = exported(challenge)?;
+                if !self.p.decls.type_params(formatter).is_empty()
+                    || signature.params != [TypeId::STRING]
+                    || signature.result != TypeId::STRING
+                {
+                    return Err("expected basic challenge formatter (String): String".into());
+                }
+                let code = include_str!("basic_auth.ex")
+                    .trim_end()
+                    .replace(":auth_policy.basic_access", &target)
+                    .replace(
+                        ":auth_policy.basic_challenge",
+                        &format!("{}.{}", self.root, self.names.get(formatter)),
+                    )
+                    .replace(":auth_conn.", &format!("{connection}."));
+                return Ok(("basic_auth".into(), 2, code));
             }
             Binding::PlugSsl {
                 connection,

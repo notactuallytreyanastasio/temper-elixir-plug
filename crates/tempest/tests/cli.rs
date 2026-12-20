@@ -3315,6 +3315,14 @@ fn elixir_plug_string_and_branch_semantics() {
             include_str!("../../temper-be-elixir/examples/plug/src/telemetry.test.temper"),
         ),
         (
+            "basic_auth.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/basic_auth.temper"),
+        ),
+        (
+            "basic_auth.test.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/basic_auth.test.temper"),
+        ),
+        (
             "ssl.temper",
             include_str!("../../temper-be-elixir/examples/plug/src/ssl.temper"),
         ),
@@ -3635,7 +3643,12 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(!adapters.contains("Plug.Conn.chunk("));
         assert!(adapters.contains("adapter.send_chunked(payload, ready.status, headers)"));
         assert!(adapters.contains("adapter.chunk(payload, data)"));
-        assert!(!adapters.contains("Plug.Conn.resp("));
+        assert!(adapters.contains("Temper.Plug.Conn.resp(401,"));
+        assert!(
+            !adapters
+                .replace("Temper.Plug.Conn.resp(", "")
+                .contains("Plug.Conn.resp(")
+        );
         assert!(adapters.contains("Temper.Plug.Conn.Status.code(status)"));
         assert!(adapters.contains("418 => \"I'm a teapot\""));
         assert!(!adapters.contains("Temper.A.statuses()"));
@@ -3706,7 +3719,7 @@ fn elixir_plug_string_and_branch_semantics() {
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 194 of 194\n"), "{out}{err}");
+            assert!(out.ends_with("Tests passed: 198 of 198\n"), "{out}{err}");
         }
         // Recompile the real cookie encoder with a builder in place of its
         // interpolation. Require the same pure host ABI and exact Elixir.
@@ -3785,6 +3798,21 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(legacy.contains(r#""MULTIPART" -> Plug.Parsers.MULTIPART"#));
         assert!(legacy.contains(r#""JSON" -> Plug.Parsers.JSON"#));
         for (name, wrong, error) in [
+            (
+                "basicAccess",
+                "secureRequest",
+                "expected basic access policy",
+            ),
+            (
+                "basicChallenge",
+                "redirectLocation",
+                "expected basic challenge formatter",
+            ),
+            (
+                r#""connection": "Temper.Plug.Conn", "challenge""#,
+                r#""connection": "Temper.Missing", "challenge""#,
+                "basic_auth requires put_resp_header/3",
+            ),
             ("secureRequest", "rewriteOn", "expected SSL policy"),
             ("hstsHeader", "redirectLocation", "expected SSL formatter"),
             ("redirectLocation", "hstsHeader", "expected SSL formatter"),

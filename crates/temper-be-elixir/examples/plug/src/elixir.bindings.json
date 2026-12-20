@@ -1,5 +1,9 @@
 [
   {
+    "kind": "basic_auth", "module": "Temper.Plug.BasicAuth",
+    "function": "basicAccess", "connection": "Temper.Plug.Conn", "challenge": "basicChallenge"
+  },
+  {
     "kind": "error_handler", "module": "Temper.Plug.ErrorHandler",
     "function": "errorResponse", "connection": "Temper.Plug.Conn",
     "wrapper": "Temper.Plug.Conn.WrapperError"
