@@ -25,6 +25,10 @@ defmodule Upstream do
     "plug/html_test" => "6e0494afea4dfca41e5609c9d118f09e873a5600c67bb2bd39034a0ffe8f01b0"
   }
   @conn [
+    get_peer_data: 1,
+    get_sock_data: 1,
+    get_ssl_data: 1,
+    get_http_protocol: 1,
     read_body: 1,
     read_body: 2,
     fetch_session: 1,
@@ -306,6 +310,7 @@ defmodule Upstream do
       false = Enum.any?(session_calls, fn {mod, _, _} -> mod in [Plug.Conn, Plug.Session] end)
       {_, sender} = List.keyfind(modules, Temper.Plug.Conn, 0)
       {:ok, {_, [imports: imports]}} = :beam_lib.chunks(sender, [:imports])
+      false = {Temper.Middleware, :query_adapter, 2} in imports
       false = {Temper.Middleware, :read_body, 5} in imports
       true = {Temper.Middleware, :invalid_header_key, 1} in imports
       true = {Temper.Middleware, :invalid_header_value, 1} in imports
@@ -396,7 +401,7 @@ defmodule Upstream do
         count
       end
 
-    [3, 8, 8, 114, 13, 12, 16, 6] = counts
+    [3, 8, 8, 116, 13, 12, 16, 6] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = ExUnit.run()
     true = total == Enum.sum(counts)
   end

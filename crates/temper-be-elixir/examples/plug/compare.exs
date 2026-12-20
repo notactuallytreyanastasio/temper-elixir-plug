@@ -72,6 +72,15 @@ defmodule DispatchProbe do
   end
 end
 
+defmodule MetadataProbe do
+  for name <- [:get_peer_data, :get_sock_data, :get_ssl_data, :get_http_protocol] do
+    def unquote(name)({ref, reply}) do
+      send(self(), {ref, unquote(name)})
+      reply.()
+    end
+  end
+end
+
 defmodule BodyProbe do
   def read_req_body({ref, result}, opts) do
     send(self(), {ref, opts})
@@ -715,6 +724,43 @@ defmodule PlugParityTest do
 
     refute_received {:saved, _}
     refute_received :expired
+  end
+
+  test "metadata calls forward the exact payload once and propagate opaque results" do
+    for name <- [:get_peer_data, :get_sock_data, :get_ssl_data, :get_http_protocol],
+        value <- [nil, false, :"HTTP/3", %{cert: <<255, 0>>, id: make_ref()}],
+        api <- [Plug.Conn, Temper.Plug.Conn] do
+      ref = make_ref()
+      input = %{conn(:get, "/") | adapter: {MetadataProbe, {ref, fn -> value end}}, state: :sent}
+      assert apply(api, name, [input]) === value
+      assert_received {^ref, ^name}
+      refute_received {^ref, _}
+    end
+  end
+
+  test "unsupported optional metadata has a different error from a missing required callback" do
+    input = %{conn(:get, "/") | adapter: {BodyProbe, :ignored}}
+
+    for api <- [Plug.Conn, Temper.Plug.Conn] do
+      for name <- [:get_sock_data, :get_ssl_data] do
+        assert_raise RuntimeError, "#{name} not supported by BodyProbe", fn ->
+          apply(api, name, [input])
+        end
+      end
+
+      for name <- [:get_peer_data, :get_http_protocol] do
+        error = assert_raise UndefinedFunctionError, fn -> apply(api, name, [input]) end
+        assert {error.module, error.function, error.arity} == {BodyProbe, name, 1}
+      end
+    end
+  end
+
+  test "an exported optional callback can fail inside the adapter" do
+    for api <- [Plug.Conn, Temper.Plug.Conn] do
+      payload = {make_ref(), fn -> raise ArgumentError, "SSL unavailable" end}
+      input = %{conn(:get, "/") | adapter: {MetadataProbe, payload}}
+      assert_raise ArgumentError, "SSL unavailable", fn -> api.get_ssl_data(input) end
+    end
   end
 
   test "body reads forward options once and accept opaque adapter states" do
