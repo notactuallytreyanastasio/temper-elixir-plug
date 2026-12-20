@@ -125,3 +125,16 @@ test("only pending responses may be prepared") {
   assert(!isUnsent("upgraded"));
   assert(!isUnsent("unknown"));
 }
+
+test("standard HTTP statuses are ordered and distinct") {
+  let codes = statuses();
+  assert(codes.length == 63);
+  assert(codes[0].key == 100);
+  assert(codes[4].value == "OK");
+  var i = 1;
+  while (i < codes.length) {
+    assert(codes[i - 1].key < codes[i].key);
+    i += 1;
+  }
+  assert(codes[i - 1].key == 511);
+}
