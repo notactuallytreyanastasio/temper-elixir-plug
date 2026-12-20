@@ -560,6 +560,16 @@
       "to_change_id": "29d68d91-73b7-4b24-98ad-60b7a4e69e41",
       "weight": 1.0
     },
+    "15bab3dea73edf2e24d9": {
+      "author": "Codex",
+      "created_at": "2026-12-20T16:07:32.366650218+00:00",
+      "edge_id": "15bab3dea73edf2e24d9",
+      "edge_type": "leads_to",
+      "from_change_id": "88d7d226-6bf1-4696-903e-1b3e4922817a",
+      "rationale": "Share the emitter across arbitrary marker types",
+      "to_change_id": "21b3d5cb-5d66-4593-b628-8fbf47336132",
+      "weight": 1.0
+    },
     "16c34a24b77807486c5e": {
       "author": "Codex",
       "created_at": "2026-12-20T12:42:50.312161626+00:00",
@@ -1830,6 +1840,16 @@
       "to_change_id": "6b80eacd-3194-441b-93b0-13be1b8d8e66",
       "weight": 1.0
     },
+    "4f2178d4ea51d689815d": {
+      "author": "Codex",
+      "created_at": "2026-12-20T16:08:24.243225352+00:00",
+      "edge_id": "4f2178d4ea51d689815d",
+      "edge_type": "leads_to",
+      "from_change_id": "5842626a-2327-40f3-ae93-9d947fab22e3",
+      "rationale": "Expand the primary Plug benchmark beyond small payloads",
+      "to_change_id": "9e15cac3-cdf9-4477-bbe6-02d9080340ba",
+      "weight": 1.0
+    },
     "4fb5f09669eae22a0764": {
       "author": "Codex",
       "created_at": "2026-12-20T11:56:42.434535875+00:00",
@@ -2288,6 +2308,16 @@
       "from_change_id": "b3709ac6-a3b9-4d44-8973-e97d1fe1e222",
       "rationale": "Prove the adapter receives the original values once",
       "to_change_id": "b4b443a2-414d-4402-8494-772e14fb4805",
+      "weight": 1.0
+    },
+    "64468803a390f0a8f9ff": {
+      "author": "Codex",
+      "created_at": "2026-12-20T16:08:23.756862399+00:00",
+      "edge_id": "64468803a390f0a8f9ff",
+      "edge_type": "leads_to",
+      "from_change_id": "21b3d5cb-5d66-4593-b628-8fbf47336132",
+      "rationale": "Direct comparison, upstream tests and controlled package evidence",
+      "to_change_id": "5842626a-2327-40f3-ae93-9d947fab22e3",
       "weight": 1.0
     },
     "64d8319082af71135f07": {
@@ -7322,6 +7352,20 @@
       "title": "Lower seeded reductions with the accumulator in Elixir argument order",
       "updated_at": "2026-12-19T23:54:44.390170825+00:00"
     },
+    "21b3d5cb-5d66-4593-b628-8fbf47336132": {
+      "author": "Codex",
+      "change_id": "21b3d5cb-5d66-4593-b628-8fbf47336132",
+      "created_at": "2026-12-20T16:06:38.476386757+00:00",
+      "description": "Generate a typed single-field Access struct, reserve callback arities and pass strings directly to the formatter helper. Reject invalid names and signatures. Connection marker recognition requires explicit opt-in and the aspect field. The legacy unfetched manifest selects both. The emitter never evaluates an updater.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "1852bf013412237ff6055e672f90792095833c09"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Derive Access error callbacks from a single operation table and keep message policy in Temper",
+      "updated_at": "2026-12-20T16:07:32.550645342+00:00"
+    },
     "21e82727-f10d-423d-84ec-686755ccc10e": {
       "author": "Codex",
       "change_id": "21e82727-f10d-423d-84ec-686755ccc10e",
@@ -9307,6 +9351,20 @@
       "title": "Carry a captured accumulator through immediate list mapping",
       "updated_at": "2026-12-20T07:57:09.968341123+00:00"
     },
+    "5842626a-2327-40f3-ae93-9d947fab22e3": {
+      "author": "Codex",
+      "change_id": "5842626a-2327-40f3-ae93-9d947fab22e3",
+      "created_at": "2026-12-20T16:07:32.785922805+00:00",
+      "description": "Portable suite 150 per target. All 207 comparisons passed. Upstream and generated host profiles each passed 565 tests and 76 doctests. Final generated host and replacement libraries identical to tested files. Full and lean deterministic comparison: 0 and 19 of 60 exact with 362 exports. Unfetched lean Code 511 to 508 bytes, ImpT 124 to 112, LitT 186 to 211, file unchanged at 2708 versus upstream 3076 bytes. Operation counts agree, formatter location differs.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "bc8ec16e500bd61a32e758eae04e0ea5342dd031"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Access callback behavior agrees with Plug and generated code still calls the portable formatter",
+      "updated_at": "2026-12-20T16:08:23.912155826+00:00"
+    },
     "58af64a6-0a6b-4250-bf87-283feec4c155": {
       "author": "Codex",
       "change_id": "58af64a6-0a6b-4250-bf87-283feec4c155",
@@ -10893,9 +10951,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Replace the Unfetched Access callback template and measure the BEAM differences",
-      "updated_at": "2026-12-20T15:59:02.800395311+00:00"
+      "updated_at": "2026-12-20T16:10:32.592654376+00:00"
     },
     "8952cd30-c864-404e-96eb-9544f287b476": {
       "author": "Codex",
@@ -11616,6 +11674,19 @@
       "status": "completed",
       "title": "Keep middleware traversal portable and defer host dispatch until each step",
       "updated_at": "2026-12-20T00:37:44.068271584+00:00"
+    },
+    "9e15cac3-cdf9-4477-bbe6-02d9080340ba": {
+      "author": "Codex",
+      "change_id": "9e15cac3-cdf9-4477-bbe6-02d9080340ba",
+      "created_at": "2026-12-20T16:08:24.090664554+00:00",
+      "description": "Build on the synchronized two-byte first frame in cowboy_http.exs and the /stream route. Add a deterministic multi-chunk payload larger than a TLS record and validate the full binary echo over fixed length and chunked HTTP and verified HTTPS. Run upstream, precompiled replacement and fresh Mix client. Preserve prior frame checks and cover early disconnects separately. Keep core.empty() default arguments and the cross-module formatter gap on the matrix.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Exercise large binary streaming through upstream and generated Plug with real Cowboy",
+      "updated_at": "2026-12-20T16:08:24.090664554+00:00"
     },
     "9ecd36e2-596d-480e-85a0-bbe127c62136": {
       "author": "Codex",
