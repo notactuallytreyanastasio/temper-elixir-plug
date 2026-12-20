@@ -8,6 +8,7 @@ Tempest CLI, Elixir, Mix and Hex installed.
 ```sh
 temper test -w . -b interp -b elixir -v
 elixir compare.exs
+./upstream.sh
 ```
 
 The second command installs Plug 1.18.1 with Mix when Plug is absent from
@@ -16,12 +17,41 @@ portable library in `lib/main.ex` runs independently. Only `lib/bindings.ex`
 requires Plug. The script also works in a project
 that has already loaded and configured Plug 1.18.1.
 
+## Upstream tests
+
+The third command downloads Plug v1.18.1 from GitHub with curl and
+checks the archive using sha256sum before extracting it with tar.
+For a local checkout, run `./upstream.sh /path/to/plug`. Both paths
+verify the source digest of every test file and the ExUnit helper.
+The Hex package alone lacks these files.
+
+The runner compiles the same selected assertions in separate Elixir
+processes. One uses Plug directly. The other redirects imports and
+middleware aliases to generated modules. It checks the BEAM import
+tables for the expected targets, requires the stated counts and fails
+on a skipped, excluded or failing test. All other calls still use Plug.
+
+| Plug 1.18.1 source | Passing on each target | Selection |
+| --- | ---: | --- |
+| head_test.exs | 3 | All tests |
+| method_override_test.exs | 8 | All tests |
+| html_test.exs | 1 | String escaping only |
+| conn_test.exs | 49 | Top-level tests with direct calls to a supported imported name and arity |
+
+These 61 tests are separate from the 22 local comparisons. The selection
+omits 86 connection tests, HTML iodata escaping, doctests and 27 other
+test files. A mixed test can still use upstream operations for setup or
+assertions. Passing these tests establishes no BEAM byte parity.
+
+## API coverage
+
 | Plug reference | Temper code | Elixir boundary |
 | --- | --- | --- |
 | Plug.Head | head | Preserve every connection field except method |
 | Plug.MethodOverride | methodOverride | Extract a binary _method from fetched body parameters |
 | Plug.Conn.register_before_send | registerBeforeSend | Prepend a unary callback to the private list |
 | Plug.Conn.run_before_send (callback phase) | runCallbacks | Reduce over the connection and check the final state |
+| Plug.Conn.send_resp/3 | sendResponse | Prepare with Plug.Conn.resp/3 and call generated send_resp/1 |
 | Plug.Conn.send_resp/1 | sendResponse | Deliver a prepared response and notify its original owner |
 | Plug.Conn.halt | halt | Set halted in any response state |
 | Plug.Conn.request_url | requestUrl | Project the scheme, host, port, path and query |

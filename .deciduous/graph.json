@@ -90,6 +90,16 @@
       "to_change_id": "6de3fb3b-16cf-49d5-b101-f6d1595deac6",
       "weight": 1.0
     },
+    "1181594b65f1f4df9e19": {
+      "author": "Codex",
+      "created_at": "2026-12-20T00:02:00.516844402+00:00",
+      "edge_id": "1181594b65f1f4df9e19",
+      "edge_type": "leads_to",
+      "from_change_id": "4a712bf5-27cb-4785-9599-fdcfa63116d9",
+      "rationale": "Avoid crediting tests that only exercise the reference implementation",
+      "to_change_id": "baa79150-4d2c-4c18-8797-eec697015b61",
+      "weight": 1.0
+    },
     "12ccfdcab51d29510520": {
       "author": "Codex",
       "created_at": "2026-12-19T23:43:23.488145415+00:00",
@@ -388,6 +398,26 @@
       "from_change_id": "0efdef68-7aae-4b51-bd80-697c68308f05",
       "rationale": "Exercise the generated update through native module and function pipelines",
       "to_change_id": "6f81a274-c490-4aa3-872d-f0491f6a99ba",
+      "weight": 1.0
+    },
+    "88296062557572d8fb0a": {
+      "author": "Codex",
+      "created_at": "2026-12-20T00:02:00.752302625+00:00",
+      "edge_id": "88296062557572d8fb0a",
+      "edge_type": "leads_to",
+      "from_change_id": "baa79150-4d2c-4c18-8797-eec697015b61",
+      "rationale": "Expose the three-argument sender and verify the expanded suite",
+      "to_change_id": "52a32205-f4db-42fd-a4c8-18261bbba6b1",
+      "weight": 1.0
+    },
+    "885978afe219443900cc": {
+      "author": "Codex",
+      "created_at": "2026-12-20T00:02:00.956187059+00:00",
+      "edge_id": "885978afe219443900cc",
+      "edge_type": "leads_to",
+      "from_change_id": "52a32205-f4db-42fd-a4c8-18261bbba6b1",
+      "rationale": "The generated sender still delegates response preparation",
+      "to_change_id": "5643e4a2-8b56-4eea-8f41-bc7d88e3a16d",
       "weight": 1.0
     },
     "887a97105630ebf0140e": {
@@ -1289,9 +1319,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Exercise pinned upstream Plug tests on generated APIs",
-      "updated_at": "2026-12-19T23:57:45.367946366+00:00"
+      "updated_at": "2026-12-20T00:02:00.304901025+00:00"
     },
     "4c60ab64-7129-4269-b45c-6ff973926457": {
       "author": "Robert  Grayson",
@@ -1337,6 +1367,37 @@
       "status": "completed",
       "title": "Scalar examples match the interpreter",
       "updated_at": "2026-12-19T17:59:02.232778725+00:00"
+    },
+    "52a32205-f4db-42fd-a4c8-18261bbba6b1": {
+      "author": "Codex",
+      "change_id": "52a32205-f4db-42fd-a4c8-18261bbba6b1",
+      "created_at": "2026-12-20T00:02:00.594005022+00:00",
+      "description": "3 Head, 8 MethodOverride, 1 HTML and 49 Conn tests passed both ways with the pinned download. Also passed 22 differential tests, 26 portable checks, 70 CLI tests, shared cases and clippy. Plug.Conn.resp/3 still prepares the response. 27 other upstream files remain outside the selection.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "4941bccf19eb2035eb0a8370468f0cdd00b34e48",
+        "files": [
+          "crates/temper-be-elixir/src/send_resp.ex",
+          "crates/temper-be-elixir/examples/plug/upstream.sh"
+        ]
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Pass 61 upstream tests per target including generated send_resp/3",
+      "updated_at": "2026-12-20T00:02:00.640610926+00:00"
+    },
+    "5643e4a2-8b56-4eea-8f41-bc7d88e3a16d": {
+      "author": "Codex",
+      "change_id": "5643e4a2-8b56-4eea-8f41-bc7d88e3a16d",
+      "created_at": "2026-12-20T00:02:00.810732571+00:00",
+      "description": "Verify status normalization, error precedence, iodata and state transitions. Keep tracking native host dependencies separately from behavior.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Replace Plug.Conn.resp/3 in generated response preparation",
+      "updated_at": "2026-12-20T00:02:00.810732571+00:00"
     },
     "5683bd8f-615e-442b-94d8-b24ad22dc0d5": {
       "author": "Robert  Grayson",
@@ -1833,6 +1894,23 @@
       "status": "completed",
       "title": "Register Elixir build and run targets",
       "updated_at": "2026-12-19T17:59:01.735040902+00:00"
+    },
+    "baa79150-4d2c-4c18-8797-eec697015b61": {
+      "author": "Codex",
+      "change_id": "baa79150-4d2c-4c18-8797-eec697015b61",
+      "created_at": "2026-12-20T00:02:00.359847456+00:00",
+      "description": "Pin the v1.18.1 archive and input files by checksum. Select direct calls by name and arity, redirect imports and middleware aliases, verify compiled BEAM imports and reject skipped tests. The first 40 passed both ways.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "f026919cca4995fb4df3fa9ccd001477b9b7b8f8",
+        "files": [
+          "crates/temper-be-elixir/examples/plug/upstream.exs"
+        ]
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Verify curated upstream Plug tests in isolated reference and generated runs",
+      "updated_at": "2026-12-20T00:02:00.401819783+00:00"
     },
     "cb4b48af-2385-4d89-accb-216468ef116c": {
       "author": "Robert  Grayson",
