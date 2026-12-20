@@ -24,6 +24,7 @@ pub struct Effects {
     pub(super) handlers: HashSet<DeclId>,
     pub(super) handler_calls: HashSet<temper_tmpl::NodeId>,
     identity: HashSet<DeclId>,
+    pub factories: HashSet<DeclId>,
     pub cells: HashSet<DeclId>,
     pub slots: HashSet<DeclId>,
     pub immutable_params: HashSet<DeclId>,
@@ -157,7 +158,8 @@ impl Effects {
         } else {
             HashSet::new()
         };
-        let captures = handlers::captures(p, module, generator);
+        let mut captures = handlers::captures(p, module, generator);
+        handlers::generators(p, module, generator, &mut captures);
         let mut callers: HashMap<DeclId, Vec<DeclId>> = HashMap::new();
         let mut work = vec![];
         let mut access = HashMap::<DeclId, Access>::new();
@@ -288,6 +290,12 @@ impl Effects {
                 }
             }
         }
+        work.extend(
+            callers
+                .keys()
+                .copied()
+                .filter(|&target| generator.qname(target) == "core.type SafeGenerator.nextSafe()"),
+        );
         work.extend(test_calls);
         // Propagate field dependencies and non-repeatable calls, including
         // through recursive call cycles. Builtins without bodies include IO.

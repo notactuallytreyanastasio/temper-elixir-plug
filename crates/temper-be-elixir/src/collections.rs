@@ -851,7 +851,8 @@ impl Generator<'_> {
         if reverse {
             args.reverse();
         }
-        if f.threaded {
+        let factory = self.effects.factories.contains(&decl);
+        if f.threaded && !factory {
             args.push(f.heap.to_owned());
         }
         let args = args.join(", ");
@@ -864,6 +865,9 @@ impl Generator<'_> {
         } else {
             code
         };
+        if factory {
+            return Ok(format!("fn ->\n  {} = %{{}}\n{code}\nend", f.heap));
+        }
         Ok(format!("fn {args} ->\n{code}\nend"))
     }
 }

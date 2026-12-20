@@ -1602,6 +1602,12 @@ end"#
                     self.eval(*entries, lines)?
                 ))
             }
+            New { ctor, args, .. }
+                if self.qname(ctor) == "core.type ValueResult.constructor()"
+                    && let [value] = self.p.nodes.list(args) =>
+            {
+                Ok(format!("{{:value, {}}}", self.eval(*value, lines)?))
+            }
             New { ctor, args, .. } if self.qname(ctor) == "core.type Pair.constructor()" => {
                 let [key, value] = self.p.nodes.list(args) else {
                     return Err(self.unsupported(id, "Pair constructor arity"));
@@ -1824,6 +1830,16 @@ end"#
             {
                 Ok(":ok".into())
             }
+            CallFunction { callee, args, .. }
+                if self.qname(callee) == "core.safeAdaptGeneratorFn()"
+                    && let [step] = self.p.nodes.list(args)
+                    && matches!(self.p.nodes.get(*step),FunctionLiteral{decl,..} if self.effects.handlers.contains(&decl)) =>
+            {
+                self.eval(*step, lines)
+            }
+            CallFunction { callee, .. } if self.qname(callee) == "core.doneResult()" => {
+                Ok(":done".into())
+            }
             CallFunction { callee, .. } => Err(self.unsupported(id, self.qname(callee))),
             CallMethod {
                 method,
@@ -1839,6 +1855,14 @@ end"#
                     return self.test_call(id, receiver, op, args, lines);
                 }
                 match (q.as_str(), args) {
+                    ("core.type SafeGenerator.nextSafe()", []) => {
+                        self.helpers.borrow_mut().insert("defp temper_next_safe(state, {step, initial} = generator) do\n  step.(generator, Elixir.Map.merge(initial, state))\nend");
+                        Ok(format!(
+                            "temper_next_safe({}, {})",
+                            self.heap,
+                            self.eval(receiver, lines)?
+                        ))
+                    }
                     (
                         "core.type Int32.min()"
                         | "core.type Int64.min()"

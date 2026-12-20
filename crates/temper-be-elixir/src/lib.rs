@@ -57,6 +57,11 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
     };
     let settled = temper_tmpl::errors::settle(p, &profile);
     let p = settled.as_ref().unwrap_or(p);
+    let machines = temper_tmpl::coroutines::lower(
+        p,
+        temper_tmpl::coroutines::CoroutineStrategy::TranslateToRegularFunction,
+    )?;
+    let p = machines.as_ref().unwrap_or(p);
     let lowered = temper_tmpl::switches::to_if_chains(p);
     let p = lowered.as_ref().unwrap_or(p);
     let immediate = immediate::lower(p);

@@ -149,28 +149,3 @@ fn recovery_observes_completed_writes() {
         assert_eq!(evaluate(&case, &elixir), "pass");
     });
 }
-
-// Isolate only the generator while the full case remains in the matrix.
-#[test]
-fn functions_without_generator() {
-    kit::with_stack(|| {
-        let Some(elixir) = kit::tool("ELIXIR", "elixir") else {
-            return kit::missing("elixir");
-        };
-        let Some(mut case) = inventory().into_iter().find(|c| c.key == "functions") else {
-            assert!(std::env::var_os("TEMPER_CASES").is_some());
-            return;
-        };
-        case.key.push_str("-without-generator");
-        let source = case
-            .sources
-            .iter_mut()
-            .find(|(_, source)| source.contains("let drive("))
-            .unwrap();
-        let start = source.1.find("let drive(").unwrap();
-        let end = source.1.find("let sumFrom(").unwrap();
-        source.1.replace_range(start..end, "");
-        assert_eq!(case.expected.remove(9), "0 1 10 11 20 21");
-        assert_eq!(evaluate(&case, &elixir), "pass");
-    });
-}
