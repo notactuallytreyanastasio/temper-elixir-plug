@@ -18,10 +18,9 @@ for each architectural decision.
 
 ## Next Plug work
 
-1. Support shared ListBuilder operations through locals and fields.
-   Test snapshots, indexing, append and alias behavior against the
-   interpreter. Preserve state-free output for private builders in Plug
-   header operations, callbacks and nested query paths.
+1. Cover stable sorting for lists and builders. Check comparator order
+   and equal-key stability against the interpreter. Verify duplicate
+   header order through Plug and keep private list operations state-free.
 2. Move more connection transitions out of Elixir templates. Support
    shared mutable captures and outer assignments in block expressions
    beyond the private accumulator cases.
@@ -32,10 +31,10 @@ for each architectural decision.
 
 ## Remaining class coverage
 
-Both static property fixtures match the interpreter. The broader `classes`
-IR fixture now reaches an unsupported `New` expression. It requires
-`ListBuilder` support in locals and in instance fields. Cover mutation
-through aliases before treating a builder as a private accumulator.
+Both static property fixtures match the interpreter. Shared list builders
+now work through fields, aliases and `Listed` parameters in CLI regressions.
+The `classes` fixture reaches `TypeValue` and the `generics` fixture reaches
+`BlockValue`. Neither fixture has passed end to end.
 Track identity-bearing static objects and interfaces with both static and
 instance members separately.
 

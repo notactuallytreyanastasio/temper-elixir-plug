@@ -500,6 +500,16 @@
       "to_change_id": "8c4177b7-8e78-4279-b6c4-3e56de0a7c71",
       "weight": 1.0
     },
+    "2bd1dca56c8e935adb6a": {
+      "author": "Codex",
+      "created_at": "2026-12-20T05:11:18.784506167+00:00",
+      "edge_id": "2bd1dca56c8e935adb6a",
+      "edge_type": "leads_to",
+      "from_change_id": "b72a2885-d615-478e-96e4-76f101556eee",
+      "rationale": "Checked class fields, shared Listed reads, copies, identity, splice and header order",
+      "to_change_id": "9ee30b15-ffd8-4a1a-b6e9-252fffd3f094",
+      "weight": 1.0
+    },
     "2bdca32a7c14d0c500db": {
       "author": "Codex",
       "created_at": "2026-12-20T00:39:00.503638965+00:00",
@@ -1900,6 +1910,16 @@
       "to_change_id": "7bb4b5dc-5464-4eaa-ae85-4fbf4a210d80",
       "weight": 1.0
     },
+    "9e600a78421abecf7066": {
+      "author": "Codex",
+      "created_at": "2026-12-20T05:10:54.609110004+00:00",
+      "edge_id": "9e600a78421abecf7066",
+      "edge_type": "leads_to",
+      "from_change_id": "34413da2-4a14-41bb-bbe2-4d9591aa96e9",
+      "rationale": "Preserve interpreter alias semantics without changing pure Plug host signatures",
+      "to_change_id": "b72a2885-d615-478e-96e4-76f101556eee",
+      "weight": 1.0
+    },
     "9eaef362d5641518e0e6": {
       "author": "Codex",
       "created_at": "2026-12-20T01:05:08.732275011+00:00",
@@ -2608,6 +2628,16 @@
       "from_change_id": "e00acb8e-83db-409e-811d-0a89f39916c2",
       "rationale": "Check actual BEAM imports and direct failure precedence",
       "to_change_id": "d33a8c6e-de33-4076-8cfe-2a0673300d72",
+      "weight": 1.0
+    },
+    "d1888c9e3a7eff390bb3": {
+      "author": "Codex",
+      "created_at": "2026-12-20T05:11:18.902090967+00:00",
+      "edge_id": "d1888c9e3a7eff390bb3",
+      "edge_type": "leads_to",
+      "from_change_id": "9ee30b15-ffd8-4a1a-b6e9-252fffd3f094",
+      "rationale": "List sorting now reaches the comparator implementation",
+      "to_change_id": "99b74b31-1399-4958-aa4d-d7fc63bc5fb0",
       "weight": 1.0
     },
     "d4bbfa2e62daf9a6f1d4": {
@@ -4089,9 +4119,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Support shared ListBuilder operations while retaining private Plug list optimizations",
-      "updated_at": "2026-12-20T05:03:20.711646062+00:00"
+      "updated_at": "2026-12-20T05:10:54.386115682+00:00"
     },
     "34afab09-0388-448c-8b18-096c1ff177e4": {
       "author": "Robert  Grayson",
@@ -5768,6 +5798,19 @@
       "title": "Remove redundant integer wrapping under immutable branch bounds",
       "updated_at": "2026-12-20T04:23:35.213146013+00:00"
     },
+    "99b74b31-1399-4958-aa4d-d7fc63bc5fb0": {
+      "author": "Codex",
+      "change_id": "99b74b31-1399-4958-aa4d-d7fc63bc5fb0",
+      "created_at": "2026-12-20T05:11:18.843793381+00:00",
+      "description": "Use the interpreter bottom-up merge sort as the reference for comparator order, stability and failures. Compare sorted and sort on duplicate header keys in Plug and keep the original immutable input unchanged. Exercise types-list-sorting and track remaining local functions and Float64 operations. Keep callback state limitations explicit.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Implement stable sorting for immutable lists and shared builders with comparator parity",
+      "updated_at": "2026-12-20T05:11:18.843793381+00:00"
+    },
     "9aa63f18-dbcc-4889-98b9-1d528946b6ce": {
       "author": "Codex",
       "change_id": "9aa63f18-dbcc-4889-98b9-1d528946b6ce",
@@ -5875,6 +5918,20 @@
       "status": "completed",
       "title": "Resolve cookie attributes in Temper with opaque generic maps and ordered option pairs",
       "updated_at": "2026-12-20T01:45:12.351788250+00:00"
+    },
+    "9ee30b15-ffd8-4a1a-b6e9-252fffd3f094": {
+      "author": "Codex",
+      "change_id": "9ee30b15-ffd8-4a1a-b6e9-252fffd3f094",
+      "created_at": "2026-12-20T05:11:18.672819244+00:00",
+      "description": "130 CLI tests, strict portable Plug 83 per target, Mix 92, local 156, upstream 315 plus 66 doctests on both paths. Generated middleware main.ex matches pre-change bytes. Full inventory 44 interpreter passes, one IR-only, 49 gaps, no deferred network tests. Five first diagnostics changed. Classes reaches TypeValue, generics BlockValue, list sorting reaches sort, and locals and list operations require mutable closures. Backend Clippy and format clean.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "2d120e2bd41c84a5945ae0d350cddb1dda1f92bf"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Shared builders preserve aliases and Plug header snapshots with unchanged generated library",
+      "updated_at": "2026-12-20T05:11:18.731032562+00:00"
     },
     "a0108e62-41a3-4c1a-bf2b-0bbf52e0ba73": {
       "author": "Codex",
@@ -6297,6 +6354,20 @@
       "status": "completed",
       "title": "Require the exact delimiter set before using portable header checks",
       "updated_at": "2026-12-20T01:45:13.633544661+00:00"
+    },
+    "b72a2885-d615-478e-96e4-76f101556eee": {
+      "author": "Codex",
+      "change_id": "b72a2885-d615-478e-96e4-76f101556eee",
+      "created_at": "2026-12-20T05:10:54.457823214+00:00",
+      "description": "A Listed declaration can serve both immutable lists and mutable builders. Mark individual call nodes using receiver types and reuse the existing private concatenation and pair-store proofs. Tagged references point to length and reversed items for efficient append and pop. Snapshots preserve order during self-insertion, splice and enumeration. Reads through dynamic Listed arguments require state. Snapshotting and indexed access can cost linear time.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "66b9b13f034206edd28d625f2eceeb3a6c306cf4"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Determine Listed effects per receiver and store shared list builders in explicit state",
+      "updated_at": "2026-12-20T05:10:54.525823165+00:00"
     },
     "b7956b74-cb7e-4632-9400-707df9f4c469": {
       "author": "Codex",
