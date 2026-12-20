@@ -72,6 +72,7 @@ enum Binding {
         callback: String,
     },
     QueryDecoder {
+        path: String,
         module: String,
         function: String,
     },
@@ -291,7 +292,9 @@ impl Generator<'_> {
                 | Binding::AdapterQuery {
                     module, function, ..
                 }
-                | Binding::QueryDecoder { module, function }
+                | Binding::QueryDecoder {
+                    module, function, ..
+                }
                 | Binding::FetchQuery {
                     module, function, ..
                 }
@@ -350,6 +353,13 @@ impl Generator<'_> {
                     ("decode", 3),
                     ("decode_field", 3),
                     ("validate_field", 2),
+                    ("decode_init", 0),
+                    ("decode_each", 2),
+                    ("decode_done", 1),
+                    ("decode_done", 2),
+                    ("record_field", 4),
+                    ("expand_field", 2),
+                    ("expand_map", 3),
                 ],
                 Binding::FetchQuery { query_module, .. } => {
                     if !bindings.iter().any(|b| matches!(b, Binding::QueryDecoder { module, .. } if module == query_module)) {
@@ -1228,7 +1238,7 @@ end"
                 );
                 return Ok((callback.clone(), 1, text));
             }
-            Binding::QueryDecoder { .. } => {
+            Binding::QueryDecoder { path, .. } => {
                 if !matches!((self.p.decls.type_params(decl), sig.params),
                     ([param], [TypeId::STRING, state, insert])
                     if self.p.decls.supers(*param).is_empty()
@@ -1240,9 +1250,33 @@ end"
                 {
                     return Err("expected a generic query fold <D>(String, D, fn (D, String, String): D): D".into());
                 }
+                let path_decl = m
+                    .items
+                    .iter()
+                    .find_map(|&id| {
+                        let Node::Function { decl, .. } = self.p.nodes.get(id) else {
+                            return None;
+                        };
+                        let path_sig = self.p.signature(decl)?;
+                        (self.p.name(decl) == path
+                            && self.p.decls.get(decl).facts.contains(Facts::EXPORTED)
+                            && self.p.decls.type_params(decl).is_empty()
+                            && !self.effects.needs(decl)
+                            && !path_sig.bubbles
+                            && !path_sig.optional.iter().any(|&opt| opt)
+                            && path_sig.params == [TypeId::STRING]
+                            && self.core_type(path_sig.result, "core.type List")
+                            && self.p.types.args(path_sig.result) == [TypeId::STRING])
+                        .then_some(decl)
+                    })
+                    .ok_or("expected an exported query path (String): List<String>")?;
                 let code = include_str!("query_decoder.ex")
                     .trim_end()
-                    .replace("Temper.Portable.query_pairs", &target);
+                    .replace("Temper.Portable.query_pairs", &target)
+                    .replace(
+                        "Temper.Portable.query_path",
+                        &format!("{}.{}", self.root, self.names.get(path_decl)),
+                    );
                 return Ok(("decode".into(), 4, code));
             }
             Binding::FetchQuery { query_module, .. } => {

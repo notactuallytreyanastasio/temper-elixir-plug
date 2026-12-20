@@ -3017,6 +3017,9 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(!adapters.contains("Temper.A.query_adapter("));
         assert!(adapters.contains("Temper.A.query_params(query, existing)"));
         assert!(adapters.contains("Temper.A.query_pairs(query,"));
+        assert!(adapters.contains("Temper.A.query_path(key)"));
+        assert!(!adapters.contains("Plug.Conn.Utils.validate_utf8!"));
+        assert!(!adapters.contains(" Plug.Conn.Query.decode_"));
         assert!(adapters.contains("Temper.Plug.Conn.Query.decode("));
         assert!(!adapters.contains("Plug.Conn.fetch_query_params("));
         assert!(adapters.contains("Temper.A.inform_action("));
@@ -4618,7 +4621,7 @@ test("later conditions run only on fallthrough") {
 fn elixir_query_bindings_check_decoder_ownership_and_opaque_types() {
     let source = include_str!("../../temper-be-elixir/examples/plug/src/query.temper");
     let maps = include_str!("../../temper-be-elixir/examples/plug/src/maps.temper");
-    let decoder = r#"{"kind":"query_decoder","module":"Temper.Query","function":"queryPairs"}"#;
+    let decoder = r#"{"kind":"query_decoder","module":"Temper.Query","function":"queryPairs","path":"queryPath"}"#;
     let fetch = r#"{"kind":"fetch_query","module":"Temper.Conn","function":"queryParams","query_module":"Temper.Query"}"#;
     with_library("elixir-query-contract", &[("maps.temper", maps)], |dir| {
         let reject = |code: &str, bindings: &str, reason: &str| {
@@ -4653,6 +4656,18 @@ fn elixir_query_bindings_check_decoder_ownership_and_opaque_types() {
             source,
             &both.replace("queryParams", "overlayMap"),
             "expected a generic query merge",
+        );
+        for path in ["queryPairs", "queryParams", "missing", "prependQueryRoot"] {
+            reject(
+                source,
+                &both.replace("queryPath", path),
+                "expected an exported query path",
+            );
+        }
+        reject(
+            &source.replace("export let queryPath", "let queryPath"),
+            &both,
+            "expected an exported query path",
         );
         for repeat in [fetch, decoder] {
             reject(source, &format!("{both},{repeat}"), "duplicate definition");
