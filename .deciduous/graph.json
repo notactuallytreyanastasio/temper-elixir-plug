@@ -320,6 +320,16 @@
       "to_change_id": "8841100b-033e-4c54-8676-2671e875ef00",
       "weight": 1.0
     },
+    "270d61ab6991cd44ae13": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:34:15.453852271+00:00",
+      "edge_id": "270d61ab6991cd44ae13",
+      "edge_type": "leads_to",
+      "from_change_id": "ec2ae2a2-b66b-4548-8108-e0b1a87eac1b",
+      "rationale": "Use the checked dispatch to generate parse/5 clauses",
+      "to_change_id": "eef56497-16e1-4a08-84a9-1961aeb9d461",
+      "weight": 1.0
+    },
     "27dd91bee7f1b47f4ab9": {
       "author": "Codex",
       "created_at": "2026-12-20T00:30:49.853976884+00:00",
@@ -678,6 +688,16 @@
       "from_change_id": "87e30e2c-4ae5-4030-88c4-d3c1a849f341",
       "rationale": "Verify name collisions and preserve nonmatching index and receiver paths",
       "to_change_id": "964d6c31-7fe8-4c5f-b1a0-086c8901bc42",
+      "weight": 1.0
+    },
+    "6039013daa5ddcb24bcd": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:34:15.236336441+00:00",
+      "edge_id": "6039013daa5ddcb24bcd",
+      "edge_type": "leads_to",
+      "from_change_id": "c98aa81f-2deb-4d2c-bcbc-4cf8d4cbe256",
+      "rationale": "Preserve fallthrough without reading the body or allocating closures",
+      "to_change_id": "ec2ae2a2-b66b-4548-8108-e0b1a87eac1b",
       "weight": 1.0
     },
     "6095f2cb95ad5db086a4": {
@@ -1530,6 +1550,16 @@
       "to_change_id": "f39c7ed5-d2b5-4f82-884d-a0694d4c1c86",
       "weight": 1.0
     },
+    "bfa7d70092a3623654a6": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:34:15.733016789+00:00",
+      "edge_id": "bfa7d70092a3623654a6",
+      "edge_type": "leads_to",
+      "from_change_id": "eef56497-16e1-4a08-84a9-1961aeb9d461",
+      "rationale": "Test reader configuration, partial reads, validation, timeouts and custom callbacks",
+      "to_change_id": "bd3ecbf8-232d-45c4-8551-42fa5556a3cb",
+      "weight": 1.0
+    },
     "c0d6c84f55b19ca3c6b9": {
       "author": "Codex",
       "created_at": "2026-12-20T00:58:12.966765502+00:00",
@@ -1578,6 +1608,16 @@
       "from_change_id": "3db42502-3c93-414b-bb0e-c851fcfb9c5d",
       "rationale": "Reusing an old struct is valid only when construction has no observable effects or fresh identity.",
       "to_change_id": "d0f93c10-4d38-4f49-a963-3319d351db36",
+      "weight": 1.0
+    },
+    "ca6a8cb8aa3cbbde5483": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:34:15.924773451+00:00",
+      "edge_id": "ca6a8cb8aa3cbbde5483",
+      "edge_type": "leads_to",
+      "from_change_id": "bd3ecbf8-232d-45c4-8551-42fa5556a3cb",
+      "rationale": "Replace the upstream dispatcher and run more of the 32 parser tests",
+      "to_change_id": "138cd4a6-f427-4741-9aba-dd95bf99c19a",
       "weight": 1.0
     },
     "cbfcb88e8c64642425e9": {
@@ -2190,6 +2230,18 @@
       "status": "completed",
       "title": "Compile connection metadata queries with required and optional adapter callbacks",
       "updated_at": "2026-12-20T02:07:40.857931170+00:00"
+    },
+    "138cd4a6-f427-4741-9aba-dd95bf99c19a": {
+      "author": "Codex",
+      "change_id": "138cd4a6-f427-4741-9aba-dd95bf99c19a",
+      "created_at": "2026-12-20T02:34:15.823661654+00:00",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Port Plug.Parsers dispatch and parameter merging with ordered fallthrough",
+      "updated_at": "2026-12-20T02:34:15.823661654+00:00"
     },
     "13a1a12a-831d-46d7-bb37-0fd207e7582b": {
       "author": "Codex",
@@ -4172,6 +4224,20 @@
       "title": "Verify curated upstream Plug tests in isolated reference and generated runs",
       "updated_at": "2026-12-20T00:02:00.401819783+00:00"
     },
+    "bd3ecbf8-232d-45c4-8551-42fa5556a3cb": {
+      "author": "Codex",
+      "change_id": "bd3ecbf8-232d-45c4-8551-42fa5556a3cb",
+      "created_at": "2026-12-20T02:34:15.531389635+00:00",
+      "description": "101 CLI tests, 44 portable tests per backend, 46 Mix tests, 97 comparisons and 217 upstream tests plus 23 doctests per target passed. All 30 shared interpreter matches held with no network deferrals. Clippy passed. The upstream dispatcher still owns parameter precedence, parser ordering and pass decisions.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "9b363c7e4b1d5ca1a9b4b44b53e9dc8d002c7296"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Exercise 19 upstream parser cases and the generated method override pipeline",
+      "updated_at": "2026-12-20T02:34:15.637387241+00:00"
+    },
     "c057720f-c14d-402e-91f7-c42c6ee88658": {
       "author": "Codex",
       "change_id": "c057720f-c14d-402e-91f7-c42c6ee88658",
@@ -4273,9 +4339,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Compile Plug.Parsers.URLENCODED using the generated reader and query decoder",
-      "updated_at": "2026-12-20T02:29:18.426723948+00:00"
+      "updated_at": "2026-12-20T02:34:15.059969300+00:00"
     },
     "c9c4277c-fc2e-4196-ac3f-733b419b3ee7": {
       "author": "Codex",
@@ -4719,6 +4785,20 @@
       "title": "Verify decoding without Plug query imports across 512 mixed shapes and seven additional doctests",
       "updated_at": "2026-12-20T02:24:44.837217212+00:00"
     },
+    "ec2ae2a2-b66b-4548-8108-e0b1a87eac1b": {
+      "author": "Codex",
+      "change_id": "ec2ae2a2-b66b-4548-8108-e0b1a87eac1b",
+      "created_at": "2026-12-20T02:34:15.117471806+00:00",
+      "description": "The portable parseForm function in bed480c selects a reader or the original fallback. Match the entire predicate and both returns with no optional parameters, extra effects or heap. A changed literal still compiles as ordinary Temper but cannot claim URL-encoded dispatch.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "e92f2f00a4b98536d478d68af8c966ae9fa6b3b9"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Match two literal strings in function heads for lazy callback dispatch",
+      "updated_at": "2026-12-20T02:34:15.173017027+00:00"
+    },
     "ee889b59-65ec-4c75-ae7b-f96df0e9e143": {
       "author": "Codex",
       "change_id": "ee889b59-65ec-4c75-ae7b-f96df0e9e143",
@@ -4735,6 +4815,20 @@
       "status": "completed",
       "title": "Check 94 shared cases with 20 source matches and one IR match",
       "updated_at": "2026-12-20T00:23:50.149380504+00:00"
+    },
+    "eef56497-16e1-4a08-84a9-1961aeb9d461": {
+      "author": "Codex",
+      "change_id": "eef56497-16e1-4a08-84a9-1961aeb9d461",
+      "created_at": "2026-12-20T02:34:15.334622193+00:00",
+      "description": "Require the exact normalized form media type. The generated default reader is Temper.Plug.Conn.read_body and success uses Temper.Plug.Conn.Query.decode. Keep caller-supplied readers and extra arguments intact. Native code handles the Plug protocol, exceptions and default length.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "d00d522c79a8221089ff799b5405a7f35a498b60"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Generate Plug.Parsers behaviour callbacks with verified reader and decoder bindings",
+      "updated_at": "2026-12-20T02:34:15.402420742+00:00"
     },
     "ef5fe932-99fd-4124-8176-3192c8773e7e": {
       "author": "Codex",

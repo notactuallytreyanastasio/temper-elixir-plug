@@ -358,6 +358,10 @@ The compiler generates host-facing callback modules from an optional
   or bubbles can be captured by arity. Indirect calls use Elixir function
   invocation. Tail chains testing local callbacks on local values or
   literals and returning simple values can use lazy `cond` clauses.
+  When a function compares two string parameters to literals and
+  calls a zero-argument callback only if both match, the compiler can
+  emit two function heads. The other clause must return a fourth
+  parameter directly. Extra statements prevent this specialization.
   A sequence of early returns can share a `cond` with a final branch
   when each arm returns one local or scalar literal and tests require no
   lifted bindings or threaded state. Later tests run only on fallthrough.

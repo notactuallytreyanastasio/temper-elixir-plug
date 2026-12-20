@@ -23,7 +23,7 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 43 generated tests
+loads the compiled middleware application and runs its 44 generated tests
 plus two integration tests covering pipeline dispatch and an ETS session
 round trip through creation, renewal and deletion. The reference VM sees only dependency BEAMs.
 
@@ -55,16 +55,18 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | method_override_test.exs | 8 | All tests |
 | html_test.exs | 8 | Both tests and all six doctests |
 | conn_test.exs | 126 | Top-level tests with a supported call and all five nested signed and encrypted cookie tests |
+| parsers_test.exs | 19 | POST cases for URL-encoded bodies, custom readers, size limits and fallthrough |
 | session_test.exs | 13 | All middleware tests, excluding the separate Plug.Session.Store doctests |
 | conn/cookies_test.exs | 16 | All 13 tests and three doctests |
 | conn/query_test.exs | 29 | All 15 tests and 14 doctests |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 198 tests and 23 doctests are separate from the 93 local comparisons.
+These 217 tests and 23 doctests are separate from the 97 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. It does not cover the deprecated `Plug.Conn.Query.decode_pair/2`,
 which remains unimplemented. The selection omits nine connection tests,
-doctests outside HTML, cookies and query, and 22 other test files. The remaining connection tests cover six test-adapter and field
+13 parser tests, doctests outside HTML, cookies and query, and 21 other
+test files. The remaining connection tests cover six test-adapter and field
 checks, dynamic access to unfetched fields and two inspection cases. A mixed test can still use upstream operations for setup or
 assertions. Passing these tests establishes no BEAM byte parity.
 
@@ -89,6 +91,7 @@ assertions. Passing these tests establishes no BEAM byte parity.
 | Plug.Conn.Status.reason_phrase/1 | statuses | Return the configured phrase |
 | Plug.Conn.put_status/2 | isUnsent | Update status without changing response state |
 | Plug.Conn.resp/3 | isUnsent | Prepare the status, body and state together |
+| Plug.Parsers.URLENCODED.init/1, parse/5 | parseForm | Check the media type, call the configured reader and decode successful bodies with the generated query module |
 | Plug.Conn.Query.encode/1,2 | queryFields | Build field paths in Temper and convert nested iodata to a binary at the boundary |
 | Plug.Conn.Query.decode/1,2,3,4 | queryPairs | Split raw pairs before form decoding and validate UTF-8 with native binary patterns |
 | Plug.Conn.Query.decode_init/0, decode_each/2, decode_done/1,2 | queryPath | Assemble nested maps and lists from a streaming decoder compatible with Plug 1.18.1 |
@@ -124,9 +127,10 @@ assertions. Passing these tests establishes no BEAM byte parity.
 
 The compiler reads [the binding manifest](src/elixir.bindings.json) and
 generates the real Plug callbacks in `lib/bindings.ex`. The two method-handling
-pipelines in `compare.exs` share Plug.Builder and the form parser. One
-uses generated request and response header setters before delivery through
-Temper.Plug.Conn.send_resp/3.
+pipelines in `compare.exs` share Plug.Builder and the Plug.Parsers dispatcher.
+The generated pipeline registers Temper.Plug.Parsers.URLENCODED, which
+defaults to Temper.Plug.Conn.read_body/2. It uses generated request and
+response header setters before delivery through Temper.Plug.Conn.send_resp/3.
 The reference uses Plug.Conn.send_resp/3. HEAD reaches that step as GET, while the adapter suppresses
 the response body. Tests compare full connections separately from response
 tuples, which contain request-specific adapter state.
@@ -370,6 +374,16 @@ before passing opaque host values into generated code.
   The callback order comparison calls all three generated senders directly.
   It checks the state seen by each callback against the upstream sender.
 
+* `form_parser` requires a `connection` with a `read_body` binding and a
+  `query_module` with a `query_decoder` binding. The compiler checks that
+  [parseForm](src/body.temper) calls its reader once on an exact match
+  for `application/x-www-form-urlencoded` and otherwise returns the
+  unchanged fallback. It emits separate `parse/5` clauses. The
+  [host binding](../../src/form_parser.ex) implements `Plug.Parsers`,
+  forwards reader options and extra arguments, and returns the reader’s
+  updated connection on success or a partial read. The default length
+  is 1,000,000 bytes. A partial read signals `:too_large`. Timeouts and
+  other errors raise the corresponding Plug exceptions.
 * `query_encoder` accepts an exported function with two unconstrained
   type parameters for the entry and the rendered fragment. The
   [Temper implementation](src/query.temper) filters omitted entries,
@@ -438,7 +452,7 @@ before passing opaque host values into generated code.
   the reader runs once. The generated function calls the adapter directly,
   returns errors unchanged and preserves the distinction between `:more`
   and `:ok`. The comparison suite includes a multi-read Plug.Builder
-  pipeline and a Plug.Parsers body reader.
+  pipeline and the generated URL-encoded parser.
 * `send_resp` requires `<T>(List<fn (T): T>, T, fn (T): T, fn (): Void): T`.
   Temper controls the order of effects. A callback or adapter failure
   prevents notification.

@@ -9,7 +9,7 @@ for each architectural decision.
 | Area | Current evidence | Remaining release criterion |
 | --- | --- | --- |
 | Language semantics | [94 shared cases](tests/conformance.tsv) with 30 interpreter and Elixir matches including all seven mandatory cases, one IR-only match and 63 translation gaps | Resolve or justify each gap, then check coverage beyond this testkit inventory. |
-| Plug interop | Ten generated host modules, 47 portable functions, 93 local comparisons, 198 upstream tests and 23 doctests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
+| Plug interop | Eleven generated host modules, 48 portable functions, 97 local comparisons, 217 upstream tests and 23 doctests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
 | Types and control flow | Sealed struct clauses, checked host arguments and results, callback diagnostics | Cover protocols, general dispatch, typed cross-module imports, stateful callbacks and errors. Test warnings on supported Elixir releases. |
 | OTP | Opt-in local actor demo with registry and lifecycle tests | Map supported semantics to RFC 665 and test lifecycle and failure cases under concurrency. |
 | Code generation | Local value replacement, explicit shared state, native ExUnit | Verify aliasing and exceptional paths against the interpreter. Compare generated code with idiomatic Elixir. |
@@ -18,10 +18,10 @@ for each architectural decision.
 
 ## Next Plug work
 
-1. Port Plug.Parsers.URLENCODED using the generated body reader and
-   query decoder. Exercise custom readers, validation options, timeouts,
-   oversize payloads and parser fallthrough. The deprecated query
-   decode_pair/2 API remains a separate gap.
+1. Port the outer Plug.Parsers dispatcher. Test parser initialization,
+   ordered fallthrough, MIME acceptance and query, body and path precedence.
+   Track content-type parsing and multipart handling separately.
+   The deprecated query decode_pair/2 API remains a separate gap.
 2. Move more connection transitions out of Elixir templates. Support
    shared mutable captures and outer assignments in block expressions
    beyond the private accumulator cases.
