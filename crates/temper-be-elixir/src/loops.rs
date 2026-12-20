@@ -71,7 +71,10 @@ impl Generator<'_> {
                 if self.p.nodes.list(stmts).iter().all(|&id| {
                     matches!(
                         self.p.nodes.get(id),
-                        Node::Let { .. } | Node::Assign { .. } | Node::If { .. }
+                        Node::Let { .. }
+                            | Node::Assign { .. }
+                            | Node::SetField { .. }
+                            | Node::If { .. }
                     )
                 }) =>
             {

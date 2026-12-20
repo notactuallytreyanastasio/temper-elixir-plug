@@ -43,6 +43,22 @@ fn plan(p: &Program, id: NodeId, steps: &mut Vec<Step>) -> Option<DeclId> {
                         owner = Some(p.decls.get(local).owner);
                         value
                     }
+                    SetField { object, value, .. } => {
+                        // Hoisting a nested write to the receiver local ahead
+                        // of the store would change which object gets updated.
+                        let Local { local } = n.get(object) else {
+                            return None;
+                        };
+                        let mut rebound = false;
+                        walk(p, value, &mut |child| {
+                            rebound |= matches!(n.get(child), Assign { local: target, .. } if target == local);
+                        });
+                        if rebound {
+                            return None;
+                        }
+                        owner = Some(p.decls.get(local).owner);
+                        value
+                    }
                     Let {
                         init: Some(init), ..
                     } => init,
@@ -221,10 +237,9 @@ pub fn lower(p: Program) -> (Program, HashSet<DeclId>) {
         walk(&p, root, &mut |id| match p.nodes.get(id) {
             Node::Block { .. } => blocks.push(id),
             Node::BlockValue { stmts, .. }
-                if p.nodes
-                    .list(stmts)
-                    .iter()
-                    .any(|&s| matches!(p.nodes.get(s), Node::Assign { .. })) =>
+                if p.nodes.list(stmts).iter().any(|&s| {
+                    matches!(p.nodes.get(s), Node::Assign { .. } | Node::SetField { .. })
+                }) =>
             {
                 needed = true
             }

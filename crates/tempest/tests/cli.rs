@@ -5464,6 +5464,67 @@ test("shared writes and decrement occur on the final failed test") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_postfix_field_updates_preserve_aliases_and_loop_exits() {
+    let source = r#"
+export class Counter(public var count: Int) {}
+export let sumFields(p: Counter, q: Counter): Int {
+  p.count++ + q.count++
+}
+test("same instance") {
+  let p = new Counter(2);
+  assert(sumFields(p, p) == 5);
+  assert(p.count == 4);
+}
+export let gate(p: Counter, enabled: Boolean): Boolean {
+  enabled && p.count++ == 0
+}
+export let until(p: Counter): Int {
+  while (p.count++ < 3) {}
+  p.count
+}
+test("separate instances and gated updates") {
+  let p = new Counter(0);
+  let q = new Counter(3);
+  assert(!gate(p, false));
+  assert(p.count == 0);
+  assert(gate(p, true));
+  assert(sumFields(p, q) == 4);
+  assert(p.count == 2);
+  assert(q.count == 4);
+  assert(until(p) == 4);
+}
+export let reads(p: Counter): Int {
+  p.count * 100 + p.count++ * 10 + p.count
+}
+test("earlier and later reads straddle a single write") {
+  let p = new Counter(2);
+  assert(reads(p) == 223);
+  assert(p.count == 3);
+}
+"#;
+    with_library(
+        "elixir-field-updates",
+        &[("fields.temper", source)],
+        |dir| {
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            let text =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+            let body = text.split_once("def sum_fields(state, p, q)").unwrap().1;
+            let (_, after) = body.split_once("Counter.count(state, p,").unwrap();
+            assert!(after.contains("Counter.count(state, q)"), "{text}");
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let (code, out, err) =
+                    tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                assert_eq!(code, 0, "{out}{err}");
+                assert!(out.ends_with("Tests passed: 6 of 6\n"), "{out}{err}");
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_value_blocks_sequence_outer_writes() {
     let source = r#"
 let pack(x: Int, y: Int, z: Int): Int { x * 100 + y * 10 + z }
