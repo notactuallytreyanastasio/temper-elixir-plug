@@ -1,7 +1,6 @@
 @behaviour Plug
 alias Temper.Connection, as: Conn
 alias Temper.Utils, as: Utils
-alias Plug.Static.InvalidPathError
 
 @impl true
 def init(opts) do
@@ -46,7 +45,7 @@ def call(%Plug.Conn{} = conn, opts) do
            parts,
            &(Temper.Portable.invalid_static_segment(&1) or Temper.Portable.static_delimiter(&1))
          ) do
-        raise InvalidPathError, "invalid path for static asset: #{conn.request_path}"
+        raise Plug.Static.InvalidPathError, "invalid path for static asset: #{conn.request_path}"
       end
 
       path = Enum.join([root(opts.from) | parts], "/")
