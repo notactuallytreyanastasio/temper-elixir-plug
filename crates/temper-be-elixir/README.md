@@ -276,7 +276,7 @@ The [profile response](examples/plug/src/profile.temper) uses a concrete
 let { JsonTextProducer } = import("std/json");
 
 // Keep the wire representation independent of how a session stores a name.
-export let profileJson(name: String?, token: String): String throws Bubble {
+export let versionedProfileJson(name: String?, token: String, revision: Int64?): String throws Bubble {
   let out = new JsonTextProducer();
   out.startObject();
   out.objectKey("name");
@@ -287,6 +287,10 @@ export let profileJson(name: String?, token: String): String throws Bubble {
   }
   out.objectKey("token");
   out.stringValue(token);
+  if (revision != null) {
+    out.objectKey("revision");
+    out.int64Value(revision);
+  }
   out.endObject();
   out.toJsonString()
 }
@@ -295,7 +299,7 @@ export let profileJson(name: String?, token: String): String throws Bubble {
 The generated function returns the JSON string and the updated state.
 
 ```elixir
-def profile_json(state, name, token) do
+def versioned_profile_json(state, name, token, revision) do
   {out, state} = temper_json_new(state)
   state = temper_json_emit(state, out, :object)
   state = temper_json_emit(state, out, {:key, temper_json_quote("name")})
@@ -308,6 +312,13 @@ def profile_json(state, name, token) do
   end
   state = temper_json_emit(state, out, {:key, temper_json_quote("token")})
   state = temper_json_emit(state, out, {:value, temper_json_quote(token)})
+  state = if (not is_nil(revision)) do
+    state = temper_json_emit(state, out, {:key, temper_json_quote("revision")})
+    state = temper_json_emit(state, out, {:value, Elixir.Kernel.to_string(revision)})
+    state
+  else
+    state
+  end
   state = temper_json_emit(state, out, :end_object)
   {temper_json_finish(state, out), state}
 end
@@ -353,12 +364,35 @@ retains a list in source order, even for duplicate keys. Both
 JSON null has its own tag and is distinct from the missing-key result.
 
 The compiler supports array elements, object properties, Boolean and
-string content and type checks including `JsonNumeric`. Numeric
-conversions, exact parser diagnostics via `JsonSyntaxTreeProducer`,
+string content and type checks including `JsonNumeric`. Exact parser
+diagnostics via `JsonSyntaxTreeProducer`,
 custom interchange contexts, `JsonProducer` interface dispatch and
 generated `@json` adapters remain open. The shared array check runs
 the first five examples from the JSON syntax-tree fixture separately.
 It does not count as a pass for the full fixture.
+
+### Numeric JSON projections
+
+The profile revision stays an integer through parsing and serialization.
+A value of 9,007,199,254,740,993 survives an Int64 round trip. Converting
+that same Int64 node to Float64 bubbles because the conversion can lose
+precision. The [CLI comparison](../tempest/tests/cli.rs) checks each
+node kind, token text and three numeric projections against the interpreter.
+
+| JSON input | Node | Observable behavior |
+| --- | --- | --- |
+| `-0` | JsonInt32 | The token becomes `0`. |
+| `-0e3` | JsonFloat64 | The token becomes `-0.0`. |
+| `-1.9` | JsonFloat64 | Both integer projections truncate to −1. |
+| `2147483648` | JsonInt64 | Int32 conversion bubbles. |
+| `-9223372036854775808` | JsonNumericToken | The positive magnitude exceeds Int64 but the signed value converts exactly. |
+| `1E+999` | JsonNumericToken | The spelling survives and Float64 conversion yields infinity. |
+
+OTP normalizes some exponent strings before invoking a callback. The
+decoder advances a cursor through the source for exponent values,
+skipping quoted strings and keeping the cursor across nested containers.
+This preserves signed zero and the original spelling of overflowing
+exponents. Ordinary integer reads do not scan the input again.
 
 ## Running generated tests
 

@@ -30,7 +30,7 @@ compiler path supplied in `TEMPER`.
 It checks SHA-256 digests of nine Hex archives and the upstream source
 archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
-loads the compiled middleware application and runs its 164 generated tests
+loads the compiled middleware application and runs its 165 generated tests
 plus two [request pipeline checks](request_pipeline_cases.exs),
 six [custom parser checks](parser_chain_cases.exs),
 seven [multipart pipeline checks](upload_pipeline_cases.exs),
@@ -763,8 +763,10 @@ producer](src/profile.temper). A fresh state map belongs to each response.
 The reference uses Elixir’s JSON encoder. The client decodes the result
 and checks the fields, including an explicit null name before sign-in
 and after dropping the session. For each replacement the client also
-calls generated `read_profile/1` on those same response bytes and
-compares its name and token with Elixir’s JSON decoder. Five reads per
+calls generated `read_profile/1` and `profile_revision/1` on those same
+bytes and compares the name, token and integer revision with Elixir’s
+JSON decoder. The revision progresses through 0, 1, 1, 2 and 0. A rejected
+edit leaves it unchanged and logout resets it. Five reads per
 store on four connections give 60 comparisons per replacement. They
 reuse the GETs below.
 

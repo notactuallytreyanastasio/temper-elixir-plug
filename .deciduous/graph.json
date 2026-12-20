@@ -1200,6 +1200,16 @@
       "to_change_id": "7b0825ff-621b-4ffd-bffe-1a0cf0c8e03b",
       "weight": 1.0
     },
+    "238dd9e9b7323e8821a8": {
+      "author": "Codex",
+      "created_at": "2026-12-20T21:19:28.179646495+00:00",
+      "edge_id": "238dd9e9b7323e8821a8",
+      "edge_type": "leads_to",
+      "from_change_id": "57d25c21-a419-4487-9ca2-25744da2ed87",
+      "rationale": "The full shared case now needs diagnostic production beyond parseJson success and failure.",
+      "to_change_id": "d6b1cfae-66ac-44de-a9f1-0d121875ed83",
+      "weight": 1.0
+    },
     "24305da79c2027e4e512": {
       "author": "Codex",
       "created_at": "2026-12-20T15:39:08.734649117+00:00",
@@ -5900,6 +5910,16 @@
       "to_change_id": "6c33041b-2553-43bc-932b-8d2926b7884a",
       "weight": 1.0
     },
+    "ad86955b4080e4af4ac8": {
+      "author": "Codex",
+      "created_at": "2026-12-20T21:19:27.469748721+00:00",
+      "edge_id": "ad86955b4080e4af4ac8",
+      "edge_type": "leads_to",
+      "from_change_id": "e6f43f61-079c-4411-82ad-c73c2305acc5",
+      "rationale": "Check exact conversions, wire format and observable session state.",
+      "to_change_id": "57d25c21-a419-4487-9ca2-25744da2ed87",
+      "weight": 1.0
+    },
     "ae5c9993531d8c898401": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T23:27:53.512760679+00:00",
@@ -8378,6 +8398,16 @@
       "from_change_id": "8ece1b34-9b34-47bb-9886-772e60db8f78",
       "rationale": "Direct rendering takes a supplied status",
       "to_change_id": "aa217cf8-cd38-4079-8ce5-e6d16258afb6",
+      "weight": 1.0
+    },
+    "f9104b9a94e1a67c2fff": {
+      "author": "Codex",
+      "created_at": "2026-12-20T21:18:16.107858580+00:00",
+      "edge_id": "f9104b9a94e1a67c2fff",
+      "edge_type": "leads_to",
+      "from_change_id": "ff1085a6-dbb8-4f18-86c2-f7d204359016",
+      "rationale": "Interpreter probes distinguish exact integer conversion from truncation and token fallback.",
+      "to_change_id": "e6f43f61-079c-4411-82ad-c73c2305acc5",
       "weight": 1.0
     },
     "f951fcea98bc14ba4218": {
@@ -12583,6 +12613,20 @@
       "status": "completed",
       "title": "Split complete nested Boolean decisions into disjoint clauses",
       "updated_at": "2026-12-20T04:08:21.276218593+00:00"
+    },
+    "57d25c21-a419-4487-9ca2-25744da2ed87": {
+      "author": "Codex",
+      "change_id": "57d25c21-a419-4487-9ca2-25744da2ed87",
+      "created_at": "2026-12-20T21:19:27.229473851+00:00",
+      "description": "Compiler d060b8e and integration a3a5809. Three CLI tests passed including 29 scalar probes and three nested exponents. Plug passed 165 tests per backend, 318 host and 146 native checks. All 324 form requests passed including 120 replacement reads. Revisions followed 0,1,1,2,0. The replacement matched 362 exports and passed 565 upstream tests and 76 doctests.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "a3a580914fa1f8b63571a2ad3f56fa3dd01b9774"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Match 32 JSON numeric log lines and preserve revision numbers on 120 profile reads",
+      "updated_at": "2026-12-20T21:19:27.803680580+00:00"
     },
     "5836e5c7-cda1-4d1a-a6d3-8463424fde80": {
       "author": "Codex",
@@ -18463,6 +18507,19 @@
       "title": "Debugger reference resolution and HexDocs links pass both new upstream cases",
       "updated_at": "2026-12-20T13:03:34.209666272+00:00"
     },
+    "d6b1cfae-66ac-44de-a9f1-0d121875ed83": {
+      "author": "Codex",
+      "change_id": "d6b1cfae-66ac-44de-a9f1-0d121875ed83",
+      "created_at": "2026-12-20T21:19:27.994692749+00:00",
+      "description": "Compare malformed arrays, objects, strings and numbers with Temper, preserving the first error and success or bubble behavior of syntax-tree snapshots. Exercise the shared JSON syntax-tree program and use precise validation diagnostics in an application pipeline. Continue tracking nullable adapters and producer interface dispatch separately.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Support JsonSyntaxTreeProducer diagnostics and parseJsonToProducer",
+      "updated_at": "2026-12-20T21:19:27.994692749+00:00"
+    },
     "d717f9f6-455b-4212-b04e-5d9225b1d44d": {
       "author": "Codex",
       "change_id": "d717f9f6-455b-4212-b04e-5d9225b1d44d",
@@ -19182,6 +19239,19 @@
       "status": "completed",
       "title": "Emit a Mix project for each library and verify from a separate consumer",
       "updated_at": "2026-12-20T00:48:32.881181527+00:00"
+    },
+    "e6f43f61-079c-4411-82ad-c73c2305acc5": {
+      "author": "Codex",
+      "change_id": "e6f43f61-079c-4411-82ad-c73c2305acc5",
+      "created_at": "2026-12-20T21:18:15.565224869+00:00",
+      "description": "Distinguish Int32, Int64, Float64 and raw JsonNumericToken. Use the existing checked float and integer conversions. OTP normalizes some exponent literals, including negative zero, so thread the remaining source through decoder callbacks and consult it on exponent reads. Preserve overflow spellings without constructing arbitrary-sized integers.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Keep numeric JSON node kinds and retain source spelling for exponents",
+      "updated_at": "2026-12-20T21:18:15.565224869+00:00"
     },
     "e7370430-d01c-47b8-ac37-49220fde0eb3": {
       "author": "Codex",
@@ -20198,9 +20268,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Support numeric JSON projections with verified Int32 and Int64 boundaries",
-      "updated_at": "2026-12-20T21:13:23.895166054+00:00"
+      "updated_at": "2026-12-20T21:19:27.639765720+00:00"
     },
     "ff767361-299d-4268-ade9-5b880a1dd67e": {
       "author": "Codex",
