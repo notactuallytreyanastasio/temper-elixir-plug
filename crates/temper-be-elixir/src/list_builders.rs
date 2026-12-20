@@ -62,6 +62,86 @@ const REVERSE: &str = r#"defp temper_list_reverse(state, builder) do
 end"#;
 
 impl Generator<'_> {
+    // A Listed parameter can normally contain a builder. Narrow a direct
+    // callback literal only when every use of the formal is an invocation
+    // supplying an immutable list at the corresponding argument position.
+    pub(crate) fn immutable_callback_params(
+        &self,
+        module: &temper_tmpl::Module,
+    ) -> std::collections::HashSet<DeclId> {
+        use Node::*;
+        use std::collections::{HashMap, HashSet};
+        use temper_tmpl::analysis::walk;
+        let n = &self.p.nodes;
+        let functions: HashMap<_, _> = module
+            .all_items()
+            .filter_map(|id| match n.get(id) {
+                Function { decl, params, body } => Some((decl, (params, body))),
+                _ => None,
+            })
+            .collect();
+        let mut immutable = HashSet::new();
+        let mut seen = HashSet::new();
+        let mut reused = HashSet::new();
+        for root in module.roots() {
+            walk(self.p, root, &mut |id| {
+                if let FunctionLiteral { decl, .. } = n.get(id)
+                    && !seen.insert(decl)
+                {
+                    reused.insert(decl);
+                }
+                let CallFunction { callee, args, .. } = n.get(id) else {
+                    return;
+                };
+                let Some(&(formals, body)) = functions.get(&callee) else {
+                    return;
+                };
+                for (&actual, &formal) in n.list(args).iter().zip(n.list(formals)) {
+                    let (FunctionLiteral { params, decl, .. }, Param { decl: callback }) =
+                        (n.get(actual), n.get(formal))
+                    else {
+                        continue;
+                    };
+                    if self.assigned.contains(&callback) {
+                        continue;
+                    }
+                    for (pos, &param) in n.list(params).iter().enumerate() {
+                        let Param { decl: arg } = n.get(param) else {
+                            continue;
+                        };
+                        if self.assigned.contains(&arg)
+                            || !self.core_type(self.p.decls.get(arg).ty, "core.type Listed")
+                        {
+                            continue;
+                        }
+                        let reads = |id| matches!(n.get(id),Local{local} if local==callback);
+                        let (mut uses, mut proven) = (0, 0);
+                        walk(self.p, body, &mut |site| {
+                            if reads(site) {
+                                uses += 1;
+                            }
+                            if let CallValue { callee, args, .. } = n.get(site)
+                                && reads(callee)
+                                && n.list(args)
+                                    .get(pos)
+                                    .is_some_and(|&value| self.known_list(value))
+                            {
+                                proven += 1;
+                            }
+                        });
+                        if uses > 0 && uses == proven {
+                            immutable.insert((decl, arg));
+                        }
+                    }
+                }
+            });
+        }
+        immutable
+            .into_iter()
+            .filter_map(|(f, p)| (!reused.contains(&f)).then_some(p))
+            .collect()
+    }
+
     pub(super) fn known_list(&self, receiver: NodeId) -> bool {
         let n = &self.p.nodes;
         let value = match n.get(receiver) {
@@ -69,6 +149,7 @@ impl Generator<'_> {
             _ => receiver,
         };
         self.core_type(n.ty(value), "core.type List")
+            || matches!(n.get(value), Node::Local{local} if self.effects.immutable_params.contains(&local))
     }
 
     pub(crate) fn list_state_call(&self, id: NodeId, target: DeclId) -> bool {

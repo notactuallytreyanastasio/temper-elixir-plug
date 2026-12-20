@@ -7937,3 +7937,63 @@ test("indices from another string align and clamp") {
         },
     );
 }
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_listed_callback_needs_proven_list_arguments_at_every_use() {
+    let source = r#"
+let invoke(f: fn (Int, Listed<String>): String): String {
+  let left = f(1, ["a"]);
+  let right = f(2, ["b", "c"]);
+  "${left}${right}"
+}
+export let words(): String {
+  invoke { (n: Int, parts: Listed<String>): String =>
+    "${n}${parts.join(",") { word => word }}"
+  }
+}
+test("join immutable arguments in a Listed callback") {
+  assert(words() == "1a2b,c");
+}
+"#;
+    with_library(
+        "elixir-listed-callback",
+        &[("words.temper", source)],
+        |dir| {
+            let build = |source: &str| {
+                fs::write(Path::new(dir).join("words.temper"), source).unwrap();
+                tempest(&["build", "-w", dir, "-b", "elixir"])
+            };
+            let (code, out, err) = build(source);
+            assert_eq!(code, 0, "{out}{err}");
+            let text =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+            assert!(
+                text.contains("Enum.map_join(parts,")
+                    && !text.contains("temper_items(")
+                    && text.contains("def words()"),
+                "{text}"
+            );
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let (code, out, err) =
+                    tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                assert_eq!(code, 0, "{out}{err}");
+                assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+            }
+            for changed in [
+                source.replace(r#"f(2, ["b", "c"])"#, r#"f(2, ["b", "c"].toListBuilder())"#),
+                source.replace(
+                    r#"f(1, ["a"])"#,
+                    r#"f(1, ["a"]); let indirect = f; indirect(1, ["a"].toListBuilder())"#,
+                ),
+            ] {
+                let (code, out, err) = build(&changed);
+                assert_ne!(code, 0);
+                assert!(
+                    format!("{out}{err}").contains("function literal requiring mutable state"),
+                    "{out}{err}"
+                );
+            }
+        },
+    );
+}

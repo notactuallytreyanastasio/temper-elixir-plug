@@ -20,6 +20,7 @@ pub struct Effects {
     access: HashMap<DeclId, Access>,
     threaded: HashSet<DeclId>,
     identity: HashSet<DeclId>,
+    pub immutable_params: HashSet<DeclId>,
     pub list_calls: HashSet<temper_tmpl::NodeId>,
 }
 
@@ -100,6 +101,14 @@ fn provider(p: &Program, members: temper_tmpl::Kids, method: DeclId) -> Option<D
 
 impl Effects {
     pub fn analyze(p: &Program, module: &Module, generator: &crate::translate::Generator) -> Self {
+        let proof = Self {
+            immutable_params: generator.immutable_callback_params(module),
+            ..Self::default()
+        };
+        let generator = &crate::translate::Generator {
+            effects: &proof,
+            ..*generator
+        };
         let mut callers: HashMap<DeclId, Vec<DeclId>> = HashMap::new();
         let mut work = vec![];
         let mut compared = HashSet::new();
@@ -253,6 +262,7 @@ impl Effects {
         // through any ancestor also observes the concrete instance.
         let mut effects = Self {
             identity: owners,
+            immutable_params: proof.immutable_params,
             list_calls,
             access,
             ..Self::default()
