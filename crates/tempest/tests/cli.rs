@@ -3616,3 +3616,41 @@ test("shift distances wrap and results stay signed") {
         }
     });
 }
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_lists_join_and_reduce_in_source_order() {
+    let source = r#"
+export let digits(xs: List<Int>): Int {
+  xs.reduce { (total: Int, digit: Int): Int => 10 * total + digit }
+}
+export let labels(xs: List<Int>, sep: String): String {
+  xs.join(sep) { (n: Int): String => n.toString() }
+}
+test("reduce starts with the first element") {
+  assert(digits([1, 2, 3]) == 123);
+  assert(digits([7]) == 7);
+}
+test("join inserts separators only between items") {
+  assert(labels([3, 2, 1], " / ") == "3 / 2 / 1");
+  let empty: List<Int> = [];
+  assert(labels(empty, "-") == "");
+}
+"#;
+    with_library("elixir-join", &[("lists.temper", source)], |dir| {
+        let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+        assert_eq!(code, 0, "{out}{err}");
+        let text =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        assert!(
+            text.contains("Enum.reduce(xs, fn digit, total ->"),
+            "{text}"
+        );
+        assert!(text.contains("Enum.map_join(xs, sep, fn n ->"), "{text}");
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 4 of 4\n"), "{out}{err}");
+        }
+    });
+}

@@ -882,11 +882,17 @@ impl Generator<'_> {
                             self.eval(*index, lines)?
                         ))
                     }
+                    ("core.type Listed.join()", [separator, callback]) => {
+                        self.enumerate(receiver, *callback, "map_join", Some(*separator), lines)
+                    }
                     ("core.type Listed.map()", [callback]) => {
                         self.enumerate(receiver, *callback, "map", None, lines)
                     }
                     ("core.type Listed.filter()", [callback]) => {
                         self.enumerate(receiver, *callback, "filter", None, lines)
+                    }
+                    ("core.type Listed.reduce()", [callback]) => {
+                        self.enumerate(receiver, *callback, "reduce", None, lines)
                     }
                     ("core.type Listed.reduceFrom()", [initial, callback]) => {
                         self.enumerate(receiver, *callback, "reduce", Some(*initial), lines)
@@ -976,17 +982,23 @@ impl Generator<'_> {
                     if name.ends_with(".cmp") {
                         return Ok(cmp);
                     }
-                    return operation(name, &[cmp, "0".into()], self.needs_wrap)
+                    return operation(name, &[cmp, "0".into()], self.needs_wrap, "")
                         .ok_or_else(|| self.unsupported(id, name));
                 }
-                operation(name, &args, self.needs_wrap).ok_or_else(|| self.unsupported(id, name))
+                operation(name, &args, self.needs_wrap, self.module_prefix("Bitwise"))
+                    .ok_or_else(|| self.unsupported(id, name))
             }
             _ => Err(self.unsupported(id, self.p.nodes.kind(id).name())),
         }
     }
 }
 
-fn operation(name: &str, args: &[String], needs_wrap: &std::cell::Cell<bool>) -> Option<String> {
+fn operation(
+    name: &str,
+    args: &[String],
+    needs_wrap: &std::cell::Cell<bool>,
+    prefix: &str,
+) -> Option<String> {
     let (ty, op) = name.split_once('.')?;
     let width = match ty {
         "Int32" => Some(32),
@@ -996,18 +1008,18 @@ fn operation(name: &str, args: &[String], needs_wrap: &std::cell::Cell<bool>) ->
     let value = match (op, args) {
         ("not", [a]) => return Some(format!("(not {a})")),
         ("neg", [a]) => format!("(-{a})"),
-        ("bitNot", [a]) => format!("Bitwise.bnot({a})"),
-        ("bitAnd", [a, b]) => format!("Bitwise.band({a}, {b})"),
-        ("bitOr", [a, b]) => format!("Bitwise.bor({a}, {b})"),
-        ("bitXor", [a, b]) => format!("Bitwise.bxor({a}, {b})"),
+        ("bitNot", [a]) => format!("{prefix}Bitwise.bnot({a})"),
+        ("bitAnd", [a, b]) => format!("{prefix}Bitwise.band({a}, {b})"),
+        ("bitOr", [a, b]) => format!("{prefix}Bitwise.bor({a}, {b})"),
+        ("bitXor", [a, b]) => format!("{prefix}Bitwise.bxor({a}, {b})"),
         ("shl" | "shr" | "ushr", [a, b]) => {
             let bits = width?;
-            let count = format!("Bitwise.band({b}, {})", bits - 1);
+            let count = format!("{prefix}Bitwise.band({b}, {})", bits - 1);
             match op {
-                "shl" => format!("Bitwise.bsl({a}, {count})"),
-                "shr" => format!("Bitwise.bsr({a}, {count})"),
+                "shl" => format!("{prefix}Bitwise.bsl({a}, {count})"),
+                "shr" => format!("{prefix}Bitwise.bsr({a}, {count})"),
                 _ => format!(
-                    "Bitwise.bsr(Bitwise.band({a}, {}), {count})",
+                    "{prefix}Bitwise.bsr({prefix}Bitwise.band({a}, {}), {count})",
                     (1_u128 << bits) - 1
                 ),
             }

@@ -296,7 +296,8 @@ impl Generator<'_> {
             let initial = self.eval(seed, lines)?;
             // Temper passes the accumulator first. Enum.reduce passes
             // the element first. A direct application needs no wrapper.
-            if let ([acc, item], [stmt]) = (nodes.list(params), nodes.kids(body))
+            if op == "reduce"
+                && let ([acc, item], [stmt]) = (nodes.list(params), nodes.kids(body))
                 && let Node::Param { decl: state } = nodes.get(*acc)
                 && let Node::Param { decl: function } = nodes.get(*item)
                 && let Node::Return { value: Some(call) } = nodes.get(*stmt)
@@ -338,7 +339,7 @@ impl Generator<'_> {
         let scope = Generator { cse: &cse, ..*self };
         let f = scope.function(decl, callback, &locals);
         let mut args = f.parameters(params)?;
-        if initial.is_some() {
+        if op == "reduce" {
             args.reverse();
         }
         let args = args.join(", ");

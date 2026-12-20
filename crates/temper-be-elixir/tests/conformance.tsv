@@ -36,7 +36,7 @@ types-list-sorting	core.type List.toListBuilder()
 classes-property-order	BlockValue
 functions-defaulting	non-literal or mutable module binding
 functions-named-args	non-literal or mutable module binding
-regression-minimal-repro	core.type Listed.join()
+regression-minimal-repro	pass
 types-dense-bit-vector	New
 types-deque	non-literal or mutable module binding
 types-float-ops	core.type Float64.near()
@@ -48,7 +48,7 @@ functions-connected-no-connected	Elixir host implementation required for @connec
 types-connected	Elixir host implementation required for @connected Counter
 types-connected-no-connected	pass
 types-int-shifty	New
-types-list-reduce	core.type Listed.reduce()
+types-list-reduce	FunctionLiteral
 types-map	core.type Mapped.toList()
 algos-myers-diff	New
 classes-object-literals	Elixir currently requires one module per library
@@ -56,7 +56,7 @@ control-flow-loops	BlockValue
 interfaces-property-members	Interface
 semantics-constness	BlockValue
 casts-as-expr	Interface
-types-list-operations	core.type Listed.join()
+types-list-operations	FunctionLiteral
 semantics-broken	Error
 semantics-type-checked-locals	BlockValue
 classes-angle-call	TypeValue
