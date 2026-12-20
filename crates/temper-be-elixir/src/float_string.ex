@@ -1,3 +1,7 @@
+defp temper_float_string(:temper_nan), do: "NaN"
+defp temper_float_string(:temper_infinity), do: "Infinity"
+defp temper_float_string(:temper_negative_infinity), do: "-Infinity"
+
 # Temper uses plain notation for exponents -3 through 6. Keep the sign of
 # zero and cut the fraction after 16 digits without rounding it again.
 defp temper_float_string(value) when value == 0.0, do: :erlang.float_to_binary(value, [:short])

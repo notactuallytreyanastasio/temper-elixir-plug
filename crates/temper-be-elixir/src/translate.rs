@@ -20,6 +20,8 @@ mod deque;
 mod expressions;
 #[path = "exunit.rs"]
 mod exunit;
+#[path = "floats.rs"]
+mod floats;
 #[path = "list_builders.rs"]
 mod list_builders;
 #[path = "map_builders.rs"]
@@ -1273,6 +1275,13 @@ end"#
                     _ => text,
                 })
             }
+            Float64Lit { value } => Ok(if value.is_nan() {
+                ":temper_nan"
+            } else if value.is_sign_negative() {
+                ":temper_negative_infinity"
+            } else {
+                ":temper_infinity"
+            }.into()),
             StringLit { value } => Ok(string(self.p.strings.get(value))),
             VoidLit {} | Null {} | Omitted {} => Ok("nil".into()),
             Is {
@@ -1327,6 +1336,8 @@ end"#
             GetStatic { target } if self.local_member(target) => {
                 Ok(format!("{}()", self.member_name(target)))
             }
+            GetStatic { target } if self.qname(target) == "core.type Float64.pi" => Ok(":math.pi()".into()),
+            GetStatic { target } if self.qname(target) == "core.type Float64.e" => Ok("2.718281828459045".into()),
             GetStatic { target } if self.qname(target) == "core.type StringIndex.none" => {
                 Ok("(-1)".into())
             }
@@ -1804,18 +1815,11 @@ end"#
                             Ok(format!("temper_count({slice}, 0, :all)"))
                         }
                     }
-                    ("core.type Float64.sign()", []) => {
-                        self.helpers.borrow_mut().insert("defp temper_float_sign(x) when x < 0, do: -1.0\ndefp temper_float_sign(x) when x > 0, do: 1.0\ndefp temper_float_sign(x), do: x");
-                        Ok(format!("temper_float_sign({})", self.eval(receiver, lines)?))
-                    }
-                    ("core.type Float64.toInt32Unsafe()", []) => {
-                        let value = self.eval(receiver, lines)?;
-                        Ok(format!("min(max(trunc({value}), -2147483648), 2147483647)"))
-                    }
-                    ("core.type Float64.toString()", []) => {
-                        self.helpers.borrow_mut().insert(include_str!("float_string.ex").trim_end());
-                        Ok(format!("temper_float_string({})", self.eval(receiver, lines)?))
-                    }
+                    ("core.type String.toFloat64()" | "core.type Int32.toFloat64()" |
+                     "core.type Int64.toFloat64()" | "core.type Int64.toFloat64Unsafe()", _)
+                        => self.float_method(id, &q, receiver, args, lines),
+                    (name, _) if name.starts_with("core.type Float64.") =>
+                        self.float_method(id, name, receiver, args, lines),
                     ("core.type Int32.toString()" | "core.type Int64.toString()", [base]) => {
                         self.helpers
                             .borrow_mut()
@@ -1898,12 +1902,29 @@ end"#
                     self.helpers
                         .borrow_mut()
                         .insert(include_str!("compare.ex").trim_end());
-                    let cmp = format!("temper_compare({})", args.join(", "));
+                    let cmp = if name.starts_with("Float64.") {
+                        self.helpers.borrow_mut().insert(include_str!("float_compare.ex").trim_end());
+                        format!("temper_float_compare({})", args.join(", "))
+                    } else {
+                        format!("temper_compare({})", args.join(", "))
+                    };
                     if name.ends_with(".cmp") {
                         return Ok(cmp);
                     }
                     return operation(name, &[cmp, "0".into()], self.needs_wrap, "")
                         .ok_or_else(|| self.unsupported(id, name));
+                }
+                if name == "Float64.pow" {
+                    self.helpers.borrow_mut().extend([include_str!("float_pow.ex").trim_end(), include_str!("float_negative.ex").trim_end()]);
+                    return Ok(format!("temper_pow({})", args.join(", ")));
+                }
+                if let Some(op @ ("add" | "sub" | "mul" | "div" | "mod" | "neg")) = name.strip_prefix("Float64.") {
+                    self.float_arithmetic();
+                    return Ok(if op == "neg" {
+                        format!("temper_float_op(:mul, {}, -1.0)", args[0])
+                    } else {
+                        format!("temper_float_op(:{op}, {})", args.join(", "))
+                    });
                 }
                 operation(name, &args, self.needs_wrap, self.module_prefix("Bitwise"))
                     .ok_or_else(|| self.unsupported(id, name))
