@@ -232,6 +232,7 @@ impl Generator<'_> {
                 // Stateful callees already attach their own latest state.
                 if !pair
                     && (nodes.flags(id).contains(Flags::MAY_BUBBLE)
+                        || temper_tmpl::analysis::radix_may_bubble(self.p, id)
                         || matches!(nodes.get(id), As { .. } | Op { .. }))
                 {
                     format!(

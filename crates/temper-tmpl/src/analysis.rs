@@ -30,6 +30,25 @@ use crate::types::{Scalar, TypeData};
 use crate::{Module, Program};
 use std::collections::{HashMap, HashSet};
 
+/// The interpreter bubbles on a radix outside 2..=36 even though core
+/// declares integer toString without throws. Keep any enclosing fallback
+/// unless the radix is omitted or statically known to be valid.
+pub fn radix_may_bubble(p: &Program, id: NodeId) -> bool {
+    let Node::CallMethod {
+        method,
+        receiver,
+        args,
+        ..
+    } = p.nodes.get(id)
+    else {
+        return false;
+    };
+    matches!(p.nodes.ty(receiver), TypeId::INT32 | TypeId::INT64)
+        && p.name(method) == "toString"
+        && matches!(p.nodes.list(args), [radix] if !matches!(p.nodes.get(*radix),
+            Node::Omitted {} | Node::Null {} | Node::Int32Lit {value: 2..=36}))
+}
+
 /// Calls `visit` on `id` and everything under it, parents before
 /// children, children in evaluation order.
 pub fn walk(p: &Program, id: NodeId, visit: &mut impl FnMut(NodeId)) {

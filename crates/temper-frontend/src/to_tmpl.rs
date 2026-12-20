@@ -3673,6 +3673,7 @@ impl Translator<'_> {
         temper_tmpl::analysis::walk(p, value, &mut |n| {
             // An error fails as `bubble()` does.
             found |= p.nodes.flags(n).contains(temper_tmpl::Flags::MAY_BUBBLE)
+                || temper_tmpl::analysis::radix_may_bubble(p, n)
                 || matches!(p.nodes.get(n), temper_tmpl::Node::Error { .. });
         });
         found
