@@ -309,6 +309,10 @@ The compiler generates host-facing callback modules from an optional
   A first-match replacement followed by an append on a miss becomes
   `List.keystore/4` only when both branches build the same pair from
   parameters, all other entries pass through and the builder is private.
+  A tail branch testing an immutable list for emptiness can match
+  `[]` and `[first | _]` directly when the other arm returns index zero
+  of that same local or feeds it to a unary callback. Other indices and
+  intervening work keep the original control flow.
   `join` uses `Enum.map_join/3`. The backend reverses the callback
   parameters for `reduce` and `reduceFrom` so that `Enum.reduce/2` and
   `Enum.reduce/3` pass the accumulator to the correct Temper parameter.

@@ -80,6 +80,16 @@
       "to_change_id": "e56f5889-196c-42a9-ab67-ab62cff1216d",
       "weight": 1.0
     },
+    "0c0d843eca4f0b306a1f": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:09:48.115285958+00:00",
+      "edge_id": "0c0d843eca4f0b306a1f",
+      "edge_type": "leads_to",
+      "from_change_id": "964d6c31-7fe8-4c5f-b1a0-086c8901bc42",
+      "rationale": "Expand safe synchronous callback handling and close a shared conformance gap",
+      "to_change_id": "b2c28c7c-4240-4fdc-aedb-d52e1f436757",
+      "weight": 1.0
+    },
     "0e35c4f9f811e335edd8": {
       "author": "Codex",
       "created_at": "2026-12-19T23:43:23.633127386+00:00",
@@ -410,6 +420,16 @@
       "to_change_id": "9510b667-0c40-4280-96c2-8016d78321c8",
       "weight": 1.0
     },
+    "5c38cbcf9ccb50752a7f": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:09:47.971260085+00:00",
+      "edge_id": "5c38cbcf9ccb50752a7f",
+      "edge_type": "leads_to",
+      "from_change_id": "87e30e2c-4ae5-4030-88c4-d3c1a849f341",
+      "rationale": "Verify name collisions and preserve nonmatching index and receiver paths",
+      "to_change_id": "964d6c31-7fe8-4c5f-b1a0-086c8901bc42",
+      "weight": 1.0
+    },
     "63ce88e99573f6d76db8": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:07.618660172+00:00",
@@ -578,6 +598,16 @@
       "from_change_id": "0efdef68-7aae-4b51-bd80-697c68308f05",
       "rationale": "Exercise the generated update through native module and function pipelines",
       "to_change_id": "6f81a274-c490-4aa3-872d-f0491f6a99ba",
+      "weight": 1.0
+    },
+    "87fbaeda1d40cb4f52e1": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:09:23.505001244+00:00",
+      "edge_id": "87fbaeda1d40cb4f52e1",
+      "edge_type": "leads_to",
+      "from_change_id": "83ef492f-5208-4e9b-be55-8d222e355513",
+      "rationale": "The default charset applies only to put_resp_content_type/2",
+      "to_change_id": "b3507ad6-2524-4b44-b287-9cc828ad90eb",
       "weight": 1.0
     },
     "88296062557572d8fb0a": {
@@ -1100,6 +1130,16 @@
       "to_change_id": "9b95b7e7-610e-4bae-91b5-548e224efe63",
       "weight": 1.0
     },
+    "e6be9dd2315ffde8ad58": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:09:23.017964381+00:00",
+      "edge_id": "e6be9dd2315ffde8ad58",
+      "edge_type": "leads_to",
+      "from_change_id": "83ef492f-5208-4e9b-be55-8d222e355513",
+      "rationale": "Avoid a length traversal and index helper in updatedHeaderValue",
+      "to_change_id": "87e30e2c-4ae5-4030-88c4-d3c1a849f341",
+      "weight": 1.0
+    },
     "e6beb40ffdab23242e43": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T21:51:21.829525549+00:00",
@@ -1208,6 +1248,16 @@
       "from_change_id": "f39c7ed5-d2b5-4f82-884d-a0694d4c1c86",
       "rationale": "The matrix also identifies list operations needed by Plug pipeline code.",
       "to_change_id": "a0108e62-41a3-4c1a-bf2b-0bbf52e0ba73",
+      "weight": 1.0
+    },
+    "f951fcea98bc14ba4218": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:09:48.020875333+00:00",
+      "edge_id": "f951fcea98bc14ba4218",
+      "edge_type": "leads_to",
+      "from_change_id": "b3507ad6-2524-4b44-b287-9cc828ad90eb",
+      "rationale": "Check default and explicit nil in generated calls and a parsed request pipeline",
+      "to_change_id": "964d6c31-7fe8-4c5f-b1a0-086c8901bc42",
       "weight": 1.0
     },
     "fb28a43c12f434ea4970": {
@@ -2281,9 +2331,26 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Lower guarded list head access and port Plug response content type handling",
-      "updated_at": "2026-12-20T01:05:08.873693756+00:00"
+      "updated_at": "2026-12-20T01:09:47.813137999+00:00"
+    },
+    "87e30e2c-4ae5-4030-88c4-d3c1a849f341": {
+      "author": "Codex",
+      "change_id": "87e30e2c-4ae5-4030-88c4-d3c1a849f341",
+      "created_at": "2026-12-20T01:09:22.662126493+00:00",
+      "description": "Match a length comparison against zero or isEmpty and a single return of the same list at zero, optionally passed to a local unary callback. Allocate a fresh pattern name. Keep the existing path when intervening effects, a different receiver or an alternate index are present.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "0d784d0ef61838974312d9787561d13cec0460e2",
+        "files": [
+          "crates/temper-be-elixir/src/clauses.rs"
+        ]
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Destructure guarded immutable list heads in terminal branches",
+      "updated_at": "2026-12-20T01:09:22.843440787+00:00"
     },
     "8841100b-033e-4c54-8676-2671e875ef00": {
       "author": "Codex",
@@ -2416,6 +2483,20 @@
       "status": "completed",
       "title": "Translate Codex evidence before importing it",
       "updated_at": "2026-12-19T18:04:08.118570260+00:00"
+    },
+    "964d6c31-7fe8-4c5f-b1a0-086c8901bc42": {
+      "author": "Codex",
+      "change_id": "964d6c31-7fe8-4c5f-b1a0-086c8901bc42",
+      "created_at": "2026-12-20T01:09:47.874406403+00:00",
+      "description": "Both implementations passed 112 selected upstream tests plus six doctests. 39 comparisons include 448 content-type combinations. Offline Mix consumer passed 24 tests, CLI 84, portable checks 46. Strict Clippy and network-enabled inventory passed with 28 shared matches and 65 translation gaps. Only the extra list traversal is gone, matching headers still materialize.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "797e48b29c3fabd7c727a7c82e1ae0d874f6de45"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify guarded heads and response content type across interpreter and Plug",
+      "updated_at": "2026-12-20T01:09:47.922852970+00:00"
     },
     "9b95b7e7-610e-4bae-91b5-548e224efe63": {
       "author": "Robert  Grayson",
@@ -2680,6 +2761,36 @@
       "status": "completed",
       "title": "Inventory shared conformance beyond the seven mandatory cases",
       "updated_at": "2026-12-20T00:21:34.130705205+00:00"
+    },
+    "b2c28c7c-4240-4fdc-aedb-d52e1f436757": {
+      "author": "Codex",
+      "change_id": "b2c28c7c-4240-4fdc-aedb-d52e1f436757",
+      "created_at": "2026-12-20T01:09:48.070618682+00:00",
+      "description": "Inspect shared case IR. Preserve order, wrapping and early returns in for-of, forEach, filter and nested loops. Check against interpreter before promoting the inventory case. Continue Plug work on chunked delivery and adapter outcomes.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Resolve synchronous accumulator writes in control-flow-for-of-folded",
+      "updated_at": "2026-12-20T01:09:48.070618682+00:00"
+    },
+    "b3507ad6-2524-4b44-b287-9cc828ad90eb": {
+      "author": "Codex",
+      "change_id": "b3507ad6-2524-4b44-b287-9cc828ad90eb",
+      "created_at": "2026-12-20T01:09:23.199947045+00:00",
+      "description": "Use a checked two-argument Temper formatter and emit the optional third argument in Elixir. Guard formatter input before the generated setter handles connection state and invalid bytes. Require the response setter in the same module and reserve both exported arities.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "373c2a02fdd0055bbbb848e252619575e8c7fdd8",
+        "files": [
+          "crates/temper-be-elixir/src/bindings.rs"
+        ]
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Distinguish omitted header options from explicit nil at the Elixir boundary",
+      "updated_at": "2026-12-20T01:09:23.352659481+00:00"
     },
     "b7956b74-cb7e-4632-9400-707df9f4c469": {
       "author": "Codex",

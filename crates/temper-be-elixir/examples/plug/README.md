@@ -23,7 +23,7 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 22 generated tests
+loads the compiled middleware application and runs its 23 generated tests
 plus one integration test. The reference VM sees only dependency BEAMs.
 
 For offline runs pass an archive directory to `./verify.sh` containing
@@ -53,11 +53,11 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | head_test.exs | 3 | All tests |
 | method_override_test.exs | 8 | All tests |
 | html_test.exs | 8 | Both tests and all six doctests |
-| conn_test.exs | 80 | Top-level tests with direct calls to a supported imported name and arity |
+| conn_test.exs | 81 | Top-level tests with direct calls to a supported imported name and arity |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 111 tests and six doctests are separate from the 38 local comparisons. The selection
-omits 55 connection tests, non-HTML doctests and 25 other
+These 112 tests and six doctests are separate from the 39 local comparisons. The selection
+omits 54 connection tests, non-HTML doctests and 25 other
 test files. A mixed test can still use upstream operations for setup or
 assertions. Passing these tests establishes no BEAM byte parity.
 
@@ -84,6 +84,7 @@ assertions. Passing these tests establishes no BEAM byte parity.
 | Plug.Conn.merge_assigns, merge_private | mergeEntries | Merge a host enumerable into the selected map |
 | Plug.Conn.prepend_req_headers | prependHeaders | Reject host and validate case on the test adapter |
 | Plug.Conn.prepend_resp_headers | prependHeaders | Check case and reject invalid key or value bytes |
+| Plug.Conn.put_resp_content_type/2,3 | contentType | Default the omitted charset to UTF-8 and honor explicit nil |
 | Plug.Conn.put_req_header, put_resp_header | putHeader | Validate and replace the first matching pair or append a new pair |
 | Plug.Conn.merge_req_headers, merge_resp_headers | putHeader | Validate and insert each entry as the enumerable produces it |
 | Plug.Conn.update_req_header, update_resp_header | updatedHeaderValue | Choose the initial value or invoke the callback once, then call the generated setter |
@@ -283,6 +284,28 @@ no bubbles and no explicitly threaded mutable heap. Only `before_send`,
   Existing keys pass only the first matching value to the callback.
   The generated setter validates its result. Tests observe callback
   counts and exceptions, including rejection after sending.
+
+  The generated callback dispatch matches the empty list and binds the
+  first item directly. It still constructs the list of matching values.
+
+  ```elixir
+  def updated_header_value(headers, key, initial, transform) do
+    values = get_header(headers, key)
+    case values do
+      [] -> initial
+      [first | _] -> transform.(first)
+    end
+  end
+  ```
+
+* `response_header` accepts an exported `(String, String?): String`
+  formatter, a lowercase header token, a function name and a default
+  string. The same host module must provide the response setter via
+  `put_header`. The generated default applies only when the caller omits
+  the third argument. Passing `nil` suppresses the charset parameter.
+  Argument guards run before the setter checks connection state.
+  Tests compare 448 combinations of states, media types and charset
+  arguments, including arbitrary binary data and malformed inputs.
 
 * `before_send` requires the generic signature
   `<T>(List<fn (T): T>, fn (T): T): List<fn (T): T>`. The host supplies
