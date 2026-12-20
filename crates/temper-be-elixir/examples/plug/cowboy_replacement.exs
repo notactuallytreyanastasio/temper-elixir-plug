@@ -1,3 +1,4 @@
+unless Code.ensure_loaded?(EchoStream), do: Code.require_file("cowboy_stream.ex", __DIR__)
 unless Code.ensure_loaded?(EchoRouter), do: Code.require_file("cowboy_router.ex", __DIR__)
 
 defmodule ReplacementPackageTest do

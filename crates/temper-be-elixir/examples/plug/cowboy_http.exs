@@ -25,6 +25,17 @@ case System.argv() do
     Code.require_file("cowboy_replacement.exs", __DIR__)
 
   ["reference"] ->
+    defmodule EchoStream do
+      def run(conn, produce, write) do
+        Enum.reduce_while(0..2, {:ok, conn}, fn index, acc ->
+          case write.(acc, produce.(index)) do
+            {:ok, _} = next -> {:cont, next}
+            {:error, _} = error -> {:halt, error}
+          end
+        end)
+      end
+    end
+
     Code.require_file("cowboy_router.ex", __DIR__)
 
   _ ->

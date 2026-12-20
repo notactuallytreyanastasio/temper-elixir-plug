@@ -130,13 +130,28 @@ defmodule EchoRouter do
     {:more, first, conn} = Plug.Conn.read_body(conn, length: 1, read_length: 2)
     conn = Plug.Conn.put_resp_header(conn, "content-type", "application/octet-stream")
     %Plug.Conn{state: :chunked} = conn = Plug.Conn.send_chunked(conn, 200)
-    {:ok, conn} = Plug.Conn.chunk(conn, first)
-    # Emit from the request process itself, after the response has started.
-    :telemetry.execute([:echo_router, :stream, :reading], %{}, %{worker: self()})
-    {:ok, last, conn} = Plug.Conn.read_body(conn)
-    if conn.query_string == "fail=after_echo", do: exit(:producer_failed)
-    {:ok, ^conn} = Plug.Conn.chunk(conn, [[], ""])
-    {:ok, conn} = Plug.Conn.chunk(conn, [last, [0, 255]])
+    produce = fn
+      0 -> first
+      1 -> [[], ""]
+      2 -> :tail
+    end
+
+    write = fn
+      {:ok, current}, :tail ->
+        # Start the remaining read only once the earlier writes succeeded.
+        :telemetry.execute([:echo_router, :stream, :reading], %{}, %{worker: self()})
+        {:ok, last, next} = Plug.Conn.read_body(current)
+        if next.query_string == "fail=after_echo", do: exit(:producer_failed)
+        Plug.Conn.chunk(next, [last, [0, 255]])
+
+      {:ok, current}, [[], ""] = empty ->
+        {:ok, ^current} = Plug.Conn.chunk(current, empty)
+
+      {:ok, current}, data ->
+        Plug.Conn.chunk(current, data)
+    end
+
+    {:ok, conn} = EchoStream.run(conn, produce, write)
     conn
   end
 
