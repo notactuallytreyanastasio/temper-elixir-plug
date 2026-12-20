@@ -14,3 +14,20 @@ test("read limits are byte counts and completion includes exact fits") {
   assert(readSegment<String>(3i64, 3i64, take) == "3/false");
   assert(readSegment<String>(3i64, 4i64, take) == "3/false");
 }
+
+test("empty chunks skip adapter work") {
+  let never: fn (Int): Int = fn (data: Int): Int { panic() };
+  assert(sendChunk<Int, Int>(0, true, 17, never) == 17);
+  assert(sendChunk<Int, Int>(2, false, 17) { (data: Int): Int => data + 1 } == 3);
+}
+
+// Positive nodes are pairs. Zero is empty and negative leaves carry data.
+// Node 3 has a nonempty head and a tail that must never be inspected.
+test("stop walking data as soon as a head is nonempty") {
+  let empty: fn (Int): Boolean = fn (data: Int): Boolean { data == 0 };
+  let cons: fn (Int): Boolean = fn (data: Int): Boolean { data > 0 };
+  let first: fn (Int): Int = fn (data: Int): Int { if (data == 3) { -1 } else { 0 } };
+  let rest: fn (Int): Int = fn (data: Int): Int { if (data == 3) { panic() } else { data - 1 } };
+  assert(emptyData<Int>(2, empty, cons, first, rest));
+  assert(!emptyData<Int>(3, empty, cons, first, rest));
+}

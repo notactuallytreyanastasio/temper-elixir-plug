@@ -15,3 +15,25 @@ export let readSegment<R>(
     take(limit, true)
   }
 }
+
+// Opaque data can end in a binary tail. Only inspect the tail once the
+// head has been proved empty, and never flatten or decode a byte.
+export let emptyData<D>(
+  data: D, empty: fn (D): Boolean, cons: fn (D): Boolean,
+  first: fn (D): D, rest: fn (D): D,
+): Boolean {
+  if (empty(data)) {
+    true
+  } else if (cons(data)) {
+    emptyData<D>(first(data), empty, cons, first, rest)
+      && emptyData<D>(rest(data), empty, cons, first, rest)
+  } else { false }
+}
+
+// Keep the data and adapter reply opaque. A skipped write returns the
+// caller's original success value.
+export let sendChunk<D, R>(
+  data: D, empty: Boolean, unchanged: R, write: fn (D): R,
+): R {
+  if (empty) { unchanged } else { write(data) }
+}
