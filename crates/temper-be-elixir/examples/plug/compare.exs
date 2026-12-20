@@ -1381,6 +1381,49 @@ defmodule PlugParityTest do
     refute_received {:plug_conn, :sent}
   end
 
+  test "chunk traversal handles deep heads, long tails and opaque binary fragments" do
+    ref = make_ref()
+    base = conn(:get, "/")
+    input = %{base | state: :chunked, adapter: {DeliveryProbe, {ref, :ok}}}
+    nested = Enum.reduce(1..500, "", fn _, acc -> [acc] end)
+    flat = List.duplicate([], 10_000)
+
+    for {data, skip} <- [
+          {flat, true},
+          {[nested, flat | ""], true},
+          {[nested, flat | <<255>>], false},
+          {[0 | flat], false},
+          {[<<0, 255>> | <<128>>], false}
+        ] do
+      empty = Temper.Middleware.empty_data(data, &(&1 === [] or &1 === ""), &is_list/1, &hd/1, &tl/1)
+      assert empty === skip
+
+      for api <- [Plug.Conn, Temper.Plug.Conn] do
+        assert {:ok, ^input} = api.chunk(input, data)
+        unless skip, do: assert_received({^ref, :chunk, ^data})
+        refute_received {^ref, :chunk, _}
+      end
+    end
+  end
+
+  test "a skipped chunk preserves the updated payload for the next write" do
+    ref = make_ref()
+    next = {ref, {:error, :closed}}
+    base = conn(:get, "/")
+    input = %{base | state: :chunked, adapter: {DeliveryProbe, {ref, {:ok, "written", next}}}}
+
+    for api <- [Plug.Conn, Temper.Plug.Conn] do
+      assert {:ok, updated} = api.chunk(input, "start")
+      assert_received {^ref, :chunk, "start"}
+      assert updated.resp_body === "written"
+      assert updated.adapter === {DeliveryProbe, next}
+      assert {:ok, ^updated} = api.chunk(updated, [[] | ""])
+      assert {:error, :closed} = api.chunk(updated, "end")
+      assert_received {^ref, :chunk, "end"}
+      refute_received {^ref, :chunk, _}
+    end
+  end
+
   test "ordinary delivery keeps original adapter and owner and returns the adapter payload" do
     ref = make_ref()
 
