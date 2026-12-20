@@ -8,6 +8,9 @@ use temper_tmpl::{Flags, Kids, Node, NodeId, naming::snake_case};
 /// no state argument. State carries a Void mutation, Pair a result and state.
 pub(super) enum Value {
     Inline(String),
+    // A do/end expression needs delimiters as an operand, but can stand
+    // alone in a binding or return position.
+    Block(String),
     Ordered(String),
     State(String),
     Pair(String),
@@ -19,7 +22,9 @@ impl Value {
             Self::State(code) if name == "_" => format!("{state} = {code}"),
             Self::State(code) => format!("{state} = {code}\n{name} = nil"),
             Self::Pair(code) => format!("{{{name}, {state}}} = {code}"),
-            Self::Inline(code) | Self::Ordered(code) => format!("{name} = {code}"),
+            Self::Inline(code) | Self::Block(code) | Self::Ordered(code) => {
+                format!("{name} = {code}")
+            }
         }
     }
 }
@@ -107,7 +112,9 @@ impl Generator<'_> {
         match self.expression(id, lines)? {
             Value::State(code) => Ok(format!("{{nil, {code}}}")),
             Value::Pair(code) => Ok(code),
-            Value::Inline(code) | Value::Ordered(code) => Ok(self.result(&code)),
+            Value::Inline(code) | Value::Block(code) | Value::Ordered(code) => {
+                Ok(self.result(&code))
+            }
         }
     }
 
@@ -175,14 +182,29 @@ impl Generator<'_> {
     }
 
     pub(super) fn eval(&self, id: NodeId, lines: &mut Vec<String>) -> Code {
+        self.eval_in(id, lines, true)
+    }
+
+    // A block arm already delimits its result and any branch-local bindings.
+    pub(super) fn conditional_arm(&self, id: NodeId) -> Code {
+        let mut lines = vec![];
+        let result = self.eval_in(id, &mut lines, false)?;
+        lines.push(result);
+        Ok(lines.join("\n"))
+    }
+
+    fn eval_in(&self, id: NodeId, lines: &mut Vec<String>, operand: bool) -> Code {
         let value = self.expression(id, lines)?;
         if let Value::State(code) = value {
             lines.push(format!("{} = {code}", self.heap));
             return Ok("nil".into());
         }
-        if let Value::Inline(ref code) = value
+        if let Value::Inline(code) | Value::Block(code) = &value
             && !(self.cse.borrow().shared(id) && crate::cse::total(self.p, id))
         {
+            if operand && matches!(value, Value::Block(_)) {
+                return Ok(format!("({code})"));
+            }
             return Ok(code.clone());
         }
         let name = self.temp(id);
@@ -262,7 +284,14 @@ impl Generator<'_> {
                 Local { .. } | This {} | VoidLit {} | Omitted {} | GetModuleLet { .. }
             )
         {
-            return self.render(id, lines).map(Value::Inline);
+            let code = self.render(id, lines)?;
+            return Ok(
+                if matches!(nodes.get(id), IfValue { .. }) && code.contains('\n') {
+                    Value::Block(code)
+                } else {
+                    Value::Inline(code)
+                },
+            );
         }
 
         let mut pair = true;

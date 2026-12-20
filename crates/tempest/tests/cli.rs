@@ -3462,6 +3462,58 @@ console.log("${lazyCopy(5,calls,false)} ${lazyCopy(5,calls,true)} ${calls.count}
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_long_conditional_values_preserve_lazy_operands() {
+    let source = r#"
+let mark(s: String): String { console.log(s); s }
+let wrap(s: String): String { "[${s}]" }
+export let choose(first: Boolean, second: Boolean): String {
+  let hint = if (first) { mark("first") } else if (second) {
+    mark("second")
+  } else { mark("this branch should never run") };
+  let label = wrap(if (second) { mark("inside") } else {
+    mark("another branch that must never be evaluated as a call argument")
+  });
+  "${hint}/${label}/${if (first) { mark("another branch that must never be evaluated during interpolation") } else { mark("last") }}"
+}
+console.log(choose(false, true));
+export let delta(skip: Boolean, value: Int): Int {
+  let chosen = if (!skip) { (value + 1) * (value + 1) } else { 0 };
+  chosen + 1
+}
+console.log("${delta(false, 4)} ${delta(true, 4)}");
+"#;
+    with_library(
+        "elixir-conditional-values",
+        &[("main.temper", source)],
+        |dir| {
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            let text =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+            assert!(text.contains("hint = if first do"), "{text}");
+            assert!(text.contains("wrap((if second do"), "{text}");
+            assert!(text.contains("<> (if first do"), "{text}");
+            assert!(
+                text.contains("chosen = if not skip do\n      result = "),
+                "{text}"
+            );
+            assert_eq!(text.matches("value + 1").count(), 1, "{text}");
+            for backend in ["interp", "elixir"] {
+                if backend == "elixir" && temper_be_testkit::tool("ELIXIR", "elixir").is_none() {
+                    continue;
+                }
+                let (code, out, err) =
+                    tempest(&["run", "-w", dir, "--library", "a", "-b", backend]);
+                assert_eq!(code, 0, "{out}{err}");
+                assert_eq!(out, "second\ninside\nlast\nsecond/[inside]/last\n26 1\n");
+                assert!(err.is_empty(), "{err}");
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_connection_selections_return_directly() {
     let source = include_str!("../../temper-be-elixir/examples/connections/connections.temper");
     let tests = include_str!("../../temper-be-elixir/examples/connections/connections.test.temper");
@@ -3475,7 +3527,7 @@ fn elixir_connection_selections_return_directly() {
                 fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
             assert!(!text.contains("result ="), "{text}");
             assert!(text.contains("if(not allowed, do: Conn.with_status(conn, 403), else: conn)"));
-            assert!(text.contains("if(found, do: if(cached, do:"));
+            assert!(text.contains("if found do\n      if(cached, do:"), "{text}");
             if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
                 let (code, out, err) =
                     tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);

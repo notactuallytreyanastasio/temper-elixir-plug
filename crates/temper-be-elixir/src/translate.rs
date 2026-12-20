@@ -1636,10 +1636,16 @@ end"#
                 } else {
                     &test
                 };
+                // Render each arm once, keeping its temporaries local.
+                let yes = self.conditional_arm(then)?;
+                let no = self.conditional_arm(els)?;
+                let compact = format!("if({test}, do: {yes}, else: {no})");
+                if !compact.contains('\n') && compact.chars().count() <= 98 {
+                    return Ok(compact);
+                }
                 Ok(format!(
-                    "if({test}, do: {}, else: {})",
-                    self.lazy(then)?,
-                    self.lazy(els)?
+                    "if {test} do\n{}\nelse\n{}\nend",
+                    indent(&yes), indent(&no)
                 ))
             }
             Bubble { .. } => Ok("throw(:temper_bubble)".into()),
