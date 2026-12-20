@@ -5,7 +5,7 @@ use temper_tmpl::{
     version::{self, Spelling},
 };
 
-pub fn project(alias: &str, version: &str, needs_plug: bool) -> String {
+pub fn project(alias: &str, version: &str, needs_plug: bool, late_protocols: bool) -> String {
     // The validated module alias is ASCII. Prefix applications to avoid
     // shadowing host applications such as :plug, :mix or :logger.
     let library = alias.strip_prefix("Temper.").unwrap();
@@ -19,6 +19,11 @@ pub fn project(alias: &str, version: &str, needs_plug: bool) -> String {
     } else {
         "[]"
     };
+    let consolidation = if late_protocols {
+        "      consolidate_protocols: Mix.env() != :test,\n"
+    } else {
+        ""
+    };
     format!(
         r#"defmodule TemperMix.{library} do
   use Mix.Project
@@ -28,7 +33,7 @@ pub fn project(alias: &str, version: &str, needs_plug: bool) -> String {
       app: :temper_{app},
       version: {version},
       elixir: "~> 1.18",
-      deps: {deps}
+{consolidation}      deps: {deps}
     ]
   end
 

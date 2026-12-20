@@ -129,7 +129,12 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
     let mut files = vec![
         OutFile {
             path: format!("{name}/mix.exs"),
-            text: mix::project(&alias, &p.library.version, needs_plug),
+            text: mix::project(
+                &alias,
+                &p.library.version,
+                needs_plug,
+                generator.extends_protocol_in_tests(),
+            ),
         },
         OutFile {
             path: format!("{name}/test/test_helper.exs"),

@@ -4,6 +4,21 @@ use super::{Code, Generator, indent};
 use temper_tmpl::{DeclId, DeclKind, Facts, Kids, Node, NodeId, analysis::nominal_decl};
 
 impl Generator<'_> {
+    // Mix consolidates library protocols before loading test/*.exs. Only
+    // implementations added by those scripts need late dispatch.
+    pub(crate) fn extends_protocol_in_tests(&self) -> bool {
+        let p = self.p;
+        let module = &p.modules[0];
+        module.test_items.iter().any(|&item| {
+            let Node::Class { decl, .. } = p.nodes.get(item) else { return false };
+            p.decls.supers(decl).iter().any(|&ty| {
+                let parent = nominal_decl(p, ty);
+                module.items.iter().any(|&id| matches!(p.nodes.get(id),
+                    Node::Interface { decl, members } if Some(decl) == parent && !members.is_empty()))
+            })
+        })
+    }
+
     pub(super) fn protocol(&self, id: NodeId, decl: DeclId, members: Kids) -> Code {
         let p = self.p;
         let name = self.names.get(decl);

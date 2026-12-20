@@ -4148,6 +4148,38 @@ test("captured binding observes later assignments") { assert(changed() == 6); }
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_protocols_allow_exunit_implementations() {
+    let source = r#"export interface Formatter { public format(key: String): String; }
+export let render(value: Formatter): String { value.format("id") }
+"#;
+    let tests = r#"class Stub extends Formatter {
+  public format(key: String): String { "test:${key}" }
+}
+test("test double") { assert(render(new Stub()) == "test:id"); }
+"#;
+    with_library(
+        "elixir-protocol-double",
+        &[("main.temper", source), ("a.test.temper", tests)],
+        |dir| {
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            let root = Path::new(dir).join("temper.out/elixir/a");
+            let mix = fs::read_to_string(root.join("mix.exs")).unwrap();
+            assert!(mix.contains("consolidate_protocols: Mix.env() != :test"));
+            let exunit = fs::read_to_string(root.join("test/main_test.exs")).unwrap();
+            assert!(exunit.contains("defimpl Formatter, for: Stub do"));
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let (code, out, err) =
+                    tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                assert_eq!(code, 0, "{out}{err}");
+                assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_protocols_preserve_receiver_order_and_mixed_effects() {
     let source = r#"export interface Step {
   public applyTo(delta: Int): Int;
@@ -4211,6 +4243,9 @@ test("field overrides") {
             assert_eq!(code, 0, "{out}{err}");
             let text =
                 fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+            let mix =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/mix.exs")).unwrap();
+            assert!(!mix.contains("consolidate_protocols"));
             assert!(text.contains("defprotocol Step do"));
             assert!(text.contains("def number(receiver, state), do: {receiver.number, state}"));
             assert!(text.contains(
