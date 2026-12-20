@@ -276,12 +276,7 @@ defmodule EchoRouter do
   end
 
   get "/catalog/:sku" do
-    {status, type, body} = Consumer.Catalog.select(EchoOffers, get_req_header(conn, "accept"), sku)
-
-    conn
-    |> put_resp_header("vary", "accept")
-    |> put_resp_content_type(type)
-    |> send_resp(status, body)
+    Consumer.Catalog.respond(Plug.Conn, EchoOffers, conn, sku)
   end
 
   match "/bytes/:mode" do

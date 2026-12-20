@@ -30,6 +30,7 @@ case System.argv() do
     Code.require_file("reference_offers.exs", __DIR__)
 
     defmodule EchoOffers do
+      defdelegate catalog_not_modified(headers, tag), to: Consumer.ReferenceOffers
       defdelegate offer_quality(headers, major, minor), to: Consumer.ReferenceOffers
     end
 
@@ -304,7 +305,7 @@ defmodule CowboyHTTPTest do
           profiles_http1(scheme, transport, client, port)
           http2_connection(scheme, transport, client, port, &profiles_http2(&1, &2, scheme))
 
-          for cases <- [asset_cases(), byte_cases(), catalog_cases()] do
+          for cases <- [asset_cases(), byte_cases(), catalog_cases(), conditional_cases()] do
             downloads_http1(transport, client, port, cases)
             http2_connection(scheme, transport, client, port, &downloads_http2(&1, &2, cases))
           end
@@ -552,6 +553,7 @@ defmodule CowboyHTTPTest do
     ]
   end
 
+  defp asset_headers({:catalog, spec}, tags), do: Consumer.CatalogCases.headers(spec, tags || %{})
   defp asset_headers(:conditional, tag) when is_binary(tag), do: [{"if-none-match", tag}]
   defp asset_headers(headers, _), do: headers
 
@@ -570,6 +572,24 @@ defmodule CowboyHTTPTest do
       headers = Enum.map(values, &{"accept", &1})
       {if(method == :head, do: "HEAD", else: "GET"), "/catalog/%CF%80", headers, status, {type, bytes}}
     end
+  end
+
+  defp conditional_cases do
+    for {method, spec, status, type, bytes} <- Consumer.CatalogCases.conditional() do
+      verb = if method == :head, do: "HEAD", else: "GET"
+      {verb, "/catalog/%CF%80", {:catalog, spec}, status, {type, bytes}}
+    end ++ [{"GET", "/catalog/%CF%80", {:catalog, {"text/plain", :json}}, 200, {"text/plain", "π"}}]
+  end
+
+  defp check_download({method, _, {:catalog, _}, status, {type, bytes}}, fields, body, tags) do
+    assert body == if(method == "HEAD" or status == 304, do: "", else: bytes)
+
+    if status != 304 do
+      assert {"content-type", type <> "; charset=utf-8"} in fields
+      assert {"content-length", Integer.to_string(byte_size(bytes))} in fields
+    end
+
+    Consumer.CatalogCases.observe(tags || %{}, status, type, fields)
   end
 
   defp check_download({method, "/catalog/" <> _, _, _, {type, bytes}}, fields, body, tag) do
