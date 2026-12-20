@@ -1912,7 +1912,24 @@ before passing opaque host values into generated code.
   can be inlined, as in the generated `halt/1` below.
 
   ```elixir
+  @spec halt(Plug.Conn.t()) :: Plug.Conn.t()
   def halt(%Plug.Conn{} = conn), do: %{conn | halted: true}
+  ```
+
+  The compiler derives a projection's spec from the Temper return type.
+  It handles integers, booleans, strings, nullable values, lists and pairs.
+  An update always returns the connection. For example, projecting `port`
+  into this function in a library named `probe` preserves nested nullability.
+
+  ```temper
+  export let details(port: Int): List<Pair<Int, String?>> {
+    [new Pair<Int, String?>(port, null)]
+  }
+  ```
+
+  ```elixir
+  @spec details(Plug.Conn.t()) :: [{integer(), binary() | nil}]
+  def details(%Plug.Conn{} = conn), do: Temper.Probe.details(conn.port)
   ```
 
   An optional `name` chooses the Elixir function

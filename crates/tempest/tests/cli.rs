@@ -5530,6 +5530,41 @@ fn elixir_before_send_requires_an_opaque_unary_callback() {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_conn_specs_follow_checked_results_through_renaming() {
+    let source = r#"
+export let observe(field: String, needle: String): Boolean { field == needle }
+export let details(port: Int): List<Pair<Int, String?>> {
+  [new Pair<Int, String?>(port, null)]
+}
+export let stop(): Boolean { true }
+"#;
+    let config = r#"[
+      {"kind":"conn","module":"Temper.Demo","function":"observe","name":"get_req_header","inputs":["host","arg"]},
+      {"kind":"conn","module":"Temper.Demo","function":"details","inputs":["port"]},
+      {"kind":"conn","module":"Temper.Demo","function":"stop","inputs":[],"update":"halted"}
+    ]"#;
+    with_library(
+        "elixir-conn-specs",
+        &[("demo.temper", source), ("elixir.bindings.json", config)],
+        |dir| {
+            let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+            assert_eq!(code, 0, "{out}{err}");
+            let generated =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/bindings.ex"))
+                    .unwrap();
+            for spec in [
+                "@spec get_req_header(Plug.Conn.t(), binary()) :: boolean()",
+                "@spec details(Plug.Conn.t()) :: [{integer(), binary() | nil}]",
+                "@spec stop(Plug.Conn.t()) :: Plug.Conn.t()",
+            ] {
+                assert!(generated.contains(spec), "{generated}");
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_binding_literals_preserve_effects() {
     let manifest = r#"[{"kind":"conn","module":"Temper.Example.Conn","function":"stop","inputs":[],"update":"halted"}]"#;
     let source = r#"export let stop(): Boolean { console.log("stopping"); true }"#;

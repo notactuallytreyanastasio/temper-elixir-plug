@@ -3016,6 +3016,31 @@ end"#
             && self.matches_callback(*enabled, &[sig.result], TypeId::BOOLEAN)
     }
 
+    // Only describe values with a known, stable host representation. Propagate
+    // an unsupported nested type to the whole spec instead of guessing a shape.
+    fn projection_type(&self, ty: TypeId) -> Option<String> {
+        match ty {
+            TypeId::STRING => return Some("binary()".into()),
+            TypeId::BOOLEAN => return Some("boolean()".into()),
+            TypeId::INT32 | TypeId::INT64 => return Some("integer()".into()),
+            _ => {}
+        }
+        if let temper_tmpl::TypeData::Nullable(inner) = self.p.types.get(ty) {
+            return Some(format!("{} | nil", self.projection_type(inner)?));
+        }
+        match self.p.types.args(ty) {
+            [item] if self.core_type(ty, "core.type List") => {
+                Some(format!("[{}]", self.projection_type(*item)?))
+            }
+            [left, right] if self.core_type(ty, "core.type Pair") => Some(format!(
+                "{{{}, {}}}",
+                self.projection_type(*left)?,
+                self.projection_type(*right)?
+            )),
+            _ => None,
+        }
+    }
+
     fn exported_binding(
         &self,
         m: &Module,
@@ -5562,14 +5587,8 @@ end"#
             // Infer projections from the checked Temper result, never the host alias.
             let return_type = if update.is_some() {
                 Some(format!("{conn_type}.t()"))
-            } else if sig.result == TypeId::STRING {
-                Some("binary()".into())
-            } else if self.core_type(sig.result, "core.type List")
-                && self.p.types.args(sig.result) == [TypeId::STRING]
-            {
-                Some("[binary()]".into())
             } else {
-                None
+                self.projection_type(sig.result)
             };
             let spec = return_type.map_or_else(String::new, |ty| {
                 let arguments = ", binary()".repeat(extra.len());
