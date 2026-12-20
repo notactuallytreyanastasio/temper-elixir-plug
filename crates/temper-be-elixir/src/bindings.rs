@@ -409,6 +409,16 @@ enum Binding {
         module: String,
         function: String,
     },
+    Debugger {
+        module: String,
+        function: String,
+        html: String,
+        markdown: String,
+        connection: String,
+        protocol: String,
+        wrapper: String,
+        escape: String,
+    },
     ErrorHandler {
         protocol: Option<ExceptionProtocol>,
         module: String,
@@ -787,6 +797,9 @@ impl Generator<'_> {
                     module, function, ..
                 }
                 | Binding::Conn {
+                    module, function, ..
+                }
+                | Binding::Debugger {
                     module, function, ..
                 }
                 | Binding::ErrorHandler {
@@ -1364,6 +1377,9 @@ impl Generator<'_> {
                     ("cookie_age", 1),
                     ("write_cookie", 5),
                 ],
+                Binding::Debugger { .. } => {
+                    &[("__using__", 1), ("__before_compile__", 1), ("render", 6)]
+                }
                 Binding::ErrorHandler { .. } => &[
                     ("__using__", 1),
                     ("__before_compile__", 1),
@@ -1930,6 +1946,44 @@ end"#
                 }
                 modules.insert(client, client_functions);
             }
+            if let Binding::Debugger {
+                connection,
+                wrapper,
+                protocol,
+                escape,
+                ..
+            } = binding
+            {
+                let owner = |name: &str, arity| {
+                    definitions
+                        .get(&(connection, name.to_owned(), arity))
+                        .copied()
+                };
+                if !matches!(owner("send_resp", 3), Some(Binding::SendResp { .. }))
+                    || !matches!(owner("fetch_session", 1), Some(Binding::ConnSession { .. }))
+                    || !matches!(
+                        owner("fetch_query_params", 1),
+                        Some(Binding::FetchQuery { .. })
+                    )
+                    || !matches!(owner("put_resp_content_type", 2), Some(Binding::ResponseHeader { header, .. }) if header == "content-type")
+                    || !matches!(owner("delete_resp_header", 2), Some(Binding::Conn {inputs, update: Some(field), ..}) if inputs == &["resp_headers", "arg"] && field == "resp_headers")
+                {
+                    return Err(format!(
+                        "{FILE}: debugger requires response, session and query operations in {connection}"
+                    ));
+                }
+                if !matches!(
+                    definitions.get(&(escape, "html_escape".to_owned(), 1)),
+                    Some(Binding::ByteEscape { .. })
+                ) {
+                    return Err(format!(
+                        "{FILE}: debugger requires html_escape/1 in {escape}"
+                    ));
+                }
+                if !bindings.iter().any(|b| matches!(b, Binding::ErrorHandler { protocol: Some(config), wrapper: w, connection: c, .. } if &config.module == protocol && w == wrapper && c == connection)) {
+                    return Err(format!("{FILE}: debugger requires matching error_handler protocol and wrapper"));
+                }
+            }
             if let Binding::ErrorHandler {
                 connection,
                 wrapper,
@@ -1955,12 +2009,15 @@ end"#
                     ));
                 }
             }
-            if let Binding::BasicAuth { connection, .. }
+            if let Binding::Debugger { connection, .. }
+            | Binding::BasicAuth { connection, .. }
             | Binding::RequestId { connection, .. }
             | Binding::RewriteOn { connection, .. }
             | Binding::PlugStatic { connection, .. } = binding
             {
-                let kind = if matches!(binding, Binding::BasicAuth { .. }) {
+                let kind = if matches!(binding, Binding::Debugger { .. }) {
+                    "debugger"
+                } else if matches!(binding, Binding::BasicAuth { .. }) {
                     "basic_auth"
                 } else if matches!(binding, Binding::PlugStatic { .. }) {
                     "plug_static"
@@ -2003,7 +2060,8 @@ end"#
                 }
                 if matches!(
                     binding,
-                    Binding::RewriteOn { .. }
+                    Binding::Debugger { .. }
+                        | Binding::RewriteOn { .. }
                         | Binding::PlugStatic { .. }
                         | Binding::BasicAuth { .. }
                 ) {
@@ -4318,6 +4376,62 @@ end"
                     .replace("Temper.Portable.cookie_options", &target)
                     .replace(":temper_unfetched_types", marker_types);
                 return Ok(("put_resp_cookie".into(), 4, code));
+            }
+            Binding::Debugger {
+                connection,
+                wrapper,
+                protocol,
+                escape,
+                html,
+                markdown,
+                ..
+            } => {
+                if !matches!(sig.params, [TypeId::BOOLEAN, status, sent, render, log]
+                    if sig.result == TypeId::VOID && self.matches_callback(*status, &[], TypeId::INT32)
+                    && self.matches_callback(*sent, &[], TypeId::BOOLEAN)
+                    && self.matches_callback(*render, &[TypeId::INT32], TypeId::VOID)
+                    && self.matches_callback(*log, &[TypeId::INT32], TypeId::VOID))
+                {
+                    return Err("expected debugger dispatch policy".into());
+                }
+                let (select, _, _, accept) = exported(html)?;
+                if !self.p.decls.type_params(select).is_empty()
+                    || !matches!(accept.params, [headers]
+                    if self.core_type(*headers, "core.type List") && self.p.types.args(*headers) == [TypeId::STRING]
+                    && accept.result == TypeId::BOOLEAN)
+                {
+                    return Err("expected debugger HTML selector".into());
+                }
+                let (text, _, _, md) = exported(markdown)?;
+                if !self.p.decls.type_params(text).is_empty()
+                    || md.params.len() != 10
+                    || md.params[..7] != [TypeId::STRING; 7]
+                    || !self.header_list(md.params[7])
+                    || md.params[8..] != [TypeId::STRING, TypeId::BOOLEAN]
+                    || md.result != TypeId::STRING
+                {
+                    return Err("expected debugger Markdown renderer".into());
+                }
+                let code = connection_template(include_str!("debugger.ex"), conn_type)
+                    .trim_end()
+                    .replace("Temper.Portable.debugger_catch(", &format!("{target}("))
+                    .replace(
+                        "Temper.Portable.debugger_html(",
+                        &format!("{}.{}(", self.root, self.names.get(select)),
+                    )
+                    .replace(
+                        "Temper.Portable.debugger_markdown(",
+                        &format!("{}.{}(", self.root, self.names.get(text)),
+                    )
+                    .replace("Temper.Connection.", &format!("{connection}."))
+                    .replace("Temper.Protocol.status(", &format!("{protocol}.status("))
+                    .replace(
+                        "Temper.Escape.html_escape(",
+                        &format!("{escape}.html_escape("),
+                    )
+                    .replace("[Temper.Wrapper,", &format!("[{wrapper},"))
+                    .replace(":temper_unfetched_types", marker_types);
+                return Ok(("__catch__".into(), 5, code));
             }
             Binding::ErrorHandler {
                 protocol,
