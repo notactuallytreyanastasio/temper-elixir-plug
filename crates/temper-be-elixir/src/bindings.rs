@@ -7,6 +7,8 @@ use temper_tmpl::{Facts, Module, Node, TypeId};
 
 #[path = "adapter.rs"]
 mod adapter;
+#[path = "behaviours.rs"]
+mod behaviours;
 #[path = "iodata.rs"]
 mod iodata;
 
@@ -2472,6 +2474,14 @@ end"#
             );
             protocols.push(Self::render_protocol(name, &contract, Some(&body)));
         }
+        let mut behaviours = behaviours::Behaviours::default();
+        if native.is_some() {
+            for ((module, name, arity), binding) in &definitions {
+                if name == "behaviour_info" && *arity == 1 {
+                    behaviours.register(module, binding);
+                }
+            }
+        }
         // Struct syntax needs the marker and upload modules compiled before a client
         // constructs it. Preserve lexical order within each group.
         let mut modules: Vec<_> = modules.into_iter().collect();
@@ -2481,19 +2491,22 @@ end"#
             } else if *name == conn_type {
                 1
             } else {
-                2
+                behaviours.priority(name)
             }
         });
+        let mut available = Vec::new();
         let text = protocols
             .into_iter()
             .chain(modules.into_iter().map(|(module, mut functions)| {
                 if let Some(values) = states.get(module) {
                     functions.insert(0, format!("@unsent [{values}]"));
                 }
-                format!(
-                    "defmodule {module} do\n{}\nend\n",
-                    indent(&functions.join("\n\n"))
-                )
+                let mut body = functions.join("\n\n");
+                if native.is_some() {
+                    body = behaviours.resolve(&body, &available);
+                    available.push(module);
+                }
+                format!("defmodule {module} do\n{}\nend\n", indent(&body))
             }))
             .collect::<Vec<_>>()
             .join("\n");
