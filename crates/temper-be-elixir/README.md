@@ -38,7 +38,8 @@ and runs the GenServer example. Tested with Elixir 1.18 and Erlang/OTP 27.
 
 The [shared case matrix](tests/conformance.tsv) records the first unsupported
 operation for each gap. A `pass` requires both Elixir and the interpreter to
-match the expected log and exit status. `pass (IR only)` checks a compiler
+match the expected log and exit status. `pass (host-specific)` checks both
+runs against their own declared logs. `pass (IR only)` checks a compiler
 IR fixture against its expected output. Run the full inventory with
 `TEMPER_REQUIRE_CHECKERS=1 TEMPER_ELIXIR_NET=1 cargo test -p temper-be-elixir --test functional -- --nocapture`.
 Without loopback access, omit `TEMPER_ELIXIR_NET` to defer the two
@@ -67,6 +68,53 @@ keep their existing startup behavior.
 The telemetry binding also declares `{:telemetry, "~> 1.0"}`. The
 [Plug smoke test](examples/plug/mix_smoke.sh) exercises a separate
 consumer. Elixir 1.18 and OTP 27 are the tested baseline.
+
+## Connected functions
+
+A top-level Temper function can call an Elixir library. Put a single
+Elixir function expression in `_connected/<name>.ex` beside the
+declaring module, using the original Temper spelling for the filename.
+For example, a function declared in `orders/main.temper` reads
+`orders/_connected/putHeader.ex`. The [order client](examples/plug/order_client/main.temper)
+declares the following operation.
+
+```temper
+@connected
+let putHeader(conn: AnyValue, key: String, value: String): AnyValue;
+```
+
+Its [host file](examples/plug/order_client/_connected/putHeader.ex)
+contains only `&Temper.Plug.Conn.put_resp_header/3`. The compiler
+checks the arity of a plain module capture and generates a direct call.
+
+```elixir
+defp put_header(conn, key, value) do
+  Temper.Plug.Conn.put_resp_header(conn, key, value)
+end
+```
+
+A host file can also contain an anonymous function. The
+[shared fixture](../temper-funtests/cases/functions/connected/connected.temper.md)
+uses `fn i, j, bonus -> sum_of3(i, j, bonus || 0) end` to call a
+private Temper helper marked `@keep`. For optional arguments the host
+receives the full argument list with `nil` for omitted values. The host
+implements its defaults. Elixir checks general expressions when the
+module compiles or the function runs. Host files are trusted application
+code. Supply any external dependencies in the consuming Mix project.
+
+With a Temper body, `@connected(["elixir"])` selects the host on Elixir.
+Other backends, the interpreter and `--no-connected` use the reference
+body. Without a backend list, all normal backend builds select the host.
+A bodiless declaration always requires its host implementation when
+reachable, even under `--no-connected`. A missing or empty implementation
+fails translation with the expected file path. The reference body is
+removed before analyzing mutations, so a host call stays effectful even
+if its fallback looks pure.
+
+The [Plug client](examples/plug/README.md#calling-plug-from-temper)
+passes the connection as an opaque `AnyValue`. The frontend currently
+rejects type parameters in bodiless top-level declarations. Host-backed
+classes are still unsupported.
 
 ## Function imports
 
