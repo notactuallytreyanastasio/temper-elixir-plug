@@ -34,14 +34,14 @@ let quotedToken(text: String): String? {
       if (!trailingSpace(text, after)) { return null; }
       return "${result}${text.slice(start, i)}";
     }
-    if (c == 92) {
-      if (!text.hasIndex(after)) { return null; }
+    if (c == 92 && !text.hasIndex(after)) { return null; }
+    i = if (c == 92) {
       result = "${result}${text.slice(start, i)}";
       start = after;
-      i = text.next(after);
+      text.next(after)
     } else {
-      i = after;
-    }
+      after
+    };
   }
   null
 }

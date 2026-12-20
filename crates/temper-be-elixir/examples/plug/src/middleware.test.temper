@@ -47,6 +47,8 @@ test("HTTP tokens distinguish quoted empty text and malformed text") {
   assert(token("\"x\\\"y\"") == "x\"y");
   assert(token("\"🐙\"\r\n ") == "🐙");
   assert(token("\"x") == null);
+  assert(token("\"x\\") == null);
+  assert(token("\"a\\\"b\\\\c\\🐙d\"") == "a\"b\\c🐙d");
 }
 test("comma lists keep ordering and repeated values") {
   let items = list("text/plain, ,\tapplication/json, text/plain,");
