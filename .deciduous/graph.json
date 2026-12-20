@@ -760,6 +760,16 @@
       "to_change_id": "7c7fa6cd-3ace-484b-993c-0181145ef687",
       "weight": 1.0
     },
+    "224060df8e04c2c0bb35": {
+      "author": "Codex",
+      "created_at": "2026-12-20T14:46:16.168836970+00:00",
+      "edge_id": "224060df8e04c2c0bb35",
+      "edge_type": "leads_to",
+      "from_change_id": "4b2167a8-61bc-4813-aa2a-a3acede717e4",
+      "rationale": "A working replacement can now be measured under the original module names.",
+      "to_change_id": "9967d119-85b7-4f1b-b5a4-66664d225d99",
+      "weight": 1.0
+    },
     "22968c369c81d5e6437b": {
       "author": "Codex",
       "created_at": "2026-12-20T01:31:43.404275241+00:00",
@@ -2570,6 +2580,16 @@
       "to_change_id": "1e9c479d-18a6-4298-889b-d7e0d2f4d161",
       "weight": 1.0
     },
+    "75c1faac186b92e51c41": {
+      "author": "Codex",
+      "created_at": "2026-12-20T14:46:15.563488776+00:00",
+      "edge_id": "75c1faac186b92e51c41",
+      "edge_type": "leads_to",
+      "from_change_id": "956ddc26-fc8e-443e-a525-8f9126c52652",
+      "rationale": "BEAM export identity checked independently of runtime tests.",
+      "to_change_id": "4b2167a8-61bc-4813-aa2a-a3acede717e4",
+      "weight": 1.0
+    },
     "760ce2ea33b1ebe6430d": {
       "author": "Codex",
       "created_at": "2026-12-20T04:01:06.710964693+00:00",
@@ -2648,6 +2668,16 @@
       "from_change_id": "697d9120-fcfc-458d-94f9-7fe6778b6a4d",
       "rationale": "The compiler already supplies ordered, distinct ancestors.",
       "to_change_id": "2b5b2faa-d8d2-48d5-9bc4-eb214ebbb1f0",
+      "weight": 1.0
+    },
+    "77af95c1c02ce3424206": {
+      "author": "Codex",
+      "created_at": "2026-12-20T14:43:55.722097084+00:00",
+      "edge_id": "77af95c1c02ce3424206",
+      "edge_type": "leads_to",
+      "from_change_id": "430c26e6-fec1-4e92-b1c3-fa8de03e1a28",
+      "rationale": "The original multipart module name was not required by behavioral tests alone.",
+      "to_change_id": "956ddc26-fc8e-443e-a525-8f9126c52652",
       "weight": 1.0
     },
     "77dae9bf9f84b4f21cce": {
@@ -3230,6 +3260,16 @@
       "to_change_id": "ccbbc1fc-bc5c-4f4b-9416-25baaac83b1d",
       "weight": 1.0
     },
+    "8b5cec0f0aeb97b8aadd": {
+      "author": "Codex",
+      "created_at": "2026-12-20T14:46:15.419825619+00:00",
+      "edge_id": "8b5cec0f0aeb97b8aadd",
+      "edge_type": "leads_to",
+      "from_change_id": "23368cae-19bb-439d-901e-0f3f20e2d736",
+      "rationale": "All four profiles passed after adding documented response delivery.",
+      "to_change_id": "4b2167a8-61bc-4813-aa2a-a3acede717e4",
+      "weight": 1.0
+    },
     "8cfe7a7dc6e2aa1814f1": {
       "author": "Codex",
       "created_at": "2026-12-20T09:24:17.401844641+00:00",
@@ -3500,6 +3540,16 @@
       "to_change_id": "8009e227-8a20-471e-bbba-fba3eb6b32b3",
       "weight": 1.0
     },
+    "96b85214f62d0c5c0d08": {
+      "author": "Codex",
+      "created_at": "2026-12-20T14:46:16.013175655+00:00",
+      "edge_id": "96b85214f62d0c5c0d08",
+      "edge_type": "leads_to",
+      "from_change_id": "f1fcceaf-098f-4169-819f-87b26d39577f",
+      "rationale": "Prototype found 18/60 and 0/60 and stable repeats.",
+      "to_change_id": "9967d119-85b7-4f1b-b5a4-66664d225d99",
+      "weight": 1.0
+    },
     "97045841df8ba3d8a526": {
       "author": "Codex",
       "created_at": "2026-12-20T07:07:15.188207702+00:00",
@@ -3558,6 +3608,16 @@
       "from_change_id": "6aac68c4-3a8a-4490-b61c-a325a8c28cac",
       "rationale": "Connect portable commit semantics to a configured store",
       "to_change_id": "50f8b806-7cc8-4141-83c4-a2a0ea234923",
+      "weight": 1.0
+    },
+    "99b668276dcb7c3dcd7d": {
+      "author": "Codex",
+      "created_at": "2026-12-20T14:43:55.043938165+00:00",
+      "edge_id": "99b668276dcb7c3dcd7d",
+      "edge_type": "leads_to",
+      "from_change_id": "430c26e6-fec1-4e92-b1c3-fa8de03e1a28",
+      "rationale": "Removing the host dependency exposed a missing generated documentation contract.",
+      "to_change_id": "23368cae-19bb-439d-901e-0f3f20e2d736",
       "weight": 1.0
     },
     "9caef3e0f9ec9cdd7a06": {
@@ -4800,6 +4860,16 @@
       "to_change_id": "53200ca2-f86a-4eac-8aab-494e177aefe6",
       "weight": 1.0
     },
+    "d3feb93fa15b5c6e09ad": {
+      "author": "Codex",
+      "created_at": "2026-12-20T14:45:43.801776325+00:00",
+      "edge_id": "d3feb93fa15b5c6e09ad",
+      "edge_type": "leads_to",
+      "from_change_id": "956ddc26-fc8e-443e-a525-8f9126c52652",
+      "rationale": "The same module names make direct whole-package comparisons possible.",
+      "to_change_id": "f1fcceaf-098f-4169-819f-87b26d39577f",
+      "weight": 1.0
+    },
     "d4bbfa2e62daf9a6f1d4": {
       "author": "Codex",
       "created_at": "2026-12-20T02:59:45.962843379+00:00",
@@ -5358,6 +5428,16 @@
       "from_change_id": "4ea74f75-189a-4a8b-962f-4308c8ca5ed4",
       "rationale": "Allows immutable callbacks while preserving the interpreter contract.",
       "to_change_id": "c1b17213-2ceb-439a-b022-8c13e8776cbc",
+      "weight": 1.0
+    },
+    "ea35fb01861bb0701d55": {
+      "author": "Codex",
+      "created_at": "2026-12-20T14:43:54.350586239+00:00",
+      "edge_id": "ea35fb01861bb0701d55",
+      "edge_type": "leads_to",
+      "from_change_id": "a277bcae-e0f9-41fb-850a-101516a46e33",
+      "rationale": "The unmodified handler pattern matches on the original module atom.",
+      "to_change_id": "430c26e6-fec1-4e92-b1c3-fa8de03e1a28",
       "weight": 1.0
     },
     "ea9cd02ab1fb0f3cc3d4": {
@@ -6915,6 +6995,20 @@
       "title": "Pass state only through affected calls",
       "updated_at": "2026-12-19T17:59:07.972012407+00:00"
     },
+    "23368cae-19bb-439d-901e-0f3f20e2d736": {
+      "author": "Codex",
+      "change_id": "23368cae-19bb-439d-901e-0f3f20e2d736",
+      "created_at": "2026-12-20T14:43:54.561491983+00:00",
+      "description": "The first full package run had one failure among 641 checks. The HexDocs link requires Code.fetch_docs to return a public function doc. Added the actual send_resp/3 contract and a 1.18.1-temper.0 prerelease fixture version. Subsequent replacement runs passed with generated status and connection modules.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "57a5820ff819361756cc08df7dbdb7dcd6fc481c"
+      },
+      "node_type": "observation",
+      "status": "completed",
+      "title": "Real upstream debugger tests require a documented generated send_resp/3",
+      "updated_at": "2026-12-20T14:43:54.826791342+00:00"
+    },
     "23382c63-089d-4264-a539-a892f16ef891": {
       "author": "Codex",
       "change_id": "23382c63-089d-4264-a539-a892f16ef891",
@@ -7954,6 +8048,20 @@
       "title": "Verify Mix consumption, full local CLI and pinned upstream suites",
       "updated_at": "2026-12-20T00:48:33.063998897+00:00"
     },
+    "430c26e6-fec1-4e92-b1c3-fa8de03e1a28": {
+      "author": "Codex",
+      "change_id": "430c26e6-fec1-4e92-b1c3-fa8de03e1a28",
+      "created_at": "2026-12-20T14:43:53.959621261+00:00",
+      "description": "replace_plug requires explicit native Plug.Conn, Plug.Application, Plug.Keys and unique Plug and Plug.Conn.Adapter providers. Keep normal bindings scoped to Temper and reject optional_plug, dependency namespaces and the missing adapter sentinel in replacement builds. Use the generated application as :plug with no host dependency, no second exception protocol and no duplicate host Upload clause. The original transport BEAMs can consume the actual generated struct.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "97e34da8e551fc120602994f54b49228e72116f4"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Use opt-in Plug application ownership with canonical identities for Cowboy",
+      "updated_at": "2026-12-20T14:43:54.156693066+00:00"
+    },
     "432b8ea0-45d9-4356-8a76-3ea45fe57d56": {
       "author": "Codex",
       "change_id": "432b8ea0-45d9-4356-8a76-3ea45fe57d56",
@@ -8224,6 +8332,20 @@
       "status": "completed",
       "title": "Cover the remaining Plug.Conn task assignment and server push calls",
       "updated_at": "2026-12-20T10:53:31.123456364+00:00"
+    },
+    "4b2167a8-61bc-4813-aa2a-a3acede717e4": {
+      "author": "Codex",
+      "change_id": "4b2167a8-61bc-4813-aa2a-a3acede717e4",
+      "created_at": "2026-12-20T14:46:15.064698304+00:00",
+      "description": "Full verify.sh passed. All four profiles completed 565 tests and 76 doctests across 31 files. The replacement supplied the 362 public exports under all 60 module identities, with no upstream Plug on its code path. Five Cowboy and startup tests verified application ownership, precompiled transport paths, upload worker and cache, deferred 201, 400 and 404 via HTTP and verified HTTPS. Mix 222 host 65 native 9 isolated, 205 comparisons, 14 pipelines per existing profile, 150 interpreter and Elixir tests each, 5 Rust unit and 5 CLI regressions and strict Clippy passed. Separate normalized comparison remained 8/13 and 2/13. Registry and transitive dependency resolution remain unverified.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "33f953a5e828ebefaf5f7c9376460af43d8210b7"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Original Cowboy BEAMs handled real requests against the generated Plug application",
+      "updated_at": "2026-12-20T14:46:15.206464036+00:00"
     },
     "4bf93d52-efd0-4fa8-aec9-a2b521db29a8": {
       "author": "Codex",
@@ -10547,6 +10669,20 @@
       "title": "One-pass pair lookups agree with Plug 1.18.1",
       "updated_at": "2026-12-19T23:40:04.538441583+00:00"
     },
+    "956ddc26-fc8e-443e-a525-8f9126c52652": {
+      "author": "Codex",
+      "change_id": "956ddc26-fc8e-443e-a525-8f9126c52652",
+      "created_at": "2026-12-20T14:43:55.252827340+00:00",
+      "description": "Only four checked multipart binding kinds may generate the :plug_multipart atom, only in replacement mode. Read both application manifests and BEAM export tables as files so VM lookup cannot hide absent identities. Compare 362 public entries across all 60 original modules while excluding module_info, __info__ and behaviour_info. Additional portable support modules remain visible.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "79d16933e027bd68da2167d5937e5661aa29645e"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Check exact upstream module identities including the Erlang multipart API",
+      "updated_at": "2026-12-20T14:43:55.522735751+00:00"
+    },
     "959c25b2-aa8b-4fc1-b43f-82831d6378fd": {
       "author": "Codex",
       "change_id": "959c25b2-aa8b-4fc1-b43f-82831d6378fd",
@@ -10652,6 +10788,19 @@
       "status": "completed",
       "title": "Mutual recursion matches the ninth shared output with explicit builder state",
       "updated_at": "2026-12-20T08:22:10.034653249+00:00"
+    },
+    "9967d119-85b7-4f1b-b5a4-66664d225d99": {
+      "author": "Codex",
+      "change_id": "9967d119-85b7-4f1b-b5a4-66664d225d99",
+      "created_at": "2026-12-20T14:46:15.862531101+00:00",
+      "description": "Turn the repeat-build prototype into a checked script with pinned sources, clean dependencies, deterministic compiler options with and without metadata, raw byte and chunk comparisons, checks for build instability and CI integration. Keep the thirteen-module benchmark distinct. Measure code and literal gaps to prioritize compiler and template work. Verify third-party Mix dependency resolution separately. Continue conformance and production work.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Build a reproducible full-package BEAM parity matrix for the 60 original Plug modules",
+      "updated_at": "2026-12-20T14:46:15.862531101+00:00"
     },
     "999fd3da-2d3f-4466-9afd-576bd9655576": {
       "author": "Codex",
@@ -10946,9 +11095,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Generate an isolated canonical Plug package for unmodified Plug.Cowboy",
-      "updated_at": "2026-12-20T14:34:14.104028750+00:00"
+      "updated_at": "2026-12-20T14:46:15.700462700+00:00"
     },
     "a29e633a-b3ac-49b5-b6d7-4298b2ffbfb6": {
       "author": "Codex",
@@ -13434,6 +13583,20 @@
       "status": "completed",
       "title": "Share sealed reply validation across adapter operations",
       "updated_at": "2026-12-20T09:32:48.847291240+00:00"
+    },
+    "f1fcceaf-098f-4169-819f-87b26d39577f": {
+      "author": "Codex",
+      "change_id": "f1fcceaf-098f-4169-819f-87b26d39577f",
+      "created_at": "2026-12-20T14:45:43.310939286+00:00",
+      "description": "Built pinned Hex Plug and generated replacement twice in isolated directories on Elixir 1.18.3 OTP 27 with MIME, Plug.Crypto and telemetry. Used erlc for the original scanner and elixirc lib, deterministic and [deterministic,no_line_info] with --no-docs --no-debug-info. Recursive diff of both build trees was empty, 60 original and 67 replacement files per mode. cmp matched 18 of 60 lean modules and none of 60 with metadata, including real source file and line differences. Upstream emitted five optional Plug.Cowboy warnings. Prototype /tmp/g562try.sh is independent of the thirteen-module benchmark. Move it to CI with chunk reporting and no cached path assumptions.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "9fde7f8d8bfa44d663b3cb12a15c977d185e71ba"
+      },
+      "node_type": "observation",
+      "status": "completed",
+      "title": "Whole-package comparison prototype repeated exactly with 18 lean and zero metadata matches",
+      "updated_at": "2026-12-20T14:45:43.575051843+00:00"
     },
     "f28ea0b7-23e1-4bf7-a8f0-bf8346a226aa": {
       "author": "Codex",
