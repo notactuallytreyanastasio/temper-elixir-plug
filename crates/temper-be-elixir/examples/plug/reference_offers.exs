@@ -1,0 +1,36 @@
+defmodule Consumer.ReferenceOffers do
+  alias Plug.Conn.Utils
+
+  def offer_quality([], _, _), do: 1000
+
+  def offer_quality(headers, major, minor) do
+    ranges =
+      for header <- headers,
+          item <- Utils.list(header),
+          {:ok, type, sub, fields} <- [Utils.media_type(item)],
+          type in ["*", major],
+          sub in ["*", minor] do
+        {type <> "/" <> sub, Map.get(fields, "q", "1")}
+      end
+
+    [major <> "/" <> minor, major <> "/*", "*/*"]
+    |> Enum.find_value(&List.keyfind(ranges, &1, 0))
+    |> case do
+      nil ->
+        0
+
+      {_, value} ->
+        cond do
+          Regex.match?(~r/\A1(?:\.0{0,3})?\z/, value) ->
+            1000
+
+          Regex.match?(~r/\A0\.[0-9]{0,3}\z/, value) ->
+            "0." <> digits = value
+            digits |> String.pad_trailing(3, "0") |> String.to_integer()
+
+          true ->
+            0
+        end
+    end
+  end
+end

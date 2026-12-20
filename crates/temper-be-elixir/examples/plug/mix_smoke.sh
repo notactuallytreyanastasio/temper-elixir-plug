@@ -24,6 +24,8 @@ cp "$fixture/request_pipeline_cases.exs" test/request_pipeline_test.exs
 cp "$fixture/parser_chain_cases.exs" test/parser_chain_test.exs
 cp "$fixture/upload_pipeline_cases.exs" test/upload_pipeline_test.exs
 cp "$fixture/route_pipeline_cases.exs" test/route_pipeline_test.exs
+cp "$fixture/catalog.ex" lib/
+cp "$fixture/reference_offers.exs" "$fixture/catalog_cases.exs" test/
 cp "$fixture/negotiation_cases.exs" test/negotiation_test.exs
 cp "$fixture/mounted_pipeline_cases.exs" test/mounted_pipeline_test.exs
 cp "$fixture/search_pipeline_cases.exs" test/search_pipeline_test.exs
