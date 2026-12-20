@@ -40,7 +40,7 @@ A backend list names the backends with connected code, and others use the
 Temper implementation. This one lists every backend except Lua, so Lua uses the
 Temper implementation even without `--no-connected`.
 
-    @connected(["cpp", "csharp", "java", "js", "py", "rust"])
+    @connected(["cpp", "csharp", "elixir", "java", "js", "py", "rust"])
     export class Doubler {
       public twice(i: Int): Int { i * 2 + 1000 }
     }

@@ -115,7 +115,41 @@ The [Plug client](examples/plug/README.md#calling-plug-from-temper)
 passes the connection as an opaque type parameter `C`. Temper checks
 arguments and preserves the result type at each call. The host must
 honor the signature. Elixir receives the connection directly, with no
-runtime type parameter. Host-backed classes are still unsupported.
+runtime type parameter.
+
+## Connected classes
+
+An `@connected` class with a complete Temper body can replace its
+constructor and public instance methods with Elixir functions. Use
+`_connected/<Class>/constructor.ex` and `_connected/<Class>/<method>.ex`
+beside the declaring module. The backend list and `--no-connected`
+select the implementation just as for functions. Selecting Elixir
+requires all public methods, even if only one is called.
+
+The [class fixture](../temper-funtests/cases/types/connected/connected.temper.md)
+includes a mutable counter and an immutable doubler. The host constructor
+returns an opaque value. Each method takes that value first, followed by
+the Temper arguments.
+
+| Host file | Elixir implementation | Observable result |
+| --- | --- | --- |
+| `Counter/constructor.ex` | `fn -> 0 end` | Each new counter starts at zero |
+| `Counter/add.ex` | `fn n, i -> {nil, n + i} end` | Every alias observes the updated total |
+| `Counter/total.ex` | `fn n -> {n, n} end` | Returns the total and leaves it unchanged |
+| `Doubler/constructor.ex` | `fn -> nil end` | No mutable state needed |
+| `Doubler/twice.ex` | `fn _, i -> i * 2 end` | Returns the result directly |
+
+A private `var` field selects the mutable convention for all methods,
+including readers. They return `{result, updated_value}`. The generated
+wrapper stores the value under the instance reference in the caller’s
+state map. Immutable instances carry the value in their struct. Host
+calls can have side effects, so repeated calls must still execute.
+
+This convention supports private fields and ordinary public instance
+methods with required parameters. Public fields, static members,
+accessors, overloaded host paths, optional parameters and bubbling
+signatures are unsupported. Host functions must respect the declared
+result types and implement any required integer wrapping themselves.
 
 ## Function imports
 

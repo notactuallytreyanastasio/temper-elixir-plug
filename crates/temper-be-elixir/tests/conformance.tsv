@@ -45,7 +45,7 @@ types-string-indices	pass
 types-string-read	pass
 functions-connected	pass (host-specific)
 functions-connected-no-connected	pass
-types-connected	Elixir host implementation required for @connected Counter
+types-connected	pass (host-specific)
 types-connected-no-connected	pass
 types-int-shifty	pass
 types-list-reduce	pass
