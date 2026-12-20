@@ -4904,6 +4904,64 @@ fn elixir_byte_escape_requires_pure_ascii_substitutions() {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_exception_defaults_are_literal_and_dependency_free() {
+    let binding = r#"{"kind":"exception","module":"Temper.Failure","function":"failure"}"#;
+    with_library(
+        "elixir-exception",
+        &[("elixir.bindings.json", &format!("[{binding}]"))],
+        |dir| {
+            let root = Path::new(dir);
+            let build = |source: &str| {
+                fs::write(root.join("failure.temper"), source).unwrap();
+                tempest(&["build", "-w", dir, "-b", "elixir"])
+            };
+            for declaration in [
+                r#"failure(n: Int): String { "message" }"#,
+                r#"failure(): Int { 500 }"#,
+                r#"failure(): Pair<Int, String> { new Pair(99, "low") }"#,
+                r#"failure(): Pair<Int, String> { new Pair(1000, "high") }"#,
+                r#"failure(): String { console.log("effect"); "message" }"#,
+                r#"failure(): Pair<Int, String> { new Pair(400, dynamicMessage()) }"#,
+            ] {
+                let (code, out, err) = build(&format!(
+                    r#"let dynamicMessage(): String {{ "dynamic" }}
+export let {declaration}"#
+                ));
+                assert!(
+                    code != 0 && format!("{out}{err}").contains("expected a nullary literal"),
+                    "{declaration}: {out}{err}"
+                );
+            }
+            let source = r#"export let failure(): String { "literal #{raise 1}" }"#;
+            let (code, out, err) = build(source);
+            assert_eq!(code, 0, "{out}{err}");
+            let project = root.join("temper.out/elixir/a");
+            assert!(
+                fs::read_to_string(project.join("mix.exs"))
+                    .unwrap()
+                    .contains("deps: []")
+            );
+            let text = fs::read_to_string(project.join("lib/bindings.ex")).unwrap();
+            assert!(
+                text.contains(r#"defexception message: "literal \#{raise 1}""#),
+                "{text}"
+            );
+            fs::write(
+                root.join("elixir.bindings.json"),
+                format!("[{binding},{binding}]"),
+            )
+            .unwrap();
+            let (code, out, err) = build(source);
+            assert!(
+                code != 0 && format!("{out}{err}").contains("duplicate definition"),
+                "{out}{err}"
+            );
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_status_binding_requires_static_unique_numeric_keys() {
     let config = r#"[{"kind":"status","module":"Temper.Example.Status","function":"statuses"}]"#;
     with_library(
