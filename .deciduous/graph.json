@@ -2760,6 +2760,16 @@
       "to_change_id": "a7271fdc-f1a7-4834-a288-56252c7c085c",
       "weight": 1.0
     },
+    "825badb60a652a2ae4ba": {
+      "author": "Codex",
+      "created_at": "2026-12-20T12:59:53.285008+00:00",
+      "edge_id": "825badb60a652a2ae4ba",
+      "edge_type": "leads_to",
+      "from_change_id": "46f3819d-c786-41dd-9544-e898154cb5ca",
+      "rationale": "Parse only portable structure in Temper and keep atom lookup and versioned documentation on the BEAM",
+      "to_change_id": "163bc0ee-3746-4bcc-b831-0f6af01a6889",
+      "weight": 1.0
+    },
     "829f06bdbfc9263a4917": {
       "author": "Codex",
       "created_at": "2026-12-20T06:20:32.073061823+00:00",
@@ -4390,6 +4400,16 @@
       "to_change_id": "dd9cb7f8-411d-4bf7-b492-1b20c20b331b",
       "weight": 1.0
     },
+    "ce71d2f1a9211d0fa3a3": {
+      "author": "Codex",
+      "created_at": "2026-12-20T13:03:34.349521469+00:00",
+      "edge_id": "ce71d2f1a9211d0fa3a3",
+      "edge_type": "leads_to",
+      "from_change_id": "163bc0ee-3746-4bcc-b831-0f6af01a6889",
+      "rationale": "Validate pinned link output and safe atom resolution in both connection profiles",
+      "to_change_id": "d669e0f8-4b57-4306-b9b9-6a44b2949bf7",
+      "weight": 1.0
+    },
     "cec38ea0f43b1557bae9": {
       "author": "Codex",
       "created_at": "2026-12-20T02:20:16.850763082+00:00",
@@ -5330,6 +5350,16 @@
       "to_change_id": "400ce219-0d1d-4ce2-bb51-d36aaec6f19a",
       "weight": 1.0
     },
+    "fa3fcd39a8a9de0e196a": {
+      "author": "Codex",
+      "created_at": "2026-12-20T13:03:34.859103520+00:00",
+      "edge_id": "fa3fcd39a8a9de0e196a",
+      "edge_type": "leads_to",
+      "from_change_id": "d669e0f8-4b57-4306-b9b9-6a44b2949bf7",
+      "rationale": "Six editor and stack tests remain alongside ten action cases",
+      "to_change_id": "2956eb96-13cd-4dbc-82a8-f748f43fe986",
+      "weight": 1.0
+    },
     "fad205cab31069e5be55": {
       "author": "Codex",
       "created_at": "2026-12-20T01:38:18.774599839+00:00",
@@ -6017,6 +6047,20 @@
       "title": "Generated store resolution passes both pinned doctests and legacy CLI coverage",
       "updated_at": "2026-12-20T04:29:48.261482443+00:00"
     },
+    "163bc0ee-3746-4bcc-b831-0f6af01a6889": {
+      "author": "Codex",
+      "change_id": "163bc0ee-3746-4bcc-b831-0f6af01a6889",
+      "created_at": "2026-12-20T12:58:38.960406533+00:00",
+      "description": "Temper partitions captures and calls a checked opaque resolver. The host uses Integer.parse for signed, arbitrary precision arities, Module.safe_concat and String.to_existing_atom. Only documented non-hidden functions or macros get versioned links. Preserve escaped text on lookup failure. Standalone test VMs must load Plug metadata for application ownership.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "8109947b04d953176f74feda805c2786c06047e3"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Keep Debugger reference parsing portable and resolve existing atoms and docs on the BEAM",
+      "updated_at": "2026-12-20T12:59:53.016271157+00:00"
+    },
     "164f92e8-37c6-47af-8329-14ad17d38b37": {
       "author": "Codex",
       "change_id": "164f92e8-37c6-47af-8329-14ad17d38b37",
@@ -6579,6 +6623,19 @@
       "status": "completed",
       "title": "Generated host tokens interoperate with pinned Plug across request processes",
       "updated_at": "2026-12-20T12:32:24.748562346+00:00"
+    },
+    "2956eb96-13cd-4dbc-82a8-f748f43fe986": {
+      "author": "Codex",
+      "change_id": "2956eb96-13cd-4dbc-82a8-f748f43fe986",
+      "created_at": "2026-12-20T13:03:34.696352410+00:00",
+      "description": "Enable the two editor cases and four stacktrace cases in the pinned Debugger file. Stage the pinned source and test paths under the sandbox and preserve host module identity for frame metadata. Cover missing sources, file boundaries and HTML escaping. Track ten action cases and two missing exports separately.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Render Debugger stack frames, source snippets and editor links",
+      "updated_at": "2026-12-20T13:03:34.696352410+00:00"
     },
     "29892f39-b53b-4b4a-92a0-a3feddca9fdd": {
       "author": "Codex",
@@ -7478,9 +7535,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Implement Debugger.get_mfa/1 and documentation links without creating atoms",
-      "updated_at": "2026-12-20T12:54:18.810465532+00:00"
+      "updated_at": "2026-12-20T13:03:34.488882691+00:00"
     },
     "470055f3-155b-4124-8235-5b7c579dd716": {
       "author": "Codex",
@@ -11766,6 +11823,20 @@
       "status": "completed",
       "title": "Keep asynchronous requests in the Elixir GenServer API",
       "updated_at": "2026-12-19T21:46:25.291666664+00:00"
+    },
+    "d669e0f8-4b57-4306-b9b9-6a44b2949bf7": {
+      "author": "Codex",
+      "change_id": "d669e0f8-4b57-4306-b9b9-6a44b2949bf7",
+      "created_at": "2026-12-20T13:03:34.055744829+00:00",
+      "description": "Reference, host and packaged native passed 549 tests and 76 doctests each including 20/36 Debugger cases. Both Mix suites exercise 726 get_mfa inputs and two fresh atom names. Host 210 and native 54 Mix checks passed. 147 tests per portable target, Clippy and compiler CLI checks passed. Coverage 348/362 host and 352/362 native. Loading application metadata fixed missing links in standalone VMs.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "9d43775c7c3954901cee4c8fb1ef2f6469d08de3"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Debugger reference resolution and HexDocs links pass both new upstream cases",
+      "updated_at": "2026-12-20T13:03:34.209666272+00:00"
     },
     "d753e975-0ecb-4e25-83fa-aa63e50a90f3": {
       "author": "Codex",
