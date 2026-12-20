@@ -12,6 +12,66 @@ defmodule CallbackContractsTest do
     :ok
   end
 
+  defp behaviours(module) do
+    for {:behaviour, declarations} <- module.module_info(:attributes),
+        owner <- declarations,
+        do: owner
+  end
+
+  test "each upstream behaviour is implemented against the selected provider" do
+    upstream = Application.spec(:plug, :modules)
+
+    contracts =
+      for module <- upstream, owner <- behaviours(module), owner in upstream do
+        peer = Module.concat(Temper, module)
+        # Protocol implementations use their own protocol in both profiles.
+        expected =
+          if @native or owner == Plug.Exception, do: Module.concat(Temper, owner), else: owner
+
+        assert behaviours(peer) == [expected]
+        {peer, expected}
+      end
+
+    assert length(contracts) == 18
+  end
+
+  test "Builder keeps both callbacks overridable under the selected behaviour" do
+    {[{pipeline, _}], diagnostics} =
+      Code.with_diagnostics(fn ->
+        Code.compile_string("""
+        defmodule OverridingPipeline do
+          use Temper.Plug.Builder
+          plug(:finish)
+          def init(options), do: super([:wrapped | options])
+          def call(conn, options), do: super(conn, options)
+          defp finish(conn, _opts), do: assign(conn, :ran, true)
+        end
+        """)
+      end)
+
+    assert diagnostics == []
+    assert behaviours(pipeline) == [if(@native, do: Temper.Plug, else: Plug)]
+    assert pipeline.init([]) == [:wrapped]
+    assert pipeline.call(Temper.Plug.Test.conn(:get, "/"), []).assigns.ran
+  end
+
+  test "Elixir diagnoses incomplete consumers of the generated Plug behaviour" do
+    {_, diagnostics} =
+      Code.with_diagnostics(fn ->
+        Code.compile_string("""
+        defmodule IncompletePipeline do
+          @behaviour Temper.Plug
+          @impl true
+          def init(opts), do: opts
+        end
+        """)
+      end)
+
+    assert [%{severity: :warning, message: message}] = diagnostics
+    assert message =~ "call/2"
+    assert message =~ "Temper.Plug"
+  end
+
   defp signatures(module, connection) do
     {:ok, callbacks} = Code.Typespec.fetch_callbacks(module)
 
