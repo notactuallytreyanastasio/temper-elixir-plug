@@ -1380,6 +1380,16 @@
       "to_change_id": "596bc238-52bb-41ac-845f-205037ceaa13",
       "weight": 1.0
     },
+    "2dbc9e31cc77642f6ec6": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:23:03.324474847+00:00",
+      "edge_id": "2dbc9e31cc77642f6ec6",
+      "edge_type": "leads_to",
+      "from_change_id": "4cbf9e06-685d-4ace-aeff-9442d77a0613",
+      "rationale": "Cross the transport boundary after validating test adapters",
+      "to_change_id": "88c591ca-3f31-41dc-be32-10b320dba9e2",
+      "weight": 1.0
+    },
     "2dfa08ef1a4d3078c7c9": {
       "author": "Codex",
       "created_at": "2026-12-20T05:36:17.435851962+00:00",
@@ -3740,6 +3750,16 @@
       "to_change_id": "6c021e39-fcb1-43b1-8a93-41a1445bdf58",
       "weight": 1.0
     },
+    "791106b4d16390ec4ef1": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:21:22.802508614+00:00",
+      "edge_id": "791106b4d16390ec4ef1",
+      "edge_type": "leads_to",
+      "from_change_id": "059d348d-ebfa-4a77-9ed5-2f66d84b19cb",
+      "rationale": "Compare observable side effects of a parser chain",
+      "to_change_id": "35c42003-a7b0-4361-a52e-70a7bbe7b892",
+      "weight": 1.0
+    },
     "7915f9d2582f2c54ffe5": {
       "author": "Codex",
       "created_at": "2026-12-20T10:30:09.943300513+00:00",
@@ -5170,6 +5190,16 @@
       "to_change_id": "b8b3d40b-73fc-46e4-9ef2-1e972e689f82",
       "weight": 1.0
     },
+    "a779cbb0018870f8d7d9": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:22:26.373455216+00:00",
+      "edge_id": "a779cbb0018870f8d7d9",
+      "edge_type": "leads_to",
+      "from_change_id": "9d53b307-fa02-4951-b985-f4df71e2b0bf",
+      "rationale": "Check both ends of the parser chain",
+      "to_change_id": "5f73032f-eb3c-43e8-9ffe-fbab9a760ac9",
+      "weight": 1.0
+    },
     "a804fa0baf9790d0af3a": {
       "author": "Codex",
       "created_at": "2026-12-20T19:04:55.612886892+00:00",
@@ -6520,6 +6550,16 @@
       "to_change_id": "17e88de0-5dc4-415a-86d9-1ceada224383",
       "weight": 1.0
     },
+    "d98e172e52777b3e902d": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:22:25.067050780+00:00",
+      "edge_id": "d98e172e52777b3e902d",
+      "edge_type": "leads_to",
+      "from_change_id": "35c42003-a7b0-4361-a52e-70a7bbe7b892",
+      "rationale": "Check the callback trace and remaining body",
+      "to_change_id": "9d53b307-fa02-4951-b985-f4df71e2b0bf",
+      "weight": 1.0
+    },
     "d9a6eaff1eda1f46f6cd": {
       "author": "Codex",
       "created_at": "2026-12-20T05:23:28.395420572+00:00",
@@ -7560,6 +7600,16 @@
       "to_change_id": "45b9c5dc-0f27-4037-9821-549912ee6e7b",
       "weight": 1.0
     },
+    "f85fc07bb13c29efe510": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:23:02.532263113+00:00",
+      "edge_id": "f85fc07bb13c29efe510",
+      "edge_type": "leads_to",
+      "from_change_id": "5f73032f-eb3c-43e8-9ffe-fbab9a760ac9",
+      "rationale": "Verify boundary conditions in both consumer builds",
+      "to_change_id": "4cbf9e06-685d-4ace-aeff-9442d77a0613",
+      "weight": 1.0
+    },
     "f8c2fb349e628c884a02": {
       "author": "Codex",
       "created_at": "2026-12-20T04:08:56.162956066+00:00",
@@ -7988,9 +8038,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Compare custom parser chains and short circuit behavior against Plug",
-      "updated_at": "2026-12-20T19:20:07.796470418+00:00"
+      "updated_at": "2026-12-20T19:23:02.875024506+00:00"
     },
     "05d59b63-e73b-49a1-8b54-44ca8f8a144b": {
       "author": "Codex",
@@ -10025,6 +10075,19 @@
       "title": "Verify actual callback inputs and module ownership in integration tests",
       "updated_at": "2026-12-20T04:14:21.416797635+00:00"
     },
+    "35c42003-a7b0-4361-a52e-70a7bbe7b892": {
+      "author": "Codex",
+      "change_id": "35c42003-a7b0-4361-a52e-70a7bbe7b892",
+      "created_at": "2026-12-20T19:21:22.474338862+00:00",
+      "description": "Read two binary bytes in the first stage, then check the later stage sees the assigned prefix, updated request body and headers. Compare pass-through, rejection and exception paths with upstream Plug and verify stages are skipped on initialization failure or bypass.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Observe custom parser chains at initialization, each call and final delivery",
+      "updated_at": "2026-12-20T19:21:22.474338862+00:00"
+    },
     "36237808-7116-4a1f-83bd-01ff0bf54a20": {
       "author": "Codex",
       "change_id": "36237808-7116-4a1f-83bd-01ff0bf54a20",
@@ -10933,6 +10996,20 @@
       "title": "Share sealed variant dispatch between portable functions and adapter reply patterns",
       "updated_at": "2026-12-20T09:24:17.204808329+00:00"
     },
+    "4cbf9e06-685d-4ace-aeff-9442d77a0613": {
+      "author": "Codex",
+      "change_id": "4cbf9e06-685d-4ace-aeff-9442d77a0613",
+      "created_at": "2026-12-20T19:23:02.317804901+00:00",
+      "description": "The 22 additional query and media cases passed with warnings treated as errors. 278 host and 115 native checks, 1028 comparative application scenarios per consumer. Query rejection bypasses parsers and pass rules only apply after all stages decline.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "03444207ab5e789a2f5ef6a99cced188ccc0a14f"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "All 60 custom parser request cases agree with upstream Plug",
+      "updated_at": "2026-12-20T19:23:02.710147976+00:00"
+    },
     "4cdac087-7069-4409-a1fe-0b84332160d9": {
       "author": "Codex",
       "change_id": "4cdac087-7069-4409-a1fe-0b84332160d9",
@@ -11687,6 +11764,19 @@
       "status": "completed",
       "title": "Keep shared StringBuilder handles in the explicit state with reversed binary chunks",
       "updated_at": "2026-12-20T04:58:40.979997594+00:00"
+    },
+    "5f73032f-eb3c-43e8-9ffe-fbab9a760ac9": {
+      "author": "Codex",
+      "change_id": "5f73032f-eb3c-43e8-9ffe-fbab9a760ac9",
+      "created_at": "2026-12-20T19:22:25.872326294+00:00",
+      "description": "Exercise the exact 128-byte query limit and invalid UTF-8. Require no callback or sent response on rejection. Verify case-sensitive pass rules with parameters on PATCH and DELETE.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Check query errors before parser execution and pass rules after every parser declines",
+      "updated_at": "2026-12-20T19:22:25.872326294+00:00"
     },
     "5f98e7b5-5a00-496d-9eb3-54a7bbe66d0d": {
       "author": "Codex",
@@ -13463,6 +13553,19 @@
       "title": "Recognize private first-match replacement and append with List.keystore",
       "updated_at": "2026-12-20T01:04:42.015708299+00:00"
     },
+    "88c591ca-3f31-41dc-be32-10b320dba9e2": {
+      "author": "Codex",
+      "change_id": "88c591ca-3f31-41dc-be32-10b320dba9e2",
+      "created_at": "2026-12-20T19:23:03.121193312+00:00",
+      "description": "Check transport-level unread body handling and subsequent request recovery for a custom parser that declines or rejects after reading a prefix, under cleartext and verified TLS.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Compare the same partial-read parser chain on persistent Cowboy requests",
+      "updated_at": "2026-12-20T19:23:03.121193312+00:00"
+    },
     "88d7d226-6bf1-4696-903e-1b3e4922817a": {
       "author": "Codex",
       "change_id": "88d7d226-6bf1-4696-903e-1b3e4922817a",
@@ -14354,6 +14457,20 @@
       "status": "completed",
       "title": "Raise typed function coverage and compare Plug.Conn specs against upstream BEAMs",
       "updated_at": "2026-12-20T14:03:04.398933047+00:00"
+    },
+    "9d53b307-fa02-4951-b985-f4df71e2b0bf": {
+      "author": "Codex",
+      "change_id": "9d53b307-fa02-4951-b985-f4df71e2b0bf",
+      "created_at": "2026-12-20T19:22:24.650078483+00:00",
+      "description": "24 early termination and continuation paths, 14 bypasses. Both consumers preserved options, partial reads, request headers and response bodies. 276 host and 113 native Mix checks passed.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "ed08f981026d4f813c55deb6ce4eae638c613d0a"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Custom parser chains match Plug across 38 requests and an initialization error",
+      "updated_at": "2026-12-20T19:22:25.440308900+00:00"
     },
     "9d710ea5-50d9-4dd4-a376-f05f890a38c1": {
       "author": "Codex",
