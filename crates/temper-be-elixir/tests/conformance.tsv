@@ -74,7 +74,7 @@ types-netresponse	another library's name: std/net.type NetRequest, without std's
 types-netresponse-not-found	another library's name: std/net.type NetResponse, without std's names
 classes	TypeValue
 nullables	pass
-generics	BlockValue
+generics	non-literal or mutable module binding
 functions	function literal capturing a reassigned or recursive binding
 defaults	Elixir currently requires one module per library
 module-state	non-literal or mutable module binding
