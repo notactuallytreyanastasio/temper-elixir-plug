@@ -57,7 +57,7 @@ defp store_cursor(conn, cursor, adapter, state) do
 end
 
 defp scan_part({:scan, data, :headers, state}, adapter, opts, boundary, _) do
-  case :plug_multipart.parse_headers(data, boundary) do
+  case Temper.Scanner.parse_headers(data, boundary) do
     {:ok, headers, rest} -> {:ok, headers, rest, state}
     {:done, _} -> {:done, state}
     :more -> refill_part(data, :headers, adapter, state, opts)

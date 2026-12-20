@@ -344,6 +344,10 @@ enum Binding {
         function: String,
         reply: Option<AdapterReply>,
     },
+    MultipartHeaders {
+        module: String,
+        function: String,
+    },
     MultipartBody {
         module: String,
         function: String,
@@ -351,6 +355,7 @@ enum Binding {
     MultipartReader {
         module: String,
         body_module: Option<String>,
+        headers_module: Option<String>,
         function: String,
         media: String,
     },
@@ -876,6 +881,7 @@ impl Generator<'_> {
                 | Binding::UpgradeAdapter {
                     module, function, ..
                 }
+                | Binding::MultipartHeaders { module, function }
                 | Binding::MultipartBody { module, function }
                 | Binding::MultipartReader {
                     module, function, ..
@@ -1175,10 +1181,25 @@ impl Generator<'_> {
                     }
                     &[("fetch_query_params", 1)]
                 }
+                Binding::MultipartHeaders { .. } => &[
+                    ("header_block", 1),
+                    ("header_name", 3),
+                    ("header_space", 3),
+                    ("header_start", 3),
+                    ("header_value", 4),
+                ],
                 Binding::MultipartBody { .. } => &[("offset", 1)],
                 Binding::MultipartReader {
-                    media, body_module, ..
+                    media,
+                    body_module,
+                    headers_module,
+                    ..
                 } => {
+                    if let Some(scanner) = headers_module
+                        && !bindings.iter().any(|b| matches!(b, Binding::MultipartHeaders { module, .. } if module == scanner))
+                    {
+                        return Err(format!("{context}: multipart_reader requires multipart_headers in {scanner}"));
+                    }
                     if let Some(scanner) = body_module
                         && !bindings.iter().any(|b| matches!(b, Binding::MultipartBody { module, .. } if module == scanner))
                     {
@@ -2076,6 +2097,7 @@ end"#
                     | Binding::Utf8Validator { .. }
                     | Binding::BinaryList { .. }
                     | Binding::LegacyMime { .. }
+                    | Binding::MultipartHeaders { .. }
                     | Binding::MultipartBody { .. }
                     | Binding::MediaType { .. }
                     | Binding::BinaryMap { .. }
@@ -2887,6 +2909,7 @@ end"#
                 | Binding::TestTransport { .. }
                 | Binding::AdapterConn { .. }
                 | Binding::UpgradeAdapter { .. }
+                | Binding::MultipartHeaders { .. }
                 | Binding::MultipartBody { .. }
                 | Binding::MultipartReader { .. }
                 | Binding::ReadBody { .. }
@@ -3751,6 +3774,25 @@ end"
                     ),
                 ));
             }
+            Binding::MultipartHeaders { .. } => {
+                if !matches!((self.p.decls.type_params(decl), sig.params),
+                    ([t], [TypeId::BOOLEAN, TypeId::BOOLEAN, TypeId::INT64, TypeId::INT64,
+                           find, closing, complete, more, retain, finish, parse])
+                    if opaque(sig.result, *t) && *more == sig.result
+                    && self.p.types.nullable_of(TypeId::INT64).is_some_and(|offset|
+                        self.matches_callback(*find, &[], offset))
+                    && [closing, complete].iter().all(|&&f|
+                        self.matches_callback(f, &[TypeId::INT64], TypeId::BOOLEAN))
+                    && [retain, finish, parse].iter().all(|&&f|
+                        self.matches_callback(f, &[TypeId::INT64], sig.result)))
+                {
+                    return Err("expected multipart header policy with nullable Int64 search, predicates and opaque result callbacks".into());
+                }
+                let code = include_str!("multipart_headers.ex")
+                    .trim_end()
+                    .replace("Temper.Portable.multipart_headers", &target);
+                return Ok(("parse_headers".into(), 2, code));
+            }
             Binding::MultipartBody { .. } => {
                 if !matches!((self.p.decls.type_params(decl),sig.params),
                     ([t], [TypeId::BOOLEAN, TypeId::INT64, TypeId::INT64, find, tail, done, whole, split])
@@ -3768,7 +3810,10 @@ end"
                 return Ok(("parse_body".into(), 2, code));
             }
             Binding::MultipartReader {
-                media, body_module, ..
+                media,
+                body_module,
+                headers_module,
+                ..
             } => {
                 if !matches!((self.p.decls.type_params(decl),sig.params),
                     ([param],[input,test,step]) if self.p.decls.supers(*param).is_empty()
@@ -3792,6 +3837,13 @@ end"
                         &format!("{media}.content_type"),
                     )
                     .replace("Temper.Portable.read_while", &target)
+                    .replace(
+                        "Temper.Scanner.parse_headers",
+                        &format!(
+                            "{}.parse_headers",
+                            headers_module.as_deref().unwrap_or(":plug_multipart")
+                        ),
+                    )
                     .replace(
                         "Temper.Scanner.parse_body",
                         &format!(
