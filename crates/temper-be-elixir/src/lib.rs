@@ -49,6 +49,14 @@ pub const BACKEND: Backend = Backend {
 };
 
 pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
+    // Elixir can evaluate a value despite a static type mismatch. Resolve
+    // those wrappers before analysis, retaining ordinary runtime failures.
+    let profile = temper_tmpl::Profile {
+        native: temper_tmpl::Features::RUNS_TYPE_ERRORS,
+        ..temper_tmpl::Profile::full()
+    };
+    let settled = temper_tmpl::errors::settle(p, &profile);
+    let p = settled.as_ref().unwrap_or(p);
     let lowered = temper_tmpl::switches::to_if_chains(p);
     let p = lowered.as_ref().unwrap_or(p);
     let immediate = immediate::lower(p);
@@ -143,6 +151,7 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
             });
         }
         let analysis = translate::Generator {
+            runs_type_errors: settled.is_some(),
             current: module,
             imports: &imports,
             unstable: &unstable,

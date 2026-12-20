@@ -57,7 +57,7 @@ interfaces-property-members	pass
 semantics-constness	pass
 casts-as-expr	pass
 types-list-operations	pass
-semantics-broken	Error
+semantics-broken	pass
 semantics-type-checked-locals	BlockValue
 classes-angle-call	pass
 control-flow-actor-run	core.type SafeGenerator.nextSafe()
@@ -87,7 +87,7 @@ testing	another library's name: std/testing.type Test, without std's names
 renamed	pass
 async-turns	New
 libraries	pass
-errors	Error
+errors	pass
 triple	pass
 content-tags	pass
 json-adapters	another library's name: std/json.type JsonAdapter, without std's names

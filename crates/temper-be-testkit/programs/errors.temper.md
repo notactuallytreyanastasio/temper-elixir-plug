@@ -63,7 +63,7 @@ A method with an error fails, but not its class's others:
 `mismatched` and `bad` have type-only errors, which run on where
 ill-typed code runs:
 
-```log interp js lua py
+```log interp js lua py elixir
 2 1 -1 -1 -1 -1
 1 6 3 3
 ```
@@ -81,7 +81,7 @@ The type-only errors, which run on where ill-typed code runs:
     let j = dropped(1) orelse "dropped";
     console.log("${g} ${h} ${i} ${j}");
 
-```log interp js lua py
+```log interp js lua py elixir
 1! text in dropped
 ```
 

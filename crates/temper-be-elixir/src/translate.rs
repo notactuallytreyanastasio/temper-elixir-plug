@@ -53,6 +53,7 @@ pub(crate) struct Modules {
     alias_root: bool,
 }
 pub struct Generator<'a> {
+    pub runs_type_errors: bool,
     pub ordered_maps: &'a maps::MapOrder,
     pub assigned: &'a HashSet<DeclId>,
     pub bound: Option<bounds::Bound>,
@@ -2129,6 +2130,13 @@ end"#
                     }
                     if let Some(chain) = self.string_chain(id, lines) {
                         return chain;
+                    }
+                    if self.runs_type_errors
+                        && let [left, right] = self.p.nodes.list(args)
+                    {
+                        let left = self.string_operand(*left, lines)?;
+                        let right = self.string_operand(*right, lines)?;
+                        return Ok(format!("({left} <> {right})"));
                     }
                 }
                 if let [arg] = self.p.nodes.list(args) {

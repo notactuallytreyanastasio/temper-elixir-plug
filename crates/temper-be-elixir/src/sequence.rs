@@ -285,9 +285,11 @@ pub fn lower(p: Program) -> (Program, HashSet<DeclId>) {
     let mut joins = HashSet::new();
     let mut blocks = Vec::new();
     let mut needed = false;
+    let mut errors = vec![];
     for root in p.modules.iter().flat_map(|m| m.roots()) {
         walk(&p, root, &mut |id| match p.nodes.get(id) {
             Node::Block { .. } => blocks.push(id),
+            Node::Error { value: None, .. } => errors.push(id),
             Node::BlockValue { stmts, .. }
                 if p.nodes.list(stmts).iter().any(|&s| {
                     matches!(p.nodes.get(s), Node::Assign { .. } | Node::SetField { .. })
@@ -298,12 +300,18 @@ pub fn lower(p: Program) -> (Program, HashSet<DeclId>) {
             _ => {}
         });
     }
-    if !needed {
+    if !needed && errors.is_empty() {
         return (p, joins);
     }
     let mut b = Builder::from_program(p);
     let mut steps = Vec::new();
-    let mut changed = false;
+    // Remaining errors fail exactly where evaluated. Use the same node
+    // as bubble() so recovery also carries the current explicit heap.
+    let mut changed = !errors.is_empty();
+    for error in errors {
+        let failure = b.bubble(b.program().nodes.ty(error));
+        b.replace_with(error, failure);
+    }
     for block in blocks.into_iter().rev() {
         let stmts = b.program().nodes.kids(block).to_vec();
         let mut out = vec![];

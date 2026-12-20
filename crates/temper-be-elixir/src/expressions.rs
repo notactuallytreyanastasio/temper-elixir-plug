@@ -147,6 +147,26 @@ impl Generator<'_> {
         Some(super::string(&text))
     }
 
+    // Type-only errors can leave a non-string in a string local. Delay
+    // conversion until interpolation and preserve Temper's spelling of null.
+    pub(super) fn string_operand(&self, id: NodeId, lines: &mut Vec<String>) -> Code {
+        let value = self.eval(id, lines)?;
+        if !self.runs_type_errors
+            || match self.p.nodes.get(id) {
+                Node::StringLit { .. } => true,
+                Node::Op { op, .. } => op.info().is_some_and(|info| info.name == "String.cat"),
+                _ => false,
+            }
+        {
+            return Ok(value);
+        }
+        self.helpers.borrow_mut().insert(
+            r#"defp temper_string_operand(nil), do: "null"
+defp temper_string_operand(value), do: to_string(value)"#,
+        );
+        Ok(format!("temper_string_operand({value})"))
+    }
+
     // Preserve the first computation and any shared prefix. The remaining
     // operands are reads or literals, so reassociation cannot move effects
     // or bindings across a concatenation.
@@ -171,10 +191,10 @@ impl Generator<'_> {
             return None;
         }
         Some((|| {
-            let mut text = format!("({}", self.eval(prefix, lines)?);
+            let mut text = format!("({}", self.string_operand(prefix, lines)?);
             for part in suffix.into_iter().rev() {
                 text.push_str(" <> ");
-                text.push_str(&self.eval(part, lines)?);
+                text.push_str(&self.string_operand(part, lines)?);
             }
             text.push(')');
             Ok(text)
