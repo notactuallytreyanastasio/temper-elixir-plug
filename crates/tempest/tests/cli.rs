@@ -2954,6 +2954,10 @@ fn elixir_plug_string_and_branch_semantics() {
             include_str!("../../temper-be-elixir/examples/plug/src/cookies.temper"),
         ),
         (
+            "body.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/body.temper"),
+        ),
+        (
             "sessions.temper",
             include_str!("../../temper-be-elixir/examples/plug/src/sessions.temper"),
         ),
@@ -3123,7 +3127,7 @@ fn elixir_plug_string_and_branch_semantics() {
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 70 of 70\n"), "{out}{err}");
+            assert!(out.ends_with("Tests passed: 72 of 72\n"), "{out}{err}");
         }
     });
 }
@@ -3327,6 +3331,7 @@ test("fold from the seed in list order") {
             fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
         assert!(
             text.contains("Enum.reduce(items, 10, &subtract/2)")
+                && text.contains("Enum.reduce(items, 10, fn _, acc ->")
                 && text.contains("subtract(acc, acc)")
                 && text.contains("Enum.reduce(items, seed, fn digit, total ->"),
             "{text}"

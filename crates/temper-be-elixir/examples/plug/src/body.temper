@@ -1,0 +1,10 @@
+// The adapter decides whether a read advances the connection. On errors
+// it returns its result without invoking the continuation.
+export let readBody<C, S, O, R>(
+  conn: C, state: S, options: O,
+  read: fn (S, O, update: fn (S): C): R,
+  advance: fn (C, S): C,
+): R {
+  let update: fn (S): C = fn (next: S): C { advance(conn, next) };
+  read(state, options, update)
+}

@@ -336,3 +336,15 @@ test("session commit skips absent drops and distinguishes renewal from write") {
   assert(commitSession<Int>(0, true, false, true, remove, expire, save) == 2);
   assert(commitSession<Int>(0, false, false, false, remove, expire, save) == 3);
 }
+
+test("body reads return a new connection only through the supplied continuation") {
+  let advance: fn (Int, Int): Int = fn (conn: Int, state: Int): Int { conn + state };
+  let partial: fn (Int, Int, update: fn (Int): Int): Int = fn (
+    state: Int, limit: Int, update: fn (Int): Int,
+  ): Int { update(state + limit) };
+  let failed: fn (Int, Int, update: fn (Int): Int): Int = fn (
+    state: Int, limit: Int, update: fn (Int): Int,
+  ): Int { -1 };
+  assert(readBody<Int, Int, Int, Int>(100, 10, 2, partial, advance) == 112);
+  assert(readBody<Int, Int, Int, Int>(100, 10, 2, failed, advance) == -1);
+}
