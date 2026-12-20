@@ -252,6 +252,68 @@ impl Generator<'_> {
 }
 
 impl Generator<'_> {
+    // Match an entire two-key dispatch. The callback must be invoked
+    // once on a hit, and neither path may perform additional work.
+    pub(crate) fn literal_dispatch(&self, params: Kids, body: NodeId) -> Option<(&str, &str)> {
+        use Node::*;
+        let n = &self.p.nodes;
+        let ([first, second, callback, fallback], [stmt]) = (n.list(params), n.kids(body)) else {
+            return None;
+        };
+        let If {
+            cond,
+            then,
+            els: Some(other),
+        } = n.get(*stmt)
+        else {
+            return None;
+        };
+        let And { left, right } = n.get(cond) else {
+            return None;
+        };
+        let param = |id| match n.get(id) {
+            Param { decl } if !self.p.decls.get(decl).facts.contains(Facts::OPTIONAL) => Some(decl),
+            _ => None,
+        };
+        let literal = |test, expected| {
+            let Op { op, args, .. } = n.get(test) else {
+                return None;
+            };
+            let [receiver, value] = n.list(args) else {
+                return None;
+            };
+            let (Local { local }, StringLit { value }) = (n.get(*receiver), n.get(*value)) else {
+                return None;
+            };
+            (op.info()?.name == "String.eq" && local == param(expected)?)
+                .then(|| self.p.strings.get(value))
+        };
+        let returned = |block| {
+            let [stmt] = n.kids(block) else { return None };
+            match n.get(*stmt) {
+                Return { value } => value,
+                _ => None,
+            }
+        };
+        let CallValue {
+            callee,
+            args,
+            may_bubble: false,
+        } = n.get(returned(then)?)
+        else {
+            return None;
+        };
+        let (Local { local: on_match }, Local { local: miss }) =
+            (n.get(callee), n.get(returned(other)?))
+        else {
+            return None;
+        };
+        if on_match != param(*callback)? || !n.list(args).is_empty() || miss != param(*fallback)? {
+            return None;
+        }
+        Some((literal(left, *first)?, literal(right, *second)?))
+    }
+
     // A sequence of single-return guards can share a lazy cond with
     // the final if/else. Never move work out of a test or a branch.
     pub(super) fn predicate_chain<'a>(&'a self, mut stmts: &'a [NodeId]) -> Option<String> {

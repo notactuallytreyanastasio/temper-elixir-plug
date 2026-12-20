@@ -2997,6 +2997,10 @@ fn elixir_plug_string_and_branch_semantics() {
             .0;
         assert!(!head.contains("throw") && !head.contains("catch"), "{head}");
         assert_eq!(text.matches("defp temper_get(").count(), 1);
+        assert!(text.contains(
+            r#"def parse_form("application", "x-www-form-urlencoded", read, _), do: read.()"#
+        ));
+        assert!(text.contains("def parse_form(_, _, _, unhandled), do: unhandled"));
         let adapters =
             fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
         assert_eq!(adapters.matches("@behaviour Plug").count(), 3);

@@ -298,7 +298,19 @@ impl Generator<'_> {
                         args.insert(0, function.heap.into());
                     }
                     let head = format!("{visibility} {}", self.names.get(decl));
-                    if !function.threaded && self.pair_store(params, body) {
+                    if !function.threaded
+                        && let Some((first, second)) = self.literal_dispatch(params, body)
+                    {
+                        defs.push(format!(
+                            "{head}({}, {}, {}, _), do: {}.()\n{head}(_, _, _, {}), do: {}",
+                            string(first),
+                            string(second),
+                            args[2],
+                            args[2],
+                            args[3],
+                            args[3]
+                        ));
+                    } else if !function.threaded && self.pair_store(params, body) {
                         defs.push(format!(
                             "{head}({}), do: {}List.keystore({}, {}, 0, {{{}, {}}})",
                             args.join(", "),
