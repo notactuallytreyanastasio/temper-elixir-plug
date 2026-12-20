@@ -23,3 +23,14 @@ export let upgradeAdapter<C, S, P, A>(
   let update: fn (S): C = fn (next: S): C { advance(conn, next) };
   upgrade(state, protocol, args, update)
 }
+
+// Passing the next parser its original connection must never consume data.
+export let parseForm<T>(
+  mediaType: String, subtype: String, read: fn (): T, unhandled: T,
+): T {
+  if (mediaType == "application" && subtype == "x-www-form-urlencoded") {
+    read()
+  } else {
+    unhandled
+  }
+}

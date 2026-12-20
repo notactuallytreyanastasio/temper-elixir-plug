@@ -419,3 +419,12 @@ test("query encoding distinguishes list elements, empty names and skipped fields
   assert(nested[0] == "x[]=1");
   assert(nested[1] == "x[a%5Bb%5D]=3");
 }
+
+test("form parsing reads only the exact normalized media type") {
+  let read: fn (): String = fn (): String { "decoded" };
+  let skip: fn (): String = fn (): String { panic() };
+  assert(parseForm<String>("application", "x-www-form-urlencoded", read, "next") == "decoded");
+  assert(parseForm<String>("text", "x-www-form-urlencoded", skip, "next") == "next");
+  assert(parseForm<String>("application", "json", skip, "next") == "next");
+  assert(parseForm<String>("APPLICATION", "x-www-form-urlencoded", skip, "next") == "next");
+}
