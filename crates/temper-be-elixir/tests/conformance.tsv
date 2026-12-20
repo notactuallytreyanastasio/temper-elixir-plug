@@ -32,7 +32,7 @@ functions-constructor-callbacks	pass
 functions-locals	function literal requiring mutable state
 functions-simple-locals	pass
 imports-functions	Elixir currently requires one module per library
-types-list-sorting	core.type ListBuilder.sort()
+types-list-sorting	pass
 classes-property-order	pass
 functions-defaulting	non-literal or mutable module binding
 functions-named-args	non-literal or mutable module binding

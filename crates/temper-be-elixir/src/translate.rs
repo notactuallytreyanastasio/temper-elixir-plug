@@ -1469,6 +1469,10 @@ end"#
                         let fallback = self.eval(*fallback, lines)?;
                         Ok(self.list_get_or(&items, &index, &fallback))
                     }
+                    ("core.type Listed.sorted()", [compare]) => {
+                        self.helpers.borrow_mut().insert(include_str!("stable_sort.ex").trim_end());
+                        Ok(format!("temper_sorted({}, {})", self.eval(receiver, lines)?, self.eval(*compare, lines)?))
+                    }
                     ("core.type Listed.join()", [separator, callback]) => {
                         self.enumerate(receiver, *callback, "map_join", Some(*separator), lines)
                     }

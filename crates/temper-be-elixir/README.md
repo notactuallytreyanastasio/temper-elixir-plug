@@ -391,7 +391,13 @@ The compiler generates host-facing callback modules from an optional
   A `Listed<T>` parameter can hold a list or a builder, so reading it
   takes the current state. Calls on known immutable lists stay pure.
   Collection callbacks operate on snapshots and still require a body
-  that needs no shared state. Sorting remains unsupported.
+  that needs no shared state.
+- `sorted` returns a stable snapshot. `ListBuilder.sort` publishes the
+  result to aliases after all comparisons succeed. The generated helper
+  merges adjacent runs with `:lists.merge/3` from left to right in each
+  pass. It calls the comparator with the right item first and keeps the
+  left item on ties. Calling order is observable through logging and
+  failures. Comparators requiring mutable captures remain unsupported.
 - Immutable maps support construction, length, membership, lookup and
   lookup with a default. A missing key bubbles on indexed access. A
   present null value stays null even with a default. A private builder

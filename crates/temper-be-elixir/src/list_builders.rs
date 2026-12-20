@@ -50,6 +50,12 @@ const POP: &str = r#"defp temper_list_pop(state, builder) do
   {last, Elixir.Map.replace!(state, builder, {size - 1, rest})}
 end"#;
 
+const SORT: &str = r#"defp temper_list_sort(state, builder, compare) do
+  {size, reversed} = Elixir.Map.fetch!(state, builder)
+  sorted = temper_sorted(:lists.reverse(reversed), compare)
+  {nil, Elixir.Map.replace!(state, builder, {size, :lists.reverse(sorted)})}
+end"#;
+
 const REVERSE: &str = r#"defp temper_list_reverse(state, builder) do
   {size, reversed} = Elixir.Map.fetch!(state, builder)
   {nil, Elixir.Map.replace!(state, builder, {size, :lists.reverse(reversed)})}
@@ -124,6 +130,17 @@ impl Generator<'_> {
         let builder = self.eval(receiver, lines)?;
         let snapshot = || self.list_snapshot(receiver, builder.clone());
         let result = match (method, args) {
+            ("sort()" | "sorted()", [compare]) => {
+                let compare = self.eval(*compare, lines)?;
+                self.helpers
+                    .borrow_mut()
+                    .insert(include_str!("stable_sort.ex").trim_end());
+                if method == "sort()" {
+                    self.helpers.borrow_mut().insert(SORT);
+                    return Ok(format!("temper_list_sort({state}, {builder}, {compare})"));
+                }
+                format!("temper_sorted({}, {compare})", snapshot())
+            }
             ("toListBuilder()", []) => return Ok(self.new_list_builder(&snapshot())),
             ("toList()", []) => snapshot(),
             ("get length()" | "get isEmpty()", []) => {

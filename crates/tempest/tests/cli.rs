@@ -5288,6 +5288,40 @@ test("shortest mantissas and notation boundaries") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_sort_compares_right_first_in_bottom_up_merge_order() {
+    let source = r#"
+export let ordered(items: List<Int>, compare: fn(Int, Int): Int): List<Int> {
+  items.sorted(compare)
+}
+let compare(a: Int, b: Int): Int {
+  console.log("${a}:${b}");
+  a - b
+}
+let values = [4, 2, 2, 5, 3];
+let result = ordered(values, compare);
+console.log(result.join(",") { n => "${n}" });
+let builder = values.toListBuilder();
+builder.sort(compare);
+console.log(builder.join(",") { n => "${n}" });
+let none: List<Int> = [];
+console.log(ordered(none, compare).length.toString());
+console.log(ordered([8], compare)[0].toString());
+"#;
+    if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+        with_library("elixir-sort-trace", &[("sorting.temper", source)], |dir| {
+            let trace = "2:4\n5:2\n2:2\n2:4\n5:4\n3:2\n3:2\n3:4\n2,2,3,4,5\n";
+            for backend in ["interp", "elixir"] {
+                let (code, out, err) =
+                    tempest(&["run", "-w", dir, "--library", "a", "-b", backend]);
+                assert_eq!(code, 0, "{out}{err}");
+                assert_eq!(out, format!("{trace}{trace}0\n8\n"), "{backend}: {err}");
+            }
+        });
+    }
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_list_builders_preserve_shared_state_and_snapshot_order() {
     let source = r#"
 export class Bag(public items: ListBuilder<Int>) {
