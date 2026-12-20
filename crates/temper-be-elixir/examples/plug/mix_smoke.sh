@@ -122,17 +122,13 @@ defmodule ConsumerTest do
   end
 
   test "generated transport reads and delivers a request without a Plug.Test payload" do
-    ref = make_ref()
-    state = %{owner: self(), ref: ref, req_body: ~s({"ok":true}), method: "POST", chunks: nil}
-    adapter = {Temper.Plug.Adapters.Test.Conn, state}
-    uri = URI.parse("https://example.org/data?page=2")
-    request = Temper.Plug.Conn.Adapter.conn(adapter, "POST", uri, {127, 0, 0, 1}, [{"content-type", "application/json"}])
+    request = Temper.Plug.Test.conn(:post, "https://example.org/data?page=2", ~s({"ok":true}))
+              |> Temper.Plug.Conn.put_req_header("content-type", "application/json")
     parsed = Consumer.JsonPipeline.call(request, [])
     assert parsed.params == %{"page" => "2", "ok" => true}
     assert {Temper.Plug.Adapters.Test.Conn, %{req_body: ""}} = parsed.adapter
     sent = Temper.Plug.Conn.send_resp(parsed, 200, ["o", "k"])
-    assert_received {^ref, {200, headers, "ok"}}
-    assert headers == sent.resp_headers
+    assert Temper.Plug.Test.sent_resp(sent) == {200, sent.resp_headers, "ok"}
     assert_received {:plug_conn, :sent}
   end
 

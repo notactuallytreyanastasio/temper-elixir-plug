@@ -26,6 +26,7 @@ defmodule Upstream do
     "lib/plug/html.ex" => "46c4d3b8833c599cd2ebbdb80585ab4e8b0a332322719fb9258651a0e87e3c00",
     "lib/plug/conn/status.ex" =>
       "7ebed88099e92863f05d091f3e0e71af1362c3cc9ea6e322383456c9e022eef8",
+    "plug/adapters/test/conn_test" => "5a78e98528e0570642b38ca92fecf7f08d6795807df4717464589043e6d54e91",
     "plug/conn/adapter_test" => "9b1ddacbe93db91a188bcb4f6cd50b9867c9d1ad169af90d101a1fa15a37f150",
     "plug/conn/wrapper_error_test" => "c5d9a446bb0c2eda6733349da33498c91bc6acb5a5675ee00156ece63a3ce300",
     "plug/conn/status_test" => "80eb12c58da6630726de98bd9eaba952299a49597e0d38923014436c675bb81c",
@@ -270,6 +271,16 @@ defmodule Upstream do
 
   defp redirect(form, suite) do
     Macro.prewalk(form, fn
+      {:__aliases__, meta, [:Plug, :Test]} when suite == "adapters/test/conn" ->
+        {:__aliases__, meta, [:Temper, :Plug, :Test]}
+
+      {:__aliases__, meta, [:Plug, :Adapters, :Test, :Conn]} when suite == "adapters/test/conn" ->
+        {:__aliases__, meta, [:Temper, :Plug, :Adapters, :Test, :Conn]}
+
+      {{:., dot, [{:__aliases__, meta, [:Plug, :Conn]}, name]}, call, args}
+      when suite == "adapters/test/conn" and name in [:put_req_header, :inform, :upgrade_adapter, :get_peer_data, :get_sock_data, :get_ssl_data] ->
+        {{:., dot, [{:__aliases__, meta, [:Temper, :Plug, :Conn]}, name]}, call, args}
+
       {:__aliases__, meta, [:Plug, :ErrorHandler]} when suite == "error_handler" ->
         {:__aliases__, meta, [:Temper, :Plug, :ErrorHandler]}
 
@@ -412,6 +423,17 @@ defmodule Upstream do
              decode_done: 1,
              decode_done: 2
            ]}
+
+        "adapters/test/conn" ->
+          {Plug.Adapters.Test.Conn, Temper.Plug.Adapters.Test.Conn, [conn: 4, push: 3]}
+
+        "test_helpers" ->
+          {Plug.Test, Temper.Plug.Test, [conn: 2, conn: 3, sent_informs: 1, sent_upgrades: 1,
+            put_peer_data: 2, put_sock_data: 2, put_ssl_data: 2]}
+
+        "test_metadata" ->
+          {Plug.Conn, Temper.Plug.Conn, [put_req_header: 3, inform: 3, upgrade_adapter: 3,
+            get_peer_data: 1, get_sock_data: 1, get_ssl_data: 1]}
 
         "conn/adapter" ->
           {Plug.Conn.Adapter, Temper.Plug.Conn.Adapter, [conn: 5]}
@@ -611,6 +633,16 @@ defmodule Upstream do
       {{Temper.Plug.Conn, :read_body, []}, [length: 1_000_000]} =
         parser_module.init([])
 
+      {_, transport} = List.keyfind(modules, Temper.Plug.Adapters.Test.Conn, 0)
+      {:ok, {_, [imports: callbacks]}} = :beam_lib.chunks(transport, [:imports])
+      for call <- [test_params: 5, read_segment: 3, response_payload: 3, split_path: 1] do
+        {name, arity} = call
+        true = {Temper.Middleware, name, arity} in callbacks
+      end
+      true = {Temper.Plug.Conn.Query, :encode, 1} in callbacks
+      true = {Temper.Plug.Conn.Query, :decode, 1} in callbacks
+      false = Enum.any?(callbacks, fn {mod, _, _} -> mod in [Plug.Test, Plug.Adapters.Test.Conn, Plug.Conn.Query] end)
+
       {_, adapter} = List.keyfind(modules, Temper.Plug.Conn.Adapter, 0)
       {:ok, {_, [imports: construction]}} = :beam_lib.chunks(adapter, [:imports])
       true = {Temper.Middleware, :build_request, 3} in construction
@@ -713,6 +745,7 @@ defmodule Upstream do
             "conn",
             "session",
             "session/ets",
+            "adapters/test/conn",
             "conn/adapter",
             "conn/wrapper_error",
             "conn/status",
@@ -804,6 +837,11 @@ defmodule Upstream do
           verify_imports!("dispatcher", mode, beam)
         end
 
+        if name == "adapters/test/conn" do
+          verify_imports!("test_helpers", mode, beam)
+          verify_imports!("test_metadata", mode, beam)
+        end
+
         if name == "session", do: verify_imports!("session/store", mode, beam)
 
         if name == "plug" do
@@ -816,7 +854,7 @@ defmodule Upstream do
         count
       end
 
-    [3, 8, 7, 13, 5, 5, 5, 8, 126, 15, 4, 1, 2, 12, 16, 29, 41, 32, 16, 6] = counts
+    [3, 8, 7, 13, 5, 5, 5, 8, 126, 15, 4, 18, 1, 2, 12, 16, 29, 41, 32, 16, 6] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = ExUnit.run()
     true = total == Enum.sum(counts)
   end
