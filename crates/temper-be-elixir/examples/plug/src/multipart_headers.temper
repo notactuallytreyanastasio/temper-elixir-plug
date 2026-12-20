@@ -1,0 +1,23 @@
+// The host has removed a leading "--", if present. Offsets address bytes
+// in the remainder. A preamble search returns the end of its delimiter.
+export let multipartHeaders<T>(
+  prefixed: Boolean, immediate: Boolean, size: Int64, width: Int64,
+  find: fn (): Int64?, closing: fn (Int64): Boolean,
+  complete: fn (Int64): Boolean, more: T,
+  retain: fn (Int64): T, finish: fn (Int64): T, parse: fn (Int64): T,
+): T {
+  if (immediate) {
+    if (closing(width)) { return finish(width + 2i64); }
+    if (complete(width)) { return parse(width); }
+    return more;
+  }
+  if (prefixed && size < width + 4i64) { return more; }
+  let after = find();
+  if (after == null) {
+    if (size <= 3i64) { return more; }
+    return retain(size - 3i64);
+  }
+  if (closing(after)) { return finish(after + 2i64); }
+  // Plug checks the entire preamble buffer for the header terminator.
+  if (complete(0i64)) { parse(after) } else { retain(after) }
+}

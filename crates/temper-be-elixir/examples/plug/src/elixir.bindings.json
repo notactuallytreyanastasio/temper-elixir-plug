@@ -178,6 +178,10 @@
     "kind": "multipart_body", "module": "Temper.Plug.Multipart", "function": "multipartBody"
   },
   {
+    "kind": "multipart_headers", "module": "Temper.Plug.Multipart", "function": "multipartHeaders"
+  },
+  {
+    "headers_module": "Temper.Plug.Multipart",
     "body_module": "Temper.Plug.Multipart",
     "kind": "multipart_reader", "module": "Temper.Plug.Conn",
     "function": "readWhile", "media": "Temper.Plug.Conn.Utils"

@@ -1,0 +1,24 @@
+test("a leading multipart boundary bypasses preamble searches") {
+  let never: fn (): Int64? = fn (): Int64? { panic() };
+  let no: fn (Int64): Boolean = fn (i: Int64): Boolean { false };
+  let unavailable: fn (Int64): Boolean = fn (i: Int64): Boolean { panic() };
+  let atThree: fn (Int64): Boolean = fn (i: Int64): Boolean { i == 3i64 };
+  let pos: fn (Int64): Int64 = fn (i: Int64): Int64 { i };
+  let fail: fn (Int64): Int64 = fn (i: Int64): Int64 { panic() };
+  assert(multipartHeaders<Int64>(true, true, 5i64, 3i64, never, atThree, unavailable, -1i64, fail, pos, fail) == 5i64);
+  assert(multipartHeaders<Int64>(true, true, 7i64, 3i64, never, no, atThree, -1i64, fail, fail, pos) == 3i64);
+  assert(multipartHeaders<Int64>(true, false, 6i64, 3i64, never, unavailable, unavailable, -1i64, fail, fail, fail) == -1i64);
+}
+
+test("multipart preambles retain three bytes or the suffix after a delimiter") {
+  let miss: fn (): Int64? = fn (): Int64? { null };
+  let found: fn (): Int64? = fn (): Int64? { 13i64 };
+  let no: fn (Int64): Boolean = fn (i: Int64): Boolean { false };
+  let atStart: fn (Int64): Boolean = fn (i: Int64): Boolean { i == 0i64 };
+  let pos: fn (Int64): Int64 = fn (i: Int64): Int64 { i };
+  let fail: fn (Int64): Int64 = fn (i: Int64): Int64 { panic() };
+  assert(multipartHeaders<Int64>(false, false, 3i64, 3i64, miss, no, no, -1i64, fail, fail, fail) == -1i64);
+  assert(multipartHeaders<Int64>(false, false, 4294967300i64, 3i64, miss, no, no, -1i64, pos, fail, fail) == 4294967297i64);
+  assert(multipartHeaders<Int64>(true, false, 16i64, 3i64, found, no, no, -1i64, pos, fail, fail) == 13i64);
+  assert(multipartHeaders<Int64>(false, false, 17i64, 3i64, found, no, atStart, -1i64, fail, fail, pos) == 13i64);
+}

@@ -3443,6 +3443,14 @@ fn elixir_plug_string_and_branch_semantics() {
             include_str!("../../temper-be-elixir/examples/plug/src/headers.temper"),
         ),
         (
+            "multipart_headers.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/multipart_headers.temper"),
+        ),
+        (
+            "multipart_headers.test.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/multipart_headers.test.temper"),
+        ),
+        (
             "multipart_body.temper",
             include_str!("../../temper-be-elixir/examples/plug/src/multipart_body.temper"),
         ),
@@ -4091,6 +4099,16 @@ fn elixir_plug_string_and_branch_semantics() {
                 r#""body_module": "Temper.Plug.Multipart""#,
                 r#""body_module": "Temper.Plug.Conn.Utils""#,
                 "multipart_reader requires multipart_body",
+            ),
+            (
+                r#""headers_module": "Temper.Plug.Multipart""#,
+                r#""headers_module": "Temper.Plug.Conn.Utils""#,
+                "multipart_reader requires multipart_headers",
+            ),
+            (
+                "multipartHeaders",
+                "multipartBody",
+                "expected multipart header policy",
             ),
             (
                 "multipartBody",
@@ -9302,6 +9320,50 @@ fn elixir_send_action_compiles_only_proven_state_selections() {
             );
         }
     });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_multipart_headers_require_checked_search_and_result_callbacks() {
+    let source = include_str!("../../temper-be-elixir/examples/plug/src/multipart_headers.temper");
+    let manifest =
+        r#"[{"kind":"multipart_headers","module":"Temper.Scan","function":"multipartHeaders"}]"#;
+    with_library(
+        "elixir-multipart-headers",
+        &[("elixir.bindings.json", manifest)],
+        |dir| {
+            let root = Path::new(dir);
+            let build = |src: &str| {
+                fs::write(root.join("scan.temper"), src).unwrap();
+                tempest(&["build", "-b", "elixir", "-w", dir])
+            };
+            let (code, out, err) = build(source);
+            assert_eq!(code, 0, "{out}{err}");
+            let project = root.join("temper.out/elixir/a");
+            assert!(
+                fs::read_to_string(project.join("mix.exs"))
+                    .unwrap()
+                    .contains("deps: []")
+            );
+            let generated = fs::read_to_string(project.join("lib/bindings.ex")).unwrap();
+            assert!(generated.contains("Temper.A.multipart_headers("));
+            assert!(!generated.contains(":plug_multipart"));
+            for invalid in [
+                source.replace("Int64", "Int").replace("i64", ""),
+                source.replace("find: fn (): Int64?", "find: fn (): Int64"),
+                source
+                    .replace("parse: fn (Int64): T", "parse: fn (Int64, Boolean): T")
+                    .replace("parse(width)", "parse(width, true)")
+                    .replace("parse(after)", "parse(after, false)"),
+            ] {
+                let (code, out, err) = build(&invalid);
+                assert!(
+                    code != 0 && format!("{out}{err}").contains("expected multipart header policy"),
+                    "{out}{err}"
+                );
+            }
+        },
+    );
 }
 
 #[cfg(feature = "elixir")]
