@@ -520,6 +520,16 @@
       "to_change_id": "e6a9c0b1-3c3f-4901-bcd6-df5b83d02c65",
       "weight": 1.0
     },
+    "16c34a24b77807486c5e": {
+      "author": "Codex",
+      "created_at": "2026-12-20T12:42:50.312161626+00:00",
+      "edge_id": "16c34a24b77807486c5e",
+      "edge_type": "leads_to",
+      "from_change_id": "dc858020-39b6-4d11-ae83-ab8bf0d3d781",
+      "rationale": "Debugger is the remaining excluded upstream test file",
+      "to_change_id": "6ac24a8e-2336-492c-9f15-f80a14c4f793",
+      "weight": 1.0
+    },
     "16f816b6a7752f61c9f2": {
       "author": "Codex",
       "created_at": "2026-12-20T04:14:57.265358689+00:00",
@@ -1888,6 +1898,16 @@
       "from_change_id": "baa08978-febc-42b8-9396-088edd5a4122",
       "rationale": "Advance shared language coverage after Plug optimization",
       "to_change_id": "1f00d8e6-942a-4820-b56d-21d41b83270d",
+      "weight": 1.0
+    },
+    "63129016c8b3acb16a3f": {
+      "author": "Codex",
+      "created_at": "2026-12-20T12:40:16.742594858+00:00",
+      "edge_id": "63129016c8b3acb16a3f",
+      "edge_type": "leads_to",
+      "from_change_id": "34c9626f-f7dd-4f76-9d44-9ddfa9814469",
+      "rationale": "Use the same request policies in both compiled connection profiles",
+      "to_change_id": "41ea7d6c-bbd8-4304-9f4f-14ced60f0d04",
       "weight": 1.0
     },
     "6353f58e701f1436f3f5": {
@@ -4670,6 +4690,16 @@
       "to_change_id": "39fa4a07-a0dd-47f8-b49b-b09114d16fa6",
       "weight": 1.0
     },
+    "e1644c39a0269658c123": {
+      "author": "Codex",
+      "created_at": "2026-12-20T12:42:49.870657526+00:00",
+      "edge_id": "e1644c39a0269658c123",
+      "edge_type": "leads_to",
+      "from_change_id": "41ea7d6c-bbd8-4304-9f4f-14ced60f0d04",
+      "rationale": "Test generated request and response behavior, imports and a cross-task session round trip",
+      "to_change_id": "dc858020-39b6-4d11-ae83-ab8bf0d3d781",
+      "weight": 1.0
+    },
     "e205a64ce4ce35529bc2": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:05.121881911+00:00",
@@ -6896,9 +6926,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Port CSRFProtection.call/2 and before-send lifecycle and enable pinned CSRF tests",
-      "updated_at": "2026-12-20T12:32:25.458956146+00:00"
+      "updated_at": "2026-12-20T12:42:50.068439020+00:00"
     },
     "35a74b84-b4ac-4a67-8832-281951d15048": {
       "author": "Codex",
@@ -7216,6 +7246,20 @@
       "status": "completed",
       "title": "Keep field updates on the same explicit object state through all operands",
       "updated_at": "2026-12-20T10:37:53.349992582+00:00"
+    },
+    "41ea7d6c-bbd8-4304-9f4f-14ced60f0d04": {
+      "author": "Codex",
+      "change_id": "41ea7d6c-bbd8-4304-9f4f-14ced60f0d04",
+      "created_at": "2026-12-20T12:40:11.815708737+00:00",
+      "description": "Temper checks request method and lazy body/header predicates, selects invalid-request behavior, matches allowed hosts and guards JavaScript responses. The typed binding validates lifecycle dependencies, owns process state and uses Plug.Crypto for signing and verification. Both connection profiles share these policies.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "52b7cd1664d4d093e1f9f554b165e0b41a3ea1b4"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Split CSRF request, host matching and response policy from connection and token operations",
+      "updated_at": "2026-12-20T12:40:16.548960132+00:00"
     },
     "42890873-bbf8-41a2-8fde-c14a814c21b6": {
       "author": "Codex",
@@ -8484,6 +8528,19 @@
       "status": "completed",
       "title": "Let Temper order deletion, renewal and save callbacks before sending",
       "updated_at": "2026-12-20T01:53:35.900087894+00:00"
+    },
+    "6ac24a8e-2336-492c-9f15-f80a14c4f793": {
+      "author": "Codex",
+      "change_id": "6ac24a8e-2336-492c-9f15-f80a14c4f793",
+      "created_at": "2026-12-20T12:42:50.198432833+00:00",
+      "description": "Start with HTML versus Markdown selection from the first Accept header, status and already-sent response behavior. Exercise the pinned debugger suite and check generated imports. Seven Debugger exports and eight deprecated Cowboy adapter exports remain absent in the native matrix.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Port Plug.Debugger response selection and rendering for both connection profiles",
+      "updated_at": "2026-12-20T12:42:50.198432833+00:00"
     },
     "6b53a502-ae7e-46a8-9ff3-5ee3573aa7c0": {
       "author": "Codex",
@@ -11695,6 +11752,20 @@
       "status": "completed",
       "title": "Represent shared map builders as explicit state handles with persistent snapshots",
       "updated_at": "2026-12-20T06:28:51.448223618+00:00"
+    },
+    "dc858020-39b6-4d11-ae83-ab8bf0d3d781": {
+      "author": "Codex",
+      "change_id": "dc858020-39b6-4d11-ae83-ab8bf0d3d781",
+      "created_at": "2026-12-20T12:42:43.134042541+00:00",
+      "description": "verify.sh passed. Reference, generated host and packaged native each passed 529 tests plus 76 doctests. 205 comparisons, three sets of 14 pipeline tests, Mix 196 host and 45 native, portable 142 per target, Clippy and CLI regression passed. Host exports 343/362 and native 347/362. Exact BEAM matches 2/13 with metadata and 8/13 without. A verified payload shorter than the expected prefix is rejected instead of raising CaseClauseError, outside pinned coverage.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "9f0b6999bb78c250c25fac3115392a131b2ab7df"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "All nine CSRF exports covered and 27 pinned CSRF tests passing across three profiles",
+      "updated_at": "2026-12-20T12:42:49.720489672+00:00"
     },
     "dcc2216e-936a-43f7-aa03-88435cdd424f": {
       "author": "Codex",
