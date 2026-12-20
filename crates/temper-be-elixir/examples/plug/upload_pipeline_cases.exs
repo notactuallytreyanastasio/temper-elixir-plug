@@ -225,4 +225,55 @@ defmodule Consumer.UploadPipelineTest do
       assert lifecycle(@generated, tail, 70_000, chunk, mode) == expected
     end
   end
+
+  defp field(nil, data), do: "--xyz\r\nContent-Type: text/plain\r\n\r\n#{data}\r\n"
+
+  defp field(name, value) do
+    {attrs, data} =
+      case value do
+        {:file, bytes} -> {"; filename=\"job.bin\"", bytes}
+        text -> {"", text}
+      end
+
+    "--xyz\r\nContent-Disposition: form-data; name=\"#{name}\"#{attrs}\r\n\r\n#{data}\r\n"
+  end
+
+  defp normalize(%{filename: filename, path: path}), do: {filename, File.read!(path)}
+
+  defp normalize(map) when is_map(map),
+    do: Map.new(map, fn {key, value} -> {key, normalize(value)} end)
+
+  defp normalize(list) when is_list(list), do: Enum.map(list, &normalize/1)
+  defp normalize(text), do: text
+
+  defp convert({test, conn, parsers, _, _}, fields, subtype) do
+    wire = Enum.map_join(fields, "", fn {name, data} -> field(name, data) end) <> "--xyz--\r\n"
+
+    parsed =
+      test.conn(:post, "/jobs?source=query", wire)
+      |> conn.put_req_header("content-type", "multipart/#{subtype}; boundary=xyz")
+      |> parsers.call(parsers.init(parsers: [:multipart]))
+
+    {normalize(parsed.body_params), normalize(parsed.params)}
+  end
+
+  test "default conversion restores wire order across fields, nested values and uploads" do
+    file = {:file, @payload}
+
+    for fields <- [
+          [{nil, "ignored"}],
+          [{"", "empty"}, {nil, "ignored"}],
+          [{"source", "first"}, {"source", "last"}],
+          [{"tags[]", "a"}, {nil, "ignored"}, {"tags[]", "b"}],
+          [{"job[id]", "1"}, {"job[id]", "2"}, {"job[file]", file}],
+          [{"rows[][id]", "1"}, {"rows[][id]", "2"}],
+          [{"item", file}, {"item", "text"}],
+          [{"item", "text"}, {"item", file}],
+          [{"items[]", file}, {"items[]", "middle"}, {"items[]", {:file, "last"}}]
+        ],
+        subtype <- ["form-data", "mixed"] do
+      expected = convert(@reference, fields, subtype)
+      assert convert(@generated, fields, subtype) == expected
+    end
+  end
 end
