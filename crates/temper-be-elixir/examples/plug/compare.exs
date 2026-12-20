@@ -1420,6 +1420,21 @@ defmodule PlugParityTest do
     end
   end
 
+  test "response header control bytes agree for every byte pair" do
+    # Bypass the test adapter's additional uppercase check to isolate wire validation.
+    base = %{conn(:get, "/") | adapter: {DeliveryProbe, nil}}
+
+    for a <- 0..255, b <- 0..255 do
+      bytes = <<a, b>>
+
+      for args <- [[base, bytes, "ok"], [base, "x", bytes]] do
+        assert prepare(Temper.Plug.Conn, :put_resp_header, args) ===
+                 prepare(Plug.Conn, :put_resp_header, args),
+               inspect(bytes)
+      end
+    end
+  end
+
   test "header lists preserve order and discard only empty elements" do
     values = ["", " ", "\t", "\r\n", "a", "a b", "é", "text/plain", "a\r\n", "🐙"]
 
