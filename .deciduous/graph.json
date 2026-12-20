@@ -2580,6 +2580,16 @@
       "to_change_id": "8778edf2-aacd-4c4f-85d3-d807c5e915e8",
       "weight": 1.0
     },
+    "7d28f23bcab43437b32e": {
+      "author": "Codex",
+      "created_at": "2026-12-20T12:29:45.130807650+00:00",
+      "edge_id": "7d28f23bcab43437b32e",
+      "edge_type": "leads_to",
+      "from_change_id": "4489468d-21ed-4169-8da8-59866556cde9",
+      "rationale": "Signing and URI interoperability fit the existing opt-in token binding.",
+      "to_change_id": "c6b855bd-a688-40ff-9797-6bcbfb445c9d",
+      "weight": 1.0
+    },
     "7d316dc701b6161cc1c5": {
       "author": "Codex",
       "created_at": "2026-12-20T02:53:53.902763819+00:00",
@@ -2748,6 +2758,16 @@
       "from_change_id": "959c25b2-aa8b-4fc1-b43f-82831d6378fd",
       "rationale": "Preserve escaped separators, existing values and a separate query cache",
       "to_change_id": "aaf13f8f-ee48-4593-a853-93a7090ce681",
+      "weight": 1.0
+    },
+    "853499313e667bc657a7": {
+      "author": "Codex",
+      "created_at": "2026-12-20T12:32:24.982570105+00:00",
+      "edge_id": "853499313e667bc657a7",
+      "edge_type": "leads_to",
+      "from_change_id": "c6b855bd-a688-40ff-9797-6bcbfb445c9d",
+      "rationale": "The generated issuer works in a real request pipeline and matches host cache semantics.",
+      "to_change_id": "28a6b49f-87e3-4aac-b440-bb2f4414a0b6",
       "weight": 1.0
     },
     "861f4ba563b687c61a0f": {
@@ -3088,6 +3108,16 @@
       "from_change_id": "54f8f2e2-bb7e-4e50-ae78-01ab7e053ee1",
       "rationale": "Logger also requires a native timer and a deferred before-send callback.",
       "to_change_id": "447d6883-a591-4073-828c-0ca53dd499dc",
+      "weight": 1.0
+    },
+    "901613280dca808021a2": {
+      "author": "Codex",
+      "created_at": "2026-12-20T12:32:25.937052633+00:00",
+      "edge_id": "901613280dca808021a2",
+      "edge_type": "leads_to",
+      "from_change_id": "28a6b49f-87e3-4aac-b440-bb2f4414a0b6",
+      "rationale": "Configuration, exceptions, request state and both token forms are available.",
+      "to_change_id": "34c9626f-f7dd-4f76-9d44-9ddfa9814469",
       "weight": 1.0
     },
     "906133f119cd07375dca": {
@@ -6419,6 +6449,20 @@
       "title": "Separate registry senders from actor ownership and explicit restart",
       "updated_at": "2026-12-19T22:01:57.629903516+00:00"
     },
+    "28a6b49f-87e3-4aac-b440-bb2f4414a0b6": {
+      "author": "Codex",
+      "change_id": "28a6b49f-87e3-4aac-b440-bb2f4414a0b6",
+      "created_at": "2026-12-20T12:32:24.590203275+00:00",
+      "description": "Eight of nine CSRF exports, 342/362 host and 346/362 native. Passed standalone crypto-only signing, host verification, lifecycle tests and a generated-to-Plug POST across processes. Both targets passed 139 tests, Mix 190 host and 42 native, 205 comparisons, 502 tests and 76 doctests per upstream profile, CLI and Clippy. The full CSRF test file is still pending generated call/2.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "694fb33ae50cad7de3ebea8cd6d01d258aec0c9c"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Generated host tokens interoperate with pinned Plug across request processes",
+      "updated_at": "2026-12-20T12:32:24.748562346+00:00"
+    },
     "29892f39-b53b-4b4a-92a0-a3feddca9fdd": {
       "author": "Codex",
       "change_id": "29892f39-b53b-4b4a-92a0-a3feddca9fdd",
@@ -6843,6 +6887,19 @@
       "title": "Hidden state couples objects to a process",
       "updated_at": "2026-12-19T17:59:06.670867430+00:00"
     },
+    "34c9626f-f7dd-4f76-9d44-9ddfa9814469": {
+      "author": "Codex",
+      "change_id": "34c9626f-f7dd-4f76-9d44-9ddfa9814469",
+      "created_at": "2026-12-20T12:32:25.458956146+00:00",
+      "description": "Implement typed request verification and handling of invalid requests, origin checks and session commit with existing generated connection operations. Keep cryptographic verification in Plug.Crypto. Compare both connection profiles with the pinned CSRF test file. Remaining native export gaps are call/2, seven Debugger exports and eight Cowboy exports.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Port CSRFProtection.call/2 and before-send lifecycle and enable pinned CSRF tests",
+      "updated_at": "2026-12-20T12:32:25.458956146+00:00"
+    },
     "35a74b84-b4ac-4a67-8832-281951d15048": {
       "author": "Codex",
       "change_id": "35a74b84-b4ac-4a67-8832-281951d15048",
@@ -7223,9 +7280,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Port host-specific CSRF issuance and per-host caching through established Plug.Crypto APIs",
-      "updated_at": "2026-12-20T12:26:20.858753392+00:00"
+      "updated_at": "2026-12-20T12:32:25.203850427+00:00"
     },
     "44943d99-5e3f-4964-ac6a-0dff786bb51d": {
       "author": "Codex",
@@ -11065,6 +11122,20 @@
       "status": "completed",
       "title": "Use a generated Plug.Session.Store adapter with direct Plug.Crypto operations",
       "updated_at": "2026-12-20T07:49:37.988284407+00:00"
+    },
+    "c6b855bd-a688-40ff-9797-6bcbfb445c9d": {
+      "author": "Codex",
+      "change_id": "c6b855bd-a688-40ff-9797-6bcbfb445c9d",
+      "created_at": "2026-12-20T12:29:44.834656568+00:00",
+      "description": "URL and URI function heads use the local path for relative targets and resolve the hostname for absolute and scheme-relative targets. Reuse csrfToken for lazy state lookup and completed cache writes. Use Plug.Crypto.KeyGenerator and MessageVerifier for the host operation. Keep cached entries in the requesting process and preserve the missing-context error.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "87d9282d045381438a101e9638033590483ff85b"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Share the Temper token cache policy between local and host-specific issuance",
+      "updated_at": "2026-12-20T12:29:45.010402032+00:00"
     },
     "c6d6a873-9b81-4a0b-b29b-1e966432cc98": {
       "author": "Codex",
