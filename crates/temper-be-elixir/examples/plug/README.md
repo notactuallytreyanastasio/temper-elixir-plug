@@ -22,7 +22,8 @@ that has already loaded and configured Plug 1.18.1.
 The third command downloads Plug v1.18.1 from GitHub with curl and
 checks the archive using sha256sum before extracting it with tar.
 For a local checkout, run `./upstream.sh /path/to/plug`. Both paths
-verify the source digest of every test file and the ExUnit helper.
+verify the source digest of every selected test file, the status module
+and the ExUnit helper.
 The Hex package alone lacks these files.
 
 The runner compiles the same selected assertions in separate Elixir
@@ -37,9 +38,10 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | method_override_test.exs | 8 | All tests |
 | html_test.exs | 1 | String escaping only |
 | conn_test.exs | 52 | Top-level tests with direct calls to a supported imported name and arity |
+| conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 64 tests are separate from the 24 local comparisons. The selection
-omits 83 connection tests, HTML iodata escaping, doctests and 27 other
+These 76 tests are separate from the 25 local comparisons. The selection
+omits 83 connection tests, HTML iodata escaping, doctests and 26 other
 test files. A mixed test can still use upstream operations for setup or
 assertions. Passing these tests establishes no BEAM byte parity.
 
@@ -51,6 +53,9 @@ assertions. Passing these tests establishes no BEAM byte parity.
 | Plug.MethodOverride | methodOverride | Extract a binary _method from fetched body parameters |
 | Plug.Conn.register_before_send | registerBeforeSend | Prepend a unary callback to the private list |
 | Plug.Conn.run_before_send (callback phase) | runCallbacks | Reduce over the connection and check the final state |
+| Plug.Conn.Status.code/1 | statuses | Convert HTTP atoms or integer codes |
+| Plug.Conn.Status.reason_atom/1 | statuses | Return the configured name |
+| Plug.Conn.Status.reason_phrase/1 | statuses | Return the configured phrase |
 | Plug.Conn.put_status/2 | isUnsent | Update status without changing response state |
 | Plug.Conn.resp/3 | isUnsent | Prepare the status, body and state together |
 | Plug.Conn.send_resp/3 | sendResponse | Call generated resp/3 and send_resp/1 |
@@ -186,7 +191,9 @@ no bubbles and no explicitly threaded mutable heap. Only `before_send`,
   The generated `resp/3` validates status before raising on a sent
   connection. In the same state, `put_status/2` immediately raises.
   Tests compare 720 preparations and 80 status updates across eight
-  states. Status normalization still calls `Plug.Conn.Status.code/1`.
+  states. The optional `status_module` selects another generated binding.
+  The example points to `Temper.Plug.Conn.Status`. Omitting the field
+  preserves the previous upstream status lookup.
   Body validation accepts binaries and lists without flattening iodata.
 
   The compiler's [Elixir template](../../src/send_resp.ex) checks the
@@ -196,6 +203,21 @@ no bubbles and no explicitly threaded mutable heap. Only `before_send`,
   original owner once. Tests cover callbacks changing the owner or adapter,
   malformed cookies, duplicate sends, adapter errors, HEAD and iodata.
   This template still contains Plug-specific logic to move into Temper.
+
+* `status` accepts an exported nullary function returning a literal
+  `List<Pair<Int, String>>` of unique codes in 100..999. The compiler
+  reads the [63 built-in phrases](src/status.temper) directly from the
+  typed syntax tree. The [Elixir template](../../src/status.ex) generates
+  function clauses using the defaults and `Application.compile_env(:plug,
+  :statuses, %{})`. Only compile-time names become atoms.
+
+  The pinned upstream tests configure 418 as "Totally not a teapot" and
+  add 998. Both `:im_a_teapot` and `:totally_not_a_teapot` map to 418.
+  Reverse lookup prefers the custom phrase. The harness recompiles
+  upstream Status in an isolated VM with those settings and checks the
+  generated sender BEAM imports the generated status module. The local
+  comparison also checks all three functions on 99 through 1000 with
+  the default configuration.
 
 * `string_or_false` exposes a `(String): String?` function and converts
   a null result to Elixir's `false`.

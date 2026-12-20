@@ -550,6 +550,16 @@
       "to_change_id": "13a1a12a-831d-46d7-bb37-0fd207e7582b",
       "weight": 1.0
     },
+    "aca8f6edf5e3e109f812": {
+      "author": "Codex",
+      "created_at": "2026-12-20T00:09:08.523691244+00:00",
+      "edge_id": "aca8f6edf5e3e109f812",
+      "edge_type": "leads_to",
+      "from_change_id": "49caab82-7997-4b2d-baad-186c46084537",
+      "rationale": "Avoid request-time conversion and preserve host compile-time settings",
+      "to_change_id": "db173dcf-488a-43d5-9316-a33b801bfdf2",
+      "weight": 1.0
+    },
     "acb71b0b6498f9027fef": {
       "author": "Codex",
       "created_at": "2026-12-19T23:50:38.482172208+00:00",
@@ -670,6 +680,16 @@
       "to_change_id": "ff8535e0-6393-4529-93f4-b620d9e5e812",
       "weight": 1.0
     },
+    "cc85037f3ac3f4cfa405": {
+      "author": "Codex",
+      "created_at": "2026-12-20T00:09:08.888804813+00:00",
+      "edge_id": "cc85037f3ac3f4cfa405",
+      "edge_type": "leads_to",
+      "from_change_id": "173c08c2-5d95-458f-aab4-93c44748fe2a",
+      "rationale": "Extend the pinned suite to the next missing native data representation",
+      "to_change_id": "5e5375c7-1cc4-4ecc-b9af-af9e00dc6f4d",
+      "weight": 1.0
+    },
     "cfbca8da59670a48f950": {
       "author": "Codex",
       "created_at": "2026-12-19T23:54:44.750523074+00:00",
@@ -728,6 +748,16 @@
       "from_change_id": "13a1a12a-831d-46d7-bb37-0fd207e7582b",
       "rationale": "Status conversion is the remaining preparation dependency",
       "to_change_id": "49caab82-7997-4b2d-baad-186c46084537",
+      "weight": 1.0
+    },
+    "dce65d4e078d73076eb6": {
+      "author": "Codex",
+      "created_at": "2026-12-20T00:09:08.756249669+00:00",
+      "edge_id": "dce65d4e078d73076eb6",
+      "edge_type": "leads_to",
+      "from_change_id": "db173dcf-488a-43d5-9316-a33b801bfdf2",
+      "rationale": "Validate both default status conversion and compile-time overrides",
+      "to_change_id": "173c08c2-5d95-458f-aab4-93c44748fe2a",
       "weight": 1.0
     },
     "e0d462f62e1b0116bf90": {
@@ -995,6 +1025,23 @@
       "status": "completed",
       "title": "Expand the illustrated guide with generated code and state traces",
       "updated_at": "2026-12-19T21:21:34.684678062+00:00"
+    },
+    "173c08c2-5d95-458f-aab4-93c44748fe2a": {
+      "author": "Codex",
+      "change_id": "173c08c2-5d95-458f-aab4-93c44748fe2a",
+      "created_at": "2026-12-20T00:09:08.599659273+00:00",
+      "description": "76 selected upstream tests per target, 25 local comparisons including 2706 numeric status probes, 30 portable checks, 71 CLI tests, shared suite and clippy passed. The harness isolates custom configuration and places the matching reference BEAM on the type checker path.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "1e8b60016f95e2b82c2b2b4a83e7d6efdd3481d8",
+        "files": [
+          "crates/temper-be-elixir/examples/plug/upstream.exs"
+        ]
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Pass all 12 upstream status tests and verify generated sender imports",
+      "updated_at": "2026-12-20T00:09:08.662015286+00:00"
     },
     "17e88de0-5dc4-415a-86d9-1ceada224383": {
       "author": "Robert  Grayson",
@@ -1367,9 +1414,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Port status conversion with built-in and custom statuses",
-      "updated_at": "2026-12-20T00:05:12.936528858+00:00"
+      "updated_at": "2026-12-20T00:09:08.359974914+00:00"
     },
     "4a712bf5-27cb-4785-9599-fdcfa63116d9": {
       "author": "Codex",
@@ -1502,6 +1549,19 @@
       "status": "rejected",
       "title": "Discard all new keys on a scalar return",
       "updated_at": "2026-12-19T18:36:42.523325380+00:00"
+    },
+    "5e5375c7-1cc4-4ecc-b9af-af9e00dc6f4d": {
+      "author": "Codex",
+      "change_id": "5e5375c7-1cc4-4ecc-b9af-af9e00dc6f4d",
+      "created_at": "2026-12-20T00:09:08.832899463+00:00",
+      "description": "Cover the remaining HTML test and doctests. Preserve unescaped spans and investigate byte-oriented code generation for invalid UTF-8 while retaining portable Unicode semantics.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Port HTML iodata escaping and compare arbitrary bytes",
+      "updated_at": "2026-12-20T00:09:08.832899463+00:00"
     },
     "63b7fb00-7fe0-4649-9108-980be48b4072": {
       "author": "Robert  Grayson",
@@ -2083,6 +2143,24 @@
       "status": "completed",
       "title": "Keep asynchronous requests in the Elixir GenServer API",
       "updated_at": "2026-12-19T21:46:25.291666664+00:00"
+    },
+    "db173dcf-488a-43d5-9316-a33b801bfdf2": {
+      "author": "Codex",
+      "change_id": "db173dcf-488a-43d5-9316-a33b801bfdf2",
+      "created_at": "2026-12-20T00:09:08.409873369+00:00",
+      "description": "Read the literal Temper table of 63 pairs without executing the source function. Require unique numeric codes from 100 to 999. Generate direct integer and atom clauses at compile time and validate the response binding target. Custom phrases override reverse lookups while built-in aliases remain available.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "c205aff7e3d29fe7f441ea63888b498e484a1723",
+        "files": [
+          "crates/temper-be-elixir/src/status.ex",
+          "crates/temper-be-elixir/examples/plug/src/status.temper"
+        ]
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Compile typed HTTP status data into native status clauses",
+      "updated_at": "2026-12-20T00:09:08.478148203+00:00"
     },
     "dcdf7f71-10a7-4fd6-9c17-6fc0541cea4b": {
       "author": "Robert  Grayson",
