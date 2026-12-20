@@ -22,6 +22,47 @@ impl Generator<'_> {
         Ok(self.module_name(d))
     }
 
+    // For (local as Class).field orelse fallback, the cast is the only
+    // possible bubble. A computed receiver or a getter can fail separately.
+    pub(super) fn cast_field_or(
+        &self,
+        body: NodeId,
+        fallback: NodeId,
+        lines: &mut Vec<String>,
+    ) -> Option<Code> {
+        let n = &self.p.nodes;
+        let Node::GetField { object, field } = n.get(body) else {
+            return None;
+        };
+        let Node::As { value, .. } = n.get(object) else {
+            return None;
+        };
+        let class = temper_tmpl::analysis::nominal_decl(self.p, n.ty(object))?;
+        if self.threaded
+            || !matches!(n.get(value), Node::Local { .. })
+            || self.p.decls.get(field).owner != class
+            || self.mutable(field)
+            || !self.local_class(class)
+        {
+            return None;
+        }
+        let name = self.module_name(class);
+        let key = self.names.get(field);
+        let pattern = if self.modules.borrow().defined.contains(&class) && self.class != Some(class)
+        {
+            format!("%{name}{{{key}: {key}}}")
+        } else {
+            format!("%{{__struct__: {name}, {key}: {key}}}")
+        };
+        Some((|| {
+            let receiver = self.eval(value, lines)?;
+            let fallback = self.lazy(fallback)?;
+            Ok(format!(
+                "case {receiver} do\n  {pattern} -> {key}\n  _ -> {fallback}\nend"
+            ))
+        })())
+    }
+
     pub(super) fn module_name(&self, decl: DeclId) -> String {
         if self.class == Some(decl) {
             return "__MODULE__".into();

@@ -1578,6 +1578,8 @@ end"#
             }
             Bubble { .. } => Ok("throw(:temper_bubble)".into()),
             Panic {} => Ok("raise(\"Temper panic\")".into()),
+            OrElse {body, fallback}
+                if let Some(code) = self.cast_field_or(body, fallback, lines) => code,
             // Only the cast can fail when the receiver is a local or
             // literal. Keep the fallback in the miss arm, including its effects.
             OrElse { body, fallback }

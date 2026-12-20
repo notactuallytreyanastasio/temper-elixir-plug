@@ -2252,12 +2252,23 @@ export let requireText<T>(e: Effect<T>): String throws Bubble { (e as Plain<T>).
 export let recover<T>(e: Effect<T>): String { requireText(e) orelse "miss" }
 let event: Effect<String> = new Happened<String>("message");
 console.log("${recover(text)} ${recover(other)} ${read(event)}");
+let missing(): String { console.log("fallback"); "none" }
+let lazyRead<T>(e: Effect<T>): String { (e as Plain<T>).text orelse missing() }
+let lookup(e: Effect<Int>, fail: Boolean): Effect<Int> throws Bubble {
+  if (fail) { bubble() }
+  e
+}
+let computed(e: Effect<Int>, fail: Boolean): String {
+  (lookup(e, fail) as Plain<Int>).text orelse "failed"
+}
+console.log("${lazyRead(text)} ${lazyRead(other)} ${computed(text, true)} ${computed(text, false)}");
 "#;
     with_library("elixir-generic-checks", &[("main.temper", source)], |dir| {
         let (status, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
         assert_eq!(status, 0, "{out}{err}");
         let root = Path::new(dir);
         let code = fs::read_to_string(root.join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        assert!(code.contains("%Plain{text: text} -> text"), "{code}");
         assert!(code.contains("if is_struct(e, Plain)"), "{code}");
         assert!(
             code.contains("when is_struct(temper_result, Plain)"),
@@ -2269,7 +2280,11 @@ console.log("${recover(text)} ${recover(other)} ${read(event)}");
             }
             let (status, out, err) = tempest(&["run", "-b", backend, "-w", dir, "--library", "a"]);
             assert_eq!(status, 0, "{out}{err}");
-            assert_eq!(out, "hello * hello unknown\nhello miss unknown\n", "{err}");
+            assert_eq!(
+                out,
+                "hello * hello unknown\nhello miss unknown\nfallback\nhello none failed hello\n",
+                "{err}"
+            );
         }
         // A runtime class test cannot establish an arbitrary type argument.
         for invalid in [
