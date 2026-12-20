@@ -18,10 +18,9 @@ for each architectural decision.
 
 ## Next Plug work
 
-1. Use the identity branch in `methodOverride` to bypass body parameter
-   validation for non-POST requests when the compiler can prove the
-   method is unchanged and no other work is required. Retain the portable
-   policy on matching requests and check the generated call targets.
+1. Reduce the [short POST overhead](examples/plug/README.md#method-override-benchmark)
+   in the portable ASCII comparison loop. Keep long misses bounded and
+   check case folding, Unicode and malformed bytes against Plug.
 2. Move more connection transitions out of Elixir templates. Support
    shared mutable captures and outer assignments in block expressions
    beyond the private accumulator cases.

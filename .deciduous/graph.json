@@ -130,6 +130,16 @@
       "to_change_id": "c7b99c61-1cd0-4625-a556-61d29a211739",
       "weight": 1.0
     },
+    "0811a26ec60154dc0a5c": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:56:51.547439545+00:00",
+      "edge_id": "0811a26ec60154dc0a5c",
+      "edge_type": "leads_to",
+      "from_change_id": "48934774-f8d2-4ab3-a945-4e02abf53e4c",
+      "rationale": "Verify retained policy call and compare dispatch costs",
+      "to_change_id": "13673664-6def-415a-83c3-482d23a22b46",
+      "weight": 1.0
+    },
     "0854190aa943a62fa4c1": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T18:04:07.632733730+00:00",
@@ -1008,6 +1018,16 @@
       "from_change_id": "3684c1d4-728e-45e9-bd13-3711567c918e",
       "rationale": "Needed by the shared map fixture and checked against interpreter behavior",
       "to_change_id": "868a1118-66aa-4c16-9eb9-7f90988bcff8",
+      "weight": 1.0
+    },
+    "4c1814554f020a2d85db": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:56:51.709323951+00:00",
+      "edge_id": "4c1814554f020a2d85db",
+      "edge_type": "leads_to",
+      "from_change_id": "13673664-6def-415a-83c3-482d23a22b46",
+      "rationale": "Short matching POST remains more expensive than upstream",
+      "to_change_id": "b21c4f49-7f61-4cc0-a4a7-27f69af0b4b0",
       "weight": 1.0
     },
     "4c67865ee409d6d5db4c": {
@@ -3440,6 +3460,16 @@
       "to_change_id": "686ba534-495d-4b9d-bb3d-dad078da2c24",
       "weight": 1.0
     },
+    "e4915168fae1a8085acb": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:55:56.955036417+00:00",
+      "edge_id": "e4915168fae1a8085acb",
+      "edge_type": "leads_to",
+      "from_change_id": "87a7df05-b084-4c32-8dde-03f94f8aceae",
+      "rationale": "Avoid validating override values for non-POST requests",
+      "to_change_id": "48934774-f8d2-4ab3-a945-4e02abf53e4c",
+      "weight": 1.0
+    },
     "e61fff43b5ac809f4173": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T22:06:18.154911311+00:00",
@@ -4141,6 +4171,20 @@
       "status": "completed",
       "title": "Reuse constructor layout proofs before emitting literal static structs",
       "updated_at": "2026-12-20T04:01:06.624449337+00:00"
+    },
+    "13673664-6def-415a-83c3-482d23a22b46": {
+      "author": "Codex",
+      "change_id": "13673664-6def-415a-83c3-482d23a22b46",
+      "created_at": "2026-12-20T06:56:51.377908440+00:00",
+      "description": "Nine samples of 20000 calls. Both GET lengths cost four reductions on both implementations. POST pAtCh costs 170.24 vs 27.06 upstream. Long POST miss 4175.13 vs 9134.72. MethodOverride grows 620 full or 584 no-metadata bytes. Head exact match preserved. Clippy clean, 147 CLI passes, 47 shared matches zero deferred, 99 per portable target, 111 Mix, 175 local, 469 upstream plus 76 doctests per implementation.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "34be748db6ffc3a6079918a5e0a1d00ee344a87c"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "MethodOverride GET checks cost four reductions at both measured sizes",
+      "updated_at": "2026-12-20T06:56:51.462677565+00:00"
     },
     "138180a6-6970-4cc3-9140-b598e78861e9": {
       "author": "Codex",
@@ -5258,6 +5302,20 @@
       "status": "completed",
       "title": "Select opaque reason and stack pairs before reraising native exceptions",
       "updated_at": "2026-12-20T04:08:20.762157329+00:00"
+    },
+    "48934774-f8d2-4ab3-a945-4e02abf53e4c": {
+      "author": "Codex",
+      "change_id": "48934774-f8d2-4ab3-a945-4e02abf53e4c",
+      "created_at": "2026-12-20T06:55:56.550819850+00:00",
+      "description": "Recognize a sole equality or negated equality on the updated field parameter and a pure identity miss. Refuse extra projections and preserve validation, the portable call and argument order on hits. CLI probes cover reversed inputs, different fields, wrong test or return values and side effects.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "5458f16ea1decc912488b70adbaf2c34bcad921d"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Allow one body parameter beside a proven connection identity branch",
+      "updated_at": "2026-12-20T06:55:56.799862653+00:00"
     },
     "4928f9d1-ae92-4999-a0ef-285851c79663": {
       "author": "Codex",
@@ -6589,9 +6647,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Move proven identity guards on body-based Plug policies into connection patterns",
-      "updated_at": "2026-12-20T06:52:04.770573387+00:00"
+      "updated_at": "2026-12-20T06:55:56.241259434+00:00"
     },
     "87e30e2c-4ae5-4030-88c4-d3c1a849f341": {
       "author": "Codex",
@@ -7546,6 +7604,19 @@
       "status": "completed",
       "title": "Pass all 15 query tests and 14 query doctests on both targets",
       "updated_at": "2026-12-20T02:29:18.330257633+00:00"
+    },
+    "b21c4f49-7f61-4cc0-a4a7-27f69af0b4b0": {
+      "author": "Codex",
+      "change_id": "b21c4f49-7f61-4cc0-a4a7-27f69af0b4b0",
+      "created_at": "2026-12-20T06:56:51.624474206+00:00",
+      "description": "Profile portable scalar loop on successful POST. Seek general compiler lowering for comparison with ASCII uppercase literals. Preserve case semantics, early rejection, malformed input handling and fallback effects. Repeat method benchmark and update BEAM evidence.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Optimize bounded ASCII comparisons for short MethodOverride requests",
+      "updated_at": "2026-12-20T06:56:51.624474206+00:00"
     },
     "b22a1fdf-38fb-492c-85b3-7978bea23138": {
       "author": "Codex",
