@@ -3094,7 +3094,7 @@ fn elixir_plug_string_and_branch_semantics() {
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 60 of 60\n"), "{out}{err}");
+            assert!(out.ends_with("Tests passed: 62 of 62\n"), "{out}{err}");
         }
     });
 }

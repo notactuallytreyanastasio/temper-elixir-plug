@@ -279,3 +279,18 @@ test("later headers win across lines and first valid values win within a line") 
   assert(!cookies.has("c"));
   assert(request["c"] == "delete");
 }
+
+test("HTTPS supplies defaults and deletion forces expiry after all options") {
+  let secure = new Map([new Pair("secure", "yes")]);
+  let empty = new Map<String, String>([]);
+  let options = [new Pair("age", "1"), new Pair("age", "2")];
+  let plain = cookieOptions<String, String>(false, secure, options, empty);
+  assert(!plain.has("secure"));
+  assert(plain["age"] == "2");
+  let expiry = new Map([new Pair("age", "0")]);
+  let deleted = cookieOptions<String, String>(true, secure, options, expiry);
+  assert(deleted["secure"] == "yes");
+  assert(deleted["age"] == "0");
+  let disabled = cookieOptions<String, String>(true, secure, [new Pair("secure", "no")], empty);
+  assert(disabled["secure"] == "no");
+}

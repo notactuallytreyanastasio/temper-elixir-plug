@@ -79,3 +79,13 @@ export let responseCookies(request: Map<String, String>, changes: List<Pair<Stri
     }
   }
 }
+
+// Keep host keys and values opaque. HTTPS supplies a default, explicit
+// options win in list order, and mandatory expiry fields win last.
+export let cookieOptions<K extends MapKey<K>, V>(
+  https: Boolean, secure: Map<K, V>, options: List<Pair<K, V>>, required: Map<K, V>,
+): Map<K, V> {
+  let defaults = if (https) { secure } else { new Map<K, V>([]) };
+  let attrs = mergeEntries<K, V>(defaults, options);
+  overlayMap<K, V>(attrs, required)
+}
