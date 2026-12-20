@@ -408,7 +408,8 @@ impl Generator<'_> {
         if !params.contains(&param) {
             return None;
         }
-        let variants = p.modules[0]
+        let variants = self
+            .current
             .items
             .iter()
             .filter_map(|&n| match nodes.get(n) {

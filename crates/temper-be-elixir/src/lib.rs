@@ -128,6 +128,7 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
         });
     }
     let analysis = translate::Generator {
+        current: module,
         unstable: &unstable,
         joins: &joins,
         ordered_maps: &Default::default(),

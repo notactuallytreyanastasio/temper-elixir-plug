@@ -19,7 +19,7 @@ impl Generator<'_> {
         };
         let mut direct = false;
         let mut safe = true;
-        for root in self.p.modules[0].roots() {
+        for root in self.current.roots() {
             walk(self.p, root, &mut |id| match n.get(id) {
                 Node::FunctionRef { target } if target == decl => safe = false,
                 Node::CallFunction { callee, args, .. } if callee == decl => {

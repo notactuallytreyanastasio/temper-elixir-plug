@@ -80,13 +80,13 @@ impl Generator<'_> {
         self.local_class(owner)
             || (self.p.is_virtual(member)
                 && !self.p.decls.get(owner).facts.contains(Facts::FUN)
-                && self.p.modules[0].all_items().any(
+                && self.current.all_items().any(
                     |id| matches!(self.p.nodes.get(id),Node::Interface{decl,..} if decl == owner),
                 ))
     }
 
     fn local_class(&self, owner: DeclId) -> bool {
-        self.p.modules[0]
+        self.current
             .all_items()
             .any(|id| matches!(self.p.nodes.get(id), Node::Class { decl, .. } if decl == owner))
     }
@@ -215,7 +215,7 @@ impl Generator<'_> {
     // Partitioning can move an initializer into the ExUnit module.
     pub(super) fn static_initializer(&self, decl: DeclId) -> Option<(NodeId, NodeId)> {
         let nodes = &self.p.nodes;
-        let module = &self.p.modules[0];
+        let module = self.current;
         let mut values = std::iter::once(module.init)
             .chain(module.test_init)
             .flat_map(|id| nodes.kids(id))
@@ -324,7 +324,7 @@ impl Generator<'_> {
             && let Some(fields) = self.static_fields(constructor, members)
             && let Some((_, arg)) = fields.into_iter().find(|(key, _)| *key == field)
         {
-            let module = &self.p.modules[0];
+            let module = self.current;
             if std::iter::once(module.init)
                 .chain(module.test_init)
                 .flat_map(|block| nodes.kids(block))

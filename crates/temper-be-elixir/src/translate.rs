@@ -62,6 +62,7 @@ pub struct Generator<'a> {
     pub layouts: &'a updates::Layouts,
     pub threaded: bool,
     pub p: &'a Program,
+    pub current: &'a Module,
     pub names: &'a NameMap,
     pub testing: Option<(&'a str, &'a temper_tmpl::analysis::TestParts)>,
     pub root: &'a str,
@@ -147,7 +148,7 @@ impl Generator<'_> {
 
     fn initializer(&self, decl: DeclId) -> Option<NodeId> {
         let nodes = &self.p.nodes;
-        let module = &self.p.modules[0];
+        let module = self.current;
         std::iter::once(module.init)
             .chain(module.test_init)
             .flat_map(|id| nodes.kids(id))
@@ -566,7 +567,7 @@ end"#
     }
 
     fn body(&self, block: NodeId) -> Code {
-        self.statements(self.p.nodes.kids(block), block == self.p.modules[0].init)
+        self.statements(self.p.nodes.kids(block), block == self.current.init)
     }
 
     fn statements(&self, stmts: &[NodeId], main: bool) -> Code {
@@ -641,7 +642,7 @@ end"#
         if main {
             walk(
                 self.p,
-                self.p.modules[0].init,
+                self.current.init,
                 &mut |id| match self.p.nodes.get(id) {
                     Node::GetModuleLet { target }
                     | Node::Local { local: target }
@@ -1534,7 +1535,7 @@ end"#
             }
             Local { local } => Ok(self.local_read(local)),
             FunctionRef { target }
-                if self.local_member(target) || self.p.modules[0].all_items().any(
+                if self.local_member(target) || self.current.all_items().any(
                     |item| matches!(self.p.nodes.get(item), Function {decl, ..} if decl == target),
                 ) =>
             {
@@ -1682,7 +1683,7 @@ end"#
                 self.lazy(fallback)?
             )),
             CallFunction { callee, args, .. }
-                if self.p.modules[0]
+                if self.current
                     .all_items()
                     .any(|n| matches!(self.p.nodes.get(n),Function{decl,..} if decl==callee)) =>
             {

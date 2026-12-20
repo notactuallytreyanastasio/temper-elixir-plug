@@ -11,7 +11,7 @@ impl Generator<'_> {
     // static namespaces and native functions have no impl_for/1 to call.
     pub(super) fn dispatch_protocol(&self, ty: temper_tmpl::TypeId) -> Option<String> {
         let target = nominal_decl(self.p, ty)?;
-        self.p.modules[0].all_items().find_map(|id| {
+        self.current.all_items().find_map(|id| {
             let Node::Interface { decl, members } = self.p.nodes.get(id) else {
                 return None;
             };
@@ -37,7 +37,7 @@ impl Generator<'_> {
     // implementations added by those scripts need late dispatch.
     pub(crate) fn extends_protocol_in_tests(&self) -> bool {
         let p = self.p;
-        let module = &p.modules[0];
+        let module = self.current;
         module.test_items.iter().any(|&item| {
             let Node::Class { decl, .. } = p.nodes.get(item) else {
                 return false;
@@ -57,7 +57,7 @@ impl Generator<'_> {
         let p = self.p;
         for &ty in p.decls.supers(decl) {
             let parent = nominal_decl(p, ty);
-            if !p.modules[0].all_items().any(|item| {
+            if !self.current.all_items().any(|item| {
                 matches!(p.nodes.get(item),
                 Node::Interface { decl, .. } if Some(decl) == parent && !p.decls.get(decl).facts.contains(Facts::FUN))
             }) {
@@ -203,7 +203,8 @@ impl Generator<'_> {
         let concrete = self.names.get(class);
         self.check_parents(id, class)?;
         for parent in ancestors(p, class) {
-            let abstract_members = p.modules[0]
+            let abstract_members = self
+                .current
                 .all_items()
                 .find_map(|item| match p.nodes.get(item) {
                     Node::Interface { decl, members } if decl == parent => Some(members),

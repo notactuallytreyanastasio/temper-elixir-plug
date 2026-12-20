@@ -66,8 +66,9 @@ pub(crate) fn implementation(
     // concrete body later in the breadth-first search.
     provider(p, members, method).or_else(|| {
         ancestors(p, class).into_iter().find_map(|parent| {
-            p.modules[0]
-                .all_items()
+            p.modules
+                .iter()
+                .flat_map(Module::all_items)
                 .find_map(|item| match p.nodes.get(item) {
                     Node::Interface { decl, members } if decl == parent => {
                         provider(p, members, method)

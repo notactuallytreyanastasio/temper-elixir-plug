@@ -239,7 +239,7 @@ impl Generator<'_> {
             }
         }
         if !elide.is_empty() {
-            for root in self.p.modules[0].roots() {
+            for root in self.current.roots() {
                 walk(self.p, root, &mut |id| match n.get(id) {
                     CallFunction { callee, .. } | FunctionRef { target: callee }
                         if !sites.contains(&id) =>

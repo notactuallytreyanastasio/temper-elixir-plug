@@ -531,7 +531,7 @@ impl Generator<'_> {
     }
 
     fn is_put(&self, callee: DeclId) -> bool {
-        self.p.modules[0].all_items().any(|id| {
+        self.current.all_items().any(|id| {
             matches!(self.p.nodes.get(id), Node::Function {decl,params,body}
                 if decl == callee && self.p.nodes.list(params).len() == 3
                     // Only inspect direct builder writes. A conditional
