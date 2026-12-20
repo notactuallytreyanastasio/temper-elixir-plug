@@ -135,6 +135,41 @@ Calls use the short names of nested modules. The generator adds explicit
 aliases for forward references and uses qualified names when a short
 name would shadow another module.
 
+## Empty values
+
+Temper has one `Empty` value. Elixir represents it as `:ok`, so a successful
+cast to `Empty` stays distinct from a failed cast recovered with `null`.
+
+```temper
+export let make(): Empty { empty() }
+export let cast(value: AnyValue): Empty? { (value as Empty) orelse null }
+export let same(a: Empty?, b: Empty?): Boolean { a == b }
+```
+
+The generated functions use ordinary pattern matching and strict equality.
+
+```elixir
+def make() do
+  :ok
+end
+
+def cast(value) do
+  case value do
+    :ok -> :ok
+    _ -> nil
+  end
+end
+
+def same(a, b) do
+  (a === b)
+end
+```
+
+For two operands of type `Empty` or `Empty?`, the frontend compares whether
+each is null. Both expressions still run once, left to right. Elixir can
+compare the values directly because the only possibilities are `:ok` and
+`nil`. The named argument fixture exercises an `empty()` callback result.
+
 ## Generic class checks
 
 Temper can prove that the parameter `T` in `Effect<T>` is the same
