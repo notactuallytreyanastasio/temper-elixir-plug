@@ -140,10 +140,54 @@ defmodule ParserErrorsTest do
     end
   end
 
+  @parse if hd(System.argv()) == "native",
+           do: Temper.Plug.Parsers.ParseError,
+           else: Plug.Parsers.ParseError
+  @unsupported if hd(System.argv()) == "native",
+                 do: Temper.Plug.Parsers.UnsupportedMediaTypeError,
+                 else: Plug.Parsers.UnsupportedMediaTypeError
+
+  test "unsupported media sends 415 without reading the body" do
+    input = request("/ok", "unknown; charset=utf-8")
+    error = assert_raise @unsupported, fn -> ParserPipeline.call(input, []) end
+    assert error.media_type == "application/unknown"
+    assert Exception.message(error) == "unsupported media type application/unknown"
+    refute_received {:read, _, _}
+    assert {415, _, _} = Temper.Plug.Test.sent_resp(input)
+  end
+
+  test "multipart wraps a converter error without discarding its stack or cause" do
+    cause = ArgumentError.exception("invalid field")
+
+    opts =
+      Temper.Plug.Parsers.init(
+        parsers: [:multipart],
+        multipart_to_params: {__MODULE__, :fail_conversion, [cause]}
+      )
+
+    input = multipart("name=a", "body")
+
+    try do
+      Temper.Plug.Parsers.call(input, opts)
+      flunk("conversion should fail")
+    rescue
+      error in [@parse] ->
+        assert [{__MODULE__, :fail_conversion, 3, _} | _] = __STACKTRACE__
+        assert error.exception === cause
+
+        assert Exception.message(error) ==
+                 Exception.message(Plug.Parsers.ParseError.exception(exception: cause))
+    end
+  end
+
   test "JSON decoder errors retain their wrapper and original exception" do
     input = request("/invalid", "json")
-    error = assert_raise Plug.Parsers.ParseError, fn -> ParserPipeline.call(input, []) end
+    error = assert_raise @parse, fn -> ParserPipeline.call(input, []) end
     assert is_exception(error.exception)
+
+    assert Exception.message(error) ==
+             Exception.message(Plug.Parsers.ParseError.exception(exception: error.exception))
+
     assert {400, _, _} = Temper.Plug.Test.sent_resp(input)
   end
 end

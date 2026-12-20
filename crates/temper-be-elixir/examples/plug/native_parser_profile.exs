@@ -18,16 +18,22 @@ native =
       |> Map.put("bad_encoding", "Temper.Plug.Parsers.BadEncodingError")
 
     %{"kind" => "multipart_parser"} = parser ->
-      Map.put(parser, "bad_encoding", "Temper.Plug.Parsers.BadEncodingError")
+      parser
+      |> Map.put("bad_encoding", "Temper.Plug.Parsers.BadEncodingError")
+      |> Map.put("parse_error", "Temper.Plug.Parsers.ParseError")
 
     %{"kind" => "upload"} = upload ->
       Map.put(upload, "upload_error", "Temper.Plug.UploadError")
 
     %{"kind" => "json_parser"} = parser ->
-      Map.put(parser, "read_errors", errors)
+      parser
+      |> Map.put("read_errors", errors)
+      |> Map.put("parse_error", "Temper.Plug.Parsers.ParseError")
 
     %{"kind" => "plug_parsers"} = parser ->
-      Map.put(parser, "too_large", "Temper.Plug.Parsers.RequestTooLargeError")
+      parser
+      |> Map.put("too_large", "Temper.Plug.Parsers.RequestTooLargeError")
+      |> Map.put("unsupported_media", "Temper.Plug.Parsers.UnsupportedMediaTypeError")
 
     binding ->
       binding
