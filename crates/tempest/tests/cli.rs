@@ -8273,6 +8273,11 @@ fn elixir_cookie_headers_require_an_enumerable_only_fold() {
         assert!(emitted().contains(
             ".cookie_headers(ready.resp_cookies, ready.resp_headers, &encode_cookie!/2)"
         ));
+        let portable = fs::read_to_string(root.join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        assert!(portable.contains("@compile {:inline, [prepend: 2]}"));
+        assert!(!portable.contains("[register_before_send: 2]"));
+        assert!(portable.contains("Enum.reduce(cookies, headers,"));
+        assert!(!portable.contains("Enum.to_list(cookies)"));
         let legacy = binding.replace(r#","cookie_headers":"cookieHeaders""#, "");
         let (code, out, err) = build(source, &legacy);
         assert_eq!(code, 0, "{out}{err}");

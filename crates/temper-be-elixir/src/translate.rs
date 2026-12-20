@@ -416,7 +416,19 @@ end"#
                             "invoke.(current, step)",
                         ));
                     } else {
-                        defs.push(function.definition(&head, params, &args, body)?);
+                        // Let BEAM inline a private cons helper at its call sites.
+                        // Keep evaluation order and captures in the target compiler.
+                        let definition = function.definition(&head, params, &args, body)?;
+                        if !function.threaded
+                            && visibility == "defp"
+                            && args.len() == 2
+                            && self.single_cons(body)
+                        {
+                            let name = self.names.get(decl);
+                            defs.push(format!("@compile {{:inline, [{name}: 2]}}\n{definition}"));
+                        } else {
+                            defs.push(definition);
+                        }
                     }
                 }
                 _ => return Err(self.unsupported(id, self.p.nodes.kind(id).name())),

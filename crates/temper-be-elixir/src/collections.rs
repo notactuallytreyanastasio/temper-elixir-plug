@@ -330,6 +330,24 @@ impl Generator<'_> {
             .then_some((literal, rest))
     }
 
+    fn singleton_local(&self, literal: NodeId) -> Option<DeclId> {
+        let n = &self.p.nodes;
+        let Node::ListLit { items } = n.get(literal) else {
+            return None;
+        };
+        let [head] = n.list(items) else { return None };
+        let Node::Local { local } = n.get(*head) else {
+            return None;
+        };
+        Some(local)
+    }
+
+    pub(super) fn single_cons(&self, body: NodeId) -> bool {
+        self.concat_operands(self.p.nodes.kids(body))
+            .and_then(|(literal, _)| self.singleton_local(literal))
+            .is_some()
+    }
+
     pub(crate) fn concatenate(&self, stmts: &[NodeId]) -> Option<String> {
         use Node::*;
         let n = &self.p.nodes;
@@ -339,11 +357,8 @@ impl Generator<'_> {
             Local { local } if self.core_type(n.ty(literal), "core.type List") => {
                 Some(format!("({} ++ {right})", self.names.get(local)))
             }
-            ListLit { items } => {
-                let [head] = n.list(items) else { return None };
-                let Local { local } = n.get(*head) else {
-                    return None;
-                };
+            ListLit { .. } => {
+                let local = self.singleton_local(literal)?;
                 Some(format!("[{} | {right}]", self.names.get(local)))
             }
             _ => None,

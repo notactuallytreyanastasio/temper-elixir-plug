@@ -1897,8 +1897,6 @@ impl Generator<'_> {
             .is_some_and(|f| f.params == args && f.result == result)
     }
 
-    // The host supplies an opaque connection type for T. No concrete
-    // Temper type can safely stand in for an arbitrary Plug.Conn.
     // Enum.reduce accepts native maps directly. Materializing a list first
     // can change their traversal order. Never expose the map to list operations
     // or to a callback that captures the original parameter.
@@ -1938,6 +1936,8 @@ impl Generator<'_> {
         !captured
     }
 
+    // The host supplies an opaque connection type for T. No concrete
+    // Temper type can safely stand in for an arbitrary Plug.Conn.
     fn callback_list(
         &self,
         params: &[temper_tmpl::DeclId],
