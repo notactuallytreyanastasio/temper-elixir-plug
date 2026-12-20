@@ -25,6 +25,8 @@ defmodule Upstream do
     "plug/html_test" => "6e0494afea4dfca41e5609c9d118f09e873a5600c67bb2bd39034a0ffe8f01b0"
   }
   @conn [
+    read_body: 1,
+    read_body: 2,
     fetch_session: 1,
     fetch_session: 2,
     get_session: 2,
@@ -304,6 +306,7 @@ defmodule Upstream do
       false = Enum.any?(session_calls, fn {mod, _, _} -> mod in [Plug.Conn, Plug.Session] end)
       {_, sender} = List.keyfind(modules, Temper.Plug.Conn, 0)
       {:ok, {_, [imports: imports]}} = :beam_lib.chunks(sender, [:imports])
+      false = {Temper.Middleware, :read_body, 5} in imports
       true = {Temper.Middleware, :invalid_header_key, 1} in imports
       true = {Temper.Middleware, :invalid_header_value, 1} in imports
       true = {Temper.Middleware, :cookie_options, 4} in imports

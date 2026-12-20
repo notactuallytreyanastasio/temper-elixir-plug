@@ -5,7 +5,7 @@ Code.require_file("temper.out/elixir/middleware/lib/bindings.ex", __DIR__)
 defmodule Pipeline do
   use Plug.Builder
   plug(Temper.Plug.Head)
-  plug(Plug.Parsers, parsers: [:urlencoded])
+  plug(Plug.Parsers, parsers: [:urlencoded], body_reader: {Temper.Plug.Conn, :read_body, []})
   plug(Temper.Plug.MethodOverride)
   plug(:finish)
 
@@ -70,6 +70,35 @@ defmodule DispatchProbe do
     send(parent, {:called, conn.method})
     conn
   end
+end
+
+defmodule BodyProbe do
+  def read_req_body({ref, result}, opts) do
+    send(self(), {ref, opts})
+
+    case result do
+      :raise -> raise "reader failed"
+      _ -> result
+    end
+  end
+end
+
+defmodule BodyPipeline do
+  use Plug.Builder
+  plug(:consume)
+  plug(:echo)
+
+  defp consume(conn, _opts), do: consume(conn, conn.assigns.api, [])
+
+  defp consume(conn, api, chunks) do
+    case api.read_body(conn, length: conn.assigns.limit) do
+      {:more, data, next} -> consume(next, api, [data | chunks])
+      {:ok, data, next} -> api.assign(next, :chunks, Enum.reverse([data | chunks]))
+      {:error, _} -> api.halt(conn)
+    end
+  end
+
+  defp echo(conn, _opts), do: conn.assigns.api.send_resp(conn, 200, conn.assigns.chunks)
 end
 
 defmodule DeliveryProbe do
@@ -686,6 +715,77 @@ defmodule PlugParityTest do
 
     refute_received {:saved, _}
     refute_received :expired
+  end
+
+  test "body reads forward options once and accept opaque adapter states" do
+    for reply <- [
+          {:ok, <<255, 0>>, nil},
+          {:more, "", false},
+          {:more, "x", make_ref()},
+          {:error, :timeout},
+          {:error, {:closed, self()}}
+        ],
+        opts <- [[], [length: 1, length: 2, read_timeout: 10], %{opaque: make_ref()}] do
+      ref = make_ref()
+      input = %{conn(:post, "/") | adapter: {BodyProbe, {ref, reply}}, state: :sent}
+      expected = Plug.Conn.read_body(input, opts)
+      assert_received {^ref, ^opts}
+      refute_received {^ref, _}
+      assert Temper.Plug.Conn.read_body(input, opts) === expected
+      assert_received {^ref, ^opts}
+      refute_received {^ref, _}
+    end
+  end
+
+  test "reader exceptions and malformed adapter replies propagate without retries" do
+    for api <- [Plug.Conn, Temper.Plug.Conn],
+        reply <- [:raise, :ok, {:ok, "missing state"}, {:error, :bad, nil}, {:unknown, "", 2}] do
+      ref = make_ref()
+      input = %{conn(:post, "/") | adapter: {BodyProbe, {ref, reply}}}
+
+      if reply == :raise do
+        assert_raise RuntimeError, "reader failed", fn -> api.read_body(input) end
+      else
+        error = assert_raise CaseClauseError, fn -> api.read_body(input) end
+        assert error.term === reply
+      end
+
+      assert_received {^ref, []}
+      refute_received {^ref, _}
+    end
+  end
+
+  test "Plug.Builder consumes partial binary bodies, echoes iodata and reaches exhaustion" do
+    for data <- ["", "abc", "東京", <<0, 255, 128>>, :binary.copy(<<0, 1, 255>>, 80)],
+        limit <- [1, 2, 3, 7, 240, 241] do
+      run = fn api ->
+        sent =
+          conn(:post, "/", data)
+          |> api.assign(:api, api)
+          |> api.assign(:limit, limit)
+          |> BodyPipeline.call([])
+
+        assert {:ok, "", _} = api.read_body(sent)
+        assert {200, _, ^data} = sent_resp(sent)
+        sent.assigns.chunks
+      end
+
+      actual = run.(Temper.Plug.Conn)
+      assert actual === run.(Plug.Conn)
+      assert length(actual) == max(1, div(byte_size(data) + limit - 1, limit))
+    end
+  end
+
+  test "read errors halt the body pipeline before delivery" do
+    ref = make_ref()
+    input = %{conn(:post, "/") | adapter: {BodyProbe, {ref, {:error, :timeout}}}}
+
+    for api <- [Temper.Plug.Conn, Plug.Conn] do
+      prepared = input |> api.assign(:api, api) |> api.assign(:limit, 5)
+      assert BodyPipeline.call(prepared, []) === %{prepared | halted: true}
+      assert_received {^ref, [length: 5]}
+      refute_received {^ref, _}
+    end
   end
 
   test "session fetch prepares cookies once and preserves callback results" do
