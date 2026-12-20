@@ -9,18 +9,19 @@ for each architectural decision.
 | Area | Current evidence | Remaining release criterion |
 | --- | --- | --- |
 | Language semantics | [94 shared cases](tests/conformance.tsv) with 54 interpreter and Elixir matches including all seven mandatory cases, one IR-only match and 39 translation gaps | Resolve or justify each gap, then check coverage beyond this testkit inventory. |
-| Plug interop | [326/362 host exports](examples/plug/API_COVERAGE.md) and [330/362 native exports](examples/plug/NATIVE_API_COVERAGE.md), 136 portable functions, 204 local comparisons, fourteen pipeline tests in each of three profiles, [171 host and 28 native Mix checks](examples/plug/README.md#mix-and-pinned-integration-checks), 502 upstream tests and 76 doctests per target on Plug 1.18.1 including the packaged native build | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
+| Plug interop | [334/362 host exports](examples/plug/API_COVERAGE.md) and [338/362 native exports](examples/plug/NATIVE_API_COVERAGE.md), 138 portable functions, 204 local comparisons, fourteen pipeline tests in each of three profiles, [174 host and 30 native Mix checks](examples/plug/README.md#mix-and-pinned-integration-checks), 502 upstream tests and 76 doctests per target on Plug 1.18.1 including the packaged native build | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
 | Types and control flow | Sealed struct clauses, protocols with inherited properties and default methods, native functional interfaces, shared checks for nested host callbacks | Cover optional and bubbling callbacks, general dispatch, typed cross-module imports, stateful callbacks and errors. Test warnings on supported Elixir releases. |
 | OTP | Opt-in local actor demo and a generated Plug application with distinct upload worker and cookie cache lifetimes | Map supported semantics to RFC 665 and test lifecycle and failure cases under concurrency. |
 | Code generation | Local value replacement, branch bounds for integer offsets, explicit shared state, native ExUnit | Verify aliasing and exceptional paths against the interpreter. Compare generated code with idiomatic Elixir. |
-| BEAM parity | [Eleven upstream Plug comparisons](examples/plug/README.md#comparing-upstream-beam-files) with stable exports and exact bytes for Plug.Head and five exceptions when docs, debug info and line numbers are disabled, two small connection modules and equivalent portable encoder builds | Keep a reproducible comparison with pinned toolchains and report debug metadata separately from functional differences. |
+| BEAM parity | [Thirteen upstream Plug comparisons](examples/plug/README.md#comparing-upstream-beam-files) with stable exports and exact bytes for Plug.Head and seven exceptions when docs, debug info and line numbers are disabled, two small connection modules and equivalent portable encoder builds | Keep a reproducible comparison with pinned toolchains and report debug metadata separately from functional differences. |
 | Delivery | Standalone scripts, generated Mix projects, path dependency test, pinned Linux CI, [multipart](examples/plug/README.md#multipart-body-benchmark), [dispatch](examples/plug/README.md#pipeline-benchmark) and [prefix benchmarks](examples/plug/README.md#prefix-benchmark) | Verify Hex registry consumption, expand the CI version matrix, document migrations and test the release checklist. |
 
 ## Next Plug work
 
-1. Port both CSRFProtection exceptions using the existing exception
-   binding. Compare exact messages, status, overrides and protocol
-   dispatch against pinned Plug. Keep
+1. Port CSRFProtection configuration and request-local state. Compare
+   option defaults, session input handling and isolation across processes
+   with the pinned implementation. Use established host libraries for
+   cryptographic operations. Keep
    [body scanner reductions](examples/plug/README.md#multipart-body-benchmark)
    visible while specializing the host callbacks.
 2. Cover shared mutable captures beyond private accumulators. Keep pure
