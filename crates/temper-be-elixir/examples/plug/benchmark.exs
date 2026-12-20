@@ -20,8 +20,10 @@ defmodule PipelineBench do
   defp median(list), do: Enum.at(Enum.sort(list), div(length(list), 2))
 
   defp scenario(name, conn, steps) do
-    reference = fn -> Plug.run(conn, steps) end
-    generated = fn -> Temper.Plug.run(conn, steps) end
+    compare(name, fn -> Plug.run(conn, steps) end, fn -> Temper.Plug.run(conn, steps) end)
+  end
+
+  defp compare(name, reference, generated) do
     expected = repeat(1000, reference, nil)
     ^expected = repeat(1000, generated, nil)
 
@@ -53,6 +55,17 @@ defmodule PipelineBench do
     for n <- [1, 8, 64], do: scenario("unary_#{n}", conn, List.duplicate(identity, n))
     scenario("module_8", conn, List.duplicate({Plug.Head, []}, 8))
     scenario("early_halt", conn, [(&Plug.Conn.halt/1) | List.duplicate(identity, 63)])
+
+    # Bypass the pipeline to isolate a single method decision. Construct
+    # the input outside the measured function and share it between both modules.
+    for method <- ["GET", "POST"], value <- ["pAtCh", :binary.copy("z", 4096)] do
+      request = %{conn | method: method, body_params: %{"_method" => value}}
+      compare(
+        "override_#{method}_#{byte_size(value)}",
+        fn -> Plug.MethodOverride.call(request, []) end,
+        fn -> Temper.Plug.MethodOverride.call(request, []) end
+      )
+    end
   end
 end
 
