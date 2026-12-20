@@ -4343,6 +4343,69 @@ export let sum(items: List<Int>): Int {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_nested_maps_require_an_exactly_once_wrapper() {
+    // Use the shared examples up to the first recursive local declaration.
+    let (prefix, _) = include_str!("../../temper-funtests/cases/functions/locals/locals.temper.md")
+        .split_once("Self recursive functions")
+        .unwrap();
+    with_library(
+        "elixir-nested-map",
+        &[("locals.temper.md", prefix)],
+        |dir| {
+            let build = || tempest(&["build", "-w", dir, "-b", "elixir"]);
+            let (code, out, err) = build();
+            assert_eq!(code, 0, "{out}{err}");
+            let text =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+            assert_eq!(
+                text.matches("{out, sum} = Enum.map_reduce(").count(),
+                2,
+                "{text}"
+            );
+            assert!(!text.contains("nest_block("), "{text}");
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let run = |backend| {
+                    let (code, out, err) =
+                        tempest(&["run", "--library", "a", "-w", dir, "-b", backend]);
+                    assert_eq!(code, 0, "{out}{err}");
+                    out
+                };
+                let reference = run("interp");
+                assert!(
+                    reference.contains("mutableCaptureNested = [1, 3, 6]; sum=6"),
+                    "{reference}"
+                );
+                assert_eq!(reference, run("elixir"));
+            }
+            for body in ["[]", "f(); f()", "if (enabled()) { f() } else { [] }"] {
+                let src = format!(
+                    r#"
+    export let enabled(): Boolean {{ true }}
+    let applyMap(f: fn (): List<Int>): List<Int> {{ {body} }}
+    export let nested(xs: List<Int>): Int {{
+      var sum = 0;
+      let out = applyMap {{ (): List<Int> =>
+        xs.map {{ (n: Int): Int => sum += n; sum }}
+      }};
+      sum + out.length
+    }}
+"#
+                );
+                fs::write(Path::new(dir).join("locals.temper.md"), src).unwrap();
+                let (code, out, err) = build();
+                assert_ne!(code, 0, "{body}");
+                assert!(
+                    format!("{out}{err}")
+                        .contains("function literal capturing a reassigned or recursive binding"),
+                    "{body}: {out}{err}"
+                );
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_map_captured_accumulator() {
     let source = r#"
 export let sums(xs: List<Int>, initial: Int): Int {
