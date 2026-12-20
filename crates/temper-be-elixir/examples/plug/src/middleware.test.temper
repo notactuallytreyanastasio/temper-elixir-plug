@@ -205,3 +205,10 @@ test("put replaces the first match in place or appends an absent key") {
   assert(added.length == 4);
   assert(added[3].key == "X");
 }
+
+test("only an existing header goes through the update callback") {
+  let headers = [new Pair("x", "one"), new Pair("x", "two")];
+  let update: fn (String): String = fn (value: String): String { "new ${value}" };
+  assert(updatedHeaderValue(headers, "x", "initial", update) == "new one");
+  assert(updatedHeaderValue(headers, "y", "initial", update) == "initial");
+}

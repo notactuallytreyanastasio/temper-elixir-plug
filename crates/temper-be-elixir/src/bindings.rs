@@ -28,6 +28,11 @@ enum Binding {
         function: String,
         inputs: Vec<String>,
     },
+    UpdateHeader {
+        module: String,
+        function: String,
+        field: String,
+    },
     PutHeader {
         module: String,
         function: String,
@@ -143,6 +148,9 @@ impl Generator<'_> {
                 | Binding::SendResp {
                     module, function, ..
                 }
+                | Binding::UpdateHeader {
+                    module, function, ..
+                }
                 | Binding::PutHeader {
                     module, function, ..
                 }
@@ -177,6 +185,12 @@ impl Generator<'_> {
                 Binding::ByteEscape { .. } => {
                     iodata = format!("{name}_to_iodata");
                     &[(&iodata, 1), (&iodata, 4)]
+                }
+                Binding::UpdateHeader { field, .. } => {
+                    if !bindings.iter().any(|b| matches!(b, Binding::PutHeader {module: target, field: updated, ..} if target == module && updated == field)) {
+                        return Err(format!("{context}: update_header requires put_header for {field} in {module}"));
+                    }
+                    &[]
                 }
                 Binding::PutHeader { field, .. } => {
                     merge = format!("merge_{field}");
@@ -611,12 +625,33 @@ impl Generator<'_> {
         let name = self.names.get(decl);
         let target = format!("{}.{name}", self.root);
         let (inputs, update) = match binding {
-            Binding::PrependHeaders { field, .. } | Binding::PutHeader { field, .. } => {
+            Binding::UpdateHeader { field, .. }
+            | Binding::PrependHeaders { field, .. }
+            | Binding::PutHeader { field, .. } => {
                 let side = match field.as_str() {
                     "req_headers" => "req",
                     "resp_headers" => "resp",
                     _ => return Err("expected req_headers or resp_headers".into()),
                 };
+                if matches!(binding, Binding::UpdateHeader { .. }) {
+                    let valid = matches!(sig.params, [headers, TypeId::STRING, TypeId::STRING, callback]
+                        if self.header_list(*headers) && sig.result == TypeId::STRING
+                        && self.p.types.signature(*callback).is_some_and(|f|
+                            !f.bubbles && f.params == [TypeId::STRING] && f.optional == [false] && f.result == TypeId::STRING));
+                    if !valid {
+                        return Err("expected header list, key, initial value and a String to String callback returning a String".into());
+                    }
+                    let name = format!("update_{side}_header");
+                    let guard = unsent_guard(&name, 3);
+                    let text = format!(
+                        "{guard}def {name}(%Plug.Conn{{}} = conn, key, initial, transform)
+    when is_binary(key) and is_binary(initial) and is_function(transform, 1) do
+  value = {target}(conn.{field}, key, initial, transform)
+  put_{side}_header(conn, key, value)
+end"
+                    );
+                    return Ok((name, 4, text));
+                }
                 if matches!(binding, Binding::PutHeader { .. }) {
                     if !self.header_list(sig.result)
                         || sig.params != [sig.result, TypeId::STRING, TypeId::STRING]

@@ -1,5 +1,11 @@
 [
   {
+    "kind": "update_header", "module": "Temper.Plug.Conn", "field": "req_headers", "function": "updatedHeaderValue"
+  },
+  {
+    "kind": "update_header", "module": "Temper.Plug.Conn", "field": "resp_headers", "function": "updatedHeaderValue"
+  },
+  {
     "kind": "put_header", "module": "Temper.Plug.Conn", "field": "req_headers", "function": "putHeader"
   },
   {

@@ -3048,7 +3048,7 @@ fn elixir_plug_string_and_branch_semantics() {
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 42 of 42\n"), "{out}{err}");
+            assert!(out.ends_with("Tests passed: 44 of 44\n"), "{out}{err}");
         }
     });
 }
@@ -3577,6 +3577,9 @@ fn elixir_rejects_invalid_header_bindings() {
     let put = prepend
         .replace("prepend_headers", "put_header")
         .replace("prependHeaders", "putHeader");
+    let update = put
+        .replace("put_header", "update_header")
+        .replace("putHeader", "updatedHeaderValue");
     let conflict = r#"{"kind":"conn","module":"Temper.Example.Conn","name":"merge_req_headers","function":"getHeader","inputs":["req_headers","arg"]}"#;
     let fake = "export let putHeader(headers: List<Pair<String, String>>, key: String, value: String): List<Pair<String, String>> { headers }";
     let repeated = headers.replace("addAll(current)", "addAll(incoming)");
@@ -3601,6 +3604,12 @@ fn elixir_rejects_invalid_header_bindings() {
                 repeated.as_str(),
                 prepend.to_owned(),
                 "expected incoming ++ current",
+            ),
+            (headers, update.clone(), "requires put_header"),
+            (
+                headers,
+                update.replace("updatedHeaderValue", "getHeader"),
+                "String to String callback",
             ),
             (fake, put.clone(), "expected first-match replacement"),
             (headers, format!("{put},{conflict}"), "duplicate definition"),

@@ -46,3 +46,16 @@ export let putHeader(
     result.toList()
   }
 }
+
+// The initial value bypasses the callback. Only the first match is current.
+export let updatedHeaderValue(
+  headers: List<Pair<String, String>>, key: String, initial: String,
+  transform: fn (String): String,
+): String {
+  let values = getHeader(headers, key);
+  if (values.length == 0) {
+    initial
+  } else {
+    transform(values[0])
+  }
+}
