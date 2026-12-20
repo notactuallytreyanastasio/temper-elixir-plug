@@ -1160,6 +1160,16 @@
       "to_change_id": "94792105-a7fb-4ddc-91c1-18f6eb60516e",
       "weight": 1.0
     },
+    "28dad5bea3060e5b0da6": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:08:25.345683389+00:00",
+      "edge_id": "28dad5bea3060e5b0da6",
+      "edge_type": "leads_to",
+      "from_change_id": "3cda9172-eecc-4f46-aa16-71b1abfc3aab",
+      "rationale": "Extend coverage of successful multipart conversions",
+      "to_change_id": "047e31d3-0a69-4577-a246-fdf3c08ca58f",
+      "weight": 1.0
+    },
     "290f181ac93c902ba5ca": {
       "author": "Codex",
       "created_at": "2026-12-20T18:59:01.292898339+00:00",
@@ -1818,6 +1828,16 @@
       "from_change_id": "79de6d60-a4d6-4a48-bc40-47fb9133fbea",
       "rationale": "The immutable mapping preserves exact wire structure without state threading.",
       "to_change_id": "2f41925b-a97e-4072-8cbb-9e56dcb8facd",
+      "weight": 1.0
+    },
+    "3f178f9bd80f6deab586": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:06:39.656827619+00:00",
+      "edge_id": "3f178f9bd80f6deab586",
+      "edge_type": "leads_to",
+      "from_change_id": "53eb4761-13f9-46d2-9a34-6b2636c1e6ef",
+      "rationale": "Track disk effects without reading private upload service tables",
+      "to_change_id": "ffa11764-e93d-4286-9e64-d960c19cc134",
       "weight": 1.0
     },
     "3f9a9256aa75a640201b": {
@@ -2708,6 +2728,16 @@
       "from_change_id": "ce543676-6947-4069-82ce-99619cbe2c4b",
       "rationale": "Check what reaches clients rather than only test adapter state",
       "to_change_id": "7834ef5b-9729-4355-81b5-4fe1b6146518",
+      "weight": 1.0
+    },
+    "5d18aabe1d544f074d72": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:07:42.326836964+00:00",
+      "edge_id": "5d18aabe1d544f074d72",
+      "edge_type": "leads_to",
+      "from_change_id": "ffa11764-e93d-4286-9e64-d960c19cc134",
+      "rationale": "Exercise both error reporting and partial output",
+      "to_change_id": "086547a5-d042-4103-a572-df4923d047d2",
       "weight": 1.0
     },
     "5d3e4c03d8edd422d3fd": {
@@ -6490,6 +6520,16 @@
       "to_change_id": "90d3c6f0-0c30-438c-82b7-d28e647bff4c",
       "weight": 1.0
     },
+    "db497575c855d2c7d5f3": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:08:24.323090886+00:00",
+      "edge_id": "db497575c855d2c7d5f3",
+      "edge_type": "leads_to",
+      "from_change_id": "086547a5-d042-4103-a572-df4923d047d2",
+      "rationale": "Verify parser outputs, persisted bytes and eventual removal",
+      "to_change_id": "3cda9172-eecc-4f46-aa16-71b1abfc3aab",
+      "weight": 1.0
+    },
     "db72cca318745ccc6eea": {
       "author": "Codex",
       "created_at": "2026-12-20T15:24:40.833136831+00:00",
@@ -7782,6 +7822,19 @@
       "title": "Recognize exact scalar prefix slices alongside suffixes",
       "updated_at": "2026-12-20T04:27:24.818712660+00:00"
     },
+    "047e31d3-0a69-4577-a246-fdf3c08ca58f": {
+      "author": "Codex",
+      "change_id": "047e31d3-0a69-4577-a246-fdf3c08ca58f",
+      "created_at": "2026-12-20T19:08:25.153424350+00:00",
+      "description": "Compare repeated form names, nested fields, file and text collisions and omitted names with Plug. Replace the handwritten multipart_to_params fold while preserving decoder order.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Move multipart parameter ordering and unnamed part handling into Temper",
+      "updated_at": "2026-12-20T19:08:25.153424350+00:00"
+    },
     "04bd7a76-1454-4620-b047-be26b24ea172": {
       "author": "Codex",
       "change_id": "04bd7a76-1454-4620-b047-be26b24ea172",
@@ -7911,6 +7964,19 @@
       "status": "completed",
       "title": "Select multipart body searches in Temper and preserve opaque bytes in Elixir",
       "updated_at": "2026-12-20T11:33:08.004698947+00:00"
+    },
+    "086547a5-d042-4103-a572-df4923d047d2": {
+      "author": "Codex",
+      "change_id": "086547a5-d042-4103-a572-df4923d047d2",
+      "created_at": "2026-12-20T19:07:41.776292028+00:00",
+      "description": "The Elixir compiler rejected assuming all exceptions have plug_status. Test each consumer protocol with the same parser failures. For a second upload over budget, compare the prefix before cleanup in addition to the 413 error.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Use each exception protocol for rejection status and compare bytes persisted for oversized files",
+      "updated_at": "2026-12-20T19:07:41.776292028+00:00"
     },
     "088e6be4-e222-43b1-9b2d-57139d5883a9": {
       "author": "Codex",
@@ -10011,6 +10077,20 @@
       "title": "Preserve nullable literal messages without evaluating defaults",
       "updated_at": "2026-12-20T09:59:21.867245634+00:00"
     },
+    "3cda9172-eecc-4f46-aa16-71b1abfc3aab": {
+      "author": "Codex",
+      "change_id": "3cda9172-eecc-4f46-aa16-71b1abfc3aab",
+      "created_at": "2026-12-20T19:08:24.135786870+00:00",
+      "description": "36 requests per consumer. Compare 400 and 413 exceptions, no response on failure, full first file and partial or empty second file, cleanup after normal and killed requests and 201 retries. Warnings-as-errors passed for 270 host and 108 native tests.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "62a540a61f66748d51bf6fabe6ca41aa7003ecc2"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Both generated consumers match Plug on rejected upload cleanup and recovery",
+      "updated_at": "2026-12-20T19:08:24.523664913+00:00"
+    },
     "3ce58f90-433c-485b-a33e-c59389a7165a": {
       "author": "Codex",
       "change_id": "3ce58f90-433c-485b-a33e-c59389a7165a",
@@ -11046,9 +11126,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Compare upload cleanup after multipart parsing fails partway through a request",
-      "updated_at": "2026-12-20T19:05:36.323350340+00:00"
+      "updated_at": "2026-12-20T19:08:24.914653557+00:00"
     },
     "54925c6e-5de0-4885-b8b8-c7c7d8a6110e": {
       "author": "Codex",
@@ -18001,6 +18081,19 @@
       "status": "completed",
       "title": "Represent ordered Plug headers as lists of native pairs",
       "updated_at": "2026-12-19T23:40:04.264830399+00:00"
+    },
+    "ffa11764-e93d-4286-9e64-d960c19cc134": {
+      "author": "Codex",
+      "change_id": "ffa11764-e93d-4286-9e64-d960c19cc134",
+      "created_at": "2026-12-20T19:06:39.342963338+00:00",
+      "description": "Serialize filesystem observation, pause the request after parsing, check bytes written before rejection and await removal after normal or forced exit. Compare the next valid request against Plug.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Observe rejected multipart files in a private upload directory per consumer",
+      "updated_at": "2026-12-20T19:06:39.342963338+00:00"
     },
     "ffc3dc10-9789-4bac-ba65-529776c815c6": {
       "author": "Codex",
