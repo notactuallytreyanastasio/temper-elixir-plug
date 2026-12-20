@@ -1,0 +1,9 @@
+// Keep explicit Elixir module names intact. Only short configuration
+// names need expansion in the host's session namespace.
+export let resolveStore<T>(name: String, module: T, expand: fn (String): T): T {
+  if (name.slice(String.begin, name.step(String.begin, 7)) == "Elixir.") {
+    module
+  } else {
+    expand(name)
+  }
+}

@@ -1,0 +1,12 @@
+test("explicit store modules bypass name expansion") {
+  let never: fn (String): Int = fn (name: String): Int { panic() };
+  assert(resolveStore<Int>("Elixir.CustomStore", 42, never) == 42);
+  assert(resolveStore<Int>("Elixir.", 17, never) == 17);
+}
+test("only the exact module prefix is special") {
+  let expand: fn (String): String = fn (name: String): String { "store/${name}" };
+  assert(resolveStore<String>("cookie", "ignored", expand) == "store/cookie");
+  assert(resolveStore<String>("Elixir", "ignored", expand) == "store/Elixir");
+  assert(resolveStore<String>("elixir.Test", "ignored", expand) == "store/elixir.Test");
+  assert(resolveStore<String>("", "ignored", expand) == "store/");
+}

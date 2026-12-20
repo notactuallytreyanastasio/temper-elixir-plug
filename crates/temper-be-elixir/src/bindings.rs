@@ -202,7 +202,13 @@ enum Binding {
         function: String,
         load: String,
     },
+    ModuleResolver {
+        module: String,
+        namespace: String,
+        function: String,
+    },
     PlugSession {
+        resolver: Option<String>,
         ets: Option<String>,
         module: String,
         function: String,
@@ -306,11 +312,14 @@ fn check_name(name: &str) -> Result<(), String> {
 }
 
 fn module_name(name: &str) -> bool {
-    name.starts_with("Temper.")
-        && name.split('.').all(|part| {
-            part.starts_with(|c: char| c.is_ascii_uppercase())
-                && part.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
-        })
+    name.starts_with("Temper.") && alias_name(name)
+}
+
+fn alias_name(name: &str) -> bool {
+    name.split('.').all(|part| {
+        part.starts_with(|c: char| c.is_ascii_uppercase())
+            && part.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+    })
 }
 
 pub(crate) struct HostModule {
@@ -390,6 +399,9 @@ impl Generator<'_> {
                     module, function, ..
                 }
                 | Binding::RequestId {
+                    module, function, ..
+                }
+                | Binding::ModuleResolver {
                     module, function, ..
                 }
                 | Binding::EtsStore {
@@ -973,9 +985,22 @@ impl Generator<'_> {
                 ));
             }
             if let Binding::PlugSession {
-                connection, ets, ..
+                connection,
+                ets,
+                resolver,
+                ..
             } = binding
             {
+                if let Some(module) = resolver
+                    && !matches!(
+                        definitions.get(&(module, "get".to_owned(), 1)),
+                        Some(Binding::ModuleResolver { namespace, .. }) if namespace == "Plug.Session"
+                    )
+                {
+                    return Err(format!(
+                        "{FILE}: plug_session requires module_resolver for Plug.Session in {module}"
+                    ));
+                }
                 if let Some(store) = ets
                     && !matches!(
                         definitions.get(&(store, "put".to_owned(), 4)),
@@ -1024,7 +1049,8 @@ impl Generator<'_> {
         let needs_plug = bindings.iter().any(|b| {
             !matches!(
                 b,
-                Binding::ByteEscape { .. }
+                Binding::ModuleResolver { .. }
+                    | Binding::ByteEscape { .. }
                     | Binding::ExceptionWrapper { .. }
                     | Binding::QueryPair { .. }
                     | Binding::QueryEncoder { .. }
@@ -1536,6 +1562,7 @@ impl Generator<'_> {
                 | Binding::Logger { .. }
                 | Binding::Telemetry { .. }
                 | Binding::RewriteOn { .. }
+                | Binding::ModuleResolver { .. }
                 | Binding::EtsStore { .. }
                 | Binding::PlugSession { .. }
                 | Binding::ConnMap { .. }
@@ -2328,6 +2355,27 @@ end"
                     .replace("Temper.Connection", connection);
                 return Ok(("call".into(), 2, code));
             }
+            Binding::ModuleResolver { namespace, .. } => {
+                if !alias_name(namespace) {
+                    return Err("invalid resolver namespace".into());
+                }
+                if !matches!((self.p.decls.type_params(decl), sig.params),
+                    ([t], [TypeId::STRING, module, expand]) if opaque(sig.result, *t)
+                    && *module == sig.result
+                    && self.matches_callback(*expand, &[TypeId::STRING], sig.result))
+                {
+                    return Err("expected module resolver (String, T, fn (String): T): T".into());
+                }
+                let code = format!(
+                    r#"@spec get(atom()) :: module()
+def get(reference) do
+  {target}(Atom.to_string(reference), reference, fn name ->
+    Module.concat({namespace}, String.upcase(name))
+  end)
+end"#
+                );
+                return Ok(("get".into(), 1, code));
+            }
             Binding::EtsStore { load, .. } => {
                 if !matches!((self.p.decls.type_params(decl), sig.params),
                     ([t], [candidate, claim, exhausted]) if opaque(sig.result, *t)
@@ -2359,7 +2407,10 @@ end"
                 return Ok(("put".into(), 4, code));
             }
             Binding::PlugSession {
-                connection, ets, ..
+                connection,
+                ets,
+                resolver,
+                ..
             } => {
                 let boolean = TypeId::BOOLEAN;
                 if !matches!((self.p.decls.type_params(decl), sig.params),
@@ -2379,12 +2430,16 @@ end"
                 if !module_name(connection) {
                     return Err("invalid session connection module".into());
                 }
+                let resolver = resolver.as_deref().unwrap_or("Plug.Session.Store");
+                if !module_name(resolver) {
+                    return Err("invalid session resolver module".into());
+                }
                 let store = match ets {
                     Some(module) if module_name(module) => format!(
-                        "case Keyword.fetch!(opts, :store) do\n    :ets -> {module}\n    other -> Plug.Session.Store.get(other)\n  end"
+                        "case Keyword.fetch!(opts, :store) do\n    :ets -> {module}\n    other -> {resolver}.get(other)\n  end"
                     ),
                     Some(_) => return Err("invalid ETS store module".into()),
-                    None => "Plug.Session.Store.get(Keyword.fetch!(opts, :store))".into(),
+                    None => format!("{resolver}.get(Keyword.fetch!(opts, :store))"),
                 };
                 let code = include_str!("plug_session.ex")
                     .trim_end()

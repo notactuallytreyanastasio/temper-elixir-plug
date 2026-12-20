@@ -97,7 +97,12 @@
   {
     "kind": "plug_session", "module": "Temper.Plug.Session",
     "function": "commitSession", "connection": "Temper.Plug.Conn",
-    "ets": "Temper.Plug.Session.ETS"
+    "ets": "Temper.Plug.Session.ETS",
+    "resolver": "Temper.Plug.Session.Store"
+  },
+  {
+    "kind": "module_resolver", "module": "Temper.Plug.Session.Store",
+    "namespace": "Plug.Session", "function": "resolveStore"
   },
   {
     "kind": "ets_store", "module": "Temper.Plug.Session.ETS",

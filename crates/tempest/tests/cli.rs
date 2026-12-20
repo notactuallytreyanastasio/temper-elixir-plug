@@ -3087,6 +3087,14 @@ fn elixir_plug_string_and_branch_semantics() {
             include_str!("../../temper-be-elixir/examples/plug/src/elixir.bindings.json"),
         ),
         (
+            "store.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/store.temper"),
+        ),
+        (
+            "store.test.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/store.test.temper"),
+        ),
+        (
             "ets.temper",
             include_str!("../../temper-be-elixir/examples/plug/src/ets.temper"),
         ),
@@ -3442,7 +3450,7 @@ fn elixir_plug_string_and_branch_semantics() {
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 142 of 142\n"), "{out}{err}");
+            assert!(out.ends_with("Tests passed: 146 of 146\n"), "{out}{err}");
         }
         let (file, manifest) = files[0];
         let path = Path::new(dir).join(file);
@@ -6612,6 +6620,69 @@ fn elixir_ets_store_validates_policy_callbacks_and_declares_crypto() {
             );
         }
     });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_module_resolver_checks_namespace_and_expansion_without_plug() {
+    let source = include_str!("../../temper-be-elixir/examples/plug/src/store.temper");
+    let sessions = include_str!("../../temper-be-elixir/examples/plug/src/sessions.temper");
+    let resolver = r#"{"kind":"module_resolver","module":"Temper.Store","namespace":"Example.Stores","function":"resolveStore"}"#;
+    let middleware = r#"{"kind":"plug_session","module":"Temper.Session","function":"commitSession","connection":"Temper.Conn","resolver":"Temper.Store"}"#;
+    with_library(
+        "elixir-resolver",
+        &[
+            ("store.temper", source),
+            ("sessions.temper", sessions),
+            (
+                "maps.temper",
+                include_str!("../../temper-be-elixir/examples/plug/src/maps.temper"),
+            ),
+        ],
+        |dir| {
+            let root = Path::new(dir);
+            let build = |manifest: &str| {
+                fs::write(root.join("elixir.bindings.json"), format!("[{manifest}]")).unwrap();
+                tempest(&["build", "-w", dir, "-b", "elixir"])
+            };
+            let (status, out, err) = build(resolver);
+            assert_eq!(status, 0, "{out}{err}");
+            let project = root.join("temper.out/elixir/a");
+            let mix = fs::read_to_string(project.join("mix.exs")).unwrap();
+            assert!(!mix.contains(":plug"), "{mix}");
+            let code = fs::read_to_string(project.join("lib/bindings.ex")).unwrap();
+            assert!(code.contains("Module.concat(Example.Stores,"), "{code}");
+            assert!(code.contains("Temper.A.resolve_store("), "{code}");
+            for (invalid, reason) in [
+                (
+                    resolver.replace("Example.Stores", "Example.bad"),
+                    "invalid resolver namespace",
+                ),
+                (
+                    resolver.replace("resolveStore", "commitSession"),
+                    "expected module resolver",
+                ),
+                (
+                    middleware.to_owned(),
+                    "plug_session requires module_resolver",
+                ),
+                (
+                    middleware.replace("Temper.Store", "invalid"),
+                    "invalid session resolver",
+                ),
+                (
+                    format!("{resolver},{middleware}"),
+                    "module_resolver for Plug.Session",
+                ),
+            ] {
+                let (status, out, err) = build(&invalid);
+                assert!(
+                    status != 0 && format!("{out}{err}").contains(reason),
+                    "{reason}: {out}{err}"
+                );
+            }
+        },
+    );
 }
 
 #[cfg(feature = "elixir")]
