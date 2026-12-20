@@ -686,7 +686,7 @@ and converts the resulting struct and lazy markers back for Plug.Test.
 
 These conversions are fixture code. Upstream middleware with a
 `%Plug.Conn{}` pattern still requires a host connection. The native build
-uses Plug's adapter behaviour, missing adapter and several exception types.
+uses Plug's missing adapter and several exception types.
 The [native Mix export matrix](NATIVE_API_COVERAGE.md) includes both
 constructors and both Inspect exports. All 60 modules now match on public
 function and macro names and arities. Types, runtime behavior and BEAM
@@ -753,7 +753,16 @@ These checks compare declarations. They do not prove that every value at
 runtime satisfies a declared type.
 
 The [native reference inventory](NATIVE_API_COVERAGE.md#upstream-plug-references)
-tracks seven direct imports from Plug and 17 upstream behaviour declarations.
+tracks seven direct imports from Plug and zero upstream behaviour declarations.
+With `connection_struct`, the compiler selects a unique validated provider
+for each of `Plug`, `Plug.Parsers`, `Plug.Conn.Adapter` and `Plug.Session.Store`.
+It emits providers before consumers, including Plug before Parsers. An
+absent, ambiguous or still unavailable provider leaves the host declaration
+in place. Builder uses the same provider for its quoted `@behaviour` and
+`defoverridable`. The contract tests check all 18 consumer and provider pairs
+including the exception protocol implementation, compile a Builder consumer
+that overrides both callbacks and check Elixir's warning for missing `call/2`.
+
 Six imports construct exceptions. The seventh looks up the upstream exception
 protocol implementation so custom dispatch still works. The host package has
 17 direct imports and 17 behaviour declarations. The reports inspect compiled
@@ -1539,7 +1548,7 @@ order and adapter state. As in Plug, the server adapter must supply a
 trusted scheme because `String.to_atom/1` creates an atom for each new name.
 The comparisons cover 80 combinations of paths, queries, server addresses
 and schemes. The Mix consumer reads a JSON body through a Plug test payload
-and sends the response back through that same adapter. Plug still provides
+and sends the response back through that same adapter. In the host profile Plug provides
 the connection struct and adapter behaviour.
 
 ## Generated test transport
@@ -1880,7 +1889,8 @@ before passing opaque host values into generated code.
   result. The upstream harness reads the six pinned HTML examples and
   runs them with ExUnit's `doctest_file` on both targets.
 
-* `plug` generates `@behaviour Plug`, `init([])` and `call(conn, [])`.
+* `plug` generates `init([])` and `call(conn, [])`. It declares `@behaviour Plug`
+  on the host and `@behaviour Temper.Plug` in the native fixture.
   The function result replaces the single `update` field on the existing
   struct, preserving the adapter and every unmentioned field.
 * `conn_map` binds the [generic map operations](src/maps.temper) to

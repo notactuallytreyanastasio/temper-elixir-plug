@@ -19,9 +19,10 @@ for each architectural decision.
 ## Next Plug work
 
 1. Reduce [references to upstream Plug](examples/plug/NATIVE_API_COVERAGE.md#upstream-plug-references).
-   The native package still has 17 upstream behaviour declarations and
-   seven direct imports. Select generated behaviours when available, check
-   callback diagnostics and preserve interoperability for host consumers.
+   Native consumers now use generated behaviours. Of seven remaining direct
+   imports, six construct exceptions. Select checked native exceptions and
+   verify rescue clauses and status codes. Preserve host protocol dispatch
+   through the remaining Plug.Exception lookup.
    Verify unmodified Cowboy separately from the relinked source test.
 2. Cover shared mutable captures beyond private accumulators. Keep pure
    callbacks free of runtime state and test aliasing across repeated calls.
@@ -59,7 +60,8 @@ The generated cookie store uses Plug.Crypto with a checked adapter and
 a portable policy for profile selection. The 20 upstream store tests
 run on both implementations. Local tests check interoperability in both
 directions. Explicit module configuration still selects the named store.
-The native adapter and dependency on Plug's store behaviour remain.
+The native stores implement the generated session store behaviour. The
+host stores continue to declare Plug.Session.Store.
 
 ## SSL coverage
 
