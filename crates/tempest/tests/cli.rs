@@ -4171,6 +4171,21 @@ export let touch(counter: Counter): Step {
 export let ordered(counter: Counter): Int {
   touch(counter).applyTo(counter.applyTo(2))
 }
+export interface Readable {
+  public get number(): Int;
+}
+export interface Writable {
+  public get number(): Int;
+  public set number(value: Int): Void;
+}
+export class Frozen(public number: Int) extends Readable {}
+export class Cell(public var number: Int) extends Readable & Writable {}
+export let bump(cell: Cell, writer: Writable): Int {
+  let initial = cell.number;
+  writer.number = initial + 1;
+  cell.number
+}
+export let readNumber(obj: Readable): Int { obj.number }
 "#;
     let tests = r#"test("mixed protocol") {
   let counter = new Counter(0);
@@ -4180,6 +4195,12 @@ export let ordered(counter: Counter): Int {
   assert(runStep(counter, 1) == 7);
   assert(runStep(counter, 1) == 8);
   assert(counter.count == 8);
+}
+test("field overrides") {
+  let cell = new Cell(1);
+  assert(bump(cell, cell) == 2);
+  assert(readNumber(cell) == 2);
+  assert(readNumber(new Frozen(4)) == 4);
 }
 "#;
     with_library(
@@ -4191,6 +4212,11 @@ export let ordered(counter: Counter): Int {
             let text =
                 fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
             assert!(text.contains("defprotocol Step do"));
+            assert!(text.contains("def number(receiver, state), do: {receiver.number, state}"));
+            assert!(text.contains(
+                "def number(receiver, state, arg1), do: Cell.number(state, receiver, arg1)"
+            ));
+            assert!(text.contains("Writable.number(writer, state,"));
             assert!(text.contains("defimpl Step, for: Counter do"));
             assert!(text.contains(
                 "def apply_to(receiver, state, arg1), do: Counter.apply_to(state, receiver, arg1)"
@@ -4204,7 +4230,7 @@ export let ordered(counter: Counter): Int {
                 let (code, out, err) =
                     tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
                 assert_eq!(code, 0, "{out}{err}");
-                assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+                assert!(out.ends_with("Tests passed: 4 of 4\n"), "{out}{err}");
             }
         },
     );

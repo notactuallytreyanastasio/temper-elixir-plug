@@ -1,7 +1,7 @@
 //! Direct Temper interface implementations become Elixir protocols. The
 //! protocol receiver always comes first, even when a method threads state.
 use super::{Code, Generator, indent};
-use temper_tmpl::{DeclId, Facts, Kids, Node, NodeId, analysis::nominal_decl};
+use temper_tmpl::{DeclId, DeclKind, Facts, Kids, Node, NodeId, analysis::nominal_decl};
 
 impl Generator<'_> {
     pub(super) fn protocol(&self, id: NodeId, decl: DeclId, members: Kids) -> Code {
@@ -94,11 +94,13 @@ impl Generator<'_> {
                         .skip(1 + usize::from(self.effects.needs(method)))
                         .cloned(),
                 );
-                let call = format!(
-                    "{concrete}.{}({})",
-                    self.names.get(target),
-                    actual.join(", ")
-                );
+                let name = self.names.get(target);
+                let call =
+                    if p.decls.get(target).kind == DeclKind::Field && !self.effects.needs(target) {
+                        format!("receiver.{name}")
+                    } else {
+                        format!("{concrete}.{name}({})", actual.join(", "))
+                    };
                 let result = if self.effects.needs(method) && !self.effects.needs(target) {
                     let call = if p.signature(target).is_some_and(|s| s.bubbles) {
                         format!(

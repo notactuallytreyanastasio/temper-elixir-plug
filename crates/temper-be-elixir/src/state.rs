@@ -55,16 +55,25 @@ pub(crate) fn implementation(
 ) -> Option<DeclId> {
     let expected = p.signature(method)?;
     let mut matches = p.nodes.list(members).iter().filter_map(|&id| {
-        let Node::Method { decl, .. } = p.nodes.get(id) else {
+        let (Node::Method { decl, .. } | Node::Field { decl }) = p.nodes.get(id) else {
             return None;
         };
         let d = p.decls.get(decl);
-        (d.kind == p.decls.get(method).kind
-            && p.name(decl) == p.name(method)
-            && !d.facts.contains(Facts::PRIVATE)
-            && !d.facts.contains(Facts::PROTECTED)
-            && p.signature(decl)?.params.len() == expected.params.len())
-        .then_some(decl)
+        if p.name(decl) != p.name(method)
+            || d.facts.contains(Facts::PRIVATE)
+            || d.facts.contains(Facts::PROTECTED)
+        {
+            return None;
+        }
+        let kind = p.decls.get(method).kind;
+        let compatible = match (d.kind, kind) {
+            (DeclKind::Field, DeclKind::Getter) => expected.params.is_empty(),
+            (DeclKind::Field, DeclKind::Setter) => {
+                d.facts.contains(Facts::VAR) && expected.params.len() == 1
+            }
+            _ => d.kind == kind && p.signature(decl)?.params.len() == expected.params.len(),
+        };
+        compatible.then_some(decl)
     });
     let target = matches.next()?;
     matches.next().is_none().then_some(target)
@@ -139,7 +148,8 @@ impl Effects {
                 let Node::AbstractMethod { decl: method, .. } = p.nodes.get(entry) else {
                     continue;
                 };
-                access.entry(method).or_default().opaque = true;
+                let summary = access.entry(method).or_default();
+                summary.opaque = true;
                 for class in module.all_items() {
                     if let Node::Class {
                         decl: owner,
@@ -151,6 +161,13 @@ impl Effects {
                             .any(|&ty| nominal_decl(p, ty) == Some(decl))
                         && let Some(target) = implementation(p, members, method)
                     {
+                        if p.decls.get(target).kind == DeclKind::Field {
+                            if p.decls.get(method).kind == DeclKind::Setter {
+                                summary.writes.insert(target);
+                            } else {
+                                summary.reads.insert(target);
+                            }
+                        }
                         callers.entry(target).or_default().push(method);
                     }
                 }

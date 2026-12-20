@@ -12,7 +12,7 @@ classes-direct-getter	pass
 classes-inherited-getter	Interface
 classes-object-literals-extra-class	pass
 classes-private-method	pass
-classes-setters	unresolved interface override
+classes-setters	pass
 classes-static-properties	StaticField
 classes-static-properties-scope	StaticField
 classes-write-back-through-field	pass
