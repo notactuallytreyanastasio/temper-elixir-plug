@@ -106,6 +106,13 @@ end"#
     }
 }
 
+struct Iteration<'a> {
+    list: DeclId,
+    element: DeclId,
+    label: DeclId,
+    work: &'a [NodeId],
+}
+
 struct Fold {
     initial: NodeId,
     acc: DeclId,
@@ -116,14 +123,13 @@ struct Fold {
 }
 
 impl Generator<'_> {
-    // The frontend expands "for (let item of list)" to an indexed loop.
-    // Recover a short-circuiting fold only when neither the index nor the
-    // cached length is observable. Repeated :lists.nth would be quadratic.
-    fn fold_shape(&self, stmts: &[NodeId]) -> Option<Fold> {
+    // Recover the frontend's indexed list traversal only if the index
+    // and cached length cannot be observed or modified by the loop body.
+    fn iteration(&self, block: NodeId) -> Option<Iteration<'_>> {
         use Node::*;
-        let [start, block, ret] = stmts else {
+        if !matches!(self.p.nodes.get(block), Block { .. }) {
             return None;
-        };
+        }
         let n = &self.p.nodes;
         let binding = |id| match n.get(id) {
             Let {
@@ -143,17 +149,7 @@ impl Generator<'_> {
             let [a, b] = n.list(args) else { return None };
             (op.info()?.name == name).then_some((*a, *b))
         };
-        let (acc, initial) = binding(*start)?;
-        let Return {
-            value: Some(result),
-        } = n.get(*ret)
-        else {
-            return None;
-        };
-        if read(result)? != acc || !matches!(n.get(*block), Block { .. }) {
-            return None;
-        }
-        let [size, zero, loop_id] = n.kids(*block) else {
+        let [size, zero, loop_id] = n.kids(block) else {
             return None;
         };
         let (length, count) = binding(*size)?;
@@ -168,8 +164,7 @@ impl Generator<'_> {
             return None;
         };
         let list = read(receiver)?;
-        if list == acc
-            || !self.core_type(n.ty(receiver), "core.type List")
+        if !self.core_type(n.ty(receiver), "core.type List")
             || self.qname(method) != "core.type List.get length()"
             || !n.list(args).is_empty()
             || !matches!(n.get(first), Int32Lit { value: 0 })
@@ -183,7 +178,7 @@ impl Generator<'_> {
         if read(i)? != index || read(end)? != length {
             return None;
         }
-        let [item, bump, stop, update] = n.kids(body) else {
+        let [item, bump, work @ ..] = n.kids(body) else {
             return None;
         };
         let (element, get) = binding(*item)?;
@@ -210,6 +205,62 @@ impl Generator<'_> {
         {
             return None;
         }
+        for &expr in work {
+            let mut safe = true;
+            walk(self.p, expr, &mut |id| match n.get(id) {
+                Local { local } if local == index || local == length => safe = false,
+                Assign { local, .. } if [index, length, list].contains(&local) => safe = false,
+                BlockValue { .. } | FunctionLiteral { .. } => safe = false,
+                _ => {}
+            });
+            if !safe {
+                return None;
+            }
+        }
+        Some(Iteration {
+            list,
+            element,
+            label,
+            work,
+        })
+    }
+
+    fn accumulator(&self, stmts: &[NodeId]) -> Option<(DeclId, NodeId, NodeId)> {
+        use Node::*;
+        let n = &self.p.nodes;
+        let [start, block, ret] = stmts else {
+            return None;
+        };
+        let Let {
+            local: acc,
+            init: Some(initial),
+        } = n.get(*start)
+        else {
+            return None;
+        };
+        let Return {
+            value: Some(result),
+        } = n.get(*ret)
+        else {
+            return None;
+        };
+        matches!(n.get(result), Local {local} if local == acc).then_some((acc, initial, *block))
+    }
+
+    fn fold_shape(&self, stmts: &[NodeId]) -> Option<Fold> {
+        use Node::*;
+        let n = &self.p.nodes;
+        let (acc, initial, block) = self.accumulator(stmts)?;
+        let Iteration {
+            list,
+            element,
+            label,
+            work,
+        } = self.iteration(block)?;
+        if list == acc {
+            return None;
+        }
+        let [stop, update] = work else { return None };
         let If {
             cond: test,
             then,
@@ -224,17 +275,6 @@ impl Generator<'_> {
         };
         if local != acc || !matches!(n.get(*exit), Break {label: target} if target == label) {
             return None;
-        }
-        for expr in [test, next] {
-            let mut safe = true;
-            walk(self.p, expr, &mut |id| match n.get(id) {
-                Local { local } if local == index || local == length => safe = false,
-                BlockValue { .. } | FunctionLiteral { .. } => safe = false,
-                _ => {}
-            });
-            if !safe {
-                return None;
-            }
         }
         Some(Fold {
             initial,
@@ -293,6 +333,157 @@ impl Generator<'_> {
             && calls(fold.test, *stop, &[fold.acc])
             && calls(fold.next, *invoke, &[fold.acc, fold.element]))
         .then_some(CallbackFold(()))
+    }
+
+    // A discarded filter still evaluates every callback. Only erase its
+    // result when the predicate is a literal and the sole write updates
+    // the private accumulator. Retained lists need a different lowering.
+    fn filter_step(&self, stmt: NodeId, acc: DeclId) -> Option<(DeclId, DeclId, NodeId)> {
+        use Node::*;
+        let n = &self.p.nodes;
+        let ExprStatement { expr } = n.get(stmt) else {
+            return None;
+        };
+        let CallMethod {
+            receiver,
+            method,
+            args,
+            ..
+        } = n.get(expr)
+        else {
+            return None;
+        };
+        let Local { local: list } = n.get(receiver) else {
+            return None;
+        };
+        if list == acc
+            || self.qname(method) != "core.type Listed.filter()"
+            || !self.core_type(n.ty(receiver), "core.type List")
+        {
+            return None;
+        }
+        let [callback] = n.list(args) else {
+            return None;
+        };
+        let FunctionLiteral { decl, params, body } = n.get(*callback) else {
+            return None;
+        };
+        let ([item], [update, ret]) = (n.list(params), n.kids(body)) else {
+            return None;
+        };
+        let Param { decl: element } = n.get(*item) else {
+            return None;
+        };
+        let Return {
+            value: Some(predicate),
+        } = n.get(*ret)
+        else {
+            return None;
+        };
+        (self.p.decls.captures(decl).contains(&acc) && matches!(n.get(predicate), BoolLit { .. }))
+            .then_some((list, element, *update))
+    }
+
+    pub(super) fn list_fold(&self, stmts: &[NodeId]) -> Option<Code> {
+        use Node::*;
+        let n = &self.p.nodes;
+        let (acc, initial, mut step) = self.accumulator(stmts)?;
+        let mut layers = vec![];
+        if let Some((list, element, update)) = self.filter_step(step, acc) {
+            layers.push((list, element));
+            step = update;
+        } else {
+            while let Some(Iteration {
+                list,
+                element,
+                work,
+                ..
+            }) = self.iteration(step)
+            {
+                let [next] = work else { return None };
+                if list == acc {
+                    return None;
+                }
+                layers.push((list, element));
+                step = *next;
+            }
+        }
+        let Assign { local, value } = n.get(step) else {
+            return None;
+        };
+        if layers.is_empty() || acc != local || !crate::cse::total(self.p, value) {
+            return None;
+        }
+        Some((|| {
+            let seed = self.lazy(initial)?;
+            let mut body = self.lazy(value)?;
+            let state = self.names.get(acc);
+            for (depth, (list, item)) in layers.into_iter().enumerate().rev() {
+                let initial = if depth == 0 { seed.as_str() } else { state };
+                body = format!(
+                    "{}Enum.reduce({}, {initial}, fn {}, {state} ->\n{}\nend)",
+                    self.module_prefix("Enum"),
+                    self.names.get(list),
+                    self.names.get(item),
+                    indent(&body)
+                );
+            }
+            Ok(body)
+        })())
+    }
+
+    // Enum.find evaluates its default eagerly. Only move a total fallback
+    // before the loop, and require the exact element as the early return.
+    pub(super) fn list_find(&self, stmts: &[NodeId]) -> Option<Code> {
+        use Node::*;
+        let n = &self.p.nodes;
+        let [pass, ret] = stmts else { return None };
+        let Iteration {
+            list,
+            element,
+            work,
+            ..
+        } = self.iteration(*pass)?;
+        let [test] = work else { return None };
+        let If {
+            cond,
+            then,
+            els: None,
+        } = n.get(*test)
+        else {
+            return None;
+        };
+        let [exit] = n.kids(then) else { return None };
+        let Return { value: Some(found) } = n.get(*exit) else {
+            return None;
+        };
+        let Return {
+            value: Some(fallback),
+        } = n.get(*ret)
+        else {
+            return None;
+        };
+        let cheap_default = self.scalar_literal(fallback)
+            || matches!(n.get(fallback), Local { .. })
+            || matches!(n.get(fallback), Op {op, args, ..}
+                if matches!(op.info()?.name, "Int32.neg" | "Int64.neg")
+                && matches!(n.list(args), [arg] if self.scalar_literal(*arg)));
+        if !matches!(n.get(found), Local {local} if local == element)
+            || !cheap_default
+            || !crate::cse::total(self.p, cond)
+        {
+            return None;
+        }
+        Some((|| {
+            Ok(format!(
+                "{}Enum.find({}, {}, fn {} -> {} end)",
+                self.module_prefix("Enum"),
+                self.names.get(list),
+                self.lazy(fallback)?,
+                self.names.get(element),
+                self.lazy(cond)?
+            ))
+        })())
     }
 
     pub(super) fn stopping_fold(&self, stmts: &[NodeId]) -> Option<Code> {

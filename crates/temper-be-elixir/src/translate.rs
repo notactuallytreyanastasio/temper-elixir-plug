@@ -430,7 +430,10 @@ impl Generator<'_> {
     fn tail_statements(&self, stmts: &[NodeId], main: bool, early_return: &mut bool) -> Code {
         if !main
             && !self.threaded
-            && let Some(fold) = self.stopping_fold(stmts)
+            && let Some(fold) = self
+                .stopping_fold(stmts)
+                .or_else(|| self.list_fold(stmts))
+                .or_else(|| self.list_find(stmts))
         {
             return fold.map(|code| indent(&code));
         }

@@ -4200,3 +4200,73 @@ test("list heads preserve fallbacks, callback names and order") {
         },
     );
 }
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_private_folds_preserve_order_width_and_fallback_effects() {
+    let source = r#"
+export let digits(xs: List<Int>, seed: Int): Int {
+  var acc = seed;
+  xs.filter { (x): Boolean => acc = acc * 10 + x; false };
+  acc
+}
+export let nested(rows: List<List<Int>>, seed: Int): Int {
+  var acc = seed;
+  for (let row of rows) { for (let x of row) { acc = acc * 10 + x; } }
+  acc
+}
+export let positive(xs: List<Int>, fallback: Int): Int {
+  for (let x of xs) { if (x > 0) { return x; } }
+  fallback
+}
+export let delayed(xs: List<Int>, fallback: fn (): Int): Int {
+  for (let x of xs) { if (x > 0) { return x; } }
+  fallback()
+}
+"#;
+    let tests = r#"
+test("private folds and first match") {
+  assert(digits([], 7) == 7);
+  assert(digits([1, 2, 3], 4) == 4123);
+  assert(digits([8], 214748364) == -2147483647 - 1);
+  assert(nested([[1, 2], [], [3]], 4) == 4123);
+  assert(nested([], 5) == 5);
+  assert(positive([-1, 5, 6], 99) == 5);
+  assert(positive([], 99) == 99);
+  let missing: fn (): Int = fn (): Int { 42 };
+  assert(delayed([5, 6], missing) == 5);
+  assert(delayed([], missing) == 42);
+}
+"#;
+    with_library(
+        "elixir-folds",
+        &[("folds.temper", source), ("folds.test.temper", tests)],
+        |dir| {
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            let text =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+            assert_eq!(text.matches("Enum.reduce(").count(), 3, "{text}");
+            assert_eq!(text.matches("Enum.find(").count(), 1, "{text}");
+            assert!(text.contains("Enum.find(xs, fallback, fn"), "{text}");
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let (code, out, err) =
+                    tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                assert_eq!(code, 0, "{out}{err}");
+            }
+            for invalid in [
+                source.replace("false };", "x > 0 };"),
+                source
+                    .replace("xs.filter", "let kept = xs.filter")
+                    .replacen("  acc\n}", "  acc + kept.length\n}", 1),
+            ] {
+                fs::write(Path::new(dir).join("folds.temper"), invalid).unwrap();
+                let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+                assert!(
+                    code != 0 && format!("{out}{err}").contains("callback requiring mutable state"),
+                    "{out}{err}"
+                );
+            }
+        },
+    );
+}

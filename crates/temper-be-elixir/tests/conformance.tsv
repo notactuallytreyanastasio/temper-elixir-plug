@@ -26,7 +26,7 @@ types-int-limits	pass
 casts-specific	pass
 imports-values	Elixir currently requires one module per library
 types-list-empty	pass
-control-flow-for-of-folded	collection callback requiring mutable state
+control-flow-for-of-folded	pass
 functions-as-values	Interface
 functions-constructor-callbacks	pass
 functions-locals	New
