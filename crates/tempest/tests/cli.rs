@@ -3283,6 +3283,14 @@ fn elixir_plug_string_and_branch_semantics() {
             include_str!("../../temper-be-elixir/examples/plug/src/ets.test.temper"),
         ),
         (
+            "exceptions.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/exceptions.temper"),
+        ),
+        (
+            "exceptions.test.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/exceptions.test.temper"),
+        ),
+        (
             "handler.temper",
             include_str!("../../temper-be-elixir/examples/plug/src/handler.temper"),
         ),

@@ -1,7 +1,7 @@
 # Plug 1.18.1 export coverage
 
-32 matching modules, 3 partial, 25 absent.
-Generated peers expose 232 of 362 upstream exports across 60 modules.
+43 matching modules, 3 partial, 14 absent.
+Generated peers expose 276 of 362 upstream exports across 60 modules.
 
 Each match requires the same function or macro kind, name and arity.
 Counts include deprecated exports and struct constructors. They do not measure
@@ -15,7 +15,7 @@ Only peers in the generated Mix application count, even when Plug is loaded.
 | `Plug.Adapters.Cowboy` | Absent | 0/8 | Entire module | — |
 | `Plug.Adapters.Test.Conn` | Match | 14/14 | — | — |
 | `Plug.Application` | Absent | 0/2 | Entire module | — |
-| `Plug.BadRequestError` | Absent | 0/4 | Entire module | — |
+| `Plug.BadRequestError` | Match | 4/4 | — | — |
 | `Plug.BasicAuth` | Match | 6/6 | — | — |
 | `Plug.Builder` | Match | 7/7 | — | — |
 | `Plug.CSRFProtection` | Absent | 0/9 | Entire module | — |
@@ -23,12 +23,12 @@ Only peers in the generated Mix application count, even when Plug is loaded.
 | `Plug.CSRFProtection.InvalidCrossOriginRequestError` | Absent | 0/4 | Entire module | — |
 | `Plug.Conn` | Partial | 63/72 | `__struct__/0`, `__struct__/1`, `async_assign/3`, `await_assign/2`, `await_assign/3`, `push/2`, `push/3`, `push!/2`, `push!/3` | `run_callbacks/2` |
 | `Plug.Conn.Adapter` | Match | 1/1 | — | — |
-| `Plug.Conn.AlreadySentError` | Absent | 0/4 | Entire module | — |
-| `Plug.Conn.CookieOverflowError` | Absent | 0/4 | Entire module | — |
+| `Plug.Conn.AlreadySentError` | Match | 4/4 | — | — |
+| `Plug.Conn.CookieOverflowError` | Match | 4/4 | — | — |
 | `Plug.Conn.Cookies` | Match | 3/3 | — | — |
-| `Plug.Conn.InvalidHeaderError` | Absent | 0/4 | Entire module | — |
-| `Plug.Conn.InvalidQueryError` | Absent | 0/4 | Entire module | — |
-| `Plug.Conn.NotSentError` | Absent | 0/4 | Entire module | — |
+| `Plug.Conn.InvalidHeaderError` | Match | 4/4 | — | — |
+| `Plug.Conn.InvalidQueryError` | Match | 4/4 | — | — |
+| `Plug.Conn.NotSentError` | Match | 4/4 | — | — |
 | `Plug.Conn.Query` | Match | 11/11 | — | — |
 | `Plug.Conn.Status` | Match | 3/3 | — | — |
 | `Plug.Conn.Unfetched` | Absent | 0/6 | Entire module | — |
@@ -48,14 +48,14 @@ Only peers in the generated Mix application count, even when Plug is loaded.
 | `Plug.Parsers.JSON` | Match | 2/2 | — | — |
 | `Plug.Parsers.MULTIPART` | Match | 3/3 | — | — |
 | `Plug.Parsers.ParseError` | Absent | 0/4 | Entire module | — |
-| `Plug.Parsers.RequestTooLargeError` | Absent | 0/4 | Entire module | — |
+| `Plug.Parsers.RequestTooLargeError` | Match | 4/4 | — | — |
 | `Plug.Parsers.URLENCODED` | Match | 2/2 | — | — |
 | `Plug.Parsers.UnsupportedMediaTypeError` | Absent | 0/4 | Entire module | — |
 | `Plug.RequestId` | Match | 2/2 | — | — |
 | `Plug.RewriteOn` | Match | 2/2 | — | — |
 | `Plug.Router` | Partial | 20/23 | `__put_route__/3`, `__route__/4`, `__to__/2` | `__clause__/6`, `__dispatch__/3`, `__prepare__/6` |
-| `Plug.Router.InvalidSpecError` | Absent | 0/4 | Entire module | — |
-| `Plug.Router.MalformedURIError` | Absent | 0/4 | Entire module | — |
+| `Plug.Router.InvalidSpecError` | Match | 4/4 | — | — |
+| `Plug.Router.MalformedURIError` | Match | 4/4 | — | — |
 | `Plug.Router.Utils` | Match | 11/11 | — | — |
 | `Plug.SSL` | Match | 3/3 | — | — |
 | `Plug.Session` | Match | 2/2 | — | — |
@@ -63,10 +63,10 @@ Only peers in the generated Mix application count, even when Plug is loaded.
 | `Plug.Session.ETS` | Match | 4/4 | — | — |
 | `Plug.Session.Store` | Match | 1/1 | — | — |
 | `Plug.Static` | Match | 2/2 | — | — |
-| `Plug.Static.InvalidPathError` | Absent | 0/4 | Entire module | — |
+| `Plug.Static.InvalidPathError` | Match | 4/4 | — | — |
 | `Plug.Telemetry` | Match | 2/2 | — | — |
 | `Plug.Test` | Match | 15/15 | — | — |
-| `Plug.TimeoutError` | Absent | 0/4 | Entire module | — |
+| `Plug.TimeoutError` | Match | 4/4 | — | — |
 | `Plug.Upload` | Partial | 12/14 | `__struct__/0`, `__struct__/1` | — |
 | `Plug.UploadError` | Absent | 0/4 | Entire module | — |
 | `:plug_multipart` | Absent | 0/10 | Entire module | — |

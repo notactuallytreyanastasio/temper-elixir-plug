@@ -1,0 +1,44 @@
+// A message alone leaves status selection to the exception protocol.
+export let badRequestErrorDefaults(): Pair<Int, String> {
+  new Pair(400, "could not process the request due to client error")
+}
+
+export let timeoutErrorDefaults(): Pair<Int, String> {
+  new Pair(408, "timeout while waiting for request data")
+}
+
+export let notSentErrorDefaults(): String {
+  "a response was neither set nor sent from the connection"
+}
+
+export let alreadySentErrorDefaults(): String {
+  "the response was already sent"
+}
+
+export let cookieOverflowErrorDefaults(): String {
+  "cookie exceeds maximum size of 4096 bytes"
+}
+
+export let invalidHeaderErrorDefaults(): String {
+  "header is invalid"
+}
+
+export let invalidQueryErrorDefaults(): Pair<Int, String> {
+  new Pair(400, "query string is invalid")
+}
+
+export let invalidSpecErrorDefaults(): String {
+  "invalid route specification"
+}
+
+export let malformedUriErrorDefaults(): Pair<Int, String> {
+  new Pair(400, "malformed URI")
+}
+
+export let invalidPathErrorDefaults(): Pair<Int, String> {
+  new Pair(400, "invalid path for static asset")
+}
+
+export let requestTooLargeErrorDefaults(): Pair<Int, String> {
+  new Pair(413, "the request is too large. If you are willing to process larger requests, please give a :length to Plug.Parsers")
+}

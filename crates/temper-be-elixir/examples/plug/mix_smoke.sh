@@ -160,6 +160,25 @@ defmodule ConsumerTest do
     end
   end
 
+  test "generated request failures retain their rescue identity and flow through the error handler" do
+    for {reason, expected} <- [{%Temper.Plug.BadRequestError{}, 400}, {%Temper.Plug.TimeoutError{}, 408}] do
+      rescued =
+        try do
+          raise reason
+        rescue
+          error in [Plug.BadRequestError, Plug.TimeoutError] -> flunk(inspect(error))
+          error in [Temper.Plug.BadRequestError, Temper.Plug.TimeoutError] -> error
+        end
+
+      assert rescued === reason
+      input = Plug.Test.conn(:get, "/") |> Plug.Conn.put_private(:reason, reason)
+      failure = assert_raise Temper.Plug.Conn.WrapperError, fn -> Consumer.Errors.call(input, []) end
+      assert failure.reason === reason
+      assert {^expected, _, _} = Plug.Test.sent_resp(input)
+      assert_received {:plug_conn, :sent}
+    end
+  end
+
   test "generated error handler responds once and preserves the wrapper" do
     input = Plug.Test.conn(:get, "/")
     failure = assert_raise Temper.Plug.Conn.WrapperError, fn -> Consumer.Errors.call(input, []) end

@@ -210,6 +210,28 @@ end
 defmodule PlugParityTest do
   use ExUnit.Case, async: true
 
+  test "native exception defaults, overrides and status dispatch agree with Plug" do
+    for reference <- [
+          Plug.BadRequestError, Plug.TimeoutError, Plug.Conn.NotSentError,
+          Plug.Conn.AlreadySentError, Plug.Conn.CookieOverflowError, Plug.Conn.InvalidHeaderError,
+          Plug.Conn.InvalidQueryError, Plug.Router.InvalidSpecError, Plug.Router.MalformedURIError,
+          Plug.Static.InvalidPathError, Plug.Parsers.RequestTooLargeError
+        ] do
+      generated = Module.concat(Temper, reference)
+      overrides = if Map.has_key?(reference.__struct__(), :plug_status), do: [[plug_status: :conflict]], else: []
+      for options <- [[], "overridden", [message: "new message"]] ++ overrides do
+        expected = reference.exception(options)
+        actual = generated.exception(options)
+        assert is_exception(actual, generated)
+        assert Map.from_struct(actual) === Map.from_struct(expected)
+        assert Exception.message(actual) === Exception.message(expected)
+        assert Temper.Plug.Exception.status(actual) === Plug.Exception.status(expected)
+        assert Plug.Exception.status(actual) === Plug.Exception.status(expected)
+        assert_raise generated, Exception.message(expected), fn -> raise actual end
+      end
+    end
+  end
+
   test "exception fallback resolves explicit statuses and rejects invalid values" do
     alias Temper.Plug.Exception, as: Generated
     for reason <- [%RuntimeError{}, %Plug.BadRequestError{}, %Plug.TimeoutError{},
@@ -2162,7 +2184,7 @@ defmodule PlugParityTest do
           <<0xF5, 0x80, 0x80, 0x80>>,
           <<0xC2, 0x20, 0xFF>>
         ],
-        exception <- [Plug.Parsers.BadEncodingError, RuntimeError, Plug.Conn.InvalidQueryError],
+        exception <- [Plug.Parsers.BadEncodingError, RuntimeError, Plug.Conn.InvalidQueryError, Temper.Plug.Conn.InvalidQueryError],
         context <- ["multipart body", "field π", <<255>>, :query] do
       bytes = "valid🐙" <> suffix
 
@@ -2201,6 +2223,8 @@ defmodule PlugParityTest do
         {exception, validation, expected} <- [
           {ArgumentError, true, ArgumentError},
           {Plug.Conn.InvalidQueryError, true, Plug.Conn.InvalidQueryError},
+          {Temper.Plug.Conn.InvalidQueryError, true, Temper.Plug.Conn.InvalidQueryError},
+          {Plug.Conn.InvalidQueryError, Temper.Plug.Conn.InvalidQueryError, Temper.Plug.Conn.InvalidQueryError},
           {Plug.Conn.InvalidQueryError, RuntimeError, RuntimeError}
         ] do
       reference =

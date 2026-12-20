@@ -1,5 +1,38 @@
 [
   {
+    "kind": "exception", "module": "Temper.Plug.BadRequestError", "function": "badRequestErrorDefaults"
+  },
+  {
+    "kind": "exception", "module": "Temper.Plug.TimeoutError", "function": "timeoutErrorDefaults"
+  },
+  {
+    "kind": "exception", "module": "Temper.Plug.Conn.NotSentError", "function": "notSentErrorDefaults"
+  },
+  {
+    "kind": "exception", "module": "Temper.Plug.Conn.AlreadySentError", "function": "alreadySentErrorDefaults"
+  },
+  {
+    "kind": "exception", "module": "Temper.Plug.Conn.CookieOverflowError", "function": "cookieOverflowErrorDefaults"
+  },
+  {
+    "kind": "exception", "module": "Temper.Plug.Conn.InvalidHeaderError", "function": "invalidHeaderErrorDefaults"
+  },
+  {
+    "kind": "exception", "module": "Temper.Plug.Conn.InvalidQueryError", "function": "invalidQueryErrorDefaults"
+  },
+  {
+    "kind": "exception", "module": "Temper.Plug.Router.InvalidSpecError", "function": "invalidSpecErrorDefaults"
+  },
+  {
+    "kind": "exception", "module": "Temper.Plug.Router.MalformedURIError", "function": "malformedUriErrorDefaults"
+  },
+  {
+    "kind": "exception", "module": "Temper.Plug.Static.InvalidPathError", "function": "invalidPathErrorDefaults"
+  },
+  {
+    "kind": "exception", "module": "Temper.Plug.Parsers.RequestTooLargeError", "function": "requestTooLargeErrorDefaults"
+  },
+  {
     "kind": "basic_auth", "module": "Temper.Plug.BasicAuth",
     "function": "basicAccess", "connection": "Temper.Plug.Conn", "challenge": "basicChallenge"
   },

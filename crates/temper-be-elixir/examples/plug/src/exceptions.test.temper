@@ -1,0 +1,19 @@
+test("native exceptions inherit the portable defaults") {
+  assert(badRequestErrorDefaults().key == 400);
+  assert(badRequestErrorDefaults().value == "could not process the request due to client error");
+  assert(timeoutErrorDefaults().key == 408);
+  assert(timeoutErrorDefaults().value == "timeout while waiting for request data");
+  assert(notSentErrorDefaults() == "a response was neither set nor sent from the connection");
+  assert(alreadySentErrorDefaults() == "the response was already sent");
+  assert(cookieOverflowErrorDefaults() == "cookie exceeds maximum size of 4096 bytes");
+  assert(invalidHeaderErrorDefaults() == "header is invalid");
+  assert(invalidQueryErrorDefaults().key == 400);
+  assert(invalidQueryErrorDefaults().value == "query string is invalid");
+  assert(invalidSpecErrorDefaults() == "invalid route specification");
+  assert(malformedUriErrorDefaults().key == 400);
+  assert(malformedUriErrorDefaults().value == "malformed URI");
+  assert(invalidPathErrorDefaults().key == 400);
+  assert(invalidPathErrorDefaults().value == "invalid path for static asset");
+  assert(requestTooLargeErrorDefaults().key == 413);
+  assert(requestTooLargeErrorDefaults().value == "the request is too large. If you are willing to process larger requests, please give a :length to Plug.Parsers");
+}
