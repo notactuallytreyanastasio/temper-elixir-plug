@@ -1,5 +1,12 @@
 [
   {
+    "kind": "query_decoder", "module": "Temper.Plug.Conn.Query", "function": "queryPairs"
+  },
+  {
+    "kind": "fetch_query", "module": "Temper.Plug.Conn", "function": "queryParams",
+    "query_module": "Temper.Plug.Conn.Query"
+  },
+  {
     "kind": "inform", "module": "Temper.Plug.Conn", "function": "informAction"
   },
   {

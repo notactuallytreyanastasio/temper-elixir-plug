@@ -71,6 +71,15 @@ enum Binding {
         function: String,
         callback: String,
     },
+    QueryDecoder {
+        module: String,
+        function: String,
+    },
+    FetchQuery {
+        module: String,
+        function: String,
+        query_module: String,
+    },
     Inform {
         module: String,
         function: String,
@@ -282,6 +291,10 @@ impl Generator<'_> {
                 | Binding::AdapterQuery {
                     module, function, ..
                 }
+                | Binding::QueryDecoder { module, function }
+                | Binding::FetchQuery {
+                    module, function, ..
+                }
                 | Binding::Inform { module, function }
                 | Binding::UpgradeAdapter { module, function }
                 | Binding::ReadBody { module, function }
@@ -331,6 +344,18 @@ impl Generator<'_> {
                     &[(&merge, 2)]
                 }
                 Binding::Plug { .. } => &[("init", 1)],
+                Binding::QueryDecoder { .. } => &[
+                    ("decode", 1),
+                    ("decode", 2),
+                    ("decode", 3),
+                    ("decode_field", 3),
+                ],
+                Binding::FetchQuery { query_module, .. } => {
+                    if !bindings.iter().any(|b| matches!(b, Binding::QueryDecoder { module, .. } if module == query_module)) {
+                        return Err(format!("{context}: query_module must name a query_decoder binding"));
+                    }
+                    &[("fetch_query_params", 1)]
+                }
                 Binding::ReadBody { .. } => &[("read_body", 1)],
                 Binding::PlugRun { .. } => &[
                     ("run", 2),
@@ -900,6 +925,9 @@ impl Generator<'_> {
             && types.args(*bound) == [*key]
             && self.p.decls.supers(*v).is_empty()
             && match (binding, sig.params) {
+                (Binding::FetchQuery { .. }, [query, existing]) => {
+                    *query == map && types.nullable_of(map) == Some(*existing)
+                }
                 (Binding::ConnSession { .. }, [source, data_key, data, info_key, info]) => {
                     *source == map
                         && data_key == key
@@ -985,6 +1013,8 @@ impl Generator<'_> {
                 | Binding::SendResp { .. }
                 | Binding::PlugRun { .. }
                 | Binding::AdapterQuery { .. }
+                | Binding::QueryDecoder { .. }
+                | Binding::FetchQuery { .. }
                 | Binding::Inform { .. }
                 | Binding::UpgradeAdapter { .. }
                 | Binding::ReadBody { .. }
@@ -1196,6 +1226,35 @@ end"
                     indent(&expr)
                 );
                 return Ok((callback.clone(), 1, text));
+            }
+            Binding::QueryDecoder { .. } => {
+                if !matches!((self.p.decls.type_params(decl), sig.params),
+                    ([param], [TypeId::STRING, state, insert])
+                    if self.p.decls.supers(*param).is_empty()
+                    && matches!(self.p.types.get(*state), temper_tmpl::TypeData::TypeParam {decl} if decl == *param)
+                    && sig.result == *state
+                    && self.p.types.signature(*insert).is_some_and(|f| !f.bubbles
+                        && !f.optional.iter().any(|&opt|opt)
+                        && f.params == [*state, TypeId::STRING, TypeId::STRING] && f.result == *state))
+                {
+                    return Err("expected a generic query fold <D>(String, D, fn (D, String, String): D): D".into());
+                }
+                let code = include_str!("query_decoder.ex")
+                    .trim_end()
+                    .replace("Temper.Portable.query_pairs", &target);
+                return Ok(("decode".into(), 4, code));
+            }
+            Binding::FetchQuery { query_module, .. } => {
+                if !self.map_signature(binding, self.p.decls.type_params(decl), &sig) {
+                    return Err(
+                        "expected a generic query merge (Map<K, V>, Map<K, V>?): Map<K, V>".into(),
+                    );
+                }
+                let code = include_str!("fetch_query.ex")
+                    .trim_end()
+                    .replace("Temper.Portable.query_params", &target)
+                    .replace("Temper.Decoder.decode", &format!("{query_module}.decode"));
+                return Ok(("fetch_query_params".into(), 2, code));
             }
             Binding::Inform { .. } => {
                 if !matches!((self.p.decls.type_params(decl), sig.params),

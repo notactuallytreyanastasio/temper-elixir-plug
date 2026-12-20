@@ -3015,6 +3015,10 @@ fn elixir_plug_string_and_branch_semantics() {
             );
         }
         assert!(!adapters.contains("Temper.A.query_adapter("));
+        assert!(adapters.contains("Temper.A.query_params(query, existing)"));
+        assert!(adapters.contains("Temper.A.query_pairs(query,"));
+        assert!(adapters.contains("Temper.Plug.Conn.Query.decode("));
+        assert!(!adapters.contains("Plug.Conn.fetch_query_params("));
         assert!(adapters.contains("Temper.A.inform_action("));
         assert!(adapters.contains(
             "dispatch_inform(conn, Temper.Plug.Conn.Status.code(status), headers, true)"
@@ -4607,6 +4611,53 @@ test("later conditions run only on fallthrough") {
             }
         },
     );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_query_bindings_check_decoder_ownership_and_opaque_types() {
+    let source = include_str!("../../temper-be-elixir/examples/plug/src/query.temper");
+    let maps = include_str!("../../temper-be-elixir/examples/plug/src/maps.temper");
+    let decoder = r#"{"kind":"query_decoder","module":"Temper.Query","function":"queryPairs"}"#;
+    let fetch = r#"{"kind":"fetch_query","module":"Temper.Conn","function":"queryParams","query_module":"Temper.Query"}"#;
+    with_library("elixir-query-contract", &[("maps.temper", maps)], |dir| {
+        let reject = |code: &str, bindings: &str, reason: &str| {
+            fs::write(Path::new(dir).join("query.temper"), code).unwrap();
+            fs::write(
+                Path::new(dir).join("elixir.bindings.json"),
+                format!("[{bindings}]"),
+            )
+            .unwrap();
+            let (status, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert!(
+                status != 0 && format!("{out}{err}").contains(reason),
+                "{reason}: {out}{err}"
+            );
+        };
+        reject(source, fetch, "query_module must name a query_decoder");
+        let both = format!("{fetch},{decoder}");
+        reject(
+            source,
+            &both.replace(
+                "query_module\":\"Temper.Query",
+                "query_module\":\"Temper.Other",
+            ),
+            "query_module must name a query_decoder",
+        );
+        reject(
+            source,
+            &both.replace("queryPairs", "queryParams"),
+            "expected a generic query fold",
+        );
+        reject(
+            source,
+            &both.replace("queryParams", "overlayMap"),
+            "expected a generic query merge",
+        );
+        for repeat in [fetch, decoder] {
+            reject(source, &format!("{both},{repeat}"), "duplicate definition");
+        }
+    });
 }
 
 #[cfg(feature = "elixir")]
