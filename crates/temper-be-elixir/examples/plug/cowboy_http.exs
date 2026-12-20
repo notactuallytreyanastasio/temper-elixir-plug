@@ -120,7 +120,7 @@ defmodule CowboyHTTPTest do
     for adapter <- @adapters do
       ref = make_ref()
       opts = [ref: ref, ip: @localhost, port: 0, transport_options: [num_acceptors: 2]]
-      router_opts = if @canonical, do: asset_options(), else: []
+      router_opts = if @canonical, do: asset_options() ++ profile_options(), else: []
       {:ok, _} = apply(adapter, scheme, [EchoRouter, router_opts, opts ++ server])
 
       try do
@@ -167,6 +167,9 @@ defmodule CowboyHTTPTest do
             http2_connection(scheme, transport, client, port, &cancel_relay_http2(&1, &2, count))
           end
 
+          profiles_http1(scheme, transport, client, port)
+          http2_connection(scheme, transport, client, port, &profiles_http2(&1, &2, scheme))
+
           for cases <- [asset_cases(), byte_cases()] do
             downloads_http1(transport, client, port, cases)
             http2_connection(scheme, transport, client, port, &downloads_http2(&1, &2, cases))
@@ -205,6 +208,159 @@ defmodule CowboyHTTPTest do
 
       if @canonical do
         shutdown_timeout(adapter, scheme, server, transport, client, router_opts)
+      end
+    end
+  end
+
+  defp profile_options do
+    stores = %{
+      "ets" => [store: :ets, table: :ets.new(:profiles, [:public])],
+      "signed" => [store: :cookie, signing_salt: "profile"],
+      "encrypted" => [store: :cookie, signing_salt: "profile", encryption_salt: "form"]
+    }
+
+    sessions =
+      Map.new(stores, fn {name, options} ->
+        {name, Plug.Session.init([key: "profile", path: "/account", same_site: "Lax"] ++ options)}
+      end)
+
+    [sessions: sessions, secret: :crypto.strong_rand_bytes(64)]
+  end
+
+  defp profiles_http1(scheme, transport, client, port) do
+    {:ok, socket} = transport.connect(@localhost, port, [:binary, active: false] ++ client, 5000)
+
+    try do
+      profiles(scheme, nil, fn method, path, headers, body, status, nil ->
+        :ok =
+          transport.send(socket, [
+            "#{method} #{path} HTTP/1.1\r\nhost: localhost\r\n",
+            for({key, value} <- headers, do: [key, ": ", value, "\r\n"]),
+            "\r\n",
+            body
+          ])
+
+        {fields, bytes} = http1_response(transport, socket, method, status)
+        {fields, bytes, nil}
+      end)
+    after
+      transport.close(socket)
+    end
+  end
+
+  defp profiles_http2({transport, socket} = conn, base, scheme) do
+    :ok = transport.send(socket, ["PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n", :cow_http2.settings(%{})])
+
+    profiles(scheme, {1, :cow_hpack.init(), :cow_hpack.init()}, fn method,
+                                                                   path,
+                                                                   headers,
+                                                                   body,
+                                                                   status,
+                                                                   {id, encoder, decoder} ->
+      fields =
+        List.keyreplace(base, ":method", 0, {":method", method}) ++ [{":path", path} | headers]
+
+      {block, encoder} = :cow_hpack.encode(fields, encoder)
+
+      frames =
+        if body == "",
+          do: :cow_http2.headers(id, :fin, block),
+          else: [:cow_http2.headers(id, :nofin, block), data_frames(id, body)]
+
+      :ok = transport.send(socket, frames)
+      assert {:headers, ^id, fin, :head_fin, reply} = next_frame(conn)
+      {fields, decoder} = :cow_hpack.decode(reply, decoder)
+      assert {":status", Integer.to_string(status)} in fields
+      bytes = if fin == :fin, do: "", else: response_data(conn, id, "")
+      {fields, bytes, {id + 2, encoder, decoder}}
+    end)
+  end
+
+  defp profiles(scheme, initial, exchange) do
+    name = "Zoë + 李 & Co."
+
+    steps = [
+      {nil, 200, nil, :set},
+      {%{"name" => name}, 303, nil, :set},
+      {nil, 200, name, :keep},
+      {%{"_method" => "PATCH", "name" => "  "}, 422, nil, :keep},
+      {nil, 200, name, :keep},
+      {%{"_method" => "PATCH", "name" => "Tea"}, 303, nil, :set},
+      {nil, 200, "Tea", :keep},
+      {%{"_method" => "DELETE"}, 303, nil, :expire},
+      {nil, 200, nil, :set}
+    ]
+
+    Enum.reduce(["ets", "signed", "encrypted"], initial, fn store, state ->
+      root = "/account/" <> store
+
+      {state, _, _, _} =
+        Enum.reduce(steps, {state, root, nil, nil}, fn {form, status, expected, effect},
+                                                       {state, path, cookie, token} ->
+          headers = if cookie, do: [{"cookie", "profile=" <> cookie}], else: []
+
+          {method, headers, body} =
+            if form do
+              body = URI.encode_query(Map.put(form, "_csrf_token", token))
+
+              {"POST",
+               [
+                 {"content-type", "application/x-www-form-urlencoded"},
+                 {"content-length", Integer.to_string(byte_size(body))} | headers
+               ], body}
+            else
+              {"GET", headers, ""}
+            end
+
+          {fields, bytes, state} = exchange.(method, path, headers, body, status, state)
+          next = profile_cookie(fields, scheme, effect, cookie)
+          locations = for {"location", url} <- fields, do: url
+
+          case status do
+            303 ->
+              assert bytes == ""
+              assert [^root] = locations
+              {state, hd(locations), next, token}
+
+            422 ->
+              assert locations == []
+              assert bytes == "name required"
+              {state, root, next, token}
+
+            200 ->
+              assert locations == []
+              assert %{"name" => ^expected, "token" => fresh} = JSON.decode!(bytes)
+              assert is_binary(fresh) and fresh != ""
+              {state, root, next, fresh}
+          end
+        end)
+
+      state
+    end)
+  end
+
+  defp profile_cookie(fields, scheme, effect, previous) do
+    cookies = for {"set-cookie", value} <- fields, do: value
+
+    if effect == :keep do
+      assert cookies == []
+      previous
+    else
+      assert ["profile=" <> value] = cookies
+      [token | attrs] = String.split(value, "; ")
+      assert "path=/account" in attrs
+      assert "HttpOnly" in attrs
+      assert "SameSite=Lax" in attrs
+      assert "secure" in attrs == (scheme == :https)
+
+      if effect == :expire do
+        assert token == ""
+        assert "max-age=0" in attrs
+        nil
+      else
+        refute token == ""
+        refute "max-age=0" in attrs
+        token
       end
     end
   end

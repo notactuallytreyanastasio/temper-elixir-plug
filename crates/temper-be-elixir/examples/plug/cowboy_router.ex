@@ -86,6 +86,45 @@ defmodule EchoRouter do
     |> Plug.Conn.send_resp(status, JSON.encode!(data))
   end
 
+  match "/account/:store" do
+    opts = conn.assigns.router_opts
+    config = Map.fetch!(opts[:sessions], store)
+
+    loaded =
+      %{conn | secret_key_base: opts[:secret]}
+      |> Plug.Session.call(config)
+      |> Plug.Conn.fetch_session()
+
+    checked = Plug.CSRFProtection.call(loaded, Plug.CSRFProtection.init([]))
+    profile(checked)
+  end
+
+  defp profile(%{method: "GET"} = conn) do
+    json_response(conn, 200, %{
+      "name" => Plug.Conn.get_session(conn, :name),
+      "token" => Plug.CSRFProtection.get_csrf_token()
+    })
+  end
+
+  defp profile(%{method: "DELETE"} = conn) do
+    conn |> Plug.Conn.configure_session(drop: true) |> profile_redirect()
+  end
+
+  defp profile(%{method: method, body_params: %{"name" => name}} = conn)
+       when method in ["POST", "PATCH"] do
+    if String.trim(name) == "" do
+      Plug.Conn.send_resp(conn, 422, "name required")
+    else
+      conn |> Plug.Conn.put_session(:name, name) |> profile_redirect()
+    end
+  end
+
+  defp profile_redirect(conn) do
+    conn
+    |> Plug.Conn.put_resp_header("location", conn.request_path)
+    |> Plug.Conn.send_resp(303, "")
+  end
+
   post "/json/:id" do
     json_response(conn, 200, conn.params)
   end
