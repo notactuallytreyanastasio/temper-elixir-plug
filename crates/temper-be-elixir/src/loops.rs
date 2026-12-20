@@ -76,3 +76,139 @@ impl Generator<'_> {
         ))
     }
 }
+
+impl Generator<'_> {
+    // The frontend expands "for (let item of list)" to an indexed loop.
+    // Recover a short-circuiting fold only when neither the index nor the
+    // cached length is observable. Repeated :lists.nth would be quadratic.
+    pub(super) fn stopping_fold(&self, stmts: &[NodeId]) -> Option<Code> {
+        use Node::*;
+        let [start, block, ret] = stmts else {
+            return None;
+        };
+        let n = &self.p.nodes;
+        let binding = |id| match n.get(id) {
+            Let {
+                local,
+                init: Some(value),
+            } => Some((local, value)),
+            _ => None,
+        };
+        let read = |id| match n.get(id) {
+            Local { local } => Some(local),
+            _ => None,
+        };
+        let operation = |id, name: &str| {
+            let Op { op, args, .. } = n.get(id) else {
+                return None;
+            };
+            let [a, b] = n.list(args) else { return None };
+            (op.info()?.name == name).then_some((*a, *b))
+        };
+        let (acc, initial) = binding(*start)?;
+        let Return {
+            value: Some(result),
+        } = n.get(*ret)
+        else {
+            return None;
+        };
+        if read(result)? != acc || !matches!(n.get(*block), Block { .. }) {
+            return None;
+        }
+        let [size, zero, loop_id] = n.kids(*block) else {
+            return None;
+        };
+        let (length, count) = binding(*size)?;
+        let (index, first) = binding(*zero)?;
+        let CallMethod {
+            receiver,
+            method,
+            args,
+            ..
+        } = n.get(count)
+        else {
+            return None;
+        };
+        let list = read(receiver)?;
+        if list == acc
+            || !self.core_type(n.ty(receiver), "core.type List")
+            || self.qname(method) != "core.type List.get length()"
+            || !n.list(args).is_empty()
+            || !matches!(n.get(first), Int32Lit { value: 0 })
+        {
+            return None;
+        }
+        let While { label, cond, body } = n.get(*loop_id) else {
+            return None;
+        };
+        let (i, end) = operation(cond, "Int32.lt")?;
+        if read(i)? != index || read(end)? != length {
+            return None;
+        }
+        let [item, bump, stop, update] = n.kids(body) else {
+            return None;
+        };
+        let (element, get) = binding(*item)?;
+        let CallMethod {
+            receiver,
+            method,
+            args,
+            ..
+        } = n.get(get)
+        else {
+            return None;
+        };
+        let [pos] = n.list(args) else { return None };
+        let Assign { local, value } = n.get(*bump) else {
+            return None;
+        };
+        let (old, one) = operation(value, "Int32.add")?;
+        if read(receiver)? != list
+            || self.qname(method) != "core.type List.get()"
+            || read(*pos)? != index
+            || local != index
+            || read(old)? != index
+            || !matches!(n.get(one), Int32Lit { value: 1 })
+        {
+            return None;
+        }
+        let If {
+            cond: test,
+            then,
+            els: None,
+        } = n.get(*stop)
+        else {
+            return None;
+        };
+        let [exit] = n.kids(then) else { return None };
+        let Assign { local, value: next } = n.get(*update) else {
+            return None;
+        };
+        if local != acc || !matches!(n.get(*exit), Break {label: target} if target == label) {
+            return None;
+        }
+        for expr in [test, next] {
+            let mut safe = true;
+            walk(self.p, expr, &mut |id| match n.get(id) {
+                Local { local } if local == index || local == length => safe = false,
+                BlockValue { .. } | FunctionLiteral { .. } => safe = false,
+                _ => {}
+            });
+            if !safe {
+                return None;
+            }
+        }
+        Some((|| {
+            let seed = self.lazy(initial)?;
+            let stop = self.lazy(test)?;
+            let step = self.lazy(next)?;
+            let state = self.names.get(acc);
+            Ok(format!(
+                "{}Enum.reduce_while({}, {seed}, fn {}, {state} ->\n  if {stop}, do: {{:halt, {state}}}, else: {{:cont, {step}}}\nend)",
+                self.module_prefix("Enum"),
+                self.names.get(list),
+                self.names.get(element)
+            ))
+        })())
+    }
+}

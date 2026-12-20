@@ -3012,13 +3012,16 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(text.contains("List.keydelete(headers, key, 0)"));
         assert!(text.contains("[callback | callbacks]"));
         assert!(text.contains("Enum.reduce(callbacks, initial, & &1.(&2))"));
+        assert!(text.contains("Enum.reduce_while(steps, initial, fn step, current ->"));
+        assert!(text.contains("{:halt, current}"));
+        assert!(text.contains("{:cont, step.(current)}"));
         assert!(text.contains("for {^key, value} <- headers, do: value"));
         assert!(text.contains("Enum.map(:binary.split(text, \",\", [:global]), &strip_spaces/1)"));
         assert!(text.contains("Enum.filter(parts, fn item ->"));
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 30 of 30\n"), "{out}{err}");
+            assert!(out.ends_with("Tests passed: 32 of 32\n"), "{out}{err}");
         }
     });
 }
@@ -3706,5 +3709,48 @@ test("captured binding observes later assignments") { assert(changed() == 6); }
             format!("{out}{err}").contains("reassigned or recursive binding"),
             "{out}{err}"
         );
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_stopping_folds_require_an_immediate_break() {
+    let source = r#"
+export let prefix(xs: List<Int>, start: Int): Int {
+  var sum = start;
+  for (let value of xs) {
+    if (value < 0) { break; }
+    sum = sum + value;
+  }
+  sum
+}
+export let skip(xs: List<Int>, start: Int): Int {
+  var sum = start;
+  for (let value of xs) {
+    if (value < 0) { continue; }
+    sum = sum + value;
+  }
+  sum
+}
+test("break skips the remainder and continue skips one element") {
+  assert(prefix([2, -1, 3], 5) == 7);
+  assert(skip([2, -1, 3], 5) == 10);
+}
+"#;
+    with_library("elixir-fold-stop", &[("fold.temper", source)], |dir| {
+        let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+        assert_eq!(code, 0, "{out}{err}");
+        let text =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        assert_eq!(text.matches("Enum.reduce_while(").count(), 1, "{text}");
+        assert!(
+            text.contains("Enum.reduce_while(xs, start, fn value, sum ->"),
+            "{text}"
+        );
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+        }
     });
 }

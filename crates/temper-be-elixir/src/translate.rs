@@ -388,6 +388,12 @@ impl Generator<'_> {
     }
 
     fn tail_statements(&self, stmts: &[NodeId], main: bool, early_return: &mut bool) -> Code {
+        if !main
+            && !self.threaded
+            && let Some(fold) = self.stopping_fold(stmts)
+        {
+            return fold.map(|code| indent(&code));
+        }
         if !main && let Some(value) = self.pair_delete(stmts).or_else(|| self.prepend(stmts)) {
             return Ok(indent(&self.result(&value)));
         }
@@ -579,7 +585,18 @@ impl Generator<'_> {
                 .nodes
                 .list(stmts)
                 .iter()
-                .map(|&s| self.stmt(s, None))
+                .enumerate()
+                // The last statement shares its enclosing block's live outputs.
+                .map(|(i, &s)| {
+                    self.stmt(
+                        s,
+                        if i + 1 == self.p.nodes.list(stmts).len() {
+                            rest
+                        } else {
+                            None
+                        },
+                    )
+                })
                 .collect::<Result<Vec<_>, _>>()
                 .map(|lines| lines.join("\n")),
             SetField {

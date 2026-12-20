@@ -87,6 +87,47 @@ defmodule PlugParityTest do
     end
   end
 
+  test "generated unary pipeline matches Plug.run through halt and adapter delivery" do
+    run = fn conn, steps -> Temper.Middleware.run_pipeline(conn, steps, & &1.halted) end
+    input = conn(:head, "/")
+    head = &Temper.Plug.Head.call(&1, [])
+    prepare = &Plug.Conn.assign(&1, :method, &1.method)
+    stop = &Temper.Plug.Conn.halt/1
+    later = fn _ -> flunk("called a step after halt") end
+
+    for steps <- [[], [head], [head, prepare], [head, prepare, stop, later]],
+        initial <- [input, stop.(input)] do
+      assert run.(initial, steps) === Plug.run(initial, steps)
+    end
+
+    finish = &Temper.Plug.Conn.send_resp(&1, 200, &1.assigns.method)
+    for runner <- [run, &Plug.run/2], {method, body} <- [head: "", get: "GET"] do
+      output = runner.(conn(method, "/"), [head, prepare, finish])
+      assert output.state == :sent
+      assert output.assigns.method == "GET"
+      # The test adapter remembers HEAD even when middleware rewrites it.
+      assert {200, _, ^body} = sent_resp(output)
+    end
+  end
+
+  test "generated pipeline propagates step exceptions and stops checking after halt" do
+    input = conn(:get, "/")
+    failed = fn _ -> raise "step failed" end
+    stop = fn c ->
+      send(self(), :checked)
+      c.halted
+    end
+
+    assert_raise RuntimeError, "step failed", fn ->
+      Temper.Middleware.run_pipeline(input, [failed], stop)
+    end
+    assert_received :checked
+    assert Temper.Middleware.run_pipeline(input, [&Plug.Conn.halt/1, failed, failed], stop).halted
+    assert_received :checked
+    assert_received :checked
+    refute_received :checked
+  end
+
   test "Plug.run skips initialization after halt and skips all steps on pre-halted input" do
     input = conn(:head, "/")
 

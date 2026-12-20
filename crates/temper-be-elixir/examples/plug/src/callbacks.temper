@@ -25,3 +25,15 @@ export let sendResponse<T>(
 export let isUnsent(state: String): Boolean {
   state == "unset" || state == "set" || state == "set_chunked" || state == "set_file"
 }
+
+// Run unary middleware in order. A connection can be halted on entry.
+export let runPipeline<T>(
+  initial: T, steps: List<fn (T): T>, halted: fn (T): Boolean,
+): T {
+  var current = initial;
+  for (let step of steps) {
+    if (halted(current)) { break; }
+    current = step(current);
+  }
+  current
+}
