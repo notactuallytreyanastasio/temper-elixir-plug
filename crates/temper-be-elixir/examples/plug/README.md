@@ -28,7 +28,7 @@ The script builds a [parser profile](#parser-exception-selection), a
 directory. It uses `temper` on the path or the absolute
 compiler path supplied in `TEMPER`.
 It checks SHA-256 digests of nine Hex archives and the upstream source
-archive, compiles four Mix consumers with local path dependencies,
+archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
 loads the compiled middleware application and runs its 150 generated tests
 plus three [Cowboy checks](cowboy_cases.exs), five [router checks](router_cases.exs), two [MIME checks](mime_cases.exs),
@@ -513,7 +513,38 @@ paths. The generated `Plug.Conn` has the identity required by Cowboy's
 handler. The router leaves the 201 response in `:set` so the handler must
 call the generated `send_resp/1`. It also sends a 400 response using a
 query exception and a 404 response for a missing route. The HTTP and
-verified HTTPS tests exercise all three paths, then shut down each server.
+verified HTTPS tests also send a form POST with `_method=pAtCh`. The
+[router](cowboy_router.ex) parses it, changes the method before matching
+and returns `PATCH:42:edited` from the PATCH route. Both listeners shut
+down after the requests.
+
+### Downstream Mix dependency
+
+[The production Mix consumer](cowboy_mix.sh) runs the same five tests
+with a freshly compiled adapter and router. It copies only the unmodified
+`mix.exs` and `lib` from plug_cowboy 2.7.4. Its dependency on Plug is
+still `{:plug, "~> 1.14"}`. The consumer selects the local implementation
+with `{:plug, path: middleware, override: true}`. This is an explicit
+source override. A normal Hex resolution of the stable requirement
+would exclude the prerelease `1.18.1-temper.0`.
+
+The fixture uses offline path dependencies for MIME, plug_crypto and
+telemetry. It reuses the pinned Erlang builds of Cowboy and cowboy_telemetry
+and exposes only Ranch and Cowlib via `ERL_LIBS`. Neither Plug nor
+Plug.Cowboy may be loadable before Mix starts. Mix prints the dependency
+tree, builds the consumer with warnings as errors and starts its applications.
+[Runtime checks](cowboy_mix.exs) verify the adapter's dependency declaration,
+the resolved source directories, application ownership and loaded BEAM
+paths before issuing requests. This exercises the downstream Elixir build.
+The Erlang dependencies are compiled separately by `verify.sh`.
+
+Run this check alone with the same generated replacement, unpacked
+dependency sources and compiled transport used by the
+[replacement package](#replacement-package).
+
+```sh
+./cowboy_mix.sh "$work/replacement" /path/to/dependencies /path/to/transport
+```
 
 ## Legacy MIME calls
 
