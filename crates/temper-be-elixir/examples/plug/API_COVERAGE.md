@@ -1,7 +1,7 @@
 # Plug 1.18.1 export coverage
 
 52 matching modules, 2 partial, 6 absent.
-Generated peers expose 317 of 362 upstream exports across 60 modules.
+Generated peers expose 318 of 362 upstream exports across 60 modules.
 
 Each match requires the same function or macro kind, name and arity.
 Counts include deprecated exports and struct constructors. They do not measure
@@ -69,7 +69,7 @@ Only peers in the generated Mix application count, even when Plug is loaded.
 | `Plug.TimeoutError` | Match | 4/4 | — | — |
 | `Plug.Upload` | Match | 14/14 | — | — |
 | `Plug.UploadError` | Match | 4/4 | — | — |
-| `:plug_multipart` | Partial | 1/10 | `boundary/0`, `close/1`, `first_part/2`, `form_data/1`, `parse_content_disposition/1`, `parse_content_transfer_encoding/1`, `parse_content_type/1`, `parse_headers/2`, `part/2` | — |
+| `:plug_multipart` | Partial | 2/10 | `boundary/0`, `close/1`, `first_part/2`, `form_data/1`, `parse_content_disposition/1`, `parse_content_transfer_encoding/1`, `parse_content_type/1`, `part/2` | — |
 
 Additional generated Plug modules are absent.
 

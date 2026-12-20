@@ -876,13 +876,14 @@ defmodule Upstream do
       {:ok, {_, [imports: imports]}} = :beam_lib.chunks(sender, [:imports])
       true = {Temper.Middleware, :read_while, 3} in imports
       true = {Temper.Plug.Conn.Utils, :content_type, 1} in imports
-      true = {:plug_multipart, :parse_headers, 2} in imports
+      true = {Temper.Plug.Multipart, :parse_headers, 2} in imports
       true = {Temper.Plug.Multipart, :parse_body, 2} in imports
-      false = {:plug_multipart, :parse_body, 2} in imports
+      false = Enum.any?(imports, &match?({:plug_multipart, _, _}, &1))
 
       {_, scanner} = List.keyfind(modules, Temper.Plug.Multipart, 0)
       {:ok, {_, [imports: scan_calls]}} = :beam_lib.chunks(scanner, [:imports])
       true = {Temper.Middleware, :multipart_body, 8} in scan_calls
+      true = {Temper.Middleware, :multipart_headers, 11} in scan_calls
       true = {:binary, :match, 3} in scan_calls
       false = Enum.any?(scan_calls, &match?({:plug_multipart, _, _}, &1))
 

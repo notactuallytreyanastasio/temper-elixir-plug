@@ -22,6 +22,7 @@ mkdir test lib
 cp "$fixture/router_cases.exs" test/router_test.exs
 cp "$fixture/mime_cases.exs" test/mime_test.exs
 cp "$fixture/multipart_body_cases.exs" test/multipart_body_test.exs
+cp "$fixture/multipart_header_cases.exs" test/multipart_header_test.exs
 # Compile these before consolidation, as a downstream application would.
 cat >lib/exceptions.ex <<'EXCEPTIONS'
 defmodule Consumer.LegacyError do
