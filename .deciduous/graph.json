@@ -500,6 +500,16 @@
       "to_change_id": "d586e865-daec-449f-97f3-711a91963e75",
       "weight": 1.0
     },
+    "0fdbab83427dcb480e74": {
+      "author": "Codex",
+      "created_at": "2026-12-20T17:37:03.978390035+00:00",
+      "edge_id": "0fdbab83427dcb480e74",
+      "edge_type": "leads_to",
+      "from_change_id": "d586e865-daec-449f-97f3-711a91963e75",
+      "rationale": "Stabilize the original disconnect and GOAWAY lifecycle checks",
+      "to_change_id": "946f6967-2a15-4811-85f7-ea61f925b240",
+      "weight": 1.0
+    },
     "1088ee0b7a4120985fe6": {
       "author": "Codex",
       "created_at": "2026-12-20T11:05:04.053740253+00:00",
@@ -648,6 +658,16 @@
       "from_change_id": "c0c25fe2-99b5-4191-b133-e5778147e0bc",
       "rationale": "Replace the reference store in an existing real response pipeline.",
       "to_change_id": "b1076209-daf4-46b6-8e1c-238ee1e186dc",
+      "weight": 1.0
+    },
+    "17f220028a14f33e5b12": {
+      "author": "Codex",
+      "created_at": "2026-12-20T17:40:47.483427436+00:00",
+      "edge_id": "17f220028a14f33e5b12",
+      "edge_type": "leads_to",
+      "from_change_id": "61ab140c-7122-4f84-85ed-1f8568280100",
+      "rationale": "Compare complete deterministic pages without normalizing output",
+      "to_change_id": "4bd7b51e-2bc1-4d45-acdc-a0978aad14ac",
       "weight": 1.0
     },
     "1843fda716b02f936083": {
@@ -2078,6 +2098,16 @@
       "from_change_id": "009073d2-d55a-452e-bbbd-24f5dd19b050",
       "rationale": "Run a variable number of adapter reads without building an input collection.",
       "to_change_id": "e578c1b1-ce74-495c-bd2d-0481ce1eca69",
+      "weight": 1.0
+    },
+    "50e4279459195809ac9c": {
+      "author": "Codex",
+      "created_at": "2026-12-20T17:40:49.243242087+00:00",
+      "edge_id": "50e4279459195809ac9c",
+      "edge_type": "leads_to",
+      "from_change_id": "4bd7b51e-2bc1-4d45-acdc-a0978aad14ac",
+      "rationale": "Continue reducing handwritten binding code in the Plug replacement",
+      "to_change_id": "d717f9f6-455b-4212-b04e-5d9225b1d44d",
       "weight": 1.0
     },
     "511734e81f3d5d894161": {
@@ -4550,6 +4580,16 @@
       "to_change_id": "8a431323-3f42-466b-9d3a-bb6ce42b158a",
       "weight": 1.0
     },
+    "a9d498f87d2fc6019182": {
+      "author": "Codex",
+      "created_at": "2026-12-20T17:40:47.729942582+00:00",
+      "edge_id": "a9d498f87d2fc6019182",
+      "edge_type": "leads_to",
+      "from_change_id": "946f6967-2a15-4811-85f7-ea61f925b240",
+      "rationale": "Confirm transport checks against the replacement",
+      "to_change_id": "4bd7b51e-2bc1-4d45-acdc-a0978aad14ac",
+      "weight": 1.0
+    },
     "aa07956f5beec9aa4ae6": {
       "author": "Codex",
       "created_at": "2026-12-20T08:53:39.539170043+00:00",
@@ -5478,6 +5518,16 @@
       "from_change_id": "aaf13f8f-ee48-4593-a853-93a7090ce681",
       "rationale": "Constrain native entry points and keep host dependencies explicit",
       "to_change_id": "e1d3f0c7-597a-4029-a9c5-9b8634a8f478",
+      "weight": 1.0
+    },
+    "cf708257e4b91908c25a": {
+      "author": "Codex",
+      "created_at": "2026-12-20T17:34:37.602420145+00:00",
+      "edge_id": "cf708257e4b91908c25a",
+      "edge_type": "leads_to",
+      "from_change_id": "1455ad7d-1e16-4c6e-8273-26e515428426",
+      "rationale": "Check full HTML beyond the embedded Markdown copy",
+      "to_change_id": "7c5e6ac1-72b6-412e-b747-aef879d8e2e9",
       "weight": 1.0
     },
     "cfbca8da59670a48f950": {
@@ -6620,6 +6670,16 @@
       "to_change_id": "400ce219-0d1d-4ce2-bb51-d36aaec6f19a",
       "weight": 1.0
     },
+    "f9fb563cb456da095efa": {
+      "author": "Codex",
+      "created_at": "2026-12-20T17:36:32.112896942+00:00",
+      "edge_id": "f9fb563cb456da095efa",
+      "edge_type": "leads_to",
+      "from_change_id": "7c5e6ac1-72b6-412e-b747-aef879d8e2e9",
+      "rationale": "Exercise the renderer without relaxing existing escaping",
+      "to_change_id": "61ab140c-7122-4f84-85ed-1f8568280100",
+      "weight": 1.0
+    },
     "fa3fcd39a8a9de0e196a": {
       "author": "Codex",
       "created_at": "2026-12-20T13:03:34.859103520+00:00",
@@ -7344,9 +7404,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Measure and reduce Plug.Debugger full HTML differences",
-      "updated_at": "2026-12-20T17:28:08.436667616+00:00"
+      "updated_at": "2026-12-20T17:40:48.827709091+00:00"
     },
     "14b298b9-7d03-4ab6-a1f0-d2a719fb8455": {
       "author": "Robert  Grayson",
@@ -9505,6 +9565,20 @@
       "title": "Original Cowboy BEAMs handled real requests against the generated Plug application",
       "updated_at": "2026-12-20T14:46:15.206464036+00:00"
     },
+    "4bd7b51e-2bc1-4d45-acdc-a0978aad14ac": {
+      "author": "Codex",
+      "change_id": "4bd7b51e-2bc1-4d45-acdc-a0978aad14ac",
+      "created_at": "2026-12-20T17:40:40.712911328+00:00",
+      "description": "11 full HTML and 8 Markdown responses per consumer. Default fixture went from 1289 to 76555 bytes, matching Plug 1.18.1 exactly. Host 226, native 67, portable 304/304, local 207. Isolated replacement 362 exports, 565 tests and 76 doctests, both 5-test Cowboy profiles and 3 repeated reference runs passed, plus 8 backend units, CLI binding regression, Clippy and formatting. Dynamic signed tokens remain behavioral. No BEAM parity claim.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "1c0e5b655f0f12f650da034f8500658cb4b9626c"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Full debugger pages match Plug in both consumers, including truncated clauses",
+      "updated_at": "2026-12-20T17:40:48.018496247+00:00"
+    },
     "4bf93d52-efd0-4fa8-aec9-a2b521db29a8": {
       "author": "Codex",
       "change_id": "4bf93d52-efd0-4fa8-aec9-a2b521db29a8",
@@ -10321,6 +10395,20 @@
       "status": "completed",
       "title": "Implement native Plug.Conn.Adapter behaviour for the generated test transport",
       "updated_at": "2026-12-20T04:42:48.816376475+00:00"
+    },
+    "61ab140c-7122-4f84-85ed-1f8568280100": {
+      "author": "Codex",
+      "change_id": "61ab140c-7122-4f84-85ed-1f8568280100",
+      "created_at": "2026-12-20T17:36:31.845450936+00:00",
+      "description": "Match 8 HTML and 8 Markdown responses plus 3 themed diagnostic pages in both Mix consumers. Keep signed token tests behavioral, escape action labels and return paths, and encode less-than signs in CSS overrides to preserve the style boundary.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "4861ff075784af241b20ebc42d3b9dbbdc70918f"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Compare deterministic page bytes and test dynamic action handling separately",
+      "updated_at": "2026-12-20T17:36:32.429310560+00:00"
     },
     "61ffdef7-67de-485d-aa75-e79482af57d3": {
       "author": "Codex",
@@ -11402,6 +11490,20 @@
       "title": "Use native protocol lookup for local dispatch interface membership",
       "updated_at": "2026-12-20T16:27:36.440454498+00:00"
     },
+    "7c5e6ac1-72b6-412e-b747-aef879d8e2e9": {
+      "author": "Codex",
+      "change_id": "7c5e6ac1-72b6-412e-b747-aef879d8e2e9",
+      "created_at": "2026-12-20T17:34:37.345301465+00:00",
+      "description": "Use an adapted, licensed Plug 1.18.1 template and its light and dark style assets as compile-time EEx input. Include LICENSE-PLUG and :eex for debugger packages. Pass escaped AST diagnostics from the host through a checked Temper formatter. Verify complete deterministic pages, while testing signed actions as round trips instead of comparing changing tokens.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "cd6c9fb950f8d3be25256be3cb02854ef4e0e2f2"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Compile the pinned Plug debugger template locally and format clause outlines in Temper",
+      "updated_at": "2026-12-20T17:34:38.153451261+00:00"
+    },
     "7c7fa6cd-3ace-484b-993c-0181145ef687": {
       "author": "Codex",
       "change_id": "7c7fa6cd-3ace-484b-993c-0181145ef687",
@@ -12125,6 +12227,20 @@
       "status": "completed",
       "title": "Compile literal exception defaults without executing user code",
       "updated_at": "2026-12-20T09:45:22.682060746+00:00"
+    },
+    "946f6967-2a15-4811-85f7-ea61f925b240": {
+      "author": "Codex",
+      "change_id": "946f6967-2a15-4811-85f7-ea61f925b240",
+      "created_at": "2026-12-20T17:37:03.760515849+00:00",
+      "description": "A concurrent transport rerun received :noproc after checking worker liveness. Query :monitored_by on the worker after installing the monitor and verify the observer PID before returning to the disconnecting client. Keep the required :shutdown and :normal reasons. Repeated the reference three times and both replacement transport checks successfully.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "6aa71286052357209ef77cf2ad1ac608e2b5fea6"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Synchronize registration of Cowboy worker monitors before disconnect",
+      "updated_at": "2026-12-20T17:37:04.237642045+00:00"
     },
     "94792105-a7fb-4ddc-91c1-18f6eb60516e": {
       "author": "Codex",
@@ -14613,6 +14729,19 @@
       "status": "completed",
       "title": "Debugger reference resolution and HexDocs links pass both new upstream cases",
       "updated_at": "2026-12-20T13:03:34.209666272+00:00"
+    },
+    "d717f9f6-455b-4212-b04e-5d9225b1d44d": {
+      "author": "Codex",
+      "change_id": "d717f9f6-455b-4212-b04e-5d9225b1d44d",
+      "created_at": "2026-12-20T17:40:49.054430024+00:00",
+      "description": "Inspect the handwritten multipart parser and reader against the Temper functions. Move a remaining policy decision to Temper or reusable lowering. Compare real request pipelines with pinned Plug, preserve binary and iodata behavior, and measure scanner reductions if affected. Track missing-source and editor-link pages separately.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Move multipart request-body policy into Temper and measure remaining host work",
+      "updated_at": "2026-12-20T17:40:49.054430024+00:00"
     },
     "d724833d-b1d2-4a3d-8660-479f30502673": {
       "author": "Codex",
