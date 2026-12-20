@@ -711,6 +711,28 @@ Both events must name the same process and path. The stop status must
 match the wire status. Across all three builds this checks 144 supplied IDs,
 144 generated IDs and 576 telemetry events without adding any requests.
 
+### Cancelling multipart uploads over Cowboy
+
+The [client](cowboy_http.exs) starts two file parts at `/upload/pending`
+and withholds the final boundary. For this route the [router](cowboy_router.ex)
+uses short reads so the parser can allocate both files while the upload
+is incomplete. Each run uses a private upload directory. The test checks
+that the first file contains exactly `00 ff 0d 0a 2a` in hex and the second
+exists with no bytes yet visible. It monitors the request process identified
+by the parser start event.
+
+| Protocol | Cancellation | Progress and recovery |
+| --- | --- | --- |
+| HTTP/1.1 | Close before reaching the declared content length or sending the terminal chunk | A new connection to the same listener returns 201 for a form POST |
+| HTTP/2 | Send `RST_STREAM(CANCEL)` on stream 1 | A form on stream 3 returns 201 while the files exist. Stream 5 returns 201 after cleanup on the same socket |
+
+The worker must exit with `:shutdown` without a response stop event.
+The test waits for both paths to disappear before the follow-up. Across
+cleartext and verified TLS on upstream Plug and the two replacement
+builds, this covers 12 HTTP/1.1 disconnects, six HTTP/2 resets and 36
+file removals. These interrupted requests are separate from the 288
+completed parser exchanges.
+
 ### Static files over Cowboy
 
 Each connection requests a full 18,432-byte binary, then HEAD, then a
@@ -829,7 +851,7 @@ are counted separately from cancellation and flow control below.
 The same three builds accept cleartext HTTP/2 with prior knowledge and
 verified TLS with `h2` negotiated via ALPN. Each build runs four scenarios
 over each transport. Five connections carry eight request streams per run,
-for 30 connections and 48 streams across all six runs. Parser, static file and server failure connections are counted separately.
+for 30 connections and 48 streams across all six runs. Parser, multipart cancellation, static file and server failure connections are counted separately.
 The [wire client](cowboy_http.exs) uses the pinned Cowlib frame and header
 codecs. It keeps both HPACK tables across streams on the same socket and
 reads frame lengths independently of TCP and TLS boundaries.
