@@ -125,6 +125,18 @@ defmodule EchoRouter do
     end
   end
 
+  post "/relay" do
+    ready =
+      conn
+      |> Plug.Conn.put_resp_header("content-type", "application/octet-stream")
+      |> Plug.Conn.send_chunked(200)
+
+    read = fn {:ok, current} -> Plug.Conn.read_body(current, length: 1, read_length: 2) end
+    write = fn {_, data, current} -> Plug.Conn.chunk(current, data) end
+    {:ok, conn} = EchoStream.relay(ready, read, write)
+    conn
+  end
+
   post "/stream" do
     # The client waits for the first echo before sending the rest of the body.
     {:more, first, conn} = Plug.Conn.read_body(conn, length: 1, read_length: 2)

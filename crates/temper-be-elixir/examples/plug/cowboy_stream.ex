@@ -1,6 +1,16 @@
 # The downstream app supplies the request-specific reads and writes.
 # The generated Temper loop owns demand and stops on the first error.
 defmodule EchoStream do
+  def relay(conn, read, write) do
+    Temper.Middleware.relay_body(
+      {:ok, conn},
+      read,
+      write,
+      &match?({:error, _}, &1),
+      &match?({:more, _, _}, &1)
+    )
+  end
+
   def run(conn, produce, write) do
     {result, _state} =
       Temper.Middleware.stream_response(

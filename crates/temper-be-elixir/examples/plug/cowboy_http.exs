@@ -26,6 +26,16 @@ case System.argv() do
 
   ["reference"] ->
     defmodule EchoStream do
+      def relay(conn, read, write) do
+        with {:more, _, _} = part <- read.({:ok, conn}),
+             {:ok, next} <- write.(part) do
+          relay(next, read, write)
+        else
+          {:ok, _, _} = last -> write.(last)
+          {:error, _} = error -> error
+        end
+      end
+
       def run(conn, produce, write) do
         Enum.reduce_while(0..2, {:ok, conn}, fn index, acc ->
           case write.(acc, produce.(index)) do
@@ -135,6 +145,7 @@ defmodule CowboyHTTPTest do
           end
 
           for framing <- [:fixed, :chunked] do
+            for last <- ["", <<255>>], do: relay_http1(transport, client, port, framing, last)
             parser_http1(transport, client, port, framing)
             prefix_http1(transport, client, port, framing)
             consume_http1(transport, client, port, framing, false)
@@ -145,6 +156,10 @@ defmodule CowboyHTTPTest do
 
             assert post(transport, client, port, "/echo/42") ==
                      {"HTTP/1.1 201 Created", "42:hello world"}
+          end
+
+          for last <- ["", <<255>>] do
+            http2_connection(scheme, transport, client, port, &relay_http2(&1, &2, last))
           end
 
           assets_http1(transport, client, port)
@@ -740,6 +755,41 @@ defmodule CowboyHTTPTest do
       :fin -> acc <> bytes
       :nofin -> response_data(conn, id, acc <> bytes)
     end
+  end
+
+  # Gate each request fragment on the corresponding response. Buffering
+  # until the end of the upload would leave both peers waiting for data.
+  @fragments [<<0, 128>>, "\r\n", <<254, 1>>]
+  defp relay_http1(transport, client, port, framing, last) do
+    body = IO.iodata_to_binary([@fragments, last])
+
+    with_stream(transport, client, port, framing, body, "close", "/relay", fn socket, _ ->
+      for data <- @fragments do
+        frame = <<"2\r\n", data::binary, "\r\n">>
+        :ok = transport.send(socket, if(framing == :fixed, do: data, else: frame))
+        assert read_prefix(transport, socket, "", byte_size(frame)) == frame
+      end
+
+      if framing == :chunked or last != "" do
+        :ok = transport.send(socket, if(framing == :fixed, do: last, else: request_chunks(last)))
+      end
+
+      assert read(transport, socket, "") == IO.iodata_to_binary(request_chunks(last))
+    end)
+  end
+
+  defp relay_http2({transport, socket} = conn, headers, last) do
+    {_, encoder, decoder} = start_upload(conn, headers, 65_535, "/relay")
+    assert {:data, 1, :nofin, <<0, 255>>} = next_frame(conn)
+
+    for data <- @fragments do
+      :ok = transport.send(socket, :cow_http2.data(1, :nofin, data))
+      assert {:data, 1, :nofin, ^data} = next_frame(conn)
+    end
+
+    :ok = transport.send(socket, :cow_http2.data(1, :fin, last))
+    assert response_data(conn, 1, "") == last
+    http2_form(conn, headers, 3, {encoder, decoder})
   end
 
   defp stream(transport, client, port, framing, payload) do
