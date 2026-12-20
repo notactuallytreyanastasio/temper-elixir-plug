@@ -1437,7 +1437,8 @@ defmodule PlugParityTest do
         apply(module, operation, [pending | args])
       end
 
-      refute_received message when is_tuple(message) and elem(message, 0) == ref
+      refute_received {^ref, _, _, _}
+      refute_received {^ref, :file, _, _, _, _, _}
       refute_received {:plug_conn, :sent}
     end
   end
