@@ -6,6 +6,7 @@ Application.put_env(:plug, :validate_header_keys_during_test, true)
 
 defmodule Upstream do
   @files %{
+    "plug/builder_test" => "cbd0db8be6307729f9991c641b6ff2314caac542597334bb55c699e06a346354",
     "plug/router_test" => "ca975146c74fd6579741b6cee4757d49d5a298aa6edb66417e5510c14402c48f",
     "plug/router/utils_test" => "ed48e47b592f961a55c1fb9b02ba7ba71e228c439231c5dea4969f1edacc492e",
     "lib/plug/router/utils.ex" => "e507d7e2d388dfadda3fab05da540c90e1356d276887fc65fb7d07127688b80f",
@@ -255,10 +256,13 @@ defmodule Upstream do
 
   defp redirect(form, suite) do
     Macro.prewalk(form, fn
+      {:__aliases__, meta, [:Plug, :Builder]} when suite in ["builder", "logger", "telemetry"] ->
+        {:__aliases__, meta, [:Temper, :Plug, :Builder]}
+
       {:__aliases__, meta, [:Plug, :Router]} when suite == "router" ->
         {:__aliases__, meta, [:Temper, :Plug, :Router]}
 
-      {:__aliases__, meta, [:Plug, :Test]} when suite in ["conn", "session", "adapters/test/conn", "router"] ->
+      {:__aliases__, meta, [:Plug, :Test]} when suite in ["conn", "session", "adapters/test/conn", "router", "builder"] ->
         {:__aliases__, meta, [:Temper, :Plug, :Test]}
 
       # The inspection and upgrade error assertions include the adapter module name.
@@ -618,6 +622,11 @@ defmodule Upstream do
           dispatcher_module.init(parsers: [name])
       end
 
+      {_, builder} = List.keyfind(modules, Temper.Plug.Builder, 0)
+      {:ok, {_, [imports: builder_calls]}} = :beam_lib.chunks(builder, [:imports])
+      true = {Temper.Middleware, :compile_pipeline, 7} in builder_calls
+      false = Enum.any?(builder_calls, &match?({Plug.Builder, _, _}, &1))
+
       {_, dispatch} = List.keyfind(modules, Temper.Plug.Router, 0)
       {:ok, {_, [imports: dispatch_calls]}} = :beam_lib.chunks(dispatch, [:imports])
       true = {Temper.Middleware, :route_methods, 4} in dispatch_calls
@@ -802,6 +811,7 @@ defmodule Upstream do
             "upload",
             "router/utils",
             "router",
+            "builder",
             "adapters/test/conn",
             "conn/adapter",
             "conn/wrapper_error",
@@ -862,6 +872,14 @@ defmodule Upstream do
         {:__aliases__, _, parts} = module
         {compiled, beam} = List.keyfind(modules, Module.concat(parts), 0)
         case name do
+          "builder" ->
+            {_, sample} = List.keyfind(modules, Module.concat(compiled, Sample), 0)
+            {:ok, {_, [imports: calls]}} = :beam_lib.chunks(sample, [:imports])
+            assign = if mode == "generated", do: Temper.Plug.Conn, else: Plug.Conn
+            true = {assign, :assign, 3} in calls
+            true = {Module.concat(compiled, Module), :call, 2} in calls
+            false = Enum.any?(calls, &match?({Temper.Middleware, :compile_pipeline, _}, &1))
+
           "error_handler" ->
             {_, router} = List.keyfind(modules, Module.concat(compiled, Router), 0)
             verify_imports!(name, mode, router)
@@ -935,7 +953,7 @@ defmodule Upstream do
         count
       end
 
-    [3, 8, 7, 13, 5, 5, 5, 8, 135, 15, 4, 4, 25, 51, 18, 1, 2, 12, 16, 29, 41, 32, 16, 6] = counts
+    [3, 8, 7, 13, 5, 5, 5, 8, 135, 15, 4, 4, 25, 51, 7, 18, 1, 2, 12, 16, 29, 41, 32, 16, 6] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = ExUnit.run()
     true = total == Enum.sum(counts)
   end

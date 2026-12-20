@@ -25,7 +25,7 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 90 generated tests
+loads the compiled middleware application and runs its 91 generated tests
 plus eleven integration tests covering both generated and reference transports,
 error handling, nested routing, pipeline dispatch, structured JSON, buffered multipart
 reads, streamed uploads, supervised shutdown, form decoding with path precedence and an ETS
@@ -67,6 +67,7 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | adapters/test/conn_test.exs | 18 | All test adapter cases, including setup, metadata and mailbox assertions |
 | parsers/json_test.exs | 16 | All JSON decoder, reader, nesting and error tests |
 | parsers_test.exs | 32 | All dispatcher tests, including fallthrough, pass rules and multipart uploads with the generated parser |
+| builder_test.exs | 7 | All pipeline order, initialization, override, halt and error tests |
 | router_test.exs | 51 | All route, forwarding, dispatch, error and telemetry tests |
 | router/utils_test.exs | 25 | All 15 tests and ten doctests including quoted match patterns |
 | upload_test.exs | 4 | All ownership transfer, process exit and termination tests |
@@ -79,10 +80,10 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | conn/wrapper_error_test.exs | 2 | All tests including throw and exit |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 385 tests and 76 doctests are separate from the 165 local comparisons.
+These 392 tests and 76 doctests are separate from the 169 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
-`Plug.Conn.Query.decode_pair/2` directly. The selection omits seven test files and
+`Plug.Conn.Query.decode_pair/2` directly. The selection omits six test files and
 doctests outside HTML, cookies, query, session store and utilities. The
 connection suite redirects the adapter module name in inspection and
 upgrade error expectations. Plug still provides the connection struct,
@@ -90,6 +91,34 @@ its Inspect implementation and unfetched fields. The connection, session and
 test adapter suites import the generated test client. Other suites may still
 use Plug.Test during setup.
 Passing these tests establishes no BEAM byte parity.
+
+## Compiling pipelines
+
+The [Temper fold](src/builder.temper) runs when the consumer compiles.
+It takes Plug's reversed list of declarations and wraps the accumulated
+syntax in each successive step. The [Elixir macros](../../src/builder.ex)
+supply the syntax for local functions, initialized modules and modules
+whose `init/1` must run on each request.
+
+For example, the compiled code behind these declarations calls the parser
+first. A halt skips both initialization and execution of the next plug.
+
+```elixir
+defmodule FormPipeline do
+  use Temper.Plug.Builder, init_mode: :runtime
+  plug Temper.Plug.Parsers, parsers: [:urlencoded]
+  plug Temper.Plug.MethodOverride
+end
+```
+
+The upstream runner checks that the builder calls the portable fold and
+the compiled sample directly calls the module plug. It exercises the
+generated builder in the router, logger and telemetry suites. The local
+tests also check guards, nested option references, invalid modes and halt
+logging. Builder still imports the native Plug.Conn API into the caller.
+The `plug_builder` binding requires a generated `assign/3` for
+`copy_opts_to_assign`. Routers with no `builder` entry keep using
+upstream Plug.Builder for compatibility.
 
 ## Compiling route declarations
 
@@ -106,7 +135,7 @@ generated matcher with multiple suffix guards, a Unicode prefix and a glob.
 The upstream runner changes the utility call target while preserving expected
 syntax tree metadata.
 
-The [generated router](../../src/router.ex) uses Plug.Builder to assemble
+The [generated router](../../src/router.ex) uses Temper.Plug.Builder to assemble
 the pipeline. Its compile hook removes the router macros before Builder
 emits the runtime call to `match/2`. Temper chooses a wildcard, literal
 method or guard for each clause. Path variables are decoded before matching.
@@ -138,6 +167,7 @@ end
 
 | Plug reference | Temper code | Elixir boundary |
 | --- | --- | --- |
+| Plug.Builder | compilePipeline | Register declarations, quote calls and guards, validate results and log halts |
 | Plug.Router | routeMethods, nestedRoute | Compile route clauses and callbacks, merge parameters, dispatch and emit telemetry |
 | Plug.Router.Utils | splitPath, routeSegment, routeHost | Build hygienic patterns, suffix guards and bindings, decode URI components and normalize methods |
 | Plug.run/2,3 | runSteps | Resolve function or module callbacks, check returned connections and log halts |
@@ -215,7 +245,7 @@ end
 
 The compiler reads [the binding manifest](src/elixir.bindings.json) and
 generates the real Plug callbacks in `lib/bindings.ex`. The two method-handling
-pipelines in `compare.exs` share Plug.Builder. The generated pipeline uses
+pipelines in `compare.exs` use their respective builders. The generated pipeline uses
 Temper.Plug.Parsers with `:urlencoded` to select Temper.Plug.Parsers.URLENCODED, which
 defaults to Temper.Plug.Conn.read_body/2. It uses generated request and
 response header setters before delivery through Temper.Plug.Conn.send_resp/3.
@@ -226,7 +256,7 @@ tuples, which contain request-specific adapter state.
 ## Handling failed requests
 
 Place `use Temper.Plug.ErrorHandler` after `use Temper.Plug.Router` or
-`use Plug.Builder`. The [generated macros](../../src/error_handler.ex)
+`use Temper.Plug.Builder`. The [generated macros](../../src/error_handler.ex)
 wrap the pipeline's `call/2` and provide an overridable `handle_errors/2`.
 The callback receives a connection with the status already set, along
 with a map containing the failure kind, normalized reason and stack.
@@ -317,7 +347,7 @@ end
 ```
 
 The upstream runner checks the compiled calls in three logging pipelines.
-The halt test exercises upstream Builder logging. Local tests use the
+The halt test exercises both builders. Local tests use the
 generated send functions for regular and chunked responses and verify
 that a disabled module log level skips status conversion.
 
@@ -523,7 +553,7 @@ harness checks for the specialized local loop in the generated BEAM.
 `Temper.Plug.run/3` accepts unary functions and module/options pairs.
 The host binding resolves each pair on demand. A step skipped after a halt
 never runs its initializer. The portable `runPipeline` remains available
-for lists of unary functions. The generated router uses Plug.Builder and generated forwarding. The test adapter suppresses the response body
+for lists of unary functions. The generated router uses Temper.Plug.Builder and generated forwarding. The test adapter suppresses the response body
 for HEAD even after middleware rewrites the method to GET.
 
 The comparison harness checks 176 forwarding combinations, including
@@ -776,7 +806,7 @@ before passing opaque host values into generated code.
   `:nest_all_json` option wraps maps as well. Only decoder exceptions
   become `Plug.Parsers.ParseError`. Tests run the pinned upstream fixture
   decoder, a custom decoder returning arbitrary Elixir terms and the built-in
-  `JSON` module through a compiled Plug.Builder pipeline.
+  `JSON` module through a compiled Temper.Plug.Builder pipeline.
 
 * `form_parser` requires a `connection` with a `read_body` binding and a
   `query_module` with a `query_decoder` binding. The compiler checks that
@@ -916,7 +946,7 @@ before passing opaque host values into generated code.
   the original connection with the next state. The compiler checks that
   the reader runs once. The generated function calls the adapter directly,
   returns errors unchanged and preserves the distinction between `:more`
-  and `:ok`. The comparison suite includes a multi-read Plug.Builder
+  and `:ok`. The comparison suite includes a multi-read Temper.Plug.Builder
   pipeline and the generated URL-encoded parser.
 * `send_resp` requires `<T>(List<fn (T): T>, T, fn (T): T, fn (): Void): T`.
   Temper controls the order of effects. A callback or adapter failure

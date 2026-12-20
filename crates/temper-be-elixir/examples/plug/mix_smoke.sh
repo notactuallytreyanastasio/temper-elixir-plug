@@ -34,12 +34,12 @@ cat >test/consumer_test.exs <<'TEST'
 Code.require_file("test/main_test.exs", System.fetch_env!("TEMPER_MIDDLEWARE"))
 
 defmodule Consumer.JsonPipeline do
-  use Plug.Builder
+  use Temper.Plug.Builder
   plug Temper.Plug.Parsers, parsers: [:urlencoded, :multipart, :json], json_decoder: JSON
 end
 
 defmodule Consumer.Errors do
-  use Plug.Builder
+  use Temper.Plug.Builder
   use Temper.Plug.ErrorHandler
   plug :fail
 
@@ -196,7 +196,7 @@ defmodule ConsumerTest do
     assert Plug.Test.sent_resp(sent) == {201, sent.resp_headers, "created"}
   end
 
-  test "compiled dispatcher decodes structured JSON through Plug.Builder" do
+  test "compiled dispatcher decodes structured JSON through Temper.Plug.Builder" do
     input = Plug.Test.conn(:post, "/?id=1", ~s({"id":2,"tags":[null,"π"]}))
             |> Plug.Conn.put_req_header("content-type", "application/vnd.api+json")
     output = Consumer.JsonPipeline.call(input, [])

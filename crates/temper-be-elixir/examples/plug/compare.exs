@@ -3,7 +3,7 @@ Code.require_file("temper.out/elixir/middleware/lib/main.ex", __DIR__)
 Code.require_file("temper.out/elixir/middleware/lib/bindings.ex", __DIR__)
 
 defmodule Pipeline do
-  use Plug.Builder
+  use Temper.Plug.Builder
   plug(Temper.Plug.Head)
   plug(Temper.Plug.Parsers, parsers: [:urlencoded])
   plug(Temper.Plug.MethodOverride)
@@ -33,7 +33,7 @@ defmodule ReferencePipeline do
 end
 
 defmodule HaltPipeline do
-  use Plug.Builder
+  use Temper.Plug.Builder
   plug(:prepare)
   plug(:maybe_stop)
   plug(:finish)
@@ -143,7 +143,7 @@ defmodule BodyProbe do
 end
 
 defmodule BodyPipeline do
-  use Plug.Builder
+  use Temper.Plug.Builder
   plug(:consume)
   plug(:echo)
 
@@ -3555,5 +3555,83 @@ defmodule RouteDispatchTest do
         ] do
       assert DynamicRoutes.call(Temper.Plug.Test.conn(method, path), []).resp_body == result
     end
+  end
+end
+
+defmodule BuilderProbe do
+  def init(tag) do
+    send(self(), {:initialized, tag})
+    tag
+  end
+
+  def call(conn, tag) do
+    send(self(), {:called, tag})
+    %{conn | halted: tag == :stop}
+  end
+end
+
+defmodule BuilderOptions do
+  use Temper.Plug.Builder, copy_opts_to_assign: :outer
+  marker = Temper.Plug.Builder.__builder_opts__(__MODULE__)
+  plug :save, %{nested: [{:value, marker}, {marker, :value}]}
+  defp save(conn, value), do: assign(conn, :inner, value)
+end
+
+defmodule BuilderHalt do
+  use Temper.Plug.Builder, log_on_halt: :warning
+  plug :stop
+  plug :unexpected
+  defp stop(conn, _), do: halt(conn)
+  defp unexpected(_, _), do: raise("continued after halt")
+end
+
+defmodule BuilderParityTest do
+  use ExUnit.Case, async: true
+  alias Temper.Plug.Builder, as: Generated
+
+  test "guarded pipelines initialize only reached runtime steps and stop on halt" do
+    for builder <- [Plug.Builder, Generated], mode <- [:compile, :runtime] do
+      steps = [
+        {BuilderProbe, :unreachable, true},
+        {BuilderProbe, :stop, true},
+        {BuilderProbe, :skip, quote(do: unquote(Macro.var(:conn, builder)).method == "SKIP")},
+        {BuilderProbe, :first, true}
+      ]
+
+      {conn, body} = builder.compile(__ENV__, steps, init_mode: mode)
+      if mode == :compile do
+        for tag <- [:unreachable, :stop, :skip, :first], do: assert_receive({:initialized, ^tag})
+      end
+      refute_received {:initialized, _}
+
+      {pipeline, _} = Code.eval_quoted(quote do: fn unquote(conn) -> unquote(body) end)
+      assert pipeline.(%Plug.Conn{}).halted
+      for tag <- [:first, :stop] do
+        if mode == :runtime, do: assert_receive({:initialized, ^tag})
+        assert_receive {:called, ^tag}
+      end
+      refute_received {:initialized, _}
+      refute_received {:called, _}
+    end
+  end
+
+  test "nested legacy option placeholders and copied assigns receive each call's options" do
+    for opts <- [[], %{one: 1}, {:two, 2}] do
+      conn = BuilderOptions.call(%Plug.Conn{}, opts)
+      assert conn.assigns.outer == opts
+      assert conn.assigns.inner == %{nested: [{:value, opts}, {opts, :value}]}
+    end
+  end
+
+  test "halt logs identify the local plug and stop the pipeline" do
+    log = ExUnit.CaptureLog.capture_log(fn ->
+      assert BuilderHalt.call(%Plug.Conn{}, []).halted
+    end)
+    assert log =~ "BuilderHalt halted in :stop/2"
+  end
+
+  test "invalid initialization modes agree even on empty pipelines" do
+    error = assert_raise ArgumentError, fn -> Plug.Builder.compile(__ENV__, [], init_mode: :bad) end
+    assert_raise ArgumentError, error.message, fn -> Generated.compile(__ENV__, [], init_mode: :bad) end
   end
 end
