@@ -2208,6 +2208,34 @@ defmodule PlugParityTest do
     end
   end
 
+  test "decoder handoffs can resume at every boundary without mutating a saved prefix" do
+    keys = ["x", "x[]", "x[y]", "x[y][]", "x[][y]", "x[][]", "x[z]", "x[y][π]"]
+    plug = Plug.Conn.Query
+    generated = Temper.Plug.Conn.Query
+    seed = %{"keep" => make_ref()}
+    fold = fn mod, entries, state -> Enum.reduce(entries, state, &mod.decode_each/2) end
+
+    for a <- keys, b <- keys, c <- keys do
+      entries = [{a, false}, {b, nil}, {c, <<0, 255>>}]
+      expected = fold.(plug, entries, plug.decode_init())
+
+      for index <- 0..3, {first, second} <- [{plug, generated}, {generated, plug}] do
+        {head, tail} = Enum.split(entries, index)
+        saved = fold.(first, head, first.decode_init())
+        snapshot = plug.decode_done(saved)
+        resumed = fold.(second, tail, saved)
+        assert resumed === expected, inspect({entries, index, first})
+        assert first.decode_done(resumed, seed) === plug.decode_done(expected, seed)
+
+        # A second consumer can branch from the same prefix independently.
+        pair = {"x[y][]", seed}
+        branch = second.decode_each(pair, saved)
+        assert first.decode_done(branch) === plug.decode_done(plug.decode_each(pair, saved))
+        assert second.decode_done(saved) === snapshot
+      end
+    end
+  end
+
   test "mixed scalar, map and list entries agree across all three-field orders" do
     keys = ["x", "x[]", "x[a]", "x[a][]", "x[][a]", "x[][]", "x[b]", "x[a][b]"]
 
