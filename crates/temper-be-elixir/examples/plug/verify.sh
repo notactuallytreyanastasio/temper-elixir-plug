@@ -9,12 +9,13 @@ fi
 cd "$(dirname "$0")"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-# Run the scanner pair before adding Plug to the code path.
+# Build and parse a message before adding Plug to the code path.
 mkdir -p "$work/scanner/src"
-cp src/multipart_body.temper src/multipart_headers.temper "$work/scanner/src/"
+cp src/multipart_builder.temper src/multipart_body.temper src/multipart_headers.temper "$work/scanner/src/"
 echo '    export let name = "scanner";' > "$work/scanner/src/config.temper.md"
 cat > "$work/scanner/src/elixir.bindings.json" <<'JSON'
 [
+  {"kind":"multipart_builder","module":"Temper.Scan","function":"multipartFrame","boundary":"multipartBoundary"},
   {"kind":"multipart_body","module":"Temper.Scan","function":"multipartBody"},
   {"kind":"multipart_headers","module":"Temper.Scan","function":"multipartHeaders"}
 ]
@@ -25,11 +26,15 @@ JSON
     cd "$work/scanner/temper.out/elixir/scanner"
     elixir -r lib/main.ex -r lib/bindings.ex -e '
       false = Code.ensure_loaded?(:plug_multipart)
-      wire = "--b\r\nKey: val\r\n ue\r\n\r\nbytes\r\n--b--tail"
-      {:ok, [{"key", "value"}], body} = Temper.Scan.parse_headers(wire, "b")
-      {:done, "bytes", rest} = Temper.Scan.parse_body(body, "b")
-      {:done, "tail"} = Temper.Scan.parse_headers(rest, "b")
-      IO.puts("Standalone multipart scanners passed")
+      boundary = Temper.Scan.boundary()
+      wire = IO.iodata_to_binary([
+        Temper.Scan.first_part(boundary, [{"Key", "val\r\n ue"}]),
+        "bytes", Temper.Scan.close(boundary), "tail"
+      ])
+      {:ok, [{"key", "value"}], body} = Temper.Scan.parse_headers(wire, boundary)
+      {:done, "bytes", rest} = Temper.Scan.parse_body(body, boundary)
+      {:done, "tail"} = Temper.Scan.parse_headers(rest, boundary)
+      IO.puts("Standalone multipart round trip passed")
     '
 )
 fetch() {
