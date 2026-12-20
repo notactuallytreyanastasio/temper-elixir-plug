@@ -12,3 +12,10 @@ test("only errors consult the status protocol") {
   assert(errorResponse<String, String>(false, true, "", normalize, status, handle) == "403 forbidden");
   assert(errorResponse<String, String>(false, false, "", normalize, never, handle) == "500 forbidden");
 }
+
+test("only an explicit exception status invokes the resolver") {
+  let never: fn (): Int = fn (): Int { panic() };
+  let conflict: fn (): Int = fn (): Int { 409 };
+  assert(exceptionStatus(false, never) == 500);
+  assert(exceptionStatus(true, conflict) == 409);
+}

@@ -12,3 +12,8 @@ export let errorResponse<R, T>(
     respond(code, reason)
   }
 }
+
+// An explicitly supplied status must be resolved even if its value is invalid.
+export let exceptionStatus(present: Boolean, resolve: fn (): Int): Int {
+  if (present) { resolve() } else { 500 }
+}
