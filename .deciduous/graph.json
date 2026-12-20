@@ -1,5 +1,15 @@
 {
   "edges": {
+    "002939af6be97799ad4e": {
+      "author": "Codex",
+      "created_at": "2026-12-20T17:22:39.192599867+00:00",
+      "edge_id": "002939af6be97799ad4e",
+      "edge_type": "leads_to",
+      "from_change_id": "8324d6a7-9883-441b-bd3b-142e5de849e0",
+      "rationale": "Resume the first outstanding Plug integration item on the roadmap",
+      "to_change_id": "09f6ee86-2f38-4a81-a7ed-4f24489ed894",
+      "weight": 1.0
+    },
     "005d07ab4035f69682be": {
       "author": "Codex",
       "created_at": "2026-12-20T04:42:50.059396038+00:00",
@@ -28,6 +38,16 @@
       "from_change_id": "acd43456-51dc-4e6b-bef7-77afb0ff7c7e",
       "rationale": "Avoid throw and catch for ordinary redirect dispatch",
       "to_change_id": "41c6e050-bf87-4898-b995-269d5aefa80b",
+      "weight": 1.0
+    },
+    "013653ddc002ed36f889": {
+      "author": "Codex",
+      "created_at": "2026-12-20T17:21:03.917257920+00:00",
+      "edge_id": "013653ddc002ed36f889",
+      "edge_type": "leads_to",
+      "from_change_id": "c41b5136-66bd-457f-bdf8-d4c88c015094",
+      "rationale": "Elide intermediate empty struct and updates once defaults are resolved",
+      "to_change_id": "87606102-048a-4b99-b016-26e965c32af9",
       "weight": 1.0
     },
     "022116c728aee7d7f3b9": {
@@ -3520,6 +3540,16 @@
       "to_change_id": "28a6b49f-87e3-4aac-b440-bb2f4414a0b6",
       "weight": 1.0
     },
+    "85a89e6525eca3923faf": {
+      "author": "Codex",
+      "created_at": "2026-12-20T17:22:38.410867871+00:00",
+      "edge_id": "85a89e6525eca3923faf",
+      "edge_type": "leads_to",
+      "from_change_id": "87606102-048a-4b99-b016-26e965c32af9",
+      "rationale": "Verify ordered defaults, explicit state and native arities",
+      "to_change_id": "8324d6a7-9883-441b-bd3b-142e5de849e0",
+      "weight": 1.0
+    },
     "861f4ba563b687c61a0f": {
       "author": "Codex",
       "created_at": "2026-12-20T06:35:16.023175185+00:00",
@@ -4898,6 +4928,16 @@
       "from_change_id": "444631af-db59-4a95-a949-ceace864b323",
       "rationale": "Extend module support to the next conformance fixture",
       "to_change_id": "87373726-0873-48a8-91a1-73501796667d",
+      "weight": 1.0
+    },
+    "bc11d620ef0cd5df9140": {
+      "author": "Codex",
+      "created_at": "2026-12-20T17:20:30.219624320+00:00",
+      "edge_id": "bc11d620ef0cd5df9140",
+      "edge_type": "leads_to",
+      "from_change_id": "74a8d4a5-9823-40f3-a1bd-9393ef14fd8e",
+      "rationale": "Preserve omitted, null and supplied argument behavior",
+      "to_change_id": "c41b5136-66bd-457f-bdf8-d4c88c015094",
       "weight": 1.0
     },
     "bc4888c2a2e933c3df86": {
@@ -6960,6 +7000,19 @@
       "status": "completed",
       "title": "Verify generated upload fields, ownership and cleanup in both parser profiles",
       "updated_at": "2026-12-20T10:23:30.027192378+00:00"
+    },
+    "09f6ee86-2f38-4a81-a7ed-4f24489ed894": {
+      "author": "Codex",
+      "change_id": "09f6ee86-2f38-4a81-a7ed-4f24489ed894",
+      "created_at": "2026-12-20T17:22:39.038063835+00:00",
+      "description": "Return to the primary Plug benchmark. Extend cowboy_http.exs beyond individual stream windows to connection-wide credit, then graceful GOAWAY. Exercise cleartext and verified TLS against upstream and replacement builds. Use deterministic frame acknowledgements and explicit worker lifecycle checks. Keep optional captures, mutable module exports and dependency initialization tracked separately.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Verify Plug HTTP/2 connection-level response credit and graceful shutdown",
+      "updated_at": "2026-12-20T17:22:39.038063835+00:00"
     },
     "0a163b91-e002-4baa-b3c6-b0f179f004e7": {
       "author": "Codex",
@@ -10938,9 +10991,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Support imported optional parameters in the shared defaults program",
-      "updated_at": "2026-12-20T17:15:47.920046572+00:00"
+      "updated_at": "2026-12-20T17:22:38.863333438+00:00"
     },
     "74faf213-bd48-4529-b9ac-2c715414674c": {
       "author": "Codex",
@@ -11431,6 +11484,20 @@
       "title": "Keep session metadata and lazy option priority generic in Temper",
       "updated_at": "2026-12-20T01:53:24.246316732+00:00"
     },
+    "8324d6a7-9883-441b-bd3b-142e5de849e0": {
+      "author": "Codex",
+      "change_id": "8324d6a7-9883-441b-bd3b-142e5de849e0",
+      "created_at": "2026-12-20T17:22:38.000121808+00:00",
+      "description": "64 interpreter and Elixir matches, one IR-only, 29 gaps and zero deferred. All 20 defaults lines matched. Passed 8 unit checks, 14 targeted CLI tests including rerun with direct host calls, two Mix builds with warnings as errors, Clippy and formatting. Plug passed 302 checks and 207 comparisons. Generated Plug library sources unchanged. No BEAM parity claim.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "ad822701f8c99ff03c14c1494a418aa26517f339"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Imported defaults agree across the interpreter, generated Mix and native Elixir callers",
+      "updated_at": "2026-12-20T17:22:38.654983684+00:00"
+    },
     "837b023b-044a-4765-9951-3946209ef906": {
       "author": "Codex",
       "change_id": "837b023b-044a-4765-9951-3946209ef906",
@@ -11567,6 +11634,20 @@
       "status": "completed",
       "title": "Support imported scalar values without replaying initializer effects",
       "updated_at": "2026-12-20T17:07:05.129927239+00:00"
+    },
+    "87606102-048a-4b99-b016-26e965c32af9": {
+      "author": "Codex",
+      "change_id": "87606102-048a-4b99-b016-26e965c32af9",
+      "created_at": "2026-12-20T17:21:03.563204065+00:00",
+      "description": "Preserve the order and count of every initializer expression. Move only the unobservable allocation across initial local bindings, stopping at any use of this. Keep mutable, threaded and identity-bearing constructors on their existing paths. Verify the optimized Pairing constructor and compare its logging defaults with the interpreter.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "f6c1ec42898bf406c17ee71bb7a0b1d0f9d2e831"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Run default bindings before a single immutable struct literal",
+      "updated_at": "2026-12-20T17:21:04.185297956+00:00"
     },
     "8778edf2-aacd-4c4f-85d3-d807c5e915e8": {
       "author": "Codex",
@@ -13728,6 +13809,20 @@
       "status": "completed",
       "title": "Verify WrapperError in a standalone project and the pinned Plug suite",
       "updated_at": "2026-12-20T04:08:55.846614557+00:00"
+    },
+    "c41b5136-66bd-457f-bdf8-d4c88c015094": {
+      "author": "Codex",
+      "change_id": "c41b5136-66bd-457f-bdf8-d4c88c015094",
+      "created_at": "2026-12-20T17:20:29.524415627+00:00",
+      "description": "Direct calls use Temper omitted-to-nil lowering and the original ordered default expressions. Accept nullable forms of supported types and the private default console for deferred logging. Reject dependency initialization effects and optional function captures. Scan all roots for private entry-module state users before forwarding state.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "2eeb88907afb0640d771f9790f9f447356a4183d"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Evaluate imported defaults in the callee with explicit root state",
+      "updated_at": "2026-12-20T17:20:30.653527653+00:00"
     },
     "c425ebd8-3218-453c-8368-1c0f61f4998b": {
       "author": "Codex",
