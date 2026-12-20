@@ -254,6 +254,52 @@ defmodule PlugParityTest do
     assert [{:available, :new}] == :ets.lookup(table, :available)
   end
 
+  test "generated test connections match Plug across raw and structured inputs" do
+    snapshot = fn %{adapter: {_, state}} = request ->
+      %{request | adapter: {:transport, Map.delete(state, :ref)}}
+    end
+
+    for method <- [:get, :head, :post, "patch"],
+        path <- ["/", "https://example.org:8443//a/%2F/?id=original", "http://example.org"],
+        input <- [nil, <<255, 0>>, [id: 3, items: [[key: "value"]]], %{"n" => [1, 2]}] do
+      expected = Plug.Test.conn(method, path, input)
+      actual = Temper.Plug.Test.conn(method, path, input)
+      assert snapshot.(actual) === snapshot.(expected)
+    end
+  end
+
+  test "sent response lookup isolates refs, retains a single result and rejects duplicates" do
+    for client <- [Plug.Test, Temper.Plug.Test] do
+      first = client.conn(:get, "/")
+      second = client.conn(:get, "/")
+      assert_raise RuntimeError, ~r/no sent response/, fn -> client.sent_resp(first) end
+      a = Temper.Plug.Conn.send_resp(first, 201, "one")
+      b = Temper.Plug.Conn.send_resp(second, 202, "two")
+      assert {202, _, "two"} = client.sent_resp(b)
+      assert {201, _, "one"} = client.sent_resp(a)
+      assert {201, _, "one"} = client.sent_resp(a)
+      {_, %{ref: ref}} = first.adapter
+      send(self(), {ref, {201, [], "duplicate"}})
+      assert_raise RuntimeError, ~r/more than once/, fn -> client.sent_resp(first) end
+      assert_raise RuntimeError, ~r/no sent response/, fn -> client.sent_resp(first) end
+    end
+  end
+
+  test "transport notification helpers drain only the requested kind and reference" do
+    request = Temper.Plug.Test.conn(:get, "/") |> Temper.Plug.Test.put_http_protocol(:"HTTP/2")
+    assert Temper.Plug.Conn.get_http_protocol(request) == :"HTTP/2"
+    {adapter, payload} = request.adapter
+    other = Temper.Plug.Test.conn(:get, "/")
+    adapter.inform(payload, 100, [])
+    adapter.push(payload, "/asset", [])
+    adapter.inform(payload, 103, [])
+    assert Temper.Plug.Test.sent_informs(other) == []
+    assert Temper.Plug.Test.sent_informs(request) == [{100, []}, {103, []}]
+    assert Temper.Plug.Test.sent_informs(request) == []
+    assert Temper.Plug.Test.sent_pushes(request) == [{"/asset", []}]
+    assert Temper.Plug.Test.sent_pushes(request) == []
+  end
+
   @transports [Plug.Adapters.Test.Conn, Temper.Plug.Adapters.Test.Conn]
 
   defp transport_state(method) do

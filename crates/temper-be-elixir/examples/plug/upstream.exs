@@ -114,43 +114,6 @@ defmodule Upstream do
     {path, Code.string_to_quoted!(text, file: path)}
   end
 
-  defp selected?({:test, _, _} = test) do
-    # Count the piped argument once. Skip nested adapter declarations
-    # whose function heads would otherwise look like imported calls.
-    expanded =
-      Macro.prewalk(test, fn
-        {:defmodule, _, _} -> nil
-        {:|>, _, [left, right]} -> Macro.pipe(left, right, 0)
-        node -> node
-      end)
-
-    {_, found} =
-      Macro.prewalk(expanded, false, fn
-        {{:., _, [{:__aliases__, _, parts}, name]}, _, args} = node, seen
-        when parts in [[:Plug, :Conn], [:Conn]] and is_list(args) ->
-          {node, seen or {name, length(args)} in @conn}
-
-        {name, _, args} = node, seen when is_atom(name) and is_list(args) ->
-          {node, seen or {name, length(args)} in @conn}
-
-        node, seen ->
-          {node, seen}
-      end)
-
-    found
-  end
-
-  defp body("conn", forms) do
-    Enum.filter(forms, fn
-      {:test, _, _} = test -> selected?(test)
-      {:describe, _, ["signed and encrypted cookies", _]} -> true
-      {kind, _, _} when kind in [:use, :import, :alias] -> true
-      _ -> false
-    end)
-  end
-
-  defp body(_, forms), do: forms
-
   defp store_examples(root, mode, work) do
     {_, {:defmodule, _, [_, [do: {:__block__, _, forms}]]}} =
       read!(root, "lib/plug/session/store.ex")
@@ -269,12 +232,24 @@ defmodule Upstream do
     end
   end
 
+  defp redirect({:import, _, [{:__aliases__, _, [:Plug, :Test]}]}, "conn") do
+    calls = [conn: 2, conn: 3, sent_resp: 1, sent_informs: 1, sent_upgrades: 1, put_http_protocol: 2]
+    quote do
+      import Plug.Test, except: unquote(calls)
+      import Temper.Plug.Test, only: unquote(calls)
+    end
+  end
+
   defp redirect(form, suite) do
     Macro.prewalk(form, fn
       {:__aliases__, meta, [:Plug, :Test]} when suite == "adapters/test/conn" ->
         {:__aliases__, meta, [:Temper, :Plug, :Test]}
 
-      {:__aliases__, meta, [:Plug, :Adapters, :Test, :Conn]} when suite == "adapters/test/conn" ->
+      # The inspection and upgrade error assertions include the adapter module name.
+      text when suite == "conn" and is_binary(text) ->
+        String.replace(text, "Plug.Adapters.Test.Conn", "Temper.Plug.Adapters.Test.Conn")
+
+      {:__aliases__, meta, [:Plug, :Adapters, :Test, :Conn]} when suite in ["conn", "adapters/test/conn"] ->
         {:__aliases__, meta, [:Temper, :Plug, :Adapters, :Test, :Conn]}
 
       {{:., dot, [{:__aliases__, meta, [:Plug, :Conn]}, name]}, call, args}
@@ -426,6 +401,13 @@ defmodule Upstream do
 
         "adapters/test/conn" ->
           {Plug.Adapters.Test.Conn, Temper.Plug.Adapters.Test.Conn, [conn: 4, push: 3]}
+
+        "conn_helpers" ->
+          {Plug.Test, Temper.Plug.Test, [conn: 2, conn: 3, sent_resp: 1, sent_informs: 1,
+            sent_upgrades: 1, put_http_protocol: 2]}
+
+        "conn_setup" ->
+          {Plug.Adapters.Test.Conn, Temper.Plug.Adapters.Test.Conn, [conn: 4]}
 
         "test_helpers" ->
           {Plug.Test, Temper.Plug.Test, [conn: 2, conn: 3, sent_informs: 1, sent_upgrades: 1,
@@ -769,10 +751,8 @@ defmodule Upstream do
 
         {:defmodule, meta, [module, [do: {:__block__, block, forms}]]} = definition
 
-        selected = body(name, forms)
-
         selected =
-          Enum.map(selected, fn
+          Enum.map(forms, fn
             {:doctest, meta, _} when name == "session" ->
               {:doctest_file, meta, [store_examples(root, mode, work)]}
 
@@ -837,6 +817,11 @@ defmodule Upstream do
           verify_imports!("dispatcher", mode, beam)
         end
 
+        if name == "conn" do
+          verify_imports!("conn_helpers", mode, beam)
+          verify_imports!("conn_setup", mode, beam)
+        end
+
         if name == "adapters/test/conn" do
           verify_imports!("test_helpers", mode, beam)
           verify_imports!("test_metadata", mode, beam)
@@ -854,7 +839,7 @@ defmodule Upstream do
         count
       end
 
-    [3, 8, 7, 13, 5, 5, 5, 8, 126, 15, 4, 18, 1, 2, 12, 16, 29, 41, 32, 16, 6] = counts
+    [3, 8, 7, 13, 5, 5, 5, 8, 135, 15, 4, 18, 1, 2, 12, 16, 29, 41, 32, 16, 6] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = ExUnit.run()
     true = total == Enum.sum(counts)
   end
