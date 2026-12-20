@@ -1709,19 +1709,13 @@ impl Generator<'_> {
                         "{FILE}: router requires router_utils in {utils} with matching forward and wrapper"
                     ));
                 }
-                for (name, arity) in [
-                    ("put_private", 3),
-                    ("merge_private", 2),
-                    ("merge_assigns", 2),
-                ] {
-                    if !matches!(
-                        definitions.get(&(connection, name.to_owned(), arity)),
-                        Some(Binding::ConnMap { .. })
-                    ) {
-                        return Err(format!(
-                            "{FILE}: router requires {name}/{arity} in {connection}"
-                        ));
-                    }
+                if !matches!(
+                    definitions.get(&(connection, "put_private".to_owned(), 3)),
+                    Some(Binding::ConnMap { .. })
+                ) {
+                    return Err(format!(
+                        "{FILE}: router requires put_private/3 in {connection}"
+                    ));
                 }
             }
             if let Binding::TestConnection {

@@ -767,7 +767,7 @@ defmodule Upstream do
       true = {Temper.Middleware, :route_methods, 4} in dispatch_calls
       true = {Temper.Middleware, :nested_route, 2} in dispatch_calls
       true = {Temper.Plug.Router.Utils, :build_path_clause, 2} in dispatch_calls
-      true = {Temper.Plug.Conn.WrapperError, :reraise, 4} in dispatch_calls
+      true = {Temper.Plug.Conn, :put_private, 3} in dispatch_calls
       false = Enum.any?(dispatch_calls, &match?({Plug.Router, _, _}, &1))
 
       {_, router} = List.keyfind(modules, Temper.Plug.Router.Utils, 0)
@@ -1093,8 +1093,9 @@ defmodule Upstream do
             if pipeline != Forward, do: verify_imports!("forward", mode, bytes)
             if mode == "generated" do
               {:ok, {_, [imports: calls]}} = :beam_lib.chunks(bytes, [:imports])
-              true = {Temper.Plug.Router, :__prepare__, 6} in calls
-              true = {Temper.Plug.Router, :__dispatch__, 3} in calls
+              true = {Temper.Plug.Router, :__put_route__, 3} in calls
+              true = {Temper.Plug.Conn.WrapperError, :reraise, 4} in calls
+              true = {:telemetry, :span, 3} in calls
               false = Enum.any?(calls, &match?({Plug.Router, _, _}, &1))
             end
           end

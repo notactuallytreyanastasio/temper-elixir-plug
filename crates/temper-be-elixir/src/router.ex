@@ -1,6 +1,7 @@
 defmacro __using__(options) do
   quote do
     import unquote(__MODULE__)
+    @plug_router_to %{}
     @before_compile unquote(__MODULE__)
     use Plug.Builder, unquote(options)
 
@@ -8,7 +9,20 @@ defmacro __using__(options) do
       do_match(conn, conn.method, Temper.Utils.decode_path_info!(conn), conn.host)
     end
 
-    def dispatch(conn, options), do: unquote(__MODULE__).__dispatch__(conn, options, __MODULE__)
+    def dispatch(%Plug.Conn{} = conn, options) do
+      {path, callback} = Map.fetch!(conn.private, :plug_route)
+      metadata = %{conn: conn, route: path, router: __MODULE__}
+
+      try do
+        :telemetry.span([:plug, :router_dispatch], metadata, fn ->
+          result = callback.(conn, options)
+          {result, %{metadata | conn: result}}
+        end)
+      catch
+        kind, reason -> Temper.Wrapper.reraise(conn, kind, reason, __STACKTRACE__)
+      end
+    end
+
     defoverridable match: 2, dispatch: 2
   end
 end
@@ -18,31 +32,23 @@ defmacro __before_compile__(env) do
     raise "no routes defined in module #{inspect(env.module)} using Plug.Router"
   end
 
+  mode = Module.get_attribute(env.module, :plug_builder_opts)[:init_mode]
+
+  callbacks =
+    for {name, {target, options}} <- Module.get_attribute(env.module, :plug_router_to) do
+      target_function(name, target, options, mode)
+    end
+
   quote do
+    unquote_splicing(callbacks)
     import unquote(__MODULE__), only: []
   end
 end
 
 def match_path(%Plug.Conn{private: private}), do: elem(Map.fetch!(private, :plug_route), 0)
 
-def __dispatch__(conn, options, router) do
-  {path, callback} = Map.fetch!(conn.private, :plug_route)
-  metadata = %{conn: conn, route: path, router: router}
-
-  try do
-    :telemetry.span([:plug, :router_dispatch], metadata, fn ->
-      result = callback.(conn, options)
-      {result, %{metadata | conn: result}}
-    end)
-  catch
-    kind, reason -> Temper.Wrapper.reraise(conn, kind, reason, __STACKTRACE__)
-  end
-end
-
-def __prepare__(conn, path, params, private, assigns, callback) do
-  conn = if private, do: Temper.Connection.merge_private(conn, private), else: conn
-  conn = if assigns, do: Temper.Connection.merge_assigns(conn, assigns), else: conn
-
+@doc false
+def __put_route__(%Plug.Conn{} = conn, path, callback) do
   base =
     case conn.private do
       %{plug_route: {previous, _}} -> previous
@@ -51,12 +57,6 @@ def __prepare__(conn, path, params, private, assigns, callback) do
 
   route = Temper.Portable.nested_route(base, path)
 
-  merge = fn
-    %kind{} when kind in :temper_unfetched_types -> params
-    fetched -> Map.merge(fetched, params)
-  end
-
-  conn = %{conn | params: merge.(conn.params), path_params: merge.(conn.path_params)}
   Temper.Connection.put_private(conn, :plug_route, {route, callback})
 end
 
@@ -66,7 +66,28 @@ for verb <- [:match, :get, :head, :post, :put, :patch, :delete, :options] do
   end
 end
 
-defmacro forward(path, options), do: declare(:forward, path, options, [])
+defmacro forward(path, options) do
+  quote bind_quoted: [path: path, options: options] do
+    {plug, rest} = Keyword.pop(options, :to)
+
+    if is_nil(plug) or not is_atom(plug),
+      do: raise(ArgumentError, "expected :to to be an alias or an atom")
+
+    {route, init} = Keyword.split(rest, [:via, :host, :private, :assigns])
+    opts = Keyword.get(init, :init_opts, init)
+
+    @temper_forward (if String.starts_with?(Atom.to_string(plug), "Elixir.") do
+                       {plug, plug.init(opts)}
+                     else
+                       {{__MODULE__, plug}, opts}
+                     end)
+
+    match path <> "/*glob", route do
+      {target, options} = @temper_forward
+      Temper.Forward.forward(var!(conn), var!(glob), target, options)
+    end
+  end
+end
 
 # Keep the route expression in the caller's module scope. Options may refer to
 # module attributes or earlier bindings. The body only runs at dispatch.
@@ -85,9 +106,6 @@ defp declare(verb, expr, options, block) do
 
   {body, options} =
     cond do
-      verb == :forward ->
-        {nil, options}
-
       Keyword.has_key?(block, :do) ->
         {handler(block[:do]), options}
 
@@ -104,27 +122,38 @@ defp declare(verb, expr, options, block) do
 
   quote bind_quoted: [
           compiler: __MODULE__,
-          verb: verb,
+          verb: if(verb == :match, do: nil, else: verb),
           path: path,
           options: options,
           guard: Macro.escape(guard, unquote: true),
           body: Macro.escape(body, unquote: true)
         ] do
-    {path, method, pattern, host, condition, trims, params, callback} =
-      compiler.__clause__(__MODULE__, verb, path, options, guard, body)
+    {callback, options} =
+      if body do
+        {body, options}
+      else
+        {name, rest} = compiler.__to__(__MODULE__, options)
+        {{:&, [], [{:/, [], [name, 2]}]}, rest}
+      end
 
-    defp do_match(conn, unquote(method), unquote(pattern), unquote(host))
+    {input, method, pattern, trims, pairs, host, condition, private, assigns} =
+      compiler.__route__(verb, path, guard, options)
+
+    defp do_match(unquote(input), unquote(method), unquote(pattern), unquote(host))
          when unquote(condition) do
       unquote_splicing(trims)
+      unquote(private)
+      unquote(assigns)
+      params = unquote({:%{}, [], pairs})
 
-      unquote(compiler).__prepare__(
-        conn,
-        unquote(path),
-        unquote(params),
-        unquote(Macro.escape(options[:private])),
-        unquote(Macro.escape(options[:assigns])),
-        unquote(callback)
-      )
+      merge = fn
+        %kind{} when kind in :temper_unfetched_types -> params
+        fetched -> Map.merge(fetched, params)
+      end
+
+      conn = unquote(input)
+      updated = %{conn | params: merge.(conn.params), path_params: merge.(conn.path_params)}
+      unquote(compiler).__put_route__(updated, unquote(path), unquote(callback))
     end
   end
 end
@@ -138,71 +167,69 @@ defp handler(body) do
   end
 end
 
-def __clause__(module, verb, path, options, guard, body) do
-  via = if verb in [:match, :forward], do: options[:via], else: verb
-  methods = via |> List.wrap() |> Enum.map(&Temper.Utils.normalize_method/1)
+@doc false
+def __route__(verb, path, guard, options) do
+  methods = (verb || options[:via]) |> List.wrap() |> Enum.map(&Temper.Utils.normalize_method/1)
+  any = {quote(context: Plug.Router, do: _), guard}
 
   {method, guard} =
-    Temper.Portable.route_methods(methods, {quote(do: _), guard}, &{&1, guard}, fn many ->
-      check = quote do: method in unquote(many)
-      combined = if guard == true, do: check, else: quote(do: unquote(check) and unquote(guard))
-      {quote(do: method), combined}
+    Temper.Portable.route_methods(methods, any, &{&1, guard}, fn many ->
+      variable = Macro.var(:method, Plug.Router)
+      check = quote context: Plug.Router, do: unquote(variable) in unquote(many)
+
+      combined =
+        if guard == true,
+          do: check,
+          else: quote(context: Plug.Router, do: unquote(check) and unquote(guard))
+
+      {variable, combined}
     end)
 
-  path = if verb == :forward, do: path <> "/*glob", else: path
   {names, pattern, condition, trims} = Temper.Utils.build_path_clause(path, guard)
+  pairs = Temper.Utils.build_path_params_match(names)
   host = Temper.Utils.build_host_match(options[:host])
-  params = {:%{}, [], Temper.Utils.build_path_params_match(names)}
-  callback = body || target(module, verb, options)
-  {path, method, pattern, host, condition, trims, params, callback}
+
+  {Macro.var(:conn, Plug.Router), method, pattern, trims, pairs, host, condition,
+   merge_field(:private, options[:private]), merge_field(:assigns, options[:assigns])}
 end
 
-defp target(module, :forward, options) do
-  plug = options[:to]
-
-  if is_nil(plug) or not is_atom(plug),
-    do: raise(ArgumentError, "expected :to to be an alias or an atom")
-
-  rest = Keyword.drop(options, [:to, :via, :host, :private, :assigns])
-  opts = Keyword.get(rest, :init_opts, rest)
-
-  {target, init} =
-    if String.starts_with?(Atom.to_string(plug), "Elixir.") do
-      {plug, plug.init(opts)}
-    else
-      {{module, plug}, opts}
-    end
-
-  quote do
-    fn conn, _ ->
-      Temper.Forward.forward(
-        conn,
-        var!(glob),
-        unquote(Macro.escape(target)),
-        unquote(Macro.escape(init))
-      )
+defp merge_field(key, values) do
+  if values do
+    quote context: Plug.Router do
+      conn = update_in(conn.unquote(key), &Map.merge(&1, unquote(Macro.escape(values))))
     end
   end
 end
 
-defp target(module, _, options) do
-  plug = Keyword.fetch!(options, :to)
-  opts = Keyword.get(options, :init_opts, [])
+@doc false
+def __to__(module, options) do
+  {target, rest} = Keyword.pop(options, :to)
+  {opts, route} = Keyword.pop(rest, :init_opts, [])
+  targets = Module.get_attribute(module, :plug_router_to)
+  name = String.to_atom("plug_router_to_#{map_size(targets)}")
+  Module.put_attribute(module, :plug_router_to, Map.put(targets, name, {target, opts}))
+  {Macro.var(name, nil), route}
+end
 
-  if String.starts_with?(Atom.to_string(plug), "Elixir.") do
-    init =
-      if Module.get_attribute(module, :plug_builder_opts)[:init_mode] == :runtime do
-        quote do: unquote(plug).init(unquote(Macro.escape(opts)))
-      else
-        Macro.escape(plug.init(opts))
-      end
+defp target_function(name, plug, opts, mode) do
+  body =
+    cond do
+      not String.starts_with?(Atom.to_string(plug), "Elixir.") ->
+        quote do: unquote(plug)(conn, unquote(Macro.escape(opts)))
 
-    quote do
-      fn conn, _ -> unquote(plug).call(conn, unquote(init)) end
+      mode == :runtime ->
+        quote do: unquote(plug).call(conn, unquote(plug).init(unquote(Macro.escape(opts))))
+
+      true ->
+        init = Macro.escape(plug.init(opts))
+
+        quote do
+          require unquote(plug)
+          unquote(plug).call(conn, unquote(init))
+        end
     end
-  else
-    quote do
-      fn conn, _ -> unquote(plug)(conn, unquote(Macro.escape(opts))) end
-    end
+
+  quote do
+    defp unquote(name)(conn, _opts), do: unquote(body)
   end
 end
