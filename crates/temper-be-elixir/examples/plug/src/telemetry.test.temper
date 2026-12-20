@@ -1,0 +1,17 @@
+test("no send skips stop") {
+  let start: fn (String): Int = fn (conn: String): Int { 42 };
+  let stop: fn (String, Int): Void = fn (conn: String, token: Int): Void { panic() };
+  let skip: fn (String, callback: fn (String): String): String = fn (conn: String, callback: fn (String): String): String { conn };
+  assert(instrument<String, Int>("open", start, stop, skip) == "open");
+}
+
+test("stop sees the updated connection and original clock token") {
+  let start: fn (String): String = fn (conn: String): String { "time:${conn}" };
+  let stop: fn (String, String): Void = fn (conn: String, token: String): Void {
+    if (conn != "ready" || token != "time:open") { panic() }
+  };
+  let send: fn (String, callback: fn (String): String): String = fn (conn: String, callback: fn (String): String): String {
+    callback("ready")
+  };
+  assert(instrument<String, String>("open", start, stop, send) == "ready");
+}

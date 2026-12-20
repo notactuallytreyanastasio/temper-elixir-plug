@@ -1,0 +1,12 @@
+// The host clock token stays opaque across the deferred callback.
+export let instrument<C, T>(
+  conn: C, start: fn (C): T, stop: fn (C, T): Void,
+  register: fn (C, callback: fn (C): C): C,
+): C {
+  let token = start(conn);
+  let finish: fn (C): C = fn (updated: C): C {
+    stop(updated, token);
+    updated
+  };
+  register(conn, finish)
+}
