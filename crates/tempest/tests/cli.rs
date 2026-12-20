@@ -4423,10 +4423,10 @@ fn elixir_before_send_requires_an_opaque_unary_callback() {
             let guarded = send.replace('}', r#","unsent":"isUnsent"}"#);
             fs::write(Path::new(dir).join("elixir.bindings.json"), guarded).unwrap();
             for invalid in [
-                source.replace("state == \"unset\"", "state == \"unknown\""),
+                source.replace("state == \"unset\" ||", "state == \"unknown\" ||"),
                 source.replace(
-                    "state == \"unset\"",
-                    "console.log(state); state == \"unset\"",
+                    "state == \"unset\" ||",
+                    "console.log(state); state == \"unset\" ||",
                 ),
             ] {
                 fs::write(Path::new(dir).join("callbacks.temper"), invalid).unwrap();
