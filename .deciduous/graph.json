@@ -740,6 +740,16 @@
       "to_change_id": "8c4177b7-8e78-4279-b6c4-3e56de0a7c71",
       "weight": 1.0
     },
+    "2b8d8db55b82a853c2cc": {
+      "author": "Codex",
+      "created_at": "2026-12-20T09:45:22.796623210+00:00",
+      "edge_id": "2b8d8db55b82a853c2cc",
+      "edge_type": "leads_to",
+      "from_change_id": "f3641b22-8f09-42ed-840d-c69c195501c6",
+      "rationale": "Use a single validated binding for message-only and HTTP failures",
+      "to_change_id": "942deca1-00d3-495c-8650-f2895421e9d9",
+      "weight": 1.0
+    },
     "2bd1dca56c8e935adb6a": {
       "author": "Codex",
       "created_at": "2026-12-20T05:11:18.784506167+00:00",
@@ -788,6 +798,16 @@
       "from_change_id": "bcefe59f-1dfc-4af4-8d9f-a31a2cb9f0cf",
       "rationale": "Use generated utility ASTs during route declaration and connection helpers during matching",
       "to_change_id": "63f2d573-afc3-413b-bc23-f04d30ce787f",
+      "weight": 1.0
+    },
+    "2e047dbe69e3c569287f": {
+      "author": "Codex",
+      "created_at": "2026-12-20T09:46:45.387700003+00:00",
+      "edge_id": "2e047dbe69e3c569287f",
+      "edge_type": "leads_to",
+      "from_change_id": "a8981554-23b3-4d2c-98f8-eb8d0872c6b3",
+      "rationale": "The generated types are usable but default parser paths still raise host modules",
+      "to_change_id": "2e1b8bfe-5136-4411-b69c-ff4ea5e18f80",
       "weight": 1.0
     },
     "2e6c1aa32fb0856b1ea8": {
@@ -1758,6 +1778,16 @@
       "from_change_id": "693aa1c1-deab-4854-8007-d9d4e4bc11c4",
       "rationale": "Eager operands need old values to survive rebinding",
       "to_change_id": "3418da0e-8233-44d9-a046-b2c72f8fa473",
+      "weight": 1.0
+    },
+    "6a51f83e740933849a5c": {
+      "author": "Codex",
+      "created_at": "2026-12-20T09:46:44.984372325+00:00",
+      "edge_id": "6a51f83e740933849a5c",
+      "edge_type": "leads_to",
+      "from_change_id": "5e1ea867-4fd3-40df-becd-19ef57e09d6c",
+      "rationale": "Verify byte identity independently of export matching",
+      "to_change_id": "a8981554-23b3-4d2c-98f8-eb8d0872c6b3",
       "weight": 1.0
     },
     "6acbb2c2924cf0893a82": {
@@ -3068,6 +3098,16 @@
       "from_change_id": "aa5f93d3-cc31-4f43-b0c2-c1272b29235b",
       "rationale": "Verified compiler regression and integration",
       "to_change_id": "999fd3da-2d3f-4466-9afd-576bd9655576",
+      "weight": 1.0
+    },
+    "a6f6c324aa652c7c3283": {
+      "author": "Codex",
+      "created_at": "2026-12-20T09:46:44.073923249+00:00",
+      "edge_id": "a6f6c324aa652c7c3283",
+      "edge_type": "leads_to",
+      "from_change_id": "942deca1-00d3-495c-8650-f2895421e9d9",
+      "rationale": "Compare default structs, overrides, statuses and raised errors",
+      "to_change_id": "5e1ea867-4fd3-40df-becd-19ef57e09d6c",
       "weight": 1.0
     },
     "a72fa8ea67f77644bb9f": {
@@ -5708,6 +5748,19 @@
       "title": "Fetch request cookies and overlay response values and deletions",
       "updated_at": "2026-12-20T01:38:17.420373233+00:00"
     },
+    "2e1b8bfe-5136-4411-b69c-ff4ea5e18f80": {
+      "author": "Codex",
+      "change_id": "2e1b8bfe-5136-4411-b69c-ff4ea5e18f80",
+      "created_at": "2026-12-20T09:46:45.152436524+00:00",
+      "description": "Allow form and JSON parsers to name generated BadRequestError and TimeoutError modules. Validate binding ownership, test both modes and keep existing callers on upstream exceptions by default.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Opt into generated parser failures while keeping legacy rescue behavior",
+      "updated_at": "2026-12-20T09:46:45.152436524+00:00"
+    },
     "2e9f7c16-9441-4e9f-899b-c4778dfd1c40": {
       "author": "Codex",
       "change_id": "2e9f7c16-9441-4e9f-899b-c4778dfd1c40",
@@ -6918,6 +6971,20 @@
       "status": "completed",
       "title": "Verify repeated reads and rejected upgrades",
       "updated_at": "2026-12-20T09:32:49.443122681+00:00"
+    },
+    "5e1ea867-4fd3-40df-becd-19ef57e09d6c": {
+      "author": "Codex",
+      "change_id": "5e1ea867-4fd3-40df-becd-19ef57e09d6c",
+      "created_at": "2026-12-20T09:46:43.670635702+00:00",
+      "description": "118 portable tests per backend, 133 Mix tests, 192 comparisons and both upstream runs of 502 tests and 76 doctests passed. 276/362 exports, 43 complete surfaces. Query decoding accepts a generated exception and mixed pipelines preserve rescue identity.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "0963f991b729acabda729663a64182b70f1d07d4"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Check eleven native error types against Plug and both protocols",
+      "updated_at": "2026-12-20T09:46:43.906276447+00:00"
     },
     "5e50bdab-42d6-459f-9f2b-dc4803cc675a": {
       "author": "Codex",
@@ -8284,6 +8351,20 @@
       "title": "Local games accumulate in the returned map",
       "updated_at": "2026-12-19T17:59:10.475020568+00:00"
     },
+    "942deca1-00d3-495c-8650-f2895421e9d9": {
+      "author": "Codex",
+      "change_id": "942deca1-00d3-495c-8650-f2895421e9d9",
+      "created_at": "2026-12-20T09:45:22.541325234+00:00",
+      "description": "Accept a nullary exported function returning a string literal or a literal HTTP status and message pair. Emit defexception with no runtime dependency. Reserve the generated public arities and keep existing default parser exception names to preserve rescue behavior.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "91216abb3d024c54e6e15da08ae28b6dbd6fe363"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Compile literal exception defaults without executing user code",
+      "updated_at": "2026-12-20T09:45:22.682060746+00:00"
+    },
     "94792105-a7fb-4ddc-91c1-18f6eb60516e": {
       "author": "Codex",
       "change_id": "94792105-a7fb-4ddc-91c1-18f6eb60516e",
@@ -8809,6 +8890,20 @@
       "status": "completed",
       "title": "Keep raw request cookies separate from response changes and verified host terms",
       "updated_at": "2026-12-20T01:38:18.564488307+00:00"
+    },
+    "a8981554-23b3-4d2c-98f8-eb8d0872c6b3": {
+      "author": "Codex",
+      "change_id": "a8981554-23b3-4d2c-98f8-eb8d0872c6b3",
+      "created_at": "2026-12-20T09:46:44.372299435+00:00",
+      "description": "Slice top-level module text with parser source positions. Plug.Head and four standalone exception modules match exactly without metadata. Router.InvalidSpecError matches with metadata as well. Three other benchmark modules still differ.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "35afe8c8da7ebb250f0d5e54dcda864222ef4b56"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Enforce five exact BEAM comparisons in the metadata-free profile",
+      "updated_at": "2026-12-20T09:46:44.546590161+00:00"
     },
     "a95429e4-6234-4589-aa31-f107874cdb73": {
       "author": "Codex",
@@ -10682,9 +10777,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Generate native request exception types from portable defaults",
-      "updated_at": "2026-12-20T09:40:55.673658673+00:00"
+      "updated_at": "2026-12-20T09:45:22.361676507+00:00"
     },
     "f39c7ed5-d2b5-4f82-884d-a0694d4c1c86": {
       "author": "Codex",
