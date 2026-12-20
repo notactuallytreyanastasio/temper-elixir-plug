@@ -267,6 +267,68 @@ The compiler still rejects captures of functions with optional parameters.
 A dependency may log inside a default expression. Executing a log during
 dependency initialization remains unsupported.
 
+## Writing JSON with std/json
+
+The [profile response](examples/plug/src/profile.temper) uses a concrete
+`JsonTextProducer` with its default interchange context.
+
+```temper
+let { JsonTextProducer } = import("std/json");
+
+// Keep the wire representation independent of how a session stores a name.
+export let profileJson(name: String?, token: String): String throws Bubble {
+  let out = new JsonTextProducer();
+  out.startObject();
+  out.objectKey("name");
+  if (name == null) {
+    out.nullValue();
+  } else {
+    out.stringValue(name);
+  }
+  out.objectKey("token");
+  out.stringValue(token);
+  out.endObject();
+  out.toJsonString()
+}
+```
+
+The generated function returns the JSON string and the updated state.
+
+```elixir
+def profile_json(state, name, token) do
+  {out, state} = temper_json_new(state)
+  state = temper_json_emit(state, out, :object)
+  state = temper_json_emit(state, out, {:key, temper_json_quote("name")})
+  state = if is_nil(name) do
+    state = temper_json_emit(state, out, {:value, "null"})
+    state
+  else
+    state = temper_json_emit(state, out, {:value, temper_json_quote(name)})
+    state
+  end
+  state = temper_json_emit(state, out, {:key, temper_json_quote("token")})
+  state = temper_json_emit(state, out, {:value, temper_json_quote(token)})
+  state = temper_json_emit(state, out, :end_object)
+  {temper_json_finish(state, out), state}
+end
+```
+
+A producer has its own entry in the explicit state map. Aliases share
+that entry. A stack tracks open arrays, object keys and completed values.
+The output accumulates in reverse order as iodata until a snapshot
+flattens it. Object properties retain their order and duplicate keys.
+Control characters use Temper’s lowercase hex escapes. A snapshot of
+an unfinished array bubbles, and the caller can still close the array
+and retry. A mismatched close leaves the producer invalid.
+
+The compiler supports direct writes of null, booleans, strings, Int32,
+Int64, Float64 and verbatim numeric tokens. As in the Temper library,
+callers supply valid numeric tokens. Parsing, generated `@json` adapters,
+custom contexts and dispatch through the `JsonProducer` interface remain
+open. The CLI supplies std’s naming interface and embeds the helpers
+needed by the consumer. The standalone conformance harness still lacks
+that interface for the two broader JSON programs.
+
 ## Running generated tests
 
 Temper `test("…")` declarations compile to a separate ExUnit suite. From

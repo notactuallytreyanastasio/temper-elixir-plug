@@ -2040,6 +2040,16 @@
       "to_change_id": "f3641b22-8f09-42ed-840d-c69c195501c6",
       "weight": 1.0
     },
+    "3e200f8eec33e77fbe66": {
+      "author": "Codex",
+      "created_at": "2026-12-20T21:04:35.344687333+00:00",
+      "edge_id": "3e200f8eec33e77fbe66",
+      "edge_type": "leads_to",
+      "from_change_id": "5d915eaa-6ca3-49b2-9e53-3a825447cb49",
+      "rationale": "The profile response needs ordered JSON writes and nullable names while parsing remains separate.",
+      "to_change_id": "577d97ea-97f6-40f9-84ee-97698ffb59a7",
+      "weight": 1.0
+    },
     "3e821a7629a824de6ca8": {
       "author": "Codex",
       "created_at": "2026-12-20T20:53:02.961698321+00:00",
@@ -2538,6 +2548,16 @@
       "from_change_id": "5062317a-389d-41b3-9378-2605646e63db",
       "rationale": "Check lazy consumption, key guards, sent states, exceptions and generated BEAM calls",
       "to_change_id": "9262efe1-a0a4-40e5-9c41-250fa0e0eaae",
+      "weight": 1.0
+    },
+    "4cf0322b0fff6c5ebe03": {
+      "author": "Codex",
+      "created_at": "2026-12-20T21:05:46.697833774+00:00",
+      "edge_id": "4cf0322b0fff6c5ebe03",
+      "edge_type": "leads_to",
+      "from_change_id": "577d97ea-97f6-40f9-84ee-97698ffb59a7",
+      "rationale": "Check nullable names, Unicode, escaping, snapshots, malformed containers and actual HTTP consumers.",
+      "to_change_id": "5aa9e659-24d9-4718-821e-0ba54f5fc3ed",
       "weight": 1.0
     },
     "4cf1608ba5688466d168": {
@@ -4338,6 +4358,16 @@
       "from_change_id": "4acb55bb-1296-4825-844d-3cecdd8ebac4",
       "rationale": "Pass opaque profiles and authenticated results through checked callbacks",
       "to_change_id": "c608941a-75ab-4911-b508-7aa64ba3d441",
+      "weight": 1.0
+    },
+    "7e8212b8514295658457": {
+      "author": "Codex",
+      "created_at": "2026-12-20T21:05:47.809277363+00:00",
+      "edge_id": "7e8212b8514295658457",
+      "edge_type": "leads_to",
+      "from_change_id": "5aa9e659-24d9-4718-821e-0ba54f5fc3ed",
+      "rationale": "Two JSON programs still stop at missing names in the testkit, masking the actual operations.",
+      "to_change_id": "543c4de4-f8a9-468c-afd6-431167a9bfca",
       "weight": 1.0
     },
     "7ed633e5a9e9ff3269c3": {
@@ -12321,6 +12351,19 @@
       "title": "Compare upload cleanup after multipart parsing fails partway through a request",
       "updated_at": "2026-12-20T19:08:24.914653557+00:00"
     },
+    "543c4de4-f8a9-468c-afd6-431167a9bfca": {
+      "author": "Codex",
+      "change_id": "543c4de4-f8a9-468c-afd6-431167a9bfca",
+      "created_at": "2026-12-20T21:05:47.623232788+00:00",
+      "description": "Use the same std interface as CLI builds for shared fixtures and record each true translation blocker. Preserve strict checks for sibling libraries. Exercise JSON parsing and typed projections with nested values, malformed input and duplicate keys against interpreter behavior before extending Plug.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Use real std naming in shared Elixir conformance and resolve the next JSON operation",
+      "updated_at": "2026-12-20T21:05:47.623232788+00:00"
+    },
     "54925c6e-5de0-4885-b8b8-c7c7d8a6110e": {
       "author": "Codex",
       "change_id": "54925c6e-5de0-4885-b8b8-c7c7d8a6110e",
@@ -12456,6 +12499,19 @@
       "status": "completed",
       "title": "Verify chunk reply ordering and native errors against Plug",
       "updated_at": "2026-12-20T09:24:17.917934262+00:00"
+    },
+    "577d97ea-97f6-40f9-84ee-97698ffb59a7": {
+      "author": "Codex",
+      "change_id": "577d97ea-97f6-40f9-84ee-97698ffb59a7",
+      "created_at": "2026-12-20T21:04:34.403932693+00:00",
+      "description": "Use the CLI standard library naming interface and emit only the needed helpers. Preserve write ordering, aliases, repeated keys, raw number spelling and pending containers. Defer incomplete output errors to toJsonString and retain the state when bubbling. Match Temper lowercase control escapes. Only default construction and direct concrete producer calls are supported. Leave parsing and generated adapters as explicit gaps.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Lower concrete JsonTextProducer events into explicit builder state",
+      "updated_at": "2026-12-20T21:04:34.403932693+00:00"
     },
     "5783aa5f-a496-4384-a918-1bd44b41aac0": {
       "author": "Codex",
@@ -12594,6 +12650,20 @@
       "title": "Combine tail searches of one local into a single binary match",
       "updated_at": "2026-12-20T01:45:13.284416064+00:00"
     },
+    "5aa9e659-24d9-4718-821e-0ba54f5fc3ed": {
+      "author": "Codex",
+      "change_id": "5aa9e659-24d9-4718-821e-0ba54f5fc3ed",
+      "created_at": "2026-12-20T21:05:46.276679897+00:00",
+      "description": "Compiler commit 6ee2bd4. Three CLI tests passed including four interpreter and generated producer comparisons. Plug passed 162 tests per backend, 315 host and 146 native checks. All 324 profile HTTP exchanges passed across upstream and two replacements. The isolated build matched all exports and passed 565 upstream tests plus 76 doctests. A direct parseJson probe still diagnoses the unsupported operation.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "6731061bbd57553d272bb3ed4ba7b610e044d347"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Compile and serve profile JSON through the Temper text producer",
+      "updated_at": "2026-12-20T21:05:47.417041505+00:00"
+    },
     "5ab73564-9f28-427f-ac80-1588c0ee1f74": {
       "author": "Codex",
       "change_id": "5ab73564-9f28-427f-ac80-1588c0ee1f74",
@@ -12630,9 +12700,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Bring native JSON response workflows closer to the shared Temper JSON API",
-      "updated_at": "2026-12-20T20:59:54.102607838+00:00"
+      "updated_at": "2026-12-20T21:05:47.083692048+00:00"
     },
     "5d993daf-f076-4fb3-af5f-ec50c00a652d": {
       "author": "Robert  Grayson",
