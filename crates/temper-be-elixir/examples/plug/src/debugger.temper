@@ -48,8 +48,10 @@ export let debuggerReference<T>(
 // Convert a one-based stack location to the offset and number of lines
 // to stream. Leave clipping at the end of the source to the host.
 export let debuggerSnippet(line: Int): Pair<Int, Int> {
-  if (line <= 0) { return new Pair(0, 0); }
   let radius = 5;
+  if (line < 0) { return new Pair(0, 0); }
+  // Plug takes the first five lines for a zero source annotation.
+  if (line == 0) { return new Pair(0, radius); }
   let before = if (line > radius) { radius } else { line - 1 };
   new Pair(line - 1 - before, before + 1 + radius)
 }

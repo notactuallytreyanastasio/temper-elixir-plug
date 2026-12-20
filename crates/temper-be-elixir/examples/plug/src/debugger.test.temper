@@ -44,7 +44,9 @@ test("debugger rejects extra and missing arity separators before resolving names
 }
 
 test("debugger clips source windows at the beginning and avoids overflowing the last line") {
-  let missing = debuggerSnippet(0);
+  let zero = debuggerSnippet(0);
+  assert(zero.key == 0 && zero.value == 5);
+  let missing = debuggerSnippet(-1);
   assert(missing.key == 0 && missing.value == 0);
   let first = debuggerSnippet(1);
   assert(first.key == 0 && first.value == 6);

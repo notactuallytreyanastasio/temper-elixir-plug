@@ -357,16 +357,20 @@ defp editor_link(template, source, file, line) do
   escape(href)
 end
 
-defp snippet(source, line) when is_integer(line) and line in 1..2_147_483_647 do
+defp snippet(source, line) when is_integer(line) and line in 0..2_147_483_647 do
   if File.regular?(source) do
     {offset, count} = Temper.Portable.debugger_snippet(line)
 
-    source
-    |> File.stream!()
-    |> Stream.drop(offset)
-    |> Stream.take(count)
-    |> Stream.with_index(offset + 1)
-    |> Enum.map(fn {text, number} -> {number, text, number == line} end)
+    lines = source |> File.stream!() |> Stream.drop(offset) |> Enum.take(count)
+    # Plug splits at -1 for a zero annotation, even on a truncated file.
+    highlight = if line == 0, do: length(lines), else: line
+
+    lines
+    |> Enum.with_index(offset + 1)
+    |> Enum.map(fn
+      {text, ^highlight} -> {line, text, true}
+      {text, number} -> {number, text, false}
+    end)
   else
     []
   end
