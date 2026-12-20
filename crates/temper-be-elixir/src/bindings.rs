@@ -164,6 +164,12 @@ enum Binding {
         module: String,
         function: String,
     },
+    ErrorHandler {
+        module: String,
+        function: String,
+        connection: String,
+        wrapper: String,
+    },
     ExceptionWrapper {
         module: String,
         function: String,
@@ -360,6 +366,9 @@ impl Generator<'_> {
                     module, function, ..
                 }
                 | Binding::Conn {
+                    module, function, ..
+                }
+                | Binding::ErrorHandler {
                     module, function, ..
                 }
                 | Binding::ExceptionWrapper { module, function }
@@ -713,6 +722,11 @@ impl Generator<'_> {
                     ("cookie_age", 1),
                     ("write_cookie", 5),
                 ],
+                Binding::ErrorHandler { .. } => &[
+                    ("__using__", 1),
+                    ("__before_compile__", 1),
+                    ("behaviour_info", 1),
+                ],
                 Binding::ExceptionWrapper { .. } => &[
                     ("reraise", 1),
                     ("reraise", 3),
@@ -855,6 +869,31 @@ impl Generator<'_> {
             functions.push(body);
         }
         for binding in &bindings {
+            if let Binding::ErrorHandler {
+                connection,
+                wrapper,
+                ..
+            } = binding
+            {
+                for (name, arity) in [("put_status", 2), ("send_resp", 3)] {
+                    if !matches!(
+                        definitions.get(&(connection, name.to_owned(), arity)),
+                        Some(Binding::SendResp { .. })
+                    ) {
+                        return Err(format!(
+                            "{FILE}: error_handler requires {name}/{arity} in {connection}"
+                        ));
+                    }
+                }
+                if !matches!(
+                    definitions.get(&(wrapper, "reraise".to_owned(), 4)),
+                    Some(Binding::ExceptionWrapper { .. })
+                ) {
+                    return Err(format!(
+                        "{FILE}: error_handler requires exception_wrapper in {wrapper}"
+                    ));
+                }
+            }
             if let Binding::RequestId { connection, .. } | Binding::RewriteOn { connection, .. } =
                 binding
             {
@@ -1464,6 +1503,7 @@ impl Generator<'_> {
                 | Binding::UpgradeAdapter { .. }
                 | Binding::MultipartReader { .. }
                 | Binding::ReadBody { .. }
+                | Binding::ErrorHandler { .. }
                 | Binding::ExceptionWrapper { .. }
                 | Binding::Logger { .. }
                 | Binding::Telemetry { .. }
@@ -2092,6 +2132,37 @@ end"
                     .trim_end()
                     .replace("Temper.Portable.cookie_options", &target);
                 return Ok(("put_resp_cookie".into(), 4, code));
+            }
+            Binding::ErrorHandler {
+                connection,
+                wrapper,
+                ..
+            } => {
+                if !module_name(connection) || !module_name(wrapper) {
+                    return Err("invalid error handler connection or wrapper module".into());
+                }
+                if !matches!((self.p.decls.type_params(decl), sig.params),
+                    ([r, t], [TypeId::BOOLEAN, TypeId::BOOLEAN, initial, normalize, status, respond])
+                    if opaque(*initial, *t) && sig.result == *initial
+                    && self.host_callback(*normalize).is_some_and(|f| f.params.is_empty() && opaque(f.result, *r)
+                        && self.matches_callback(*status, &[f.result], TypeId::INT32)
+                        && self.matches_callback(*respond, &[TypeId::INT32, f.result], *initial)))
+                {
+                    return Err("expected error response selector with opaque reason and response, normalization, status and delivery callbacks".into());
+                }
+                let code = include_str!("error_handler.ex")
+                    .trim_end()
+                    .replace("Temper.Portable.error_response(", &format!("{target}("))
+                    .replace(
+                        "Temper.Connection.send_resp(",
+                        &format!("{connection}.send_resp("),
+                    )
+                    .replace(
+                        "Temper.Connection.put_status(",
+                        &format!("{connection}.put_status("),
+                    )
+                    .replace("[Temper.Wrapper,", &format!("[{wrapper},"));
+                return Ok(("__catch__".into(), 6, code));
             }
             Binding::ExceptionWrapper { .. } => {
                 // Both terms are opaque to Temper. The callback result and

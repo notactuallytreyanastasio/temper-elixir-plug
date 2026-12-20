@@ -6079,6 +6079,80 @@ test("only the selected callback runs and tested arguments stay in scope") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_error_handlers_check_policy_types_and_generated_dependencies() {
+    let source = include_str!("../../temper-be-elixir/examples/plug/src/handler.temper");
+    let callbacks = include_str!("../../temper-be-elixir/examples/plug/src/callbacks.temper");
+    let wrapper = include_str!("../../temper-be-elixir/examples/plug/src/wrapper.temper");
+    let handler = r#"{"kind":"error_handler","module":"Temper.Errors","function":"errorResponse","connection":"Temper.Conn","wrapper":"Temper.Failure"}"#;
+    let send = r#"{"kind":"send_resp","module":"Temper.Conn","function":"sendResponse"}"#;
+    let wrap = r#"{"kind":"exception_wrapper","module":"Temper.Failure","function":"exceptionForReraise"}"#;
+    with_library(
+        "elixir-error-handler",
+        &[
+            ("handler.temper", source),
+            ("callbacks.temper", callbacks),
+            ("wrapper.temper", wrapper),
+        ],
+        |dir| {
+            let root = Path::new(dir);
+            let build = |manifest: &str| {
+                fs::write(root.join("elixir.bindings.json"), format!("[{manifest}]")).unwrap();
+                tempest(&["build", "-w", dir, "-b", "elixir"])
+            };
+            let manifest = format!("{handler},{wrap},{send}");
+            let (status, out, err) = build(&manifest);
+            assert_eq!(status, 0, "{out}{err}");
+            let code =
+                fs::read_to_string(root.join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
+            for hook in [
+                "Temper.A.error_response(",
+                "Temper.Conn.send_resp(",
+                "Temper.Conn.put_status(",
+                "wrapped in [Temper.Failure, Plug.Conn.WrapperError]",
+            ] {
+                assert!(code.contains(hook), "{code}");
+            }
+            for (invalid, reason) in [
+                (format!("{handler},{wrap}"), "requires put_status/2"),
+                (format!("{send},{handler}"), "requires exception_wrapper"),
+                (
+                    manifest.replace(handler, &handler.replace("Temper.Failure", "bad")),
+                    "invalid error handler",
+                ),
+                (format!("{manifest},{handler}"), "duplicate definition"),
+            ] {
+                let (status, out, err) = build(&invalid);
+                assert!(
+                    status != 0 && format!("{out}{err}").contains(reason),
+                    "{reason}: {out}{err}"
+                );
+            }
+            let signature = source.split_once(" {\n").unwrap().0;
+            for invalid in [
+                signature.replace("fn (): R", "fn (T): R"),
+                signature.replace("fn (R): Int", "fn (T): Int"),
+                signature.replace("fn (Int, R): T", "fn (R, Int): T"),
+                signature.replace("initial: T", "initial: R"),
+                signature.replace("sent: Boolean", "sent: Int"),
+            ] {
+                fs::write(
+                    root.join("handler.temper"),
+                    format!("{invalid} {{ panic() }}"),
+                )
+                .unwrap();
+                let (status, out, err) = build(&manifest);
+                assert!(
+                    status != 0
+                        && format!("{out}{err}").contains("expected error response selector"),
+                    "{invalid}: {out}{err}"
+                );
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_exception_wrappers_require_distinct_opaque_terms_and_no_plug() {
     let source = include_str!("../../temper-be-elixir/examples/plug/src/wrapper.temper");
     let binding = r#"{"kind":"exception_wrapper","module":"Temper.Failure","function":"exceptionForReraise"}"#;

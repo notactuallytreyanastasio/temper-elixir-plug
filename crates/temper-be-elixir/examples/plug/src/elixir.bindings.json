@@ -1,5 +1,10 @@
 [
   {
+    "kind": "error_handler", "module": "Temper.Plug.ErrorHandler",
+    "function": "errorResponse", "connection": "Temper.Plug.Conn",
+    "wrapper": "Temper.Plug.Conn.WrapperError"
+  },
+  {
     "kind": "exception_wrapper", "module": "Temper.Plug.Conn.WrapperError",
     "function": "exceptionForReraise"
   },
