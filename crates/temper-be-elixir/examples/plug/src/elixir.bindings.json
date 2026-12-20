@@ -249,7 +249,13 @@
   },
   {
     "kind": "send_resp", "module": "Temper.Plug.Conn",
-    "chunk": {"empty": "emptyData", "send": "sendChunk"},
+    "chunk": {
+      "empty": "emptyData", "send": "sendChunk",
+      "reply": {
+        "function": "chunkReply", "accepted": "ChunkAccepted",
+        "updated": "ChunkUpdated", "failed": "ChunkFailed"
+      }
+    },
     "cookie_overflow": "cookieOverflow", "cookie_headers": "cookieHeaders",
     "function": "sendResponse", "action": "sendAction", "delivery": "deliveryMode", "unsent": "isUnsent",
     "status_module": "Temper.Plug.Conn.Status", "cookie_module": "Temper.Plug.Conn.Cookies"

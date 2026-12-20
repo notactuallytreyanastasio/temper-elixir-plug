@@ -1424,6 +1424,29 @@ defmodule PlugParityTest do
     end
   end
 
+  test "chunk errors keep opaque terms and malformed replies fail after one write" do
+    base = conn(:get, "/")
+    data = [<<255>>, 0 | "tail"]
+    reason = {:blocked, self(), make_ref(), <<255>>}
+
+    for api <- [Plug.Conn, Temper.Plug.Conn],
+        reply <- [{:error, reason}, :closed, {:ok, :missing}, {:error, reason, :extra}, nil] do
+      ref = make_ref()
+      input = %{base | state: :chunked, adapter: {DeliveryProbe, {ref, reply}}}
+
+      if reply == {:error, reason} do
+        assert api.chunk(input, data) === reply
+      else
+        error = assert_raise CaseClauseError, fn -> api.chunk(input, data) end
+        assert error.term === reply
+      end
+
+      assert_received {^ref, :chunk, ^data}
+      refute_received {^ref, :chunk, _}
+      refute_received {:plug_conn, :sent}
+    end
+  end
+
   test "ordinary delivery keeps original adapter and owner and returns the adapter payload" do
     ref = make_ref()
 
