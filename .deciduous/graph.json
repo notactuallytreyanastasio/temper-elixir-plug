@@ -990,6 +990,16 @@
       "to_change_id": "9ee30b15-ffd8-4a1a-b6e9-252fffd3f094",
       "weight": 1.0
     },
+    "2bd44bb4cf2675355051": {
+      "author": "Codex",
+      "created_at": "2026-12-20T16:13:40.470217939+00:00",
+      "edge_id": "2bd44bb4cf2675355051",
+      "edge_type": "leads_to",
+      "from_change_id": "c8dc160d-5245-4bb5-b566-985c32e3fec1",
+      "rationale": "Make shutdown and recovery observable",
+      "to_change_id": "8b62b46c-cb60-4f0d-8770-3e1b57cc33c0",
+      "weight": 1.0
+    },
     "2bdca32a7c14d0c500db": {
       "author": "Codex",
       "created_at": "2026-12-20T00:39:00.503638965+00:00",
@@ -2458,6 +2468,16 @@
       "from_change_id": "693aa1c1-deab-4854-8007-d9d4e4bc11c4",
       "rationale": "Eager operands need old values to survive rebinding",
       "to_change_id": "3418da0e-8233-44d9-a046-b2c72f8fa473",
+      "weight": 1.0
+    },
+    "694fa3dd7e5e102730ff": {
+      "author": "Codex",
+      "created_at": "2026-12-20T16:14:07.412803959+00:00",
+      "edge_id": "694fa3dd7e5e102730ff",
+      "edge_type": "leads_to",
+      "from_change_id": "1f73b17f-8cf2-4168-86ae-429364d6ea0e",
+      "rationale": "Return to a documented conformance gap after exercising transport shutdown",
+      "to_change_id": "12edd7a6-1674-4cd2-be48-97bf867cc99b",
       "weight": 1.0
     },
     "6a51f83e740933849a5c": {
@@ -3958,6 +3978,16 @@
       "from_change_id": "863bff34-e68e-4868-8034-70414f89060b",
       "rationale": "Inspect type metadata independently of runtime smoke tests.",
       "to_change_id": "bbb582ba-90bd-4971-9640-71c3b23bd342",
+      "weight": 1.0
+    },
+    "9d68f2add95afcb65030": {
+      "author": "Codex",
+      "created_at": "2026-12-20T16:14:06.669821320+00:00",
+      "edge_id": "9d68f2add95afcb65030",
+      "edge_type": "leads_to",
+      "from_change_id": "8b62b46c-cb60-4f0d-8770-3e1b57cc33c0",
+      "rationale": "Use both HTTP and verified TLS with content-length and chunked uploads",
+      "to_change_id": "1f73b17f-8cf2-4168-86ae-429364d6ea0e",
       "weight": 1.0
     },
     "9e3d94bac1947a1d4691": {
@@ -6809,6 +6839,19 @@
       "title": "Compile single-pass loop bodies without recursive bindings",
       "updated_at": "2026-12-20T09:24:38.670123871+00:00"
     },
+    "12edd7a6-1674-4cd2-be48-97bf867cc99b": {
+      "author": "Codex",
+      "change_id": "12edd7a6-1674-4cd2-be48-97bf867cc99b",
+      "created_at": "2026-12-20T16:14:07.286670541+00:00",
+      "description": "The named argument fixture uses empty() as a callback result. Interpreter Val::Empty is distinct from Void and Null and all instances compare equal. Test successful and failed runtime checks and casts as well as the complete fixture.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Preserve the single Empty value through named argument callbacks and nullable casts",
+      "updated_at": "2026-12-20T16:14:07.286670541+00:00"
+    },
     "13673664-6def-415a-83c3-482d23a22b46": {
       "author": "Codex",
       "change_id": "13673664-6def-415a-83c3-482d23a22b46",
@@ -7322,6 +7365,20 @@
       "status": "completed",
       "title": "Verify encoding, upload and host callback failure paths in both profiles",
       "updated_at": "2026-12-20T10:01:36.864470266+00:00"
+    },
+    "1f73b17f-8cf2-4168-86ae-429364d6ea0e": {
+      "author": "Codex",
+      "change_id": "1f73b17f-8cf2-4168-86ae-429364d6ea0e",
+      "created_at": "2026-12-20T16:14:06.499433590+00:00",
+      "description": "All 12 disconnects matched :shutdown with a fresh 201 form POST on the same port. All 24 complete transfers remained covered. Reference repeated three additional times. Both replacement transports passed five tests each. Isolated replacement passed 565 tests and 76 doctests and matched 362 exports.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "02e45f33a6b879088e637a52f127229ac7c87f27"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Interrupted uploads shut down the worker and the listener still accepts new requests",
+      "updated_at": "2026-12-20T16:14:06.816602896+00:00"
     },
     "1f9f688e-01da-4d48-bed7-db4630a0ce4b": {
       "author": "Codex",
@@ -11068,6 +11125,20 @@
       "title": "Prove immutable Listed callback inputs at every direct invocation",
       "updated_at": "2026-12-20T06:03:06.743065586+00:00"
     },
+    "8b62b46c-cb60-4f0d-8770-3e1b57cc33c0": {
+      "author": "Codex",
+      "change_id": "8b62b46c-cb60-4f0d-8770-3e1b57cc33c0",
+      "created_at": "2026-12-20T16:13:40.219633569+00:00",
+      "description": "Emit a test-only telemetry event from the router after the first echo. The client monitors that worker before closing its socket, then requires the upstream shutdown reason within five seconds. A successful form POST on the same listener verifies recovery.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "2be615434fe1305f641efb165124ddf094ee3fd6"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Monitor the request worker before closing a partially sent HTTP body",
+      "updated_at": "2026-12-20T16:13:40.682072450+00:00"
+    },
     "8c4177b7-8e78-4279-b6c4-3e56de0a7c71": {
       "author": "Codex",
       "change_id": "8c4177b7-8e78-4279-b6c4-3e56de0a7c71",
@@ -13217,9 +13288,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Verify client disconnects during Plug streaming with generated and upstream Cowboy",
-      "updated_at": "2026-12-20T16:11:14.211322122+00:00"
+      "updated_at": "2026-12-20T16:14:06.961878217+00:00"
     },
     "c9613582-a89a-4e92-b0f8-a5afdd58447d": {
       "author": "Codex",
