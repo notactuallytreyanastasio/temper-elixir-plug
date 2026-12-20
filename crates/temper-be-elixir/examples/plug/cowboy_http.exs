@@ -119,6 +119,7 @@ defmodule CowboyHTTPTest do
           assets_http1(transport, client, port)
           http2_connection(scheme, transport, client, port, &assets_http2/2)
           http2_connection(scheme, transport, client, port, &parser_http2/2)
+          http2_connection(scheme, transport, client, port, &prefix_http2/2)
           http2_connection(scheme, transport, client, port, &http2_reset/2)
           http2_connection(scheme, transport, client, port, &http2_drain/2)
 
@@ -515,6 +516,33 @@ defmodule CowboyHTTPTest do
     after
       transport.close(socket)
     end
+  end
+
+  defp prefix_http2({transport, socket} = conn, headers) do
+    :ok = transport.send(socket, ["PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n", :cow_http2.settings(%{})])
+
+    Enum.reduce(@prefix_cases, {1, :cow_hpack.init(), :cow_hpack.init()}, fn
+      {subtype, status, expected}, {id, encoder, decoder} ->
+        {request, encoder} =
+          :cow_hpack.encode(
+            headers ++ [{":path", "/prefix"}, {"content-type", "application/#{subtype}"}],
+            encoder
+          )
+
+        :ok =
+          transport.send(socket, [
+            :cow_http2.headers(id, :nofin, request),
+            :cow_http2.data(id, :nofin, <<0, 255>>)
+          ])
+
+        assert {:headers, ^id, :nofin, :head_fin, block} = next_frame(conn)
+        {fields, decoder} = :cow_hpack.decode(block, decoder)
+        assert {":status", Integer.to_string(status)} in fields
+        expect_data(conn, id, expected)
+        assert {:rst_stream, ^id, :no_error} = next_frame(conn)
+        {encoder, decoder} = http2_form(conn, headers, id + 2, {encoder, decoder})
+        {id + 4, encoder, decoder}
+    end)
   end
 
   defp parser_http2({transport, socket} = conn, headers) do
