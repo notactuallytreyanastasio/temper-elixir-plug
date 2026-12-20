@@ -1159,6 +1159,66 @@ defmodule PlugParityTest do
     end
   end
 
+  defp validation_result(api, bytes, exception, context) do
+    api.validate_utf8!(bytes, exception, context)
+  rescue
+    error -> {error.__struct__, Exception.message(error)}
+  end
+
+  test "UTF-8 validation agrees for every two-byte input following a valid prefix" do
+    for a <- 0..255, b <- 0..255 do
+      bytes = <<"π🐙", a, b>>
+
+      assert validation_result(Temper.Plug.Conn.Utils, bytes, ArgumentError, "query") ===
+               validation_result(Plug.Conn.Utils, bytes, ArgumentError, "query"),
+             inspect(bytes)
+    end
+  end
+
+  test "UTF-8 failures report the first invalid lead byte and caller context" do
+    for suffix <- [
+          <<0xE2, 0x82>>,
+          <<0xE0, 0x80, 0x80>>,
+          <<0xED, 0xA0, 0x80>>,
+          <<0xF0, 0x9F, 0x90>>,
+          <<0xF4, 0x90, 0x80, 0x80>>,
+          <<0xF5, 0x80, 0x80, 0x80>>,
+          <<0xC2, 0x20, 0xFF>>
+        ],
+        exception <- [Plug.Parsers.BadEncodingError, RuntimeError, Plug.Conn.InvalidQueryError],
+        context <- ["multipart body", "field π", <<255>>, :query] do
+      bytes = "valid🐙" <> suffix
+
+      reference =
+        assert_raise exception, fn ->
+          Plug.Conn.Utils.validate_utf8!(bytes, exception, context)
+        end
+
+      actual =
+        assert_raise exception, fn ->
+          Temper.Plug.Conn.Utils.validate_utf8!(bytes, exception, context)
+        end
+
+      assert actual === reference
+    end
+  end
+
+  test "valid UTF-8 never evaluates the exception or formats the context" do
+    for bytes <- [
+          "",
+          <<0, 127, 0x80::utf8, 0x7FF::utf8, 0x800::utf8, 0xD7FF::utf8, 0xE000::utf8,
+            0x10FFFF::utf8>>,
+          String.duplicate("🐙", 100_000)
+        ],
+        api <- [Temper.Plug.Conn.Utils, Plug.Conn.Utils] do
+      assert api.validate_utf8!(bytes, nil, %{}) === :ok
+
+      assert_raise FunctionClauseError, fn ->
+        api.validate_utf8!(<<0::1>>, RuntimeError, "input")
+      end
+    end
+  end
+
   test "query errors preserve validation options and key-before-value order" do
     for raw <- ["%FF=%FE", "good=%FF", <<"key=", 139>>, "ok=1&x=%C0%80"],
         {exception, validation, expected} <- [

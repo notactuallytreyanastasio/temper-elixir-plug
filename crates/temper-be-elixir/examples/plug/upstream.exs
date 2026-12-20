@@ -409,6 +409,7 @@ defmodule Upstream do
       {_, utils} = List.keyfind(modules, Temper.Plug.Conn.Utils, 0)
       {:ok, {_, [imports: utils_calls]}} = :beam_lib.chunks(utils, [:imports])
       true = {Temper.Middleware, :media_type, 4} in utils_calls
+      true = {Temper.Middleware, :invalid_utf8_message, 2} in utils_calls
       false = Enum.any?(utils_calls, &match?({Plug.Conn.Utils, _, _}, &1))
       true = {Temper.Plug.Conn, :fetch_query_params, 2} in dispatch
 
@@ -448,6 +449,7 @@ defmodule Upstream do
       {:ok, {_, [imports: query_calls]}} = :beam_lib.chunks(query, [:imports])
       true = {Temper.Middleware, :query_fields, 5} in query_calls
       true = {Temper.Middleware, :query_pairs, 3} in query_calls
+      true = {Temper.Plug.Conn.Utils, :validate_utf8!, 3} in query_calls
       false = {Plug.Conn.Utils, :validate_utf8!, 3} in query_calls
       true = {Temper.Middleware, :query_path, 1} in query_calls
       false = Enum.any?(query_calls, &match?({Plug.Conn.Query, _, _}, &1))
