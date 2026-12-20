@@ -1020,6 +1020,16 @@
       "to_change_id": "52be4062-e4b9-4f31-a9d7-12aca49d2a9b",
       "weight": 1.0
     },
+    "3619743f854044b7034d": {
+      "author": "Codex",
+      "created_at": "2026-12-20T12:16:00.617629735+00:00",
+      "edge_id": "3619743f854044b7034d",
+      "edge_type": "leads_to",
+      "from_change_id": "400ce219-0d1d-4ce2-bb51-d36aaec6f19a",
+      "rationale": "Generated code passed lifecycle tests and import checks without upstream CSRFProtection calls.",
+      "to_change_id": "8e506bf8-87ab-44a3-8860-afce5fb8d1e1",
+      "weight": 1.0
+    },
     "36538fcbd76d2ef80ada": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:06.755505740+00:00",
@@ -2918,6 +2928,16 @@
       "from_change_id": "67a9a9d8-833e-4548-a802-e6763ff21a56",
       "rationale": "Plug uses key operations without insertion order",
       "to_change_id": "18b7b973-4b30-43ff-9ca3-c46f5716fbfb",
+      "weight": 1.0
+    },
+    "8a72fa7e3872913d21da": {
+      "author": "Codex",
+      "created_at": "2026-12-20T12:16:00.978838313+00:00",
+      "edge_id": "8a72fa7e3872913d21da",
+      "edge_type": "leads_to",
+      "from_change_id": "8e506bf8-87ab-44a3-8860-afce5fb8d1e1",
+      "rationale": "The state layer is available for the token APIs.",
+      "to_change_id": "1b7928e5-0c43-4e3c-9775-727218f16e5a",
       "weight": 1.0
     },
     "8a8ed9ef4411b6b356bc": {
@@ -5160,6 +5180,16 @@
       "to_change_id": "964d6c31-7fe8-4c5f-b1a0-086c8901bc42",
       "weight": 1.0
     },
+    "f9f7e44989b5c67534a3": {
+      "author": "Codex",
+      "created_at": "2026-12-20T12:12:59.502037949+00:00",
+      "edge_id": "f9f7e44989b5c67534a3",
+      "edge_type": "leads_to",
+      "from_change_id": "d1877208-fded-44be-a71a-ff796415a90a",
+      "rationale": "Preserve request isolation and allow Plug and generated code to interoperate in one process.",
+      "to_change_id": "400ce219-0d1d-4ce2-bb51-d36aaec6f19a",
+      "weight": 1.0
+    },
     "fad205cab31069e5be55": {
       "author": "Codex",
       "created_at": "2026-12-20T01:38:18.774599839+00:00",
@@ -5994,6 +6024,19 @@
       "status": "completed",
       "title": "Share each default body and preserve protocol dispatch inside it",
       "updated_at": "2026-12-20T03:18:21.877237712+00:00"
+    },
+    "1b7928e5-0c43-4e3c-9775-727218f16e5a": {
+      "author": "Codex",
+      "change_id": "1b7928e5-0c43-4e3c-9775-727218f16e5a",
+      "created_at": "2026-12-20T12:16:00.853128716+00:00",
+      "description": "Use established host APIs for masking, verification and randomness. Compare round trips in both directions with synthetic data, cache lifecycle and invalid input handling. Track host-specific issuance and call/2 separately. Native export gaps are four CSRF operations, seven Debugger exports and eight Cowboy exports.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Integrate Plug.Crypto for CSRF issuance and validation",
+      "updated_at": "2026-12-20T12:16:00.853128716+00:00"
     },
     "1cab2a0c-4f53-4b67-8249-7675cd1012d1": {
       "author": "Codex",
@@ -7031,6 +7074,20 @@
       "status": "completed",
       "title": "Keep collision limits and conditional touches portable across record stores",
       "updated_at": "2026-12-20T04:19:48.190758849+00:00"
+    },
+    "400ce219-0d1d-4ce2-bb51-d36aaec6f19a": {
+      "author": "Codex",
+      "change_id": "400ce219-0d1d-4ce2-bb51-d36aaec6f19a",
+      "created_at": "2026-12-20T12:12:59.079021820+00:00",
+      "description": "Reuse the process dictionary keys required by Plug interop. The generated Elixir binding handles binary sizes, OTP random generation and lifecycle effects. Temper selects the session key, checks exact 64-bit byte counts and calls the generator only on a cache miss. Session values need exactly 24 bytes. Explicitly loaded binary state is preserved. No global server or shared mutable table.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "0d90a4628f526927bfcfe81f455d483ccfe60cd8"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Keep CSRF state in the request process and validate session input separately",
+      "updated_at": "2026-12-20T12:12:59.292917166+00:00"
     },
     "41743089-6366-42ca-b6be-38a605a05603": {
       "author": "Codex",
@@ -9203,6 +9260,20 @@
       "title": "Build Plug.Conn.Adapter.conn/5 with portable path and query handling",
       "updated_at": "2026-12-20T04:33:35.547236646+00:00"
     },
+    "8e506bf8-87ab-44a3-8860-afce5fb8d1e1": {
+      "author": "Codex",
+      "change_id": "8e506bf8-87ab-44a3-8860-afce5fb8d1e1",
+      "created_at": "2026-12-20T12:16:00.360853574+00:00",
+      "description": "Host exports 339/362 and native 343/362. Standalone project runs without Plug. Checked lazy generation, explicit loads, session byte lengths, deletion, first option precedence, interoperation and 16 concurrent tasks per implementation. Passed 137 tests per target, 180 host and 34 native Mix tests, 204 comparisons, three profiles of 502 upstream tests plus 76 doctests, CLI and Clippy. Full CSRFProtection suite still excluded. No request enforcement yet.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "1b45ee53fd106cabe78fcd5af7823a7830ec7fc7"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Five CSRF state and configuration exports pass isolated and packaged checks",
+      "updated_at": "2026-12-20T12:16:00.492885188+00:00"
+    },
     "8f29f8d4-1ef3-40ae-a9a0-d32b22996aca": {
       "author": "Codex",
       "change_id": "8f29f8d4-1ef3-40ae-a9a0-d32b22996aca",
@@ -11289,9 +11360,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Port CSRFProtection options and request-local state semantics",
-      "updated_at": "2026-12-20T12:09:18.395074752+00:00"
+      "updated_at": "2026-12-20T12:16:00.723239215+00:00"
     },
     "d18efa04-4304-47e7-97aa-67b3aa0f20e3": {
       "author": "Robert  Grayson",
