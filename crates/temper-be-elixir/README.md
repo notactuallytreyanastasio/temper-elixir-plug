@@ -302,6 +302,38 @@ Calls use the short names of nested modules. The generator adds explicit
 aliases for forward references and uses qualified names when a short
 name would shadow another module.
 
+## Builtin types as values
+
+A function can return a builtin type or pass one through another function.
+The frontend accepts six scalar types here. Elixir callers receive a fixed
+atom for each one, so the two integer widths remain distinct.
+
+| Temper value | Elixir result |
+| --- | --- |
+| `Void` | `:void` |
+| `Boolean` | `:boolean` |
+| `Int` or `Int32` | `:int32` |
+| `Int64` | `:int64` |
+| `Float64` | `:float64` |
+| `String` | `:string` |
+
+For example, the declaration `export let favorite: Type = Int64;` emits
+`def favorite(), do: :int64`. Returning the type `Void` is distinct from
+returning the value `void`, which produces `nil`. The shared frontend
+still rejects identity comparisons on `Type`. Elixir atom equality has
+no corresponding Temper guarantee here. User-defined and parameterized
+types as runtime values remain outside this translation.
+
+## Tagged templates
+
+The [classes program](../temper-be-testkit/programs/classes.temper.md)
+uses a tagged template to select overloaded append methods. Its output
+includes `SELECT 7, 'x' FROM rect Rect(2, 2)`. The generator keeps nested
+groups of local declarations and append calls in the selected branch.
+An interpolation with a side effect runs once in source order. An unselected
+branch performs no appends. Assignments to outer locals still need explicit
+results at control-flow joins.
+
 ## Empty values
 
 Temper has one `Empty` value. Elixir represents it as `:ok`, so a successful
