@@ -4080,6 +4080,16 @@
       "to_change_id": "23368cae-19bb-439d-901e-0f3f20e2d736",
       "weight": 1.0
     },
+    "9b02f6ffa498db6aa492": {
+      "author": "Codex",
+      "created_at": "2026-12-20T16:55:32.574286881+00:00",
+      "edge_id": "9b02f6ffa498db6aa492",
+      "edge_type": "leads_to",
+      "from_change_id": "f8b4c56f-6a9d-4db2-a8cb-59df1c22284a",
+      "rationale": "Preserve visibility, direct calls, captures and root-only initialization",
+      "to_change_id": "3ce58f90-433c-485b-a33e-c59389a7165a",
+      "weight": 1.0
+    },
     "9b74e7d41a9a2b8b9e01": {
       "author": "Codex",
       "created_at": "2026-12-20T15:30:21.709974207+00:00",
@@ -4828,6 +4838,16 @@
       "from_change_id": "2f41925b-a97e-4072-8cbb-9e56dcb8facd",
       "rationale": "Verified binary order, nesting, Base64 format and dependency isolation",
       "to_change_id": "d0a54760-6d17-4c86-a73b-442ab9f3adec",
+      "weight": 1.0
+    },
+    "bb53b8ce0c4356aee974": {
+      "author": "Codex",
+      "created_at": "2026-12-20T16:56:53.208492311+00:00",
+      "edge_id": "bb53b8ce0c4356aee974",
+      "edge_type": "leads_to",
+      "from_change_id": "444631af-db59-4a95-a949-ceace864b323",
+      "rationale": "Extend module support to the next conformance fixture",
+      "to_change_id": "87373726-0873-48a8-91a1-73501796667d",
       "weight": 1.0
     },
     "bc4888c2a2e933c3df86": {
@@ -6380,6 +6400,16 @@
       "to_change_id": "974b507d-41ba-43c3-b1e8-17398e07dd4e",
       "weight": 1.0
     },
+    "f6f35832472ee3ea3a87": {
+      "author": "Codex",
+      "created_at": "2026-12-20T16:55:33.433617830+00:00",
+      "edge_id": "f6f35832472ee3ea3a87",
+      "edge_type": "leads_to",
+      "from_change_id": "3ce58f90-433c-485b-a33e-c59389a7165a",
+      "rationale": "Avoid duplicate bindings without evaluating callback expressions twice",
+      "to_change_id": "9df48cd5-a7cf-440d-a54d-ae5bd74b950b",
+      "weight": 1.0
+    },
     "f6fbebb9a948f1de3669": {
       "author": "Codex",
       "created_at": "2026-12-20T00:23:41.358661681+00:00",
@@ -6478,6 +6508,16 @@
       "from_change_id": "57a3523c-f378-4aea-a0eb-38849af902d5",
       "rationale": "Independent snapshots had distinct references even when the Temper module never compared identities.",
       "to_change_id": "dcdf7f71-10a7-4fd6-9c17-6fc0541cea4b",
+      "weight": 1.0
+    },
+    "fb4a5001faee2f232d21": {
+      "author": "Codex",
+      "created_at": "2026-12-20T16:56:52.427164244+00:00",
+      "edge_id": "fb4a5001faee2f232d21",
+      "edge_type": "leads_to",
+      "from_change_id": "9df48cd5-a7cf-440d-a54d-ae5bd74b950b",
+      "rationale": "Prove calls and captures including the accumulator order",
+      "to_change_id": "444631af-db59-4a95-a949-ceace864b323",
       "weight": 1.0
     },
     "fc1f72c107868977dd88": {
@@ -8678,6 +8718,20 @@
       "title": "Preserve nullable literal messages without evaluating defaults",
       "updated_at": "2026-12-20T09:59:21.867245634+00:00"
     },
+    "3ce58f90-433c-485b-a33e-c59389a7165a": {
+      "author": "Codex",
+      "change_id": "3ce58f90-433c-485b-a33e-c59389a7165a",
+      "created_at": "2026-12-20T16:55:32.259107569+00:00",
+      "description": "Each Temper directory gets its own Elixir module and private helpers in lib/main.ex. Resolve eligible exports by declaration ID after checking the actual state analysis, signature and absence of init work. Keep temper_main on the root. Opt into qualified sibling names without changing other targets. Reject path collisions and unsupported dependencies.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "8db13fcab15a095711d211afdd713dfee2b3fd19"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Emit qualified functions from stateless sibling modules in dependency order",
+      "updated_at": "2026-12-20T16:55:32.875962818+00:00"
+    },
     "3cf9a10a-9bfc-435a-b99c-31646eb6f8c2": {
       "author": "Codex",
       "change_id": "3cf9a10a-9bfc-435a-b99c-31646eb6f8c2",
@@ -8961,6 +9015,20 @@
       "status": "completed",
       "title": "Keep Plug TLS option policy in Temper and native OTP integration in Elixir",
       "updated_at": "2026-12-20T07:34:56.193305370+00:00"
+    },
+    "444631af-db59-4a95-a949-ceace864b323": {
+      "author": "Codex",
+      "change_id": "444631af-db59-4a95-a949-ceace864b323",
+      "created_at": "2026-12-20T16:56:52.261531742+00:00",
+      "description": "61 interpreter matches with zero network deferrals, one IR-only pass and 32 translation gaps. Seven backend unit tests, 12 naming tests and four CLI checks passed. Verified matching exports in nested modules, private helper isolation, subtraction order, stateful and conflicting dependency rejection. Generated Plug library unchanged with 302 portable checks and 207 host comparisons passing. Formatting and strict Clippy clean.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "5e62718e6f3af7aa71f21ab5dbbe60e4c83bc1d2"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Function imports pass the interpreter, standalone Elixir, Mix and ExUnit",
+      "updated_at": "2026-12-20T16:56:52.631124211+00:00"
     },
     "447d6883-a591-4073-828c-0ca53dd499dc": {
       "author": "Codex",
@@ -11349,6 +11417,19 @@
       "title": "Generate Plug.Conn.Unfetched and implement the Access behaviour",
       "updated_at": "2026-12-20T10:14:54.412195126+00:00"
     },
+    "87373726-0873-48a8-91a1-73501796667d": {
+      "author": "Codex",
+      "change_id": "87373726-0873-48a8-91a1-73501796667d",
+      "created_at": "2026-12-20T16:56:53.039509489+00:00",
+      "description": "Shared imports/values exports magicNumber after a private helper, list index and local reassignment. Verify snapshot semantics, single evaluation, initializer order and failures. Keep unsupported effects explicit. Avoid introducing VM-global mutable state. Separately track classes, dependency tests, and modules that import the root.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Support imported scalar values without replaying initializer effects",
+      "updated_at": "2026-12-20T16:56:53.039509489+00:00"
+    },
     "8778edf2-aacd-4c4f-85d3-d807c5e915e8": {
       "author": "Codex",
       "change_id": "8778edf2-aacd-4c4f-85d3-d807c5e915e8",
@@ -12166,6 +12247,20 @@
       "status": "completed",
       "title": "Keep middleware traversal portable and defer host dispatch until each step",
       "updated_at": "2026-12-20T00:37:44.068271584+00:00"
+    },
+    "9df48cd5-a7cf-440d-a54d-ae5bd74b950b": {
+      "author": "Codex",
+      "change_id": "9df48cd5-a7cf-440d-a54d-ae5bd74b950b",
+      "created_at": "2026-12-20T16:55:33.167622676+00:00",
+      "description": "Enum.reduce passes the element before the accumulator. Reverse them directly only for a checked remote function reference. Computed callback expressions retain their existing evaluation and binding order. Check subtraction, and keep generated test modules distinct from imported modules.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "3f544c7187fc7dbc4f22a0a8e46afa72b2818672"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Adapt imported reducer arguments directly in a native capture",
+      "updated_at": "2026-12-20T16:55:33.681071177+00:00"
     },
     "9e15cac3-cdf9-4477-bbe6-02d9080340ba": {
       "author": "Codex",
@@ -15298,9 +15393,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Generate qualified remote calls and captures for stateless Temper imports",
-      "updated_at": "2026-12-20T16:46:56.274653049+00:00"
+      "updated_at": "2026-12-20T16:56:52.870185947+00:00"
     },
     "f8b60c74-9087-48da-8429-6df44eb80f70": {
       "author": "Codex",
