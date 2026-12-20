@@ -1381,8 +1381,8 @@ impl Translator<'_> {
         let [left, right] = *args else {
             return self.not_yet(node, "an operator's arguments");
         };
-        // A class's or interface's value, maybe given type arguments, or
-        // null.
+        // StringBuilder is a reference class represented as a builtin in
+        // the frontend. Other builtins include value types such as indices.
         let nominal = |t: Option<ft::TypeId>, s: &Self| {
             t.is_some_and(|t| {
                 let types = &s.s.typing.types;
@@ -1390,7 +1390,11 @@ impl Translator<'_> {
                     FTypeData::Nullable(inner) => *inner,
                     _ => t,
                 };
-                matches!(types.get(types.base(t)), FTypeData::Class(_))
+                match types.get(types.base(t)) {
+                    FTypeData::Class(_) => true,
+                    FTypeData::Builtin(i) => crate::builtins::TYPES[*i as usize] == "StringBuilder",
+                    _ => false,
+                }
             })
         };
         if !nominal(self.s.typing.expr(left), self) || !nominal(self.s.typing.expr(right), self) {
