@@ -34,6 +34,7 @@ loads the compiled middleware application and runs its 154 generated tests
 plus two [request pipeline checks](request_pipeline_cases.exs),
 four [route pipeline checks](route_pipeline_cases.exs),
 six [static file checks](static_pipeline_cases.exs),
+three [form workflows](form_pipeline_cases.exs),
 four [error pipeline checks](error_pipeline_cases.exs),
 six [cart workflows](cart_pipeline_cases.exs), three [Cowboy checks](cowboy_cases.exs), five [router checks](router_cases.exs), two [MIME checks](mime_cases.exs),
 two [multipart budget checks](multipart_budget_cases.exs),
@@ -53,8 +54,8 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 91 tests include the same two request pipeline checks,
-four route pipeline checks, six static file checks, four error pipeline checks, six cart workflows, three Cowboy checks, five router checks,
+status overrides for 418 and 998. Its 94 tests include the same two request pipeline checks,
+four route pipeline checks, six static file checks, three form workflows, four error pipeline checks, six cart workflows, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, seventeen Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
@@ -978,6 +979,27 @@ The SSL cases explicitly enable forwarded scheme rewriting in the test
 pipeline. The cookie sequences use each library's test client to recycle
 cookies. They exercise the server response and client helper, without
 simulating a browser's cookie policy.
+
+### Profile form submissions
+
+The [profile application](form_pipeline_cases.exs) runs 13 requests for
+each of ETS, signed cookies and encrypted cookies. Both consumers compare
+all 39 responses with Plug 1.18.1. Each request runs in a fresh process.
+The client uses the test adapter to recycle cookies, extracts the hidden
+field from the HTML and follows the actual Location after each 303.
+
+| Requests | Expected result |
+| --- | --- |
+| 1–3 | Render the form, submit a URL-encoded name containing Unicode, plus and ampersand, then read the exact name after redirect. |
+| 4–5 | A missing form token gives 403. The saved name survives. |
+| 6–8 | Submit a blank name through a PATCH override. Validation gives 422 and the profile stays unchanged. |
+| 9–10 | Correct the form and follow the redirect to see the new name. |
+| 11–13 | Submit a DELETE override and follow the redirect to an anonymous profile. |
+
+The comparisons keep the effective method, status, header order, cookie
+attributes and response body. The two clients each use their own generated
+cookie and hidden field values. These are test adapter requests without a
+browser or network connection.
 
 ### Failures before and after sending
 
