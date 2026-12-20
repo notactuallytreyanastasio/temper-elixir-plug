@@ -432,6 +432,7 @@ enum Binding {
         function: String,
         html: String,
         markdown: String,
+        clause: String,
         reference: String,
         snippet: String,
         actions: String,
@@ -912,6 +913,7 @@ pub(crate) struct HostModule {
     pub needs_crypto: bool,
     pub needs_plug_crypto: bool,
     pub needs_ssl: bool,
+    pub debugger: bool,
     pub children: Vec<String>,
     pub application: Option<PlugApplication>,
 }
@@ -2801,6 +2803,9 @@ end"#
             .collect::<Vec<_>>()
             .join("\n");
         Ok(Some(HostModule {
+            debugger: bindings
+                .iter()
+                .any(|b| matches!(b, Binding::Debugger { .. })),
             text,
             needs_plug: needs_plug && !replacement,
             optional_plug,
@@ -4853,6 +4858,7 @@ end"
                 escape,
                 html,
                 markdown,
+                clause,
                 reference,
                 snippet,
                 actions,
@@ -4885,6 +4891,14 @@ end"
                     || md.result != TypeId::STRING
                 {
                     return Err("expected debugger Markdown renderer".into());
+                }
+                let (format_clause, _, _, clause_sig) = exported(clause)?;
+                if !self.p.decls.type_params(format_clause).is_empty()
+                    || !matches!(clause_sig.params, [TypeId::STRING, TypeId::STRING, patterns, guards]
+                    if [*patterns, *guards].into_iter().all(|ty| self.core_type(ty, "core.type List")
+                        && self.p.types.args(ty) == [TypeId::STRING]) && clause_sig.result == TypeId::STRING)
+                {
+                    return Err("expected debugger clause formatter".into());
                 }
                 let (parser, _, _, parse) = exported(reference)?;
                 if !matches!((self.p.decls.type_params(parser), parse.params),
@@ -4930,6 +4944,18 @@ end"
                 let code = profile
                     .template(include_str!("debugger.ex"))
                     .trim_end()
+                    .replace(
+                        ":temper_debugger_template",
+                        include_str!("debugger.html.eex").trim_end_matches('\n'),
+                    )
+                    .replace(
+                        ":temper_debugger_styles",
+                        include_str!("debugger_styles.ex").trim_end(),
+                    )
+                    .replace(
+                        "Temper.Portable.debugger_clause(",
+                        &format!("{}.{}(", self.root, self.names.get(format_clause)),
+                    )
                     .replace(
                         "Temper.Portable.debugger_reference(",
                         &format!("{}.{}(", self.root, self.names.get(parser)),

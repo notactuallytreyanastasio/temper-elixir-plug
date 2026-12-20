@@ -4323,6 +4323,12 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(adapters.contains("Temper.A.debugger_catch("));
         assert!(adapters.contains("Temper.A.debugger_html("));
         assert!(adapters.contains("Temper.A.debugger_markdown("));
+        assert!(adapters.contains("Temper.A.debugger_clause("));
+        assert!(
+            Path::new(dir)
+                .join("temper.out/elixir/a/LICENSE-PLUG")
+                .is_file()
+        );
         assert!(adapters.contains("Temper.A.debugger_reference("));
         assert!(adapters.contains("Temper.A.debugger_snippet("));
         assert!(adapters.contains("Temper.A.debugger_actions("));
@@ -4587,7 +4593,7 @@ fn elixir_plug_string_and_branch_semantics() {
             "{text}"
         );
         let mix = fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/mix.exs")).unwrap();
-        assert!(mix.contains("[:logger, :crypto, :ssl]"), "{mix}");
+        assert!(mix.contains("[:logger, :crypto, :ssl, :eex]"), "{mix}");
         assert!(adapters.contains("def configure(options)"));
         assert!(!adapters.contains("Plug.SSL.configure("));
         for hook in ["ssl_missing_option", "ssl_session_defaults", "ssl_ciphers"] {
@@ -4958,6 +4964,11 @@ fn elixir_plug_string_and_branch_semantics() {
                 r#""headers_module": "Temper.Plug.Multipart""#,
                 r#""headers_module": "Temper.Plug.Conn.Utils""#,
                 "multipart_reader requires multipart_headers",
+            ),
+            (
+                "debuggerClause",
+                "debuggerReference",
+                "expected debugger clause formatter",
             ),
             (
                 "debuggerActions",

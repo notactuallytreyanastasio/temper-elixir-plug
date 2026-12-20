@@ -217,6 +217,12 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
             },
         ];
         if let Some(host) = host {
+            if host.debugger {
+                files.push(OutFile {
+                    path: format!("{name}/LICENSE-PLUG"),
+                    text: include_str!("LICENSE-PLUG").into(),
+                });
+            }
             if !host.children.is_empty() {
                 files.push(OutFile {
                     path: format!("{name}/lib/application.ex"),

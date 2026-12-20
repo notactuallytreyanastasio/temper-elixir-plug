@@ -68,3 +68,12 @@ export let debuggerReturnPath(
   if (method != "GET") { return referer(); }
   if (query == "") { path } else { "${path}?${query}" }
 }
+
+// The host labels matching AST nodes and escapes each fragment.
+export let debuggerClause(
+  kind: String, name: String, patterns: List<String>, guards: List<String>,
+): String {
+  let args = patterns.join(", ") { (pattern: String): String => pattern };
+  let suffix = guards.join("") { (guard: String): String => " when ${guard}" };
+  "${kind} ${name}(${args})${suffix}"
+}

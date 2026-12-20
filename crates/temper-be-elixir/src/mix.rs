@@ -51,6 +51,9 @@ pub fn project(
     if host.is_some_and(|h| h.needs_ssl) {
         applications.push(":ssl");
     }
+    if host.is_some_and(|h| h.debugger) {
+        applications.push(":eex");
+    }
     let applications = format!("[{}]", applications.join(", "));
     let startup = if let Some(host) = host.filter(|h| !h.children.is_empty()) {
         let module = application_module(alias, host);

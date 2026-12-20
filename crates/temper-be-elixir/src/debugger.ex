@@ -60,6 +60,27 @@ defp sent? do
   end
 end
 
+# Adapted from Plug 1.18.1, lib/plug/templates/debugger.html.eex and
+# lib/plug/debugger.ex. Copyright (c) 2013 Plataformatec, Apache-2.0.
+# The template escapes action fields and takes the URL as an assign.
+# See https://www.apache.org/licenses/LICENSE-2.0
+:temper_debugger_styles
+
+require EEx
+EEx.function_from_string(:defp, :template_html, ~S"""
+:temper_debugger_template
+""", [:assigns])
+
+defp page_style(options) do
+  style = Map.merge(@default_style, Map.new(options || []))
+
+  cond do
+    style == @default_style -> Map.put(style, :dark, @default_dark_style)
+    Map.has_key?(style, :dark) -> Map.update!(style, :dark, &Map.merge(@default_dark_style, Map.new(&1)))
+    true -> style
+  end
+end
+
 @doc false
 def render(%Plug.Conn{} = conn, status, kind, reason, stack, opts) do
   session =
@@ -94,13 +115,14 @@ def render(%Plug.Conn{} = conn, status, kind, reason, stack, opts) do
       |> Temper.Connection.put_resp_content_type("text/html")
       |> Temper.Connection.delete_resp_header("content-security-policy")
 
-    actions = action_forms(reason, ready)
-    heading = escape("#{title} at #{conn.method} #{conn.request_path}")
+    actions = encoded_actions_for_exception(reason, ready)
+    path = return_path(ready)
+    style = page_style(opts[:style])
 
     banner =
       case Keyword.fetch(opts, :banner) do
         :error ->
-          ""
+          nil
 
         {:ok, {mod, fun, args}} ->
           apply(mod, fun, [ready, status, kind, reason, stack | args])
@@ -110,35 +132,14 @@ def render(%Plug.Conn{} = conn, status, kind, reason, stack, opts) do
                 "expected :banner to be an MFA ({module, func, args}), got: #{inspect(other)}"
       end
 
-    primary = escape(get_in(opts, [:style, :primary]) || "#3f365f")
+    body = template_html(
+      conn: ready, title: title, url: origin <> conn.request_path, style: style,
+      banner: banner, message: IO.iodata_to_binary(linked_message(message)),
+      actions: actions, last_path: path, markdown: escape(markdown),
+      params: params, session: session, frames: frames(stack, opts[:otp_app])
+    )
 
-    body = [
-      "<!doctype html><html><head><meta charset=\"utf-8\"><title>",
-      heading,
-      "</title><style>h1 {color: ",
-      primary,
-      "} .-highlight {background: #fff1a8;color: #242424} .ln {user-select:none;opacity:.7} details {margin:.6em 0} summary {cursor:pointer}</style></head><body>",
-      banner || "",
-      "<h1>",
-      heading,
-      "</h1><pre>",
-      linked_message(message),
-      "</pre><pre>",
-      escape(formatted),
-      "</pre>",
-      actions,
-      frames(stack, opts[:otp_app]),
-      section("Params", inspect(params)),
-      section("Request info", origin <> conn.request_path <> "\n" <> conn.query_string),
-      section("Headers", Enum.map_join(headers, "\n", fn {k, v} -> k <> ": " <> v end)),
-      section("Session", inspect(session)),
-      "<button type=\"button\" onclick=\"navigator.clipboard.writeText(this.nextElementSibling.value)\">Copy markdown</button>",
-      "<textarea hidden role=\"copy-contents\">",
-      escape(markdown),
-      "</textarea></body></html>"
-    ]
-
-    Temper.Connection.send_resp(ready, status, IO.iodata_to_binary(body))
+    Temper.Connection.send_resp(ready, status, body)
   else
     conn
     |> Temper.Connection.put_resp_content_type("text/markdown")
@@ -148,8 +149,7 @@ end
 
 defp escape(text), do: Temper.Escape.html_escape(text)
 
-defp section(label, data),
-  do: ["<details><summary>", label, "</summary><pre>", escape(data), "</pre></details>"]
+defp h(value), do: escape(to_string(value))
 
 defp info(:error, reason), do: {inspect(reason.__struct__), Exception.message(reason)}
 defp info(:throw, reason), do: {"unhandled throw", inspect(reason)}
@@ -223,38 +223,47 @@ defp documentation_url(module, name, arity) do
   end
 end
 
-defp frames([], _), do: []
-
 defp frames(stack, root) do
   editor = System.get_env("PLUG_EDITOR")
-  ["<section><h2>Stack trace</h2>", Enum.map(stack, &frame(&1, root, editor)), "</section>"]
+  Enum.with_index(stack, fn entry, index ->
+    {module, label, location, doc} = frame_info(entry)
+    app = if module, do: Application.get_application(module)
+    file = to_string(location[:file] || "nofile")
+    line = location[:line]
+    source = source_path(module, app, file)
+    {args, clauses} = frame_arguments(entry)
+
+    %{
+      index: index, file: file, line: line, info: label, doc: doc, app: app,
+      context: if(app && app == root, do: :app, else: :all),
+      args: args, clauses: clauses, snippet: snippet(source, line),
+      link: editor && editor_link(editor, source, file, line)
+    }
+  end)
 end
 
-defp frame(entry, root, editor) do
-  {module, label, location, doc} = frame_info(entry)
-  app = if module, do: Application.get_application(module)
-  file = to_string(location[:file] || "nofile")
-  line = location[:line]
-  source = source_path(module, app, file)
-  context = if app && app == root, do: "-app", else: "-all"
-
-  [
-    "<details class=\"stack-trace-item ",
-    context,
-    "\"><summary>",
-    if(app, do: ["<span class=\"app\">", escape(to_string(app)), "</span> "], else: []),
-    "<span class=\"filename\">",
-    escape(file),
-    if(line, do: ["<span class=\"line\">:", escape(to_string(line)), "</span>"], else: []),
-    "</span> <span class=\"info\">",
-    escape(label),
-    "</span></summary>",
-    editor_link(editor, source, file, line),
-    if(doc, do: [" <a href=\"", escape(doc), "\">Documentation</a>"], else: []),
-    snippet(source, line),
-    "</details>"
-  ]
+defp frame_arguments({module, name, args, _}) when is_list(args) do
+  clauses =
+    case Exception.blame_mfa(module, name, args) do
+      {:ok, kind, all} ->
+        shown = all |> Enum.take(10) |> Enum.map(fn {patterns, guards} ->
+          Temper.Portable.debugger_clause(h(kind), h(name), Enum.map(patterns, &match_html/1), Enum.map(guards, &guard_html/1))
+        end)
+        {length(shown), length(all), shown}
+      :error -> nil
+    end
+  {args, clauses}
 end
+
+defp frame_arguments(_), do: {nil, nil}
+
+defp match_html(%{node: node, match?: matched}) do
+  color = if matched, do: "green", else: "red"
+  ~s(<i class="#{color}">#{h(Macro.to_string(node))}</i>)
+end
+
+defp guard_html({op, _, [left, right]}), do: guard_html(left) <> " " <> h(op) <> " " <> guard_html(right)
+defp guard_html(node), do: match_html(node)
 
 defp frame_info({module, :__MODULE__, 0, loc}),
   do: {module, inspect(module) <> " (module)", loc, nil}
@@ -287,8 +296,6 @@ defp source_path(module, app, file) do
   end
 end
 
-defp editor_link(nil, _, _, _), do: []
-
 defp editor_link(template, source, file, line) do
   href =
     template
@@ -296,32 +303,19 @@ defp editor_link(template, source, file, line) do
     |> :binary.replace("__RELATIVEFILE__", URI.encode(file))
     |> :binary.replace("__LINE__", to_string(line))
 
-  ["<a href=\"", escape(href), "\">Open in editor</a>"]
+  escape(href)
 end
 
 defp snippet(source, line) when is_integer(line) and line in 1..2_147_483_647 do
   if File.regular?(source) do
     {offset, count} = Temper.Portable.debugger_snippet(line)
 
-    rows =
-      source
-      |> File.stream!()
-      |> Stream.drop(offset)
-      |> Stream.take(count)
-      |> Stream.with_index(offset + 1)
-      |> Enum.map(fn {text, number} ->
-        [
-          "<span class=\"line",
-          if(number == line, do: " -highlight", else: ""),
-          "\"><span class=\"ln\">",
-          Integer.to_string(number),
-          "</span> <span class=\"code\">",
-          escape(String.trim_trailing(text)),
-          "</span></span>\n"
-        ]
-      end)
-
-    if rows == [], do: [], else: ["<pre>", rows, "</pre>"]
+    source
+    |> File.stream!()
+    |> Stream.drop(offset)
+    |> Stream.take(count)
+    |> Stream.with_index(offset + 1)
+    |> Enum.map(fn {text, number} -> {number, text, number == line} end)
   else
     []
   end
@@ -345,10 +339,7 @@ def encoded_actions_for_exception(exception, conn) do
   )
 end
 
-defp action_forms(reason, conn) do
-  actions = encoded_actions_for_exception(reason, conn)
-
-  path =
+defp return_path(conn) do
     Temper.Portable.debugger_return_path(
       conn.method,
       conn.request_path,
@@ -360,17 +351,6 @@ defp action_forms(reason, conn) do
         end
       end
     )
-
-  for %{label: label, encoded_handler: token} <- actions do
-    [
-      ~s(<form class="action-form" action="/__plug__/debugger/action" method="POST">),
-      ~s(<input type="hidden" name="encoded_handler" value="#{escape(token)}">),
-      ~s(<input type="hidden" name="last_path" value="#{escape(path)}">),
-      ~s(<button class="action-button" type="submit">),
-      escape(to_string(label)),
-      "</button></form>"
-    ]
-  end
 end
 
 @doc false

@@ -100,7 +100,7 @@
   },
   {
     "kind": "debugger", "module": "Temper.Plug.Debugger", "function": "debuggerCatch",
-    "html": "debuggerHtml", "markdown": "debuggerMarkdown", "reference": "debuggerReference",
+    "html": "debuggerHtml", "markdown": "debuggerMarkdown", "clause": "debuggerClause", "reference": "debuggerReference",
     "snippet": "debuggerSnippet", "actions": "debuggerActions",
     "return_path": "debuggerReturnPath", "parsers": "Temper.Plug.Parsers",
     "connection": "Temper.Plug.Conn", "wrapper": "Temper.Plug.Conn.WrapperError",

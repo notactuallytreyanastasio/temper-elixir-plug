@@ -72,3 +72,9 @@ test("debugger preserves GET query bytes and consults referer for other requests
   assert(debuggerReturnPath("GET", "/a", "x=%2F&y=2", never) == "/a?x=%2F&y=2");
   assert(debuggerReturnPath("POST", "/a", "x=1", fn (): String { "/back" }) == "/back");
 }
+
+test("debugger formats matched clause fragments and repeated guards") {
+  assert(debuggerClause("def", "empty", [], []) == "def empty()");
+  assert(debuggerClause("defp", "select", ["a", "b"], ["one", "two"]) ==
+    "defp select(a, b) when one when two");
+}
