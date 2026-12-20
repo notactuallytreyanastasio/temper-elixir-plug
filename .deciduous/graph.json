@@ -1640,6 +1640,16 @@
       "to_change_id": "9729f740-2cdc-4b09-95f8-61fb0dd4b740",
       "weight": 1.0
     },
+    "461d2346463e2b0bd819": {
+      "author": "Codex",
+      "created_at": "2026-12-20T16:11:14.338108946+00:00",
+      "edge_id": "461d2346463e2b0bd819",
+      "edge_type": "leads_to",
+      "from_change_id": "79e172eb-794a-4d11-bfab-ab372d90e017",
+      "rationale": "Exercise interrupted uploads after complete large transfers",
+      "to_change_id": "c8dc160d-5245-4bb5-b566-985c32e3fec1",
+      "weight": 1.0
+    },
     "465ad2c329c5f1d8604f": {
       "author": "Codex",
       "created_at": "2026-12-20T05:16:23.904808755+00:00",
@@ -2320,6 +2330,16 @@
       "to_change_id": "5842626a-2327-40f3-ae93-9d947fab22e3",
       "weight": 1.0
     },
+    "6482957bbafb0a6ac546": {
+      "author": "Codex",
+      "created_at": "2026-12-20T16:10:33.404343680+00:00",
+      "edge_id": "6482957bbafb0a6ac546",
+      "edge_type": "leads_to",
+      "from_change_id": "9e15cac3-cdf9-4477-bbe6-02d9080340ba",
+      "rationale": "Preserve the synchronization test while expanding body size",
+      "to_change_id": "1e850333-e711-4063-8568-d163fc8c5338",
+      "weight": 1.0
+    },
     "64d8319082af71135f07": {
       "author": "Codex",
       "created_at": "2026-12-20T00:23:50.294992340+00:00",
@@ -2368,6 +2388,16 @@
       "from_change_id": "82ead788-acbe-4e80-afbb-ce41d6e2189f",
       "rationale": "Keep session option checks lazy and readable",
       "to_change_id": "e5571764-d7b5-4bf9-a1de-193a326dd12c",
+      "weight": 1.0
+    },
+    "66fdacd7cf7d51bb464f": {
+      "author": "Codex",
+      "created_at": "2026-12-20T16:11:13.781810906+00:00",
+      "edge_id": "66fdacd7cf7d51bb464f",
+      "edge_type": "leads_to",
+      "from_change_id": "1e850333-e711-4063-8568-d163fc8c5338",
+      "rationale": "Fixed length, chunked and TLS coverage",
+      "to_change_id": "79e172eb-794a-4d11-bfab-ab372d90e017",
       "weight": 1.0
     },
     "674a5cb3e1abc169b1bb": {
@@ -7233,6 +7263,20 @@
       "title": "Move Plug response delivery mode selection into Temper",
       "updated_at": "2026-12-20T08:39:03.000332013+00:00"
     },
+    "1e850333-e711-4063-8568-d163fc8c5338": {
+      "author": "Codex",
+      "change_id": "1e850333-e711-4063-8568-d163fc8c5338",
+      "created_at": "2026-12-20T16:10:33.246758260+00:00",
+      "description": "Exercise real Plug, the replacement with existing Cowboy BEAMs and a new Mix consumer. Test both fixed and chunked requests over HTTP and verified HTTPS. Preserve the small case, send all byte values, split chunked tails into eight pieces, and verify exact response framing independent of socket read boundaries.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "4f81af336b5300ad48d971587a7de36558dad9a9"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Use the first echoed frame as a barrier before sending a 128 KiB binary tail",
+      "updated_at": "2026-12-20T16:10:33.552700693+00:00"
+    },
     "1e9c479d-18a6-4298-889b-d7e0d2f4d161": {
       "author": "Robert  Grayson",
       "change_id": "1e9c479d-18a6-4298-889b-d7e0d2f4d161",
@@ -10525,6 +10569,20 @@
       "title": "Port multipart builders and verify exact iodata shape and boundary format",
       "updated_at": "2026-12-20T11:51:46.193901931+00:00"
     },
+    "79e172eb-794a-4d11-bfab-ab372d90e017": {
+      "author": "Codex",
+      "change_id": "79e172eb-794a-4d11-bfab-ab372d90e017",
+      "created_at": "2026-12-20T16:11:13.654486748+00:00",
+      "description": "Three upstream wire tests and five in each replacement passed on HTTP and verified HTTPS. 362 exports in 60 modules, plus 565 tests and 76 doctests passed in the isolated replacement. Host Mix 222 checks and six callback contracts passed, with 358 of 362 host exports. The documented standalone example compiled with warnings as errors.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "4f81af336b5300ad48d971587a7de36558dad9a9"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "24 synchronized binary exchanges pass across upstream and both replacement builds",
+      "updated_at": "2026-12-20T16:11:13.910783193+00:00"
+    },
     "7a983d3a-66f0-4743-98d3-94d52d924f35": {
       "author": "Codex",
       "change_id": "7a983d3a-66f0-4743-98d3-94d52d924f35",
@@ -11684,9 +11742,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Exercise large binary streaming through upstream and generated Plug with real Cowboy",
-      "updated_at": "2026-12-20T16:08:24.090664554+00:00"
+      "updated_at": "2026-12-20T16:11:14.061120041+00:00"
     },
     "9ecd36e2-596d-480e-85a0-bbe127c62136": {
       "author": "Codex",
@@ -13149,6 +13207,19 @@
       "status": "completed",
       "title": "Default methods bring three more shared cases to interpreter parity",
       "updated_at": "2026-12-20T03:18:22.053075458+00:00"
+    },
+    "c8dc160d-5245-4bb5-b566-985c32e3fec1": {
+      "author": "Codex",
+      "change_id": "c8dc160d-5245-4bb5-b566-985c32e3fec1",
+      "created_at": "2026-12-20T16:11:14.211322122+00:00",
+      "description": "Close the request after the first synchronized echo while more input is expected. Verify termination of the actual request worker, listener recovery and bounded time without sleeps, over fixed and chunked HTTP and verified HTTPS. Preserve all successful stream cases. Keep HTTP/2, core.empty() and cross-module formatting specialization separate.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Verify client disconnects during Plug streaming with generated and upstream Cowboy",
+      "updated_at": "2026-12-20T16:11:14.211322122+00:00"
     },
     "c9613582-a89a-4e92-b0f8-a5afdd58447d": {
       "author": "Codex",
