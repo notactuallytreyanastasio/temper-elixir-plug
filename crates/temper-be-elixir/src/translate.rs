@@ -1657,6 +1657,10 @@ end"#
                     "std/json.type JsonArray.elements"
                         | "std/json.type JsonObject.properties"
                         | "std/json.type JsonString.content"
+                        | "std/json.type JsonInt32.content"
+                        | "std/json.type JsonInt64.content"
+                        | "std/json.type JsonFloat64.content"
+                        | "std/json.type JsonNumericToken.content"
                         | "std/json.type JsonBoolean.content"
                 ) =>
             {
@@ -1926,6 +1930,9 @@ end"#
                         } else {
                             last
                         })
+                    }
+                    (_, []) if let Some(projection) = self.json_projection(&q) => {
+                        Ok(projection.replace("{}", &self.eval(receiver, lines)?))
                     }
                     ("core.type SafeGenerator.nextSafe()", []) => {
                         self.helpers.borrow_mut().insert("defp temper_next_safe(state, {step, initial} = generator) do\n  step.(generator, Elixir.Map.merge(initial, state))\nend");

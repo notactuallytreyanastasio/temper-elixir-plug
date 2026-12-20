@@ -2785,6 +2785,58 @@ test("observed operations keep order and aliasing") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_json_numbers_keep_type_precision_and_exponent_spelling() {
+    if temper_be_testkit::tool("ELIXIR", "elixir").is_none() {
+        return temper_be_testkit::missing("elixir");
+    }
+    let source = r#"
+let {parseJson, JsonNumeric, JsonInt32, JsonInt64, JsonFloat64, JsonNumericToken} = import("std/json");
+for (let text of [
+  "-0e3", "-0.0e-2", "-0.1", "-0.0",
+  "-0.5e+1", "-2147483648", "-9223372036854775807", "99999999999999999999",
+  "9007199254740991", "9007199254740992.0", "-1E+999", "0",
+  "-0", "2147483647", "0.5", "-1.9",
+  "1e3", "-2147483649", "2147483648", "9007199254740992",
+  "9007199254740993", "9223372036854775807", "-9223372036854775808", "9223372036854775808",
+  "-9223372036854775809", "1e999", "1e-999", "1.7976931348623157e308",
+  "2147483647.9",
+]) {
+  let n = parseJson(text) as JsonNumeric;
+  let kind = if (n is JsonInt32) { "i" } else if (n is JsonInt64) {
+    "l"
+  } else if (n is JsonFloat64) { "f" } else { "t" };
+  let a = n.asInt32().toString() orelse "!";
+  let b = n.asInt64().toString() orelse "!";
+  let c = n.asFloat64().toString() orelse "!";
+  console.log("${text} ${kind} ${n.asJsonNumericToken()} ${a} ${b} ${c}");
+}
+let {JsonArray, JsonObject} = import("std/json");
+let root = parseJson('{"1e2":[3, "4e56", 1.0, -0e3, {"z":1E+999}],"tail":-2e999}') as JsonObject;
+let values = (root.propertyValueOrBubble("1e2") as JsonArray).elements;
+console.log((values[3] as JsonNumeric).asJsonNumericToken());
+console.log(((values[4] as JsonObject).propertyValueOrBubble("z") as JsonNumeric).asJsonNumericToken());
+console.log((root.propertyValueOrBubble("tail") as JsonNumericToken).content);
+"#;
+    with_library(
+        "elixir-json-numbers",
+        &[("numbers.temper", source)],
+        |dir| {
+            let run = |backend| {
+                let (code, out, err) =
+                    tempest(&["run", "-w", dir, "--library", "a", "-b", backend]);
+                assert_eq!(code, 0, "{out}{err}");
+                out
+            };
+            let expected = run("interp");
+            assert_eq!(expected.lines().count(), 32);
+            assert!(expected.ends_with("-0.0\n1E+999\n-2e999\n"));
+            assert_eq!(run("elixir"), expected);
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_json_tree_reads_match_interpreter() {
     let source = r#"
 let {parseJson, JsonObject, JsonString, JsonArray, JsonNumeric, JsonNull, JsonBoolean} = import("std/json");

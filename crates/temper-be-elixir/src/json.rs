@@ -87,11 +87,58 @@ impl Generator<'_> {
             "std/json.type JsonString" => "{:json_string, _, _}",
             "std/json.type JsonNull" => "{:json_null, _, _}",
             "std/json.type JsonBoolean" => "{:json_boolean, _, _}",
-            "std/json.type JsonNumeric" => "{:json_number, _, _}",
+            "std/json.type JsonInt32" => "{:json_int, _, _}",
+            "std/json.type JsonInt64" => "{:json_long, _, _}",
+            "std/json.type JsonFloat64" => "{:json_float, _, _}",
+            "std/json.type JsonNumericToken" => "{:json_token, _, _}",
+            "std/json.type JsonNumeric" => {
+                "{tag, _, _} when tag in [:json_int, :json_long, :json_float, :json_token]"
+            }
             "std/json.type JsonSyntaxTree" => {
-                "{tag, _, _} when tag in [:json_array, :json_object, :json_string, :json_null, :json_boolean, :json_number]"
+                "{tag, _, _} when tag in [:json_array, :json_object, :json_string, :json_null, :json_boolean, :json_int, :json_long, :json_float, :json_token]"
             }
             _ => return None,
         })
+    }
+}
+
+impl Generator<'_> {
+    pub(super) fn json_projection(&self, q: &str) -> Option<&'static str> {
+        let (owner, method) = q.strip_prefix("std/json.type ")?.split_once('.')?;
+        if !matches!(
+            owner,
+            "JsonNumeric" | "JsonInt32" | "JsonInt64" | "JsonFloat64" | "JsonNumericToken"
+        ) {
+            return None;
+        }
+        match method {
+            "asInt32()" | "asInt32Safe()" | "asInt64()" | "asInt64Safe()" => {
+                self.helpers.borrow_mut().extend([
+                    include_str!("float_checked.ex").trim_end(),
+                    include_str!("json_integer.ex").trim_end(),
+                ]);
+                Some(if method.starts_with("asInt32") {
+                    "temper_json_as_integer({}, 32)"
+                } else {
+                    "temper_json_as_integer({}, 64)"
+                })
+            }
+            "asFloat64()" | "asFloat64Safe()" => {
+                self.integer_float_helper();
+                self.helpers.borrow_mut().extend([
+                    include_str!("parse_float.ex").trim_end(),
+                    include_str!("json_float.ex").trim_end(),
+                ]);
+                Some("temper_json_as_float({})")
+            }
+            "asJsonNumericToken()" => {
+                self.helpers.borrow_mut().extend([
+                    include_str!("float_string.ex").trim_end(),
+                    include_str!("json_number_text.ex").trim_end(),
+                ]);
+                Some("temper_json_number_text({})")
+            }
+            _ => None,
+        }
     }
 }

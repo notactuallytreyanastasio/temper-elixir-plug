@@ -14,6 +14,9 @@ fn unary_math(name: &str) -> Option<&str> {
 }
 
 impl Generator<'_> {
+    pub(super) fn integer_float_helper(&self) {
+        self.helpers.borrow_mut().insert("defp temper_integer_float(n) when abs(n) <= 9007199254740991, do: :erlang.float(n)\ndefp temper_integer_float(_), do: throw(:temper_bubble)");
+    }
     pub(super) fn float_arithmetic(&self) {
         self.helpers.borrow_mut().extend([
             include_str!("float_arithmetic.ex").trim_end(),
@@ -42,7 +45,7 @@ impl Generator<'_> {
                 Ok(format!(":erlang.float({})", self.eval(receiver, lines)?))
             }
             ("core.type Int64.toFloat64()", []) => {
-                self.helpers.borrow_mut().insert("defp temper_integer_float(n) when abs(n) <= 9007199254740991, do: :erlang.float(n)\ndefp temper_integer_float(_), do: throw(:temper_bubble)");
+                self.integer_float_helper();
                 Ok(format!(
                     "temper_integer_float({})",
                     self.eval(receiver, lines)?
