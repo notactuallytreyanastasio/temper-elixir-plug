@@ -187,9 +187,52 @@ the defining module. An `@auto("==")` method still compares fields.
 
 Imported classes currently require immutable scalar fields, no type
 parameters and no supertypes. Functions and methods can take and return
-exported classes as well as scalars. They must be non-generic, non-bubbling
-and state-free with required arguments. Void results are also supported.
-Optional arguments, mutable classes and imported protocols remain open.
+exported classes and scalars, including nullable forms of both. They must
+be non-generic, non-bubbling and state-free. Void results are supported.
+Mutable classes and imported protocols remain open.
+
+### Imported defaults
+
+In the [shared defaults program](../temper-be-testkit/programs/defaults/),
+the closing delimiter defaults to the opening delimiter.
+
+```temper
+export let wrap(text: String, open: String = "[", close: String = open): String {
+  "${open}${text}${close}"
+}
+```
+
+The generated function resolves each argument inside the callee. That
+allows the second default to see the value chosen by the first.
+
+```elixir
+def wrap(text, open \\ nil, close \\ nil) do
+  open = (case open do nil -> "["; temper_result -> temper_result end)
+  close = (case close do nil -> open; temper_result -> temper_result end)
+  (open <> text <> close)
+end
+```
+
+Both an omitted argument and an expression returning null pass `nil`.
+A supplied `false` or zero stays intact. The shared program calls
+`wrap("b", "<")` and gets `<b<`. Its private counter advances exactly
+twice across four calls to `range`, which has a side effect in a default.
+
+The same rules apply to constructors and methods. When no default reads
+the receiver and the assignments are simple field copies, an immutable
+constructor can build the struct in one expression.
+
+```elixir
+def new(left \\ nil, right \\ nil) do
+  left = (case left do nil -> 1; temper_result -> temper_result end)
+  right = (case right do nil -> 2; temper_result -> temper_result end)
+  %__MODULE__{left: left, right: right}
+end
+```
+
+The compiler still rejects captures of functions with optional parameters.
+A dependency may log inside a default expression. Executing a log during
+dependency initialization remains unsupported.
 
 ## Running generated tests
 
