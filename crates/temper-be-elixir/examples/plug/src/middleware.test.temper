@@ -364,3 +364,11 @@ test("a protocol upgrade forwards arguments and commits the new payload") {
   assert(upgradeAdapter<String, Int, String, Int>("conn", 3, "stream", 7, adapter, advance) == "conn:37");
   assert(upgradeAdapter<String, Int, String, Int>("conn", 3, "unknown", 7, adapter, advance) == "unsupported");
 }
+
+test("inform validates status before state and selects the unsupported policy") {
+  assert(informAction<Int>(99, false, true, 1, 2, 3, 4) == 1);
+  assert(informAction<Int>(200, false, false, 1, 2, 3, 4) == 1);
+  assert(informAction<Int>(103, false, true, 1, 2, 3, 4) == 2);
+  assert(informAction<Int>(100, true, false, 1, 2, 3, 4) == 3);
+  assert(informAction<Int>(199, true, true, 1, 2, 3, 4) == 4);
+}

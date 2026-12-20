@@ -69,3 +69,14 @@ export let forwardPath(
 export let invalidFilePath(path: String): Boolean {
   path.indexOf("\u{0}") is StringIndex
 }
+
+// Validate before checking the connection state, even after a final response.
+// The host supplies its own action values, including the unsupported policy.
+export let informAction<T>(
+  status: Int, unsent: Boolean, strict: Boolean,
+  invalid: T, alreadySent: T, optional: T, required: T,
+): T {
+  if (status < 100 || status > 199) { return invalid; }
+  if (!unsent) { return alreadySent; }
+  if (strict) { required } else { optional }
+}
