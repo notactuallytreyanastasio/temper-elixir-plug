@@ -2814,6 +2814,73 @@ test("observed operations keep order and aliasing") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_dates_match_temper_at_calendar_and_integer_boundaries() {
+    if temper_be_testkit::tool("ELIXIR", "elixir").is_none() {
+        return temper_be_testkit::missing("elixir");
+    }
+    let source = r#"
+let {Date} = import("std/temporal");
+let describe(s: String): String throws Bubble {
+  let d = Date.fromIsoString(s);
+  "${d.toString()} ${d.dayOfWeek}"
+}
+for (let s of [
+  "0000-02-29","-0001-02-28","-001-01-01","10000-12-20","00001-01-01","+2020-06-05",
+  "2024-2-29","2024-02-29 ","2024-02-29","1900-02-29",
+  " 2024-02-29","2020-+1-01","9999-12-31","9999999999-01-01"
+]) {
+  console.log("${s}: ${describe(s) orelse "bad"}");
+}
+let a = new Date(2024,2,29);
+let b = new Date(2025,2,28);
+console.log(Date.yearsBetween(a,b).toString());
+console.log(Date.yearsBetween(b,a).toString());
+let minDate = Date.fromIsoString("-2147483648-01-01");
+let maxDate = Date.fromIsoString("2147483647-12-31");
+console.log("${minDate} ${minDate.dayOfWeek} ${maxDate} ${maxDate.dayOfWeek}");
+console.log(Date.yearsBetween(minDate, maxDate).toString());
+console.log(Date.yearsBetween(maxDate, minDate).toString());
+let castDate(value: AnyValue): String {
+  if (value is Date) { (value as Date orelse panic()).toString() } else { "not date" }
+}
+console.log(castDate(a));
+console.log(castDate("2024-02-29"));
+console.log((new Date(2023, 2, 29).toString()) orelse "bad");
+
+let {JsonTextProducer, NullInterchangeContext, parseJson} = import("std/json");
+let dateJson(source: String): String throws Bubble {
+  let d = Date.decodeFromJson(parseJson(source), NullInterchangeContext.instance);
+  let p = new JsonTextProducer();
+  d.encodeToJson(p);
+  p.toJsonString()
+}
+for (let source of ['"2024-02-29"', '"1900-02-29"', 'null', '42', '"0012-11-10"']) {
+  console.log(dateJson(source) orelse "invalid");
+}
+"#;
+    with_library("elixir-calendar", &[("dates.temper", source)], |dir| {
+        let run = |backend| {
+            let (code, out, err) = tempest(&["run", "-w", dir, "--library", "a", "-b", backend]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert!(!err.contains("warning:"), "{err}");
+            out
+        };
+        let expected = run("interp");
+        assert_eq!(expected.lines().count(), 27);
+        assert!(expected.ends_with(
+            r#""2024-02-29"
+invalid
+invalid
+invalid
+"0012-11-10"
+"#
+        ));
+        assert_eq!(run("elixir"), expected);
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_json_adapters_compose_lists_nullable_records_and_scalars() {
     if temper_be_testkit::tool("ELIXIR", "elixir").is_none() {
         return temper_be_testkit::missing("elixir");

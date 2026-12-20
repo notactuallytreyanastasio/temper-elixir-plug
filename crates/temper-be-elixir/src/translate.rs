@@ -14,6 +14,8 @@ mod classes;
 mod clauses;
 #[path = "collections.rs"]
 mod collections;
+#[path = "date.rs"]
+mod date;
 #[path = "deque.rs"]
 mod deque;
 #[path = "each.rs"]
@@ -1489,6 +1491,16 @@ end"#
                     self.eval(value, lines)?
                 ))
             }
+            Is { ty, value } if self.core_type(ty, "std/temporal.type Date") => Ok(format!(
+                "is_struct({}, Elixir.Date)",
+                self.eval(value, lines)?
+            )),
+            As { value, .. } if self.core_type(self.p.nodes.ty(id), "std/temporal.type Date") => {
+                Ok(format!(
+                    "(case {} do %Elixir.Date{{}} = temper_result -> temper_result; _ -> throw(:temper_bubble) end)",
+                    self.eval(value, lines)?
+                ))
+            }
             Is { ty, value } if let Some(pattern) = self.json_pattern(ty) => {
                 Ok(format!("match?({pattern}, {})", self.eval(value, lines)?))
             }
@@ -1595,6 +1607,15 @@ end"#
                 Ok(self.new_list_builder("[]"))
             }
             New { ctor, args, .. }
+                if self.qname(ctor) == "std/temporal.type Date.constructor()" =>
+            {
+                self.date_new();
+                Ok(format!(
+                    "temper_date({})",
+                    self.args(args, lines)?.join(", ")
+                ))
+            }
+            New { ctor, args, .. }
                 if self.qname(ctor) == "std/json.type OrNullJsonAdapter.constructor()"
                     && let [adapter] = self.method_args(args) =>
             {
@@ -1669,6 +1690,20 @@ end"#
                     "{{{}, {}}}",
                     self.eval(*key, lines)?,
                     self.eval(*value, lines)?
+                ))
+            }
+            GetField { field, object }
+                if matches!(
+                    self.qname(field).as_str(),
+                    "std/temporal.type Date.year"
+                        | "std/temporal.type Date.month"
+                        | "std/temporal.type Date.day"
+                ) =>
+            {
+                Ok(format!(
+                    "({}).{}",
+                    self.eval(object, lines)?,
+                    self.p.name(field)
                 ))
             }
             GetField { field, object }
@@ -1912,6 +1947,29 @@ end"#
                 Ok(":done".into())
             }
             CallFunction { callee, args, .. }
+                if self.qname(callee).starts_with("std/temporal.type Date.") =>
+            {
+                let values = self.args(args, lines)?;
+                match (self.qname(callee).as_str(), values.as_slice()) {
+                    ("std/temporal.type Date.today()", []) => Ok("Elixir.Date.utc_today()".into()),
+                    ("std/temporal.type Date.fromIsoString()", [text]) => {
+                        self.date_parse();
+                        Ok(format!("temper_date_parse({text})"))
+                    }
+                    ("std/temporal.type Date.yearsBetween()", [a, b]) => {
+                        self.date_years();
+                        Ok(format!("temper_date_years({a}, {b})"))
+                    }
+                    ("std/temporal.type Date.decodeFromJson()", [tree, ic]) => {
+                        self.date_parse();
+                        Ok(format!(
+                            "(case {{{tree}, {ic}}} do {{{{:json_string, _, text}}, _}} -> temper_date_parse(text); _ -> throw(:temper_bubble) end)"
+                        ))
+                    }
+                    _ => Err(self.unsupported(id, self.qname(callee))),
+                }
+            }
+            CallFunction { callee, args, .. }
                 if self.p.nodes.list(args).is_empty()
                     && let Some(tag) = (match self.qname(callee).as_str() {
                         "std/json.int32JsonAdapter()" => Some("json_int"),
@@ -1960,6 +2018,17 @@ end"#
                     return self.test_call(id, receiver, op, args, lines);
                 }
                 match (q.as_str(), args) {
+                    ("std/temporal.type Date.toString()", []) => Ok(format!(
+                        "Elixir.Date.to_iso8601({})",
+                        self.eval(receiver, lines)?
+                    )),
+                    ("std/temporal.type Date.get dayOfWeek()", []) => {
+                        self.date_weekday();
+                        Ok(format!(
+                            "temper_date_weekday({})",
+                            self.eval(receiver, lines)?
+                        ))
+                    }
                     (
                         "std/json.type JsonAdapter.encodeToJson()"
                         | "std/json.type JsonAdapter.decodeFromJson()"

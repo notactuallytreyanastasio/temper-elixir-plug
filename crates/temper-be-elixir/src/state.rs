@@ -341,6 +341,7 @@ impl Effects {
                 generator.qname(target).as_str(),
                 "std/json.parseJsonToProducer()"
                     | "std/json.type JsonAdapter.encodeToJson()"
+                    | "std/temporal.type Date.encodeToJson()"
                     | "std/json.type OrNullJsonAdapter.encodeToJson()"
             ) || generator
                 .qnames

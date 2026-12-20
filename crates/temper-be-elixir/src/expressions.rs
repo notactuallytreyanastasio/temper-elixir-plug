@@ -302,6 +302,17 @@ defp temper_string_operand(value), do: to_string(value)"#,
             if self.effects.list_calls.contains(&id) {
                 return self.list_method(id, &q, receiver, args, lines);
             }
+            if q == "std/temporal.type Date.encodeToJson()"
+                && let [producer] = args
+            {
+                let date = self.eval(receiver, lines)?;
+                let key = self.eval(*producer, lines)?;
+                self.json_events();
+                return Ok(Value::State(format!(
+                    "temper_json_event({}, {key}, {{:json_string, Elixir.Date.to_iso8601({date})}})",
+                    self.heap
+                )));
+            }
             if let Some(method) = q.strip_prefix("std/json.type JsonSyntaxTreeProducer.")
                 && matches!(method, "toJsonSyntaxTree()" | "get jsonError()")
                 && args.is_empty()
