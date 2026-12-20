@@ -2040,6 +2040,16 @@
       "to_change_id": "5f98e7b5-5a00-496d-9eb3-54a7bbe66d0d",
       "weight": 1.0
     },
+    "42159968ba49ba349812": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:57:48.209053275+00:00",
+      "edge_id": "42159968ba49ba349812",
+      "edge_type": "leads_to",
+      "from_change_id": "85a10239-7ec3-48f4-a311-38299fcd0a29",
+      "rationale": "Verify policy and exact host reasons across generated consumers",
+      "to_change_id": "9a69b837-a286-4be4-a497-ae58ad3cdefb",
+      "weight": 1.0
+    },
     "4262fd9173747045f7d8": {
       "author": "Codex",
       "created_at": "2026-12-20T15:47:28.664333039+00:00",
@@ -3498,6 +3508,16 @@
       "from_change_id": "73781628-3c8c-4960-b279-1a161880be89",
       "rationale": "Preserve the previous optional dependency contract",
       "to_change_id": "cd6ba3d4-7d53-497f-82ad-780567126848",
+      "weight": 1.0
+    },
+    "6fad927793dfa793a527": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:54:48.428416311+00:00",
+      "edge_id": "6fad927793dfa793a527",
+      "edge_type": "leads_to",
+      "from_change_id": "65f9baa0-1c83-4506-a367-f72f1f9dabeb",
+      "rationale": "Move the shared policy into the portable library and retain exception identity",
+      "to_change_id": "8a90b488-e929-4eb9-9039-f90af50d4117",
       "weight": 1.0
     },
     "6fcd3564e08dd971cdd7": {
@@ -6110,6 +6130,16 @@
       "to_change_id": "90d3c6f0-0c30-438c-82b7-d28e647bff4c",
       "weight": 1.0
     },
+    "c2179d848e5f2590711c": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:57:49.007714967+00:00",
+      "edge_id": "c2179d848e5f2590711c",
+      "edge_type": "leads_to",
+      "from_change_id": "9a69b837-a286-4be4-a497-ae58ad3cdefb",
+      "rationale": "Multipart uses a separate streaming reader and owns temporary files",
+      "to_change_id": "fa34d787-775f-4230-9f15-829cbf9cc04e",
+      "weight": 1.0
+    },
     "c2c7b395e7952eafd193": {
       "author": "Codex",
       "created_at": "2026-12-20T19:39:18.718079221+00:00",
@@ -8038,6 +8068,16 @@
       "from_change_id": "f837a062-25ea-4afe-a161-2b7a29f41602",
       "rationale": "Verify opaque host bytes",
       "to_change_id": "5f98e7b5-5a00-496d-9eb3-54a7bbe66d0d",
+      "weight": 1.0
+    },
+    "fea306e5a8fd74982511": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:56:32.456932246+00:00",
+      "edge_id": "fea306e5a8fd74982511",
+      "edge_type": "leads_to",
+      "from_change_id": "8a90b488-e929-4eb9-9039-f90af50d4117",
+      "rationale": "Keep the portable implementation under behavioral parity",
+      "to_change_id": "85a10239-7ec3-48f4-a311-38299fcd0a29",
       "weight": 1.0
     },
     "fed9b81f41af708400c8": {
@@ -12436,9 +12476,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Compare streaming request body reader failures through parser pipelines",
-      "updated_at": "2026-12-20T19:50:25.794769362+00:00"
+      "updated_at": "2026-12-20T19:57:48.470849097+00:00"
     },
     "6611c592-ab1d-40a4-94d9-8073a50f53c6": {
       "author": "Codex",
@@ -13763,6 +13803,19 @@
       "title": "Continue precedes both Early Hints and the first two request bytes, while rejected requests skip it",
       "updated_at": "2026-12-20T19:32:17.627066285+00:00"
     },
+    "85a10239-7ec3-48f4-a311-38299fcd0a29": {
+      "author": "Codex",
+      "change_id": "85a10239-7ec3-48f4-a311-38299fcd0a29",
+      "created_at": "2026-12-20T19:56:32.268814131+00:00",
+      "description": "The only changed module row in the package report is Plug.Parsers.URLENCODED, whose lean BEAM previously matched. Using the same typed policy as JSON is worth the change from 19 to 18 lean matches. The required checks remain reproducibility, exports and observed behavior.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Keep shared Temper read policy despite a changed URLENCODED module",
+      "updated_at": "2026-12-20T19:56:32.268814131+00:00"
+    },
     "86018918-77d7-43ba-ad32-4ad8ad15e048": {
       "author": "Codex",
       "change_id": "86018918-77d7-43ba-ad32-4ad8ad15e048",
@@ -14022,6 +14075,20 @@
       "status": "completed",
       "title": "Prefix selection at 2048 elements takes about 46 reductions for a first match and 8235 for a miss",
       "updated_at": "2026-12-20T05:56:03.188363041+00:00"
+    },
+    "8a90b488-e929-4eb9-9039-f90af50d4117": {
+      "author": "Codex",
+      "change_id": "8a90b488-e929-4eb9-9039-f90af50d4117",
+      "created_at": "2026-12-20T19:54:48.083300912+00:00",
+      "description": "Generic identity equality ran in the interpreter but failed TMPL lowering. Pass an explicit comparison over opaque reasons and keep the selected exception module generic. Both parsers share the checked read_failure option. Existing manifests still use the built-in mapping. Exact comparison preserves the distinction between the atom timeout and similarly spelled binaries or tuples.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "cb443f58aca91f8e177e39bb8a9efde92f141016"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Select read exceptions in Temper using an exact host comparison",
+      "updated_at": "2026-12-20T19:54:48.083300912+00:00"
     },
     "8a967e40-3a69-4c7c-ab98-75af44653bd6": {
       "author": "Codex",
@@ -14743,6 +14810,20 @@
       "status": "completed",
       "title": "Generated multipart reader runs both scanners without upstream parser calls",
       "updated_at": "2026-12-20T11:45:15.976103532+00:00"
+    },
+    "9a69b837-a286-4be4-a497-ae58ad3cdefb": {
+      "author": "Codex",
+      "change_id": "9a69b837-a286-4be4-a497-ae58ad3cdefb",
+      "created_at": "2026-12-20T19:57:48.051278755+00:00",
+      "description": "Both CLI contracts, 157 interpreter and 157 generated tests, 208 local comparisons, 285 host and 121 native Mix tests, 14 parser tests on each checked profile, five precompiled transport checks and 565 upstream tests plus 76 doctests passed. The package check reproduced all 362 exports and the updated comparison. Each Mix consumer now exercises 1101 pipeline scenarios. Timeout atom yields 408, lookalike strings and tuples yield 400. Prefix reads, suffix, callback and single delivery match.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "393757c379475527c5fad70995bd1f3d2a122cc0"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Match 45 body reader failures per Mix consumer",
+      "updated_at": "2026-12-20T19:57:48.624938763+00:00"
     },
     "9a6f6b62-cdb8-4029-bb7c-18c498c5393b": {
       "author": "Codex",
@@ -18777,6 +18858,19 @@
       "status": "completed",
       "title": "Generated Builder passes all seven pinned cases and the router, logging and telemetry pipelines",
       "updated_at": "2026-12-20T05:42:20.470100552+00:00"
+    },
+    "fa34d787-775f-4230-9f15-829cbf9cc04e": {
+      "author": "Codex",
+      "change_id": "fa34d787-775f-4230-9f15-829cbf9cc04e",
+      "created_at": "2026-12-20T19:57:48.824818332+00:00",
+      "description": "Drive request adapter errors at header and body reads, including after an earlier part has been stored. Compare exception wrapping, callbacks, partial files, owner cleanup and successful retry with upstream Plug in both Mix consumers.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Check multipart read failures after upload allocation",
+      "updated_at": "2026-12-20T19:57:48.824818332+00:00"
     },
     "fb1fc2be-47ae-4a9e-93bf-12574dc4a851": {
       "author": "Codex",
