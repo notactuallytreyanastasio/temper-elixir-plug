@@ -608,6 +608,15 @@ test("only a prepared normal response selects delivery") {
   }
 }
 
+test("delivery selects exactly one prepared transport") {
+  assert(deliveryMode<Int>("set", 1, 2, 3, 0) == 1);
+  assert(deliveryMode<Int>("set_chunked", 1, 2, 3, 0) == 2);
+  assert(deliveryMode<Int>("set_file", 1, 2, 3, 0) == 3);
+  for (let state of ["unset", "file", "chunked", "sent", "upgraded", "other"]) {
+    assert(deliveryMode<Int>(state, 1, 2, 3, 0) == 0);
+  }
+}
+
 test("callbacks run only for prepared response modes") {
   for (let state of ["set", "set_file", "set_chunked"]) {
     assert(isPrepared(state));

@@ -20,6 +20,18 @@ export let sendAction<T>(state: String, missing: T, deliver: T, sent: T): T {
   } else { sent }
 }
 
+// Select the transport after callbacks have preserved the prepared state.
+// The host supplies operations, so only the chosen adapter runs.
+export let deliveryMode<T>(state: String, response: T, chunked: T, file: T, invalid: T): T {
+  if (state == "set") {
+    response
+  } else if (state == "set_chunked") {
+    chunked
+  } else if (state == "set_file") {
+    file
+  } else { invalid }
+}
+
 // A failed callback or delivery must leave the owner unnotified.
 export let sendResponse<T>(
   callbacks: List<fn (T): T>, initial: T,

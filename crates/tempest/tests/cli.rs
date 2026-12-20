@@ -8208,6 +8208,78 @@ fn elixir_cookie_overflow_requires_a_proven_wire_byte_bound() {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_compiles_delivery_modes_only_for_matching_adapter_contracts() {
+    let source = include_str!("../../temper-be-elixir/examples/plug/src/callbacks.temper");
+    let binding = r#"[{"kind":"send_resp","module":"Temper.Example","function":"sendResponse","delivery":"deliveryMode"}]"#;
+    with_library("elixir-delivery", &[], |dir| {
+        let root = Path::new(dir);
+        let build = |source: &str, binding: &str| {
+            fs::write(root.join("callbacks.temper"), source).unwrap();
+            fs::write(root.join("elixir.bindings.json"), binding).unwrap();
+            tempest(&["build", "-w", dir, "-b", "elixir"])
+        };
+        let emitted =
+            || fs::read_to_string(root.join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
+        let (code, out, err) = build(source, binding);
+        assert_eq!(code, 0, "{out}{err}");
+        let original = emitted();
+        assert!(!original.contains("delivery_mode("));
+        let legacy = binding.replace(r#","delivery":"deliveryMode""#, "");
+        let (code, out, err) = build(source, &legacy);
+        assert_eq!(code, 0, "{out}{err}");
+        assert_eq!(original, emitted());
+
+        // Check that clause ordering comes from the Temper body.
+        let chunk = "state == \"set_chunked\") {\n    chunked";
+        let file = "state == \"set_file\") {\n    file";
+        let reordered = source
+            .replace(chunk, "SWAP")
+            .replace(file, chunk)
+            .replace("SWAP", file);
+        let (code, out, err) = build(&reordered, binding);
+        assert_eq!(code, 0, "{out}{err}");
+        let changed = emitted();
+        let dispatch = changed.split_once("case expected do").unwrap().1;
+        assert!(dispatch.find(":set_file ->").unwrap() < dispatch.find(":set_chunked ->").unwrap());
+        assert!(dispatch.contains(
+            "{:file, adapter.send_file(payload, ready.status, headers, path, offset, length)}"
+        ));
+
+        for (from, to, reason) in [
+            (
+                "else { invalid }",
+                "else { response }",
+                "reject unrecognized states",
+            ),
+            ("    chunked\n", "    file\n", "does not match its adapter"),
+            (file, chunk, "unique delivery states"),
+            (
+                "    response\n",
+                "    console.log(state); response\n",
+                "literal state comparisons",
+            ),
+            (
+                " else if (state == \"set_file\") {\n    file\n  }",
+                "",
+                "cover all three",
+            ),
+            ("invalid: T", "invalid: Int", "expected delivery selector"),
+        ] {
+            let mut invalid = source.replacen(from, to, 1);
+            if from == "invalid: T" {
+                invalid = invalid.replace("else { invalid }", "else { response }");
+            }
+            let (code, out, err) = build(&invalid, binding);
+            assert!(
+                code != 0 && format!("{out}{err}").contains(reason),
+                "{from}: {out}{err}"
+            );
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_send_action_compiles_only_proven_state_selections() {
     let source = include_str!("../../temper-be-elixir/examples/plug/src/callbacks.temper");
     let binding = r#"[{"kind":"send_resp","module":"Temper.Example","function":"sendResponse","action":"sendAction"}]"#;

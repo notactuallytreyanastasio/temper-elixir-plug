@@ -36,15 +36,7 @@ defp deliver_response(
 
     {state, result} =
       case expected do
-        :set ->
-          {:sent, adapter.send_resp(payload, ready.status, headers, ready.resp_body)}
-
-        :set_chunked ->
-          {:chunked, adapter.send_chunked(payload, ready.status, headers)}
-
-        :set_file ->
-          {path, offset, length} = file_range
-          {:file, adapter.send_file(payload, ready.status, headers, path, offset, length)}
+        DELIVERY_CLAUSES
       end
 
     {:ok, body, next} = result

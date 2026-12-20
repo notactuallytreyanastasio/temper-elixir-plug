@@ -327,6 +327,7 @@ enum Binding {
         module: String,
         function: String,
         action: Option<String>,
+        delivery: Option<String>,
         unsent: Option<String>,
         status_module: Option<String>,
         cookie_module: Option<String>,
@@ -419,6 +420,42 @@ fn send_clauses(cases: &[(Option<&str>, usize)]) -> Result<String, String> {
         ));
     }
     Ok(clauses.join("\n"))
+}
+
+// The adapter arities and result tags belong to the Plug ABI. Only a
+// file send has a range. Never emit a mismatched or partial dispatcher.
+fn delivery_clauses(cases: &[(Option<&str>, usize)]) -> Result<String, String> {
+    let Some(((None, 3), modes)) = cases.split_last() else {
+        return Err("delivery must reject unrecognized states".into());
+    };
+    let mut seen = HashSet::new();
+    let mut clauses = vec![];
+    for &(state, action) in modes {
+        let Some(state) = state else {
+            return Err("unexpected delivery fallback".into());
+        };
+        if !seen.insert(state) {
+            return Err("expected unique delivery states".into());
+        }
+        let operation = match (state, action) {
+            ("set", 0) => {
+                "{:sent, adapter.send_resp(payload, ready.status, headers, ready.resp_body)}"
+            }
+            ("set_chunked", 1) => {
+                "{:chunked, adapter.send_chunked(payload, ready.status, headers)}"
+            }
+            ("set_file", 2) => {
+                "{path, offset, length} = file_range\n          {:file, adapter.send_file(payload, ready.status, headers, path, offset, length)}"
+            }
+            _ => return Err("delivery state does not match its adapter operation".into()),
+        };
+        clauses.push(format!(":{state} ->\n          {operation}"));
+    }
+    if seen.len() != 3 {
+        return Err("delivery must cover all three prepared states".into());
+    }
+    // An unmatched case raises CaseClauseError, as in the original adapter.
+    Ok(clauses.join("\n\n        "))
 }
 
 // Plug checks response state before validating the remaining arguments.
@@ -3648,6 +3685,7 @@ end"#
             }
             Binding::SendResp {
                 action,
+                delivery,
                 cookie_overflow,
                 status_module,
                 cookie_module,
@@ -3679,6 +3717,26 @@ end"#
                     vec![(Some("unset"), 0), (Some("set"), 1), (None, 2)]
                 };
                 let clauses = send_clauses(&cases)?;
+                let modes = if let Some(name) = delivery {
+                    let (selector, params, body, signature) = exported(name)?;
+                    if !matches!(self.p.decls.type_params(selector), [t] if opaque(signature.result, *t))
+                        || !matches!(signature.params, [TypeId::STRING, rest @ ..]
+                            if rest == [signature.result; 4])
+                    {
+                        return Err("expected delivery selector <T>(String, T, T, T, T): T".into());
+                    }
+                    self.literal_actions(params, body)
+                        .ok_or("expected literal state comparisons returning delivery parameters")?
+                } else {
+                    // Manifests predating the portable delivery selector.
+                    vec![
+                        (Some("set"), 0),
+                        (Some("set_chunked"), 1),
+                        (Some("set_file"), 2),
+                        (None, 3),
+                    ]
+                };
+                let dispatch = delivery_clauses(&modes)?;
                 let limit = if let Some(predicate) = cookie_overflow {
                     let (decl, params, body, sig) = exported(predicate)?;
                     if !self.p.decls.type_params(decl).is_empty()
@@ -3695,6 +3753,7 @@ end"#
                 };
                 let body = include_str!("send_resp.ex")
                     .trim_end()
+                    .replace("DELIVERY_CLAUSES", &dispatch)
                     .replace("COOKIE_BYTE_LIMIT", &limit.to_string())
                     .replace("Temper.Portable.send_response", &target)
                     .replace(

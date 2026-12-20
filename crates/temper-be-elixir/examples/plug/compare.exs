@@ -1417,6 +1417,31 @@ defmodule PlugParityTest do
     assert run.(Temper.Plug.Conn) === run.(Plug.Conn)
   end
 
+  test "a failed callback prevents adapter dispatch and owner notification in every mode" do
+    for module <- [Plug.Conn, Temper.Plug.Conn],
+        {operation, args, expected} <- [
+          {:send_resp, [200, "body"], :set},
+          {:send_chunked, [200], :set_chunked},
+          {:send_file, [200, "unused"], :set_file}
+        ] do
+      ref = make_ref()
+      input = %{conn(:get, "/") | adapter: {DeliveryProbe, ref}}
+
+      pending =
+        Plug.Conn.register_before_send(input, fn ready ->
+          assert ready.state == expected
+          raise "stop before delivery"
+        end)
+
+      assert_raise RuntimeError, "stop before delivery", fn ->
+        apply(module, operation, [pending | args])
+      end
+
+      refute_received message when is_tuple(message) and elem(message, 0) == ref
+      refute_received {:plug_conn, :sent}
+    end
+  end
+
   test "failed delivery and invalid states never notify the owner" do
     base =
       Plug.Conn.register_before_send(conn(:get, "/"), fn conn ->
