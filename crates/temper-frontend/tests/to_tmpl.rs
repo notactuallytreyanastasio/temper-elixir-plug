@@ -568,6 +568,33 @@ fn translate_source(name: &str, source: &str) -> Program {
 }
 
 #[test]
+fn host_only_classes_keep_their_methods_without_a_fallback() {
+    let mut p = translate_source(
+        "hostonly",
+        r#"
+    @connected
+    export class Request<C>(private conn: C) {
+      public header(key: String): List<String>;
+      public register(callback: fn (C): C): C;
+    }
+    @connected
+    export class Fallback {
+      public value(): Int { 42 }
+    }
+"#,
+    );
+    p.host.no_connected = true;
+    for (name, needs_host) in [("Request", true), ("Fallback", false)] {
+        let class = p.decls.ids().find(|&d| p.name(d) == name).unwrap();
+        assert_eq!(
+            temper_tmpl::host::uses_host(&p, class, &["elixir"]),
+            needs_host
+        );
+    }
+    check_partition("hostonly", &p);
+}
+
+#[test]
 fn explicit_type_arguments_do_not_shift_list_literal_targets() {
     translate_source(
         "listtargets",

@@ -134,10 +134,8 @@ impl Translator<'_> {
         let interface = self.data(class) & CLASS_INTERFACE != 0;
         let span = self.s.library.tree.span(class);
         if self.data(class) & CLASS_CONNECTED != 0 && !self.s.library.in_std(span.start) {
-            // A user's `@connected` class with its Temper implementation,
-            // which backends without host code for it translate (one
-            // without, all bodiless methods, is "not yet", below):
-            // connected as a function is (`declare_top_level`).
+            // Select host code for the class as a whole. Bodiless
+            // instance methods also carry CONNECTED for IR validation.
             match (self.s.library.connected.get(&class)).and_then(|c| c.backends.as_ref()) {
                 None => self.b.add_facts(decl, Facts::CONNECTED),
                 Some(listed) if listed.is_empty() => {}
@@ -304,7 +302,11 @@ impl Translator<'_> {
                 };
                 // Only a connected class's methods (#633) have no body.
                 if !interface && !connected && self.data(f) & FN_NO_BODY != 0 {
-                    return self.not_yet(m, "a connected class");
+                    let owner = self.b.program().decls.get(decl);
+                    if is_static || !owner.facts.contains(Facts::CONNECTED) {
+                        return self.not_yet(m, "a bodiless class member");
+                    }
+                    facts = facts | Facts::CONNECTED;
                 }
                 let generic = !core::type_params(&self.s.library.tree, f).is_empty();
                 let sig = if role == ROLE_SETTER || generic {
