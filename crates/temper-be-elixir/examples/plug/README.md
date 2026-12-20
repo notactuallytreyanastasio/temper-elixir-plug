@@ -3,7 +3,9 @@
 The example targets [Plug 1.18.1](https://github.com/elixir-plug/plug/tree/v1.18.1).
 The code under `src` runs with either the Temper interpreter or the Elixir
 backend. From this directory, run the following with the experimental
-Tempest CLI, Elixir, Mix and Hex installed.
+Tempest CLI, Elixir 1.18 or newer, Mix and Hex installed. The integration
+tests exercise the built-in `JSON` module. Applications can supply their
+own decoder.
 
 ```sh
 temper test -w . -b interp -b elixir -v
@@ -23,8 +25,8 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 52 generated tests
-plus five integration tests covering pipeline dispatch, buffered multipart
+loads the compiled middleware application and runs its 54 generated tests
+plus six integration tests covering pipeline dispatch, JSON, buffered multipart
 reads, streamed uploads, form decoding with path precedence and an ETS
 session round trip through creation, renewal and deletion. The reference VM sees only dependency BEAMs.
 
@@ -56,6 +58,7 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | method_override_test.exs | 8 | All tests |
 | html_test.exs | 8 | Both tests and all six doctests |
 | conn_test.exs | 126 | Top-level tests with a supported call and all five nested signed and encrypted cookie tests |
+| parsers/json_test.exs | 16 | All JSON decoder, reader, nesting and error tests |
 | parsers_test.exs | 32 | All dispatcher tests, including fallthrough, pass rules and multipart uploads with the generated parser |
 | session_test.exs | 13 | All middleware tests, excluding the separate Plug.Session.Store doctests |
 | conn/cookies_test.exs | 16 | All 13 tests and three doctests |
@@ -63,11 +66,11 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | conn/query_test.exs | 29 | All 15 tests and 14 doctests |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 230 tests and 64 doctests are separate from the 115 local comparisons.
+These 246 tests and 64 doctests are separate from the 119 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. It does not cover the deprecated `Plug.Conn.Query.decode_pair/2`,
 which remains unimplemented. The selection omits nine connection tests,
-doctests outside HTML, cookies, query and utilities, and 20 other
+doctests outside HTML, cookies, query and utilities, and 19 other
 test files. The remaining connection tests cover six test-adapter and field
 checks, dynamic access to unfetched fields and two inspection cases. A mixed test can still use upstream operations for setup or
 assertions. Passing these tests establishes no BEAM byte parity.
@@ -94,6 +97,7 @@ assertions. Passing these tests establishes no BEAM byte parity.
 | Plug.Conn.put_status/2 | isUnsent | Update status without changing response state |
 | Plug.Conn.resp/3 | isUnsent | Prepare the status, body and state together |
 | Plug.Parsers.init/1, call/2 | parsesBody, runSteps, acceptsMedia, parserParams | Try parsers in order, stop on success or error and merge parameters |
+| Plug.Parsers.JSON.init/1, parse/5 | acceptsJson, jsonParams | Decode application JSON and structured suffixes with the configured decoder and wrap non-object results |
 | Plug.Parsers.MULTIPART.init/1, parse/5, multipart_to_params/3 | acceptsMultipart, multipartField, readWhile | Select fields and files, stream bytes and assemble parameters with the generated decoder |
 | Plug.Parsers.URLENCODED.init/1, parse/5 | parseForm | Check the media type, call the configured reader and decode successful bodies with the generated query module |
 | Plug.Conn.Query.encode/1,2 | queryFields | Build field paths in Temper and convert nested iodata to a binary at the boundary |
@@ -390,7 +394,7 @@ before passing opaque host values into generated code.
   media type leaves an unfetched body intact. Parameters merge in order
   from query to existing values, body and finally path. The runner checks
   BEAM imports for dispatch and policy calls and checks both the shorthand
-  and explicit URL-encoded module at initialization. Plug still supplies
+  and explicit modules for all three built-in parsers at initialization. Plug still supplies
   the Erlang boundary scanner, upload management, exceptions and connection structs.
   Parser names come from trusted application configuration.
 
@@ -413,6 +417,18 @@ before passing opaque host values into generated code.
   context. Comparisons exercise all 65,536 two-byte inputs after a valid
   Unicode prefix, truncated sequences, surrogate encodings, overlong forms,
   code points above U+10FFFF and a 400,000-byte valid binary.
+
+* `json_parser` uses the [Temper media and nesting policies](src/parsers.temper)
+  and [Elixir callbacks](../../src/json_parser.ex). The dispatcher’s optional
+  `json` entry points to a parser sharing its connection module. Omitting it
+  keeps upstream JSON resolution. Initialization checks the decoder module,
+  function and arity. A matching request reads the body once. An empty
+  body returns an empty map without calling the decoder. Non-map terms
+  are wrapped under `"_json"`, including `nil` and `false`. The
+  `:nest_all_json` option wraps maps as well. Only decoder exceptions
+  become `Plug.Parsers.ParseError`. Tests run the pinned upstream fixture
+  decoder, a custom decoder returning arbitrary Elixir terms and the built-in
+  `JSON` module through a compiled Plug.Builder pipeline.
 
 * `form_parser` requires a `connection` with a `read_body` binding and a
   `query_module` with a `query_decoder` binding. The compiler checks that
@@ -680,6 +696,6 @@ result type before writing files.
    to safely carry state and model response lifecycle errors.
 3. Port request and response operations, then compose pipelines with
    before-send callbacks. Test each transition against the host adapter.
-4. Expand to routing, JSON parsing, upload management, session stores and the
+4. Expand to routing, upload management, session stores and the
    remaining library modules. Keep using established host cryptographic
    libraries for signing and encryption.

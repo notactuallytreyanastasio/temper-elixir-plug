@@ -840,6 +840,16 @@
       "to_change_id": "33f3202e-5ebd-4abe-87a0-6eb66bbb0065",
       "weight": 1.0
     },
+    "6bf07466199b5e930e1e": {
+      "author": "Codex",
+      "created_at": "2026-12-20T03:05:08.295506756+00:00",
+      "edge_id": "6bf07466199b5e930e1e",
+      "edge_type": "leads_to",
+      "from_change_id": "3efa764d-1d29-4fc5-8935-f566f6acbcb8",
+      "rationale": "All three built-in parsers have generated boundaries, but reusable interface dispatch is missing.",
+      "to_change_id": "cfb7837b-b94d-49c7-be76-14bec788454a",
+      "weight": 1.0
+    },
     "6dd52cc72e63f5116c89": {
       "author": "Codex",
       "created_at": "2026-12-20T02:41:15.864713225+00:00",
@@ -1058,6 +1068,16 @@
       "from_change_id": "63f3a650-c62c-42d9-99fb-3b0feae24053",
       "rationale": "Preserve key escaping, duplicate policy and encoder side effects",
       "to_change_id": "44943d99-5e3f-4964-ac6a-0dff786bb51d",
+      "weight": 1.0
+    },
+    "843c2c09b744f5a0edd8": {
+      "author": "Codex",
+      "created_at": "2026-12-20T03:05:08.090204636+00:00",
+      "edge_id": "843c2c09b744f5a0edd8",
+      "edge_type": "leads_to",
+      "from_change_id": "52eb4b41-9c1f-40f0-b0b6-5e0c1f54bceb",
+      "rationale": "Exercise the upstream fixture, arbitrary terms and real JSON in a compiled consumer.",
+      "to_change_id": "3efa764d-1d29-4fc5-8935-f566f6acbcb8",
       "weight": 1.0
     },
     "85044e4b4f619dacb926": {
@@ -1338,6 +1358,16 @@
       "from_change_id": "21668cdb-b4ce-45d6-a6e2-e323ec7cd140",
       "rationale": "Validate callback execution directly and under the upstream sender",
       "to_change_id": "8f6502b0-7676-4516-b4eb-2ff68ad88dad",
+      "weight": 1.0
+    },
+    "a209b41ad45fc64960fc": {
+      "author": "Codex",
+      "created_at": "2026-12-20T03:04:17.230019633+00:00",
+      "edge_id": "a209b41ad45fc64960fc",
+      "edge_type": "leads_to",
+      "from_change_id": "b796d1bc-b85e-4a59-9393-c4572e0199da",
+      "rationale": "Keep codec choice in the consuming application.",
+      "to_change_id": "52eb4b41-9c1f-40f0-b0b6-5e0c1f54bceb",
       "weight": 1.0
     },
     "a23c3fa8d914a430f24d": {
@@ -2138,6 +2168,16 @@
       "from_change_id": "6de3fb3b-16cf-49d5-b101-f6d1595deac6",
       "rationale": "The observer binding already holds the value needed by Game.shift.",
       "to_change_id": "4c60ab64-7129-4269-b45c-6ff973926457",
+      "weight": 1.0
+    },
+    "f5fee6b6c996bbba0a4f": {
+      "author": "Codex",
+      "created_at": "2026-12-20T03:04:16.869013070+00:00",
+      "edge_id": "f5fee6b6c996bbba0a4f",
+      "edge_type": "leads_to",
+      "from_change_id": "a26e87dd-284f-4aa5-984a-b57290e33d76",
+      "rationale": "Compile application suffix selection and map wrapping with host-term fidelity.",
+      "to_change_id": "b796d1bc-b85e-4a59-9393-c4572e0199da",
       "weight": 1.0
     },
     "f6fbebb9a948f1de3669": {
@@ -3044,6 +3084,20 @@
       "title": "Exercise RFC 665 in a handwritten GenServer",
       "updated_at": "2026-12-19T17:59:05.023959013+00:00"
     },
+    "3efa764d-1d29-4fc5-8935-f566f6acbcb8": {
+      "author": "Codex",
+      "change_id": "3efa764d-1d29-4fc5-8935-f566f6acbcb8",
+      "created_at": "2026-12-20T03:05:07.948664682+00:00",
+      "description": "All 54 portable cases passed per target, 60 Mix tests and 119 local comparisons passed. Both selected upstream runs passed 246 tests and 64 doctests. Checked imports and explicit and shorthand decoder registration. Real Elixir JSON terms and malformed inputs matched the pinned Plug dispatcher.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "57015926c9fbc771732fc8a675ca6a27fa616ae7"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Pass all 16 upstream JSON cases and compiled JSON pipeline checks",
+      "updated_at": "2026-12-20T03:05:08.017956980+00:00"
+    },
     "42890873-bbf8-41a2-8fde-c14a814c21b6": {
       "author": "Codex",
       "change_id": "42890873-bbf8-41a2-8fde-c14a814c21b6",
@@ -3306,6 +3360,20 @@
       "status": "completed",
       "title": "Pass 61 upstream tests per target including generated send_resp/3",
       "updated_at": "2026-12-20T00:02:00.640610926+00:00"
+    },
+    "52eb4b41-9c1f-40f0-b0b6-5e0c1f54bceb": {
+      "author": "Codex",
+      "change_id": "52eb4b41-9c1f-40f0-b0b6-5e0c1f54bceb",
+      "created_at": "2026-12-20T03:04:17.008384490+00:00",
+      "description": "Check generated read_body ownership and the media predicate and generic nesting signatures. The Elixir boundary validates module or MFA decoders, preserves extra arguments and maps read failures and decoder exceptions to Plug errors. Legacy manifests retain upstream JSON resolution.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "807b41fbdbaf38f78e8dd700bb3eb18cd7a58f23"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Bind Plug JSON reader and decoder configuration to validated Temper policies",
+      "updated_at": "2026-12-20T03:04:17.116481443+00:00"
     },
     "5643e4a2-8b56-4eea-8f41-bc7d88e3a16d": {
       "author": "Codex",
@@ -4177,9 +4245,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Compile Plug.Parsers.JSON with the generated body reader and configurable host decoder",
-      "updated_at": "2026-12-20T02:59:45.832176961+00:00"
+      "updated_at": "2026-12-20T03:04:16.392251611+00:00"
     },
     "a32b678c-cad6-4539-ab6f-391ab42202eb": {
       "author": "Codex",
@@ -4495,6 +4563,20 @@
       "title": "Verify six more header operations and real parser and response pipelines",
       "updated_at": "2026-12-20T01:05:08.690727286+00:00"
     },
+    "b796d1bc-b85e-4a59-9393-c4572e0199da": {
+      "author": "Codex",
+      "change_id": "b796d1bc-b85e-4a59-9393-c4572e0199da",
+      "created_at": "2026-12-20T03:04:16.605048838+00:00",
+      "description": "Match identical string locals, both end indices and a literal negative step equal to the suffix scalar count. Retain general slicing for mismatched widths and foreign indices. A generic wrapper callback lets Temper preserve arbitrary decoder terms.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "e0f70ffd2ada90c978991782efe0bf077131ffb9"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Lower exact literal suffix slices to String.ends_with? and keep JSON nesting in Temper",
+      "updated_at": "2026-12-20T03:04:16.729944980+00:00"
+    },
     "b798c957-5f00-4e52-9a0e-27267a936527": {
       "author": "Codex",
       "change_id": "b798c957-5f00-4e52-9a0e-27267a936527",
@@ -4762,6 +4844,19 @@
       "status": "completed",
       "title": "Fold cookie segments into a native map in portable Temper",
       "updated_at": "2026-12-20T01:31:42.441295162+00:00"
+    },
+    "cfb7837b-b94d-49c7-be76-14bec788454a": {
+      "author": "Codex",
+      "change_id": "cfb7837b-b94d-49c7-be76-14bec788454a",
+      "created_at": "2026-12-20T03:05:08.165953102+00:00",
+      "description": "Start with interfaces-pure-virtual in the shared inventory. Inspect declaration and override relationships. Verify generic substitution, single receiver evaluation, effect ordering and calls from interface-typed values. Aim to reduce the dependence on Plug-specific callback templates.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Support pure virtual interface dispatch for typed callback contracts",
+      "updated_at": "2026-12-20T03:05:08.165953102+00:00"
     },
     "d070ee1b-23be-42fc-8a5b-762d5c9b6ee0": {
       "author": "Robert  Grayson",

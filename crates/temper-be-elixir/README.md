@@ -314,6 +314,9 @@ The compiler generates host-facing callback modules from an optional
   default start followed by `as StringIndex orelse fallback` branches
   on `:binary.match/2`. Only the miss arm evaluates the fallback.
   General searches return a byte offset or -1 for `StringIndex.none`.
+  An equality such as `s.slice(s.step(s.end, -5), s.end) == "+json"`
+  uses `String.ends_with?/2` when the indices all refer to the same
+  local and the step matches the literal's Unicode scalar count.
   Search starts inside a scalar advance to the next boundary. An empty
   needle beyond the end preserves the requested offset. Counts and steps
   use Unicode scalars. Code point constructors bubble on invalid scalars.
