@@ -2160,6 +2160,16 @@
       "to_change_id": "0ee662e9-857a-4958-81ec-7e0f31c10b4e",
       "weight": 1.0
     },
+    "4e1d471ff9db96186598": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:43:14.437751061+00:00",
+      "edge_id": "4e1d471ff9db96186598",
+      "edge_type": "leads_to",
+      "from_change_id": "4c03accf-f21d-4f09-827e-ac9f26aa31ae",
+      "rationale": "Exercise real request processes on persistent transports",
+      "to_change_id": "4723d4cc-750a-49e0-9128-7fef4b06fc24",
+      "weight": 1.0
+    },
     "4e4783d56315c05c441c": {
       "author": "Codex",
       "created_at": "2026-12-20T17:28:08.569453797+00:00",
@@ -4600,6 +4610,16 @@
       "to_change_id": "1f73b17f-8cf2-4168-86ae-429364d6ea0e",
       "weight": 1.0
     },
+    "9e1c9716ce5c7922bcac": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:45:35.749405758+00:00",
+      "edge_id": "9e1c9716ce5c7922bcac",
+      "edge_type": "leads_to",
+      "from_change_id": "4723d4cc-750a-49e0-9128-7fef4b06fc24",
+      "rationale": "Verify IDs and statuses on persistent cleartext and TLS connections",
+      "to_change_id": "7b14e00e-9584-4beb-834c-bddea5e50c47",
+      "weight": 1.0
+    },
     "9e3d94bac1947a1d4691": {
       "author": "Codex",
       "created_at": "2026-12-20T10:08:23.420103493+00:00",
@@ -6388,6 +6408,16 @@
       "from_change_id": "f0f77891-f23b-49b2-8f02-d52b4a788a9e",
       "rationale": "Resume roadmap compiler work with the Unfetched callback comparison",
       "to_change_id": "e3950367-a301-47d4-88aa-4821f8f99264",
+      "weight": 1.0
+    },
+    "e006a3becd2bfe2e318f": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:45:37.292512718+00:00",
+      "edge_id": "e006a3becd2bfe2e318f",
+      "edge_type": "leads_to",
+      "from_change_id": "7b14e00e-9584-4beb-834c-bddea5e50c47",
+      "rationale": "Follow real request context through routing and redirects",
+      "to_change_id": "5fe11884-5868-4c81-a3a8-d1e9a093a00f",
       "weight": 1.0
     },
     "e02c9467d6a326e450aa": {
@@ -10146,6 +10176,19 @@
       "title": "Select opaque reason and stack pairs before reraising native exceptions",
       "updated_at": "2026-12-20T04:08:20.762157329+00:00"
     },
+    "4723d4cc-750a-49e0-9128-7fef4b06fc24": {
+      "author": "Codex",
+      "change_id": "4723d4cc-750a-49e0-9128-7fef4b06fc24",
+      "created_at": "2026-12-20T18:43:14.258756661+00:00",
+      "description": "Attach a scoped telemetry handler on the canonical Cowboy fixture. Alternate supplied and generated IDs across existing requests and compare worker identity, assigned ID, logger metadata, response header and final status. Do not double-count exchanges.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Correlate server start and stop events with each parser wire response",
+      "updated_at": "2026-12-20T18:43:14.646159037+00:00"
+    },
     "482dd554-82b2-423c-8a09-3290857aced5": {
       "author": "Codex",
       "change_id": "482dd554-82b2-423c-8a09-3290857aced5",
@@ -10334,9 +10377,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Check request correlation through real Cowboy parser requests",
-      "updated_at": "2026-12-20T18:43:07.109017820+00:00"
+      "updated_at": "2026-12-20T18:45:36.767300446+00:00"
     },
     "4c291667-12d3-4f7d-bff9-abbc032e10cf": {
       "author": "Codex",
@@ -11114,6 +11157,19 @@
       "status": "completed",
       "title": "Verify the complete Plug 1.18.1 cookie module and arbitrary byte round trips",
       "updated_at": "2026-12-20T01:32:09.194364323+00:00"
+    },
+    "5fe11884-5868-4c81-a3a8-d1e9a093a00f": {
+      "author": "Codex",
+      "change_id": "5fe11884-5868-4c81-a3a8-d1e9a093a00f",
+      "created_at": "2026-12-20T18:45:36.970561582+00:00",
+      "description": "Combine RewriteOn, SSL, nested forwarding and URL generation. Verify exact Location, path and query encoding, endpoint-observed origin and restored path state with ordinary proxy fixtures in both consumers.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Compare externally visible URLs and redirects through mounted Plug applications",
+      "updated_at": "2026-12-20T18:45:36.970561582+00:00"
     },
     "5fef495a-b4f5-499b-b2dd-a08a1f3fefd3": {
       "author": "Codex",
@@ -12228,6 +12284,20 @@
       "status": "completed",
       "title": "All 20 cookie store tests run on the generated session pipeline",
       "updated_at": "2026-12-20T07:52:03.537229884+00:00"
+    },
+    "7b14e00e-9584-4beb-834c-bddea5e50c47": {
+      "author": "Codex",
+      "change_id": "7b14e00e-9584-4beb-834c-bddea5e50c47",
+      "created_at": "2026-12-20T18:45:35.576531295+00:00",
+      "description": "144 client and 144 generated request IDs, 18 persistent connections. 3 reference checks and 5 each on replacement via precompiled or downstream Cowboy. 362 matching exports across 60 modules, 565 upstream tests and 76 doctests passed. No change to wire request counts.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "afb24a6762a87398c83fada6ced0a072af6b3ae9"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "288 Cowboy parser responses agree with 576 server telemetry events",
+      "updated_at": "2026-12-20T18:45:36.028081900+00:00"
     },
     "7b358c51-e42f-4889-be41-7b3f7b36a543": {
       "author": "Codex",
