@@ -77,3 +77,21 @@ impl Generator<'_> {
         )))
     }
 }
+
+impl Generator<'_> {
+    pub(super) fn json_pattern(&self, ty: temper_tmpl::TypeId) -> Option<&'static str> {
+        let d = temper_tmpl::analysis::nominal_decl(self.p, ty)?;
+        Some(match self.qname(d).as_str() {
+            "std/json.type JsonArray" => "{:json_array, _, _}",
+            "std/json.type JsonObject" => "{:json_object, _, _}",
+            "std/json.type JsonString" => "{:json_string, _, _}",
+            "std/json.type JsonNull" => "{:json_null, _, _}",
+            "std/json.type JsonBoolean" => "{:json_boolean, _, _}",
+            "std/json.type JsonNumeric" => "{:json_number, _, _}",
+            "std/json.type JsonSyntaxTree" => {
+                "{tag, _, _} when tag in [:json_array, :json_object, :json_string, :json_null, :json_boolean, :json_number]"
+            }
+            _ => return None,
+        })
+    }
+}

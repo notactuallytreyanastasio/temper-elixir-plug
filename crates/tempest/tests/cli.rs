@@ -2785,6 +2785,54 @@ test("observed operations keep order and aliasing") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_json_tree_reads_match_interpreter() {
+    let source = r#"
+let {parseJson, JsonObject, JsonString, JsonArray, JsonNumeric, JsonNull, JsonBoolean} = import("std/json");
+export let name(text: String): String throws Bubble {
+  let obj = parseJson(text) as JsonObject;
+  let items = obj.propertyValueOrBubble("items") as JsonArray;
+  (items.elements[0] as JsonString).content
+}
+test("nested") {
+  assert(name('{"items":["a"],"items":["b"]}') == "b");
+  assert((name("[]") orelse "bad") == "bad");
+}
+test("kinds") {
+  let obj = parseJson('{"x":null,"x":false,"y":2.1}') as JsonObject;
+  assert(obj.properties["x"][0] is JsonNull);
+  assert(!(obj.propertyValueOrBubble("x") as JsonBoolean).content);
+  assert(obj.propertyValueOrNull("absent") == null);
+  assert(obj.propertyValueOrBubble("y") is JsonNumeric);
+}
+test("malformed and trailing input bubbles") {
+  for (let text of ["", "[", "[1,]", "nullx", "[]]", "{", "01", "[,]", "[1,,2]"]) {
+    assert((parseJson(text) orelse null) == null);
+  }
+}
+test("array elements and numeric classification") {
+  let a = parseJson("[null,null]") as JsonArray;
+  assert(a.elements[1] is JsonNull);
+  assert(parseJson(" [] ") is JsonArray);
+  assert(parseJson("1e9") is JsonNumeric);
+}
+"#;
+    with_library("elixir-json-tree", &[("tree.temper", source)], |dir| {
+        let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_eq!(code, 0, "{out}{err}");
+        let root = Path::new(dir).join("temper.out/elixir/a");
+        let generated = fs::read_to_string(root.join("lib/main.ex")).unwrap();
+        assert!(generated.contains("def name(text)"));
+        assert!(generated.contains(":json.decode("));
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 8 of 8\n"), "{out}{err}");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_json_text_producer_matches_interpreter() {
     let source = r#"
 let { JsonTextProducer } = import("std/json");

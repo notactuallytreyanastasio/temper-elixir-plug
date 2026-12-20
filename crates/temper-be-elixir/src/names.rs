@@ -61,6 +61,8 @@ pub(super) const RESERVED: &[&str] = &[
     "temper_list_pop",
     "temper_list_reverse",
     "temper_list_get_or",
+    "temper_json_parse",
+    "temper_json_node",
     "temper_json_new",
     "temper_json_emit",
     "temper_json_step",

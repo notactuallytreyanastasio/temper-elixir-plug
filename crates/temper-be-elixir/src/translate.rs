@@ -1489,6 +1489,15 @@ end"#
                     self.eval(value, lines)?
                 ))
             }
+            Is { ty, value } if let Some(pattern) = self.json_pattern(ty) => {
+                Ok(format!("match?({pattern}, {})", self.eval(value, lines)?))
+            }
+            As { value, .. } if let Some(pattern) = self.json_pattern(self.p.nodes.ty(id)) => {
+                Ok(format!(
+                    "(case {} do temper_result = {pattern} -> temper_result; _ -> throw(:temper_bubble) end)",
+                    self.eval(value, lines)?
+                ))
+            }
             Is { ty, value } if self.core_type(ty, "core.type StringBuilder") => Ok(format!(
                 "match?({{:temper_string_builder, ref}} when is_reference(ref), {})",
                 self.eval(value, lines)?
@@ -1608,6 +1617,9 @@ end"#
                 }
                 Ok(self.new_builder())
             }
+            New { ctor, .. } if self.qname(ctor).starts_with("std/json.") => {
+                Err(self.unsupported(id, self.qname(ctor)))
+            }
             New { ctor, args, .. } if self.qname(ctor) == "core.type Map.constructor()" => {
                 let [entries] = self.p.nodes.list(args) else {
                     return Err(self.unsupported(id, "Map constructor arity"));
@@ -1638,6 +1650,17 @@ end"#
                     self.eval(*key, lines)?,
                     self.eval(*value, lines)?
                 ))
+            }
+            GetField { field, object }
+                if matches!(
+                    self.qname(field).as_str(),
+                    "std/json.type JsonArray.elements"
+                        | "std/json.type JsonObject.properties"
+                        | "std/json.type JsonString.content"
+                        | "std/json.type JsonBoolean.content"
+                ) =>
+            {
+                Ok(format!("elem({}, 2)", self.eval(object, lines)?))
             }
             GetField { field, object } if self.qname(field) == "core.type ValueResult.value" => {
                 Ok(format!("elem({}, 1)", self.eval(object, lines)?))
@@ -1864,6 +1887,15 @@ end"#
             CallFunction { callee, .. } if self.qname(callee) == "core.doneResult()" => {
                 Ok(":done".into())
             }
+            CallFunction { callee, args, .. }
+                if self.qname(callee) == "std/json.parseJson()"
+                    && let [text] = self.p.nodes.list(args) =>
+            {
+                self.helpers
+                    .borrow_mut()
+                    .insert(include_str!("json_parse.ex").trim_end());
+                Ok(format!("temper_json_parse({})", self.eval(*text, lines)?))
+            }
             CallFunction { callee, .. } => Err(self.unsupported(id, self.qname(callee))),
             CallMethod {
                 method,
@@ -1879,6 +1911,22 @@ end"#
                     return self.test_call(id, receiver, op, args, lines);
                 }
                 match (q.as_str(), args) {
+                    (
+                        "std/json.type JsonObject.propertyValueOrNull()"
+                        | "std/json.type JsonObject.propertyValueOrBubble()",
+                        [key],
+                    ) => {
+                        let object = self.eval(receiver, lines)?;
+                        let key = self.eval(*key, lines)?;
+                        let last = format!(
+                            "Elixir.List.last(Elixir.Map.get(elem({object}, 2), {key}, []))"
+                        );
+                        Ok(if q.ends_with("OrBubble()") {
+                            format!("({last} || throw(:temper_bubble))")
+                        } else {
+                            last
+                        })
+                    }
                     ("core.type SafeGenerator.nextSafe()", []) => {
                         self.helpers.borrow_mut().insert("defp temper_next_safe(state, {step, initial} = generator) do\n  step.(generator, Elixir.Map.merge(initial, state))\nend");
                         Ok(format!(

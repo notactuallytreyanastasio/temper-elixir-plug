@@ -175,3 +175,30 @@ fn generator_values() {
         assert_eq!(evaluate(&case, &elixir), "pass");
     });
 }
+
+// Run the original parse/cast/array checks even while the full program
+// needs the diagnostic producer and nullable adapters later in the file.
+#[test]
+fn json_array_reads() {
+    kit::with_stack(|| {
+        let Some(elixir) = kit::tool("ELIXIR", "elixir") else {
+            return kit::missing("elixir");
+        };
+        let Some(mut case) = inventory()
+            .into_iter()
+            .find(|c| c.key == "types-json-syntax-tree")
+        else {
+            assert!(std::env::var_os("TEMPER_CASES").is_some());
+            return;
+        };
+        case.key.push_str("-array-reads");
+        let (_, source) = case
+            .sources
+            .iter_mut()
+            .find(|(_, text)| text.contains("## Empty list"))
+            .unwrap();
+        source.truncate(source.find("## Malformed").unwrap());
+        case.expected.truncate(5);
+        assert_eq!(evaluate(&case, &elixir), "pass");
+    });
+}
