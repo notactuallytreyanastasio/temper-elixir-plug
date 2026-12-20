@@ -28,6 +28,10 @@ enum Binding {
         function: String,
         inputs: Vec<String>,
     },
+    PlugRun {
+        module: String,
+        function: String,
+    },
     BeforeSend {
         module: String,
         function: String,
@@ -114,6 +118,7 @@ impl Generator<'_> {
                 | Binding::SendResp {
                     module, function, ..
                 }
+                | Binding::PlugRun { module, function }
                 | Binding::Status { module, function }
                 | Binding::RunBeforeSend { module, function }
                 | Binding::BeforeSend { module, function }
@@ -138,6 +143,9 @@ impl Generator<'_> {
                     &[(&iodata, 1), (&iodata, 4)]
                 }
                 Binding::Plug { .. } => &[("init", 1)],
+                Binding::PlugRun { .. } => {
+                    &[("run", 2), ("invoke_plug", 3), ("check_plug_result", 3)]
+                }
                 Binding::Status { .. } => &[("reason_atom", 1), ("reason_phrase", 1)],
                 Binding::SendResp {
                     unsent,
@@ -427,6 +435,38 @@ impl Generator<'_> {
             && matches!(types.get(f.result), temper_tmpl::TypeData::TypeParam { decl } if decl == *param)
     }
 
+    // Keep the connection and step descriptor distinct. Both are opaque
+    // host values, and only the host-supplied callbacks know their layout.
+    fn pipeline_signature(
+        &self,
+        params: &[temper_tmpl::DeclId],
+        sig: &temper_tmpl::Signature<'_>,
+    ) -> bool {
+        let ([conn, step], [initial, steps, halted, invoke]) = (params, sig.params) else {
+            return false;
+        };
+        let types = &self.p.types;
+        let [item] = types.args(*steps) else {
+            return false;
+        };
+        let is_param = |ty, param| matches!(types.get(ty), temper_tmpl::TypeData::TypeParam { decl } if decl == param);
+        let callback = |ty, args: &[TypeId], result| {
+            types.signature(ty).is_some_and(|f| {
+                !f.bubbles
+                    && !f.optional.iter().any(|&opt| opt)
+                    && f.params == args
+                    && f.result == result
+            })
+        };
+        params.iter().all(|&d| self.p.decls.supers(d).is_empty())
+            && is_param(*initial, *conn)
+            && sig.result == *initial
+            && self.core_type(*steps, "core.type List")
+            && is_param(*item, *step)
+            && callback(*halted, &[*initial], TypeId::BOOLEAN)
+            && callback(*invoke, &[*initial, *item], *initial)
+    }
+
     fn binding(
         &self,
         m: &Module,
@@ -458,7 +498,10 @@ impl Generator<'_> {
         }
         if !matches!(
             binding,
-            Binding::BeforeSend { .. } | Binding::RunBeforeSend { .. } | Binding::SendResp { .. }
+            Binding::BeforeSend { .. }
+                | Binding::RunBeforeSend { .. }
+                | Binding::SendResp { .. }
+                | Binding::PlugRun { .. }
         ) && !self.p.decls.type_params(decl).is_empty()
         {
             return Err("expected a non-generic function".into());
@@ -466,6 +509,17 @@ impl Generator<'_> {
         let name = self.names.get(decl);
         let target = format!("{}.{name}", self.root);
         let (inputs, update) = match binding {
+            Binding::PlugRun { .. } => {
+                if !self.pipeline_signature(self.p.decls.type_params(decl), &sig) {
+                    return Err(
+                        "expected <T, S>(T, List<S>, fn (T): Boolean, fn (T, S): T): T".into(),
+                    );
+                }
+                let body = include_str!("plug_run.ex")
+                    .trim_end()
+                    .replace("Temper.Portable.run_steps", &target);
+                return Ok(("run".into(), 3, body));
+            }
             Binding::ByteEscape { name, .. } => {
                 check_name(name)?;
                 if sig.params != [TypeId::INT32]

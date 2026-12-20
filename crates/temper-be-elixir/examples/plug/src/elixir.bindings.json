@@ -1,5 +1,8 @@
 [
   {
+    "kind": "plug_run", "module": "Temper.Plug", "function": "runSteps"
+  },
+  {
     "kind": "byte_escape", "module": "Temper.Plug.HTML",
     "function": "htmlEntity", "name": "html_escape"
   },

@@ -2975,6 +2975,8 @@ fn elixir_plug_string_and_branch_semantics() {
         let adapters =
             fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
         assert_eq!(adapters.matches("@behaviour Plug").count(), 2);
+        assert!(adapters.contains("Temper.A.run_steps(conn, steps,"));
+        assert!(!adapters.contains("Plug.run("));
         assert!(adapters.contains("Temper.A.method_override(conn.method, value)"));
         assert!(adapters.contains("Temper.A.request_url(Atom.to_string(conn.scheme)"));
         assert!(adapters.contains("when is_function(callback, 1)"));
@@ -3785,6 +3787,34 @@ test("signed integer limits") {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
             assert!(out.ends_with("Tests passed: 4 of 4\n"), "{out}{err}");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_pipeline_requires_distinct_opaque_types_and_ordered_dispatch() {
+    let binding = r#"{"kind":"plug_run","module":"Temper.Example","function":"dispatch"}"#;
+    with_library("elixir-run", &[], |dir| {
+        let manifest = Path::new(dir).join("elixir.bindings.json");
+        fs::write(&manifest, format!("[{binding}]")).unwrap();
+        for signature in [
+            "<T>(x: T, items: List<T>, stop: fn (T): Boolean, call: fn (T, T): T)",
+            "<T, S>(x: T, items: List<S>, stop: fn (S): Boolean, call: fn (T, S): T)",
+            "<T, S>(x: T, items: List<S>, stop: fn (T): Boolean, call: fn (S, T): T)",
+            "<T, S>(x: T, items: List<S>, stop: fn (T): Boolean, call: fn (T, S): S)",
+        ] {
+            fs::write(
+                Path::new(dir).join("dispatch.temper"),
+                format!("export let dispatch{signature}: T {{ x }}"),
+            )
+            .unwrap();
+            let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+            assert_ne!(code, 0);
+            assert!(
+                format!("{out}{err}").contains("expected <T, S>"),
+                "{out}{err}"
+            );
         }
     });
 }
