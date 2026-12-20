@@ -3291,6 +3291,14 @@ fn elixir_plug_string_and_branch_semantics() {
             include_str!("../../temper-be-elixir/examples/plug/src/ets.test.temper"),
         ),
         (
+            "csrf.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/csrf.temper"),
+        ),
+        (
+            "csrf.test.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/csrf.test.temper"),
+        ),
+        (
             "exceptions.temper",
             include_str!("../../temper-be-elixir/examples/plug/src/exceptions.temper"),
         ),
@@ -5083,6 +5091,55 @@ fn elixir_unfetched_requires_a_typed_formatter_without_plug() {
         let (status, out, err) = build(source, &format!("{binding},{binding}"));
         assert!(
             status != 0 && format!("{out}{err}").contains("duplicate definition"),
+            "{out}{err}"
+        );
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_csrf_state_checks_callbacks_and_uses_only_otp() {
+    let source = include_str!("../../temper-be-elixir/examples/plug/src/csrf.temper");
+    let manifest = r#"[{"kind":"csrf_state","module":"Temper.State","function":"csrfState","session_key":"csrfSessionKey","session_size":"csrfSessionSize"}]"#;
+    with_library("elixir-csrf-state", &[("state.temper", source)], |dir| {
+        let root = Path::new(dir);
+        let build = |bindings: &str| {
+            fs::write(root.join("elixir.bindings.json"), bindings).unwrap();
+            tempest(&["build", "-w", dir, "-b", "elixir"])
+        };
+        let (code, out, err) = build(manifest);
+        assert_eq!(code, 0, "{out}{err}");
+        let project = root.join("temper.out/elixir/a");
+        let mix = fs::read_to_string(project.join("mix.exs")).unwrap();
+        assert!(mix.contains("deps: []") && mix.contains(":crypto"));
+        let generated = fs::read_to_string(project.join("lib/bindings.ex")).unwrap();
+        assert!(generated.contains("Temper.A.csrf_state("));
+        assert!(!generated.contains("Plug.CSRFProtection"));
+        for (old, new, expected) in [
+            ("csrfState", "csrfSessionSize", "expected CSRF state policy"),
+            (
+                "csrfSessionSize",
+                "csrfSessionKey",
+                "expected CSRF session size",
+            ),
+            ("csrfSessionKey", "csrfState", "expected CSRF session key"),
+        ] {
+            let (code, out, err) = build(&manifest.replace(old, new));
+            assert!(
+                code != 0 && format!("{out}{err}").contains(expected),
+                "{out}{err}"
+            );
+        }
+        fs::write(
+            root.join("state.temper"),
+            source
+                .replace("fn (Int): T", "fn (Int64): T")
+                .replace("fresh(18)", "fresh(18i64)"),
+        )
+        .unwrap();
+        let (code, out, err) = build(manifest);
+        assert!(
+            code != 0 && format!("{out}{err}").contains("expected CSRF state policy"),
             "{out}{err}"
         );
     });

@@ -344,6 +344,12 @@ enum Binding {
         function: String,
         reply: Option<AdapterReply>,
     },
+    CsrfState {
+        module: String,
+        function: String,
+        session_size: String,
+        session_key: String,
+    },
     MultipartContent {
         module: String,
         function: String,
@@ -892,6 +898,9 @@ impl Generator<'_> {
                 | Binding::UpgradeAdapter {
                     module, function, ..
                 }
+                | Binding::CsrfState {
+                    module, function, ..
+                }
                 | Binding::MultipartContent {
                     module, function, ..
                 }
@@ -1198,6 +1207,13 @@ impl Generator<'_> {
                     }
                     &[("fetch_query_params", 1)]
                 }
+                Binding::CsrfState { .. } => &[
+                    ("init", 1),
+                    ("load_state", 2),
+                    ("dump_state_from_session", 1),
+                    ("delete_csrf_token", 0),
+                    ("fresh_state", 1),
+                ],
                 Binding::MultipartContent { .. } => &[
                     ("parse_content_transfer_encoding", 1),
                     ("parse_content_type", 1),
@@ -2111,7 +2127,9 @@ end"#
             || bindings.iter().any(|b| {
                 matches!(
                     b,
-                    Binding::EtsStore { .. } | Binding::MultipartBuilder { .. }
+                    Binding::EtsStore { .. }
+                        | Binding::MultipartBuilder { .. }
+                        | Binding::CsrfState { .. }
                 )
             });
         let needs_telemetry = bindings
@@ -2131,6 +2149,7 @@ end"#
                     | Binding::BinaryList { .. }
                     | Binding::LegacyMime { .. }
                     | Binding::MultipartBuilder { .. }
+                    | Binding::CsrfState { .. }
                     | Binding::MultipartContent { .. }
                     | Binding::MultipartHeaders { .. }
                     | Binding::MultipartBody { .. }
@@ -2944,6 +2963,7 @@ end"#
                 | Binding::AdapterConn { .. }
                 | Binding::UpgradeAdapter { .. }
                 | Binding::MultipartBuilder { .. }
+                | Binding::CsrfState { .. }
                 | Binding::MultipartContent { .. }
                 | Binding::MultipartHeaders { .. }
                 | Binding::MultipartBody { .. }
@@ -3809,6 +3829,45 @@ end"
                         conn_type,
                     ),
                 ));
+            }
+            Binding::CsrfState {
+                session_size,
+                session_key,
+                ..
+            } => {
+                if !matches!((self.p.decls.type_params(decl), sig.params),
+                    ([t], [current, fresh]) if opaque(sig.result, *t)
+                    && self.p.types.nullable_of(sig.result) == Some(*current)
+                    && self.matches_callback(*fresh, &[TypeId::INT32], sig.result))
+                {
+                    return Err("expected CSRF state policy <T>(T?, fn (Int): T): T".into());
+                }
+                let (size, _, _, check) = exported(session_size)?;
+                if !self.p.decls.type_params(size).is_empty()
+                    || check.params != [TypeId::INT64]
+                    || check.result != TypeId::BOOLEAN
+                {
+                    return Err("expected CSRF session size predicate (Int64): Boolean".into());
+                }
+                let (key, _, _, default) = exported(session_key)?;
+                if !self.p.decls.type_params(key).is_empty()
+                    || !default.params.is_empty()
+                    || default.result != TypeId::STRING
+                {
+                    return Err("expected CSRF session key default (): String".into());
+                }
+                let code = include_str!("csrf_state.ex")
+                    .trim_end()
+                    .replace("Temper.Portable.csrf_state", &target)
+                    .replace(
+                        "Temper.Portable.csrf_session_size",
+                        &format!("{}.{}", self.root, self.names.get(size)),
+                    )
+                    .replace(
+                        "Temper.Portable.csrf_session_key",
+                        &format!("{}.{}", self.root, self.names.get(key)),
+                    );
+                return Ok(("dump_state".into(), 0, code));
             }
             Binding::MultipartContent {
                 parameter, form, ..
