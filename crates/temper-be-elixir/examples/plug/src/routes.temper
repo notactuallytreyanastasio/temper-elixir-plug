@@ -1,0 +1,51 @@
+// A route segment contains at most one parameter or trailing glob.
+// Keep the generated match opaque so the host controls variable hygiene.
+export let routeSegment<T>(
+  text: String, last: Boolean, literal: T,
+  capture: fn (String, String, String, Boolean): T,
+  invalid: fn (String, String, Boolean): T,
+): T {
+  let colon = text.indexOf(":") as StringIndex orelse text.end;
+  let star = text.indexOf("*") as StringIndex orelse text.end;
+  let marker = if (colon < star) { colon } else { star };
+  if (marker == text.end) { return literal; }
+  let start = text.next(marker);
+  if (text.indexOf(":", start) is StringIndex || text.indexOf("*", start) is StringIndex) {
+    return invalid("only one dynamic entry (:var or *glob) per path segment is allowed, got: ", text, true);
+  }
+  if (!text.hasIndex(start) || !routeInitial(text[start])) {
+    return invalid("invalid dynamic path. The characters : and * must be immediately followed by lowercase letters or underscore, got: :", text.slice(start, text.end), false);
+  }
+  var stop = text.next(start);
+  while (text.hasIndex(stop) && routeContinuation(text[stop])) {
+    stop = text.next(stop);
+  }
+  let glob = marker == star;
+  if (glob && stop != text.end) {
+    return invalid("globs (*var) cannot be followed by suffixes, got: ", text, true);
+  }
+  if (glob && !last) {
+    return invalid("globs (*var) must always be in the last path, got glob in: ", text, true);
+  }
+  capture(text.slice(String.begin, marker), text.slice(start, stop), text.slice(stop, text.end), glob)
+}
+
+let routeInitial(c: Int): Boolean {
+  c == char'_' || (c >= char'a' && c <= char'z')
+}
+
+let routeContinuation(c: Int): Boolean {
+  routeInitial(c) || (c >= char'A' && c <= char'Z') || (c >= char'0' && c <= char'9')
+}
+
+export let routeHost<T>(
+  host: String?, last: fn (String): String?, wildcard: T, prefix: fn (String): T, exact: fn (String): T,
+): T {
+  if (host == null) {
+    wildcard
+  } else if (last(host) == ".") {
+    prefix(host)
+  } else {
+    exact(host)
+  }
+}

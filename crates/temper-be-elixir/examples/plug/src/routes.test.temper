@@ -1,0 +1,24 @@
+test("route captures separate Unicode literals from ASCII identifiers") {
+  let capture: fn (String, String, String, Boolean): String = fn (p: String, n: String, s: String, glob: Boolean): String {
+    "${p}|${n}|${s}|${glob}"
+  };
+  let invalid: fn (String, String, Boolean): String = fn (reason: String, detail: String, quoted: Boolean): String {
+    "${quoted}|${detail}"
+  };
+  assert(routeSegment<String>("π-:aZ_7.é", false, "", capture, invalid) == "π-|aZ_7|.é|false");
+  assert(routeSegment<String>("*_files", true, "", capture, invalid) == "|_files||true");
+  assert(routeSegment<String>("plain", false, "stay", capture, invalid) == "stay");
+  assert(routeSegment<String>(":Bad", true, "", capture, invalid) == "false|Bad");
+  assert(routeSegment<String>(":a*b", true, "", capture, invalid) == "true|:a*b");
+  assert(routeSegment<String>("*more", false, "", capture, invalid) == "true|*more");
+}
+
+test("route hosts distinguish a missing host from an empty host and a prefix") {
+  let last: fn (String): String? = fn (v: String): String? { if (v.isEmpty) { null } else { v.slice(v.prev(v.end), v.end) } };
+  let prefix: fn (String): String = fn (v: String): String { "prefix ${v}" };
+  let exact: fn (String): String = fn (v: String): String { "exact ${v}" };
+  assert(routeHost<String>(null, last, "*", prefix, exact) == "*");
+  assert(routeHost<String>("", last, "*", prefix, exact) == "exact ");
+  assert(routeHost<String>("api.", last, "*", prefix, exact) == "prefix api.");
+  assert(routeHost<String>("api.org", last, "*", prefix, exact) == "exact api.org");
+}

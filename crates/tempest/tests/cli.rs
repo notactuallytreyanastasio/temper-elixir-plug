@@ -3343,6 +3343,14 @@ fn elixir_plug_string_and_branch_semantics() {
             include_str!("../../temper-be-elixir/examples/plug/src/body.temper"),
         ),
         (
+            "routes.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/routes.temper"),
+        ),
+        (
+            "routes.test.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/routes.test.temper"),
+        ),
+        (
             "uploads.temper",
             include_str!("../../temper-be-elixir/examples/plug/src/uploads.temper"),
         ),
@@ -3646,7 +3654,7 @@ fn elixir_plug_string_and_branch_semantics() {
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 172 of 172\n"), "{out}{err}");
+            assert!(out.ends_with("Tests passed: 176 of 176\n"), "{out}{err}");
         }
         // Recompile the real cookie encoder with a builder in place of its
         // interpolation. Require the same pure host ABI and exact Elixir.
@@ -3723,6 +3731,18 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(legacy.contains(r#""MULTIPART" -> Plug.Parsers.MULTIPART"#));
         assert!(legacy.contains(r#""JSON" -> Plug.Parsers.JSON"#));
         for (name, wrong, error) in [
+            ("routeSegment", "routeHost", "expected route segment"),
+            ("routeHost", "routeSegment", "expected route host"),
+            (
+                r#""forward": "Temper.Plug""#,
+                r#""forward": "Temper.Missing""#,
+                "router_utils requires plug_forward",
+            ),
+            (
+                r#""host": "routeHost", "split": "splitPath""#,
+                r#""host": "routeHost", "split": "routeHost""#,
+                "expected test path splitter",
+            ),
             (
                 r#""upload": "Temper.Plug.Upload""#,
                 r#""upload": "Temper.Plug.Conn""#,

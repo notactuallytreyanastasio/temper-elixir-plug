@@ -254,5 +254,10 @@
   {
     "kind": "string_or_false", "module": "Temper.Plug.Conn.Utils",
     "function": "token"
+  },
+  {
+    "kind": "router_utils", "module": "Temper.Plug.Router.Utils", "function": "routeSegment",
+    "host": "routeHost", "split": "splitPath", "forward": "Temper.Plug",
+    "wrapper": "Temper.Plug.Conn.WrapperError"
   }
 ]

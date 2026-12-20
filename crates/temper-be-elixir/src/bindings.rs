@@ -97,6 +97,14 @@ enum Binding {
         accepts: String,
         connection: String,
     },
+    RouterUtils {
+        module: String,
+        function: String,
+        host: String,
+        split: String,
+        forward: String,
+        wrapper: String,
+    },
     Upload {
         module: String,
         function: String,
@@ -479,6 +487,9 @@ impl Generator<'_> {
                 | Binding::JsonParser {
                     module, function, ..
                 }
+                | Binding::RouterUtils {
+                    module, function, ..
+                }
                 | Binding::Upload {
                     module, function, ..
                 }
@@ -628,6 +639,40 @@ impl Generator<'_> {
                         ));
                     }
                     &[("init", 1), ("decoder!", 1), ("decode", 3)]
+                }
+                Binding::RouterUtils {
+                    forward, wrapper, ..
+                } => {
+                    if !bindings
+                        .iter()
+                        .any(|b| matches!(b,Binding::PlugForward{module,..} if module == forward))
+                    {
+                        return Err(format!(
+                            "{context}: router_utils requires plug_forward in {forward}"
+                        ));
+                    }
+                    if !bindings.iter().any(
+                        |b| matches!(b,Binding::ExceptionWrapper{module,..} if module == wrapper),
+                    ) {
+                        return Err(format!(
+                            "{context}: router_utils requires exception_wrapper in {wrapper}"
+                        ));
+                    }
+                    &[
+                        ("decode_path_info!", 1),
+                        ("normalize_method", 1),
+                        ("build_host_match", 1),
+                        ("build_path_match", 1),
+                        ("build_path_match", 2),
+                        ("build_path_params_match", 1),
+                        ("build_path_params_match", 2),
+                        ("build_path_clause", 2),
+                        ("build_path_clause", 3),
+                        ("forward", 4),
+                        ("finish_pattern", 2),
+                        ("glob_pattern", 3),
+                        ("suffix_checks", 4),
+                    ]
                 }
                 Binding::Upload { .. } => &[
                     ("random_file!", 1),
@@ -1753,6 +1798,17 @@ impl Generator<'_> {
         binding: &Binding,
     ) -> Result<(String, usize, String), String> {
         let exported = |function: &str| self.exported_binding(m, function);
+        let path_splitter = |split: &str| -> Result<String, String> {
+            let (path, _, _, parts) = exported(split)?;
+            if !self.p.decls.type_params(path).is_empty()
+                || parts.params != [TypeId::STRING]
+                || !self.core_type(parts.result, "core.type List")
+                || self.p.types.args(parts.result) != [TypeId::STRING]
+            {
+                return Err("expected test path splitter (String): List<String>".into());
+            }
+            Ok(format!("{}.{}", self.root, self.names.get(path)))
+        };
         let media_predicate = |name: &str, kind: &str| -> Result<String, String> {
             let (accept, _, _, predicate) = exported(name)?;
             if !self.p.decls.type_params(accept).is_empty()
@@ -1776,6 +1832,7 @@ impl Generator<'_> {
                 | Binding::MediaType { .. }
                 | Binding::PlugParsers { .. }
                 | Binding::JsonParser { .. }
+                | Binding::RouterUtils { .. }
                 | Binding::Upload { .. }
                 | Binding::MultipartParser { .. }
                 | Binding::FormParser { .. }
@@ -2102,6 +2159,43 @@ end"
                     );
                 return Ok(("parse".into(), 5, code));
             }
+            Binding::RouterUtils {
+                host,
+                split,
+                forward,
+                wrapper,
+                ..
+            } => {
+                if !matches!((self.p.decls.type_params(decl),sig.params),
+                    ([t],[TypeId::STRING,TypeId::BOOLEAN,literal,capture,invalid]) if opaque(sig.result,*t) && *literal==sig.result
+                    && self.matches_callback(*capture,&[TypeId::STRING,TypeId::STRING,TypeId::STRING,TypeId::BOOLEAN],sig.result)
+                    && self.matches_callback(*invalid,&[TypeId::STRING,TypeId::STRING,TypeId::BOOLEAN],sig.result))
+                {
+                    return Err("expected route segment with capture and invalid callbacks".into());
+                }
+                let (policy, _, _, action) = exported(host)?;
+                if !matches!((self.p.decls.type_params(policy),action.params),
+                    ([t],[value,last,wildcard,prefix,exact]) if self.p.types.nullable_of(TypeId::STRING)==Some(*value)
+                    && self.matches_callback(*last,&[TypeId::STRING],*value)
+                    && opaque(action.result,*t) && *wildcard==action.result
+                    && [*prefix,*exact].iter().all(|&cb|self.matches_callback(cb,&[TypeId::STRING],action.result)))
+                {
+                    return Err(
+                        "expected route host with grapheme, prefix and exact callbacks".into(),
+                    );
+                }
+                let code = include_str!("router_utils.ex")
+                    .trim_end()
+                    .replace("Temper.Portable.route_segment", &target)
+                    .replace(
+                        "Temper.Portable.route_host",
+                        &format!("{}.{}", self.root, self.names.get(policy)),
+                    )
+                    .replace("Temper.Portable.split_path", &path_splitter(split)?)
+                    .replace("Temper.Forward", forward)
+                    .replace("Temper.Wrapper", wrapper);
+                return Ok(("split".into(), 1, code));
+            }
             Binding::Upload { transfer, .. } => {
                 if !matches!((self.p.decls.type_params(decl), sig.params),
                     ([t], [create, exhausted]) if opaque(sig.result, *t)
@@ -2323,22 +2417,11 @@ end"
                 {
                     return Err("expected generic test parameter policy with normalization, query and body callbacks".into());
                 }
-                let (path, _, _, parts) = exported(split)?;
-                if !self.p.decls.type_params(path).is_empty()
-                    || parts.params != [TypeId::STRING]
-                    || !self.core_type(parts.result, "core.type List")
-                    || self.p.types.args(parts.result) != [TypeId::STRING]
-                {
-                    return Err("expected test path splitter (String): List<String>".into());
-                }
                 let code = include_str!("test_connection.ex")
                     .trim_end()
                     .replace("Temper.Query", query_module)
                     .replace("Temper.Portable.test_params", &target)
-                    .replace(
-                        "Temper.Portable.split_path",
-                        &format!("{}.{}", self.root, self.names.get(path)),
-                    );
+                    .replace("Temper.Portable.split_path", &path_splitter(split)?);
                 return Ok(("conn".into(), 4, code));
             }
             Binding::TestTransport { read, .. } => {
