@@ -334,6 +334,9 @@ defmodule CowboyHTTPTest do
             200 ->
               assert locations == []
               assert %{"name" => ^expected, "token" => fresh} = JSON.decode!(bytes)
+              if System.argv() == ["replacement"] do
+                assert {^expected, ^fresh} = apply(Temper.Middleware, :read_profile, [bytes])
+              end
               assert is_binary(fresh) and fresh != ""
               {state, root, next, fresh}
           end

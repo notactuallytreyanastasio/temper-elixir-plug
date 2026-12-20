@@ -1,4 +1,4 @@
-let { JsonTextProducer } = import("std/json");
+let { JsonTextProducer, parseJson, JsonObject, JsonNull, JsonString } = import("std/json");
 
 // Keep the wire representation independent of how a session stores a name.
 export let profileJson(name: String?, token: String): String throws Bubble {
@@ -14,4 +14,13 @@ export let profileJson(name: String?, token: String): String throws Bubble {
   out.stringValue(token);
   out.endObject();
   out.toJsonString()
+}
+
+// Require both fields. An explicit JSON null represents an anonymous profile.
+export let readProfile(text: String): Pair<String?, String> throws Bubble {
+  let obj = parseJson(text) as JsonObject;
+  let value = obj.propertyValueOrBubble("name");
+  let name: String? = if (value is JsonNull) { null } else { (value as JsonString).content };
+  let token = (obj.propertyValueOrBubble("token") as JsonString).content;
+  new Pair(name, token)
 }

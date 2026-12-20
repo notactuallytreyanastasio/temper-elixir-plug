@@ -6,3 +6,19 @@ test("profile text cannot change JSON structure") {
   assert(profileJson("Zoë\n\"李\"", "a\\b") ==
     "{\"name\":\"Zoë\\n\\\"李\\\"\",\"token\":\"a\\\\b\"}");
 }
+
+test("the profile reader distinguishes missing and null fields") {
+  let profile = readProfile('{"name":null,"token":"a"}');
+  assert(profile.key == null);
+  assert(profile.value == "a");
+  for (let bad of ['{"token":"a"}', '{"name":null}', '{"name":[],"token":"a"}',
+      '{"token":false,"name":null}', '[]', 'null', '{"name":null,"token":"a"}x']) {
+    assert((readProfile(bad) orelse null) == null);
+  }
+}
+
+test("profile updates take the last repeated value and ignore nested metadata") {
+  let profile = readProfile('{"name":null,"extra":[{},null],"name":"李","token":"abc"}');
+  assert(profile.key == "李");
+  assert(profile.value == "abc");
+}
