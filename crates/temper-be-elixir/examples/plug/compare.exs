@@ -204,6 +204,43 @@ defmodule PlugParityTest do
     :ok
   end
 
+  test "logger defers status formatting when its log level is disabled" do
+    for middleware <- [Plug.Logger, Temper.Plug.Logger] do
+      # A process filter runs after Logger has evaluated the message.
+      # Set the module level so Logger skips the formatter entirely.
+      previous = Logger.get_module_level(middleware)
+      Logger.put_module_level(middleware, :error)
+      on_exit(fn ->
+        Logger.delete_module_level(middleware)
+        for {mod, level} <- previous, do: Logger.put_module_level(mod, level)
+      end)
+
+      assert middleware.init([]) == :info
+      pending = middleware.call(conn(:get, "/"), middleware.init(log: :debug))
+      [finish] = pending.private.before_send
+      assert is_nil(pending.status)
+      assert finish.(pending) === pending
+    end
+  end
+
+  test "logger observes regular and chunked delivery with the original path" do
+    for {middleware, connection} <- [{Plug.Logger, Plug.Conn}, {Temper.Plug.Logger, Temper.Plug.Conn}],
+        {mode, label} <- [regular: "Sent", chunked: "Chunked"] do
+      output =
+        ExUnit.CaptureLog.capture_log([format: "$message\n"], fn ->
+          input = conn(:post, "/one//two/?query=1")
+          pending = middleware.call(input, middleware.init(log: :warning))
+          case mode do
+            :regular -> connection.send_resp(pending, 202, "ok")
+            :chunked -> connection.send_chunked(pending, 202)
+          end
+        end)
+
+      assert ["POST /one//two/", response] = String.split(output, "\n", trim: true)
+      assert response =~ ~r/^#{label} 202 in [0-9]+[µm]s$/u
+    end
+  end
+
   def record_event(event, measurements, metadata, pid) do
     send(pid, {event, measurements, metadata})
   end
