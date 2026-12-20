@@ -1480,6 +1480,16 @@
       "to_change_id": "5d9aa3d1-3425-4874-be3e-b8bfc2337a62",
       "weight": 1.0
     },
+    "45b045b070ebe1122545": {
+      "author": "Codex",
+      "created_at": "2026-12-20T14:27:20.026964989+00:00",
+      "edge_id": "45b045b070ebe1122545",
+      "edge_type": "leads_to",
+      "from_change_id": "0a1f6471-3af4-4951-bb57-b864693b0c42",
+      "rationale": "Extend runtime package isolation to types.",
+      "to_change_id": "9729f740-2cdc-4b09-95f8-61fb0dd4b740",
+      "weight": 1.0
+    },
     "465ad2c329c5f1d8604f": {
       "author": "Codex",
       "created_at": "2026-12-20T05:16:23.904808755+00:00",
@@ -3540,6 +3550,16 @@
       "to_change_id": "eb3a6717-ed41-4d35-add3-dd2975544c62",
       "weight": 1.0
     },
+    "9cb0cb5d76f88120fa3d": {
+      "author": "Codex",
+      "created_at": "2026-12-20T14:26:21.302296687+00:00",
+      "edge_id": "9cb0cb5d76f88120fa3d",
+      "edge_type": "leads_to",
+      "from_change_id": "863bff34-e68e-4868-8034-70414f89060b",
+      "rationale": "Inspect type metadata independently of runtime smoke tests.",
+      "to_change_id": "bbb582ba-90bd-4971-9640-71c3b23bd342",
+      "weight": 1.0
+    },
     "9e3d94bac1947a1d4691": {
       "author": "Codex",
       "created_at": "2026-12-20T10:08:23.420103493+00:00",
@@ -4180,6 +4200,16 @@
       "to_change_id": "cd5a8a07-5d14-41b7-806b-6ec3115db196",
       "weight": 1.0
     },
+    "b9b14fac3e78cd9a456a": {
+      "author": "Codex",
+      "created_at": "2026-12-20T14:25:38.833537555+00:00",
+      "edge_id": "b9b14fac3e78cd9a456a",
+      "edge_type": "leads_to",
+      "from_change_id": "cae21336-1667-4c90-9390-78d364e6487e",
+      "rationale": "An isolated consumer exercises optional metadata, compile-time expansion, startup and real dispatch.",
+      "to_change_id": "863bff34-e68e-4868-8034-70414f89060b",
+      "weight": 1.0
+    },
     "bb43b77edd5f8a89a5c6": {
       "author": "Codex",
       "created_at": "2026-12-20T11:51:46.096996426+00:00",
@@ -4308,6 +4338,16 @@
       "from_change_id": "0a163b91-e002-4baa-b3c6-b0f179f004e7",
       "rationale": "Prepending must preserve malformed non-pairs while validating each actual pair in order",
       "to_change_id": "e00acb8e-83db-409e-811d-0a89f39916c2",
+      "weight": 1.0
+    },
+    "c0fc2a2a7831fe525d3b": {
+      "author": "Codex",
+      "created_at": "2026-12-20T14:27:18.900719652+00:00",
+      "edge_id": "c0fc2a2a7831fe525d3b",
+      "edge_type": "leads_to",
+      "from_change_id": "863bff34-e68e-4868-8034-70414f89060b",
+      "rationale": "Independent path dependency, upstream integration checks and byte comparison.",
+      "to_change_id": "0a1f6471-3af4-4951-bb57-b864693b0c42",
       "weight": 1.0
     },
     "c125f4d5577b00f1f159": {
@@ -4488,6 +4528,16 @@
       "from_change_id": "ea498529-5f3c-4b96-a577-2bff17fa285f",
       "rationale": "Checked mutation and read ordering, error recovery, tail results and ExUnit",
       "to_change_id": "cc4e2f68-6c0e-4655-9676-9f011f99f42c",
+      "weight": 1.0
+    },
+    "c977c8b34f8eaa187c33": {
+      "author": "Codex",
+      "created_at": "2026-12-20T14:27:19.661591523+00:00",
+      "edge_id": "c977c8b34f8eaa187c33",
+      "edge_type": "leads_to",
+      "from_change_id": "bbb582ba-90bd-4971-9640-71c3b23bd342",
+      "rationale": "Seven affected declarations identified by BEAM inspection.",
+      "to_change_id": "9729f740-2cdc-4b09-95f8-61fb0dd4b740",
       "weight": 1.0
     },
     "c9d87ff6f1ab7c933a56": {
@@ -6015,6 +6065,20 @@
       "status": "completed",
       "title": "Port Plug.Conn request and response header insertion and replacement",
       "updated_at": "2026-12-20T01:05:08.586647360+00:00"
+    },
+    "0a1f6471-3af4-4951-bb57-b864693b0c42": {
+      "author": "Codex",
+      "change_id": "0a1f6471-3af4-4951-bb57-b864693b0c42",
+      "created_at": "2026-12-20T14:27:18.411713778+00:00",
+      "description": "Full pinned verification passed, including 222 host and 65 native Mix tests, 205 comparisons, HTTP and HTTPS, 14 pipelines per profile, three upstream runs of 565 tests and 76 doctests each. Extended isolated Mix rerun passed all eight tests with no Plug application, covering startup, uploads, routed POST, missing adapter, header settings, ETS session, custom parser and store, binary multipart, invalid UTF-8 and protocol fallback. Three Rust unit checks, five CLI regressions, strict Clippy and portable 150 tests per backend passed. BEAM exact 8/13 stripped of metadata and 2/13 with metadata. Optional Plug dependency applies to downstream consumers. Root Mix builds may still fetch it.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "6cb36e9739fbbea7ffe5c0b7204a326a631787ef"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Downstream Mix projects compile and start native middleware without upstream Plug",
+      "updated_at": "2026-12-20T14:27:18.680693053+00:00"
     },
     "0a2458a1-b1a9-4378-863d-df02d84bd75f": {
       "author": "Robert  Grayson",
@@ -9923,6 +9987,20 @@
       "title": "All 25 Plug.Router.Utils cases pass on generated code including quoted metadata",
       "updated_at": "2026-12-20T05:30:17.701496068+00:00"
     },
+    "863bff34-e68e-4868-8034-70414f89060b": {
+      "author": "Codex",
+      "change_id": "863bff34-e68e-4868-8034-70414f89060b",
+      "created_at": "2026-12-20T14:25:33.243617281+00:00",
+      "description": "The native connection profile explicitly opts into optional Mix metadata. Keep Plug required by default. Preserve a direct guarded protocol lookup to respect host extensions. Use uploaded struct tags and exception identities without requiring upstream macros. The missing adapter is a sentinel deliberately left undefined in Plug 1.18.1. Match the default header validation even without application settings.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "d9dc40995397ce78e1b42869b6a1707837cc25f0"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Make Plug optional for native Mix consumers and guard host exception lookup",
+      "updated_at": "2026-12-20T14:25:38.621888541+00:00"
+    },
     "868a1118-66aa-4c16-9eb9-7f90988bcff8": {
       "author": "Codex",
       "change_id": "868a1118-66aa-4c16-9eb9-7f90988bcff8",
@@ -10443,6 +10521,19 @@
       "status": "completed",
       "title": "Return Plug media tuples via a typed Temper success callback",
       "updated_at": "2026-12-20T02:44:54.058096716+00:00"
+    },
+    "9729f740-2cdc-4b09-95f8-61fb0dd4b740": {
+      "author": "Codex",
+      "change_id": "9729f740-2cdc-4b09-95f8-61fb0dd4b740",
+      "created_at": "2026-12-20T14:27:19.377935308+00:00",
+      "description": "Select generated PlugRun and MediaType owners for opts and params, checking renamed, absent and ambiguous providers. Keep host contracts unchanged. Compare compiled callback and function specs against upstream after mapping only intended owners and scan the isolated package for all unavailable remote types. Run the complete pinned suite and maintain the coverage matrix. Continue unmodified Cowboy, benchmark parity and broader language conformance after this.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Resolve native Plug remote types and audit BEAM declarations in isolated Mix",
+      "updated_at": "2026-12-20T14:27:19.377935308+00:00"
     },
     "974b507d-41ba-43c3-b1e8-17398e07dd4e": {
       "author": "Codex",
@@ -11520,6 +11611,20 @@
       "title": "Verify curated upstream Plug tests in isolated reference and generated runs",
       "updated_at": "2026-12-20T00:02:00.401819783+00:00"
     },
+    "bbb582ba-90bd-4971-9640-71c3b23bd342": {
+      "author": "Codex",
+      "change_id": "bbb582ba-90bd-4971-9640-71c3b23bd342",
+      "created_at": "2026-12-20T14:26:20.842428663+00:00",
+      "description": "Compiled main.ex, bindings.ex and application.ex with elixirc --warnings-as-errors and only MIME, plug_crypto and telemetry on ERL_LIBS. Code.Typespec.spec_to_quoted with the upstream Plug module absent reports Plug.opts in Session.Store init/1 get/3 put/4 delete/3, Parsers init/1 parse/5 and Builder compile/3. Parsers.parse/5 also names Plug.Conn.Utils.params. Runtime isolation alone misses those references.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "ee7b3eeb47dc18e5dc1e620c55edf7033a75142f"
+      },
+      "node_type": "observation",
+      "status": "completed",
+      "title": "Seven compiled declarations still name optional upstream types",
+      "updated_at": "2026-12-20T14:26:21.081101468+00:00"
+    },
     "bc240738-c842-4166-ac98-147949213106": {
       "author": "Codex",
       "change_id": "bc240738-c842-4166-ac98-147949213106",
@@ -12102,9 +12207,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Compile and run the native Plug package without upstream Plug on the code path",
-      "updated_at": "2026-12-20T14:19:58.170783506+00:00"
+      "updated_at": "2026-12-20T14:27:19.173685663+00:00"
     },
     "cb4b48af-2385-4d89-accb-216468ef116c": {
       "author": "Robert  Grayson",
