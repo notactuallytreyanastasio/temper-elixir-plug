@@ -25,6 +25,10 @@ case System.argv() do
     Code.require_file("cowboy_replacement.exs", __DIR__)
 
   ["reference"] ->
+    defmodule EchoProfile do
+      def encode(name, token), do: JSON.encode!(%{"name" => name, "token" => token})
+    end
+
     defmodule EchoStream do
       def relay(conn, read, write) do
         with {:more, _, _} = part <- read.({:ok, conn}),

@@ -1,0 +1,17 @@
+let { JsonTextProducer } = import("std/json");
+
+// Keep the wire representation independent of how a session stores a name.
+export let profileJson(name: String?, token: String): String throws Bubble {
+  let out = new JsonTextProducer();
+  out.startObject();
+  out.objectKey("name");
+  if (name == null) {
+    out.nullValue();
+  } else {
+    out.stringValue(name);
+  }
+  out.objectKey("token");
+  out.stringValue(token);
+  out.endObject();
+  out.toJsonString()
+}

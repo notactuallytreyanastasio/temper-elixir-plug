@@ -100,10 +100,8 @@ defmodule EchoRouter do
   end
 
   defp profile(%{method: "GET"} = conn) do
-    json_response(conn, 200, %{
-      "name" => Plug.Conn.get_session(conn, :name),
-      "token" => Plug.CSRFProtection.get_csrf_token()
-    })
+    body = EchoProfile.encode(Plug.Conn.get_session(conn, :name), Plug.CSRFProtection.get_csrf_token())
+    conn |> Plug.Conn.put_resp_content_type("application/json") |> Plug.Conn.send_resp(200, body)
   end
 
   defp profile(%{method: "DELETE"} = conn) do

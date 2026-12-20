@@ -1,0 +1,8 @@
+test("anonymous profiles preserve explicit null") {
+  assert(profileJson(null, "a") == '{"name":null,"token":"a"}');
+}
+
+test("profile text cannot change JSON structure") {
+  assert(profileJson("Zoë\n\"李\"", "a\\b") ==
+    "{\"name\":\"Zoë\\n\\\"李\\\"\",\"token\":\"a\\\\b\"}");
+}
