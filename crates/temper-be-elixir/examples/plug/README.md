@@ -31,7 +31,8 @@ It checks SHA-256 digests of nine Hex archives and the upstream source
 archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
 loads the compiled middleware application and runs its 153 generated tests
-plus two [request pipeline checks](request_pipeline_cases.exs), three [Cowboy checks](cowboy_cases.exs), five [router checks](router_cases.exs), two [MIME checks](mime_cases.exs),
+plus two [request pipeline checks](request_pipeline_cases.exs),
+four [route pipeline checks](route_pipeline_cases.exs), three [Cowboy checks](cowboy_cases.exs), five [router checks](router_cases.exs), two [MIME checks](mime_cases.exs),
 two [multipart budget checks](multipart_budget_cases.exs),
 three [multipart body checks](multipart_body_cases.exs),
 four [multipart header checks](multipart_header_cases.exs),
@@ -49,7 +50,8 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 71 tests include the same two request pipeline checks, three Cowboy checks, five router checks,
+status overrides for 418 and 998. Its 75 tests include the same two request pipeline checks,
+four route pipeline checks, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, seventeen Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
@@ -852,6 +854,25 @@ and merged parameters on success. For failures they compare exception
 status and message. Separate assertions pin 400, 413 and 415 responses,
 HEAD suppression, PATCH, PUT and DELETE overrides and selected field values.
 These are in-process requests. Cowboy transport tests run separately.
+
+### Routed requests and follow-up responses
+
+The [route tests](route_pipeline_cases.exs) compile one application against
+each router. Each Mix consumer compares 194 additional in-process responses
+with Plug, including every hop in the multi-request cases. The tests compare
+the status, headers and body returned by each test adapter.
+
+| Exchanges | Inputs and expected behavior |
+| ---: | --- |
+| 126 | Nine path segments with and without a trailing slash across seven methods. Decode once, preserve literal plus signs, distinguish query from route values and suppress HEAD bodies even on 404. |
+| 9 | Host prefixes, encoded suffixes, wildcard paths, empty segments and missing routes. |
+| 24 | Six four-request cookie sequences over HTTP and HTTPS. Set a locale, follow a 303, delete the cookie and read the default. Check Secure and expiry headers. |
+| 35 | Five methods across four forwarded scheme inputs, plus 15 HTTPS follow-ups. Check 301 or 307, raw location including query, absence of premature cookies, halt behavior and HSTS on delivery. |
+
+The SSL cases explicitly enable forwarded scheme rewriting in the test
+pipeline. The cookie sequences use each library's test client to recycle
+cookies. They exercise the server response and client helper, without
+simulating a browser's cookie policy.
 
 ## Compiling pipelines
 
