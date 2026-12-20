@@ -2930,6 +2930,16 @@
       "to_change_id": "6bca05f3-6750-4f21-a023-168c9ad595ce",
       "weight": 1.0
     },
+    "891d340bf1097aa62103": {
+      "author": "Codex",
+      "created_at": "2026-12-20T12:54:18.936479831+00:00",
+      "edge_id": "891d340bf1097aa62103",
+      "edge_type": "leads_to",
+      "from_change_id": "23c146ca-2e33-4407-b461-cac0ec42fc21",
+      "rationale": "Three Debugger exports and 18 upstream cases remain",
+      "to_change_id": "46f3819d-c786-41dd-9544-e898154cb5ca",
+      "weight": 1.0
+    },
     "893550b86d093358ee4b": {
       "author": "Codex",
       "created_at": "2026-12-20T02:24:44.561479932+00:00",
@@ -5120,6 +5130,16 @@
       "to_change_id": "2a624f1e-0fcf-4faa-9976-16eb8187ab39",
       "weight": 1.0
     },
+    "f12871a81ef0a1f637fa": {
+      "author": "Codex",
+      "created_at": "2026-12-20T12:54:18.538505539+00:00",
+      "edge_id": "f12871a81ef0a1f637fa",
+      "edge_type": "leads_to",
+      "from_change_id": "c962753f-7b69-4ee5-b6e1-0dc9a1184d2c",
+      "rationale": "Verify generated routers, native and host wrapper propagation and rendered output",
+      "to_change_id": "23c146ca-2e33-4407-b461-cac0ec42fc21",
+      "weight": 1.0
+    },
     "f1563c7ad6d9bead7799": {
       "author": "Codex",
       "created_at": "2026-12-20T06:40:32.934307314+00:00",
@@ -5368,6 +5388,16 @@
       "from_change_id": "dcc2216e-936a-43f7-aa03-88435cdd424f",
       "rationale": "Measured compact guard dispatch and verified delivery",
       "to_change_id": "86018918-77d7-43ba-ad32-4ad8ad15e048",
+      "weight": 1.0
+    },
+    "fc6b5a52d04d15545624": {
+      "author": "Codex",
+      "created_at": "2026-12-20T12:53:53.655097160+00:00",
+      "edge_id": "fc6b5a52d04d15545624",
+      "edge_type": "leads_to",
+      "from_change_id": "14b4c645-d67d-4a95-b0dc-147f84f80167",
+      "rationale": "Use the tested portable policies when wrapping real connections",
+      "to_change_id": "c962753f-7b69-4ee5-b6e1-0dc9a1184d2c",
       "weight": 1.0
     },
     "fdd838a727aa62efe435": {
@@ -5912,9 +5942,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Bind Debugger policies to the connection lifecycle and implement HTML rendering",
-      "updated_at": "2026-12-20T12:46:08.796998360+00:00"
+      "updated_at": "2026-12-20T12:54:18.677515806+00:00"
     },
     "14d32af1-7455-48c9-adca-ad930e24c4bd": {
       "author": "Robert  Grayson",
@@ -6402,6 +6432,20 @@
       "status": "completed",
       "title": "Plug return throws fell from 40 to 15 with direct SSL and route returns",
       "updated_at": "2026-12-20T07:44:44.473725339+00:00"
+    },
+    "23c146ca-2e33-4407-b461-cac0ec42fc21": {
+      "author": "Codex",
+      "change_id": "23c146ca-2e33-4407-b461-cac0ec42fc21",
+      "created_at": "2026-12-20T12:54:18.283821829+00:00",
+      "description": "Reference, host and native each passed 547 tests and 76 doctests. Host 347/362 exports and 205 Mix cases, native 351/362 and 51 Mix cases. All 205 comparisons and targeted CLI validation, standalone wrapper and error-handler tests passed. Host routing originally double wrapped Plug.Conn.WrapperError. Preserving either wrapper and stack fixed the pinned case. Markdown and escaped copy bytes tested, HTML layout remains partial.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "538449366b54770bdf394e17a63d120c25b78876"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Four Debugger exports and 18 pinned cases verified across three profiles",
+      "updated_at": "2026-12-20T12:54:18.411530004+00:00"
     },
     "23c2f6e8-12c3-43e1-a575-6aa5e4c9f3f5": {
       "author": "Codex",
@@ -7424,6 +7468,19 @@
       "status": "completed",
       "title": "Preserve ordered repeated request headers across Plug bindings",
       "updated_at": "2026-12-19T23:39:55.951320731+00:00"
+    },
+    "46f3819d-c786-41dd-9544-e898154cb5ca": {
+      "author": "Codex",
+      "change_id": "46f3819d-c786-41dd-9544-e898154cb5ca",
+      "created_at": "2026-12-20T12:54:18.810465532+00:00",
+      "description": "Cover the two pinned reference-link and atom-safety assertions. Preserve plain escaped text on lookup failure. Continue with editor links and rich frames, remaining styles and action handling. Keep node 519 open until all 36 Debugger tests pass.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Implement Debugger.get_mfa/1 and documentation links without creating atoms",
+      "updated_at": "2026-12-20T12:54:18.810465532+00:00"
     },
     "470055f3-155b-4124-8235-5b7c579dd716": {
       "author": "Codex",
@@ -11337,6 +11394,20 @@
       "status": "completed",
       "title": "All 51 pinned router cases pass with generated dispatch, forwarding and error handling",
       "updated_at": "2026-12-20T05:36:17.569299065+00:00"
+    },
+    "c962753f-7b69-4ee5-b6e1-0dc9a1184d2c": {
+      "author": "Codex",
+      "change_id": "c962753f-7b69-4ee5-b6e1-0dc9a1184d2c",
+      "created_at": "2026-12-20T12:51:50.926064552+00:00",
+      "description": "The generated wrapper handles sent notifications, exception normalization and re-raising. Temper selects response type and orders status, rendering and logging. Generate escaped diagnostic HTML with trusted application banners, keeping the development-only limitations explicit. Test compiled wrapper imports independently of export coverage.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "941e1b702b9f4b66061395ebdc18e5a3abe420e8"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Generate Debugger wrappers using validated dispatch, exception and connection bindings",
+      "updated_at": "2026-12-20T12:53:53.537859446+00:00"
     },
     "c9708de9-66d7-48c8-b9e4-96a373e13821": {
       "author": "Codex",
