@@ -424,6 +424,7 @@ impl Generator<'_> {
         };
         let mut defs = vec![format!("defstruct [{keys}]")];
         let mut paths = HashSet::new();
+        let map = self.module_prefix("Map");
         for &id in members {
             let (decl, params) = match p.nodes.get(id) {
                 Node::Field { decl } if p.decls.get(decl).facts.contains(Facts::PRIVATE) => {
@@ -477,7 +478,7 @@ impl Generator<'_> {
             let call = crate::connected::call(p, self.current, decl, &inputs)?;
             let body = match (ctor, mutable) {
                 (true, true) => format!(
-                    "value = {call}\nid = make_ref()\n{{%__MODULE__{{temper_id: id}}, Elixir.Map.put(state, id, value)}}"
+                    "value = {call}\nid = make_ref()\n{{%__MODULE__{{temper_id: id}}, {map}Map.put(state, id, value)}}"
                 ),
                 (true, false) => {
                     let key = if identity {
@@ -488,7 +489,7 @@ impl Generator<'_> {
                     format!("%__MODULE__{{{key}value: {call}}}")
                 }
                 (false, true) => format!(
-                    "value = Elixir.Map.fetch!(state, id)\n{{result, updated}} = {call}\n{{result, Elixir.Map.put(state, id, updated)}}"
+                    "value = {map}Map.fetch!(state, id)\n{{result, updated}} = {call}\n{{result, {map}Map.put(state, id, updated)}}"
                 ),
                 (false, false) => call,
             };
