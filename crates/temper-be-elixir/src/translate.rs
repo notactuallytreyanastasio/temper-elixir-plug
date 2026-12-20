@@ -646,7 +646,11 @@ end"#
         {
             return Ok(indent(&chain));
         }
-        if !main && let Some(value) = self.pair_delete(stmts).or_else(|| self.concatenate(stmts)) {
+        if !main
+            && let Some(value) = self
+                .pair_delete(stmts)
+                .or_else(|| self.private_list_snapshot(stmts))
+        {
             return Ok(indent(&self.result(&value)));
         }
         let mut lines = vec![];

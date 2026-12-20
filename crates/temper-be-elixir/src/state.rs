@@ -229,7 +229,9 @@ impl Effects {
                 }
                 Node::Function { decl, body, params } => {
                     let private = generator.pair_store(params, body)
-                        || generator.concatenate(p.nodes.kids(body)).is_some();
+                        || generator
+                            .private_list_snapshot(p.nodes.kids(body))
+                            .is_some();
                     scan(
                         decl,
                         body,

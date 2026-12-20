@@ -8779,6 +8779,11 @@ export let escape(xs: ListBuilder<Int>): fn (): Int {
 #[test]
 fn elixir_list_builders_preserve_shared_state_and_snapshot_order() {
     let source = r#"
+export let backwards<T>(items: List<T>): List<T> {
+  let fresh = items.toListBuilder();
+  fresh.reverse();
+  fresh.toList()
+}
 export class Bag(public items: ListBuilder<Int>) {
   public add(n: Int): Void { items.add(n); }
 }
@@ -8787,6 +8792,8 @@ export let at(items: Listed<Int>, i: Int): Int { items.getOr(i, -1) }
 export let read(items: List<Int>): Int { items[0] }
 test("mutable fields share changes, snapshots and copies stay independent") {
   let source = [1, 3];
+  let reversed = backwards<Int>(source);
+  assert(read(reversed) == 3);
   let b = source.toListBuilder();
   let bag = new Bag(b);
   b.add(2, 1);
@@ -8860,6 +8867,8 @@ test("splice clamps both bounds and snapshots aliased replacements") {
             fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
         assert!(generated.contains("def first(state, items)"));
         assert!(generated.contains("def read(items)"));
+        assert!(generated.contains("def backwards(items)"));
+        assert!(generated.contains(":lists.reverse(items)"));
         assert!(generated.contains("def add(state, %__MODULE__{} = bag, n)"));
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);

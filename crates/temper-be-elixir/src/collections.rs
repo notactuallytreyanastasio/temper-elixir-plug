@@ -260,9 +260,9 @@ impl Generator<'_> {
             .then_some((list, key))
     }
 
-    // Require a single append without an insertion index, then a snapshot.
+    // Require exactly one operation between construction and the snapshot.
     // Callers check that the operands cannot observe the private builder.
-    fn append_snapshot(&self, stmts: &[NodeId], operation: &str) -> Option<(NodeId, NodeId)> {
+    fn builder_snapshot(&self, stmts: &[NodeId], operation: &str) -> Option<(NodeId, &[NodeId])> {
         use Node::*;
         let n = &self.p.nodes;
         let [init, append, ret] = stmts else {
@@ -299,20 +299,24 @@ impl Generator<'_> {
         let (literal, []) = method(make, "core.type List.toListBuilder()")? else {
             return None;
         };
-        let (dest, [items, index]) = method(expr, operation)? else {
-            return None;
-        };
+        let (dest, args) = method(expr, operation)?;
         let (source, []) = method(finish, "core.type ListBuilder.toList()")? else {
             return None;
         };
-        if !matches!(n.get(*index), Omitted {})
-            || ![source, dest]
-                .iter()
-                .all(|&id| matches!(n.get(id), Local {local} if local == builder))
+        if ![source, dest]
+            .iter()
+            .all(|&id| matches!(n.get(id), Local {local} if local == builder))
         {
             return None;
         }
-        Some((literal, *items))
+        Some((literal, args))
+    }
+
+    fn append_snapshot(&self, stmts: &[NodeId], operation: &str) -> Option<(NodeId, NodeId)> {
+        let (literal, [items, index]) = self.builder_snapshot(stmts, operation)? else {
+            return None;
+        };
+        matches!(self.p.nodes.get(*index), Node::Omitted {}).then_some((literal, *items))
     }
 
     pub(crate) fn concat_operands(&self, stmts: &[NodeId]) -> Option<(NodeId, DeclId)> {
@@ -348,9 +352,15 @@ impl Generator<'_> {
             .is_some()
     }
 
-    pub(crate) fn concatenate(&self, stmts: &[NodeId]) -> Option<String> {
+    pub(crate) fn private_list_snapshot(&self, stmts: &[NodeId]) -> Option<String> {
         use Node::*;
         let n = &self.p.nodes;
+        if let Some((input, [])) = self.builder_snapshot(stmts, "core.type ListBuilder.reverse()")
+            && let Local { local } = n.get(input)
+            && self.core_type(n.ty(input), "core.type List")
+        {
+            return Some(format!(":lists.reverse({})", self.names.get(local)));
+        }
         let (literal, rest) = self.concat_operands(stmts)?;
         let right = self.names.get(rest);
         match n.get(literal) {
