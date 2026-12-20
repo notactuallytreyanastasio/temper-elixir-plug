@@ -742,10 +742,23 @@ The native build matches all 40 public types, including the opaque query
 decoder and Erlang multipart headers. The host profile emits 17 definitions
 and uses the other 23 directly from Plug.Conn.
 
-Function specs are measured separately. The host package emits a spec for
-29 of 101 upstream exports that have specs, and the native package covers
-30 of 101. This count checks names and arities only. The largest gap is
-`Plug.Conn`, with 49 missing specs.
+The native package matches the [function specs](NATIVE_API_COVERAGE.md#function-specs)
+of all 101 upstream exports carrying a spec, including all 51 on `Plug.Conn`.
+The host package matches 100. Its connection uses upstream Inspect directly,
+so it has no generated `Inspect.Plug.Conn.__impl__/1` contract. The comparison
+checks every overload, argument and result. It expands local connection types
+for the host wrapper and compares local types directly for the native struct.
+Extra generated specs, such as `request_url/1`, are listed separately.
+These checks compare declarations. They do not prove that every value at
+runtime satisfies a declared type.
+
+The [native reference inventory](NATIVE_API_COVERAGE.md#upstream-plug-references)
+tracks seven direct imports from Plug and 17 upstream behaviour declarations.
+Six imports construct exceptions. The seventh looks up the upstream exception
+protocol implementation so custom dispatch still works. The host package has
+17 direct imports and 17 behaviour declarations. The reports inspect compiled
+BEAM imports and attributes. Dynamic calls, struct identity and compile-time
+macro dependencies still need independent tests.
 
 Each inventory includes every module in the pinned Plug application,
 including the Erlang multipart parser. `verify.sh` checks the two generated
