@@ -1640,6 +1640,16 @@
       "to_change_id": "059d348d-ebfa-4a77-9ed5-2f66d84b19cb",
       "weight": 1.0
     },
+    "35ced647fb05b53a0be1": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:39:19.519519570+00:00",
+      "edge_id": "35ced647fb05b53a0be1",
+      "edge_type": "leads_to",
+      "from_change_id": "074fffa9-f333-44fe-b32a-f6385d1f5b53",
+      "rationale": "Check which writes the fallback observes",
+      "to_change_id": "84841acb-1bcb-4512-a25d-f46abc90fa80",
+      "weight": 1.0
+    },
     "36098727b2d482722910": {
       "author": "Codex",
       "created_at": "2026-12-20T05:30:17.569383641+00:00",
@@ -4660,6 +4670,16 @@
       "to_change_id": "c282e962-2b61-48e8-af8d-1796807d5a60",
       "weight": 1.0
     },
+    "91209926f223c3c7b8d9": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:41:30.085869475+00:00",
+      "edge_id": "91209926f223c3c7b8d9",
+      "edge_type": "leads_to",
+      "from_change_id": "84841acb-1bcb-4512-a25d-f46abc90fa80",
+      "rationale": "Check effects that survive when recovery itself fails in an HTTP pipeline",
+      "to_change_id": "3749ec85-255f-4c09-9063-e49d61852a05",
+      "weight": 1.0
+    },
     "9132f9adb58b951519bb": {
       "author": "Codex",
       "created_at": "2026-12-20T07:42:13.069358394+00:00",
@@ -6030,6 +6050,16 @@
       "to_change_id": "90d3c6f0-0c30-438c-82b7-d28e647bff4c",
       "weight": 1.0
     },
+    "c2c7b395e7952eafd193": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:39:18.718079221+00:00",
+      "edge_id": "c2c7b395e7952eafd193",
+      "edge_type": "leads_to",
+      "from_change_id": "074fffa9-f333-44fe-b32a-f6385d1f5b53",
+      "rationale": "Preserve execution through static diagnostic wrappers",
+      "to_change_id": "b2c07b57-b3f5-4039-ad02-c5da51f2b39c",
+      "weight": 1.0
+    },
     "c2ec963733c07c118aeb": {
       "author": "Codex",
       "created_at": "2026-12-20T03:45:08.202931385+00:00",
@@ -6350,6 +6380,16 @@
       "to_change_id": "dd9cb7f8-411d-4bf7-b492-1b20c20b331b",
       "weight": 1.0
     },
+    "ce31b9832c8d93c6232a": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:42:13.153048555+00:00",
+      "edge_id": "ce31b9832c8d93c6232a",
+      "edge_type": "leads_to",
+      "from_change_id": "ac04b4c8-6de9-4bac-9fc2-82bbc156def7",
+      "rationale": "Check partial delivery beyond complete responses",
+      "to_change_id": "a72605ec-189d-484f-92d9-5b58ca7fa903",
+      "weight": 1.0
+    },
     "ce3813becfa3635d3120": {
       "author": "Codex",
       "created_at": "2026-12-20T13:43:59.571293077+00:00",
@@ -6640,6 +6680,16 @@
       "to_change_id": "9d53b307-fa02-4951-b985-f4df71e2b0bf",
       "weight": 1.0
     },
+    "d9925bcbb976b8b59437": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:42:12.063482181+00:00",
+      "edge_id": "d9925bcbb976b8b59437",
+      "edge_type": "leads_to",
+      "from_change_id": "3749ec85-255f-4c09-9063-e49d61852a05",
+      "rationale": "Compare both consumers against upstream",
+      "to_change_id": "ac04b4c8-6de9-4bac-9fc2-82bbc156def7",
+      "weight": 1.0
+    },
     "d9a6eaff1eda1f46f6cd": {
       "author": "Codex",
       "created_at": "2026-12-20T05:23:28.395420572+00:00",
@@ -6928,6 +6978,16 @@
       "from_change_id": "0a2458a1-b1a9-4378-863d-df02d84bd75f",
       "rationale": "Track language conformance independently of Plug coverage.",
       "to_change_id": "39fa4a07-a0dd-47f8-b49b-b09114d16fa6",
+      "weight": 1.0
+    },
+    "e137fa77cde01dc6a18f": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:42:11.895156903+00:00",
+      "edge_id": "e137fa77cde01dc6a18f",
+      "edge_type": "leads_to",
+      "from_change_id": "84841acb-1bcb-4512-a25d-f46abc90fa80",
+      "rationale": "Check writes from both fallback and continuation",
+      "to_change_id": "ac04b4c8-6de9-4bac-9fc2-82bbc156def7",
       "weight": 1.0
     },
     "e1644c39a0269658c123": {
@@ -7418,6 +7478,16 @@
       "from_change_id": "8009e227-8a20-471e-bbba-fba3eb6b32b3",
       "rationale": "Separate OTP application lifetime from the mutable state of an individual worker",
       "to_change_id": "780d6da6-3865-4d8b-8539-004ba15e14f3",
+      "weight": 1.0
+    },
+    "ef51792d538e34bf2909": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:42:11.705915426+00:00",
+      "edge_id": "ef51792d538e34bf2909",
+      "edge_type": "leads_to",
+      "from_change_id": "b2c07b57-b3f5-4039-ad02-c5da51f2b39c",
+      "rationale": "Check logs, exit and recovery in all three shared programs",
+      "to_change_id": "ac04b4c8-6de9-4bac-9fc2-82bbc156def7",
       "weight": 1.0
     },
     "ef7084a1510899a36911": {
@@ -8186,9 +8256,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Close shared conformance gaps around invalid expressions and recovered type errors",
-      "updated_at": "2026-12-20T19:32:18.902638884+00:00"
+      "updated_at": "2026-12-20T19:42:12.258336429+00:00"
     },
     "079e0291-5f25-458d-b8c0-df7261ed2556": {
       "author": "Codex",
@@ -10258,6 +10328,19 @@
       "status": "completed",
       "title": "Generic class angle calls match interpreter output and return native type tokens",
       "updated_at": "2026-12-20T18:36:41.646638193+00:00"
+    },
+    "3749ec85-255f-4c09-9063-e49d61852a05": {
+      "author": "Codex",
+      "change_id": "3749ec85-255f-4c09-9063-e49d61852a05",
+      "created_at": "2026-12-20T19:40:45.503806590+00:00",
+      "description": "Re-enter the error handler with a private marker and a response header. Compare a renderer throwing before or after delivery for errors, throws and exits. Inspect the caller, sent body and headers, callback order and delivery count in both Mix consumers.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Exercise failure during error rendering against upstream Plug",
+      "updated_at": "2026-12-20T19:40:45.503806590+00:00"
     },
     "37835876-c29b-4fa8-898c-4af2e7717313": {
       "author": "Codex",
@@ -13516,6 +13599,20 @@
       "title": "Compile unmodified plug_cowboy and the consumer router in offline production Mix",
       "updated_at": "2026-12-20T15:10:19.300654843+00:00"
     },
+    "84841acb-1bcb-4512-a25d-f46abc90fa80": {
+      "author": "Codex",
+      "change_id": "84841acb-1bcb-4512-a25d-f46abc90fa80",
+      "created_at": "2026-12-20T19:39:12.634188062+00:00",
+      "description": "Elixir try bindings do not escape. Move only the leading literal and local writes out of an always-entered statement body. Preserve evaluation order by stopping before any call or branching operation.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "453c2a1ef345b0398f6a0ace1d7333b3a370bc2f"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Expose infallible leading local writes to statement recovery",
+      "updated_at": "2026-12-20T19:39:12.634188062+00:00"
+    },
     "85118627-f4ce-4dd5-9eff-a7bdb3e06b63": {
       "author": "Codex",
       "change_id": "85118627-f4ce-4dd5-9eff-a7bdb3e06b63",
@@ -15018,6 +15115,19 @@
       "title": "Plug selects delivery and callback eligibility in Temper",
       "updated_at": "2026-12-20T07:24:56.569735553+00:00"
     },
+    "a72605ec-189d-484f-92d9-5b58ca7fa903": {
+      "author": "Codex",
+      "change_id": "a72605ec-189d-484f-92d9-5b58ca7fa903",
+      "created_at": "2026-12-20T19:42:12.703571738+00:00",
+      "description": "Extend error pipeline comparisons to failures after send_chunked and partial chunk delivery. Observe client bytes, callback ordering, delivery signals, failure propagation and resource cleanup. Track remaining conformance gaps including imported interfaces and object literals.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Compare streamed response failures and cleanup across Plug consumers",
+      "updated_at": "2026-12-20T19:42:12.703571738+00:00"
+    },
     "a7271fdc-f1a7-4834-a288-56252c7c085c": {
       "author": "Codex",
       "change_id": "a7271fdc-f1a7-4834-a288-56252c7c085c",
@@ -15219,6 +15329,20 @@
       "status": "completed",
       "title": "Keep legacy query pair assignment separate from streaming query decoding",
       "updated_at": "2026-12-20T03:32:09.352020356+00:00"
+    },
+    "ac04b4c8-6de9-4bac-9fc2-82bbc156def7": {
+      "author": "Codex",
+      "change_id": "ac04b4c8-6de9-4bac-9fc2-82bbc156def7",
+      "created_at": "2026-12-20T19:42:11.498340411+00:00",
+      "description": "Full network-enabled shared matrix passes with 69 interpreter matches, one IR-only pass, 24 translation gaps. New regression logs caught 7, after 7, value once, n=3, absent=null. Two focused CLI tests pass. Rebuilt unchanged Plug sources pass 156 interpreter and 156 Elixir tests. Host 280 and native 117 Mix checks pass with warnings as errors. Six new nested renderer failures bring the pipeline inventory to 1034 scenarios per consumer.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "1084f99a0550b451b5bcbe384062fad3baa7d77c"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify recovery and delivery under nested failures",
+      "updated_at": "2026-12-20T19:42:12.462349624+00:00"
     },
     "ac4a44cc-623b-42ed-8d48-c4d73ad5d778": {
       "author": "Robert  Grayson",
@@ -15500,6 +15624,20 @@
       "status": "completed",
       "title": "Verify mixed HTTP/1.1 and HTTP/2 uploads during listener shutdown",
       "updated_at": "2026-12-20T18:59:00.624727278+00:00"
+    },
+    "b2c07b57-b3f5-4039-ad02-c5da51f2b39c": {
+      "author": "Codex",
+      "change_id": "b2c07b57-b3f5-4039-ad02-c5da51f2b39c",
+      "created_at": "2026-12-20T19:39:12.107258814+00:00",
+      "description": "Use shared dynamic error settlement. Convert unexpected scalar operands only at string assembly, including null. Errors without values bubble at evaluation so fallback and failure logs stay observable.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "bff06e30d8d79d2cff0f17bd98d1ea5b1eb0b13c"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Keep executable values after Temper type diagnostics on Elixir",
+      "updated_at": "2026-12-20T19:39:12.107258814+00:00"
     },
     "b2c28c7c-4240-4fdc-aedb-d52e1f436757": {
       "author": "Codex",
