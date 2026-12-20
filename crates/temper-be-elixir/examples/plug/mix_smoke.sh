@@ -19,6 +19,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 cd "$work"
 mkdir test lib
+cp "$fixture/router_cases.exs" test/router_test.exs
 # Compile these before consolidation, as a downstream application would.
 cat >lib/exceptions.ex <<'EXCEPTIONS'
 defmodule Consumer.LegacyError do
