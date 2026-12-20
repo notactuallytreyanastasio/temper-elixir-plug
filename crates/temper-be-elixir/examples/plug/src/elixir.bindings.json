@@ -1,5 +1,9 @@
 [
   {
+    "kind": "cookie_encoder", "module": "Temper.Plug.Conn.Cookies",
+    "function": "encodeCookie", "expiry": "cookieExpiry"
+  },
+  {
     "kind": "send_file", "module": "Temper.Plug.Conn", "function": "invalidFilePath"
   },
   {
@@ -89,7 +93,7 @@
   {
     "kind": "send_resp", "module": "Temper.Plug.Conn",
     "function": "sendResponse", "unsent": "isUnsent",
-    "status_module": "Temper.Plug.Conn.Status"
+    "status_module": "Temper.Plug.Conn.Status", "cookie_module": "Temper.Plug.Conn.Cookies"
   },
   {
     "kind": "status", "module": "Temper.Plug.Conn.Status",

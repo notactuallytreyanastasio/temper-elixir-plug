@@ -71,11 +71,17 @@ enum Binding {
         module: String,
         function: String,
     },
+    CookieEncoder {
+        module: String,
+        function: String,
+        expiry: String,
+    },
     SendResp {
         module: String,
         function: String,
         unsent: Option<String>,
         status_module: Option<String>,
+        cookie_module: Option<String>,
     },
     Status {
         module: String,
@@ -154,6 +160,9 @@ impl Generator<'_> {
                     module, function, ..
                 }
                 | Binding::Conn {
+                    module, function, ..
+                }
+                | Binding::CookieEncoder {
                     module, function, ..
                 }
                 | Binding::SendResp {
@@ -244,11 +253,23 @@ impl Generator<'_> {
                     body = body.replace("Plug.Conn.Status", status);
                     &[("send_file", 3), ("send_file", 4)]
                 }
+                Binding::CookieEncoder { .. } => &[
+                    ("encode", 1),
+                    ("cookie_bytes", 1),
+                    ("cookie_expiry", 2),
+                    ("encode_same_site", 1),
+                ],
                 Binding::SendResp {
                     unsent,
                     status_module,
+                    cookie_module,
                     ..
                 } => {
+                    if let Some(target) = cookie_module
+                        && !bindings.iter().any(|b| matches!(b, Binding::CookieEncoder {module, ..} if module == target))
+                    {
+                        return Err(format!("{context}: cookie_module must name a cookie_encoder binding"));
+                    }
                     if let Some(target) = status_module
                         && !bindings.iter().any(
                             |b| matches!(b, Binding::Status { module, .. } if module == target),
@@ -320,7 +341,10 @@ impl Generator<'_> {
         let needs_plug = bindings.iter().any(|b| {
             !matches!(
                 b,
-                Binding::ByteEscape { .. } | Binding::StringOrFalse { .. } | Binding::Status { .. }
+                Binding::ByteEscape { .. }
+                    | Binding::StringOrFalse { .. }
+                    | Binding::Status { .. }
+                    | Binding::CookieEncoder { .. }
             )
         });
         let text = modules
@@ -937,7 +961,60 @@ end"
                     .replace("Temper.Portable.invalid_file_path", &target);
                 return Ok(("send_file".into(), 5, body));
             }
-            Binding::SendResp { status_module, .. } => {
+            Binding::CookieEncoder { expiry, .. } => {
+                let string = TypeId::STRING;
+                let int = TypeId::INT32;
+                let boolean = TypeId::BOOLEAN;
+                let nullable = self
+                    .p
+                    .types
+                    .nullable_of(string)
+                    .ok_or("expected nullable cookie attributes")?;
+                if sig.params
+                    != [
+                        string, string, string, nullable, string, boolean, boolean, nullable,
+                        nullable,
+                    ]
+                    || sig.result != string
+                {
+                    return Err(
+                        "expected cookie strings, optional attributes and two Boolean flags".into(),
+                    );
+                }
+                let date = m
+                    .items
+                    .iter()
+                    .find_map(|&id| match self.p.nodes.get(id) {
+                        Node::Function { decl, .. } if self.p.name(decl) == expiry => Some(decl),
+                        _ => None,
+                    })
+                    .ok_or("missing cookie expiry formatter")?;
+                if !self.p.decls.get(date).facts.contains(Facts::EXPORTED)
+                    || !self.p.decls.type_params(date).is_empty()
+                    || self.effects.needs(date)
+                    || !self.p.signature(date).is_some_and(|f| {
+                        !f.bubbles
+                            && !f.optional.contains(&true)
+                            && f.params == [int, string, int, int, int, int, int, string]
+                            && f.result == string
+                    })
+                {
+                    return Err("expected exported cookie expiry formatter with weekday, year, month, day, time and age".into());
+                }
+                let code = include_str!("cookie_encoder.ex")
+                    .trim_end()
+                    .replace("Temper.Portable.encode_cookie", &target)
+                    .replace(
+                        "Temper.Portable.cookie_expiry",
+                        &format!("{}.{}", self.root, self.names.get(date)),
+                    );
+                return Ok(("encode".into(), 2, code));
+            }
+            Binding::SendResp {
+                status_module,
+                cookie_module,
+                ..
+            } => {
                 if !self.callback_list(self.p.decls.type_params(decl), &sig, binding) {
                     return Err(
                         "expected <T>(List<fn (T): T>, T, fn (T): T, fn (): Void): T".into(),
@@ -946,6 +1023,10 @@ end"
                 let body = include_str!("send_resp.ex")
                     .trim_end()
                     .replace("Temper.Portable.send_response", &target)
+                    .replace(
+                        "Plug.Conn.Cookies",
+                        cookie_module.as_deref().unwrap_or("Plug.Conn.Cookies"),
+                    )
                     .replace(
                         "Plug.Conn.Status",
                         status_module.as_deref().unwrap_or("Plug.Conn.Status"),

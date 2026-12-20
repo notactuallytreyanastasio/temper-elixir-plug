@@ -3017,6 +3017,10 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(!adapters.contains("Plug.Conn.send_resp("));
         assert!(!adapters.contains("Plug.Conn.send_chunked("));
         assert!(!adapters.contains("Plug.Conn.send_file("));
+        assert!(adapters.contains("Temper.Plug.Conn.Cookies.encode(key, options)"));
+        assert!(!adapters.contains("= Plug.Conn.Cookies.encode("));
+        assert!(adapters.contains("Temper.A.cookie_expiry("));
+        assert!(adapters.contains("Temper.A.encode_cookie("));
         assert!(adapters.contains("if Temper.A.invalid_file_path(path) do"));
         assert!(
             adapters.contains(
@@ -4382,4 +4386,59 @@ fn elixir_file_delivery_requires_a_proven_nul_check_and_matching_sender() {
             );
         }
     });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_cookie_binding_checks_both_formatters_and_sender_dependency() {
+    let cookies = include_str!("../../temper-be-elixir/examples/plug/src/cookies.temper");
+    let callbacks = include_str!("../../temper-be-elixir/examples/plug/src/callbacks.temper");
+    let binding = r#"{"kind":"cookie_encoder","module":"Temper.Example.Cookies","function":"encodeCookie","expiry":"cookieExpiry"}"#;
+    let sender = r#"{"kind":"send_resp","module":"Temper.Example.Conn","function":"sendResponse","cookie_module":"Temper.Example.Missing"}"#;
+    with_library(
+        "elixir-cookie",
+        &[("callbacks.temper", callbacks), ("cookies.temper", cookies)],
+        |dir| {
+            for (manifest, reason) in [
+                (
+                    binding.replace("cookieExpiry", "missing"),
+                    "missing cookie expiry formatter",
+                ),
+                (
+                    binding.replace("cookieExpiry", "encodeCookie"),
+                    "expected exported cookie expiry formatter",
+                ),
+                (
+                    binding.replace("encodeCookie", "cookieExpiry"),
+                    "expected cookie strings",
+                ),
+                (
+                    format!("{binding},{sender}"),
+                    "cookie_module must name a cookie_encoder binding",
+                ),
+                (format!("{binding},{binding}"), "duplicate definition"),
+            ] {
+                fs::write(
+                    Path::new(dir).join("elixir.bindings.json"),
+                    format!("[{manifest}]"),
+                )
+                .unwrap();
+                let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+                assert!(
+                    code != 0 && format!("{out}{err}").contains(reason),
+                    "{reason}: {out}{err}"
+                );
+            }
+            fs::write(
+                Path::new(dir).join("elixir.bindings.json"),
+                format!("[{binding}]"),
+            )
+            .unwrap();
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            let mix =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/mix.exs")).unwrap();
+            assert!(mix.contains("deps: []"), "{mix}");
+        },
+    );
 }
