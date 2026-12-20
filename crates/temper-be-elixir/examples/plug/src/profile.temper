@@ -1,7 +1,11 @@
-let { JsonTextProducer, parseJson, JsonObject, JsonNull, JsonString } = import("std/json");
+let { JsonTextProducer, parseJson, JsonNumeric, JsonObject, JsonNull, JsonString } = import("std/json");
 
 // Keep the wire representation independent of how a session stores a name.
 export let profileJson(name: String?, token: String): String throws Bubble {
+  versionedProfileJson(name, token, null)
+}
+
+export let versionedProfileJson(name: String?, token: String, revision: Int64?): String throws Bubble {
   let out = new JsonTextProducer();
   out.startObject();
   out.objectKey("name");
@@ -12,6 +16,10 @@ export let profileJson(name: String?, token: String): String throws Bubble {
   }
   out.objectKey("token");
   out.stringValue(token);
+  if (revision != null) {
+    out.objectKey("revision");
+    out.int64Value(revision);
+  }
   out.endObject();
   out.toJsonString()
 }
@@ -23,4 +31,9 @@ export let readProfile(text: String): Pair<String?, String> throws Bubble {
   let name: String? = if (value is JsonNull) { null } else { (value as JsonString).content };
   let token = (obj.propertyValueOrBubble("token") as JsonString).content;
   new Pair(name, token)
+}
+
+export let profileRevision(text: String): Int64 throws Bubble {
+  let obj = parseJson(text) as JsonObject;
+  (obj.propertyValueOrBubble("revision") as JsonNumeric).asInt64()
 }

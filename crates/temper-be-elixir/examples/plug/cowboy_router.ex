@@ -100,7 +100,11 @@ defmodule EchoRouter do
   end
 
   defp profile(%{method: "GET"} = conn) do
-    body = EchoProfile.encode(Plug.Conn.get_session(conn, :name), Plug.CSRFProtection.get_csrf_token())
+    body = EchoProfile.encode(
+      Plug.Conn.get_session(conn, :name),
+      Plug.CSRFProtection.get_csrf_token(),
+      Plug.Conn.get_session(conn, :revision, 0)
+    )
     conn |> Plug.Conn.put_resp_content_type("application/json") |> Plug.Conn.send_resp(200, body)
   end
 
@@ -113,7 +117,11 @@ defmodule EchoRouter do
     if String.trim(name) == "" do
       Plug.Conn.send_resp(conn, 422, "name required")
     else
-      conn |> Plug.Conn.put_session(:name, name) |> profile_redirect()
+      revision = Plug.Conn.get_session(conn, :revision, 0)
+      conn
+      |> Plug.Conn.put_session(:name, name)
+      |> Plug.Conn.put_session(:revision, revision + 1)
+      |> profile_redirect()
     end
   end
 

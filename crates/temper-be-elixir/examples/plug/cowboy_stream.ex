@@ -27,8 +27,8 @@ defmodule EchoStream do
 end
 
 defmodule EchoProfile do
-  def encode(name, token) do
-    {body, _state} = Temper.Middleware.profile_json(%{}, name, token)
+  def encode(name, token, revision) do
+    {body, _state} = Temper.Middleware.versioned_profile_json(%{}, name, token, revision)
     body
   end
 end

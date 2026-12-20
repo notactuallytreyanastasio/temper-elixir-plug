@@ -22,3 +22,11 @@ test("profile updates take the last repeated value and ignore nested metadata") 
   assert(profile.key == "李");
   assert(profile.value == "abc");
 }
+
+test("revision survives an exact 64-bit integer round trip") {
+  let text = versionedProfileJson("李", "abc", 9007199254740993i64);
+  assert(profileRevision(text) == 9007199254740993i64);
+  assert(readProfile(text).key == "李");
+  assert((profileRevision('{"revision":9223372036854775808}') orelse -1i64) == -1i64);
+  assert((profileRevision('{"revision":"3"}') orelse -1i64) == -1i64);
+}

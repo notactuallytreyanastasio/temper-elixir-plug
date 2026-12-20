@@ -26,7 +26,8 @@ case System.argv() do
 
   ["reference"] ->
     defmodule EchoProfile do
-      def encode(name, token), do: JSON.encode!(%{"name" => name, "token" => token})
+      def encode(name, token, revision),
+        do: JSON.encode!(%{"name" => name, "token" => token, "revision" => revision})
     end
 
     defmodule EchoStream do
@@ -284,15 +285,15 @@ defmodule CowboyHTTPTest do
     name = "Zoë + 李 & Co."
 
     steps = [
-      {nil, 200, nil, :set},
+      {nil, 200, {nil, 0}, :set},
       {%{"name" => name}, 303, nil, :set},
-      {nil, 200, name, :keep},
+      {nil, 200, {name, 1}, :keep},
       {%{"_method" => "PATCH", "name" => "  "}, 422, nil, :keep},
-      {nil, 200, name, :keep},
+      {nil, 200, {name, 1}, :keep},
       {%{"_method" => "PATCH", "name" => "Tea"}, 303, nil, :set},
-      {nil, 200, "Tea", :keep},
+      {nil, 200, {"Tea", 2}, :keep},
       {%{"_method" => "DELETE"}, 303, nil, :expire},
-      {nil, 200, nil, :set}
+      {nil, 200, {nil, 0}, :set}
     ]
 
     Enum.reduce(["ets", "signed", "encrypted"], initial, fn store, state ->
@@ -333,9 +334,11 @@ defmodule CowboyHTTPTest do
 
             200 ->
               assert locations == []
-              assert %{"name" => ^expected, "token" => fresh} = JSON.decode!(bytes)
+              {name, revision} = expected
+              assert %{"name" => ^name, "token" => fresh, "revision" => ^revision} = JSON.decode!(bytes)
               if System.argv() == ["replacement"] do
-                assert {^expected, ^fresh} = apply(Temper.Middleware, :read_profile, [bytes])
+                assert {^name, ^fresh} = apply(Temper.Middleware, :read_profile, [bytes])
+                assert apply(Temper.Middleware, :profile_revision, [bytes]) === revision
               end
               assert is_binary(fresh) and fresh != ""
               {state, root, next, fresh}
