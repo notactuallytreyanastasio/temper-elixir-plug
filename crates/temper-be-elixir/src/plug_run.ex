@@ -1,3 +1,7 @@
+@type opts :: binary() | tuple() | atom() | integer() | float() | [opts()] | %{optional(opts()) => opts()} | MapSet.t()
+@callback init(opts()) :: opts()
+@callback call(conn :: Plug.Conn.t(), opts()) :: Plug.Conn.t()
+
 require Logger
 
 def run(conn, steps, opts \\ [])

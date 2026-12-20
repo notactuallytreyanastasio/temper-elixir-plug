@@ -1,3 +1,10 @@
+@callback init(opts :: Keyword.t()) :: Plug.opts()
+@callback parse(conn :: Plug.Conn.t(), type :: binary(), subtype :: binary(),
+                params :: Plug.Conn.Utils.params(), opts :: Plug.opts()) ::
+            {:ok, Plug.Conn.params(), Plug.Conn.t()}
+            | {:error, :too_large, Plug.Conn.t()}
+            | {:next, Plug.Conn.t()}
+
 @behaviour Plug
 
 @impl true

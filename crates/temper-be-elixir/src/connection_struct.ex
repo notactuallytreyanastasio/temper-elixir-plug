@@ -1,3 +1,7 @@
+@type body :: iodata()
+@type int_status :: non_neg_integer() | nil
+@type status :: atom() | int_status()
+
 @type adapter :: {module(), term()}
 @type method :: binary()
 @type headers :: [{binary(), binary()}]

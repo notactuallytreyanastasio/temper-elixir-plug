@@ -618,6 +618,9 @@ fn connection_template(template: &str, conn_type: &str) -> String {
         .replace("Plug.Conn.adapter()", &format!("{conn_type}.adapter()"))
         .replace("Plug.Conn.method()", &format!("{conn_type}.method()"))
         .replace("Plug.Conn.headers()", &format!("{conn_type}.headers()"))
+        .replace("Plug.Conn.status()", &format!("{conn_type}.status()"))
+        .replace("Plug.Conn.body()", &format!("{conn_type}.body()"))
+        .replace("Plug.Conn.params()", &format!("{conn_type}.params()"))
         .replace("import Plug.Conn", &format!("import {conn_type}"))
 }
 
@@ -1067,6 +1070,7 @@ impl Generator<'_> {
                     );
                     &[
                         ("init", 1),
+                        ("behaviour_info", 1),
                         ("parser_module", 1),
                         ("invoke_parser", 3),
                         ("try_parsers", 3),
@@ -1353,7 +1357,23 @@ impl Generator<'_> {
                     ]
                 }
                 Binding::ReadBody { .. } => &[("read_body", 1)],
+                // Only a resolver selected by PlugSession is a store behaviour.
+                Binding::ModuleResolver { .. }
+                    if bindings.iter().any(|b| {
+                        matches!(b,
+                            Binding::PlugSession { resolver: Some(store), .. } if store == module
+                        )
+                    }) =>
+                {
+                    body.insert_str(
+                        0,
+                        &connection_template(include_str!("session_store.ex"), conn_type),
+                    );
+                    &[("behaviour_info", 1)]
+                }
+                Binding::AdapterConn { .. } => &[("behaviour_info", 1)],
                 Binding::PlugRun { .. } => &[
+                    ("behaviour_info", 1),
                     ("run", 2),
                     ("run_steps", 3),
                     ("invoke_plug", 2),
@@ -2395,8 +2415,16 @@ end"#
                     &format!("{}.{}", self.root, self.names.get(decl)),
                 )
                 .replace("Temper.Status.code", &format!("{}.code", config.status));
-            protocols.push(Self::render_protocol(name,
-                "@type action :: %{label: String.t(), handler: {module(), atom(), list()}}\n@spec status(t()) :: integer()\ndef status(exception)\n@spec actions(t()) :: [action()]\ndef actions(exception)", Some(&body)));
+            // The standalone exception protocol has no Plug dependency.
+            let status = if needs_plug {
+                format!("{conn_type}.status()")
+            } else {
+                "integer()".into()
+            };
+            let contract = format!(
+                "@type action :: %{{label: String.t(), handler: {{module(), atom(), list()}}}}\n@spec status(t()) :: {status}\ndef status(exception)\n@spec actions(t()) :: [action()]\ndef actions(exception)"
+            );
+            protocols.push(Self::render_protocol(name, &contract, Some(&body)));
         }
         // Struct syntax needs the marker and upload modules compiled before a client
         // constructs it. Preserve lexical order within each group.
@@ -3412,7 +3440,7 @@ end"
                         "not match?({:next, _}, current)",
                         "invoke_parser(current, step, media)",
                     );
-                let code = include_str!("parsers.ex")
+                let code = connection_template(include_str!("parsers.ex"), conn_type)
                     .trim_end()
                     .replace(
                         "Temper.Connection.fetch_query_params",

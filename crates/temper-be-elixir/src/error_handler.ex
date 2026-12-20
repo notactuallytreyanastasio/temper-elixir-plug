@@ -1,8 +1,8 @@
 @callback handle_errors(Plug.Conn.t(), %{
-  kind: :error | :exit | :throw,
-  reason: term(),
+  kind: :error | :throw | :exit,
+  reason: Exception.t() | term(),
   stack: Exception.stacktrace()
-}) :: term()
+}) :: no_return()
 
 defmacro __using__(_opts) do
   quote location: :keep do

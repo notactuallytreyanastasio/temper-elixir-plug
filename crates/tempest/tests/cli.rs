@@ -3547,6 +3547,12 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(text.contains("((only === []) and (prefixes === []))"));
         let adapters =
             fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
+        assert!(
+            adapters.contains("@optional_callbacks push: 3, get_sock_data: 1, get_ssl_data: 1")
+        );
+        assert!(adapters.contains("@callback call(conn :: Plug.Conn.t(), opts())"));
+        assert!(adapters.contains("@callback parse(conn :: Plug.Conn.t()"));
+        assert!(adapters.contains("@callback get(conn :: Plug.Conn.t(), cookie()"));
         // Count module declarations separately from Builder's quoted declaration.
         assert_eq!(adapters.matches("\n  @behaviour Plug\n").count(), 11);
         assert_eq!(adapters.matches("\n      @behaviour Plug\n").count(), 1);
@@ -11326,6 +11332,7 @@ fn elixir_module_resolver_checks_namespace_and_expansion_without_plug() {
             let mix = fs::read_to_string(project.join("mix.exs")).unwrap();
             assert!(!mix.contains(":plug"), "{mix}");
             let code = fs::read_to_string(project.join("lib/bindings.ex")).unwrap();
+            assert!(!code.contains("@callback"), "{code}");
             assert!(code.contains("Module.concat(Example.Stores,"), "{code}");
             assert!(code.contains("Temper.A.resolve_store("), "{code}");
             for (invalid, reason) in [
