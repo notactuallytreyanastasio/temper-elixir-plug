@@ -29,18 +29,19 @@ compiler path supplied in `TEMPER`.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles two Mix consumers with local path dependencies,
 then runs local comparisons and three upstream variants. The default consumer
-loads the compiled middleware application and runs its 129 generated tests
+loads the compiled middleware application and runs its 131 generated tests
 plus five [router checks](router_cases.exs), two [MIME checks](mime_cases.exs),
 three [multipart body checks](multipart_body_cases.exs),
-four [multipart header checks](multipart_header_cases.exs)
+four [multipart header checks](multipart_header_cases.exs),
+three [multipart builder checks](multipart_builder_cases.exs)
 and sixteen integration tests covering consolidated protocols, legacy imports, task assignment and server push, generated and reference transports,
 error handling, binary file ranges, nested routing, pipeline dispatch, structured JSON, buffered multipart
 reads, streamed uploads, worker and application restarts, form decoding with path precedence and an ETS
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its twenty-one tests include the same five router checks,
-two MIME checks, seven multipart checks, five connection cases, consolidated dispatch to both Inspect implementations and
+status overrides for 418 and 998. Its twenty-four tests include the same five router checks,
+two MIME checks, ten multipart checks, five connection cases, consolidated dispatch to both Inspect implementations and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
 `Code.with_diagnostics/1`, checks the warning and checks that execution
@@ -285,8 +286,35 @@ iex> Temper.Plug.Multipart.parse_headers("--b--tail", "b")
 [Mix comparisons](multipart_header_cases.exs) split 48 inputs at every
 byte and retry incomplete scans with the retained data. They also cover
 all 256 byte values in names and values, malformed fields and a 192 KiB
-folded value. The two scanner bindings work without Plug. Eight other
-`:plug_multipart` exports remain to port.
+folded value. The two scanner bindings work without Plug.
+
+### Multipart construction
+
+The [Temper framing function](src/multipart_builder.temper) maps each
+header pair to four items in wire order. Its generic element type keeps
+binary names, values and boundaries opaque. Only framing literals use
+Temper strings. The generated Elixir uses `Enum.map/2` without mutable
+state. The [binding](../../src/multipart_builder.ex) folds the rows into
+one nested list with a trailing blank line.
+
+```elixir
+iex> Temper.Plug.Multipart.first_part("b", [{"X", <<255>>}])
+["--", "b", "\r\n", ["X", ": ", <<255>>, "\r\n", "\r\n"]]
+iex> Temper.Plug.Multipart.close("b")
+["\r\n--", "b", "--"]
+```
+
+The `multipart_builder` binding checks the frame function and the
+`boundary` policy. Temper requests 48 random bytes. OTP supplies the
+bytes and Elixir encodes them with standard Base64. A standalone Mix
+project declares `:crypto` and needs no Hex dependency for these functions.
+
+[Mix checks](multipart_builder_cases.exs) compare exact iodata and encoded
+bytes with Plug, including a 4,096-field case. Each random boundary must
+decode to 48 bytes and encode back to the original string. Both parsers
+read the same generated message. CI also builds and parses a message
+without Plug on the code path. The remaining four multipart exports
+parse content headers and extract form data.
 
 ### Multipart body benchmark
 
@@ -625,8 +653,8 @@ response through the imported functions without loading a server.
 
 ## API coverage
 
-The [host profile](API_COVERAGE.md) matches 318 of 362 exports.
-The [native profile](NATIVE_API_COVERAGE.md) matches 322 of 362.
+The [host profile](API_COVERAGE.md) matches 322 of 362 exports.
+The [native profile](NATIVE_API_COVERAGE.md) matches 326 of 362.
 Each inventory includes every module in the pinned Plug application,
 including the Erlang multipart parser. `verify.sh` checks the two generated
 Mix manifests against Plug in separate VMs. The report command checks the
@@ -699,6 +727,8 @@ ERL_LIBS="$build/lib" elixir upstream.exs /path/to/plug-1.18.1 connection "$work
 | Plug.Parsers.JSON.init/1, parse/5 | acceptsJson, jsonParams | Decode application JSON and structured suffixes with the configured decoder and wrap non-object results |
 | Plug.Application | Supervision configuration | Start the upload worker and own the cookie key cache |
 | Plug.Upload | reserveUpload, transferUpload | Exclusive file creation, process monitors, atomic handoff and cleanup |
+| `:plug_multipart.first_part/2`, `part/2`, `close/1` | multipartFrame | Preserve the nested iodata layout and field order |
+| `:plug_multipart.boundary/0` | multipartBoundary | Encode 48 random bytes with standard Base64 |
 | `:plug_multipart.parse_headers/2` | multipartHeaders | Match boundaries and parse raw binary fields |
 | `:plug_multipart.parse_body/2` | multipartBody | Search and split raw binary chunks and retain incomplete delimiters |
 | Plug.Parsers.MULTIPART.init/1, parse/5, multipart_to_params/3 | acceptsMultipart, multipartField, readWhile | Select fields and files, stream bytes and assemble parameters with the generated decoder |
