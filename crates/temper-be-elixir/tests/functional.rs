@@ -150,10 +150,9 @@ fn recovery_observes_completed_writes() {
     });
 }
 
-// Exercise the uninterrupted prefix while the following generator and
-// recursive block expressions still prevent running the complete case.
+// Isolate only the generator while the full case remains in the matrix.
 #[test]
-fn functions_before_generator() {
+fn functions_without_generator() {
     kit::with_stack(|| {
         let Some(elixir) = kit::tool("ELIXIR", "elixir") else {
             return kit::missing("elixir");
@@ -162,14 +161,16 @@ fn functions_before_generator() {
             assert!(std::env::var_os("TEMPER_CASES").is_some());
             return;
         };
-        case.key.push_str("-before-generator");
+        case.key.push_str("-without-generator");
         let source = case
             .sources
             .iter_mut()
             .find(|(_, source)| source.contains("let drive("))
             .unwrap();
-        source.1.truncate(source.1.find("let drive(").unwrap());
-        case.expected.truncate(9);
+        let start = source.1.find("let drive(").unwrap();
+        let end = source.1.find("let sumFrom(").unwrap();
+        source.1.replace_range(start..end, "");
+        assert_eq!(case.expected.remove(9), "0 1 10 11 20 21");
         assert_eq!(evaluate(&case, &elixir), "pass");
     });
 }

@@ -21,10 +21,23 @@ pub fn lower(p: &Program) -> Option<Program> {
         if !p.decls.type_params(decl).is_empty() {
             continue;
         }
-        for group in function_groups(p, p.nodes.kids(body)) {
-            if let Some(plan) = plan(p, decl, body, &group) {
-                let b = builder.get_or_insert_with(|| Builder::from_program(p.clone()));
-                plan.lift(p, b, module.decl, decl, &group);
+        // Block expressions and branch bodies can introduce their own
+        // recursive groups. Stop at literals, whose locals have another owner.
+        let mut pending = vec![body];
+        while let Some(id) = pending.pop() {
+            let node = p.nodes.get(id);
+            if matches!(node, FunctionLiteral { .. }) {
+                continue;
+            }
+            pending.extend(p.nodes.kids(id).iter().rev().copied());
+            let (Block { stmts } | BlockValue { stmts, .. }) = node else {
+                continue;
+            };
+            for group in function_groups(p, p.nodes.list(stmts)) {
+                if let Some(plan) = plan(p, decl, body, &group) {
+                    let b = builder.get_or_insert_with(|| Builder::from_program(p.clone()));
+                    plan.lift(p, b, module.decl, decl, &group);
+                }
             }
         }
     }
