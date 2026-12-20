@@ -677,6 +677,14 @@ impl Generator<'_> {
             Float64Lit { value } if value.is_finite() => Ok(format!("{value:?}")),
             StringLit { value } => Ok(string(self.p.strings.get(value))),
             VoidLit {} | Null {} | Omitted {} => Ok("nil".into()),
+            Is {
+                ty: temper_tmpl::TypeId::STRING,
+                value,
+            } => Ok(format!("is_binary({})", self.eval(value, lines)?)),
+            As { value, .. } if self.p.nodes.ty(id) == temper_tmpl::TypeId::STRING => Ok(format!(
+                "(case {} do temper_result when is_binary(temper_result) -> temper_result; _ -> throw(:temper_bubble) end)",
+                self.eval(value, lines)?
+            )),
             Is { ty, value } => {
                 let class = self.class_type(id, ty)?;
                 Ok(format!("is_struct({}, {class})", self.eval(value, lines)?))
@@ -882,6 +890,31 @@ impl Generator<'_> {
                             self.eval(receiver, lines)?,
                             self.eval(*other, lines)?
                         ))
+                    }
+                    ("core.type String.toInt32()" | "core.type String.toInt64()", [] | [_]) => {
+                        let text = self.eval(receiver, lines)?;
+                        let radix = match args {
+                            [base] => self.eval(*base, lines)?,
+                            _ => "10".into(),
+                        };
+                        let limit = if q.ends_with("toInt32()") {
+                            1_u64 << 31
+                        } else {
+                            1_u64 << 63
+                        };
+                        self.helpers
+                            .borrow_mut()
+                            .insert(include_str!("parse_integer.ex").trim_end());
+                        Ok(format!("temper_parse_integer({text}, {radix}, {limit})"))
+                    }
+                    ("core.type Int32.toInt64()", []) => self.eval(receiver, lines),
+                    ("core.type Int64.toInt32Unsafe()", []) => {
+                        self.needs_wrap.set(true);
+                        Ok(format!("temper_wrap({}, 32)", self.eval(receiver, lines)?))
+                    }
+                    ("core.type Int64.toInt32()", []) => {
+                        self.helpers.borrow_mut().insert("defp temper_narrow(n) when n in -2147483648..2147483647, do: n\ndefp temper_narrow(_), do: throw(:temper_bubble)");
+                        Ok(format!("temper_narrow({})", self.eval(receiver, lines)?))
                     }
                     ("core.type String.split()", [sep]) => self.split_string(receiver, *sep, lines),
                     ("core.type List.get length()" | "core.type Listed.get length()", []) => {

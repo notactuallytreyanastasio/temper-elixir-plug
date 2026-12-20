@@ -3754,3 +3754,37 @@ test("break skips the remainder and continue skips one element") {
         }
     });
 }
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_integer_parsing_checks_the_entire_input_and_width() {
+    let source = r#"
+export let parsed(text: String, radix: Int): Int { text.toInt32(radix) orelse 42 }
+export let wide(text: String): Int64 { text.toInt64() orelse 42i64 }
+test("sign, whitespace and radix") {
+  assert(parsed("  +aF  ", 16) == 175);
+  assert(parsed(" -101 ", 2) == -5);
+  assert(parsed("Z", 36) == 35);
+  assert(parsed("12x", 10) == 42);
+  assert(parsed("  ", 10) == 42);
+  assert(parsed("-", 10) == 42);
+  assert(parsed("2", 2) == 42);
+  assert(parsed("1", 37) == 42);
+}
+test("signed integer limits") {
+  assert(parsed("-2147483648", 10) == -2147483648);
+  assert(parsed("2147483648", 10) == 42);
+  assert(parsed("-2147483649", 10) == 42);
+  assert(wide("9223372036854775807") == 9223372036854775807i64);
+  assert(wide("-9223372036854775808") < 0i64);
+  assert(wide("9223372036854775808") == 42i64);
+}
+"#;
+    with_library("elixir-parse", &[("numbers.temper", source)], |dir| {
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 4 of 4\n"), "{out}{err}");
+        }
+    });
+}

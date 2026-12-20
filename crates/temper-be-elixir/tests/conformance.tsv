@@ -19,10 +19,10 @@ classes-write-back-through-field	pass
 imports-types	Elixir currently requires one module per library
 interfaces-empty	pass
 interfaces-pure-virtual	Interface
-control-flow-bubble	non-class type check
+control-flow-bubble	pass
 semantics-mutually-referencing-types	pass
 types-float-basics	core.type Float64.toString()
-types-int-limits	core.type String.toInt32()
+types-int-limits	pass
 casts-specific	pass
 imports-values	Elixir currently requires one module per library
 types-list-empty	pass
@@ -73,7 +73,7 @@ types-json-syntax-tree	another library's name: std/json.type JsonTextProducer, w
 types-netresponse	another library's name: std/net.type NetRequest, without std's names
 types-netresponse-not-found	another library's name: std/net.type NetResponse, without std's names
 classes	Interface
-nullables	core.type String.toInt32()
+nullables	pass
 generics	Interface
 functions	Interface
 defaults	Elixir currently requires one module per library
