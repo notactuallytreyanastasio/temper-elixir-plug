@@ -9,7 +9,7 @@ for each architectural decision.
 | Area | Current evidence | Remaining release criterion |
 | --- | --- | --- |
 | Language semantics | [94 shared cases](tests/conformance.tsv) with 28 interpreter and Elixir matches including all seven mandatory cases, one IR-only match and 65 translation gaps | Resolve or justify each gap, then check coverage beyond this testkit inventory. |
-| Plug interop | Seven generated host modules, twenty-one portable functions, 35 local comparisons, 96 upstream tests and six doctests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
+| Plug interop | Seven generated host modules, twenty-three portable functions, 38 local comparisons, 111 upstream tests and six doctests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
 | Types and control flow | Sealed struct clauses, checked host arguments and results, callback diagnostics | Cover protocols, general dispatch, typed cross-module imports, stateful callbacks and errors. Test warnings on supported Elixir releases. |
 | OTP | Opt-in local actor demo with registry and lifecycle tests | Map supported semantics to RFC 665 and test lifecycle and failure cases under concurrency. |
 | Code generation | Local value replacement, explicit shared state, native ExUnit | Verify aliasing and exceptional paths against the interpreter. Compare generated code with idiomatic Elixir. |
@@ -18,9 +18,9 @@ for each architectural decision.
 
 ## Next Plug work
 
-1. Port header replacement and merge. Preserve the position of the first
-   matching pair and append absent keys. Test lazy input validation order.
-   Keep runtime and BEAM comparisons separate.
+1. Lower list emptiness checks and guarded head reads to Elixir patterns
+   where safe. Port response content type and charset handling through
+   the generated response header setter. Keep byte parity separate.
 2. Support shared mutable captures and outer assignments in block
    expressions. Inspect the remaining cases before promoting them.
    Cookie encoding, file delivery and chunked delivery still use Plug.

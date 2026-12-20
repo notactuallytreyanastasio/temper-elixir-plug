@@ -300,6 +300,16 @@
       "to_change_id": "d3342f02-b33f-4d39-8db4-0afb6b8ac300",
       "weight": 1.0
     },
+    "3b65379e3c4110820139": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:04:42.807359247+00:00",
+      "edge_id": "3b65379e3c4110820139",
+      "edge_type": "leads_to",
+      "from_change_id": "641fbd6c-39f7-4a50-9b7f-2f4ae986ee98",
+      "rationale": "Reuse proven insertion for both bulk operations and callback results",
+      "to_change_id": "c9708de9-66d7-48c8-b9e4-96a373e13821",
+      "weight": 1.0
+    },
     "3bfedecfc9f401c943f2": {
       "author": "Codex",
       "created_at": "2026-12-20T00:39:00.626310550+00:00",
@@ -668,6 +678,16 @@
       "from_change_id": "0741d559-5bde-469d-948e-41b476460b42",
       "rationale": "Conditional updates can use the incoming value as the fallback on paths without a write.",
       "to_change_id": "7bb4b5dc-5464-4eaa-ae85-4fbf4a210d80",
+      "weight": 1.0
+    },
+    "9eaef362d5641518e0e6": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:05:08.732275011+00:00",
+      "edge_id": "9eaef362d5641518e0e6",
+      "edge_type": "leads_to",
+      "from_change_id": "c9708de9-66d7-48c8-b9e4-96a373e13821",
+      "rationale": "Observe stream consumption, callback count, raw bytes, exceptions, states and BEAM import targets",
+      "to_change_id": "b7956b74-cb7e-4632-9400-707df9f4c469",
       "weight": 1.0
     },
     "a0b27d4e86bc3e837f4f": {
@@ -1140,6 +1160,26 @@
       "to_change_id": "94e1b107-de98-45a5-b957-c84f3f4257b2",
       "weight": 1.0
     },
+    "eb8137ff51c30287bc9d": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:05:08.936797559+00:00",
+      "edge_id": "eb8137ff51c30287bc9d",
+      "edge_type": "leads_to",
+      "from_change_id": "b7956b74-cb7e-4632-9400-707df9f4c469",
+      "rationale": "The generated setter now supports higher-level response operations",
+      "to_change_id": "83ef492f-5208-4e9b-be55-8d222e355513",
+      "weight": 1.0
+    },
+    "ef7084a1510899a36911": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:04:42.320528662+00:00",
+      "edge_id": "ef7084a1510899a36911",
+      "edge_type": "leads_to",
+      "from_change_id": "8841100b-033e-4c54-8676-2671e875ef00",
+      "rationale": "Eliminate the callback and mutable builder while preserving order",
+      "to_change_id": "641fbd6c-39f7-4a50-9b7f-2f4ae986ee98",
+      "weight": 1.0
+    },
     "f1f049163973d70c3d6c": {
       "author": "Codex",
       "created_at": "2026-12-20T00:48:32.748256731+00:00",
@@ -1270,9 +1310,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "active",
+      "status": "completed",
       "title": "Port Plug.Conn request and response header insertion and replacement",
-      "updated_at": "2026-12-20T00:58:12.402391146+00:00"
+      "updated_at": "2026-12-20T01:05:08.586647360+00:00"
     },
     "0a2458a1-b1a9-4378-863d-df02d84bd75f": {
       "author": "Robert  Grayson",
@@ -2036,6 +2076,23 @@
       "title": "Compare a saved board with a live game",
       "updated_at": "2026-12-19T17:59:09.471680813+00:00"
     },
+    "641fbd6c-39f7-4a50-9b7f-2f4ae986ee98": {
+      "author": "Codex",
+      "change_id": "641fbd6c-39f7-4a50-9b7f-2f4ae986ee98",
+      "created_at": "2026-12-20T01:04:42.110344233+00:00",
+      "description": "Share primitive key comparison and private flag matching with deletion. Require the original pair on misses and the same parameter pair for replacement and unindexed append. Reject altered flags, reversed pairs, wrong source lists and indexed inserts.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "334ccc5d2b52f1ba6b6fff40163f7bf09351fd1e",
+        "files": [
+          "crates/temper-be-elixir/src/collections.rs"
+        ]
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Compile first-match replacement and append to List.keystore only after whole-body proof",
+      "updated_at": "2026-12-20T01:04:42.196631968+00:00"
+    },
     "65374218-c0e1-49db-a87b-b72f47160720": {
       "author": "Codex",
       "change_id": "65374218-c0e1-49db-a87b-b72f47160720",
@@ -2215,6 +2272,19 @@
       "title": "Propagate copies on reaching paths and check BEAM bytes",
       "updated_at": "2026-12-19T22:43:17.765045924+00:00"
     },
+    "83ef492f-5208-4e9b-be55-8d222e355513": {
+      "author": "Codex",
+      "change_id": "83ef492f-5208-4e9b-be55-8d222e355513",
+      "created_at": "2026-12-20T01:05:08.873693756+00:00",
+      "description": "updatedHeaderValue still generates length and temper_at. Prove when case matching can avoid both and keep callback effects in their original branch. Port put_resp_content_type/2,3 with nullable charset, binary guards and generated response setter. Verify exception precedence and arbitrary bytes.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Lower guarded list head access and port Plug response content type handling",
+      "updated_at": "2026-12-20T01:05:08.873693756+00:00"
+    },
     "8841100b-033e-4c54-8676-2671e875ef00": {
       "author": "Codex",
       "change_id": "8841100b-033e-4c54-8676-2671e875ef00",
@@ -2224,9 +2294,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Recognize private first-match replacement and append with List.keystore",
-      "updated_at": "2026-12-20T00:59:39.296345226+00:00"
+      "updated_at": "2026-12-20T01:04:42.015708299+00:00"
     },
     "8d0ddd8d-f016-4c06-aae2-a56b87c35588": {
       "author": "Codex",
@@ -2611,6 +2681,20 @@
       "title": "Inventory shared conformance beyond the seven mandatory cases",
       "updated_at": "2026-12-20T00:21:34.130705205+00:00"
     },
+    "b7956b74-cb7e-4632-9400-707df9f4c469": {
+      "author": "Codex",
+      "change_id": "b7956b74-cb7e-4632-9400-707df9f4c469",
+      "created_at": "2026-12-20T01:05:08.644184803+00:00",
+      "description": "44 portable tests across interpreter and generated Elixir, 83 CLI tests, 23 offline Mix consumer tests, 38 differential tests and 111 selected upstream tests plus 6 doctests per target passed. Clippy and network-enabled conformance inventory passed with 28 shared matches, one IR-only case and 65 translation gaps. 55 connection tests remain outside the selection.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "62027d48374085ee1a8e7dbeaceb9a3b3da94b46"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify six more header operations and real parser and response pipelines",
+      "updated_at": "2026-12-20T01:05:08.690727286+00:00"
+    },
     "b8b3d40b-73fc-46e4-9ef2-1e972e689f82": {
       "author": "Robert  Grayson",
       "change_id": "b8b3d40b-73fc-46e4-9ef2-1e972e689f82",
@@ -2676,6 +2760,23 @@
       "status": "completed",
       "title": "Require exact shared case outcomes and reject missing Elixir host bindings",
       "updated_at": "2026-12-20T00:21:34.696123089+00:00"
+    },
+    "c9708de9-66d7-48c8-b9e4-96a373e13821": {
+      "author": "Codex",
+      "change_id": "c9708de9-66d7-48c8-b9e4-96a373e13821",
+      "created_at": "2026-12-20T01:04:42.494781256+00:00",
+      "description": "Validate each enumerable entry inside Enum.reduce so later effects cannot occur after failure. Run the callback only for a present key, then validate its result with a matching setter in the same module. Host-side byte validation and reduction remain.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "2a9cf9bbb4c90b8ee34247a914d93fa1a2cc6313",
+        "files": [
+          "crates/temper-be-elixir/src/bindings.rs"
+        ]
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Validate header merges lazily and route update callbacks through the generated setter",
+      "updated_at": "2026-12-20T01:04:42.608220329+00:00"
     },
     "cb4b48af-2385-4d89-accb-216468ef116c": {
       "author": "Robert  Grayson",
