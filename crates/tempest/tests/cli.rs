@@ -4162,6 +4162,23 @@ fn elixir_plug_string_and_branch_semantics() {
 
         let (file, manifest) = files[0];
         let path = Path::new(dir).join(file);
+        // Even an Access struct with an aspect field is only a connection
+        // marker if it opts into that role.
+        let unregistered = manifest
+            .replace(
+                r#""connection_marker": true"#,
+                r#""connection_marker": false"#,
+            )
+            .replace(
+                r#""kind": "test_connection""#,
+                r#""kind": "test_connection", "unfetched": "Temper.Plug.Conn.Unfetched""#,
+            );
+        fs::write(&path, unregistered).unwrap();
+        let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+        assert!(
+            code != 0 && format!("{out}{err}").contains("requires an unfetched binding"),
+            "{out}{err}"
+        );
         fs::write(&path, manifest.replace("readWhile", "runSteps")).unwrap();
         let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
         assert_ne!(code, 0);
@@ -5379,6 +5396,92 @@ fn elixir_byte_escape_requires_pure_ascii_substitutions() {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_access_error_supports_independent_markers() {
+    let formatter = r#"
+export let reason(op: String, key: String, label: String, atom: Boolean): String {
+  "${op} ${key} ${label} ${atom}"
+}
+"#;
+    let binding =
+        r#"{"kind":"access_error","module":"Temper.Locked","field":"key","function":"reason"}"#;
+    with_library(
+        "elixir-access-error",
+        &[("reason.temper", formatter)],
+        |dir| {
+            let root = Path::new(dir);
+            let build = |manifest: &str| {
+                fs::write(root.join("elixir.bindings.json"), format!("[{manifest}]")).unwrap();
+                tempest(&["build", "-w", dir, "-b", "elixir"])
+            };
+            let (status, out, err) = build(binding);
+            assert_eq!(status, 0, "{out}{err}");
+            let project = root.join("temper.out/elixir/a");
+            let code = fs::read_to_string(project.join("lib/bindings.ex")).unwrap();
+            assert!(
+                code.contains("@type t :: %__MODULE__{key: atom()}"),
+                "{code}"
+            );
+            assert!(
+                !code.contains("Plug.") && !code.contains("aspect"),
+                "{code}"
+            );
+            assert!(
+                fs::read_to_string(project.join("mix.exs"))
+                    .unwrap()
+                    .contains("deps: []")
+            );
+            if let Some(elixir) = temper_be_testkit::tool("ELIXIR", "elixir") {
+                let probe = r##"
+alias Temper.Locked
+for context <- [:private, "private"],
+    {operation, tail} <- [fetch: [], get: [42], pop: [], get_and_update: [fn _ -> raise "called updater" end]] do
+  marker = struct!(Locked, key: context)
+  expected = "#{operation} {:id, 2} private #{is_atom(context)}"
+  try do
+    apply(Locked, operation, [marker, {:id, 2} | tail])
+    raise "missing Access error"
+  rescue
+    error in ArgumentError -> ^expected = Exception.message(error)
+  end
+end
+"##;
+                let result = Command::new(elixir)
+                    .current_dir(&project)
+                    .args(["-r", "lib/main.ex", "-r", "lib/bindings.ex", "-e", probe])
+                    .output()
+                    .unwrap();
+                assert!(
+                    result.status.success() && result.stderr.is_empty(),
+                    "{result:?}"
+                );
+            }
+            for (bad, diagnostic) in [
+                (
+                    binding.replace("\"key\"", "\"bad.field\""),
+                    "invalid Access field",
+                ),
+                (
+                    binding.replace("\"key\"", "\"end\""),
+                    "invalid Access field",
+                ),
+                (
+                    binding.replace("\"key\"", "\"key\",\"connection_marker\":true"),
+                    "connection_marker requires",
+                ),
+                (format!("{binding},{binding}"), "duplicate definition"),
+            ] {
+                let (status, out, err) = build(&bad);
+                assert!(
+                    status != 0 && format!("{out}{err}").contains(diagnostic),
+                    "{bad}\n{out}{err}"
+                );
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_unfetched_requires_a_typed_formatter_without_plug() {
     let source = include_str!("../../temper-be-elixir/examples/plug/src/unfetched.temper");
     let binding = r#"{"kind":"unfetched","module":"Temper.Marker","function":"unfetchedMessage"}"#;
@@ -5401,6 +5504,24 @@ fn elixir_unfetched_requires_a_typed_formatter_without_plug() {
         assert!(code.contains("@behaviour Access"));
         assert!(code.contains("Temper.A.unfetched_message("));
         assert!(!code.contains("Plug.Conn.Unfetched"));
+        let explicit = binding.replace(
+            r#""unfetched""#,
+            r#""access_error","field":"aspect","connection_marker":true"#,
+        );
+        let (status, out, err) = build(source, &explicit);
+        assert_eq!(status, 0, "{out}{err}");
+        assert_eq!(
+            fs::read_to_string(project.join("lib/bindings.ex")).unwrap(),
+            code
+        );
+        let (status, out, err) = build(
+            "export let unfetchedMessage(): String { panic() }",
+            &explicit,
+        );
+        assert!(
+            status != 0 && format!("{out}{err}").contains("expected Access error formatter"),
+            "{out}{err}"
+        );
         for signature in [
             "(op: String, key: String, aspect: String): String",
             "(op: String, key: String, aspect: String, atom: String): String",

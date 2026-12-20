@@ -5,6 +5,8 @@ use serde::Deserialize;
 use std::collections::{BTreeMap, HashSet};
 use temper_tmpl::{Facts, Module, Node, TypeId};
 
+#[path = "access.rs"]
+mod access;
 #[path = "adapter.rs"]
 mod adapter;
 #[path = "behaviours.rs"]
@@ -325,6 +327,14 @@ enum Binding {
         module: String,
         function: String,
     },
+    AccessError {
+        #[serde(default)]
+        connection_marker: bool,
+        module: String,
+        function: String,
+        field: String,
+    },
+    // Compatibility spelling for the original aspect marker.
     Unfetched {
         module: String,
         function: String,
@@ -1021,6 +1031,11 @@ impl Generator<'_> {
         let markers: Vec<_> = bindings
             .iter()
             .filter_map(|binding| match binding {
+                Binding::AccessError {
+                    module,
+                    connection_marker: true,
+                    ..
+                } => Some(module.as_str()),
                 Binding::Unfetched { module, .. } => Some(module.as_str()),
                 _ => None,
             })
@@ -1159,6 +1174,9 @@ impl Generator<'_> {
                 }
                 | Binding::ServerPush { module, function }
                 | Binding::Inform { module, function }
+                | Binding::AccessError {
+                    module, function, ..
+                }
                 | Binding::Unfetched { module, function }
                 | Binding::TestConnection {
                     module, function, ..
@@ -1264,6 +1282,7 @@ impl Generator<'_> {
             }
             let iodata;
             let merge;
+            let access_definitions;
             let additional: &[(&str, usize)] = match binding {
                 Binding::ByteEscape { .. } => {
                     iodata = format!("{name}_to_iodata");
@@ -1728,14 +1747,10 @@ impl Generator<'_> {
                     ("encode_basic_auth", 2),
                 ],
                 Binding::RequestId { .. } => &[("init", 1), ("generate_request_id", 0)],
-                Binding::Unfetched { .. } => &[
-                    ("__struct__", 0),
-                    ("__struct__", 1),
-                    ("get", 3),
-                    ("get_and_update", 3),
-                    ("pop", 2),
-                    ("unavailable", 3),
-                ],
+                Binding::AccessError { .. } | Binding::Unfetched { .. } => {
+                    access_definitions = access::additional();
+                    &access_definitions
+                }
                 Binding::TestConnection { .. } => &[
                     ("request_fields", 4),
                     ("metadata", 3),
@@ -2639,6 +2654,7 @@ end"#
                 b,
                 Binding::ModuleResolver { .. }
                     | Binding::ByteEscape { .. }
+                    | Binding::AccessError { .. }
                     | Binding::Unfetched { .. }
                     | Binding::Exception { .. }
                     | Binding::ExceptionWrapper { .. }
@@ -4312,25 +4328,18 @@ end"
                     .replace("Temper.Portable.inform_action", &target);
                 return Ok(("inform".into(), 3, code));
             }
-            Binding::Unfetched { .. } => {
-                if sig.params
-                    != [
-                        TypeId::STRING,
-                        TypeId::STRING,
-                        TypeId::STRING,
-                        TypeId::BOOLEAN,
-                    ]
-                    || sig.result != TypeId::STRING
-                {
-                    return Err(
-                        "expected unfetched formatter (String, String, String, Boolean): String"
-                            .into(),
-                    );
+            Binding::AccessError {
+                field,
+                connection_marker,
+                ..
+            } => {
+                if *connection_marker && field != "aspect" {
+                    return Err("connection_marker requires the aspect field".into());
                 }
-                let code = include_str!("unfetched.ex")
-                    .trim_end()
-                    .replace("Temper.Portable.unfetched_message", &target);
-                return Ok(("fetch".into(), 2, code));
+                return access::emit(Some(field), &target, sig.params, sig.result);
+            }
+            Binding::Unfetched { .. } => {
+                return access::emit(None, &target, sig.params, sig.result);
             }
             Binding::TestConnection {
                 unfetched,
