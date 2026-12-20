@@ -24,3 +24,18 @@ export let streamResponse<T, R>(
   }
   current
 }
+
+// Keep each native read or write reply opaque. A successful final read
+// still carries a chunk. Only a successful write can permit another read.
+export let relayBody<R>(
+  current: R, read: fn (R): R, write: fn (R): R,
+  failed: fn (R): Boolean, more: fn (R): Boolean,
+): R {
+  if (failed(current)) { return current; }
+  let part = read(current);
+  if (failed(part)) { return part; }
+  let result = write(part);
+  if (more(part)) {
+    relayBody<R>(result, read, write, failed, more)
+  } else { result }
+}

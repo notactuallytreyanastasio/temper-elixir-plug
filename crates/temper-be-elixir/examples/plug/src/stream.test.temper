@@ -7,3 +7,14 @@ test("stream chunks in order and stop on the first rejected write") {
   assert(streamResponse<String, String>(1, produce, "", write, accept) == "[0]");
   assert(streamResponse<String, String>(4, produce, "", write, accept) == "[0][1]");
 }
+
+test("relay each partial read and the final part, preserving either error") {
+  let failed(n: Int): Boolean { n < 0 }
+  let more(n: Int): Boolean { n < 9 }
+  let read(n: Int): Int { if (n == 6) { -2 } else { n + 1 } }
+  let write(n: Int): Int { if (n == 5) { -3 } else { n + 1 } }
+  assert(relayBody<Int>(-1, read, write, failed, more) == -1);
+  assert(relayBody<Int>(2, read, write, failed, more) == -3);
+  assert(relayBody<Int>(6, read, write, failed, more) == -2);
+  assert(relayBody<Int>(1, read, write, failed, more) == 11);
+}
