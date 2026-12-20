@@ -5440,6 +5440,16 @@
       "to_change_id": "b7956b74-cb7e-4632-9400-707df9f4c469",
       "weight": 1.0
     },
+    "9ec366fbbb0d3731d6e7": {
+      "author": "Codex",
+      "created_at": "2026-12-20T21:31:52.102438949+00:00",
+      "edge_id": "9ec366fbbb0d3731d6e7",
+      "edge_type": "leads_to",
+      "from_change_id": "3abf1e98-a3a1-488f-a81c-9ff0519bb495",
+      "rationale": "Cover nullable adapters in the full fixture and in a conditional profile update.",
+      "to_change_id": "6d74537f-1edc-4c19-a2db-67ed09163ece",
+      "weight": 1.0
+    },
     "9f3db679b319d6e9e260": {
       "author": "Codex",
       "created_at": "2026-12-20T18:49:13.171952848+00:00",
@@ -5518,6 +5528,16 @@
       "from_change_id": "b0ce68ab-f34a-41eb-b28e-ab44374fe7c6",
       "rationale": "Replace next dependency with portable name policy",
       "to_change_id": "af533693-30c6-49ad-a4f9-53b8e8e4f2bd",
+      "weight": 1.0
+    },
+    "a1483cb5b9921cacfab0": {
+      "author": "Codex",
+      "created_at": "2026-12-20T21:33:57.937444121+00:00",
+      "edge_id": "a1483cb5b9921cacfab0",
+      "edge_type": "leads_to",
+      "from_change_id": "6d74537f-1edc-4c19-a2db-67ed09163ece",
+      "rationale": "Compare normalized and malformed JSON, follow every rejected update with a GET and check unchanged cookies.",
+      "to_change_id": "851eba74-fcf8-48dc-b8b9-b64fbc28e4cd",
       "weight": 1.0
     },
     "a154782d7b393f0588b7": {
@@ -7818,6 +7838,16 @@
       "from_change_id": "80d43c73-5b63-4742-9a03-a2be8834c064",
       "rationale": "Avoid routing malformed byte sequences through portable String operations.",
       "to_change_id": "c2313ab4-29ae-48ee-995f-76a2d7787c85",
+      "weight": 1.0
+    },
+    "e76936eef6c9275321f7": {
+      "author": "Codex",
+      "created_at": "2026-12-20T21:33:59.153304032+00:00",
+      "edge_id": "e76936eef6c9275321f7",
+      "edge_type": "leads_to",
+      "from_change_id": "851eba74-fcf8-48dc-b8b9-b64fbc28e4cd",
+      "rationale": "Move beyond concrete adapters and manually encoded profile fields.",
+      "to_change_id": "f49e20c9-bc14-444e-a460-0956cd70b9e4",
       "weight": 1.0
     },
     "e82e04e45be3373b86d8": {
@@ -11249,9 +11279,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Finish the shared JSON syntax tree program with nullable integers and text normalization",
-      "updated_at": "2026-12-20T21:27:05.034928346+00:00"
+      "updated_at": "2026-12-20T21:33:58.208962275+00:00"
     },
     "3b0fcf83-a7a6-44a7-856c-c5c0d01fd081": {
       "author": "Codex",
@@ -13784,6 +13814,19 @@
       "title": "Handle native and generated wrapper exceptions during router migration",
       "updated_at": "2026-12-20T04:14:21.039041973+00:00"
     },
+    "6d74537f-1edc-4c19-a2db-67ed09163ece": {
+      "author": "Codex",
+      "change_id": "6d74537f-1edc-4c19-a2db-67ed09163ece",
+      "created_at": "2026-12-20T21:31:45.891865026+00:00",
+      "description": "Share the OTP decoder between strict syntax trees and ordered text output. Render duplicate members in original order and retain completed prefixes only for text output. Use the integer adapter with a null default for omitted profile revisions. Require integer JSON nodes before conversion so 1.5 cannot authorize a revision 1 edit. Verify status, cookie, location and the next GET.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Normalize JSON in source order and reject stale profile edits before session writes",
+      "updated_at": "2026-12-20T21:31:45.891865026+00:00"
+    },
     "6db725cc-5860-4ea2-8d26-9522479d8d9c": {
       "author": "Codex",
       "change_id": "6db725cc-5860-4ea2-8d26-9522479d8d9c",
@@ -14814,6 +14857,20 @@
       "status": "completed",
       "title": "Continue precedes both Early Hints and the first two request bytes, while rejected requests skip it",
       "updated_at": "2026-12-20T19:32:17.627066285+00:00"
+    },
+    "851eba74-fcf8-48dc-b8b9-b64fbc28e4cd": {
+      "author": "Codex",
+      "change_id": "851eba74-fcf8-48dc-b8b9-b64fbc28e4cd",
+      "created_at": "2026-12-20T21:33:57.617116785+00:00",
+      "description": "aabe093 supports concrete nullable integer adapters, text normalization with repeated members and partial container detection. 6f8c885 checks revisions and confirms saved state after 409 and 422. Across 94 shared cases, 73 interpreter matches, one IR only, 20 translation gaps and zero network deferrals. Five JSON CLI comparisons, 167 Plug tests per backend, 320 host and 146 native checks, 3 reference and 5 per replacement Cowboy tests passed. Precompiled replacement verified 362 exports plus 565 upstream tests and 76 doctests. Session preconditions alone cannot guarantee atomic concurrent writes.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "439bde6a0379a0099026908edc37a5c943e37db7"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "All 20 shared JSON syntax-tree outputs agree and 540 profile exchanges pass",
+      "updated_at": "2026-12-20T21:33:58.722826015+00:00"
     },
     "85a10239-7ec3-48f4-a311-38299fcd0a29": {
       "author": "Codex",
@@ -19945,6 +20002,19 @@
       "status": "completed",
       "title": "Compare Expect 100-continue handling before and after starting a request body",
       "updated_at": "2026-12-20T19:32:18.235391687+00:00"
+    },
+    "f49e20c9-bc14-444e-a460-0956cd70b9e4": {
+      "author": "Codex",
+      "change_id": "f49e20c9-bc14-444e-a460-0956cd70b9e4",
+      "created_at": "2026-12-20T21:33:58.938300520+00:00",
+      "description": "The shared json-adapters case first fails at JsonProducer.startObject(). Compare a typed profile with optional fields against the interpreter and preserve explicit state across interface writes. Track partial container recovery separately. Current normalization retains the opening event on failure but not every emitted member. Check malformed Unicode and raw control characters too.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Exercise generated JSON adapters through producer interface dispatch",
+      "updated_at": "2026-12-20T21:33:58.938300520+00:00"
     },
     "f4afc6cb-3cee-4a5c-9078-ac1a2fa9c235": {
       "author": "Codex",

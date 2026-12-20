@@ -372,11 +372,21 @@ diagnostic scan identifies the expected token and unconsumed suffix.
 That suffix may contain submitted data. The Plug example sends a fixed
 422 response and keeps the diagnostic out of the HTTP body.
 
-The shared array check covers the first eleven examples, including six
-malformed inputs with exact diagnostics. Malformed Unicode and raw
-control characters still need parity checks. Explicit contexts, nullable
-adapters and text normalization remain open in the full fixture, as do
-interface dispatch and generated `@json` adapters more broadly.
+All 20 outputs of the shared JSON syntax-tree program match the interpreter.
+The backend accepts the default context and explicit
+`NullInterchangeContext.instance`. A concrete `OrNullJsonAdapter<Int>` or
+`OrNullJsonAdapter<Int64>` constructed directly with the matching built-in
+adapter maps JSON null to Temper null and uses checked numeric conversions
+otherwise. The [profile edit](examples/plug/src/profile.temper) requires an
+integer node first so a fractional revision cannot be truncated to a match.
+
+With a concrete `JsonTextProducer`, `parseJsonToProducer` preserves member
+order and duplicate names. For example, `{ "x": 1.20, "a": null, "x": 3 }`
+becomes `{"x":1.2,"a":null,"x":3}`. Use the tree parser to validate input.
+A text producer can emit a completed value despite trailing garbage.
+Recovery of partially emitted containers, malformed Unicode and raw
+control characters still need parity checks. Custom contexts, general
+interface dispatch and generated `@json` adapters remain open.
 
 ### Numeric JSON projections
 
