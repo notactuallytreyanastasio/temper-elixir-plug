@@ -9,21 +9,20 @@ for each architectural decision.
 | Area | Current evidence | Remaining release criterion |
 | --- | --- | --- |
 | Language semantics | [94 shared cases](tests/conformance.tsv) with 50 interpreter and Elixir matches including all seven mandatory cases, one IR-only match and 43 translation gaps | Resolve or justify each gap, then check coverage beyond this testkit inventory. |
-| Plug interop | 51 generated host modules, [300/362 matching exports](examples/plug/API_COVERAGE.md), 127 portable functions, 198 local comparisons, fourteen pipeline tests per profile, 502 upstream tests and 76 doctests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
+| Plug interop | 52 generated host modules, [302/362 matching exports](examples/plug/API_COVERAGE.md), 127 portable functions, 198 local comparisons, fourteen pipeline tests per profile, 502 upstream tests and 76 doctests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
 | Types and control flow | Sealed struct clauses, protocols with inherited properties and default methods, native functional interfaces, shared checks for nested host callbacks | Cover optional and bubbling callbacks, general dispatch, typed cross-module imports, stateful callbacks and errors. Test warnings on supported Elixir releases. |
-| OTP | Opt-in local actor demo and a supervised Plug upload service with ownership transfer and cleanup tests | Map supported semantics to RFC 665 and test lifecycle and failure cases under concurrency. |
+| OTP | Opt-in local actor demo and a generated Plug application with distinct upload worker and cookie cache lifetimes | Map supported semantics to RFC 665 and test lifecycle and failure cases under concurrency. |
 | Code generation | Local value replacement, branch bounds for integer offsets, explicit shared state, native ExUnit | Verify aliasing and exceptional paths against the interpreter. Compare generated code with idiomatic Elixir. |
-| BEAM parity | [Ten upstream Plug comparisons](examples/plug/README.md#comparing-upstream-beam-files) with stable exports and exact bytes for Plug.Head and five exceptions when docs, debug info and line numbers are disabled, two small connection modules and equivalent portable encoder builds | Keep a reproducible comparison with pinned toolchains and report debug metadata separately from functional differences. |
+| BEAM parity | [Eleven upstream Plug comparisons](examples/plug/README.md#comparing-upstream-beam-files) with stable exports and exact bytes for Plug.Head and five exceptions when docs, debug info and line numbers are disabled, two small connection modules and equivalent portable encoder builds | Keep a reproducible comparison with pinned toolchains and report debug metadata separately from functional differences. |
 | Delivery | Standalone scripts, generated Mix projects, path dependency test, pinned Linux CI, [dispatch](examples/plug/README.md#pipeline-benchmark) and [prefix benchmarks](examples/plug/README.md#prefix-benchmark) | Verify Hex registry consumption, expand the CI version matrix, document migrations and test the release checklist. |
 
 ## Next Plug work
 
-1. Allow the generated Mix application to own a named supervisor and a
-   separate key cache. Exercise the upload service and cookie operations
-   across application restarts without relying on upstream `Plug.Keys`.
-2. Move more connection transitions out of Elixir templates. Support
-   shared mutable captures and outer assignments in block expressions
-   beyond the private accumulator cases.
+1. Extend explicit state threading to outer assignments in value blocks.
+   Test evaluation order, short-circuiting, nested scopes and failed branches
+   against the interpreter before moving more connection logic into Temper.
+2. Cover shared mutable captures beyond private accumulators. Keep pure
+   callbacks free of runtime state and test aliasing across repeated calls.
 3. Expand to arbitrary binaries, iodata and request-body parsers.
    Track remaining native dependencies in multipart and adapters explicitly.
 4. Cover the remaining CSRFProtection and Debugger test files.

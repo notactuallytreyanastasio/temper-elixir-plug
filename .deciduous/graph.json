@@ -2220,6 +2220,16 @@
       "to_change_id": "362eb52f-3e06-484c-9c22-991c6280545c",
       "weight": 1.0
     },
+    "7915f9d2582f2c54ffe5": {
+      "author": "Codex",
+      "created_at": "2026-12-20T10:30:09.943300513+00:00",
+      "edge_id": "7915f9d2582f2c54ffe5",
+      "edge_type": "leads_to",
+      "from_change_id": "b7f59792-32e1-4797-9075-8d35e538ccec",
+      "rationale": "Move more policy into portable code after closing the application lifecycle gap",
+      "to_change_id": "11c4e9b4-ffd0-474a-9fcd-84ec569f7305",
+      "weight": 1.0
+    },
     "79d5c26fee020c95d142": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:10.155193122+00:00",
@@ -4540,6 +4550,26 @@
       "to_change_id": "acd43456-51dc-4e6b-bef7-77afb0ff7c7e",
       "weight": 1.0
     },
+    "ec2d1e6291a26842f03f": {
+      "author": "Codex",
+      "created_at": "2026-12-20T10:30:09.672124003+00:00",
+      "edge_id": "ec2d1e6291a26842f03f",
+      "edge_type": "leads_to",
+      "from_change_id": "780d6da6-3865-4d8b-8539-004ba15e14f3",
+      "rationale": "The consumer verifies the table and worker lifetimes separately",
+      "to_change_id": "b7f59792-32e1-4797-9075-8d35e538ccec",
+      "weight": 1.0
+    },
+    "ee8b22f7cdb0970f57ea": {
+      "author": "Codex",
+      "created_at": "2026-12-20T10:28:09.572337425+00:00",
+      "edge_id": "ee8b22f7cdb0970f57ea",
+      "edge_type": "leads_to",
+      "from_change_id": "8009e227-8a20-471e-bbba-fba3eb6b32b3",
+      "rationale": "Separate OTP application lifetime from the mutable state of an individual worker",
+      "to_change_id": "780d6da6-3865-4d8b-8539-004ba15e14f3",
+      "weight": 1.0
+    },
     "ef7084a1510899a36911": {
       "author": "Codex",
       "created_at": "2026-12-20T01:04:42.320528662+00:00",
@@ -5214,6 +5244,19 @@
       "status": "completed",
       "title": "Reuse constructor layout proofs before emitting literal static structs",
       "updated_at": "2026-12-20T04:01:06.624449337+00:00"
+    },
+    "11c4e9b4-ffd0-474a-9fcd-84ec569f7305": {
+      "author": "Codex",
+      "change_id": "11c4e9b4-ffd0-474a-9fcd-84ec569f7305",
+      "created_at": "2026-12-20T10:30:09.817410642+00:00",
+      "description": "Extend the sequence.rs postfix planner to a safe subset of general blocks. Check operand snapshots, shadowing, skipped branches and repeated mutation against the interpreter. Keep unsafe escapes unsupported and use a real Plug policy to exercise the new lowering.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Generalize explicit sequencing for outer assignments in value blocks",
+      "updated_at": "2026-12-20T10:30:09.817410642+00:00"
     },
     "12d5155b-c457-4870-947c-3c85dfc97fea": {
       "author": "Codex",
@@ -8013,6 +8056,20 @@
       "title": "Retain key order only in stable local maps whose order is observed",
       "updated_at": "2026-12-20T06:19:03.235459868+00:00"
     },
+    "780d6da6-3865-4d8b-8539-004ba15e14f3": {
+      "author": "Codex",
+      "change_id": "780d6da6-3865-4d8b-8539-004ba15e14f3",
+      "created_at": "2026-12-20T10:28:09.121819251+00:00",
+      "description": "The optional plug_application binding validates the application module and ETS table names. Configure the cache via Plug.Crypto’s supported cache option for response cookies, request cookies and sessions. Keep legacy output for other manifests. The OTP application process owns ETS across individual worker exits.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "30b98ab00dc946eca5969ddbd4b73c6b43a1f0b4"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Give an explicit Plug application ownership of its cache and upload supervisor",
+      "updated_at": "2026-12-20T10:28:09.364214762+00:00"
+    },
     "7879a32c-60d7-4302-9739-cfe5b9cbafce": {
       "author": "Robert  Grayson",
       "change_id": "7879a32c-60d7-4302-9739-cfe5b9cbafce",
@@ -8197,9 +8254,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Give the generated Plug application its own supervisor name and cookie key cache",
-      "updated_at": "2026-12-20T10:23:30.425025595+00:00"
+      "updated_at": "2026-12-20T10:28:08.883027228+00:00"
     },
     "80d43c73-5b63-4742-9a03-a2be8834c064": {
       "author": "Codex",
@@ -9693,6 +9750,20 @@
       "status": "completed",
       "title": "Route chunked responses through the same Temper callback and notification sequence as ordinary sends",
       "updated_at": "2026-12-20T01:15:33.966386239+00:00"
+    },
+    "b7f59792-32e1-4797-9075-8d35e538ccec": {
+      "author": "Codex",
+      "change_id": "b7f59792-32e1-4797-9075-8d35e538ccec",
+      "created_at": "2026-12-20T10:30:09.418511473+00:00",
+      "description": "Worker restart preserved the table and cleaned files. Application restart replaced it, preserved upstream Plug resources and successfully read pre-restart cookies and session. Passed 123 tests per backend, 138 Mix tests, 14 cases per profile, 198 comparisons, 502 upstream tests and 76 doctests in each variant. 302/362 exports match, 50 modules match, two partial and eight absent. Application Code chunks match but names differ in atom and literal tables. Six of eleven exact without metadata and two with it.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "b5db6f7b2b86a38dc7395d5b80e37f17d7145d83"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify independent worker and application restarts in the generated Mix consumer",
+      "updated_at": "2026-12-20T10:30:09.552233502+00:00"
     },
     "b8b3d40b-73fc-46e4-9ef2-1e972e689f82": {
       "author": "Robert  Grayson",
