@@ -1,0 +1,24 @@
+let traceInsert(segments: List<String>, known: Int64): String {
+  let bytes: fn (String): Int64 = fn (s: String): Int64 { 1i64 };
+  let prefix: fn (Int64): Int64 = fn (n: Int64): Int64 { n };
+  let exists: fn (String, Int64): Boolean = fn (acc: String, group: Int64): Boolean { group <= known };
+  let open: fn (String, Int64): String = fn (acc: String, group: Int64): String {
+    "${acc}+${group}"
+  };
+  let pointer: fn (Int64): String = fn (group: Int64): String { "@${group}" };
+  let record: fn (String, Int64, String?, String): String = fn (
+    acc: String, parent: Int64, field: String?, value: String,
+  ): String {
+    let name = if (field == null) { "_" } else { field };
+    "${acc}[${parent}:${name}=${value}]"
+  };
+  queryInsert<String, Int64, String>("x", segments, new Pair("", 0i64), "v",
+    bytes, prefix, exists, open, pointer, record)
+}
+
+test("link each missing parent once and always record the leaf") {
+  assert(traceInsert([], 0i64) == "[0:x=v]");
+  assert(traceInsert(["y", ""], 0i64) == "[0:x=@1]+1[1:y=@4]+4[4:_=v]");
+  assert(traceInsert(["y", ""], 1i64) == "[1:y=@4]+4[4:_=v]");
+  assert(traceInsert(["y", ""], 4i64) == "[4:_=v]");
+}

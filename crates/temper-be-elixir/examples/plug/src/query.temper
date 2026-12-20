@@ -113,3 +113,27 @@ export let queryFinish<T>(
     }
   }
 }
+
+// A new child gets a single parent link. Later entries reuse the child even
+// when a scalar has since been written to the same field in the parent.
+export let queryInsert<D, G, V>(
+  root: String, segments: List<String>, initial: Pair<D, G>, value: V,
+  bytes: fn (String): Int64, prefix: fn (Int64): G,
+  exists: fn (D, G): Boolean, open: fn (D, G): D, pointer: fn (G): V,
+  record: fn (D, G, String?, V): D,
+): D {
+  let visit: fn (Pair<D, G>, Int64, String?): Pair<D, G> = fn (
+    cursor: Pair<D, G>, offset: Int64, field: String?,
+  ): Pair<D, G> {
+    let group = prefix(offset);
+    let decoder = cursor.key;
+    if (exists(decoder, group)) {
+      new Pair(decoder, group)
+    } else {
+      let linked = record(decoder, cursor.value, field, pointer(group));
+      new Pair(open(linked, group), group)
+    }
+  };
+  let leaf = queryGroups<Pair<D, G>>(root, segments, initial, bytes, visit);
+  record(leaf.key.key, leaf.key.value, leaf.value, value)
+}
