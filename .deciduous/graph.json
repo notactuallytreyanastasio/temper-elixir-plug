@@ -1050,6 +1050,16 @@
       "to_change_id": "7740849b-4be8-43dc-b40d-a3cbb2bfb694",
       "weight": 1.0
     },
+    "309bd06041856d0d05e4": {
+      "author": "Codex",
+      "created_at": "2026-12-20T15:10:28.935981889+00:00",
+      "edge_id": "309bd06041856d0d05e4",
+      "edge_type": "leads_to",
+      "from_change_id": "8440d137-fbcb-495c-9093-6f5c85e0e33e",
+      "rationale": "The clean consumer and precompiled harness pass the same wire checks",
+      "to_change_id": "53178ccb-8b1c-4bb4-947f-85cf0023e879",
+      "weight": 1.0
+    },
     "30fba72dc48cdc69b8a5": {
       "author": "Codex",
       "created_at": "2026-12-20T14:57:26.124138217+00:00",
@@ -1408,6 +1418,16 @@
       "from_change_id": "aaaccb4b-f836-4b29-b50d-2a15125f9df6",
       "rationale": "Verify both signed form submission and rejection, the entire pinned suite and export inventories",
       "to_change_id": "b6c376c3-bd94-48a4-9bdf-cd9b78c18de6",
+      "weight": 1.0
+    },
+    "40a796b75ce39c934a29": {
+      "author": "Codex",
+      "created_at": "2026-12-20T15:10:19.103988511+00:00",
+      "edge_id": "40a796b75ce39c934a29",
+      "edge_type": "leads_to",
+      "from_change_id": "736b20b8-d863-4c83-bbed-097f161134f5",
+      "rationale": "Tests the downstream Elixir dependency and application startup under real Mix",
+      "to_change_id": "8440d137-fbcb-495c-9093-6f5c85e0e33e",
       "weight": 1.0
     },
     "40aa3a014dafcc51bf46": {
@@ -2278,6 +2298,16 @@
       "from_change_id": "5e1ea867-4fd3-40df-becd-19ef57e09d6c",
       "rationale": "Verify byte identity independently of export matching",
       "to_change_id": "a8981554-23b3-4d2c-98f8-eb8d0872c6b3",
+      "weight": 1.0
+    },
+    "6aa172003977f7b1475c": {
+      "author": "Codex",
+      "created_at": "2026-12-20T15:10:29.573799048+00:00",
+      "edge_id": "6aa172003977f7b1475c",
+      "edge_type": "leads_to",
+      "from_change_id": "53178ccb-8b1c-4bb4-947f-85cf0023e879",
+      "rationale": "Small parsed forms do not establish streaming semantics",
+      "to_change_id": "23de53d0-a024-4717-88af-93ff0ead5c94",
       "weight": 1.0
     },
     "6acbb2c2924cf0893a82": {
@@ -7163,6 +7193,19 @@
       "title": "Pass multipart dispatch, upload and size-limit parity with generated BEAM targets",
       "updated_at": "2026-12-20T02:59:45.489973536+00:00"
     },
+    "23de53d0-a024-4717-88af-93ff0ead5c94": {
+      "author": "Codex",
+      "change_id": "23de53d0-a024-4717-88af-93ff0ead5c94",
+      "created_at": "2026-12-20T15:10:29.441840989+00:00",
+      "description": "Extend the Mix consumer and precompiled router with binary body reads across partial results and streamed responses. Verify actual HTTP and HTTPS status, headers, chunk framing, bytes and shutdown against upstream semantics. Keep the Elixir dependency unmodified and test generated adapter state. Continue reducing template gaps and tracking conformance.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Exercise streaming bodies and chunked responses in both real Cowboy builds",
+      "updated_at": "2026-12-20T15:10:29.441840989+00:00"
+    },
     "240694b9-66a0-4938-92e0-9ee21d2666d0": {
       "author": "Codex",
       "change_id": "240694b9-66a0-4938-92e0-9ee21d2666d0",
@@ -8737,6 +8780,20 @@
       "title": "Bind Plug JSON reader and decoder configuration to validated Temper policies",
       "updated_at": "2026-12-20T03:04:17.116481443+00:00"
     },
+    "53178ccb-8b1c-4bb4-947f-85cf0023e879": {
+      "author": "Codex",
+      "change_id": "53178ccb-8b1c-4bb4-947f-85cf0023e879",
+      "created_at": "2026-12-20T15:10:28.816947330+00:00",
+      "description": "Five tests passed per replacement transport, three host checks passed. HTTP and verified HTTPS exercise 201 form parsing, 400 exception handling, 404 fallback and 200 POST-to-PATCH dispatch. One trial accidentally exposed both adapter builds and failed the path check as intended. Correct isolation passed. Original isolated replacement suite verified all 362 exports and passed 565 tests plus 76 doctests. CI entry wired, new checks run separately.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "9fc477cef3819a63e7a4547e9df4c80765d5437a"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Both Cowboy builds dispatch real method overrides through the generated Plug router",
+      "updated_at": "2026-12-20T15:10:29.138425067+00:00"
+    },
     "53200ca2-f86a-4eac-8aab-494e177aefe6": {
       "author": "Codex",
       "change_id": "53200ca2-f86a-4eac-8aab-494e177aefe6",
@@ -9790,9 +9847,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Verify transitive Mix resolution with unmodified plug_cowboy and the generated plug application",
-      "updated_at": "2026-12-20T15:04:43.847478245+00:00"
+      "updated_at": "2026-12-20T15:10:29.246531688+00:00"
     },
     "73781628-3c8c-4960-b279-1a161880be89": {
       "author": "Codex",
@@ -10296,6 +10353,20 @@
       "status": "completed",
       "title": "Lower guarded list head access and port Plug response content type handling",
       "updated_at": "2026-12-20T01:09:47.813137999+00:00"
+    },
+    "8440d137-fbcb-495c-9093-6f5c85e0e33e": {
+      "author": "Codex",
+      "change_id": "8440d137-fbcb-495c-9093-6f5c85e0e33e",
+      "created_at": "2026-12-20T15:10:18.928440826+00:00",
+      "description": "A root path override selects generated :plug for the unchanged ~> 1.14 requirement. The prerelease is excluded under allow_pre: false. Keep the original precompiled test independent. Reuse the pinned Erlang builds with Ranch and Cowlib isolated on ERL_LIBS. Require no preloaded Plug, verify Mix dependency edges, source paths, application ownership and BEAM locations. Avoid a network Rebar installation in offline CI.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "d190585c17c93811f90a0370da5bd72c4b5db5f5"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Compile unmodified plug_cowboy and the consumer router in offline production Mix",
+      "updated_at": "2026-12-20T15:10:19.300654843+00:00"
     },
     "86018918-77d7-43ba-ad32-4ad8ad15e048": {
       "author": "Codex",
