@@ -240,3 +240,19 @@ test("cookie attributes preserve ordering and distinguish empty from missing") {
   let result = encodeCookie("a", "b", "/", "example.org", expiry, true, true, "Lax", "Partitioned");
   assert(result == "a=b; path=/; domain=example.org; expires=Mon, 01 Jan 2024 01:02:03 GMT; max-age=60; secure; HttpOnly; SameSite=Lax; Partitioned");
 }
+
+test("cookies keep the first valid value, trim spaces and preserve embedded equals") {
+  let decoded = decodeCookies("  a=  x=y  ; a=other;\tb=;b=second; 東京=一;=bad");
+  assert(decoded.length == 3);
+  assert(decoded["a"] == "  x=y");
+  assert(decoded["b"] == "");
+  assert(decoded["東京"] == "一");
+}
+
+test("invalid cookie segments do not consume the following key") {
+  let decoded = decodeCookies("bad key=x;a=bad\tvalue; a=ok;\rb=x;\nc=y;other;d=   ");
+  assert(decoded.length == 2);
+  assert(decoded["a"] == "ok");
+  assert(decoded["d"] == "");
+  assert(decodeCookies("").length == 0);
+}

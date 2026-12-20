@@ -26,3 +26,38 @@ export let encodeCookie(
   let extraPart = if (extra == null) { "" } else { "; ${extra}" };
   "${key}=${value}; path=${path}${domainPart}${expiry}${securePart}${httpPart}${sitePart}${extraPart}"
 }
+
+// Parse each semicolon-delimited segment independently. The first valid
+// occurrence of each key wins, including when its value is empty.
+let cookieSegment(cookies: Map<String, String>, part: String): Map<String, String> {
+  var i = String.begin;
+  while (part.hasIndex(i) && (part[i] == 32 || part[i] == 9)) {
+    i = part.next(i);
+  }
+  let start = i;
+  while (part.hasIndex(i) && part[i] != char'=') {
+    let c = part[i];
+    if (c == 32 || (c >= 9 && c <= 13)) { return cookies; }
+    i = part.next(i);
+  }
+  if (!part.hasIndex(i)) { return cookies; }
+  let key = part.slice(start, i);
+  if (key.isEmpty || cookies.has(key)) { return cookies; }
+  i = part.next(i);
+  let valueStart = i;
+  var end = i;
+  while (part.hasIndex(i)) {
+    let c = part[i];
+    if (c >= 9 && c <= 13) { return cookies; }
+    i = part.next(i);
+    if (c != 32) { end = i; }
+  }
+  setEntry<String, String>(cookies, key, part.slice(valueStart, end))
+}
+
+export let decodeCookies(header: String): Map<String, String> {
+  let initial = new Map<String, String>([]);
+  header.split(";").reduceFrom(initial) { (cookies: Map<String, String>, part: String): Map<String, String> =>
+    cookieSegment(cookies, part)
+  }
+}

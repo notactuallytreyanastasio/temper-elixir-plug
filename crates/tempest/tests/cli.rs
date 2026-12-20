@@ -3079,7 +3079,7 @@ fn elixir_plug_string_and_branch_semantics() {
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 52 of 52\n"), "{out}{err}");
+            assert!(out.ends_with("Tests passed: 56 of 56\n"), "{out}{err}");
         }
     });
 }
@@ -4400,7 +4400,14 @@ fn elixir_cookie_binding_checks_both_formatters_and_sender_dependency() {
     let sender = r#"{"kind":"send_resp","module":"Temper.Example.Conn","function":"sendResponse","cookie_module":"Temper.Example.Missing"}"#;
     with_library(
         "elixir-cookie",
-        &[("callbacks.temper", callbacks), ("cookies.temper", cookies)],
+        &[
+            ("callbacks.temper", callbacks),
+            ("cookies.temper", cookies),
+            (
+                "maps.temper",
+                include_str!("../../temper-be-elixir/examples/plug/src/maps.temper"),
+            ),
+        ],
         |dir| {
             for (manifest, reason) in [
                 (
