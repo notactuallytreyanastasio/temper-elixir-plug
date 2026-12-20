@@ -1,5 +1,8 @@
 [
   {
+    "kind": "response_cookie", "module": "Temper.Plug.Conn", "function": "cookieOptions"
+  },
+  {
     "kind": "fetch_cookies", "module": "Temper.Plug.Conn",
     "function": "requestCookies", "response": "responseCookies"
   },

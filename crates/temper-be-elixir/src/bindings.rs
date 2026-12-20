@@ -71,6 +71,10 @@ enum Binding {
         module: String,
         function: String,
     },
+    ResponseCookie {
+        module: String,
+        function: String,
+    },
     FetchCookies {
         module: String,
         function: String,
@@ -172,6 +176,7 @@ impl Generator<'_> {
                 | Binding::Conn {
                     module, function, ..
                 }
+                | Binding::ResponseCookie { module, function }
                 | Binding::FetchCookies {
                     module, function, ..
                 }
@@ -269,6 +274,13 @@ impl Generator<'_> {
                     body = body.replace("Plug.Conn.Status", status);
                     &[("send_file", 3), ("send_file", 4)]
                 }
+                Binding::ResponseCookie { .. } => &[
+                    ("put_resp_cookie", 3),
+                    ("delete_resp_cookie", 2),
+                    ("delete_resp_cookie", 3),
+                    ("cookie_age", 1),
+                    ("write_cookie", 5),
+                ],
                 Binding::FetchCookies { .. } => &[
                     ("fetch_cookies", 1),
                     ("get_cookies", 1),
@@ -334,6 +346,7 @@ impl Generator<'_> {
                 binding,
                 Binding::BeforeSend { .. }
                     | Binding::SendResp { .. }
+                    | Binding::ResponseCookie { .. }
                     | Binding::PrependHeaders { .. }
                     | Binding::PutHeader { .. }
             ) || matches!(binding, Binding::Conn { update: Some(field), .. } if matches!(field.as_str(), "req_headers" | "resp_headers"))
@@ -651,31 +664,41 @@ impl Generator<'_> {
     // proof additionally prevents observing keys as strings or indexing a stream.
     fn map_signature(
         &self,
+        binding: &Binding,
         params: &[temper_tmpl::DeclId],
         sig: &temper_tmpl::Signature<'_>,
     ) -> bool {
         let types = &self.p.types;
-        let ([k, v], [map, rest @ ..]) = (params, sig.params) else {
+        let [k, v] = params else {
             return false;
         };
-        let [key, value] = types.args(*map) else {
+        let map = sig.result;
+        let [key, value] = types.args(map) else {
             return false;
+        };
+        let pairs = |ty| {
+            self.core_type(ty, "core.type List")
+                && matches!(types.args(ty), [pair] if self.core_type(*pair, "core.type Pair") && types.args(*pair) == [*key,*value])
         };
         let [bound] = self.p.decls.supers(*k) else {
             return false;
         };
-        self.core_type(*map, "core.type Map")
-            && sig.result == *map
+        self.core_type(map, "core.type Map")
             && matches!(types.get(*key), temper_tmpl::TypeData::TypeParam {decl} if decl == *k)
             && matches!(types.get(*value), temper_tmpl::TypeData::TypeParam {decl} if decl == *v)
             && self.core_type(*bound, "core.type MapKey")
             && types.args(*bound) == [*key]
             && self.p.decls.supers(*v).is_empty()
-            && match rest {
-                [a, b] => a == key && b == value,
-                [entries] => {
-                    self.core_type(*entries, "core.type List")
-                        && matches!(types.args(*entries), [pair] if self.core_type(*pair, "core.type Pair") && types.args(*pair) == [*key,*value])
+            && match (binding, sig.params) {
+                (Binding::ConnMap { .. }, [source, a, b]) => {
+                    *source == map && a == key && b == value
+                }
+                (Binding::ConnMap { .. }, [source, entries]) => *source == map && pairs(*entries),
+                (Binding::ResponseCookie { .. }, [https, defaults, entries, forced]) => {
+                    *https == TypeId::BOOLEAN
+                        && *defaults == map
+                        && pairs(*entries)
+                        && *forced == map
                 }
                 _ => false,
             }
@@ -717,6 +740,7 @@ impl Generator<'_> {
                 | Binding::SendResp { .. }
                 | Binding::PlugRun { .. }
                 | Binding::ConnMap { .. }
+                | Binding::ResponseCookie { .. }
         ) && !self.p.decls.type_params(decl).is_empty()
         {
             return Err("expected a non-generic function".into());
@@ -866,7 +890,7 @@ end"
                 return Ok((name, 2, text));
             }
             Binding::ConnMap { field, .. } => {
-                if !self.map_signature(self.p.decls.type_params(decl), &sig) {
+                if !self.map_signature(binding, self.p.decls.type_params(decl), &sig) {
                     return Err(
                         "expected a generic Map<K, V> update with K extends MapKey<K>".into(),
                     );
@@ -990,6 +1014,15 @@ end"
                     .trim_end()
                     .replace("Temper.Portable.invalid_file_path", &target);
                 return Ok(("send_file".into(), 5, body));
+            }
+            Binding::ResponseCookie { .. } => {
+                if !self.map_signature(binding, self.p.decls.type_params(decl), &sig) {
+                    return Err("expected generic cookie options (Boolean, Map<K, V>, List<Pair<K, V>>, Map<K, V>): Map<K, V>".into());
+                }
+                let code = include_str!("response_cookie.ex")
+                    .trim_end()
+                    .replace("Temper.Portable.cookie_options", &target);
+                return Ok(("put_resp_cookie".into(), 4, code));
             }
             Binding::FetchCookies { response, .. } => {
                 let string = TypeId::STRING;

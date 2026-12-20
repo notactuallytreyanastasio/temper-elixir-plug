@@ -3019,6 +3019,9 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(!adapters.contains("Plug.Conn.send_file("));
         assert!(adapters.contains("Temper.Plug.Conn.Cookies.encode(key, options)"));
         assert!(!adapters.contains("= Plug.Conn.Cookies.encode("));
+        assert!(adapters.contains("Temper.A.cookie_options("));
+        assert!(!adapters.contains("Plug.Conn.put_resp_cookie("));
+        assert!(!adapters.contains("Plug.Conn.delete_resp_cookie("));
         assert!(adapters.contains("Temper.A.cookie_expiry("));
         assert!(
             text.contains("def remove_entry(source, key), do: Map.delete(source, key)"),
@@ -4474,6 +4477,8 @@ fn elixir_cookie_binding_checks_both_formatters_and_sender_dependency() {
     let callbacks = include_str!("../../temper-be-elixir/examples/plug/src/callbacks.temper");
     let binding = r#"{"kind":"cookie_encoder","module":"Temper.Example.Cookies","function":"encodeCookie","expiry":"cookieExpiry"}"#;
     let sender = r#"{"kind":"send_resp","module":"Temper.Example.Conn","function":"sendResponse","cookie_module":"Temper.Example.Missing"}"#;
+    let write =
+        r#"{"kind":"response_cookie","module":"Temper.Example.Conn","function":"cookieOptions"}"#;
     let fetch = r#"{"kind":"fetch_cookies","module":"Temper.Example.Conn","function":"requestCookies","response":"responseCookies"}"#;
     let decoder = r#"{"kind":"binary_map","module":"Temper.Example.Cookies","function":"decodeCookies","name":"decode"}"#;
     with_library(
@@ -4488,6 +4493,15 @@ fn elixir_cookie_binding_checks_both_formatters_and_sender_dependency() {
         ],
         |dir| {
             for (manifest, reason) in [
+                (
+                    write.replace("cookieOptions", "mergeEntries"),
+                    "expected generic cookie options",
+                ),
+                (
+                    write.replace("cookieOptions", "decodeCookies"),
+                    "expected generic cookie options",
+                ),
+                (format!("{write},{write}"), "duplicate definition"),
                 (
                     fetch.replace("requestCookies", "decodeCookies"),
                     "expected (List<String>): Map<String, String>",
