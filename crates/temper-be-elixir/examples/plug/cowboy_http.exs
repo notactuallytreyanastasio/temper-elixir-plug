@@ -30,6 +30,7 @@ case System.argv() do
     Code.require_file("reference_offers.exs", __DIR__)
 
     defmodule EchoOffers do
+      defdelegate catalog_replace(headers, tag, current, proposed), to: Consumer.ReferenceOffers
       defdelegate catalog_not_modified(headers, tag), to: Consumer.ReferenceOffers
       defdelegate offer_quality(headers, major, minor), to: Consumer.ReferenceOffers
     end
@@ -255,7 +256,7 @@ defmodule CowboyHTTPTest do
     for adapter <- @adapters do
       ref = make_ref()
       opts = [ref: ref, ip: @localhost, port: 0, transport_options: [num_acceptors: 2]]
-      router_opts = if @canonical, do: asset_options() ++ profile_options(), else: []
+      router_opts = if @canonical, do: asset_options() ++ profile_options() ++ item_options(), else: []
       {:ok, _} = apply(adapter, scheme, [EchoRouter, router_opts, opts ++ server])
 
       try do
@@ -302,8 +303,15 @@ defmodule CowboyHTTPTest do
             http2_connection(scheme, transport, client, port, &cancel_relay_http2(&1, &2, count))
           end
 
-          profiles_http1(scheme, transport, client, port)
-          http2_connection(scheme, transport, client, port, &profiles_http2(&1, &2, scheme))
+          http1 = fn run -> client_http1(transport, client, port, run) end
+          http2 = fn run ->
+            http2_connection(scheme, transport, client, port, &client_http2(&1, &2, run))
+          end
+
+          for {key, connect} <- [{"one", http1}, {"two", http2}] do
+            connect.(&profiles(scheme, &1, &2))
+            competing_writes(connect, "/items/" <> key)
+          end
 
           for cases <- [asset_cases(), byte_cases(), catalog_cases(), conditional_cases()] do
             downloads_http1(transport, client, port, cases)
@@ -347,6 +355,96 @@ defmodule CowboyHTTPTest do
     end
   end
 
+  @initial_item <<255, 0, 13, 10>>
+  defp item_options do
+    table = :ets.new(:items, [:public])
+    :ets.insert(table, [{"one", @initial_item}, {"two", @initial_item}])
+    [items: table]
+  end
+
+  defp read_item(exchange, state, path, expected) do
+    {fields, ^expected, state} = exchange.("GET", path, [], "", 200, state)
+    assert {"content-type", "application/octet-stream"} in fields
+    [tag] = for {"etag", value} <- fields, do: value
+    {tag, state}
+  end
+
+  defp put_item(exchange, state, path, tags, bytes, status, wait \\ nil) do
+    headers =
+      [
+        {"content-type", "application/octet-stream"},
+        {"content-length", to_string(byte_size(bytes))}
+      ] ++
+        Enum.map(tags, &{"if-match", &1})
+
+    {headers, body} =
+      if wait do
+        {[{"expect", "100-continue"} | headers],
+         fn ->
+           wait.()
+           bytes
+         end}
+      else
+        {headers, bytes}
+      end
+
+    {fields, body, state} = exchange.("PUT", path, headers, body, status, state)
+    assert body == Map.fetch!(%{204 => "", 412 => "stale", 428 => "if-match required"}, status)
+    tags = for {"etag", value} <- fields, do: value
+
+    if status == 204 do
+      [tag] = tags
+      refute List.keymember?(fields, "content-length", 0)
+      {tag, state}
+    else
+      assert tags == []
+      {nil, state}
+    end
+  end
+
+  # Hold the second client's body until Cowboy has requested it and the
+  # first client's replacement has already been read back on its socket.
+  defp competing_writes(connect, path) do
+    parent = self()
+    first = "茶"
+    second = :binary.copy(:erlang.list_to_binary(Enum.to_list(0..255)), 80)
+
+    connect.(fn state, exchange ->
+      {tag, state} = read_item(exchange, state, path, @initial_item)
+      {nil, state} = put_item(exchange, state, path, [], "missing", 428)
+      {nil, state} = put_item(exchange, state, path, ["W/" <> tag], "weak", 412)
+      {^tag, state} = read_item(exchange, state, path, @initial_item)
+
+      writer =
+        Task.async(fn ->
+          connect.(fn state, exchange ->
+            {^tag, state} = read_item(exchange, state, path, @initial_item)
+
+            pause = fn ->
+              send(parent, {:waiting, self()})
+              assert_receive :continue_put, 5000
+            end
+
+            {nil, state} = put_item(exchange, state, path, [tag], second, 412, pause)
+            {fresh, state} = read_item(exchange, state, path, first)
+            refute fresh == tag
+            {final, state} = put_item(exchange, state, path, [tag, fresh], second, 204)
+            refute final in [tag, fresh]
+            {^final, _} = read_item(exchange, state, path, second)
+            {fresh, final}
+          end)
+        end)
+
+      pid = writer.pid
+      assert_receive {:waiting, ^pid}, 5000
+      {fresh, state} = put_item(exchange, state, path, [tag], first, 204)
+      {^fresh, state} = read_item(exchange, state, path, first)
+      send(pid, :continue_put)
+      {^fresh, final} = Task.await(writer, 10_000)
+      {^final, _} = read_item(exchange, state, path, second)
+    end)
+  end
+
   defp profile_options do
     stores = %{
       "ets" => [store: :ets, table: :ets.new(:profiles, [:public])],
@@ -362,18 +460,23 @@ defmodule CowboyHTTPTest do
     [sessions: sessions, secret: :crypto.strong_rand_bytes(64)]
   end
 
-  defp profiles_http1(scheme, transport, client, port) do
+  defp client_http1(transport, client, port, run) do
     {:ok, socket} = transport.connect(@localhost, port, [:binary, active: false] ++ client, 5000)
 
     try do
-      profiles(scheme, nil, fn method, path, headers, body, status, nil ->
+      run.(nil, fn method, path, headers, body, status, nil ->
         :ok =
           transport.send(socket, [
             "#{method} #{path} HTTP/1.1\r\nhost: localhost\r\n",
             for({key, value} <- headers, do: [key, ": ", value, "\r\n"]),
             "\r\n",
-            body
+            if(is_function(body, 0), do: "", else: body)
           ])
+
+        if is_function(body, 0) do
+          {_, ""} = http1_response(transport, socket, method, 100)
+          :ok = transport.send(socket, body.())
+        end
 
         {fields, bytes} = http1_response(transport, socket, method, status)
         {fields, bytes, nil}
@@ -383,26 +486,36 @@ defmodule CowboyHTTPTest do
     end
   end
 
-  defp profiles_http2({transport, socket} = conn, base, scheme) do
+  defp client_http2({transport, socket} = conn, base, run) do
     :ok = transport.send(socket, ["PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n", :cow_http2.settings(%{})])
 
-    profiles(scheme, {1, :cow_hpack.init(), :cow_hpack.init()}, fn method,
-                                                                   path,
-                                                                   headers,
-                                                                   body,
-                                                                   status,
-                                                                   {id, encoder, decoder} ->
+    run.({1, :cow_hpack.init(), :cow_hpack.init()}, fn method,
+                                                       path,
+                                                       headers,
+                                                       body,
+                                                       status,
+                                                       {id, encoder, decoder} ->
       fields =
         List.keyreplace(base, ":method", 0, {":method", method}) ++ [{":path", path} | headers]
 
       {block, encoder} = :cow_hpack.encode(fields, encoder)
 
-      frames =
-        if body == "",
-          do: :cow_http2.headers(id, :fin, block),
-          else: [:cow_http2.headers(id, :nofin, block), data_frames(id, body)]
+      decoder =
+        if is_function(body, 0) do
+          :ok = transport.send(socket, :cow_http2.headers(id, :nofin, block))
+          {_, decoder} = response_headers(conn, id, decoder, 100)
+          :ok = transport.send(socket, data_frames(id, body.()))
+          decoder
+        else
+          frames =
+            if body == "",
+              do: :cow_http2.headers(id, :fin, block),
+              else: [:cow_http2.headers(id, :nofin, block), data_frames(id, body)]
 
-      :ok = transport.send(socket, frames)
+          :ok = transport.send(socket, frames)
+          decoder
+        end
+
       assert {:headers, ^id, fin, :head_fin, reply} = next_frame(conn)
       {fields, decoder} = :cow_hpack.decode(reply, decoder)
       assert {":status", Integer.to_string(status)} in fields
@@ -715,7 +828,7 @@ defmodule CowboyHTTPTest do
 
     body =
       cond do
-        method == "HEAD" or status in [100, 103, 304] ->
+        method == "HEAD" or status in [100, 103, 204, 304] ->
           assert prefix == ""
           ""
 

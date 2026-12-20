@@ -275,6 +275,11 @@ defmodule EchoRouter do
     end
   end
 
+  match "/items/:sku", via: [:get, :put] do
+    items = Keyword.fetch!(conn.assigns.router_opts, :items)
+    Consumer.Catalog.item(Plug.Conn, EchoOffers, assign(conn, :items, items), sku)
+  end
+
   get "/catalog/:sku" do
     Consumer.Catalog.respond(Plug.Conn, EchoOffers, conn, sku)
   end

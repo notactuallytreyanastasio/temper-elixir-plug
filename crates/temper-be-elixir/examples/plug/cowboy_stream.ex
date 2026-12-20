@@ -1,4 +1,5 @@
 defmodule EchoOffers do
+  defdelegate catalog_replace(headers, tag, current, proposed), to: Temper.Middleware
   defdelegate catalog_not_modified(headers, tag), to: Temper.Middleware
   defdelegate offer_quality(headers, major, minor), to: Temper.Middleware
 end
