@@ -1230,6 +1230,16 @@
       "to_change_id": "394187d3-702f-4184-a4fe-07582f7e6471",
       "weight": 1.0
     },
+    "47082bcc1a0c17fcb565": {
+      "author": "Codex",
+      "created_at": "2026-12-20T10:17:01.960594603+00:00",
+      "edge_id": "47082bcc1a0c17fcb565",
+      "edge_type": "leads_to",
+      "from_change_id": "2a9a5c58-5d81-4dd6-bb71-65e037441646",
+      "rationale": "Upload still lacks its two struct constructors and multipart returns host values",
+      "to_change_id": "9d710ea5-50d9-4dd4-a376-f05f890a38c1",
+      "weight": 1.0
+    },
     "4721bac7ee349df6978d": {
       "author": "Codex",
       "created_at": "2026-12-20T09:59:21.998901780+00:00",
@@ -1758,6 +1768,16 @@
       "from_change_id": "82ead788-acbe-4e80-afbb-ce41d6e2189f",
       "rationale": "Keep session option checks lazy and readable",
       "to_change_id": "e5571764-d7b5-4bf9-a1de-193a326dd12c",
+      "weight": 1.0
+    },
+    "674a5cb3e1abc169b1bb": {
+      "author": "Codex",
+      "created_at": "2026-12-20T10:17:01.422867019+00:00",
+      "edge_id": "674a5cb3e1abc169b1bb",
+      "edge_type": "leads_to",
+      "from_change_id": "9dc88811-0e00-4358-8950-bf42c5e89be5",
+      "rationale": "Check direct and dynamic Access errors and compare compiled modules",
+      "to_change_id": "2a9a5c58-5d81-4dd6-bb71-65e037441646",
       "weight": 1.0
     },
     "67e5dd1a841125f93c3e": {
@@ -2918,6 +2938,16 @@
       "from_change_id": "63b7fb00-7fe0-4649-9108-980be48b4072",
       "rationale": "The graph is versioned and should only contain relevant project evidence.",
       "to_change_id": "962ac1ce-73a6-4b08-98f4-2e75e3c7d08d",
+      "weight": 1.0
+    },
+    "97ad6d06b95cb28a847c": {
+      "author": "Codex",
+      "created_at": "2026-12-20T10:14:55.431692597+00:00",
+      "edge_id": "97ad6d06b95cb28a847c",
+      "edge_type": "leads_to",
+      "from_change_id": "86bb780f-0731-4d95-8041-1f40e13dee64",
+      "rationale": "Preserve hints, callback suppression and mixed struct identities",
+      "to_change_id": "d7fc4a69-8b4f-41b6-a781-05cdbcc0af2a",
       "weight": 1.0
     },
     "988a501b17719c18ba0e": {
@@ -4238,6 +4268,16 @@
       "from_change_id": "6094cdf4-40b0-4c96-baf4-85f31c1c1ccb",
       "rationale": "Direct div/2 handles elapsed milliseconds in the portable formatter.",
       "to_change_id": "686ba534-495d-4b9d-bb3d-dad078da2c24",
+      "weight": 1.0
+    },
+    "e43cca1e6ff00d25c306": {
+      "author": "Codex",
+      "created_at": "2026-12-20T10:14:56.459955092+00:00",
+      "edge_id": "e43cca1e6ff00d25c306",
+      "edge_type": "leads_to",
+      "from_change_id": "d7fc4a69-8b4f-41b6-a781-05cdbcc0af2a",
+      "rationale": "Check parameter and cookie access before and after fetching in a generated router",
+      "to_change_id": "9dc88811-0e00-4358-8950-bf42c5e89be5",
       "weight": 1.0
     },
     "e4915168fae1a8085acb": {
@@ -5824,6 +5864,20 @@
       "status": "completed",
       "title": "Preserve insertion order for map projections with known constructor input",
       "updated_at": "2026-12-20T06:20:31.669504044+00:00"
+    },
+    "2a9a5c58-5d81-4dd6-bb71-65e037441646": {
+      "author": "Codex",
+      "change_id": "2a9a5c58-5d81-4dd6-bb71-65e037441646",
+      "created_at": "2026-12-20T10:17:00.746452816+00:00",
+      "description": "197 local tests and both upstream runs of 502 tests and 76 doctests passed. Full Plug CLI regression, three focused CLI cases, formatter checks and Clippy passed. Unfetched matches six exports but metadata-free bytes differ at 3076 upstream and 2708 generated. Six of ten comparisons remain exact without metadata.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "2c3c24e1353a4a1b2fa1f41d1ca7b06220082f2a"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Measure unfetched access parity separately from byte equality",
+      "updated_at": "2026-12-20T10:17:01.101898331+00:00"
     },
     "2b5b2faa-d8d2-48d5-9bc4-eb214ebbb1f0": {
       "author": "Codex",
@@ -8209,9 +8263,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Generate Plug.Conn.Unfetched and implement the Access behaviour",
-      "updated_at": "2026-12-20T10:08:23.228811160+00:00"
+      "updated_at": "2026-12-20T10:14:54.412195126+00:00"
     },
     "8778edf2-aacd-4c4f-85d3-d807c5e915e8": {
       "author": "Codex",
@@ -8795,6 +8849,19 @@
       "title": "Check halt idempotence and pipeline short circuit",
       "updated_at": "2026-12-19T23:46:06.285389547+00:00"
     },
+    "9d710ea5-50d9-4dd4-a376-f05f890a38c1": {
+      "author": "Codex",
+      "change_id": "9d710ea5-50d9-4dd4-a376-f05f890a38c1",
+      "created_at": "2026-12-20T10:17:01.656512700+00:00",
+      "description": "Implement path, content_type and filename in the generated upload module. Accept both generated and upstream uploads in give_away. Keep host identity by default and add opt-in generated multipart output. Check binary preservation, ownership handoff, cleanup and module ordering for struct expansion.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Generate a typed Upload struct alongside the supervised service",
+      "updated_at": "2026-12-20T10:17:01.656512700+00:00"
+    },
     "9d865257-8db3-4740-b870-e440cebd7db6": {
       "author": "Robert  Grayson",
       "change_id": "9d865257-8db3-4740-b870-e440cebd7db6",
@@ -8826,6 +8893,20 @@
       "status": "completed",
       "title": "All 35 upstream SSL tests pass with configure enabled",
       "updated_at": "2026-12-20T07:37:19.822200847+00:00"
+    },
+    "9dc88811-0e00-4358-8950-bf42c5e89be5": {
+      "author": "Codex",
+      "change_id": "9dc88811-0e00-4358-8950-bf42c5e89be5",
+      "created_at": "2026-12-20T10:14:55.824369382+00:00",
+      "description": "13 pipeline tests per isolated profile and 138 Mix consumer tests passed. A standalone project with Plug absent raised the expected dynamic access error. Both backends passed 123 portable tests. Generated Unfetched exposes all six upstream exports, bringing the total to 298/362.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "eb68543d903a6ba09f0acfc9634fa967c214a1fa"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Validate native and host markers through generated request pipelines",
+      "updated_at": "2026-12-20T10:14:56.186301851+00:00"
     },
     "9de6e39d-45a6-436d-98b4-c25181d954ee": {
       "author": "Codex",
@@ -10342,6 +10423,20 @@
       "status": "completed",
       "title": "Recognize default-start index equality as a native binary prefix test",
       "updated_at": "2026-12-20T04:49:13.999239342+00:00"
+    },
+    "d7fc4a69-8b4f-41b6-a781-05cdbcc0af2a": {
+      "author": "Codex",
+      "change_id": "d7fc4a69-8b4f-41b6-a781-05cdbcc0af2a",
+      "created_at": "2026-12-20T10:14:54.776750104+00:00",
+      "description": "Require a typed Temper formatter taking operation, inspected key, printed aspect and is_atom flag. Emit a dependency-free Access implementation. Accept declared and upstream markers in fetch, cookie, parser and router paths. Only construct native markers for a test connection that selects a validated binding.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "c984be54e739e6cf76a49a1f6004913f78c891d6"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Separate unfetched access policy from native struct operations",
+      "updated_at": "2026-12-20T10:14:54.999430147+00:00"
     },
     "d961ff27-6f2e-462c-997b-b32c801d1eee": {
       "author": "Codex",

@@ -9,18 +9,18 @@ for each architectural decision.
 | Area | Current evidence | Remaining release criterion |
 | --- | --- | --- |
 | Language semantics | [94 shared cases](tests/conformance.tsv) with 50 interpreter and Elixir matches including all seven mandatory cases, one IR-only match and 43 translation gaps | Resolve or justify each gap, then check coverage beyond this testkit inventory. |
-| Plug interop | 50 generated host modules, [292/362 matching exports](examples/plug/API_COVERAGE.md), 126 portable functions, 195 local comparisons, ten parser tests per exception profile, 502 upstream tests and 76 doctests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
+| Plug interop | 51 generated host modules, [298/362 matching exports](examples/plug/API_COVERAGE.md), 127 portable functions, 197 local comparisons, thirteen pipeline tests per profile, 502 upstream tests and 76 doctests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
 | Types and control flow | Sealed struct clauses, protocols with inherited properties and default methods, native functional interfaces, shared checks for nested host callbacks | Cover optional and bubbling callbacks, general dispatch, typed cross-module imports, stateful callbacks and errors. Test warnings on supported Elixir releases. |
 | OTP | Opt-in local actor demo and a supervised Plug upload service with ownership transfer and cleanup tests | Map supported semantics to RFC 665 and test lifecycle and failure cases under concurrency. |
 | Code generation | Local value replacement, branch bounds for integer offsets, explicit shared state, native ExUnit | Verify aliasing and exceptional paths against the interpreter. Compare generated code with idiomatic Elixir. |
-| BEAM parity | [Nine upstream Plug comparisons](examples/plug/README.md#comparing-upstream-beam-files) with stable exports and exact bytes for Plug.Head and five exceptions when docs, debug info and line numbers are disabled, two small connection modules and equivalent portable encoder builds | Keep a reproducible comparison with pinned toolchains and report debug metadata separately from functional differences. |
+| BEAM parity | [Ten upstream Plug comparisons](examples/plug/README.md#comparing-upstream-beam-files) with stable exports and exact bytes for Plug.Head and five exceptions when docs, debug info and line numbers are disabled, two small connection modules and equivalent portable encoder builds | Keep a reproducible comparison with pinned toolchains and report debug metadata separately from functional differences. |
 | Delivery | Standalone scripts, generated Mix projects, path dependency test, pinned Linux CI, [dispatch](examples/plug/README.md#pipeline-benchmark) and [prefix benchmarks](examples/plug/README.md#prefix-benchmark) | Verify Hex registry consumption, expand the CI version matrix, document migrations and test the release checklist. |
 
 ## Next Plug work
 
-1. Generate the `Plug.Conn.Unfetched` struct and its Access behaviour.
-   Cover missing-field hints, arbitrary keys and suppressed update callbacks.
-   Preserve host struct identity by default in mixed pipelines.
+1. Generate a native `Plug.Upload` struct alongside the upload service.
+   Exercise both struct identities in multipart parsing and ownership transfer.
+   Preserve the host struct by default and test cleanup after the owner exits.
 2. Move more connection transitions out of Elixir templates. Support
    shared mutable captures and outer assignments in block expressions
    beyond the private accumulator cases.
