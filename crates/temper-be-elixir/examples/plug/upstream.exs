@@ -25,6 +25,7 @@ defmodule Upstream do
     "lib/plug/session/store.ex" => "1fe6b7f64d6be91f2993779f57bef3b0e741b8c249c2965f7ebdd35069eb2eb0",
     "plug/session/cookie_test" => "54474bd287d2e2c6776b3f7adee1173290e6b412f36ef05e9545a66ea8638bb2",
     "plug/session/ets_test" => "5bc6ea3766841475fdc22695a03c1d50bcec0d44b21eaf04379928e383cac6f4",
+    "plug/debugger_test" => "58b3d5c56a6fcde5e69c6c3b18581396df064d12a7893dd845b6da9e85a134de",
     "plug/csrf_protection_test" => "58ad107b1177b4d7b818ed047c4554520ec97d38db4048eaab6948164fac7959",
     "plug/session_test" => "37d67da0a03702847979da2ffe29843e1e92fd956b77c2fd6fced200d16d146c",
     "lib/plug/conn/cookies.ex" =>
@@ -273,6 +274,13 @@ defmodule Upstream do
       {:__aliases__, meta, [:Plug, :Builder]} when suite in ["builder", "logger", "telemetry", "static"] ->
         {:__aliases__, meta, [:Temper, :Plug, :Builder]}
 
+      # The nested router also imports the host connection in the host profile.
+      {:send_resp, meta, [_, _, _] = args} when suite == "debugger" ->
+        {{:., meta, [Temper.Plug.Conn, :send_resp]}, meta, args}
+
+      {:__aliases__, meta, [:Plug, module]} when suite == "debugger" and module in [:Debugger, :Parsers, :Test, :Router] ->
+        {:__aliases__, meta, [:Temper, :Plug, module]}
+
       {:__aliases__, meta, [:Plug, :Router]} when suite == "router" ->
         {:__aliases__, meta, [:Temper, :Plug, :Router]}
 
@@ -360,6 +368,12 @@ defmodule Upstream do
 
         "head" ->
           {Plug.Head, Temper.Plug.Head, [call: 2]}
+
+        "debugger" ->
+          {Plug.Debugger, Temper.Plug.Debugger, [render: 6]}
+
+        "debugger_router" ->
+          {Plug.Debugger, Temper.Plug.Debugger, [__catch__: 5]}
 
         "csrf_protection" ->
           {Plug.CSRFProtection, Temper.Plug.CSRFProtection,
@@ -573,6 +587,9 @@ defmodule Upstream do
         [:Plug, :Parsers, :RequestTooLargeError], [:Plug, :Parsers, :UnsupportedMediaTypeError]
       ] ->
         {:__aliases__, meta, [:Temper | parts]}
+
+      "# Plug.Parsers.UnsupportedMediaTypeError at GET /" ->
+        "# Temper.Plug.Parsers.UnsupportedMediaTypeError at GET /"
 
       "set the host header with %Plug.Conn{" <> rest ->
         "set the host header with %Temper.Plug.Conn{" <> rest
@@ -879,6 +896,15 @@ defmodule Upstream do
       true = {:ets, :insert_new, 2} in store_calls
       false = Enum.any?(store_calls, &match?({Plug.Session.ETS, _, _}, &1))
 
+      {_, debugger} = List.keyfind(modules, Temper.Plug.Debugger, 0)
+      {:ok, {_, [imports: debug_calls]}} = :beam_lib.chunks(debugger, [:imports])
+      for {name, arity} <- [debugger_catch: 5, debugger_html: 1, debugger_markdown: 10] do
+        true = {Temper.Middleware, name, arity} in debug_calls
+      end
+      true = {Temper.Plug.Conn, :send_resp, 3} in debug_calls
+      true = {Temper.Plug.Exception, :status, 1} in debug_calls
+      false = Enum.any?(debug_calls, &match?({Plug.Debugger, _, _}, &1))
+
       {_, csrf} = List.keyfind(modules, Temper.Plug.CSRFProtection, 0)
       {:ok, {_, [imports: csrf_calls]}} = :beam_lib.chunks(csrf, [:imports])
       for {name, arity} <- [csrf_request: 8, csrf_response: 7, csrf_host: 3] do
@@ -1027,6 +1053,7 @@ defmodule Upstream do
             "conn",
             "session",
             "csrf_protection",
+            "debugger",
             "session/ets",
             "session/cookie",
             "upload",
@@ -1065,6 +1092,19 @@ defmodule Upstream do
           if name == "upload" do
             [{:use, m, [{:__aliases__, _, [:ExUnit, :Case]} = exunit, [async: true]]} | rest] = forms
             [{:use, m, [exunit, [async: false]]} | rest]
+          else
+            forms
+          end
+
+        # The pinned file also covers editors, stack frames and actions.
+        # Select only response lifecycle, rendering, primary color and banner cases.
+        forms =
+          if name == "debugger" do
+            Enum.reject(forms, fn
+              {:test, meta, _} -> meta[:line] in [348, 360] or meta[:line] >= 408
+              {:defp, _, [{:stack, _, _}, _]} -> true
+              _ -> false
+            end)
           else
             forms
           end
@@ -1120,6 +1160,13 @@ defmodule Upstream do
             true = {assign, :assign, 3} in calls
             true = {Module.concat(compiled, Module), :call, 2} in calls
             false = Enum.any?(calls, &match?({Temper.Middleware, :compile_pipeline, _}, &1))
+
+          "debugger" ->
+            verify_imports!(name, mode, beam)
+            for child <- [Router, StyledRouter] do
+              {_, router} = List.keyfind(modules, Module.concat(compiled, child), 0)
+              verify_imports!("debugger_router", mode, router)
+            end
 
           "error_handler" ->
             {_, router} = List.keyfind(modules, Module.concat(compiled, Router), 0)
@@ -1205,7 +1252,7 @@ defmodule Upstream do
         count
       end
 
-    [3, 8, 7, 13, 10, 35, 5, 5, 5, 8, 135, 15, 27, 4, 20, 4, 25, 51, 7, 45, 18, 1, 2, 12, 16, 29, 41, 32, 16, 6] = counts
+    [3, 8, 7, 13, 10, 35, 5, 5, 5, 8, 135, 15, 27, 18, 4, 20, 4, 25, 51, 7, 45, 18, 1, 2, 12, 16, 29, 41, 32, 16, 6] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = File.cd!(sandbox, fn -> ExUnit.run() end)
     true = total == Enum.sum(counts)
   end

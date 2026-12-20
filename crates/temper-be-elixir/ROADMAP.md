@@ -9,7 +9,7 @@ for each architectural decision.
 | Area | Current evidence | Remaining release criterion |
 | --- | --- | --- |
 | Language semantics | [94 shared cases](tests/conformance.tsv) with 54 interpreter and Elixir matches including all seven mandatory cases, one IR-only match and 39 translation gaps | Resolve or justify each gap, then check coverage beyond this testkit inventory. |
-| Plug interop | [343/362 host exports](examples/plug/API_COVERAGE.md) and [347/362 native exports](examples/plug/NATIVE_API_COVERAGE.md), 148 portable functions, 205 local comparisons, fourteen pipeline tests in each of three profiles, [201 host and 47 native Mix checks](examples/plug/README.md#mix-and-pinned-integration-checks), 529 upstream tests and 76 doctests per target on Plug 1.18.1 including the packaged native build | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
+| Plug interop | [347/362 host exports](examples/plug/API_COVERAGE.md) and [351/362 native exports](examples/plug/NATIVE_API_COVERAGE.md), 148 portable functions, 205 local comparisons, fourteen pipeline tests in each of three profiles, [205 host and 51 native Mix checks](examples/plug/README.md#mix-and-pinned-integration-checks), 547 upstream tests and 76 doctests per target on Plug 1.18.1 including the packaged native build | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
 | Types and control flow | Sealed struct clauses, protocols with inherited properties and default methods, native functional interfaces, shared checks for nested host callbacks | Cover optional and bubbling callbacks, general dispatch, typed cross-module imports, stateful callbacks and errors. Test warnings on supported Elixir releases. |
 | OTP | Opt-in local actor demo and a generated Plug application with distinct upload worker and cookie cache lifetimes | Map supported semantics to RFC 665 and test lifecycle and failure cases under concurrency. |
 | Code generation | Local value replacement, branch bounds for integer offsets, explicit shared state, native ExUnit | Verify aliasing and exceptional paths against the interpreter. Compare generated code with idiomatic Elixir. |
@@ -18,10 +18,9 @@ for each architectural decision.
 
 ## Next Plug work
 
-1. Port Debugger and check both connection profiles against the remaining
-   pinned test file. Wire the [tested Temper policies](examples/plug/src/debugger.temper)
-   into the generated wrapper and renderer. Cover HTML, stack frames,
-   style overrides, banners, actions and re-raising after a sent response.
+1. Extend [Debugger](examples/plug/src/debugger.temper) beyond the 18 of 36
+   pinned cases currently covered. Implement stack frames, editor and documentation
+   links, remaining styles and action handling. Compare full HTML separately.
 2. Cover shared mutable captures beyond private accumulators. Keep pure
    callbacks free of runtime state and test aliasing across repeated calls.
 3. Expand to arbitrary binaries, iodata and request-body parsers.
