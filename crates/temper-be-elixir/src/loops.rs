@@ -276,7 +276,7 @@ impl Generator<'_> {
         })
     }
 
-    fn accumulator(&self, stmts: &[NodeId]) -> Option<(DeclId, NodeId, NodeId)> {
+    pub(super) fn accumulator(&self, stmts: &[NodeId]) -> Option<(DeclId, NodeId, NodeId)> {
         use Node::*;
         let n = &self.p.nodes;
         let [start, block, ret] = stmts else {

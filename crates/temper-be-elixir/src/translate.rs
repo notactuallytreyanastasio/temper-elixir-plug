@@ -16,6 +16,8 @@ mod clauses;
 mod collections;
 #[path = "deque.rs"]
 mod deque;
+#[path = "each.rs"]
+mod each;
 #[path = "expressions.rs"]
 mod expressions;
 #[path = "exunit.rs"]
@@ -280,6 +282,7 @@ impl Generator<'_> {
     }
 
     fn declarations(&self, items: &[NodeId]) -> Result<Vec<String>, String> {
+        let (reductions, elide) = self.reductions(items);
         let mut defs = vec![];
         for &id in items {
             match self.p.nodes.get(id) {
@@ -327,6 +330,9 @@ impl Generator<'_> {
                     ));
                 }
                 Node::Function { decl, params, body } => {
+                    if elide.contains(&decl) {
+                        continue;
+                    }
                     let visibility = self.visibility(decl);
                     let locals = RefCell::default();
                     let function = self.function(decl, id, &locals);
@@ -335,7 +341,14 @@ impl Generator<'_> {
                         args.insert(0, function.heap.into());
                     }
                     let head = format!("{visibility} {}", self.names.get(decl));
-                    if !function.threaded
+                    if let Some(plan) = reductions.get(&decl) {
+                        let body = function.emit_reduction(plan)?;
+                        defs.push(format!(
+                            "{head}({}) do\n{}\nend",
+                            args.join(", "),
+                            indent(&body)
+                        ));
+                    } else if !function.threaded
                         && visibility == "defp"
                         && let [text, pattern] = args.as_slice()
                         && self.ascii_comparison(decl, params, body)

@@ -7340,6 +7340,125 @@ fn elixir_callback_while_requires_one_update_from_the_current_value() {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_callback_fold_requires_exact_synchronous_iteration() {
+    let source = r#"
+let each(values: List<Float64>, f: fn (Float64): Void): Void {
+  for (var i = 0; i < values.length; i += 1) { f(values[i]); }
+}
+
+export let total(values: List<Float64>): Float64 {
+  var sum = 0.0;
+  each(values) { x =>
+    do {
+      let part = x / 2.0;
+      sum += part;
+    } orelse panic();
+  }
+  sum
+}
+
+let visit(values: List<Int>, consume: fn (Int): Void): Void {
+  for (var i = 0; i < values.length; i += 1) { consume(values[i]); }
+}
+export let digits(values: List<Int>): Int {
+  var result = 7;
+  visit(values) { x => result = result * 10 + x; }
+  result
+}
+export let divide(values: List<Int>): Int {
+  var result = 100;
+  visit(values) { x =>
+    do {
+      let step = result / x;
+      result = step;
+    } orelse panic();
+  }
+  result
+}
+export let retain(values: List<Int>, f: fn (Int): Void): Void {
+  visit(values, f);
+}
+test("sequential folds") {
+  assert(total([]) == 0.0);
+  assert(total([2.0, 3.0]) == 2.5);
+  assert(digits([]) == 7);
+  assert(digits([1,2,3]) == 7123);
+  assert(divide([]) == 100);
+  assert(divide([2,5]) == 10);
+}
+"#;
+    with_library(
+        "elixir-callback-reduction",
+        &[("main.temper", source)],
+        |dir| {
+            let (status, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(status, 0, "{out}{err}");
+            let root = Path::new(dir);
+            let path = root.join("temper.out/elixir/a/lib/main.ex");
+            let code = fs::read_to_string(&path).unwrap();
+            assert_eq!(code.matches("Enum.reduce(").count(), 3, "{code}");
+            assert!(
+                code.contains("Enum.reduce(values, 7, fn x, result ->"),
+                "{code}"
+            );
+            assert!(!code.contains("defp each("), "{code}");
+            assert!(code.contains("defp visit("), "{code}");
+            if let Some(elixir) = temper_be_testkit::tool("ELIXIR", "elixir") {
+                let output = Command::new(env!("CARGO_BIN_EXE_temper"))
+                    .env("TEMPER_STRICT_WARNINGS", "1")
+                    .args(["test", "-w", dir, "-b", "interp", "-b", "elixir"])
+                    .output()
+                    .unwrap();
+                assert!(output.status.success(), "{output:?}");
+                assert!(
+                    String::from_utf8_lossy(&output.stdout).ends_with("Tests passed: 2 of 2\n"),
+                    "{output:?}"
+                );
+                let probe = Command::new(elixir)
+                    .arg("-r")
+                    .arg(&path)
+                    .arg("-e")
+                    .arg(
+                        r#"try do
+                  Temper.A.divide([5, 0, 2])
+                  raise "missed failure"
+                rescue
+                  e in RuntimeError -> "Temper panic" = Exception.message(e)
+                end"#,
+                    )
+                    .output()
+                    .unwrap();
+                assert!(probe.status.success(), "{probe:?}");
+            }
+            // Copy propagation exposes the same direct callback invocation.
+            let alias = source.replacen("f(values[i]);", "let saved = f; saved(values[i]);", 1);
+            fs::write(root.join("main.temper"), alias).unwrap();
+            let (status, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(status, 0, "{out}{err}");
+            assert_eq!(fs::read_to_string(&path).unwrap(), code);
+            for wrong in [
+                source.replacen("i = 0", "i = 1", 1),
+                source.replacen("i += 1", "i += 2", 1),
+                source.replacen("f(values[i]);", "f(values[i]); f(values[i]);", 1),
+                source.replacen("f(values[i]);", "f(values[0]);", 1),
+                source
+                    .replace("var sum = 0.0;", "var sum = 0.0; var count = 0;")
+                    .replace("sum += part;", "count += 1; sum += part;")
+                    .replace("  sum\n", "  if (count == 0) { return 0.0; } sum\n"),
+            ] {
+                fs::write(root.join("main.temper"), &wrong).unwrap();
+                let (status, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+                assert!(
+                    status != 0 && format!("{out}{err}").contains("capturing a reassigned"),
+                    "{wrong}\n{out}{err}"
+                );
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_stopping_folds_require_an_immediate_break() {
     let source = r#"
 export let prefix(xs: List<Int>, start: Int): Int {
