@@ -30,7 +30,7 @@ compiler path supplied in `TEMPER`.
 It checks SHA-256 digests of nine Hex archives and the upstream source
 archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
-loads the compiled middleware application and runs its 176 generated tests
+loads the compiled middleware application and runs its 178 generated tests
 plus two [request pipeline checks](request_pipeline_cases.exs),
 six [custom parser checks](parser_chain_cases.exs),
 seven [multipart pipeline checks](upload_pipeline_cases.exs),
@@ -87,7 +87,7 @@ the compiled library. This consumer runs separately from the upstream
 comparison VMs, which need the reference package to run their tests.
 
 The fourth consumer installs the generated application as `:plug`. It checks
-all 362 exports, runs five checks with the previously compiled Cowboy BEAMs
+all 362 exports, runs six checks with the previously compiled Cowboy BEAMs
 and runs the pinned suites without redirecting Plug module identities.
 
 For offline runs pass an archive directory to `./verify.sh` containing
@@ -746,11 +746,18 @@ A final JSON request to `/json/after` returns only its own route ID.
 
 ### Upload ranges over Cowboy
 
-Next, twelve requests to `POST /ranges` send small octet-stream bodies.
-The router reads the body even on rejection and passes the byte count
-and one Content-Range value to [Temper](src/range.temper). The reference
-uses Elixir Regex and integer conversion independently. This endpoint
-validates a window without storing the payload.
+Next, twenty requests to `POST /ranges` send octet-stream bodies.
+[Temper](src/range.temper) advances an opaque adapter cursor and counts
+each chunk, including the final one. Only the latest connection and the
+byte count survive a read. The reference counts bytes with a recursive
+Elixir function and parses Content-Range independently with Regex.
+
+This example endpoint validates a window without storing the payload.
+Its 32 KiB limit is an application choice. Temper checks each chunk
+against the remaining allowance before adding, so the counter cannot
+wrap. After exceeding the limit, the loop still drains this request
+before replying with 413. Oversize takes precedence over a missing
+header. A valid one-byte request then succeeds on the same socket.
 
 | Content-Range | Body | Response |
 | --- | --- | --- |
@@ -762,6 +769,27 @@ validates a window without storing the payload.
 Missing or duplicate headers, other units, reversed bounds, a total
 equal to the last offset, an empty body and values above the signed
 32-bit limit return 422 with `{"error":422}`.
+
+Six requests per connection pause after 8,192 bytes. The client waits
+for a 103 Early Hints response from the first partial read before sending
+the tail. This forces multiple reads even if the transport buffers data.
+
+| Body size in bytes | Expected result |
+| --- | --- |
+| 8,193 and 32,767 | 200 with complete byte count |
+| 32,768 | 200 for matching bounds and 422 for a one-byte mismatch |
+| 32,769 and 49,153 | 413 with and without a Content-Range header |
+
+The HTTP/2 client tracks connection credit across successive streams,
+including WINDOW_UPDATE frames received while reading response headers
+and data. Each request fits Cowboy's initial stream window. Across all
+builds, the 360 range responses include 108 staged uploads. Their 108
+interim responses are counted separately from final parser responses.
+
+A separate adapter test returns two bytes followed by a timeout or closed
+read. It checks the 408 or 400 JSON response and requires the response
+callback to receive the adapter state from the first read. A closed
+socket cannot reliably deliver a response, so these are in-process checks.
 
 ### Deployment tags over Cowboy
 
@@ -784,22 +812,22 @@ from positional captures in Elixir.
 
 ### Parser exchange totals
 
-The 60 requests run on each of three connections over cleartext and
+The 68 requests run on each of three connections over cleartext and
 verified TLS. HTTP/1.1 uses one connection with content lengths and
 another with chunked requests. HTTP/2 uses successive streams and retains
 header compression state. The large upload spans multiple request and
 response DATA frames.
 
 Plug 1.18.1 and both replacement builds (precompiled and Mix-built
-plug_cowboy) each run 360 exchanges. Across all builds this gives 162 initial
+plug_cowboy) each run 408 exchanges. Across all builds this gives 162 initial
 JSON and error cases, 216 subscription cases, 216 calendar cases, 108 multipart
-cases, 18 follow-ups, 216 upload windows and 144 deployment tags.
-Of these 1,080 requests, 720 use HTTP/1.1 and 360 use HTTP/2. The in-process matrix and
+cases, 18 follow-ups, 360 upload windows and 144 deployment tags.
+Of these 1,224 requests, 816 use HTTP/1.1 and 408 use HTTP/2. The in-process matrix and
 streaming scenarios below are counted separately.
 
 ### Request IDs over Cowboy
 
-The 1,080 parser exchanges above also check request correlation. Each
+The 1,224 parser exchanges above also check request correlation. Each
 40-request connection cycles through no ID, a client ID, a short ID and
 a 200-byte client ID. TLS shifts that cycle by one place so every input,
 including each 400, 415 and 422, runs with a supplied and a generated ID.
@@ -809,8 +837,8 @@ The router runs RequestId and Telemetry before parsing. For every response
 the test compares the single wire header with the connection assign and
 Logger metadata captured by the request process at both start and stop.
 Both events must name the same process and path. The stop status must
-match the wire status. Across all three builds this checks 540 supplied IDs,
-540 generated IDs and 2,160 telemetry events without adding any requests.
+match the wire status. Across all three builds this checks 612 supplied IDs,
+612 generated IDs and 2,448 telemetry events without adding any requests.
 
 ### Cancelling multipart uploads over Cowboy
 
@@ -831,7 +859,7 @@ The worker must exit with `:shutdown` without a response stop event.
 The test waits for both paths to disappear before the follow-up. Across
 cleartext and verified TLS on upstream Plug and the two replacement
 builds, this covers 12 HTTP/1.1 disconnects, six HTTP/2 resets and 36
-file removals. These interrupted requests are separate from the 1,080
+file removals. These interrupted requests are separate from the 1,224
 completed parser exchanges.
 
 ### Static files over Cowboy
@@ -1154,7 +1182,7 @@ pinned Cowboy 2.12 build.
 
 ### Downstream Mix dependency
 
-[The production Mix consumer](cowboy_mix.sh) runs the same five tests
+[The production Mix consumer](cowboy_mix.sh) runs the same six tests
 with a freshly compiled adapter and router. It copies only the unmodified
 `mix.exs` and `lib` from plug_cowboy 2.7.4. Its dependency on Plug is
 still `{:plug, "~> 1.14"}`. The consumer selects the local implementation

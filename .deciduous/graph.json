@@ -90,6 +90,16 @@
       "to_change_id": "5d9efe14-7537-4ae8-b034-01fb4b527121",
       "weight": 1.0
     },
+    "02ae877fc6985cd0575a": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:25:39.267372515+00:00",
+      "edge_id": "02ae877fc6985cd0575a",
+      "edge_type": "leads_to",
+      "from_change_id": "a13a98d4-1c42-4e21-ab2a-ba8d6b92c086",
+      "rationale": "Reuse persistent connections and verified HTTP/2 credit accounting",
+      "to_change_id": "ff0ba7c5-92df-4840-ab11-d95bdf3aff13",
+      "weight": 1.0
+    },
     "02b4066c769b57b56dfa": {
       "author": "Codex",
       "created_at": "2026-12-20T18:26:01.434344748+00:00",
@@ -2688,6 +2698,16 @@
       "from_change_id": "5842626a-2327-40f3-ae93-9d947fab22e3",
       "rationale": "Expand the primary Plug benchmark beyond small payloads",
       "to_change_id": "9e15cac3-cdf9-4477-bbe6-02d9080340ba",
+      "weight": 1.0
+    },
+    "4f9bbfcdcddeb60f42df": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:25:20.084231649+00:00",
+      "edge_id": "4f9bbfcdcddeb60f42df",
+      "edge_type": "leads_to",
+      "from_change_id": "78b442a7-61a7-46bf-8c51-512e2aea619e",
+      "rationale": "Exercise partial reads without relying on packet boundaries",
+      "to_change_id": "7b11c146-b65f-47b4-bc14-0f8eeecf4ee1",
       "weight": 1.0
     },
     "4fb5f09669eae22a0764": {
@@ -8288,6 +8308,16 @@
       "from_change_id": "8009e227-8a20-471e-bbba-fba3eb6b32b3",
       "rationale": "Separate OTP application lifetime from the mutable state of an individual worker",
       "to_change_id": "780d6da6-3865-4d8b-8539-004ba15e14f3",
+      "weight": 1.0
+    },
+    "eef89d186cfcbace57d8": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:25:38.460736316+00:00",
+      "edge_id": "eef89d186cfcbace57d8",
+      "edge_type": "leads_to",
+      "from_change_id": "7b11c146-b65f-47b4-bc14-0f8eeecf4ee1",
+      "rationale": "Compared all three builds over cleartext and TLS",
+      "to_change_id": "a13a98d4-1c42-4e21-ab2a-ba8d6b92c086",
       "weight": 1.0
     },
     "ef51792d538e34bf2909": {
@@ -14609,9 +14639,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Exercise multi-read upload ranges and response recovery over Cowboy",
-      "updated_at": "2026-12-20T22:19:48.663164139+00:00"
+      "updated_at": "2026-12-20T22:25:38.614630086+00:00"
     },
     "78ee74a9-3cce-4823-a570-a1f453aaf82d": {
       "author": "Codex",
@@ -14743,6 +14773,19 @@
       "status": "completed",
       "title": "All 20 cookie store tests run on the generated session pipeline",
       "updated_at": "2026-12-20T07:52:03.537229884+00:00"
+    },
+    "7b11c146-b65f-47b4-bc14-0f8eeecf4ee1": {
+      "author": "Codex",
+      "change_id": "7b11c146-b65f-47b4-bc14-0f8eeecf4ee1",
+      "created_at": "2026-12-20T22:25:19.832642897+00:00",
+      "description": "Use the generated readWhile loop. Check remaining allowance before addition, retain the final adapter state and give size errors precedence over missing range headers. In this benchmark cap accepted uploads at 32 KiB and gate tails on 103. Both upstream and replacement returned GOAWAY on stream 113 until the test client began carrying HTTP/2 connection credit between streams.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Count upload chunks with an opaque cursor and drain before rejecting length",
+      "updated_at": "2026-12-20T22:25:19.832642897+00:00"
     },
     "7b14e00e-9584-4beb-834c-bddea5e50c47": {
       "author": "Codex",
@@ -16698,6 +16741,20 @@
       "status": "completed",
       "title": "Distinguish prepared callback modes from unsent response states in Temper",
       "updated_at": "2026-12-20T07:20:58.719258454+00:00"
+    },
+    "a13a98d4-1c42-4e21-ab2a-ba8d6b92c086": {
+      "author": "Codex",
+      "change_id": "a13a98d4-1c42-4e21-ab2a-ba8d6b92c086",
+      "created_at": "2026-12-20T22:25:38.312564267+00:00",
+      "description": "d1502cf and 3104978. 1224 final parser responses, 2448 telemetry events, 816 HTTP/1.1 and 408 HTTP/2. Adapter tests validated 400 and 408 with the advanced cursor. 178 Plug tests per backend, 331 host and 146 native Mix tests. Cowboy reference 4, precompiled 6 and downstream 6 all passed. All 362 exports, 565 upstream tests and 76 doctests passed. Closed-read errors simulated in-process. Endpoint validates without persisting bytes.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "310497857353d4e00f7ecca8eae21205249d44d5"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "All 108 staged upload handshakes and 360 range responses agree",
+      "updated_at": "2026-12-20T22:25:38.850778037+00:00"
     },
     "a2035c39-fdc8-4a5c-8eed-ab9ac723de63": {
       "author": "Robert  Grayson",
@@ -20888,6 +20945,19 @@
       "status": "completed",
       "title": "Verify all four upstream upgrade tests and an explicit halt pipeline",
       "updated_at": "2026-12-20T02:10:45.534134284+00:00"
+    },
+    "ff0ba7c5-92df-4840-ab11-d95bdf3aff13": {
+      "author": "Codex",
+      "change_id": "ff0ba7c5-92df-4840-ab11-d95bdf3aff13",
+      "created_at": "2026-12-20T22:25:39.030658888+00:00",
+      "description": "Expand the parser trace with application/x-www-form-urlencoded. Check nested keys and lists, duplicate names, precedence between query, route and body, percent decoding, invalid UTF-8, rejected bodies and recovery. Preserve the 14 shared conformance gaps including reach as remaining release work.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Exercise nested URL-encoded forms and malformed input over persistent Cowboy connections",
+      "updated_at": "2026-12-20T22:25:39.030658888+00:00"
     },
     "ff1085a6-dbb8-4f18-86c2-f7d204359016": {
       "author": "Codex",
