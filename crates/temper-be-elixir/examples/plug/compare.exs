@@ -35,6 +35,17 @@ defmodule HaltPipeline do
   defp finish(conn, _opts), do: send_resp(conn, 200, "finished")
 end
 
+defmodule ForwardProbe do
+  def call(conn, opts), do: observe(conn, opts)
+
+  def observe(conn, opts) do
+    conn
+    |> Plug.Conn.assign(:scope, {conn.path_info, conn.script_name, opts})
+    |> Map.merge(%{path_info: ["changed"], script_name: ["changed"]})
+    |> Plug.Conn.halt()
+  end
+end
+
 defmodule DispatchProbe do
   def init(:fail), do: raise("init failed")
   def init(:bad_call), do: :bad_call
@@ -146,6 +157,22 @@ defmodule PlugParityTest do
     assert_received :checked
     assert_received :checked
     refute_received :checked
+  end
+
+  test "forward scopes both path fields and restores them after dispatch" do
+    opts = make_ref()
+
+    for path <- [[], ["one"], ["a", "b", "c"], ["β", "x", "z", "y"]],
+        script <- [[], ["app", "v1"]],
+        requested <- 0..10,
+        target <- [ForwardProbe, {ForwardProbe, :observe}] do
+      input = %{conn(:get, "/") | path_info: path, script_name: script}
+      suffix = List.duplicate("unrelated", requested)
+      result = Temper.Plug.forward(input, suffix, target, opts)
+      assert result === Plug.forward(input, suffix, target, opts)
+      assert result.path_info == path and result.script_name == script
+      assert result.halted
+    end
   end
 
   test "module initialization and calls interleave with unary steps" do

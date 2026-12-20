@@ -2,6 +2,7 @@
 # Keep the test bodies intact. Only imports and aliases
 # change between the reference and generated runs.
 unless Code.ensure_loaded?(Plug.Conn), do: Mix.install([{:plug, "1.18.1"}])
+{:ok, _} = Application.ensure_all_started(:telemetry)
 Application.put_env(:plug, :validate_header_keys_during_test, true)
 
 defmodule Upstream do
@@ -72,15 +73,6 @@ defmodule Upstream do
     end)
   end
 
-  defp body("run", forms) do
-    Enum.filter(forms, fn
-      {:describe, _, ["run", _]} -> true
-      {:defmodule, _, [{:__aliases__, _, [name]}, _]} -> name in [:Halter, :NotPlug]
-      {kind, _, _} when kind in [:use, :import] -> true
-      _ -> false
-    end)
-  end
-
   defp body(_, forms), do: forms
 
   # Use the same six examples for both targets. Generated modules do not
@@ -103,17 +95,21 @@ defmodule Upstream do
     path
   end
 
-  defp redirect({:import, _, [{:__aliases__, _, [:Plug, :Conn]}]}) do
+  defp redirect({:import, _, [{:__aliases__, _, [:Plug, :Conn]}]}, name) do
+    # Plug.Router imports resp/3 in PlugTest.Response. Only the parent
+    # module's direct send_resp/3 call needs a different import here.
+    calls = if name == "plug", do: [send_resp: 3], else: @conn
+
     quote do
-      import Plug.Conn, except: unquote(@conn)
-      import Temper.Plug.Conn, only: unquote(@conn), warn: false
+      import Plug.Conn, except: unquote(calls)
+      import Temper.Plug.Conn, only: unquote(calls), warn: false
     end
   end
 
-  defp redirect(form) do
+  defp redirect(form, _) do
     Macro.prewalk(form, fn
-      {:., dot, [{:__aliases__, meta, [:Plug]}, :run]} ->
-        {:., dot, [{:__aliases__, meta, [:Temper, :Plug]}, :run]}
+      {:., dot, [{:__aliases__, meta, [:Plug]}, op]} when op in [:run, :forward] ->
+        {:., dot, [{:__aliases__, meta, [:Temper, :Plug]}, op]}
 
       {:__aliases__, meta, [:Plug, module]} when module in [:Head, :MethodOverride] ->
         {:__aliases__, meta, [:Temper, :Plug, module]}
@@ -134,7 +130,10 @@ defmodule Upstream do
 
     {reference, generated, calls} =
       case name do
-        "run" ->
+        "forward" ->
+          {Plug, Temper.Plug, [forward: 4]}
+
+        "plug" ->
           {Plug, Temper.Plug, [run: 2, run: 3]}
 
         "head" ->
@@ -191,7 +190,8 @@ defmodule Upstream do
       {_, runner} = List.keyfind(modules, Temper.Plug, 0)
       {:ok, {_, [imports: calls]}} = :beam_lib.chunks(runner, [:imports])
       true = {Temper.Middleware, :run_steps, 4} in calls
-      false = Enum.any?(calls, &match?({Plug, :run, _}, &1))
+      true = {Temper.Middleware, :forward_path, 3} in calls
+      false = Enum.any?(calls, &match?({Plug, name, _} when name in [:run, :forward], &1))
       {_, sender} = List.keyfind(modules, Temper.Plug.Conn, 0)
       {:ok, {_, [imports: imports]}} = :beam_lib.chunks(sender, [:imports])
       true = {Temper.Plug.Conn.Status, :code, 1} in imports
@@ -203,9 +203,9 @@ defmodule Upstream do
     Code.compile_quoted(helper, path)
 
     counts =
-      for name <- ["head", "method_override", "html", "conn", "conn/status", "run"] do
+      for name <- ["head", "method_override", "html", "conn", "conn/status", "plug"] do
         {path, {:defmodule, meta, [module, [do: {:__block__, block, forms}]]}} =
-          read!(root, if(name == "run", do: "plug_test", else: "plug/#{name}_test"))
+          read!(root, if(name == "plug", do: "plug_test", else: "plug/#{name}_test"))
 
         selected = body(name, forms)
 
@@ -218,7 +218,8 @@ defmodule Upstream do
               form
           end)
 
-        forms = if mode == "generated", do: Enum.map(selected, &redirect/1), else: selected
+        forms =
+          if mode == "generated", do: Enum.map(selected, &redirect(&1, name)), else: selected
 
         modules =
           Code.compile_quoted(
@@ -229,12 +230,18 @@ defmodule Upstream do
         {:__aliases__, _, parts} = module
         {compiled, beam} = List.keyfind(modules, Module.concat(parts), 0)
         verify_imports!(name, mode, beam)
+
+        if name == "plug" do
+          {_, forward} = List.keyfind(modules, PlugTest.Forward, 0)
+          verify_imports!("forward", mode, forward)
+        end
+
         count = length(compiled.__ex_unit__().tests)
         IO.puts("#{mode} #{name} #{count} tests")
         count
       end
 
-    [3, 8, 8, 52, 12, 5] = counts
+    [3, 8, 8, 52, 12, 6] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = ExUnit.run()
     true = total == Enum.sum(counts)
   end
