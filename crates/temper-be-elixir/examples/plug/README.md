@@ -29,7 +29,7 @@ compiler path supplied in `TEMPER`.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles two Mix consumers with local path dependencies,
 then runs local comparisons and three upstream variants. The default consumer
-loads the compiled middleware application and runs its 142 generated tests
+loads the compiled middleware application and runs its 145 generated tests
 plus five [router checks](router_cases.exs), two [MIME checks](mime_cases.exs),
 three [multipart body checks](multipart_body_cases.exs),
 four [multipart header checks](multipart_header_cases.exs),
@@ -39,15 +39,16 @@ two [CSRF exception checks](csrf_exception_cases.exs),
 four [CSRF state checks](csrf_state_cases.exs),
 four [CSRF token checks](csrf_token_cases.exs),
 four [CSRF host checks](csrf_host_cases.exs),
-three [CSRF middleware checks](csrf_middleware_cases.exs)
+three [CSRF middleware checks](csrf_middleware_cases.exs),
+two [Debugger comparisons](debugger_cases.exs)
 and sixteen integration tests covering consolidated protocols, legacy imports, task assignment and server push, generated and reference transports,
 error handling, binary file ranges, nested routing, pipeline dispatch, structured JSON, buffered multipart
 reads, streamed uploads, worker and application restarts, form decoding with path precedence and an ETS
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its forty-five tests include the same five router checks,
-two MIME checks, fourteen multipart checks, seventeen CSRF checks, five connection cases, consolidated dispatch to both Inspect implementations and
+status overrides for 418 and 998. Its forty-seven tests include the same five router checks,
+two MIME checks, fourteen multipart checks, seventeen CSRF checks, two Debugger checks, five connection cases, consolidated dispatch to both Inspect implementations and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
 `Code.with_diagnostics/1`, checks the warning and checks that execution
@@ -962,6 +963,21 @@ One edge case remains outside the pinned tests. If Plug.Crypto verifies a
 payload shorter than the required 24-byte prefix, the generated binding
 treats the token as invalid. Plug 1.18.1 has no matching case for this
 result and would raise a CaseClauseError.
+
+### Debugger rendering in progress
+
+[Temper](src/debugger.temper) selects HTML from the first Accept field,
+renders Markdown and orders the status, sent, render and logging callbacks.
+The Debugger resolves an exception's status even after sending a response.
+It skips rendering in that case and still logs statuses below 500.
+
+Both [Mix consumers](debugger_cases.exs) compare the generated text with
+Plug.Debugger.render/6 across eight Accept combinations and two URLs.
+For HTML responses the comparison covers only the escaped Markdown inside
+the copy control. The test supplies formatted exceptions and inspected
+terms. The wrapper, HTML page and action handling still need bindings.
+These tests do not count toward the seven Debugger exports or the pinned
+Debugger suite.
 
 ### Native exceptions
 
