@@ -100,6 +100,16 @@
       "to_change_id": "697d9120-fcfc-458d-94f9-7fe6778b6a4d",
       "weight": 1.0
     },
+    "09f0ee4764f4b504fbfe": {
+      "author": "Codex",
+      "created_at": "2026-12-20T03:50:00.968505663+00:00",
+      "edge_id": "09f0ee4764f4b504fbfe",
+      "edge_type": "leads_to",
+      "from_change_id": "c6dd8310-9492-47d3-ab84-d074dc96e5f1",
+      "rationale": "Keep native time units and check the callback contract in the compiler.",
+      "to_change_id": "1f9f688e-01da-4d48-bed7-db4630a0ce4b",
+      "weight": 1.0
+    },
     "0ae8257bb8bf55a56e29": {
       "author": "Codex",
       "created_at": "2026-12-20T01:25:47.569288770+00:00",
@@ -478,6 +488,16 @@
       "from_change_id": "7bb4b5dc-5464-4eaa-ae85-4fbf4a210d80",
       "rationale": "The small example established a byte comparison but did not use the real Plug connection.",
       "to_change_id": "d070ee1b-23be-42fc-8a5b-762d5c9b6ee0",
+      "weight": 1.0
+    },
+    "34f0c3c8b86c47efcc4f": {
+      "author": "Codex",
+      "created_at": "2026-12-20T03:50:37.682983137+00:00",
+      "edge_id": "34f0c3c8b86c47efcc4f",
+      "edge_type": "leads_to",
+      "from_change_id": "1f9f688e-01da-4d48-bed7-db4630a0ce4b",
+      "rationale": "Observe start, updated response, and absent stop on crashes and unsent requests.",
+      "to_change_id": "54f8f2e2-bb7e-4e50-ae78-01ab7e053ee1",
       "weight": 1.0
     },
     "3522df4d990b8cf23ea4": {
@@ -1300,6 +1320,16 @@
       "to_change_id": "78ef6923-dc4e-432f-bbc1-6d329f46e810",
       "weight": 1.0
     },
+    "888e46b876eb95f7e37b": {
+      "author": "Codex",
+      "created_at": "2026-12-20T03:50:00.018600499+00:00",
+      "edge_id": "888e46b876eb95f7e37b",
+      "edge_type": "leads_to",
+      "from_change_id": "cd5a8a07-5d14-41b7-806b-6ec3115db196",
+      "rationale": "Named callback parameters make generic registration work in the existing frontend.",
+      "to_change_id": "c6dd8310-9492-47d3-ab84-d074dc96e5f1",
+      "weight": 1.0
+    },
     "893550b86d093358ee4b": {
       "author": "Codex",
       "created_at": "2026-12-20T02:24:44.561479932+00:00",
@@ -1398,6 +1428,16 @@
       "from_change_id": "f2e47d9a-f558-4ee2-8634-5331dcb6130a",
       "rationale": "The first manifest handles scalar fields. Request headers require ordered pairs.",
       "to_change_id": "46e0f934-c763-4486-8c1a-48faffefe833",
+      "weight": 1.0
+    },
+    "8fc40aff6591a8187b16": {
+      "author": "Codex",
+      "created_at": "2026-12-20T03:50:37.855283332+00:00",
+      "edge_id": "8fc40aff6591a8187b16",
+      "edge_type": "leads_to",
+      "from_change_id": "54f8f2e2-bb7e-4e50-ae78-01ab7e053ee1",
+      "rationale": "Logger also requires a native timer and a deferred before-send callback.",
+      "to_change_id": "447d6883-a591-4073-828c-0ca53dd499dc",
       "weight": 1.0
     },
     "906133f119cd07375dca": {
@@ -1888,6 +1928,16 @@
       "from_change_id": "5123b941-3722-4432-b7c2-ede5efd686e5",
       "rationale": "Move option precedence into portable code",
       "to_change_id": "9ecd36e2-596d-480e-85a0-bbe127c62136",
+      "weight": 1.0
+    },
+    "bf0906ea4121c9b02669": {
+      "author": "Codex",
+      "created_at": "2026-12-20T03:50:00.520047130+00:00",
+      "edge_id": "bf0906ea4121c9b02669",
+      "edge_type": "leads_to",
+      "from_change_id": "c6dd8310-9492-47d3-ab84-d074dc96e5f1",
+      "rationale": "Isolate the remaining difference independently of Plug deployment.",
+      "to_change_id": "f8b60c74-9087-48da-8429-6df44eb80f70",
       "weight": 1.0
     },
     "bf8b7312c855cb2df1a0": {
@@ -2957,6 +3007,20 @@
       "title": "Generate ExUnit suites and feed native results to the Temper CLI",
       "updated_at": "2026-12-19T22:06:17.783516601+00:00"
     },
+    "1f9f688e-01da-4d48-bed7-db4630a0ce4b": {
+      "author": "Codex",
+      "change_id": "1f9f688e-01da-4d48-bed7-db4630a0ce4b",
+      "created_at": "2026-12-20T03:50:00.697252374+00:00",
+      "description": "The host supplies two native clocks and executes events. Require distinct opaque token and connection types, validate nested callbacks and verify the generated before-send owner. Add a direct Mix dependency only for manifests using telemetry.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "ad17b1c85c7312ea2387fc693963d54be42034df"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Validate callback nesting and gate the direct telemetry dependency",
+      "updated_at": "2026-12-20T03:50:00.862436619+00:00"
+    },
     "21668cdb-b4ce-45d6-a6e2-e323ec7cd140": {
       "author": "Codex",
       "change_id": "21668cdb-b4ce-45d6-a6e2-e323ec7cd140",
@@ -3451,6 +3515,19 @@
       "title": "Verify Mix consumption, full local CLI and pinned upstream suites",
       "updated_at": "2026-12-20T00:48:33.063998897+00:00"
     },
+    "447d6883-a591-4073-828c-0ca53dd499dc": {
+      "author": "Codex",
+      "change_id": "447d6883-a591-4073-828c-0ca53dd499dc",
+      "created_at": "2026-12-20T03:50:37.736298849+00:00",
+      "description": "Prototype /tmp/g250 passes both targets at 1000 and 1001 microseconds and with a duration above Int32 range. Generated Int64 division by 1000 still wraps and rescues. Prove safe cases using nonzero constants, preserving zero and minimum divided by minus one. Reuse instrument and its checked nested host signature, preserve lazy Logger evaluation, run five upstream tests and verify imports for three logging pipelines.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Port Plug.Logger by sharing deferred instrumentation and simplify literal division",
+      "updated_at": "2026-12-20T03:50:37.790858097+00:00"
+    },
     "44943d99-5e3f-4964-ac6a-0dff786bb51d": {
       "author": "Codex",
       "change_id": "44943d99-5e3f-4964-ac6a-0dff786bb51d",
@@ -3727,6 +3804,20 @@
       "status": "completed",
       "title": "Bind Plug JSON reader and decoder configuration to validated Temper policies",
       "updated_at": "2026-12-20T03:04:17.116481443+00:00"
+    },
+    "54f8f2e2-bb7e-4e50-ae78-01ab7e053ee1": {
+      "author": "Codex",
+      "change_id": "54f8f2e2-bb7e-4e50-ae78-01ab7e053ee1",
+      "created_at": "2026-12-20T03:50:37.562376864+00:00",
+      "description": "Checked the generated before-send capture in BEAM instructions and direct imports in three upstream pipelines. All 271 selected tests and 64 doctests passed on each variant. 126 local, 68 Mix, 62 strict per backend, 113 CLI and 38 shared interpreter matches, zero deferred. Clippy passed.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "e5a726d80bde93ad33e94a4c9be7ffa08b1371f8"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify telemetry through generated and upstream response delivery",
+      "updated_at": "2026-12-20T03:50:37.629449658+00:00"
     },
     "5643e4a2-8b56-4eea-8f41-bc7d88e3a16d": {
       "author": "Codex",
@@ -5233,6 +5324,20 @@
       "title": "Keep cookie wire formatting in Temper and calendar arithmetic in the host",
       "updated_at": "2026-12-20T01:25:47.434456478+00:00"
     },
+    "c6dd8310-9492-47d3-ab84-d074dc96e5f1": {
+      "author": "Codex",
+      "change_id": "c6dd8310-9492-47d3-ab84-d074dc96e5f1",
+      "created_at": "2026-12-20T03:49:59.705241759+00:00",
+      "description": "Naming callback in fn (C, callback: fn (C): C): C preserves the type on both backends. The generated closure captures only the token and stop function. The connection is supplied at send time. No process state is needed.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "03b212dbe44b80ea366db59aba3468f949943b9e"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Share a deferred opaque clock token through a named callback parameter",
+      "updated_at": "2026-12-20T03:49:59.859410213+00:00"
+    },
     "c7b99c61-1cd0-4625-a556-61d29a211739": {
       "author": "Codex",
       "change_id": "c7b99c61-1cd0-4625-a556-61d29a211739",
@@ -5341,9 +5446,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Preserve nested callback signatures for Plug.Telemetry",
-      "updated_at": "2026-12-20T03:45:46.923817838+00:00"
+      "updated_at": "2026-12-20T03:49:59.564323312+00:00"
     },
     "ce01b60f-9b87-4628-9c26-2c6ba2cccdc2": {
       "author": "Codex",
@@ -6061,6 +6166,19 @@
       "status": "completed",
       "title": "Use portable bracket parsing and interoperable explicit query state",
       "updated_at": "2026-12-20T02:24:44.675064721+00:00"
+    },
+    "f8b60c74-9087-48da-8429-6df44eb80f70": {
+      "author": "Codex",
+      "change_id": "f8b60c74-9087-48da-8429-6df44eb80f70",
+      "created_at": "2026-12-20T03:50:00.164029758+00:00",
+      "description": "Compare fn (C, fn (C): C): C with fn (C, callback: fn (C): C): C in examples/plug/src/telemetry.temper. Removing callback gives an unknown type in tmpl while the interpreter succeeds. Check Temper grammar compatibility before changing shared parsing.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Resolve unnamed nested function parameters in the shared frontend",
+      "updated_at": "2026-12-20T03:50:00.356033320+00:00"
     },
     "f8c77aa8-d672-48a0-9083-c68b123ee210": {
       "author": "Codex",

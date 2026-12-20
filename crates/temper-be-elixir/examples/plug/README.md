@@ -25,7 +25,7 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 60 generated tests
+loads the compiled middleware application and runs its 62 generated tests
 plus six integration tests covering pipeline dispatch, JSON, buffered multipart
 reads, streamed uploads, form decoding with path precedence and an ETS
 session round trip through creation, renewal and deletion. The reference VM sees only dependency BEAMs.
@@ -58,6 +58,7 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | method_override_test.exs | 8 | All tests |
 | request_id_test.exs | 7 | All tests |
 | rewrite_on_test.exs | 13 | All tests |
+| telemetry_test.exs | 5 | All tests including the crashing pipeline |
 | html_test.exs | 8 | Both tests and all six doctests |
 | conn_test.exs | 126 | Top-level tests with a supported call and all five nested signed and encrypted cookie tests |
 | parsers/json_test.exs | 16 | All JSON decoder, reader, nesting and error tests |
@@ -68,11 +69,11 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | conn/query_test.exs | 29 | All 15 tests and 14 doctests |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 266 tests and 64 doctests are separate from the 125 local comparisons.
+These 271 tests and 64 doctests are separate from the 126 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
 `Plug.Conn.Query.decode_pair/2` directly. The selection omits nine connection tests,
-doctests outside HTML, cookies, query and utilities, and 17 other
+doctests outside HTML, cookies, query and utilities, and 16 other
 test files. The remaining connection tests cover six test-adapter and field
 checks, dynamic access to unfetched fields and two inspection cases. A mixed test can still use upstream operations for setup or
 assertions. Passing these tests establishes no BEAM byte parity.
@@ -85,6 +86,7 @@ assertions. Passing these tests establishes no BEAM byte parity.
 | Plug.forward/4 | forwardPath | Scope the path and script fields, dispatch to a module or named function, then restore both fields |
 | Plug.RequestId | requestId | Measure wire bytes, generate missing IDs, log metadata and update the connection |
 | Plug.RewriteOn | rewriteOn, rewriteHeader, rewriteScheme | Resolve rule options, read headers, parse addresses and ports, and update native fields |
+| Plug.Telemetry | instrument | Validate event names, read native clocks and execute telemetry events |
 | Plug.Head | head | Preserve every connection field except method |
 | Plug.MethodOverride | methodOverride | Extract a binary _method from fetched body parameters |
 | Plug.Conn.register_before_send | registerBeforeSend | Prepend a unary callback to the private list |
@@ -151,6 +153,35 @@ response header setters before delivery through Temper.Plug.Conn.send_resp/3.
 The reference uses Plug.Conn.send_resp/3. HEAD reaches that step as GET, while the adapter suppresses
 the response body. Tests compare full connections separately from response
 tuples, which contain request-specific adapter state.
+
+## Request telemetry
+
+[Temper](src/telemetry.temper) starts instrumentation immediately. It
+captures the opaque clock token in a function registered through the
+generated connection module. The [binding](../../src/telemetry.ex) emits
+the start event with system time and computes duration in native units
+from two monotonic readings. Passing the token through unchanged avoids
+narrowing timestamps to a Temper `Int`.
+
+The generated callback receives the connection as it exists when the
+response is about to be sent. It includes changes from callbacks
+registered later, which run first. An unsent response or an exception
+before sending leaves the start event unmatched.
+
+```elixir
+def instrument(conn, start, stop, register) do
+  token = start.(conn)
+  finish = fn updated ->
+    stop.(updated, token)
+    updated
+  end
+  register.(conn, finish)
+end
+```
+
+Use a named nested parameter in the Temper signature,
+`register: fn (C, callback: fn (C): C): C`. The shared frontend currently
+reports an unknown type if the inner function parameter is unnamed.
 
 ## Trusted proxy rewrites
 

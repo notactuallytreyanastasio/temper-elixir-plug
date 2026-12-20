@@ -57,7 +57,8 @@ The Mix application uses the snake case library name prefixed with
 To consume the library from another Mix project, add
 `{:temper_counter, path: "path/to/temper.out/elixir/counter"}` to its
 dependencies. Keep custom project files outside the generated directory.
-Host bindings that call Plug declare `{:plug, "~> 1.18.1"}`. The
+Host bindings that call Plug declare `{:plug, "~> 1.18.1"}`.
+The telemetry binding also declares `{:telemetry, "~> 1.0"}`. The
 [Plug smoke test](examples/plug/mix_smoke.sh) exercises a separate
 consumer. Elixir 1.18 and OTP 27 are the tested baseline.
 
@@ -282,7 +283,8 @@ writes or untracked effects are never merged.
 
 The [Plug example](examples/plug) runs generated Temper code in real
 Plug.Builder pipelines and compares it with Plug 1.18.1. It includes
-HEAD handling, request IDs, method overrides, request URLs, binary and iodata HTML escaping, header
+HEAD handling, request IDs, trusted proxy rewrites, request telemetry,
+method overrides, request URLs, binary and iodata HTML escaping, header
 tokens and lists, ordered header lookup and deletion, module and function
 dispatch with halt logging, forwarded path scoping,
 before-send registration and execution, cookie fetching, updates and encoding,
