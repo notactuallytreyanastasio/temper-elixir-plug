@@ -1,6 +1,6 @@
 //! A BEAM map can answer key-based queries, but does not record insertion
 //! order. Only replace a builder when the entire mutation is private.
-use super::{DeclId, Generator, Kids, Node, NodeId};
+use super::{Code, DeclId, Generator, Kids, Node, NodeId};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum MapUpdate {
@@ -12,6 +12,44 @@ pub(crate) enum MapUpdate {
 }
 
 impl Generator<'_> {
+    // A native map has already discarded insertion order. Project from the
+    // original pairs only while we can prove where the receiver came from.
+    pub(super) fn map_pairs(&self, receiver: NodeId) -> Option<NodeId> {
+        let n = &self.p.nodes;
+        let receiver = match n.get(receiver) {
+            Node::Upcast { value } => value,
+            _ => receiver,
+        };
+        let Node::New { ctor, args, .. } = n.get(receiver) else {
+            return None;
+        };
+        let [pairs] = n.list(args) else { return None };
+        (self.qname(ctor) == "core.type Map.constructor()").then_some(*pairs)
+    }
+
+    pub(super) fn map_projection(
+        &self,
+        pairs: NodeId,
+        method: &str,
+        lines: &mut Vec<String>,
+    ) -> Code {
+        let input = self.eval(pairs, lines)?;
+        let prefix = self.module_prefix("Enum");
+        if method == "core.type Mapped.keys()" {
+            return Ok(format!(
+                "{prefix}Enum.uniq({prefix}Enum.map({input}, &elem(&1, 0)))"
+            ));
+        }
+        self.helpers
+            .borrow_mut()
+            .insert(include_str!("map_entries.ex").trim_end());
+        let entries = format!("temper_map_entries({input})");
+        if method == "core.type Mapped.values()" {
+            return Ok(format!("{prefix}Enum.map({entries}, &elem(&1, 1))"));
+        }
+        Ok(entries)
+    }
+
     pub(super) fn map_operand(&self, id: NodeId) -> bool {
         let ty = self.p.types.non_null(self.p.nodes.ty(id));
         self.core_type(ty, "core.type Map") || self.core_type(ty, "core.type Mapped")

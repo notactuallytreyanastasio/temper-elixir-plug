@@ -5832,6 +5832,62 @@ export let drop(source: Map<String, String>, key: String): Map<String, String> {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_map_constructor_projections_preserve_insertion_order() {
+    let source = r#"
+export let entries(pairs: List<Pair<String, Int>>): List<Pair<String, Int>> {
+  new Map(pairs).toList()
+}
+export let labels(pairs: List<Pair<String, Int>>): String {
+  new Map(pairs).keys().join(",") { k => k }
+}
+export let digits(pairs: List<Pair<String, Int>>): String {
+  new Map(pairs).values().join(",") { v => v.toString() }
+}
+export let fromCallback(make: fn (): List<Pair<String, Int>>): List<Pair<String, Int>> {
+  new Map(make()).toList()
+}
+test("first position and final value survive duplicate keys") {
+  let pairs = [new Pair("z", 1), new Pair("a", 2), new Pair("z", 3)];
+  let projected = entries(pairs);
+  assert(labels(pairs) == "z,a");
+  assert(digits(pairs) == "3,2");
+  assert(fromCallback(fn (): List<Pair<String, Int>> { pairs })[0].value == 3);
+  assert(projected.length == 2);
+  assert(projected[0].key == "z");
+  assert(projected[0].value == 3);
+  assert(projected[1].key == "a");
+  assert(projected[1].value == 2);
+  assert(new Map(pairs).keys().join(",") { k => k } == "z,a");
+  assert(new Map(pairs).values().join(",") { v => v.toString() } == "3,2");
+  assert(new Map<String, Int>([]).toList().isEmpty);
+  assert(new Map<String, Int?>([new Pair<String, Int?>("x", null)]).values()[0] == null);
+}
+"#;
+    with_library(
+        "elixir-map-projections",
+        &[("order.temper", source)],
+        |dir| {
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            let text =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+            assert_eq!(text.matches("make.()").count(), 1, "{text}");
+            assert!(
+                !text.contains("temper_items(") && !text.contains("Map.to_list("),
+                "{text}"
+            );
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let (code, out, err) =
+                    tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                assert_eq!(code, 0, "{out}{err}");
+                assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_map_queries() {
     with_library(
         "elixir-map-queries",
