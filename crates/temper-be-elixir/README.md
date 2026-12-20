@@ -364,12 +364,19 @@ retains a list in source order, even for duplicate keys. Both
 JSON null has its own tag and is distinct from the missing-key result.
 
 The compiler supports array elements, object properties, Boolean and
-string content and type checks including `JsonNumeric`. Exact parser
-diagnostics via `JsonSyntaxTreeProducer`,
-custom interchange contexts, `JsonProducer` interface dispatch and
-generated `@json` adapters remain open. The shared array check runs
-the first five examples from the JSON syntax-tree fixture separately.
-It does not count as a pass for the full fixture.
+string content and type checks including `JsonNumeric`. With a concrete
+`JsonSyntaxTreeProducer`, `parseJsonToProducer` records errors on the
+producer. A failed `toJsonSyntaxTree()` leaves `jsonError` readable.
+A successful snapshot can be read again. On an OTP parse failure a
+diagnostic scan identifies the expected token and unconsumed suffix.
+That suffix may contain submitted data. The Plug example sends a fixed
+422 response and keeps the diagnostic out of the HTTP body.
+
+The shared array check covers the first eleven examples, including six
+malformed inputs with exact diagnostics. Malformed Unicode and raw
+control characters still need parity checks. Explicit contexts, nullable
+adapters and text normalization remain open in the full fixture, as do
+interface dispatch and generated `@json` adapters more broadly.
 
 ### Numeric JSON projections
 

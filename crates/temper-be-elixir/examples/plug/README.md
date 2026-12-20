@@ -30,7 +30,7 @@ compiler path supplied in `TEMPER`.
 It checks SHA-256 digests of nine Hex archives and the upstream source
 archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
-loads the compiled middleware application and runs its 165 generated tests
+loads the compiled middleware application and runs its 166 generated tests
 plus two [request pipeline checks](request_pipeline_cases.exs),
 six [custom parser checks](parser_chain_cases.exs),
 seven [multipart pipeline checks](upload_pipeline_cases.exs),
@@ -765,9 +765,9 @@ and checks the fields, including an explicit null name before sign-in
 and after dropping the session. For each replacement the client also
 calls generated `read_profile/1` and `profile_revision/1` on those same
 bytes and compares the name, token and integer revision with Elixir’s
-JSON decoder. The revision progresses through 0, 1, 1, 2 and 0. A rejected
-edit leaves it unchanged and logout resets it. Five reads per
-store on four connections give 60 comparisons per replacement. They
+JSON decoder. The revision progresses through 0, 1, 1, 1, 2 and 0. A rejected
+edit leaves it unchanged and logout resets it. Six reads per
+store on four connections give 72 comparisons per replacement. They
 reuse the GETs below.
 
 The [client](cowboy_http.exs) requests an anonymous profile, then posts
@@ -780,8 +780,9 @@ after form decoding and session persistence.
 | --- | --- |
 | 1–3 | The first GET sets a session cookie. A POST saves the name, and the redirected GET returns it. |
 | 4–5 | A blank PATCH submitted via method override returns 422 without redirecting or replacing the cookie. The saved name survives. |
-| 6–7 | A valid PATCH redirects to the updated profile. |
-| 8–9 | A DELETE via method override expires the cookie. The redirected GET starts a new anonymous session. |
+| 6–7 | A PATCH with a new name and malformed preferences returns 422 with the fixed body `invalid preferences`. A GET confirms the original name and revision. |
+| 8–9 | A valid PATCH redirects to the updated profile. The handler validates the JSON preferences without storing them. |
+| 10–11 | A DELETE via method override expires the cookie. The redirected GET starts a new anonymous session. |
 
 Each cookie must have the /account path, HttpOnly and SameSite=Lax.
 The Secure flag appears only over TLS. The client checks Max-Age zero
@@ -789,10 +790,10 @@ on expiry and carries the actual cookie value between requests. The
 fixture implements one cookie per workflow and checks the attributes
 directly. It does not emulate a browser’s cross-site policy.
 
-Each persistent connection runs nine requests with each of ETS, signed
+Each persistent connection runs eleven requests with each of ETS, signed
 cookies and encrypted cookies. HTTP/1.1 and HTTP/2 over cleartext and
-verified TLS give 108 requests per build. Upstream Plug and both generated
-replacement builds account for 324 requests on 12 connections.
+verified TLS give 132 requests per build. Upstream Plug and both generated
+replacement builds account for 396 requests on 12 connections.
 
 ### Binary responses over Cowboy
 
