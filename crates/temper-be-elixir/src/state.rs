@@ -339,7 +339,9 @@ impl Effects {
         work.extend(callers.keys().copied().filter(|&target| {
             matches!(
                 generator.qname(target).as_str(),
-                "std/json.parseJsonToProducer()" | "std/json.type OrNullJsonAdapter.encodeToJson()"
+                "std/json.parseJsonToProducer()"
+                    | "std/json.type JsonAdapter.encodeToJson()"
+                    | "std/json.type OrNullJsonAdapter.encodeToJson()"
             ) || generator
                 .qnames
                 .get(p.decls.get(target).owner)
@@ -347,6 +349,7 @@ impl Effects {
                     matches!(
                         name.to_string().as_str(),
                         "std/json.type JsonTextProducer"
+                            | "std/json.type JsonProducer"
                             | "std/json.type JsonSyntaxTreeProducer"
                             | "core.type StringBuilder"
                             | "core.type Deque"

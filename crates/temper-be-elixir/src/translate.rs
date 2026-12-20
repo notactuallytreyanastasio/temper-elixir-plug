@@ -1560,6 +1560,11 @@ end"#
                     self.eval(value, lines)?
                 ))
             }
+            GetStatic { target }
+                if self.qname(target) == "std/json.type NullInterchangeContext.instance" =>
+            {
+                Ok(":json_context".into())
+            }
             GetStatic { target } if self.available_member(target) => {
                 Ok(format!("{}()", self.member_name(target)))
             }
@@ -1595,12 +1600,13 @@ end"#
                     && let CallFunction { callee, args, .. } = self.p.nodes.get(*adapter)
                     && self.p.nodes.list(args).is_empty() =>
             {
-                let width = match self.qname(callee).as_str() {
-                    "std/json.int32JsonAdapter()" => 32,
-                    "std/json.int64JsonAdapter()" => 64,
+                let tag = match self.qname(callee).as_str() {
+                    "std/json.int32JsonAdapter()" => "json_int",
+                    "std/json.int64JsonAdapter()" => "json_long",
+                    "std/json.stringJsonAdapter()" => "json_string",
                     _ => return Err(self.unsupported(id, self.qname(callee))),
                 };
-                Ok(format!("{{:json_nullable_integer, make_ref(), {width}}}"))
+                Ok(format!("{{:json_nullable, make_ref(), :{tag}}}"))
             }
             New { ctor, args, .. }
                 if self.qname(ctor) == "std/json.type JsonSyntaxTreeProducer.constructor()"
@@ -1911,6 +1917,15 @@ end"#
                 Ok(":done".into())
             }
             CallFunction { callee, args, .. }
+                if self.qname(callee) == "std/json.listJsonAdapter()"
+                    && let [adapter] = self.p.nodes.list(args) =>
+            {
+                Ok(format!(
+                    "{{:json_list, make_ref(), {}}}",
+                    self.eval(*adapter, lines)?
+                ))
+            }
+            CallFunction { callee, args, .. }
                 if self.qname(callee) == "std/json.parseJson()"
                     && let [text] = self.p.nodes.list(args) =>
             {
@@ -1937,18 +1952,42 @@ end"#
                     return self.test_call(id, receiver, op, args, lines);
                 }
                 match (q.as_str(), args) {
-                    ("std/json.type OrNullJsonAdapter.decodeFromJson()", [tree, context])
-                        if self.json_default_context(&[*context]) =>
-                    {
+                    (
+                        "std/json.type JsonAdapter.encodeToJson()"
+                        | "std/json.type JsonAdapter.decodeFromJson()",
+                        [x, y],
+                    ) => {
+                        let a = self.eval(receiver, lines)?;
+                        let x = self.eval(*x, lines)?;
+                        let y = self.eval(*y, lines)?;
+                        if q.ends_with("encodeToJson()") {
+                            self.json_events();
+                            self.helpers.borrow_mut().extend([
+                                include_str!("json_encode.ex").trim_end(),
+                                include_str!("json_nullable.ex").trim_end(),
+                            ]);
+                            Ok(format!("temper_json_encode({}, {a}, {x}, {y})", self.heap))
+                        } else {
+                            self.helpers.borrow_mut().extend([
+                                include_str!("json_decode.ex").trim_end(),
+                                include_str!("float_checked.ex").trim_end(),
+                                include_str!("json_integer.ex").trim_end(),
+                                include_str!("json_unwrap.ex").trim_end(),
+                            ]);
+                            Ok(format!("temper_json_decode({a}, {x}, {y})"))
+                        }
+                    }
+                    ("std/json.type OrNullJsonAdapter.decodeFromJson()", [tree, context]) => {
                         let adapter = self.eval(receiver, lines)?;
                         let node = self.eval(*tree, lines)?;
+                        let ic = self.eval(*context, lines)?;
+
                         self.helpers.borrow_mut().extend([
                             include_str!("float_checked.ex").trim_end(),
                             include_str!("json_integer.ex").trim_end(),
+                            include_str!("json_unwrap.ex").trim_end(),
                         ]);
-                        Ok(format!(
-                            "(case {node} do {{:json_null, _, _}} -> nil; value -> temper_json_as_integer(value, elem({adapter}, 2)) end)"
-                        ))
+                        Ok(format!("temper_json_unwrap({adapter}, {node}, {ic})"))
                     }
                     (
                         "std/json.type JsonObject.propertyValueOrNull()"

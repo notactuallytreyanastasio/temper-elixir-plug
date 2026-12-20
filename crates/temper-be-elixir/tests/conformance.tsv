@@ -90,5 +90,5 @@ libraries	pass
 errors	pass
 triple	pass
 content-tags	pass
-json-adapters	std/json.type JsonProducer.startObject()
+json-adapters	pass
 reach	non-literal or mutable module binding

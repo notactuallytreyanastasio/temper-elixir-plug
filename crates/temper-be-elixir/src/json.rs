@@ -39,6 +39,52 @@ impl Generator<'_> {
         format!("temper_json_new({})", self.heap)
     }
 
+    pub(super) fn json_events(&self) {
+        self.helpers.borrow_mut().extend([
+            include_str!("json_event.ex").trim_end(),
+            include_str!("json_emit.ex").trim_end(),
+            include_str!("json_quote.ex").trim_end(),
+            include_str!("float_string.ex").trim_end(),
+        ]);
+    }
+
+    pub(super) fn json_event(
+        &self,
+        id: NodeId,
+        method: &str,
+        receiver: NodeId,
+        args: &[NodeId],
+        lines: &mut Vec<String>,
+    ) -> Result<Value, String> {
+        let key = self.eval(receiver, lines)?;
+        let event = match (method, args) {
+            ("startObject()", []) => ":object".into(),
+            ("endObject()", []) => ":end_object".into(),
+            ("startArray()", []) => ":array".into(),
+            ("endArray()", []) => ":end_array".into(),
+            ("nullValue()", []) => "{:json_null, nil}".into(),
+            (_, [arg]) => {
+                let tag = match method {
+                    "objectKey()" => "key",
+                    "stringValue()" => "json_string",
+                    "booleanValue()" => "json_boolean",
+                    "int32Value()" => "json_int",
+                    "int64Value()" => "json_long",
+                    "float64Value()" => "json_float",
+                    "numericTokenValue()" => "json_token",
+                    _ => return Err(self.unsupported(id, method)),
+                };
+                format!("{{:{tag}, {}}}", self.eval(*arg, lines)?)
+            }
+            _ => return Err(self.unsupported(id, method)),
+        };
+        self.json_events();
+        Ok(Value::State(format!(
+            "temper_json_event({}, {key}, {event})",
+            self.heap
+        )))
+    }
+
     pub(super) fn json_method(
         &self,
         id: NodeId,
@@ -164,12 +210,12 @@ impl Generator<'_> {
 
 const TREE_NEW: &str = r#"defp temper_json_tree_new(state) do
   key = {:temper_json_tree, make_ref()}
-  {key, Elixir.Map.put(state, key, {nil, nil})}
+  {key, Elixir.Map.put(state, key, {[[]], nil})}
 end"#;
 
 const TREE_FINISH: &str = r#"defp temper_json_tree_finish(state, key) do
   case Elixir.Map.fetch!(state, key) do
-    {tree, nil} when is_tuple(tree) -> tree
+    {[[tree]], nil} -> tree
     _ -> throw({:temper_bubble, state})
   end
 end"#;

@@ -2814,6 +2814,72 @@ test("observed operations keep order and aliasing") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_json_adapter_writes_to_text_and_syntax_tree_producers() {
+    if temper_be_testkit::tool("ELIXIR", "elixir").is_none() {
+        return temper_be_testkit::missing("elixir");
+    }
+    let source = r#"
+let {
+  JsonProducer, JsonTextProducer, JsonSyntaxTreeProducer, JsonObject,
+  JsonArray, JsonInt64, JsonNumeric, JsonString, NullInterchangeContext, parseJsonToProducer,
+} = import("std/json");
+
+@json class Edit(@jsonName("display-name") public name: String?, public revision: Int64) {}
+
+let write(p: JsonProducer, name: String?): Void {
+  p.startArray();
+  Edit.jsonAdapter().encodeToJson(new Edit(name, 7i64), p);
+  p.startObject();
+  p.objectKey("x");
+  p.int32Value(1);
+  p.objectKey("x");
+  p.int64Value(2i64);
+  p.endObject();
+  p.endArray();
+}
+let text = new JsonTextProducer();
+write(text, null);
+console.log(text.toJsonString());
+let tree = new JsonSyntaxTreeProducer();
+write(tree, "茶");
+let array = (tree.toJsonSyntaxTree() as JsonArray).elements;
+let edit = Edit.jsonAdapter().decodeFromJson(array[0], NullInterchangeContext.instance);
+console.log(edit.name ?? "none");
+let object = array[0] as JsonObject;
+console.log((object.propertyValueOrBubble("revision") is JsonInt64).toString());
+let last = (array[1] as JsonObject).propertyValueOrBubble("x");
+console.log((last as JsonNumeric).asInt64().toString());
+let mixed = new JsonSyntaxTreeProducer();
+mixed.startArray();
+console.log(if ((mixed.toJsonSyntaxTree() orelse null) == null) { "unfinished" } else { "wrong" });
+parseJsonToProducer('"abc"', mixed);
+mixed.endArray();
+console.log(((mixed.toJsonSyntaxTree() as JsonArray).elements[0] as JsonString).content);
+"#;
+    with_library("elixir-json-events", &[("events.temper", source)], |dir| {
+        let run = |backend| {
+            let (code, out, err) = tempest(&["run", "-w", dir, "--library", "a", "-b", backend]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert!(!err.contains("warning:"), "{err}");
+            out
+        };
+        let expected = run("interp");
+        assert_eq!(
+            expected,
+            r#"[{"display-name":null,"revision":7},{"x":1,"x":2}]
+茶
+true
+2
+unfinished
+abc
+"#
+        );
+        assert_eq!(run("elixir"), expected);
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_json_diagnostics_match_interpreter() {
     if temper_be_testkit::tool("ELIXIR", "elixir").is_none() {
         return temper_be_testkit::missing("elixir");

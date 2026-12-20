@@ -68,6 +68,9 @@ impl Generator<'_> {
     pub(super) fn check_parents(&self, id: NodeId, decl: DeclId) -> Result<(), String> {
         let p = self.p;
         for &ty in p.decls.supers(decl) {
+            if self.core_type(ty, "std/json.type JsonAdapter") {
+                continue;
+            }
             if nominal_decl(p, ty)
                 .and_then(|d| self.interface_members(d))
                 .is_none()
@@ -236,6 +239,17 @@ impl Generator<'_> {
         let concrete = self.names.get(class);
         self.check_parents(id, class)?;
         for parent in ancestors(p, class) {
+            if self.qname(parent) == "std/json.type JsonAdapter" {
+                // External adapters dispatch on the struct module. Reject
+                // implementations that do not use the expected state ABI.
+                for (name, threaded) in [("encode_to_json", true), ("decode_from_json", false)] {
+                    if !p.nodes.list(members).iter().any(|&item| matches!(p.nodes.get(item),
+                        Node::Method {decl,..} if self.names.get(decl)==name && self.effects.needs(decl)==threaded)) {
+                        return Err(self.unsupported(id, "JSON adapter method calling convention"));
+                    }
+                }
+                continue;
+            }
             let abstract_members = self
                 .interface_members(parent)
                 .ok_or_else(|| self.unsupported(id, "class supertypes"))?;

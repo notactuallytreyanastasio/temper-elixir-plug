@@ -1,3 +1,2 @@
-defp temper_json_nullable({:json_nullable_integer, _, _}, nil), do: "null"
-defp temper_json_nullable({:json_nullable_integer, _, _}, n) when is_integer(n),
-  do: :erlang.integer_to_binary(n)
+defp temper_json_nullable(_, nil), do: {:json_null, nil}
+defp temper_json_nullable({:json_nullable, _, tag}, value), do: {tag, value}

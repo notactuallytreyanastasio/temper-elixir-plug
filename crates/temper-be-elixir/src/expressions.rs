@@ -304,27 +304,30 @@ defp temper_string_operand(value), do: to_string(value)"#,
             }
             if q == "std/json.type OrNullJsonAdapter.encodeToJson()"
                 && let [value, target] = args
-                && self.core_type(
-                    nodes.ty(self.json_concrete(*target)),
-                    "std/json.type JsonTextProducer",
-                )
             {
                 let adapter = self.eval(receiver, lines)?;
                 let value = self.eval(*value, lines)?;
-                let key = self.eval(self.json_concrete(*target), lines)?;
-                self.helpers.borrow_mut().extend([
-                    include_str!("json_emit.ex").trim_end(),
-                    include_str!("json_nullable.ex").trim_end(),
-                ]);
+                let key = self.eval(*target, lines)?;
+                self.json_events();
+                self.helpers
+                    .borrow_mut()
+                    .insert(include_str!("json_nullable.ex").trim_end());
                 return Ok(Value::State(format!(
-                    "temper_json_emit({}, {key}, {{:value, temper_json_nullable({adapter}, {value})}})",
+                    "temper_json_event({}, {key}, temper_json_nullable({adapter}, {value}))",
                     self.heap
                 )));
             }
             if let Some(method) = q.strip_prefix("std/json.type JsonSyntaxTreeProducer.")
+                && matches!(method, "toJsonSyntaxTree()" | "get jsonError()")
                 && args.is_empty()
             {
                 return self.json_tree_method(id, method, receiver, lines);
+            }
+            if let Some(method) = q
+                .strip_prefix("std/json.type JsonProducer.")
+                .or_else(|| q.strip_prefix("std/json.type JsonSyntaxTreeProducer."))
+            {
+                return self.json_event(id, method, receiver, args, lines);
             }
             if let Some(method) = q.strip_prefix("std/json.type JsonTextProducer.") {
                 return self.json_method(id, method, receiver, args, lines);
