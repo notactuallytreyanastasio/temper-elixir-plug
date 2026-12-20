@@ -4347,6 +4347,10 @@ fn elixir_plug_string_and_branch_semantics() {
             include_str!("../../temper-be-elixir/examples/plug/src/multipart_body.test.temper"),
         ),
         (
+            "multipart.test.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/multipart.test.temper"),
+        ),
+        (
             "multipart.temper",
             include_str!("../../temper-be-elixir/examples/plug/src/multipart.temper"),
         ),
@@ -4506,6 +4510,7 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(adapters.contains("def read_part_body(%Plug.Conn{} = conn, opts)"));
         assert!(!adapters.contains(" Plug.Conn.read_part_"));
         assert!(adapters.contains("Temper.A.multipart_field("));
+        assert!(adapters.contains("Temper.A.multipart_params("));
         assert!(adapters.contains("Temper.A.accepts_multipart(type, subtype)"));
         assert!(adapters.contains("Temper.Plug.Conn.read_part_body(current, opts)"));
         assert!(adapters.contains("Temper.Plug.Conn.Query.decode_each({name, body}, acc)"));
@@ -5157,6 +5162,11 @@ fn elixir_plug_string_and_branch_semantics() {
                 "multipartField",
                 "parseForm",
                 "expected a multipart disposition",
+            ),
+            (
+                "multipartParams",
+                "multipartField",
+                "expected multipart parameter fold",
             ),
             (
                 "multipartBudget",

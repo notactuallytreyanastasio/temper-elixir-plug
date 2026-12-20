@@ -42,3 +42,21 @@ export let multipartField<T>(
 export let multipartBudget(remaining: Int64, finishing: Boolean): Boolean {
   if (finishing) { remaining > 0i64 } else { remaining >= 0i64 }
 }
+
+// Parts arrive newest first. Decode in wire order, retaining empty names.
+// Only the default converter drops parts without a name.
+export let multipartParams<P, D>(
+  parts: List<P>, initial: D, nameOf: fn (P): String?,
+  add: fn (D, String, P): D,
+): D {
+  wireOrder<P>(parts).reduceFrom(initial) { (decoder: D, part: P): D =>
+    let name = nameOf(part);
+    if (name == null) { decoder } else { add(decoder, name, part) }
+  }
+}
+
+let wireOrder<P>(parts: List<P>): List<P> {
+  let ordered = parts.toListBuilder();
+  ordered.reverse();
+  ordered.toList()
+}

@@ -32,10 +32,12 @@ end
 
 def multipart_to_params(parts, conn, _) do
   decoder =
-    List.foldr(parts, Temper.Decoder.decode_init(), fn
-      {nil, _, _}, acc -> acc
-      {name, _, body}, acc -> Temper.Decoder.decode_each({name, body}, acc)
-    end)
+    Temper.Portable.multipart_params(
+      parts,
+      Temper.Decoder.decode_init(),
+      fn {name, _, _} -> name end,
+      fn acc, name, {_, _, body} -> Temper.Decoder.decode_each({name, body}, acc) end
+    )
 
   {:ok, Temper.Decoder.decode_done(decoder), conn}
 end

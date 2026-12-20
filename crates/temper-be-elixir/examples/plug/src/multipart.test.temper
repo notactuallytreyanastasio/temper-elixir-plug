@@ -1,0 +1,12 @@
+test("multipart params restore wire order and skip only absent names") {
+  let key: fn (String): String? = fn (part: String): String? {
+    if (part == "skip") { null } else if (part == "empty") { "" } else { "x" }
+  };
+  let append: fn (String, String, String): String = fn (acc: String, name: String, part: String): String {
+    "${acc}[${name}=${part}]"
+  };
+  let parts = ["last", "empty", "skip", "first"];
+  assert(multipartParams<String, String>(parts, "start", key, append) == "start[x=first][=empty][x=last]");
+  assert(parts[0] == "last");
+  assert(multipartParams<String, String>(["skip"], "start", key, append) == "start");
+}

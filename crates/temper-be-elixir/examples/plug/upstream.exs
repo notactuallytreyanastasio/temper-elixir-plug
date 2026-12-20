@@ -887,6 +887,7 @@ defmodule Upstream do
             {Temper.Middleware, :multipart_field, 4},
             {Temper.Middleware, :accepts_multipart, 2},
             {Temper.Middleware, :multipart_budget, 2},
+            {Temper.Middleware, :multipart_params, 4},
             {Temper.Middleware, :read_while, 3},
             {Temper.Plug.Conn, :read_part_headers, 2},
             {Temper.Plug.Conn, :read_part_body, 2},

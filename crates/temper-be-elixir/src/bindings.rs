@@ -285,6 +285,7 @@ enum Binding {
         function: String,
         accepts: String,
         budget: String,
+        params: String,
         reader: String,
         connection: String,
         query_module: String,
@@ -4144,6 +4145,7 @@ end"
                 query_module,
                 accepts,
                 budget,
+                params: converter,
                 reader,
                 ..
             } => {
@@ -4166,6 +4168,18 @@ end"
                         "expected multipart budget predicate (Int64, Boolean): Boolean".into(),
                     );
                 }
+                let (convert, _, _, fold) = exported(converter)?;
+                if !matches!((self.p.decls.type_params(convert), fold.params),
+                    ([p, d], [parts, initial, name, add])
+                    if self.core_type(*parts, "core.type List")
+                    && opaque(*initial, *d) && fold.result == *initial
+                    && matches!(types.args(*parts), [part] if opaque(*part, *p)
+                        && types.nullable_of(TypeId::STRING).is_some_and(|nullable|
+                            self.matches_callback(*name, &[*part], nullable))
+                        && self.matches_callback(*add, &[*initial, TypeId::STRING, *part], *initial)))
+                {
+                    return Err("expected multipart parameter fold with opaque parts, nullable names and decoder accumulator".into());
+                }
                 // The matching multipart_reader checks the full loop signature and body.
                 let (read, _, _, _) = exported(reader)?;
                 let value = if *native_upload {
@@ -4185,6 +4199,10 @@ end"
                         ),
                     )
                     .replace("%Plug.Upload{", &format!("%{value}{{"))
+                    .replace(
+                        "Temper.Portable.multipart_params",
+                        &format!("{}.{}", self.root, self.names.get(convert)),
+                    )
                     .replace("Temper.Portable.multipart_field", &target)
                     .replace("Temper.Portable.accepts_multipart", &predicate)
                     .replace(
