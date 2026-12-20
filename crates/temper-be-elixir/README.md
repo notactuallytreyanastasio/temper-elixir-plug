@@ -355,6 +355,9 @@ The compiler generates host-facing callback modules from an optional
   or bubbles can be captured by arity. Indirect calls use Elixir function
   invocation. Tail chains testing local callbacks on local values or
   literals and returning simple values can use lazy `cond` clauses.
+  A sequence of early returns can share a `cond` with a final branch
+  when each arm returns one local or scalar literal and tests require no
+  lifted bindings or threaded state. Later tests run only on fallthrough.
   Indirect calls prevent common subexpression elimination of enclosing calls.
   Function literals with stable captures become native closures. Escaping
   closures that share reassigned bindings, require a mutable heap or

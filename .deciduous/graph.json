@@ -110,6 +110,16 @@
       "to_change_id": "b2c28c7c-4240-4fdc-aedb-d52e1f436757",
       "weight": 1.0
     },
+    "0cb3aa0fd3bb950b8a5d": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:15:22.725907689+00:00",
+      "edge_id": "0cb3aa0fd3bb950b8a5d",
+      "edge_type": "leads_to",
+      "from_change_id": "ef7c938b-eb24-4902-8e84-9268f7bfb529",
+      "rationale": "Keep validation precedence visible in generated Elixir",
+      "to_change_id": "abc3a51c-57aa-437c-a75f-9063251148b1",
+      "weight": 1.0
+    },
     "0e35c4f9f811e335edd8": {
       "author": "Codex",
       "created_at": "2026-12-19T23:43:23.633127386+00:00",
@@ -248,6 +258,16 @@
       "from_change_id": "de936545-1c63-452d-b845-3ff24f6cbb12",
       "rationale": "Search for NUL without assuming every adapter path is UTF-8",
       "to_change_id": "d09376a7-0328-461f-a8c6-c97e98c6b6bb",
+      "weight": 1.0
+    },
+    "1c1aa4be7b8855d78302": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:15:23.244375596+00:00",
+      "edge_id": "1c1aa4be7b8855d78302",
+      "edge_type": "leads_to",
+      "from_change_id": "f5f7b40b-f33f-493a-b31d-200926a6a60d",
+      "rationale": "Exercise four more connection tests and track decoder dependencies",
+      "to_change_id": "959c25b2-aa8b-4fc1-b43f-82831d6378fd",
       "weight": 1.0
     },
     "1d50ef5068cfd0ab39a3": {
@@ -568,6 +588,16 @@
       "from_change_id": "e3571407-9153-470c-acca-10b52acb4f24",
       "rationale": "Reuse explicit adapter state for peer, local socket, SSL and protocol queries",
       "to_change_id": "138180a6-6970-4cc3-9140-b598e78861e9",
+      "weight": 1.0
+    },
+    "53c26b406947f2ecd215": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:15:23.102988817+00:00",
+      "edge_id": "53c26b406947f2ecd215",
+      "edge_type": "leads_to",
+      "from_change_id": "c282e962-2b61-48e8-af8d-1796807d5a60",
+      "rationale": "Check status boundaries, payload identity, unsupported responses and failures",
+      "to_change_id": "f5f7b40b-f33f-493a-b31d-200926a6a60d",
       "weight": 1.0
     },
     "58e50e931233f3e4f21b": {
@@ -1008,6 +1038,16 @@
       "from_change_id": "1e506739-457e-4f9f-85df-5b332cc9b2a4",
       "rationale": "Verify both real and instrumented adapter behavior",
       "to_change_id": "07be3f18-d4b7-4de6-964e-d06aec32846c",
+      "weight": 1.0
+    },
+    "9067a93593e1404f8ef4": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:15:22.899988025+00:00",
+      "edge_id": "9067a93593e1404f8ef4",
+      "edge_type": "leads_to",
+      "from_change_id": "abc3a51c-57aa-437c-a75f-9063251148b1",
+      "rationale": "Use the generated cond to select host actions without closures",
+      "to_change_id": "c282e962-2b61-48e8-af8d-1796807d5a60",
       "weight": 1.0
     },
     "92b4ad315a7cc2b93263": {
@@ -3398,6 +3438,18 @@
       "title": "One-pass pair lookups agree with Plug 1.18.1",
       "updated_at": "2026-12-19T23:40:04.538441583+00:00"
     },
+    "959c25b2-aa8b-4fc1-b43f-82831d6378fd": {
+      "author": "Codex",
+      "change_id": "959c25b2-aa8b-4fc1-b43f-82831d6378fd",
+      "created_at": "2026-12-20T02:15:23.181304982+00:00",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Port fetch_query_params with byte limits, cached results and parameter precedence",
+      "updated_at": "2026-12-20T02:15:23.181304982+00:00"
+    },
     "962ac1ce-73a6-4b08-98f4-2e75e3c7d08d": {
       "author": "Robert  Grayson",
       "change_id": "962ac1ce-73a6-4b08-98f4-2e75e3c7d08d",
@@ -3670,6 +3722,20 @@
       "title": "Match exact HTML iodata across 65536 byte pairs and six upstream doctests",
       "updated_at": "2026-12-20T00:13:11.121912709+00:00"
     },
+    "abc3a51c-57aa-437c-a75f-9063251148b1": {
+      "author": "Codex",
+      "change_id": "abc3a51c-57aa-437c-a75f-9063251148b1",
+      "created_at": "2026-12-20T02:15:22.611158097+00:00",
+      "description": "The first inform selector emitted throw and catch for early returns. A guard chain can return locals and scalar literals directly when tests need no lifted bindings or heap. A regression checks fallthrough and a skipped callback against both targets.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "a5510f467de46d778fb3e48bd5a054fec4e7295b"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Compile simple sequential return guards as a lazy cond",
+      "updated_at": "2026-12-20T02:15:22.681692074+00:00"
+    },
     "ac4a44cc-623b-42ed-8d48-c4d73ad5d778": {
       "author": "Robert  Grayson",
       "change_id": "ac4a44cc-623b-42ed-8d48-c4d73ad5d778",
@@ -3897,6 +3963,20 @@
       "status": "completed",
       "title": "Only close over stable values when emitting native Elixir functions",
       "updated_at": "2026-12-20T00:30:49.230545469+00:00"
+    },
+    "c282e962-2b61-48e8-af8d-1796807d5a60": {
+      "author": "Codex",
+      "change_id": "c282e962-2b61-48e8-af8d-1796807d5a60",
+      "created_at": "2026-12-20T02:15:22.781460129+00:00",
+      "description": "The portable action selector from 0871aff validates the range before the state and selects the unsupported policy. The binding reuses the sender status module, calls the adapter once and installs only explicit replacement payloads. The host still handles tagged replies and exceptions.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "11c44e34d09657df065a6e02554974dede6fc271"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Let Temper choose the informational action before adapter dispatch",
+      "updated_at": "2026-12-20T02:15:22.841313953+00:00"
     },
     "c5769a0e-6dea-40c7-a2a2-91aa422b687e": {
       "author": "Codex",
@@ -4389,9 +4469,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Implement Plug.Conn.inform and inform! with status checks and optional payload replacement",
-      "updated_at": "2026-12-20T02:10:45.642629431+00:00"
+      "updated_at": "2026-12-20T02:15:22.555823396+00:00"
     },
     "f0fb8284-5fae-4540-a142-231e8d1f798e": {
       "author": "Codex",
@@ -4438,6 +4518,20 @@
       "status": "completed",
       "title": "Preserve loop state at labelled exits and keep recursion in tail position",
       "updated_at": "2026-12-20T00:21:35.558582335+00:00"
+    },
+    "f5f7b40b-f33f-493a-b31d-200926a6a60d": {
+      "author": "Codex",
+      "change_id": "f5f7b40b-f33f-493a-b31d-200926a6a60d",
+      "created_at": "2026-12-20T02:15:22.968012382+00:00",
+      "description": "98 CLI tests, 39 portable tests on each target, 41 Mix tests, 78 comparisons, 179 selected upstream tests and nine doctests per target passed. 122 of 135 connection tests selected. Clippy passed and the shared inventory retained 30 matches with no network deferrals.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "e53ddf704ba3b9cc2c7d24dcc4050da5c8caff21"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify all five upstream informational tests and a pipeline sending 103, 102 and 200",
+      "updated_at": "2026-12-20T02:15:23.032227730+00:00"
     },
     "f6c8704a-37e5-4edc-b9cb-3c508f970f5f": {
       "author": "Robert  Grayson",

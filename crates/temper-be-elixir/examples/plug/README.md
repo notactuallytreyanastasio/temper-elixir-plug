@@ -23,7 +23,7 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 38 generated tests
+loads the compiled middleware application and runs its 39 generated tests
 plus two integration tests covering pipeline dispatch and an ETS session
 round trip through creation, renewal and deletion. The reference VM sees only dependency BEAMs.
 
@@ -54,16 +54,16 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | head_test.exs | 3 | All tests |
 | method_override_test.exs | 8 | All tests |
 | html_test.exs | 8 | Both tests and all six doctests |
-| conn_test.exs | 119 | Top-level tests with a supported call and all five nested signed and encrypted cookie tests |
+| conn_test.exs | 122 | Top-level tests with a supported call and all five nested signed and encrypted cookie tests |
 | session_test.exs | 13 | All middleware tests, excluding the separate Plug.Session.Store doctests |
 | conn/cookies_test.exs | 16 | All 13 tests and three doctests |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 176 tests and nine doctests are separate from the 73 local comparisons.
-The selection omits 16 connection tests, doctests outside HTML
+These 179 tests and nine doctests are separate from the 78 local comparisons.
+The selection omits 13 connection tests, doctests outside HTML
 and cookies, and 23 other test files. The remaining connection tests
-cover six test-adapter and field checks, three informational response
-cases, four query-parameter cases, dynamic access to unfetched fields
+cover six test-adapter and field checks, four query-parameter cases,
+dynamic access to unfetched fields
 and two inspection cases. A mixed test can still use upstream operations for setup or
 assertions. Passing these tests establishes no BEAM byte parity.
 
@@ -90,6 +90,7 @@ assertions. Passing these tests establishes no BEAM byte parity.
 | Plug.Conn.resp/3 | isUnsent | Prepare the status, body and state together |
 | Plug.Conn.get_peer_data, get_http_protocol | queryAdapter | Pass the adapter payload directly to a required callback |
 | Plug.Conn.get_sock_data, get_ssl_data | queryAdapter | Check the optional callback before dispatch and preserve errors from its implementation |
+| Plug.Conn.inform/2,3 and inform!/2,3 | informAction | Validate the status before checking the connection state and choose whether to raise for unsupported adapters |
 | Plug.Conn.upgrade_adapter/3 | upgradeAdapter | Forward protocol and arguments, install the new payload and set the connection state to `:upgraded` |
 | Plug.Conn.read_body/1,2 | readBody | Forward options and replace the adapter state only for successful or partial reads |
 | Plug.Conn.send_resp/3 | sendResponse | Call generated resp/3 and send_resp/1 |
@@ -201,7 +202,7 @@ a module under `Temper.` outside the generated library namespace
 and one exported Temper function. Entries may share a module if their
 Elixir function names and arities do not collide. Functions must have required arguments,
 no bubbles and no explicitly threaded mutable heap. Only `before_send`,
-`run_before_send`, `conn_map`, `plug_run`, `adapter_query`, `upgrade_adapter`, `read_body` and `send_resp` accept generic functions.
+`run_before_send`, `conn_map`, `plug_run`, `adapter_query`, `inform`, `upgrade_adapter`, `read_body` and `send_resp` accept generic functions.
 
 * `plug_run` requires `<T, S>(T, List<S>, fn (T): Boolean, fn (T, S): T): T`.
   Separate unconstrained parameters keep connections and steps opaque.
@@ -369,6 +370,15 @@ no bubbles and no explicitly threaded mutable heap. Only `before_send`,
   result unchanged. The manifest selects one of the four metadata
   callbacks above. The compiler emits a direct call and checks
   `function_exported?/3` only for optional callbacks, matching Plug 1.18.1.
+* `inform` uses the same status module and unsent states as `send_resp`.
+  The [Temper selector](src/callbacks.temper) accepts the status, unsent
+  flag, strict flag and four opaque action values. Its generated `cond`
+  checks the 100–199 range before rejecting a completed response.
+  The [host binding](../../src/inform.ex) passes the original headers
+  to the adapter once. Only `{:ok, payload}` updates the connection.
+  An unsupported adapter returns the original connection for `inform`
+  and raises for `inform!`. The comparison pipeline sends 103 and 102
+  before the final 200 response.
 * `upgrade_adapter` shares the body reader’s continuation checks. The
   adapter must receive the original payload, protocol and arguments once.
   The generated guard uses the module’s `@unsent` states. A successful
