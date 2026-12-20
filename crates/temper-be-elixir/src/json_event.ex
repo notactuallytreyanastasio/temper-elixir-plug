@@ -1,20 +1,23 @@
 # The producer handle selects the representation. Keep numbers typed until
 # this point so an Int64 does not become an Int32 on a tree round trip.
-defp temper_json_event(state, {:temper_json_tree, _} = key, event) do
-  Elixir.Map.update!(state, key, fn {stack, error} ->
-    {temper_json_push(stack, event), error}
-  end)
-end
-defp temper_json_event(state, {:temper_json, _} = key, event) do
-  encoded = case event do
-    {:key, name} -> {:key, temper_json_quote(name)}
-    {:json_string, text} -> {:value, temper_json_quote(text)}
-    {:json_null, _} -> {:value, "null"}
-    {:json_float, x} -> {:value, temper_float_string(x)}
-    {_, x} -> {:value, Elixir.Kernel.to_string(x)}
-    delimiter -> delimiter
+defp temper_json_event(state, key, event) do
+  case key do
+    {:temper_json_tree, _} ->
+      Elixir.Map.update!(state, key, fn {stack, error} ->
+        {temper_json_push(stack, event), error}
+      end)
+
+    {:temper_json, _} ->
+      encoded = case event do
+        {:key, name} -> {:key, temper_json_quote(name)}
+        {:json_string, text} -> {:value, temper_json_quote(text)}
+        {:json_null, _} -> {:value, "null"}
+        {:json_float, x} -> {:value, temper_float_string(x)}
+        {_, x} -> {:value, Elixir.Kernel.to_string(x)}
+        delimiter -> delimiter
+      end
+      temper_json_emit(state, key, encoded)
   end
-  temper_json_emit(state, key, encoded)
 end
 
 defp temper_json_push(stack, open) when open in [:array, :object], do: [[] | stack]
