@@ -1381,6 +1381,34 @@ impl Translator<'_> {
         let [left, right] = *args else {
             return self.not_yet(node, "an operator's arguments");
         };
+        // Empty has exactly one value, so two Empty? values are equal
+        // whenever their nullness agrees. Even when both types are
+        // non-null, evaluate both expressions once in source order.
+        let types = &self.s.typing.types;
+        if [left, right].iter().all(|&arg| {
+            self.s.typing.expr(arg).is_some_and(|ty| {
+                let base = match types.get(ty) {
+                    FTypeData::Nullable(inner) => *inner,
+                    _ => ty,
+                };
+                types.builtin_name(base) == Some("Empty")
+            })
+        }) {
+            let mut absent = |arg| -> Tx<NodeId> {
+                let mut value = self.expr(arg)?;
+                let p = self.b.program();
+                if !p.types.is_nullable(p.nodes.ty(value)) {
+                    let wrapped = self.b.as_nullable(value);
+                    value = self.made(wrapped, arg);
+                }
+                let test = self.b.is_null(value);
+                Ok(self.made(test, arg))
+            };
+            let tests = [absent(left)?, absent(right)?];
+            let same = self.b.op(Op::named("Boolean.eq").unwrap(), &tests);
+            let same = self.own(same, node);
+            return self.compared(node, f, same);
+        }
         // Mutable builders are reference classes represented as builtins in
         // the frontend. Other builtins include value types such as indices.
         let nominal = |t: Option<ft::TypeId>, s: &Self| {

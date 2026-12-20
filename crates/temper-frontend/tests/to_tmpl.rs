@@ -568,6 +568,27 @@ fn translate_source(name: &str, source: &str) -> Program {
 }
 
 #[test]
+fn empty_equality_uses_presence_instead_of_object_identity() {
+    let p = translate_source(
+        "unitvalues",
+        r#"
+    export let same(a: Empty?, b: Empty?): Boolean { a == b }
+    export let different(a: Empty, b: Empty?): Boolean { a != b }
+    export let equal(): Boolean { empty() == empty() }
+"#,
+    );
+    let mut checks = 0;
+    for root in p.modules[0].roots() {
+        temper_tmpl::analysis::walk(&p, root, &mut |id| match p.nodes.get(id) {
+            Node::IsNull { .. } => checks += 1,
+            Node::Identical { .. } => panic!("Empty has no object identity"),
+            _ => {}
+        });
+    }
+    assert_eq!(checks, 6);
+}
+
+#[test]
 fn post_tested_continue_targets_the_guarded_loop() {
     let p = translate_source(
         "postloop",
