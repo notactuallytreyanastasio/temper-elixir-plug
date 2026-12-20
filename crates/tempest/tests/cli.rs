@@ -4231,6 +4231,75 @@ fn elixir_rejects_invalid_header_bindings() {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_integer_bounds_stay_in_the_proving_arm() {
+    let source = r#"
+export let down(n: Int, retry: Boolean): Int {
+  if (n <= 0) { 0 } else { if (retry) { n - 1 } else { n } }
+}
+export let up(w: Int64): Int64 { if (0i64 >= w) { 7i64 + w } else { w } }
+export let edges(x: Int): Int {
+  if (x < 2147483647) { x + 1 } else { x + 1 }
+}
+export let loose(y: Int): Int { if (y <= 2147483647) { y + 1 } else { y } }
+export let dynamic(k: Int, step: Int): Int { if (k > 0) { k - step } else { k } }
+export let changed(start: Int, replacement: Int): Int {
+  var current = start;
+  if (current > 0) {
+    current = replacement;
+    current - 1
+  } else { current }
+}
+export let joined(j: Int): Int {
+  var result = 0;
+  if (j > 0) { result = j - 2; }
+  result + (j - 3)
+}
+test("bounded and potentially overflowing offsets") {
+  let min = 1 << 31;
+  assert(down(1, true) == 0);
+  assert(down(min, true) == 0);
+  assert(up(0i64) == 7i64);
+  assert(up(1i64 << 63) == (1i64 << 63) + 7i64);
+  assert(edges(2147483646) == 2147483647);
+  assert(edges(2147483647) == min);
+  assert(loose(2147483647) == min);
+  assert(dynamic(1, min) == min + 1);
+  assert(changed(1, min) == 2147483647);
+  assert(joined(min) == 2147483645);
+}
+"#;
+    with_library("elixir-bounds", &[("bounds.temper", source)], |dir| {
+        let (status, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_eq!(status, 0, "{out}{err}");
+        let code =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        for expr in ["(n - 1)", "(7 + w)", "(j - 2)"] {
+            assert!(
+                code.contains(expr) && !code.contains(&format!("temper_wrap({expr},")),
+                "{code}"
+            );
+        }
+        assert_eq!(
+            code.matches("temper_wrap((x + 1), 32)").count(),
+            1,
+            "{code}"
+        );
+        for expr in ["y + 1", "k - step", "current - 1", "j - 3"] {
+            assert!(
+                code.contains(&format!("temper_wrap(({expr}), 32)")),
+                "{code}"
+            );
+        }
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (status, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(status, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_literal_divisors_keep_only_required_checks() {
     let source = r#"
 export let millis(n: Int64): Int64 { n / 1000i64 }

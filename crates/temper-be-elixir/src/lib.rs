@@ -92,9 +92,13 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
     let effects = state::Effects::analyze(&p, module);
     // Elixir closes over a value. A later rebinding or a forward reference
     // requires a shared cell or recursive lowering instead.
+    let mut assigned = std::collections::HashSet::new();
     let mut unstable = temper_tmpl::analysis::assigned_captures(&p);
     for root in module.roots() {
         temper_tmpl::analysis::walk(&p, root, &mut |id| {
+            if let temper_tmpl::Node::Assign { local, .. } = p.nodes.get(id) {
+                assigned.insert(local);
+            }
             if let temper_tmpl::Node::Block { stmts }
             | temper_tmpl::Node::BlockValue { stmts, .. } = p.nodes.get(id)
             {
@@ -106,6 +110,8 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
     }
     let generator = translate::Generator {
         unstable: &unstable,
+        assigned: &assigned,
+        bound: None,
         effects: &effects,
         layouts: &translate::updates::layouts(&p, module, &effects),
         threaded: false,

@@ -1,5 +1,7 @@
 #[path = "actors.rs"]
 mod actors;
+#[path = "bounds.rs"]
+mod bounds;
 #[path = "classes.rs"]
 mod classes;
 #[path = "clauses.rs"]
@@ -35,6 +37,8 @@ pub(crate) struct Modules {
     alias_root: bool,
 }
 pub struct Generator<'a> {
+    pub assigned: &'a HashSet<DeclId>,
+    pub bound: Option<bounds::Bound>,
     pub unstable: &'a HashSet<DeclId>,
     pub effects: &'a crate::state::Effects,
     pub layouts: &'a updates::Layouts,
@@ -234,6 +238,7 @@ impl Generator<'_> {
             locals,
             heap,
             threaded: self.effects.needs(decl),
+            bound: None,
             ..*self
         }
     }
@@ -650,9 +655,9 @@ end"#
                     return Ok(Some(test));
                 }
                 let test = self.eval(cond, lines)?;
-                let yes = self.tail_block(then, early_return)?;
+                let yes = self.in_arm(cond, true).tail_block(then, early_return)?;
                 let no = match els {
-                    Some(block) => self.tail_block(block, early_return)?,
+                    Some(block) => self.in_arm(cond, false).tail_block(block, early_return)?,
                     None => indent(&self.result("nil")),
                 };
                 Ok(Some(format!("if {test} do\n{yes}\nelse\n{no}\nend")))
@@ -792,23 +797,26 @@ end"#
                 self.returned(value, &mut lines)?
             )),
             If { cond, then, els } => {
-                let cond = self.eval(cond, &mut lines)?;
+                let test = self.eval(cond, &mut lines)?;
                 let (state, output) = self.state(id, rest);
                 if state == "{}" {
-                    let yes = indent(&self.branch(then, "nil")?);
+                    let yes = indent(&self.in_arm(cond, true).branch(then, "nil")?);
                     let no = match els {
-                        Some(n) => format!("else\n{}\n", indent(&self.branch(n, "nil")?)),
+                        Some(n) => format!(
+                            "else\n{}\n",
+                            indent(&self.in_arm(cond, false).branch(n, "nil")?)
+                        ),
                         None => String::new(),
                     };
-                    lines.push(format!("if {cond} do\n{yes}\n{no}end"));
+                    lines.push(format!("if {test} do\n{yes}\n{no}end"));
                     return Ok(lines.join("\n"));
                 }
-                let yes = indent(&self.branch(then, &state)?);
+                let yes = indent(&self.in_arm(cond, true).branch(then, &state)?);
                 let no = indent(&match els {
-                    Some(n) => self.branch(n, &state)?,
+                    Some(n) => self.in_arm(cond, false).branch(n, &state)?,
                     None => state.clone(),
                 });
-                Ok(format!("{output} = if {cond} do\n{yes}\nelse\n{no}\nend"))
+                Ok(format!("{output} = if {test} do\n{yes}\nelse\n{no}\nend"))
             }
             While { .. } | DoWhile { .. } => self.loop_statement(id, rest),
             Break { label } => self.jump(label, "break"),
@@ -1538,7 +1546,11 @@ end"#
                         _ => {}
                     }
                 }
+                let bounded = self.bounded_offset(name, args);
                 let args = self.args(args, lines)?;
+                if let (Some(symbol), [a, b]) = (bounded, args.as_slice()) {
+                    return Ok(format!("({a} {symbol} {b})"));
+                }
                 if name.ends_with(".cmp")
                     || matches!(
                         name,
