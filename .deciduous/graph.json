@@ -550,6 +550,16 @@
       "to_change_id": "b1076209-daf4-46b6-8e1c-238ee1e186dc",
       "weight": 1.0
     },
+    "184924e5d63f8edcb336": {
+      "author": "Codex",
+      "created_at": "2026-12-20T13:48:37.929301375+00:00",
+      "edge_id": "184924e5d63f8edcb336",
+      "edge_type": "leads_to",
+      "from_change_id": "c6bea549-08cb-4387-99ae-e86e5ccea937",
+      "rationale": "Public types now support function contracts, with the largest missing group in Plug.Conn",
+      "to_change_id": "9d02131b-913d-4949-9e93-4bc54ea13e3a",
+      "weight": 1.0
+    },
     "1883ce7dfac977755f15": {
       "author": "Codex",
       "created_at": "2026-12-20T02:07:41.316662840+00:00",
@@ -4480,6 +4490,16 @@
       "to_change_id": "dd9cb7f8-411d-4bf7-b492-1b20c20b331b",
       "weight": 1.0
     },
+    "ce3813becfa3635d3120": {
+      "author": "Codex",
+      "created_at": "2026-12-20T13:43:59.571293077+00:00",
+      "edge_id": "ce3813becfa3635d3120",
+      "edge_type": "leads_to",
+      "from_change_id": "f0464cfd-352d-42eb-93cb-3efc1d7ccf51",
+      "rationale": "Callback declarations need to follow profile selection and work with real consumers",
+      "to_change_id": "04c07bbb-4100-498e-8a24-1e7e353d3235",
+      "weight": 1.0
+    },
     "ce71d2f1a9211d0fa3a3": {
       "author": "Codex",
       "created_at": "2026-12-20T13:03:34.349521469+00:00",
@@ -4598,6 +4618,16 @@
       "from_change_id": "8f399e68-15b7-4fd8-9536-7cd9fd54b5dc",
       "rationale": "Myers diff exercises both collections and nested returning loops",
       "to_change_id": "482dd554-82b2-423c-8a09-3290857aced5",
+      "weight": 1.0
+    },
+    "d544d548026ea4e31ee7": {
+      "author": "Codex",
+      "created_at": "2026-12-20T13:48:37.561137199+00:00",
+      "edge_id": "d544d548026ea4e31ee7",
+      "edge_type": "leads_to",
+      "from_change_id": "04c07bbb-4100-498e-8a24-1e7e353d3235",
+      "rationale": "Measured compiled contracts, native source compatibility and outstanding function specs separately",
+      "to_change_id": "c6bea549-08cb-4387-99ae-e86e5ccea937",
       "weight": 1.0
     },
     "d56eebbd49145fcc77b8": {
@@ -5707,6 +5737,20 @@
       "status": "completed",
       "title": "Port upload lifecycle policy in Temper and verify Plug.Upload ownership with an opt-in GenServer",
       "updated_at": "2026-12-20T05:23:27.973713038+00:00"
+    },
+    "04c07bbb-4100-498e-8a24-1e7e353d3235": {
+      "author": "Codex",
+      "change_id": "04c07bbb-4100-498e-8a24-1e7e353d3235",
+      "created_at": "2026-12-20T13:43:59.168680031+00:00",
+      "description": "Emit the adapter, plug, parser and selected session-store callbacks with the chosen connection struct, reserve behaviour_info/1 and preserve standalone resolvers. Compare Code.Typespec callbacks including error and exception contracts against the pinned Plug BEAM. Check Cowboy in a separate VM compiled against the native peers by remapping only Conn, SSL and Exception references. Keep unmodified dependency tests separate.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "8965a4cfbf674112b9a5d85bec02ece424a7477f"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Declare Plug behaviours at validated binding sites and compare compiled callback signatures",
+      "updated_at": "2026-12-20T13:43:59.374747450+00:00"
     },
     "0539bf70-2248-4271-b225-5fee01ccb7c4": {
       "author": "Codex",
@@ -10286,6 +10330,19 @@
       "title": "Check halt idempotence and pipeline short circuit",
       "updated_at": "2026-12-19T23:46:06.285389547+00:00"
     },
+    "9d02131b-913d-4949-9e93-4bc54ea13e3a": {
+      "author": "Codex",
+      "change_id": "9d02131b-913d-4949-9e93-4bc54ea13e3a",
+      "created_at": "2026-12-20T13:48:37.797113134+00:00",
+      "description": "Native specs present on 30/101 upstream exports and host 29/101. Of 51 upstream connection specs only two have generated counterparts. Start checking actual function types, account for optional arguments and type aliases, and improve compiler generation with focused consumer tests. Preserve callback and public type parity. Unmodified native Cowboy, dependency removal, conformance and release work remain open.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Raise typed function coverage and compare Plug.Conn specs against upstream BEAMs",
+      "updated_at": "2026-12-20T13:48:37.797113134+00:00"
+    },
     "9d710ea5-50d9-4dd4-a376-f05f890a38c1": {
       "author": "Codex",
       "change_id": "9d710ea5-50d9-4dd4-a376-f05f890a38c1",
@@ -11595,6 +11652,20 @@
       "title": "Share the Temper token cache policy between local and host-specific issuance",
       "updated_at": "2026-12-20T12:29:45.010402032+00:00"
     },
+    "c6bea549-08cb-4387-99ae-e86e5ccea937": {
+      "author": "Codex",
+      "change_id": "c6bea549-08cb-4387-99ae-e86e5ccea937",
+      "created_at": "2026-12-20T13:48:37.289059066+00:00",
+      "description": "Code.Typespec comparison passed for 23 signatures per profile, 40 native and 17 host-owned public types including Erlang headers. Both reports regenerated and checked. Recompiled Cowboy targeting native peers compiled without diagnostics and passed HTTP and TLS. Unmodified Cowboy passed host checks. Clippy, two CLI regressions, 150 portable tests per target, 222 host and 63 native Mix cases, 205 comparisons, 565 tests and 76 doctests per upstream variant passed. Final native package retested after type changes. Exact BEAM matches remain 2/13 with metadata and 8/13 without.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "5dc8f3efc493d1ecff798d76c046b20b5ec1525d"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "All 23 Plug callbacks and 40 native public type definitions match the pinned compiler output",
+      "updated_at": "2026-12-20T13:48:37.415691001+00:00"
+    },
     "c6d6a873-9b81-4a0b-b29b-1e966432cc98": {
       "author": "Codex",
       "change_id": "c6d6a873-9b81-4a0b-b29b-1e966432cc98",
@@ -12838,9 +12909,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Emit and check all required and optional Plug behaviour callbacks",
-      "updated_at": "2026-12-20T13:38:07.008887785+00:00"
+      "updated_at": "2026-12-20T13:48:37.680620756+00:00"
     },
     "f0fb8284-5fae-4540-a142-231e8d1f798e": {
       "author": "Codex",
