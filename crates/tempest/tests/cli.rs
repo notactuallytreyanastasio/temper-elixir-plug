@@ -4509,3 +4509,46 @@ end
         );
     });
 }
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_foreign_string_indices_align_to_complete_scalars() {
+    let source = r#"
+export let fromOffset(text: String, other: String): String {
+  text.slice(other.end, text.end)
+}
+export let afterOffset(text: String, other: String): String {
+  text.slice(text.next(other.end), text.end)
+}
+export let beforeOffset(text: String, other: String): String {
+  text.slice(String.begin, text.prev(other.end))
+}
+export let codeAt(text: String, other: String): Int {
+  text[other.end]
+}
+"#;
+    let checks = r#"
+test("indices from another string align and clamp") {
+  let text = "a😀b";
+  assert(fromOffset(text, "ab") == "😀b");
+  assert(fromOffset(text, "abc") == "😀b");
+  assert(fromOffset(text, "abcd") == "😀b");
+  assert(fromOffset(text, "abcdefg") == "");
+  assert(afterOffset(text, "abc") == "b");
+  assert(beforeOffset(text, "abcd") == "a");
+  assert(beforeOffset(text, "abcdefgh") == "a😀");
+  assert(codeAt(text, "abc") == 128512);
+}
+"#;
+    with_library(
+        "elixir-indices",
+        &[("indices.temper", source), ("indices.test.temper", checks)],
+        |dir| {
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let (code, out, err) =
+                    tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                assert_eq!(code, 0, "{out}{err}");
+            }
+        },
+    );
+}
