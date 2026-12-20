@@ -3509,3 +3509,51 @@ defmodule RouteParityTest do
     assert Generated.decode_path_info!(conn) === Reference.decode_path_info!(conn)
   end
 end
+
+defmodule RouteInitProbe do
+  def init(key), do: Process.get(key, "compile")
+  def call(conn, mode), do: %{conn | resp_body: mode}
+end
+
+defmodule DynamicRoutes do
+  use Temper.Plug.Router, init_mode: :runtime
+  plug :match
+  plug :dispatch
+
+  get "/mode", to: RouteInitProbe, init_opts: :route_init
+  match "/check/:name" when byte_size(name) < 4, via: [:put, :patch] do
+    %{conn | resp_body: {name, opts}}
+  end
+  match _, do: %{conn | resp_body: :miss}
+end
+
+defmodule StaticRoutes do
+  use Temper.Plug.Router
+  plug :match
+  plug :dispatch
+  get "/mode", to: RouteInitProbe, init_opts: :route_init
+end
+
+defmodule RouteDispatchTest do
+  use ExUnit.Case, async: true
+
+  test "module targets honor compile and runtime init modes" do
+    input = Temper.Plug.Test.conn(:get, "/mode")
+    for mode <- ["first", "second"] do
+      Process.put(:route_init, mode)
+      assert DynamicRoutes.call(input, []).resp_body == mode
+      assert StaticRoutes.call(input, []).resp_body == "compile"
+    end
+  end
+
+  test "method sets and decoded variable guards must both match" do
+    for {method, path, result} <- [
+          {:put, "/check/a%20b", {"a b", []}},
+          {:patch, "/check/yes", {"yes", []}},
+          {:post, "/check/yes", :miss},
+          {:put, "/check/long", :miss}
+        ] do
+      assert DynamicRoutes.call(Temper.Plug.Test.conn(method, path), []).resp_body == result
+    end
+  end
+end

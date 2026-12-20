@@ -48,8 +48,38 @@ defmodule Consumer.Errors do
   end
 end
 
+defmodule Consumer.Accounts do
+  use Temper.Plug.Router
+  plug :match
+  plug :dispatch
+
+  get "/report/:year.json" do
+    Temper.Plug.Conn.send_resp(conn, 200, conn.params["account"] <> ":" <> year)
+  end
+end
+
+defmodule Consumer.Router do
+  use Temper.Plug.Router
+  plug Temper.Plug.Parsers, parsers: [:urlencoded]
+  plug :match
+  plug :dispatch
+
+  forward "/accounts/:account", via: [:get, :head], to: Consumer.Accounts
+  match _, do: Temper.Plug.Conn.send_resp(conn, 404, "missing")
+end
+
 defmodule ConsumerTest do
   use ExUnit.Case
+
+  test "generated routers forward through the parser and preserve the original request" do
+    input = Temper.Plug.Test.conn(:get, "/accounts/a%20b/report/2025.json?account=old")
+    conn = Consumer.Router.call(input, [])
+    assert {conn.status, conn.resp_body} == {200, "a b:2025"}
+    assert conn.path_info == input.path_info
+    assert conn.script_name == input.script_name
+    assert conn.path_params == %{"account" => "a b", "glob" => ["report", "2025.json"], "year" => "2025"}
+    assert Temper.Plug.Router.match_path(conn) == "/accounts/:account/*glob/report/:year.json"
+  end
 
   test "generated error handler responds once and preserves the wrapper" do
     input = Plug.Test.conn(:get, "/")

@@ -6,6 +6,7 @@ Application.put_env(:plug, :validate_header_keys_during_test, true)
 
 defmodule Upstream do
   @files %{
+    "plug/router_test" => "ca975146c74fd6579741b6cee4757d49d5a298aa6edb66417e5510c14402c48f",
     "plug/router/utils_test" => "ed48e47b592f961a55c1fb9b02ba7ba71e228c439231c5dea4969f1edacc492e",
     "lib/plug/router/utils.ex" => "e507d7e2d388dfadda3fab05da540c90e1356d276887fc65fb7d07127688b80f",
     "plug/upload_test" => "90251dc6626deaece9b5709ec108293c96c2334ae45486964855b91119c92a98",
@@ -254,7 +255,10 @@ defmodule Upstream do
 
   defp redirect(form, suite) do
     Macro.prewalk(form, fn
-      {:__aliases__, meta, [:Plug, :Test]} when suite in ["conn", "session", "adapters/test/conn"] ->
+      {:__aliases__, meta, [:Plug, :Router]} when suite == "router" ->
+        {:__aliases__, meta, [:Temper, :Plug, :Router]}
+
+      {:__aliases__, meta, [:Plug, :Test]} when suite in ["conn", "session", "adapters/test/conn", "router"] ->
         {:__aliases__, meta, [:Temper, :Plug, :Test]}
 
       # The inspection and upgrade error assertions include the adapter module name.
@@ -268,7 +272,7 @@ defmodule Upstream do
       when suite == "adapters/test/conn" and name in [:put_req_header, :inform, :upgrade_adapter, :get_peer_data, :get_sock_data, :get_ssl_data] ->
         {{:., dot, [{:__aliases__, meta, [:Temper, :Plug, :Conn]}, name]}, call, args}
 
-      {:__aliases__, meta, [:Plug, :ErrorHandler]} when suite == "error_handler" ->
+      {:__aliases__, meta, [:Plug, :ErrorHandler]} when suite in ["error_handler", "router"] ->
         {:__aliases__, meta, [:Temper, :Plug, :ErrorHandler]}
 
       # The behaviour diagnostic test compiles a second router from a
@@ -305,7 +309,7 @@ defmodule Upstream do
       {:__aliases__, meta, [:Plug, :Conn, :Adapter]} when suite == "conn/adapter" ->
         {:__aliases__, meta, [:Temper, :Plug, :Conn, :Adapter]}
 
-      {:__aliases__, meta, [:Plug, :Conn, :WrapperError]} when suite == "conn/wrapper_error" ->
+      {:__aliases__, meta, [:Plug, :Conn, :WrapperError]} when suite in ["conn/wrapper_error", "router"] ->
         {:__aliases__, meta, [:Temper, :Plug, :Conn, :WrapperError]}
 
       {:__aliases__, meta, [:Plug, :Conn, :Status]} ->
@@ -377,6 +381,12 @@ defmodule Upstream do
 
         "session/store" ->
           {Plug.Session.Store, Temper.Plug.Session.Store, [get: 1]}
+
+        "router" ->
+          {Plug.Router, Temper.Plug.Router, [match_path: 1]}
+
+        "router_match" ->
+          {Plug.Router.Utils, Temper.Plug.Router.Utils, [decode_path_info!: 1]}
 
         "router/utils" ->
           {Plug.Router.Utils, Temper.Plug.Router.Utils, [split: 1, build_path_match: 2,
@@ -608,6 +618,14 @@ defmodule Upstream do
           dispatcher_module.init(parsers: [name])
       end
 
+      {_, dispatch} = List.keyfind(modules, Temper.Plug.Router, 0)
+      {:ok, {_, [imports: dispatch_calls]}} = :beam_lib.chunks(dispatch, [:imports])
+      true = {Temper.Middleware, :route_methods, 4} in dispatch_calls
+      true = {Temper.Middleware, :nested_route, 2} in dispatch_calls
+      true = {Temper.Plug.Router.Utils, :build_path_clause, 2} in dispatch_calls
+      true = {Temper.Plug.Conn.WrapperError, :reraise, 4} in dispatch_calls
+      false = Enum.any?(dispatch_calls, &match?({Plug.Router, _, _}, &1))
+
       {_, router} = List.keyfind(modules, Temper.Plug.Router.Utils, 0)
       {:ok, {_, [imports: calls]}} = :beam_lib.chunks(router, [:imports])
       true = {Temper.Middleware, :route_segment, 5} in calls
@@ -783,6 +801,7 @@ defmodule Upstream do
             "session/ets",
             "upload",
             "router/utils",
+            "router",
             "adapters/test/conn",
             "conn/adapter",
             "conn/wrapper_error",
@@ -862,6 +881,21 @@ defmodule Upstream do
             verify_imports!(name, mode, beam)
         end
 
+        if name == "router" do
+          for pipeline <- [Sample, Forward, Reforward] do
+            {_, bytes} = List.keyfind(modules, Module.concat(compiled, pipeline), 0)
+            verify_imports!("router_match", mode, bytes)
+            verify_imports!("error_handler", mode, bytes)
+            if pipeline != Forward, do: verify_imports!("forward", mode, bytes)
+            if mode == "generated" do
+              {:ok, {_, [imports: calls]}} = :beam_lib.chunks(bytes, [:imports])
+              true = {Temper.Plug.Router, :__prepare__, 6} in calls
+              true = {Temper.Plug.Router, :__dispatch__, 3} in calls
+              false = Enum.any?(calls, &match?({Plug.Router, _, _}, &1))
+            end
+          end
+        end
+
         if name == "telemetry" do
           for pipeline <- [MyPlug, MyNoSendPlug, MyCrashingPlug] do
             {_, bytes} = List.keyfind(modules, Module.concat(compiled, pipeline), 0)
@@ -901,7 +935,7 @@ defmodule Upstream do
         count
       end
 
-    [3, 8, 7, 13, 5, 5, 5, 8, 135, 15, 4, 4, 25, 18, 1, 2, 12, 16, 29, 41, 32, 16, 6] = counts
+    [3, 8, 7, 13, 5, 5, 5, 8, 135, 15, 4, 4, 25, 51, 18, 1, 2, 12, 16, 29, 41, 32, 16, 6] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = ExUnit.run()
     true = total == Enum.sum(counts)
   end

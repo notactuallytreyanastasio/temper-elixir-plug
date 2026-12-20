@@ -25,9 +25,9 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 88 generated tests
-plus ten integration tests covering both generated and reference transports,
-error handling, pipeline dispatch, structured JSON, buffered multipart
+loads the compiled middleware application and runs its 90 generated tests
+plus eleven integration tests covering both generated and reference transports,
+error handling, nested routing, pipeline dispatch, structured JSON, buffered multipart
 reads, streamed uploads, supervised shutdown, form decoding with path precedence and an ETS
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
@@ -67,6 +67,7 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | adapters/test/conn_test.exs | 18 | All test adapter cases, including setup, metadata and mailbox assertions |
 | parsers/json_test.exs | 16 | All JSON decoder, reader, nesting and error tests |
 | parsers_test.exs | 32 | All dispatcher tests, including fallthrough, pass rules and multipart uploads with the generated parser |
+| router_test.exs | 51 | All route, forwarding, dispatch, error and telemetry tests |
 | router/utils_test.exs | 25 | All 15 tests and ten doctests including quoted match patterns |
 | upload_test.exs | 4 | All ownership transfer, process exit and termination tests |
 | session/ets_test.exs | 4 | All store tests |
@@ -78,10 +79,10 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | conn/wrapper_error_test.exs | 2 | All tests including throw and exit |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 334 tests and 76 doctests are separate from the 163 local comparisons.
+These 385 tests and 76 doctests are separate from the 165 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
-`Plug.Conn.Query.decode_pair/2` directly. The selection omits eight test files and
+`Plug.Conn.Query.decode_pair/2` directly. The selection omits seven test files and
 doctests outside HTML, cookies, query, session store and utilities. The
 connection suite redirects the adapter module name in inspection and
 upgrade error expectations. Plug still provides the connection struct,
@@ -103,12 +104,41 @@ because parameter names become atoms. Request paths are decoded separately.
 The local suite checks full syntax trees against Plug and evaluates a
 generated matcher with multiple suffix guards, a Unicode prefix and a glob.
 The upstream runner changes the utility call target while preserving expected
-syntax tree metadata. The router DSL and dispatch still require Plug.
+syntax tree metadata.
+
+The [generated router](../../src/router.ex) uses Plug.Builder to assemble
+the pipeline. Its compile hook removes the router macros before Builder
+emits the runtime call to `match/2`. Temper chooses a wildcard, literal
+method or guard for each clause. Path variables are decoded before matching.
+Private and assign updates happen during matching so intervening plugs
+can see them before dispatch. The selected callback runs inside a telemetry
+span, with failures reraised through the generated exception wrapper.
+
+The router suite redirects the router, test client, error handler and
+wrapper exception module names. BEAM imports verify the generated
+match, dispatch and forwarding paths. The Mix consumer also runs
+a parser followed by two nested routers. Forwarding keeps the captured
+glob in path parameters and restores the original request path.
+
+```elixir
+defmodule Reports do
+  use Temper.Plug.Router
+  plug :match
+  plug :dispatch
+
+  get "/report/:year.json" do
+    Temper.Plug.Conn.send_resp(conn, 200, year)
+  end
+
+  match _, do: Temper.Plug.Conn.send_resp(conn, 404, "missing")
+end
+```
 
 ## API coverage
 
 | Plug reference | Temper code | Elixir boundary |
 | --- | --- | --- |
+| Plug.Router | routeMethods, nestedRoute | Compile route clauses and callbacks, merge parameters, dispatch and emit telemetry |
 | Plug.Router.Utils | splitPath, routeSegment, routeHost | Build hygienic patterns, suffix guards and bindings, decode URI components and normalize methods |
 | Plug.run/2,3 | runSteps | Resolve function or module callbacks, check returned connections and log halts |
 | Plug.forward/4 | forwardPath | Scope the path and script fields, dispatch to a module or named function, then restore both fields |
@@ -195,7 +225,7 @@ tuples, which contain request-specific adapter state.
 
 ## Handling failed requests
 
-Place `use Temper.Plug.ErrorHandler` after `use Plug.Router` or
+Place `use Temper.Plug.ErrorHandler` after `use Temper.Plug.Router` or
 `use Plug.Builder`. The [generated macros](../../src/error_handler.ex)
 wrap the pipeline's `call/2` and provide an overridable `handle_errors/2`.
 The callback receives a connection with the status already set, along
@@ -220,7 +250,7 @@ end
 The default callback uses the generated response sender. After the
 callback returns, the handler reraises the original failure with its
 stack. Both the generated wrapper and upstream `Plug.Conn.WrapperError`
-are accepted because the upstream router still wraps route errors.
+are accepted for mixed pipelines.
 Status lookup for errors uses the host `Plug.Exception` protocol.
 Throws and exits receive status 500.
 
@@ -493,8 +523,7 @@ harness checks for the specialized local loop in the generated BEAM.
 `Temper.Plug.run/3` accepts unary functions and module/options pairs.
 The host binding resolves each pair on demand. A step skipped after a halt
 never runs its initializer. The portable `runPipeline` remains available
-for lists of unary functions. Plug.Builder and the forwarded router are
-still provided by Plug. The test adapter suppresses the response body
+for lists of unary functions. The generated router uses Plug.Builder and generated forwarding. The test adapter suppresses the response body
 for HEAD even after middleware rewrites the method to GET.
 
 The comparison harness checks 176 forwarding combinations, including

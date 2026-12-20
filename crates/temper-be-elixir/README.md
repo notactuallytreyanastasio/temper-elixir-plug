@@ -294,7 +294,7 @@ HEAD handling, request IDs, trusted proxy rewrites, request logging, telemetry,
 method overrides, request URLs, binary and iodata HTML escaping, header
 tokens and lists, ordered header lookup and deletion, module and function
 dispatch with halt logging, forwarded path scoping,
-[route pattern compilation](examples/plug/README.md#compiling-route-declarations),
+[route compilation, dispatch and nested forwarding](examples/plug/README.md#compiling-route-declarations),
 before-send registration and execution, cookie fetching, updates and encoding,
 session middleware and connection accessors, and ordinary, file and chunked delivery.
 The compiler generates host-facing callback modules from an optional
