@@ -1350,6 +1350,16 @@
       "to_change_id": "c9708de9-66d7-48c8-b9e4-96a373e13821",
       "weight": 1.0
     },
+    "3b83cea28c7de40c51af": {
+      "author": "Codex",
+      "created_at": "2026-12-20T15:30:57.618356796+00:00",
+      "edge_id": "3b83cea28c7de40c51af",
+      "edge_type": "leads_to",
+      "from_change_id": "5e1b36ad-53e5-4464-801e-78f0e1cf00b9",
+      "rationale": "The next shared libraries diagnostic points to the captured sum",
+      "to_change_id": "7d7425e2-933d-48ce-89c1-9706d3662648",
+      "weight": 1.0
+    },
     "3bfedecfc9f401c943f2": {
       "author": "Codex",
       "created_at": "2026-12-20T00:39:00.626310550+00:00",
@@ -2088,6 +2098,16 @@
       "from_change_id": "c3432604-9dee-4a47-a934-c682eaade5f8",
       "rationale": "Rebuild and compare both optimization stages against the original generated module",
       "to_change_id": "8a88946a-b487-4d18-a3ef-1f59a67f020e",
+      "weight": 1.0
+    },
+    "5ef9093f7d2f22435b8c": {
+      "author": "Codex",
+      "created_at": "2026-12-20T15:30:56.569819764+00:00",
+      "edge_id": "5ef9093f7d2f22435b8c",
+      "edge_type": "leads_to",
+      "from_change_id": "c425ebd8-3218-453c-8368-1c0f61f4998b",
+      "rationale": "Regression tests verify the selected branch and preserve constructor safety",
+      "to_change_id": "5e1b36ad-53e5-4464-801e-78f0e1cf00b9",
       "weight": 1.0
     },
     "5f4b523b3008a95dfe4c": {
@@ -3758,6 +3778,16 @@
       "from_change_id": "430c26e6-fec1-4e92-b1c3-fa8de03e1a28",
       "rationale": "Removing the host dependency exposed a missing generated documentation contract.",
       "to_change_id": "23368cae-19bb-439d-901e-0f3f20e2d736",
+      "weight": 1.0
+    },
+    "9b74e7d41a9a2b8b9e01": {
+      "author": "Codex",
+      "created_at": "2026-12-20T15:30:21.709974207+00:00",
+      "edge_id": "9b74e7d41a9a2b8b9e01",
+      "edge_type": "leads_to",
+      "from_change_id": "bf0b77c5-c210-4f12-b5f9-fe20099fce9a",
+      "rationale": "Factory folding exposed the conditional field writes in the shared Carry constructor",
+      "to_change_id": "c425ebd8-3218-453c-8368-1c0f61f4998b",
       "weight": 1.0
     },
     "9caef3e0f9ec9cdd7a06": {
@@ -5918,6 +5948,16 @@
       "from_change_id": "f39c7ed5-d2b5-4f82-884d-a0694d4c1c86",
       "rationale": "The matrix also identifies list operations needed by Plug pipeline code.",
       "to_change_id": "a0108e62-41a3-4c1a-bf2b-0bbf52e0ba73",
+      "weight": 1.0
+    },
+    "f7896e54566cbb8d6002": {
+      "author": "Codex",
+      "created_at": "2026-12-20T15:30:20.945991045+00:00",
+      "edge_id": "f7896e54566cbb8d6002",
+      "edge_type": "leads_to",
+      "from_change_id": "cad6bd0a-b30e-42a9-890f-3f25dfd691c9",
+      "rationale": "The private Casing.named factory fits the proof",
+      "to_change_id": "bf0b77c5-c210-4f12-b5f9-fe20099fce9a",
       "weight": 1.0
     },
     "f7efea88efeaf8365015": {
@@ -9187,6 +9227,20 @@
       "title": "Verify repeated reads and rejected upgrades",
       "updated_at": "2026-12-20T09:32:49.443122681+00:00"
     },
+    "5e1b36ad-53e5-4464-801e-78f0e1cf00b9": {
+      "author": "Codex",
+      "change_id": "5e1b36ad-53e5-4464-801e-78f0e1cf00b9",
+      "created_at": "2026-12-20T15:30:56.243821156+00:00",
+      "description": "Six targeted CLI tests passed including rejection of effects, identity and mutable fields, reordered initialization, live factories and both branch directions. Five backend unit tests and the 94-case matrix passed with network enabled. 56 parity, one IR-only, 37 gaps. Casing printed #last with strict warnings. All 150 portable Plug tests passed on each target. Generated host library sources matched the previous build byte for byte. Strict Clippy passed.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "b1bfa41c1f97789753ce93a9dd37605ce6e30b4f"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Factories and branch updates verified without changing generated Plug library sources",
+      "updated_at": "2026-12-20T15:30:56.702965743+00:00"
+    },
     "5e1ea867-4fd3-40df-becd-19ef57e09d6c": {
       "author": "Codex",
       "change_id": "5e1ea867-4fd3-40df-becd-19ef57e09d6c",
@@ -10304,6 +10358,19 @@
       "status": "completed",
       "title": "Prove exactly-once wrapper calls around nested maps",
       "updated_at": "2026-12-20T08:02:55.051675815+00:00"
+    },
+    "7d7425e2-933d-48ce-89c1-9706d3662648": {
+      "author": "Codex",
+      "change_id": "7d7425e2-933d-48ce-89c1-9706d3662648",
+      "created_at": "2026-12-20T15:30:57.442708083+00:00",
+      "description": "In shared libraries total calls each with a callback that reassigns sum inside a fallible expression. Prove callback lifetime, order and iteration from the actual user function before specializing. Thread the accumulator without process storage. Keep unsupported escapes diagnostic and test empty lists, captures and failure propagation. Continue the conformance matrix and Plug template reduction.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Lower proven synchronous callback iteration with explicit captured accumulators",
+      "updated_at": "2026-12-20T15:30:57.442708083+00:00"
     },
     "7e15a12f-967d-40a7-a74c-48e15434d794": {
       "author": "Codex",
@@ -12285,6 +12352,20 @@
       "title": "Admit default-start prefix comparisons on pure operands in short-circuiting list predicates",
       "updated_at": "2026-12-20T05:56:02.732946457+00:00"
     },
+    "bf0b77c5-c210-4f12-b5f9-fe20099fce9a": {
+      "author": "Codex",
+      "change_id": "bf0b77c5-c210-4f12-b5f9-fe20099fce9a",
+      "created_at": "2026-12-20T15:30:20.814562607+00:00",
+      "description": "A same-class static factory taking literal arguments may return a direct construction with literals and parameter reads. Reuse the constructor layout proof to exclude state, observable identity and effects. Preserve declaration identity and field ordering. Follow live references to avoid retaining private factories and constructors used only for folded constants.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "b4890844b63b6b420156217625e890df57d6f9e0"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Substitute scalar arguments through private one-return factories using the verified layout",
+      "updated_at": "2026-12-20T15:30:21.214924968+00:00"
+    },
     "c0079cc6-f386-4189-ba74-01ec399e524d": {
       "author": "Codex",
       "change_id": "c0079cc6-f386-4189-ba74-01ec399e524d",
@@ -12520,6 +12601,20 @@
       "status": "completed",
       "title": "Verify WrapperError in a standalone project and the pinned Plug suite",
       "updated_at": "2026-12-20T04:08:55.846614557+00:00"
+    },
+    "c425ebd8-3218-453c-8368-1c0f61f4998b": {
+      "author": "Codex",
+      "change_id": "c425ebd8-3218-453c-8368-1c0f61f4998b",
+      "created_at": "2026-12-20T15:30:21.546024562+00:00",
+      "description": "Combine only distinct writes from literals and local reads when no heap threading is required. Preserve the incoming receiver in an absent else and rebind after the choice if construction continues. Reject unsupported writes through the existing diagnostic. Carry now compiles without extra tuples or runtime state.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "151612bb1f93986f4b972798a256e0e81a869975"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Return or rebind the selected immutable struct in field-only constructor branches",
+      "updated_at": "2026-12-20T15:30:21.920257+00:00"
     },
     "c44d040e-b3f3-4eab-a687-3c6e4d41c92d": {
       "author": "Codex",
@@ -12799,9 +12894,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Prove safe static factory initialization in the shared libraries case",
-      "updated_at": "2026-12-20T15:24:40.645947315+00:00"
+      "updated_at": "2026-12-20T15:30:57.116661859+00:00"
     },
     "cae21336-1667-4c90-9390-78d364e6487e": {
       "author": "Codex",
