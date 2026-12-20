@@ -5,7 +5,10 @@ Code.require_file("temper.out/elixir/middleware/lib/main.ex", __DIR__)
 bindings = Path.join(__DIR__, "temper.out/elixir/middleware/lib/bindings.ex")
 Code.require_file(bindings)
 sources = bindings |> File.read!() |> String.split(~r/^defmodule /m, trim: true)
-Code.compiler_options(ignore_module_conflict: true, docs: true, debug_info: true)
+options = :compile.env_compiler_options()
+true = :deterministic in options
+metadata = :no_line_info not in options
+Code.compiler_options(ignore_module_conflict: true, docs: metadata, debug_info: metadata)
 
 defmodule BeamComparison do
   def compile(module, source, path) do
@@ -17,7 +20,7 @@ defmodule BeamComparison do
     %{beam: beam, stripped: stripped, chunks: Map.new(chunks), exports: Enum.sort(exports)}
   end
 
-  def compare(module, upstream, generated) do
+  def compare(module, upstream, generated, metadata) do
     unless upstream.exports == generated.exports do
       raise "public export mismatch for #{inspect(module)}"
     end
@@ -34,12 +37,22 @@ defmodule BeamComparison do
         "code=#{same?(upstream, generated, ~c"Code")} debug=#{same?(upstream, generated, ~c"Dbgi")} " <>
         "changed=[#{Enum.join(changed, ",")}]"
     )
+
+    if module == Plug.Head do
+      allowed = if metadata, do: [~c"Dbgi", ~c"Docs", ~c"Line"], else: []
+
+      unless changed -- allowed == [] and (metadata or upstream.beam == generated.beam) do
+        raise "Plug.Head parity regression"
+      end
+    end
   end
 
   defp same?(a, b, key), do: Map.fetch!(a.chunks, key) == Map.fetch!(b.chunks, key)
 end
 
-IO.puts("BEAM comparison on Elixir #{System.version()} OTP #{System.otp_release()}")
+IO.puts(
+  "BEAM comparison on Elixir #{System.version()} OTP #{System.otp_release()} metadata=#{metadata}"
+)
 
 for {module, file} <- [
       {Plug.Head, "head"},
@@ -56,6 +69,7 @@ for {module, file} <- [
   BeamComparison.compare(
     module,
     BeamComparison.compile(module, upstream, path),
-    BeamComparison.compile(module, generated, path)
+    BeamComparison.compile(module, generated, path),
+    metadata
   )
 end
