@@ -36,10 +36,10 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | head_test.exs | 3 | All tests |
 | method_override_test.exs | 8 | All tests |
 | html_test.exs | 1 | String escaping only |
-| conn_test.exs | 49 | Top-level tests with direct calls to a supported imported name and arity |
+| conn_test.exs | 52 | Top-level tests with direct calls to a supported imported name and arity |
 
-These 61 tests are separate from the 22 local comparisons. The selection
-omits 86 connection tests, HTML iodata escaping, doctests and 27 other
+These 64 tests are separate from the 24 local comparisons. The selection
+omits 83 connection tests, HTML iodata escaping, doctests and 27 other
 test files. A mixed test can still use upstream operations for setup or
 assertions. Passing these tests establishes no BEAM byte parity.
 
@@ -51,7 +51,9 @@ assertions. Passing these tests establishes no BEAM byte parity.
 | Plug.MethodOverride | methodOverride | Extract a binary _method from fetched body parameters |
 | Plug.Conn.register_before_send | registerBeforeSend | Prepend a unary callback to the private list |
 | Plug.Conn.run_before_send (callback phase) | runCallbacks | Reduce over the connection and check the final state |
-| Plug.Conn.send_resp/3 | sendResponse | Prepare with Plug.Conn.resp/3 and call generated send_resp/1 |
+| Plug.Conn.put_status/2 | isUnsent | Update status without changing response state |
+| Plug.Conn.resp/3 | isUnsent | Prepare the status, body and state together |
+| Plug.Conn.send_resp/3 | sendResponse | Call generated resp/3 and send_resp/1 |
 | Plug.Conn.send_resp/1 | sendResponse | Deliver a prepared response and notify its original owner |
 | Plug.Conn.halt | halt | Set halted in any response state |
 | Plug.Conn.request_url | requestUrl | Project the scheme, host, port, path and query |
@@ -66,7 +68,7 @@ assertions. Passing these tests establishes no BEAM byte parity.
 The compiler reads [the binding manifest](src/elixir.bindings.json) and
 generates the real Plug callbacks in `lib/bindings.ex`. The two method-handling
 pipelines in `compare.exs` share Plug.Builder and the form parser. One
-uses generated delivery after Plug.Conn.resp/3 prepares the response.
+uses generated preparation and delivery through Temper.Plug.Conn.send_resp/3.
 The reference uses Plug.Conn.send_resp/3. HEAD reaches that step as GET, while the adapter suppresses
 the response body. Tests compare full connections separately from response
 tuples, which contain request-specific adapter state.
@@ -170,6 +172,22 @@ no bubbles and no explicitly threaded mutable heap. Only `before_send`,
     sent
   end
   ```
+
+  The optional `unsent` field names an exported `(String): Boolean`
+  predicate. The compiler accepts only a direct comparison or disjunction
+  comparing the argument to known Plug state names. The example's
+  `isUnsent` becomes a module attribute used in response, header and
+  callback guards. There is no runtime string conversion.
+
+  ```elixir
+  @unsent [:unset, :set, :set_chunked, :set_file]
+  ```
+
+  The generated `resp/3` validates status before raising on a sent
+  connection. In the same state, `put_status/2` immediately raises.
+  Tests compare 720 preparations and 80 status updates across eight
+  states. Status normalization still calls `Plug.Conn.Status.code/1`.
+  Body validation accepts binaries and lists without flattening iodata.
 
   The compiler's [Elixir template](../../src/send_resp.ex) checks the
   state, merges cookie headers using Plug.Conn.Cookies.encode/2, checks

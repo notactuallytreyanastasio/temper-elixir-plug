@@ -9,7 +9,7 @@ for each architectural decision.
 | Area | Current evidence | Remaining release criterion |
 | --- | --- | --- |
 | Language semantics | All seven shared `temper_be_testkit::COVERED` cases run on Elixir | Inventory and pass the applicable broader functional and shared program suites. Track exclusions explicitly. |
-| Plug interop | Four generated host modules, twelve portable functions and a native delivery template, 22 local comparisons and 61 selected upstream tests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
+| Plug interop | Four generated host modules, thirteen portable functions and a native delivery template, 24 local comparisons and 64 selected upstream tests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
 | Types and control flow | Sealed struct clauses, checked host arguments and results, callback diagnostics | Cover protocols, general dispatch, typed cross-module imports, stateful callbacks and errors. Test warnings on supported Elixir releases. |
 | OTP | Opt-in local actor demo with registry and lifecycle tests | Map supported semantics to RFC 665 and test lifecycle and failure cases under concurrency. |
 | Code generation | Local value replacement, explicit shared state, native ExUnit | Verify aliasing and exceptional paths against the interpreter. Compare generated code with idiomatic Elixir. |
@@ -18,10 +18,10 @@ for each architectural decision.
 
 ## Next Plug work
 
-1. Replace upstream response preparation in generated `send_resp/3`. Test
-   status normalization, error precedence and iodata against Plug. Generated
-   `send_resp/1` calls the adapter directly. The native template checks states and cookie headers. Plug
-   still prepares responses, encodes cookies and sends files and chunks.
+1. Port status conversion and check numeric boundaries, built-in names
+   and compile-time custom statuses. Generated `resp/3` and `put_status/2`
+   use a shared Temper predicate compiled into native guards. Status
+   conversion, cookie encoding, file and chunked delivery still use Plug.
    Move template logic into Temper as host interop expands.
 2. Replace upstream pipeline runners in the port. Generated halt already
    passes idempotence and adapter checks under Plug.Builder and Plug.run/3.

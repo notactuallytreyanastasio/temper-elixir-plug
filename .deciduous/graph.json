@@ -540,6 +540,16 @@
       "to_change_id": "3280f2fd-e30a-4093-85be-0cb6e0e9d371",
       "weight": 1.0
     },
+    "a9209e76a346b9c03dd7": {
+      "author": "Codex",
+      "created_at": "2026-12-20T00:05:12.887511353+00:00",
+      "edge_id": "a9209e76a346b9c03dd7",
+      "edge_type": "leads_to",
+      "from_change_id": "8d0ddd8d-f016-4c06-aae2-a56b87c35588",
+      "rationale": "Compare both successful updates and exact exception precedence",
+      "to_change_id": "13a1a12a-831d-46d7-bb37-0fd207e7582b",
+      "weight": 1.0
+    },
     "acb71b0b6498f9027fef": {
       "author": "Codex",
       "created_at": "2026-12-19T23:50:38.482172208+00:00",
@@ -680,6 +690,16 @@
       "to_change_id": "230e453f-c7a7-45ad-a167-7c6dec1c37aa",
       "weight": 1.0
     },
+    "d02448e4b19ead279118": {
+      "author": "Codex",
+      "created_at": "2026-12-20T00:05:12.726421910+00:00",
+      "edge_id": "d02448e4b19ead279118",
+      "edge_type": "leads_to",
+      "from_change_id": "5643e4a2-8b56-4eea-8f41-bc7d88e3a16d",
+      "rationale": "Implement preparation with one shared state policy",
+      "to_change_id": "8d0ddd8d-f016-4c06-aae2-a56b87c35588",
+      "weight": 1.0
+    },
     "d828935d3cb9d97cb1b6": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T23:28:28.894491611+00:00",
@@ -698,6 +718,16 @@
       "from_change_id": "2494257c-0289-4a5d-90a0-a1add4e7b430",
       "rationale": "Elixir GenServer.cast supports ordered asynchronous requests with explicit replies.",
       "to_change_id": "d5e78ecf-46d3-497b-9644-07627fbe5dd7",
+      "weight": 1.0
+    },
+    "dc464b7010fe673070ca": {
+      "author": "Codex",
+      "created_at": "2026-12-20T00:05:12.983536906+00:00",
+      "edge_id": "dc464b7010fe673070ca",
+      "edge_type": "leads_to",
+      "from_change_id": "13a1a12a-831d-46d7-bb37-0fd207e7582b",
+      "rationale": "Status conversion is the remaining preparation dependency",
+      "to_change_id": "49caab82-7997-4b2d-baad-186c46084537",
       "weight": 1.0
     },
     "e0d462f62e1b0116bf90": {
@@ -899,6 +929,24 @@
       "status": "completed",
       "title": "Separate halt from response lifecycle guards and inline only complete literal bodies",
       "updated_at": "2026-12-19T23:46:06.395198514+00:00"
+    },
+    "13a1a12a-831d-46d7-bb37-0fd207e7582b": {
+      "author": "Codex",
+      "change_id": "13a1a12a-831d-46d7-bb37-0fd207e7582b",
+      "created_at": "2026-12-20T00:05:12.782278939+00:00",
+      "description": "720 resp cases and 80 put_status cases cover eight states, status boundaries, invalid arguments, HEAD-independent iodata preservation and validation precedence. Passed 24 local comparisons, 28 portable checks, 70 CLI tests, shared suite and clippy. Status.code remains upstream.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "9325bb76c3c142c5e508c06f6dec08d3dfb22b8d",
+        "files": [
+          "crates/temper-be-elixir/examples/plug/compare.exs",
+          "crates/temper-be-elixir/examples/plug/upstream.exs"
+        ]
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Match 800 preparation cases and pass 64 selected upstream tests on both targets",
+      "updated_at": "2026-12-20T00:05:12.830671009+00:00"
     },
     "14b298b9-7d03-4ab6-a1f0-d2a719fb8455": {
       "author": "Robert  Grayson",
@@ -1310,6 +1358,19 @@
       "title": "Preserve ordered repeated request headers across Plug bindings",
       "updated_at": "2026-12-19T23:39:55.951320731+00:00"
     },
+    "49caab82-7997-4b2d-baad-186c46084537": {
+      "author": "Codex",
+      "change_id": "49caab82-7997-4b2d-baad-186c46084537",
+      "created_at": "2026-12-20T00:05:12.936528858+00:00",
+      "description": "Remove upstream Plug.Conn.Status.code/1 from generated response preparation. Cover 100 through 999 and unknown atom failures. Keep custom compile-time mappings and built-in aliases working and track remaining native dependencies.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Port status conversion with built-in and custom statuses",
+      "updated_at": "2026-12-20T00:05:12.936528858+00:00"
+    },
     "4a712bf5-27cb-4785-9599-fdcfa63116d9": {
       "author": "Codex",
       "change_id": "4a712bf5-27cb-4785-9599-fdcfa63116d9",
@@ -1395,9 +1456,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Replace Plug.Conn.resp/3 in generated response preparation",
-      "updated_at": "2026-12-20T00:02:00.810732571+00:00"
+      "updated_at": "2026-12-20T00:05:12.577230203+00:00"
     },
     "5683bd8f-615e-442b-94d8-b24ad22dc0d5": {
       "author": "Robert  Grayson",
@@ -1626,6 +1687,24 @@
       "status": "completed",
       "title": "Propagate copies on reaching paths and check BEAM bytes",
       "updated_at": "2026-12-19T22:43:17.765045924+00:00"
+    },
+    "8d0ddd8d-f016-4c06-aae2-a56b87c35588": {
+      "author": "Codex",
+      "change_id": "8d0ddd8d-f016-4c06-aae2-a56b87c35588",
+      "created_at": "2026-12-20T00:05:12.630687140+00:00",
+      "description": "Reuse literal membership analysis to produce a module attribute for response, header and callback guards. Restrict the input to a complete pure predicate over known state names. Generated resp/3 and put_status/2 preserve their distinct status error precedence.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "426ec4d5166633aef9552eba8be98ade807807b4",
+        "files": [
+          "crates/temper-be-elixir/src/bindings.rs",
+          "crates/temper-be-elixir/src/clauses.rs"
+        ]
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Project finite Temper predicates onto native connection state guards",
+      "updated_at": "2026-12-20T00:05:12.678261423+00:00"
     },
     "8f6502b0-7676-4516-b4eb-2ff68ad88dad": {
       "author": "Codex",
