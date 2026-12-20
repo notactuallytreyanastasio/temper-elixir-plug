@@ -44,7 +44,8 @@ fn evaluate(case: &Case, elixir: &str) -> String {
         &dir,
         files.iter().map(|f| (f.path.as_str(), f.text.as_str())),
     );
-    if let Some(expected) = &case.tests {
+    // Shared programs can contain tests as well as a main output trace.
+    if case.tests.is_some() || p.modules.iter().any(|m| !m.tests.is_empty()) {
         let mut reference = kit::interpret_tests(case).unwrap();
         let library = temper_tmpl::Tested {
             name: p.library.name.clone(),
@@ -60,10 +61,12 @@ fn evaluate(case: &Case, elixir: &str) -> String {
             .into_iter()
             .filter_map(|(name, cause)| cause.map(|msg| (name, msg)))
             .collect();
-        let mut expected = expected.clone();
+        let mut expected = case.tests.clone().unwrap_or_default();
         expected.sort();
         assert_eq!(failures, expected, "{}", case.key);
-        return "pass".into();
+        if case.tests.is_some() {
+            return "pass".into();
+        }
     }
     let out = Command::new(elixir)
         .current_dir(dir.join(&p.library.name))

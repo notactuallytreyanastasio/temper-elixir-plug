@@ -83,7 +83,7 @@ string-order	pass
 jumps	pass (IR only)
 modules	Elixir requires a root module after its dependencies
 imports-library	modules.sum()
-testing	non-literal or mutable module binding
+testing	pass
 renamed	pass
 async-turns	New
 libraries	pass
