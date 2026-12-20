@@ -1,0 +1,24 @@
+// Keep verification lazy. A valid body token makes header lookup unnecessary.
+export let csrfRequest<C>(
+  conn: C, method: String, skip: Boolean, body: fn (): Boolean,
+  header: fn (): Boolean, clear: Boolean, ignore: fn (C): C, deny: fn (): C,
+): C {
+  if (method == "HEAD" || method == "GET" || method == "OPTIONS"
+      || body() || header() || skip) { return conn; }
+  if (clear) { ignore(conn) } else { deny() }
+}
+
+export let csrfResponse<C>(
+  conn: C, method: String, skip: Boolean, xhr: fn (): Boolean,
+  javascript: fn (): Boolean, deny: fn (): C, commit: fn (C): C,
+): C {
+  if (method == "GET" && !skip && !xhr() && javascript()) {
+    deny()
+  } else {
+    commit(conn)
+  }
+}
+
+export let csrfHost(host: String, allowed: String, suffix: fn (String, String): Boolean): Boolean {
+  if (allowed.indexOf(".") == String.begin) { suffix(host, allowed) } else { host == allowed }
+}

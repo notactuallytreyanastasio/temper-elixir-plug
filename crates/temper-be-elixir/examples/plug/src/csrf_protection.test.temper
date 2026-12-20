@@ -1,0 +1,36 @@
+test("CSRF request checks are lazy and select the configured failure action") {
+  let yes: fn (): Boolean = fn (): Boolean { true };
+  let no: fn (): Boolean = fn (): Boolean { false };
+  let never: fn (): Boolean = fn (): Boolean { panic() };
+  let ignore: fn (Int): Int = fn (c: Int): Int { c + 1 };
+  let deny: fn (): Int = fn (): Int { 403 };
+  for (let method of ["HEAD", "GET", "OPTIONS"]) {
+    assert(csrfRequest<Int>(1, method, false, never, never, false, ignore, deny) == 1);
+  }
+  assert(csrfRequest<Int>(1, "POST", false, yes, never, false, ignore, deny) == 1);
+  assert(csrfRequest<Int>(1, "POST", false, no, yes, false, ignore, deny) == 1);
+  assert(csrfRequest<Int>(1, "POST", false, no, no, true, ignore, deny) == 2);
+  assert(csrfRequest<Int>(1, "POST", false, no, no, false, ignore, deny) == 403);
+}
+
+test("CSRF response policy checks origins before committing the session") {
+  let yes: fn (): Boolean = fn (): Boolean { true };
+  let no: fn (): Boolean = fn (): Boolean { false };
+  let never: fn (): Boolean = fn (): Boolean { panic() };
+  let commit: fn (Int): Int = fn (c: Int): Int { c + 1 };
+  let deny: fn (): Int = fn (): Int { 403 };
+  assert(csrfResponse<Int>(1, "POST", false, never, never, deny, commit) == 2);
+  assert(csrfResponse<Int>(1, "GET", false, yes, never, deny, commit) == 2);
+  assert(csrfResponse<Int>(1, "GET", false, no, yes, deny, commit) == 403);
+  assert(csrfResponse<Int>(1, "GET", false, no, no, deny, commit) == 2);
+}
+
+test("CSRF host policy restricts suffix matching to leading dots") {
+  let never: fn (String, String): Boolean = fn (h: String, a: String): Boolean { panic() };
+  let suffix: fn (String, String): Boolean = fn (h: String, a: String): Boolean {
+    h == "one.example" && a == ".example"
+  };
+  assert(csrfHost("one.example", "one.example", never));
+  assert(!csrfHost("one.example", "example", never));
+  assert(csrfHost("one.example", ".example", suffix));
+}

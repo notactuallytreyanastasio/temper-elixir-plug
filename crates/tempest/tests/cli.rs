@@ -3291,6 +3291,14 @@ fn elixir_plug_string_and_branch_semantics() {
             include_str!("../../temper-be-elixir/examples/plug/src/ets.test.temper"),
         ),
         (
+            "csrf_protection.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/csrf_protection.temper"),
+        ),
+        (
+            "csrf_protection.test.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/csrf_protection.test.temper"),
+        ),
+        (
             "csrf.temper",
             include_str!("../../temper-be-elixir/examples/plug/src/csrf.temper"),
         ),
@@ -3528,8 +3536,11 @@ fn elixir_plug_string_and_branch_semantics() {
         let adapters =
             fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
         // Count module declarations separately from Builder's quoted declaration.
-        assert_eq!(adapters.matches("\n  @behaviour Plug\n").count(), 10);
+        assert_eq!(adapters.matches("\n  @behaviour Plug\n").count(), 11);
         assert_eq!(adapters.matches("\n      @behaviour Plug\n").count(), 1);
+        assert!(adapters.contains("Temper.A.csrf_request("));
+        assert!(adapters.contains("Temper.A.csrf_response("));
+        assert!(!adapters.contains("Plug.CSRFProtection.call("));
         assert!(adapters.contains("use Temper.Plug.Builder, unquote(options)"));
         assert!(adapters.contains("Temper.A.static_range("));
         assert!(!adapters.contains("Plug.Static.call("));
@@ -4128,6 +4139,28 @@ fn elixir_plug_string_and_branch_semantics() {
                 r#""headers_module": "Temper.Plug.Multipart""#,
                 r#""headers_module": "Temper.Plug.Conn.Utils""#,
                 "multipart_reader requires multipart_headers",
+            ),
+            (
+                "csrfRequest",
+                "csrfResponse",
+                "expected CSRF request policy",
+            ),
+            ("csrfResponse", "csrfHost", "expected CSRF response policy"),
+            ("csrfHost", "csrfRequest", "expected CSRF host policy"),
+            (
+                r#", "token": "csrfToken""#,
+                "",
+                "csrf_protection requires csrf_state with token",
+            ),
+            (
+                r#""host": "csrfHost", "connection": "Temper.Plug.Conn""#,
+                r#""host": "csrfHost", "connection": "Temper.Other""#,
+                "csrf_protection requires conn_session and before_send",
+            ),
+            (
+                "invalidCrossOriginRequestErrorDefaults",
+                "badRequestErrorDefaults",
+                "requires an exception binding with status 403",
             ),
             (
                 "multipartContent",
