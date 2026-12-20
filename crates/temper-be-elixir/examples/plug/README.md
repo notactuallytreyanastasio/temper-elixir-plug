@@ -23,7 +23,7 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 30 generated tests
+loads the compiled middleware application and runs its 32 generated tests
 plus one integration test. The reference VM sees only dependency BEAMs.
 
 For offline runs pass an archive directory to `./verify.sh` containing
@@ -57,7 +57,7 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | conn/cookies_test.exs | 16 | All 13 tests and three doctests |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 151 tests and nine doctests are separate from the 53 local comparisons.
+These 151 tests and nine doctests are separate from the 57 local comparisons.
 The selection omits 28 connection tests, doctests outside HTML
 and cookies, and 24 other test files. A mixed test can still use upstream operations for setup or
 assertions. Passing these tests establishes no BEAM byte parity.
@@ -72,6 +72,7 @@ assertions. Passing these tests establishes no BEAM byte parity.
 | Plug.MethodOverride | methodOverride | Extract a binary _method from fetched body parameters |
 | Plug.Conn.register_before_send | registerBeforeSend | Prepend a unary callback to the private list |
 | Plug.Conn.run_before_send (callback phase) | runCallbacks | Reduce over the connection and check the final state |
+| Plug.Conn.put_resp_cookie/3,4 and delete_resp_cookie/2,3 | cookieOptions | Check state, sign or encrypt via Plug.Crypto and update the connection |
 | Plug.Conn.fetch_cookies/1,2 and get_cookies/1, get_resp_cookies/1 | requestCookies, responseCookies | Project headers and response metadata, check fetch state and call Plug.Crypto |
 | Plug.Conn.Cookies.decode/1 | decodeCookies | Accept a binary and return a native map |
 | Plug.Conn.Cookies.encode/1,2 | encodeCookie, cookieExpiry | Convert options, iodata and calendar time into formatter arguments |
@@ -264,8 +265,8 @@ no bubbles and no explicitly threaded mutable heap. Only `before_send`,
   end
   ```
 
-  The host checks response state before the list guard. The request and
-  response validation rules remain in Elixir templates. The local test
+  The host checks response state before the list guard. Prepending uses
+  the same response validation as the single setter. The local test
   compares 512 combinations across two operations, two adapters, eight
   states and sixteen input lists or invalid arguments. These include
   non-UTF-8 bytes, multiple errors in one list and repeated keys.
@@ -282,8 +283,16 @@ no bubbles and no explicitly threaded mutable heap. Only `before_send`,
 
   The Elixir binding reduces arbitrary enumerables with `Enum.reduce/3`.
   Each step validates a pair before calling the portable setter. No
-  later entries are pulled after an error. The host still owns this
-  reduction and the byte validation rules.
+  later entries are pulled after an error. The host checks request
+  restrictions and the test adapter's lowercase rule.
+
+  For response headers the optional `checks` object names two exported
+  Temper predicates. The compiler verifies that the key rejects colon,
+  newline, carriage return and NUL, and the value rejects the same set
+  except colon. A single `:binary.match/2` checks each binary. Cookie
+  delivery in the same module reuses the value predicate. Without this
+  option the binding retains the inline tests. Local comparisons cover
+  all 65,536 two-byte sequences as both keys and values.
 
 * `update_header` requires a matching `put_header` in the same module.
   It checks connection state and argument types before passing a unary
@@ -398,7 +407,15 @@ no bubbles and no explicitly threaded mutable heap. Only `before_send`,
   signed and encrypted request values to Plug.Crypto and retains decoded
   Elixir terms. Tests include 100 combinations of headers and response
   options, invalid tokens and the upstream signing and encryption tests.
-  Response cookie writes and deletions still use upstream Plug.Conn.
+* `response_cookie` passes opaque keys and values to the generic
+  `cookieOptions` function. On HTTPS it starts with a secure default.
+  Later options win, including explicit `secure: false`. Deletion forces
+  epoch expiry and zero age after all caller options. The
+  [binding](../../src/response_cookie.ex) handles Plug.Crypto and keeps
+  the original term visible to callers on fetched connections. Local
+  tests compare 512 writes and deletions across schemes, states and
+  options. Signed and encrypted values are read in both directions
+  between Plug and generated code.
 * `binary_map` exposes a Temper function of type
   `String → Map<String, String>` under a checked host name. The cookie
   decoder folds semicolon-separated segments into a map, retaining the

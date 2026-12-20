@@ -285,7 +285,7 @@ Plug.Builder pipelines and compares it with Plug 1.18.1. It includes
 HEAD handling, method overrides, request URLs, binary and iodata HTML escaping, header
 tokens and lists, ordered header lookup and deletion, module and function
 dispatch with halt logging, forwarded path scoping,
-before-send registration and execution, cookie fetching and encoding, and ordinary, file and chunked delivery.
+before-send registration and execution, cookie fetching, updates and encoding, and ordinary, file and chunked delivery.
 The compiler generates host-facing callback modules from an optional
 [checked manifest](examples/plug/src/elixir.bindings.json).
 
@@ -306,7 +306,10 @@ The compiler generates host-facing callback modules from an optional
   Splitting on an empty
   delimiter returns code points. A presence check of the form
   `text.indexOf("literal") is StringIndex` uses `:binary.match/2` for a
-  nonempty literal with no start argument. Returning the index itself
+  nonempty literal with no start argument. Tail disjunctions of such
+  checks on the same local compile to one search with a pattern list.
+  Different subjects or intervening work preserve short-circuit order.
+  Returning the index itself
   and explicit starting offsets remain unsupported. String concatenation
   chains use one sequence of `<>` operators for trailing literals and
   local reads. Shared prefixes and effectful operands keep their evaluation

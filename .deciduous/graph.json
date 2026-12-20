@@ -20,6 +20,16 @@
       "to_change_id": "d961ff27-6f2e-462c-997b-b32c801d1eee",
       "weight": 1.0
     },
+    "0511f4e1cfd8feebf6a8": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:45:27.937268929+00:00",
+      "edge_id": "0511f4e1cfd8feebf6a8",
+      "edge_type": "leads_to",
+      "from_change_id": "4a9078d0-15b5-4993-a2cd-f631a96b0f40",
+      "rationale": "Build on verified cookie and private map APIs",
+      "to_change_id": "7e15a12f-967d-40a7-a74c-48e15434d794",
+      "weight": 1.0
+    },
     "054a02ea5a858f17101b": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:01.476783370+00:00",
@@ -420,6 +430,16 @@
       "to_change_id": "de936545-1c63-452d-b845-3ff24f6cbb12",
       "weight": 1.0
     },
+    "47043c2c14518676593d": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:45:13.099594844+00:00",
+      "edge_id": "47043c2c14518676593d",
+      "edge_type": "leads_to",
+      "from_change_id": "3104e19d-b99a-4dff-bd47-4165bf64de82",
+      "rationale": "Verify behavior and call targets",
+      "to_change_id": "394187d3-702f-4184-a4fe-07582f7e6471",
+      "weight": 1.0
+    },
     "4c67865ee409d6d5db4c": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:04.700468423+00:00",
@@ -800,6 +820,16 @@
       "to_change_id": "ac98f031-bf6d-4b8c-b038-d69d700241e2",
       "weight": 1.0
     },
+    "8976324c106505905403": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:45:12.794068978+00:00",
+      "edge_id": "8976324c106505905403",
+      "edge_type": "leads_to",
+      "from_change_id": "9ecd36e2-596d-480e-85a0-bbe127c62136",
+      "rationale": "Bind both cookie writers to the same Temper function",
+      "to_change_id": "3104e19d-b99a-4dff-bd47-4165bf64de82",
+      "weight": 1.0
+    },
     "8a062230658a7bfb2217": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:02.869435692+00:00",
@@ -950,6 +980,26 @@
       "to_change_id": "4df9dff1-6eed-4333-b770-03dd8d18ba69",
       "weight": 1.0
     },
+    "a2d765c0ae0f4bcb979a": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:45:27.833443187+00:00",
+      "edge_id": "a2d765c0ae0f4bcb979a",
+      "edge_type": "leads_to",
+      "from_change_id": "b711138b-85c1-4847-b53e-c9eb5bf68383",
+      "rationale": "Exercise full byte range and redirected imports",
+      "to_change_id": "4a9078d0-15b5-4993-a2cd-f631a96b0f40",
+      "weight": 1.0
+    },
+    "a64c1232c7fdc26e8a99": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:45:13.744423213+00:00",
+      "edge_id": "a64c1232c7fdc26e8a99",
+      "edge_type": "leads_to",
+      "from_change_id": "59a26b67-c532-443c-aaab-e29339b56bb2",
+      "rationale": "Preserve control-byte rejection on arbitrary binaries",
+      "to_change_id": "b711138b-85c1-4847-b53e-c9eb5bf68383",
+      "weight": 1.0
+    },
     "a72fa8ea67f77644bb9f": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:01.885223765+00:00",
@@ -978,6 +1028,16 @@
       "from_change_id": "8d0ddd8d-f016-4c06-aae2-a56b87c35588",
       "rationale": "Compare both successful updates and exact exception precedence",
       "to_change_id": "13a1a12a-831d-46d7-bb37-0fd207e7582b",
+      "weight": 1.0
+    },
+    "aabdf783d276fbba9d98": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:45:13.372518701+00:00",
+      "edge_id": "aabdf783d276fbba9d98",
+      "edge_type": "leads_to",
+      "from_change_id": "394187d3-702f-4184-a4fe-07582f7e6471",
+      "rationale": "Move cookie and response header byte checks into Temper",
+      "to_change_id": "59a26b67-c532-443c-aaab-e29339b56bb2",
       "weight": 1.0
     },
     "ac5ffaecccbba6b1f964": {
@@ -1148,6 +1208,16 @@
       "from_change_id": "6a012755-3ab4-438c-8d53-91fda03c0090",
       "rationale": "The host owns dispatch and message delivery",
       "to_change_id": "1e506739-457e-4f9f-85df-5b332cc9b2a4",
+      "weight": 1.0
+    },
+    "bf0127e9eec6826f9a3d": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:45:12.457633219+00:00",
+      "edge_id": "bf0127e9eec6826f9a3d",
+      "edge_type": "leads_to",
+      "from_change_id": "5123b941-3722-4432-b7c2-ede5efd686e5",
+      "rationale": "Move option precedence into portable code",
+      "to_change_id": "9ecd36e2-596d-480e-85a0-bbe127c62136",
       "weight": 1.0
     },
     "bf8b7312c855cb2df1a0": {
@@ -2044,6 +2114,20 @@
       "title": "Use structs with stable instance references",
       "updated_at": "2026-12-19T17:59:03.707363380+00:00"
     },
+    "3104e19d-b99a-4dff-bd47-4165bf64de82": {
+      "author": "Codex",
+      "change_id": "3104e19d-b99a-4dff-bd47-4165bf64de82",
+      "created_at": "2026-12-20T01:45:12.628726043+00:00",
+      "description": "The checked response_cookie binding delegates signing and encryption to Plug.Crypto, validates before sent-state errors and updates the visible map only when fetched.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "a9e1e601f6af88f18827a30382be79f6796caf71"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Keep cookie wire values separate from the original visible terms",
+      "updated_at": "2026-12-20T01:45:12.713954553+00:00"
+    },
     "3280f2fd-e30a-4093-85be-0cb6e0e9d371": {
       "author": "Robert  Grayson",
       "change_id": "3280f2fd-e30a-4093-85be-0cb6e0e9d371",
@@ -2108,6 +2192,20 @@
       "status": "completed",
       "title": "Hidden state couples objects to a process",
       "updated_at": "2026-12-19T17:59:06.670867430+00:00"
+    },
+    "394187d3-702f-4184-a4fe-07582f7e6471": {
+      "author": "Codex",
+      "change_id": "394187d3-702f-4184-a4fe-07582f7e6471",
+      "created_at": "2026-12-20T01:45:12.897931782+00:00",
+      "description": "Upstream redirects all four writer arities including the five nested signed and encrypted tests. Local comparisons exercise both schemes, fetched and unfetched connections, eight states and eight option lists.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "a03ee6e3ab3d785778b60d28e227934174127060"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify 512 response cookie mutations and bidirectional Plug.Crypto compatibility",
+      "updated_at": "2026-12-20T01:45:12.988516766+00:00"
     },
     "39fa4a07-a0dd-47f8-b49b-b09114d16fa6": {
       "author": "Robert  Grayson",
@@ -2244,6 +2342,20 @@
       "title": "Exercise pinned upstream Plug tests on generated APIs",
       "updated_at": "2026-12-20T00:02:00.304901025+00:00"
     },
+    "4a9078d0-15b5-4993-a2cd-f631a96b0f40": {
+      "author": "Codex",
+      "change_id": "4a9078d0-15b5-4993-a2cd-f631a96b0f40",
+      "created_at": "2026-12-20T01:45:27.727050069+00:00",
+      "description": "All 131,072 placements matched. Imports require generated predicates. 91 CLI tests, 32 tests on each portable target, 33 offline Mix tests, 57 local comparisons and 151 upstream tests plus nine doctests on each target passed. Shared inventory retains 64 translation gaps.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "bf4dcf73ade6c8fc83a9c1793fe4479fe0c2cdb4"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify response headers against Plug for every two-byte key and value",
+      "updated_at": "2026-12-20T01:45:27.775445404+00:00"
+    },
     "4c60ab64-7129-4269-b45c-6ff973926457": {
       "author": "Robert  Grayson",
       "change_id": "4c60ab64-7129-4269-b45c-6ff973926457",
@@ -2346,9 +2458,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Port Plug.Conn.put_resp_cookie and delete_resp_cookie",
-      "updated_at": "2026-12-20T01:38:49.347222478+00:00"
+      "updated_at": "2026-12-20T01:45:12.087235381+00:00"
     },
     "52122e40-7a71-4747-8c6f-94d70ca7462b": {
       "author": "Robert  Grayson",
@@ -2450,6 +2562,20 @@
       "status": "completed",
       "title": "Check radix and overflow while parsing signed integers",
       "updated_at": "2026-12-20T00:30:49.788314708+00:00"
+    },
+    "59a26b67-c532-443c-aaab-e29339b56bb2": {
+      "author": "Codex",
+      "change_id": "59a26b67-c532-443c-aaab-e29339b56bb2",
+      "created_at": "2026-12-20T01:45:13.172388888+00:00",
+      "description": "Reuse the disjunction analysis for equality and literal indexOf presence tests. Different subjects, intervening statements and nonliteral patterns cannot use this rewrite.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "44cadaec11fabfa14e762ec3d93236ed12aff59a"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Combine tail searches of one local into a single binary match",
+      "updated_at": "2026-12-20T01:45:13.284416064+00:00"
     },
     "5d993daf-f076-4fb3-af5f-ec50c00a652d": {
       "author": "Robert  Grayson",
@@ -2727,6 +2853,19 @@
       "status": "completed",
       "title": "Propagate copies on reaching paths and check BEAM bytes",
       "updated_at": "2026-12-19T22:43:17.765045924+00:00"
+    },
+    "7e15a12f-967d-40a7-a74c-48e15434d794": {
+      "author": "Codex",
+      "change_id": "7e15a12f-967d-40a7-a74c-48e15434d794",
+      "created_at": "2026-12-20T01:45:27.887477473+00:00",
+      "description": "Reuse generated cookie fetching and private map updates. Exercise one-time fetching, normalization, present null values, configuration priorities and sent-state errors against upstream tests.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Port Plug.Conn session lifecycle and accessors to Temper",
+      "updated_at": "2026-12-20T01:45:27.887477473+00:00"
     },
     "83ef492f-5208-4e9b-be55-8d222e355513": {
       "author": "Codex",
@@ -3029,6 +3168,20 @@
       "title": "Keep middleware traversal portable and defer host dispatch until each step",
       "updated_at": "2026-12-20T00:37:44.068271584+00:00"
     },
+    "9ecd36e2-596d-480e-85a0-bbe127c62136": {
+      "author": "Codex",
+      "change_id": "9ecd36e2-596d-480e-85a0-bbe127c62136",
+      "created_at": "2026-12-20T01:45:12.251902251+00:00",
+      "description": "HTTPS contributes a default. Caller options override it in list order. Deletions force zero age and epoch expiry last. The generic map preserves arbitrary host metadata.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "57851f31afb9491f379e8a6c812f30731a5cb1c6"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Resolve cookie attributes in Temper with opaque generic maps and ordered option pairs",
+      "updated_at": "2026-12-20T01:45:12.351788250+00:00"
+    },
     "a0108e62-41a3-4c1a-bf2b-0bbf52e0ba73": {
       "author": "Codex",
       "change_id": "a0108e62-41a3-4c1a-bf2b-0bbf52e0ba73",
@@ -3273,6 +3426,20 @@
       "status": "completed",
       "title": "Distinguish omitted header options from explicit nil at the Elixir boundary",
       "updated_at": "2026-12-20T01:09:23.352659481+00:00"
+    },
+    "b711138b-85c1-4847-b53e-c9eb5bf68383": {
+      "author": "Codex",
+      "change_id": "b711138b-85c1-4847-b53e-c9eb5bf68383",
+      "created_at": "2026-12-20T01:45:13.507206392+00:00",
+      "description": "Resolve the two predicates before emitting helpers to avoid binding order dependence. Check the exported signature, body and parameter identity. Share the value check with cookie delivery. Older manifests retain inline tests.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "650cbeef758fae7253c175864e67fe031b4759ce"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Require the exact delimiter set before using portable header checks",
+      "updated_at": "2026-12-20T01:45:13.633544661+00:00"
     },
     "b7956b74-cb7e-4632-9400-707df9f4c469": {
       "author": "Codex",
