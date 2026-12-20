@@ -220,6 +220,63 @@ defmodule PlugParityTest do
     :ok
   end
 
+  test "ETS hits refresh only the timestamp and misses leave the table empty" do
+    for store <- [Plug.Session.ETS, Temper.Plug.Session.ETS] do
+      table = :ets.new(:records, [:private])
+      assert {nil, %{}} == store.get(%{}, "key", table)
+      assert :ets.info(table, :size) == 0
+      :ets.insert(table, {"key", %{n: 1}, {0, 0, 0}})
+      assert {"key", %{n: 1}} == store.get(%{}, "key", table)
+      assert [{"key", %{n: 1}, stamp}] = :ets.lookup(table, "key")
+      assert stamp > {0, 0, 0}
+      assert "key" == store.put(%{}, "key", %{n: 2}, table)
+      assert {"key", %{n: 2}} == store.get(%{}, "key", table)
+      assert :ok == store.delete(%{}, "key", table)
+      assert :ets.info(table, :size) == 0
+    end
+  end
+
+  test "record reservation preserves occupied entries and stops after 100 attempts" do
+    table = :ets.new(:reservations, [:private])
+    :ets.insert(table, {:taken, :original})
+    claim = fn key -> :ets.insert_new(table, {key, :new}) end
+    count = fn -> :ets.update_counter(table, :tries, 1, {:tries, 0}) end
+    candidate = fn -> if count.() < 3, do: :taken, else: :available end
+    assert :available == Temper.Middleware.reserve_record(candidate, claim, fn -> flunk() end)
+    assert [{:tries, 3}] == :ets.take(table, :tries)
+    retry = fn ->
+      count.()
+      :taken
+    end
+    assert :full == Temper.Middleware.reserve_record(retry, claim, fn -> :full end)
+    assert [{:tries, 100}] == :ets.lookup(table, :tries)
+    assert [{:taken, :original}] == :ets.lookup(table, :taken)
+    assert [{:available, :new}] == :ets.lookup(table, :available)
+  end
+
+  test "ETS shorthand uses generated code and explicit store modules keep their identity" do
+    for {name, expected} <- [{:ets, Temper.Plug.Session.ETS}, {Plug.Session.ETS, Plug.Session.ETS}] do
+      assert %{store: ^expected, store_config: :records} =
+               Temper.Plug.Session.init(store: name, key: "example", table: :records)
+
+      assert_raise KeyError, fn -> Temper.Plug.Session.init(store: name, key: "example") end
+    end
+  end
+
+  test "concurrent ETS writers can read back their own records" do
+    table = :ets.new(:records, [:public])
+    store = Temper.Plug.Session.ETS
+    1..32
+    |> Task.async_stream(fn n ->
+      key = store.put(%{}, nil, %{n: n}, table)
+      assert {^key, %{n: ^n}} = store.get(%{}, key, table)
+      :ok
+    end)
+    |> Enum.each(fn result -> assert {:ok, :ok} == result end)
+
+    assert :ets.info(table, :size) == 32
+  end
+
   defp caught(fun) do
     fun.()
     flunk("expected a nonlocal return")

@@ -15,6 +15,7 @@ defmodule Upstream do
     "lib/plug/conn/query.ex" =>
       "02c1e1ae7bc556f4002289e80d3eeadd88272eb83b9590d95b6d0b6491f85115",
     "plug/conn/query_test" => "7cf8bdff3e4fc49a44d8d05d91b473eed3a5d1640740a653b05041946fa9718e",
+    "plug/session/ets_test" => "5bc6ea3766841475fdc22695a03c1d50bcec0d44b21eaf04379928e383cac6f4",
     "plug/session_test" => "37d67da0a03702847979da2ffe29843e1e92fd956b77c2fd6fced200d16d146c",
     "lib/plug/conn/cookies.ex" =>
       "02d9b0307623738ad2a14217d9b1577e225e00dcfb14a4d964e51c22821f8987",
@@ -279,6 +280,9 @@ defmodule Upstream do
       {:., dot, [{:__aliases__, meta, [:Plug]}, op]} when op in [:run, :forward] ->
         {:., dot, [{:__aliases__, meta, [:Temper, :Plug]}, op]}
 
+      {:__aliases__, meta, [:Plug, :Session, :ETS]} when suite in ["session", "session/ets"] ->
+        {:__aliases__, meta, [:Temper, :Plug, :Session, :ETS]}
+
       {:__aliases__, meta, [:Plug, module]} when module in [:Head, :MethodOverride, :RequestId, :RewriteOn, :Session, :Telemetry, :Logger] ->
         {:__aliases__, meta, [:Temper, :Plug, module]}
 
@@ -357,6 +361,9 @@ defmodule Upstream do
 
         "conn" ->
           {Plug.Conn, Temper.Plug.Conn, @conn}
+
+        "session/ets" ->
+          {Plug.Session.ETS, Temper.Plug.Session.ETS, [init: 1, get: 3, put: 4, delete: 3]}
 
         "session" ->
           {Plug.Conn, Temper.Plug.Conn,
@@ -586,6 +593,13 @@ defmodule Upstream do
       {{Temper.Plug.Conn, :read_body, []}, [length: 1_000_000]} =
         parser_module.init([])
 
+      {_, store} = List.keyfind(modules, Temper.Plug.Session.ETS, 0)
+      {:ok, {_, [imports: store_calls]}} = :beam_lib.chunks(store, [:imports])
+      true = {Temper.Middleware, :reserve_record, 3} in store_calls
+      true = {Temper.Middleware, :load_record, 3} in store_calls
+      true = {:ets, :insert_new, 2} in store_calls
+      false = Enum.any?(store_calls, &match?({Plug.Session.ETS, _, _}, &1))
+
       {_, middleware} = List.keyfind(modules, Temper.Plug.Session, 0)
       {:ok, {_, [imports: session_calls]}} = :beam_lib.chunks(middleware, [:imports])
       true = {Temper.Middleware, :commit_session, 7} in session_calls
@@ -668,6 +682,7 @@ defmodule Upstream do
             "html",
             "conn",
             "session",
+            "session/ets",
             "conn/wrapper_error",
             "conn/status",
             "conn/cookies",
@@ -765,7 +780,7 @@ defmodule Upstream do
         count
       end
 
-    [3, 8, 7, 13, 5, 5, 5, 8, 126, 13, 2, 12, 16, 29, 41, 32, 16, 6] = counts
+    [3, 8, 7, 13, 5, 5, 5, 8, 126, 13, 4, 2, 12, 16, 29, 41, 32, 16, 6] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = ExUnit.run()
     true = total == Enum.sum(counts)
   end

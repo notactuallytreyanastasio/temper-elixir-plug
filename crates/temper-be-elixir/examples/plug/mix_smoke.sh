@@ -64,6 +64,8 @@ defmodule ConsumerTest do
   test "generated session middleware persists, renews and drops an ETS session" do
     table = :ets.new(:sessions, [:set, :private])
     config = Temper.Plug.Session.init(store: :ets, key: "example", table: table)
+    assert config.store == Temper.Plug.Session.ETS
+    assert config.store_config == table
     load = fn conn ->
       conn |> Temper.Plug.Session.call(config) |> Temper.Plug.Conn.fetch_session()
     end
