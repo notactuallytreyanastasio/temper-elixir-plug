@@ -12,7 +12,7 @@ def parse(conn, "application", "x-www-form-urlencoded", _, {{mod, fun, args}, op
   case apply(mod, fun, [conn, opts | args]) do
     {:ok, raw, next} ->
       validation = Keyword.get(opts, :validate_utf8, true)
-      params = Temper.Decoder.decode(raw, %{}, Plug.Parsers.BadEncodingError, validation)
+      params = Temper.Decoder.decode(raw, %{}, :temper_bad_encoding, validation)
       {:ok, params, next}
 
     {:more, _, next} ->

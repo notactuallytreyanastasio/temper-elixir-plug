@@ -199,11 +199,13 @@ enum Binding {
         wrapper: String,
     },
     Upload {
+        upload_error: Option<String>,
         module: String,
         function: String,
         transfer: String,
     },
     MultipartParser {
+        bad_encoding: Option<String>,
         upload: Option<String>,
         module: String,
         function: String,
@@ -214,6 +216,7 @@ enum Binding {
         utils: String,
     },
     FormParser {
+        bad_encoding: Option<String>,
         read_errors: Option<ReadErrors>,
         module: String,
         function: String,
@@ -912,21 +915,42 @@ impl Generator<'_> {
                 ],
                 Binding::MultipartParser {
                     upload,
+                    bad_encoding,
                     connection,
                     reader,
                     utils,
                     query_module,
                     ..
                 } => {
-                    if let Some(name) = upload
-                        && !bindings
-                            .iter()
-                            .any(|b| matches!(b, Binding::Upload {module, ..} if module == name))
-                    {
-                        return Err(format!(
-                            "{context}: multipart_parser requires upload in {name}"
-                        ));
-                    }
+                    // The upload service and multipart writer must raise the same
+                    // type. Keep host callback failures in the rescue list too.
+                    let upload_error = if let Some(name) = upload {
+                        let Some(Binding::Upload { upload_error, .. }) = bindings.iter().find(
+                            |b| matches!(b, Binding::Upload { module, .. } if module == name),
+                        ) else {
+                            return Err(format!(
+                                "{context}: multipart_parser requires upload in {name}"
+                            ));
+                        };
+                        upload_error.as_deref()
+                    } else {
+                        None
+                    };
+                    let mut passthrough = vec!["Plug.UploadError", "Plug.Parsers.BadEncodingError"];
+                    passthrough.extend(upload_error);
+                    passthrough.extend(bad_encoding.as_deref());
+                    body = body
+                        .replace(":temper_passthrough", &passthrough.join(", "))
+                        .replace(
+                            ":temper_upload_error",
+                            upload_error.unwrap_or("Plug.UploadError"),
+                        )
+                        .replace(
+                            ":temper_bad_encoding",
+                            bad_encoding
+                                .as_deref()
+                                .unwrap_or("Plug.Parsers.BadEncodingError"),
+                        );
                     if !bindings.iter().any(|b| matches!(b, Binding::MultipartReader {module, function,media} if module == connection && function == reader && media == utils)) {
                         return Err(format!("{context}: multipart_parser requires matching multipart_reader in {connection}"));
                     }
@@ -1271,23 +1295,30 @@ impl Generator<'_> {
         }
         // Resolve after collecting all definitions so declaration order does
         // not affect the parser. A module with exception/1 alone is insufficient.
-        let require_error = |owner: &str, name: &String, expected: i32| -> Result<(), String> {
-            if let Some(Binding::Exception { function, .. }) =
-                definitions.get(&(name, "exception".to_owned(), 1))
-            {
-                let (_, _, body, _) = self.exported_binding(m, function)?;
-                if let Some((code, _)) = self
-                    .exception_literal(body)
-                    .and_then(|item| self.status_pair(item))
-                    && code == expected
+        let require_error =
+            |owner: &str, name: &String, expected: Option<i32>| -> Result<(), String> {
+                if let Some(Binding::Exception { function, .. }) =
+                    definitions.get(&(name, "exception".to_owned(), 1))
                 {
-                    return Ok(());
+                    // Every exception definition has already passed the literal
+                    // check. Only message-only exceptions lack a status pair.
+                    let (_, _, body, _) = self.exported_binding(m, function)?;
+                    let status = self
+                        .exception_literal(body)
+                        .and_then(|item| self.status_pair(item))
+                        .map(|(code, _)| code);
+                    if status == expected {
+                        return Ok(());
+                    }
                 }
-            }
-            Err(format!(
-                "{FILE}: {owner} requires an exception binding with status {expected} in {name}"
-            ))
-        };
+                let shape = expected.map_or_else(
+                    || "without a status".into(),
+                    |code| format!("with status {code}"),
+                );
+                Err(format!(
+                    "{FILE}: {owner} requires an exception binding {shape} in {name}"
+                ))
+            };
         for binding in &bindings {
             match binding {
                 Binding::JsonParser {
@@ -1300,15 +1331,33 @@ impl Generator<'_> {
                     read_errors: Some(errors),
                     ..
                 } => {
-                    require_error(module, &errors.bad_request, 400)?;
-                    require_error(module, &errors.timeout, 408)?;
+                    require_error(module, &errors.bad_request, Some(400))?;
+                    require_error(module, &errors.timeout, Some(408))?;
                 }
                 Binding::PlugParsers {
                     module,
                     too_large: Some(name),
                     ..
-                } => require_error(module, name, 413)?,
+                } => require_error(module, name, Some(413))?,
+                Binding::Upload {
+                    module,
+                    upload_error: Some(name),
+                    ..
+                } => require_error(module, name, None)?,
                 _ => {}
+            }
+            if let Binding::FormParser {
+                module,
+                bad_encoding: Some(name),
+                ..
+            }
+            | Binding::MultipartParser {
+                module,
+                bad_encoding: Some(name),
+                ..
+            } = binding
+            {
+                require_error(module, name, Some(400))?;
             }
             if let Binding::PlugSsl {
                 module,
@@ -2996,7 +3045,11 @@ end"
                     .replace("Temper.Wrapper", wrapper);
                 return Ok(("split".into(), 1, code));
             }
-            Binding::Upload { transfer, .. } => {
+            Binding::Upload {
+                transfer,
+                upload_error,
+                ..
+            } => {
                 if !matches!((self.p.decls.type_params(decl), sig.params),
                     ([t], [create, exhausted]) if opaque(sig.result, *t)
                     && self.p.types.nullable_of(sig.result).is_some_and(|nullable|
@@ -3026,6 +3079,10 @@ end"
                         "Temper.Portable.transfer_upload",
                         &format!("{}.{}", self.root, self.names.get(policy)),
                     );
+                let code = code.replace(
+                    ":temper_upload_error",
+                    upload_error.as_deref().unwrap_or("Plug.UploadError"),
+                );
                 return Ok(("random_file".into(), 1, code));
             }
             Binding::MultipartParser {
@@ -3071,6 +3128,7 @@ end"
             }
             Binding::FormParser {
                 read_errors,
+                bad_encoding,
                 connection,
                 query_module,
                 ..
@@ -3089,7 +3147,12 @@ end"
                 let code = include_str!("form_parser.ex")
                     .replace("Temper.Connection", connection)
                     .replace("Temper.Decoder.decode", &format!("{query_module}.decode"));
-                let code = ReadErrors::emit(&code, read_errors.as_ref());
+                let code = ReadErrors::emit(&code, read_errors.as_ref()).replace(
+                    ":temper_bad_encoding",
+                    bad_encoding
+                        .as_deref()
+                        .unwrap_or("Plug.Parsers.BadEncodingError"),
+                );
                 return Ok(("parse".into(), 5, code));
             }
             Binding::QueryPair { .. } => {

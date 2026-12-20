@@ -9177,6 +9177,13 @@ fn elixir_parser_read_errors_require_matching_exception_bindings() {
                 {"kind":"exception","module":"Temper.Plain","function":"notSentErrorDefaults"}
             ]);
             let file = root.join("temper.out/elixir/a/lib/bindings.ex");
+            manifest[0]["bad_encoding"] = "Temper.Slow".into();
+            let (code, out, err) = build(&manifest);
+            assert!(
+                code != 0 && format!("{out}{err}").contains("status 400"),
+                "{out}{err}"
+            );
+            manifest[0]["bad_encoding"] = "Temper.ConnectionFailure".into();
             let (code, out, err) = build(&manifest);
             assert_eq!(code, 0, "{out}{err}");
             let original = fs::read_to_string(&file).unwrap();
@@ -9204,6 +9211,7 @@ fn elixir_parser_read_errors_require_matching_exception_bindings() {
             assert_eq!(
                 fs::read_to_string(file).unwrap(),
                 original
+                    .replace("Plug.Parsers.BadEncodingError", "Temper.ConnectionFailure")
                     .replace("Plug.TimeoutError", "Temper.Slow")
                     .replace("Plug.BadRequestError", "Temper.ConnectionFailure")
             );
@@ -9970,7 +9978,31 @@ fn elixir_upload_validates_policies_and_only_supervises_opted_in_services() {
         assert!(code.contains("Temper.A.reserve_upload("));
         assert!(code.contains("Temper.A.transfer_upload("));
         assert!(!code.contains("Plug.Upload.random_file"));
+        fs::write(
+            root.join("exceptions.temper"),
+            include_str!("../../temper-be-elixir/examples/plug/src/exceptions.temper"),
+        )
+        .unwrap();
+        let custom = upload.replacen('{', r#"{"upload_error":"Temper.StorageError","#, 1);
+        let exception = r#"{"kind":"exception","module":"Temper.StorageError","function":"uploadErrorDefaults"}"#;
+        let (status, out, err) = build(&format!("{upload},{exception}"));
+        assert_eq!(status, 0, "{out}{err}");
+        let baseline = fs::read_to_string(project.join("lib/bindings.ex")).unwrap();
+        let (status, out, err) = build(&format!("{custom},{exception}"));
+        assert_eq!(status, 0, "{out}{err}");
+        assert_eq!(
+            fs::read_to_string(project.join("lib/bindings.ex")).unwrap(),
+            baseline.replace("Plug.UploadError", "Temper.StorageError")
+        );
         for (invalid, reason) in [
+            (custom.clone(), "without a status"),
+            (
+                format!(
+                    "{custom},{}",
+                    exception.replace("uploadErrorDefaults", "badEncodingErrorDefaults")
+                ),
+                "without a status",
+            ),
             (
                 upload.replace("reserveUpload", "transferUpload"),
                 "expected upload reservation",

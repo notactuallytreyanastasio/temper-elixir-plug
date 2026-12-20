@@ -16,17 +16,17 @@ def random_file!(prefix) do
       path
 
     {:too_many_attempts, dir, count} ->
-      raise Plug.UploadError,
+      raise :temper_upload_error,
             "tried #{count} times to create an uploaded file at #{dir} but failed. " <>
               "Set PLUG_TMPDIR to a directory with write permission"
 
     {:no_tmp, _} ->
-      raise Plug.UploadError,
+      raise :temper_upload_error,
             "could not create a tmp directory to store uploads. " <>
               "Set PLUG_TMPDIR to a directory with write permission"
 
     {:error, reason} ->
-      raise Plug.UploadError, "could not create upload: #{:file.format_error(reason)}"
+      raise :temper_upload_error, "could not create upload: #{:file.format_error(reason)}"
   end
 end
 

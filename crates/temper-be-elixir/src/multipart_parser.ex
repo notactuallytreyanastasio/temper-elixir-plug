@@ -22,7 +22,7 @@ def parse(conn, type, subtype, _headers, config) do
     {:next, conn}
   end
 rescue
-  error in [Plug.UploadError, Plug.Parsers.BadEncodingError] -> reraise error, __STACKTRACE__
+  error in [:temper_passthrough] -> reraise error, __STACKTRACE__
   error -> reraise Plug.Parsers.ParseError.exception(exception: error), __STACKTRACE__
 end
 
@@ -82,7 +82,7 @@ defp read_field(headers, conn, left, parts, opts) do
 
       case Keyword.get(opts, :validate_utf8, true) do
         false -> :ok
-        true -> Temper.Utils.validate_utf8!(body, Plug.Parsers.BadEncodingError, "multipart body")
+        true -> Temper.Utils.validate_utf8!(body, :temper_bad_encoding, "multipart body")
         exception -> Temper.Utils.validate_utf8!(body, exception, "multipart body")
       end
 
@@ -95,7 +95,7 @@ defp read_field(headers, conn, left, parts, opts) do
 
           Temper.Utils.validate_utf8!(
             decoded,
-            Plug.Parsers.BadEncodingError,
+            :temper_bad_encoding,
             "multipart filename"
           )
 
@@ -156,7 +156,7 @@ defp write_chunk(file, bytes) do
       file
 
     {:error, reason} ->
-      raise Plug.UploadError,
+      raise :temper_upload_error,
             "could not write to file #{inspect(file)} during upload due to reason: #{inspect(reason)}"
   end
 end
