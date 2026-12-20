@@ -13,16 +13,15 @@ for each architectural decision.
 | Types and control flow | Sealed struct clauses, protocols with inherited properties and default methods, native functional interfaces, shared checks for nested host callbacks | Cover optional and bubbling callbacks, general dispatch, typed cross-module imports, stateful callbacks and errors. Test warnings on supported Elixir releases. |
 | OTP | Opt-in local actor demo with registry and lifecycle tests | Map supported semantics to RFC 665 and test lifecycle and failure cases under concurrency. |
 | Code generation | Local value replacement, branch bounds for integer offsets, explicit shared state, native ExUnit | Verify aliasing and exceptional paths against the interpreter. Compare generated code with idiomatic Elixir. |
-| BEAM parity | Two small connection modules compared byte for byte under controlled conditions | Keep a reproducible comparison with pinned toolchains and report debug metadata separately from functional differences. |
+| BEAM parity | Two small connection modules and a separate controlled comparison of builder and interpolation forms of the portable Plug encoder | Keep a reproducible comparison with pinned toolchains and report debug metadata separately from functional differences. |
 | Delivery | Standalone scripts, generated Mix projects, path dependency test, pinned Linux CI and [dispatch benchmarks](examples/plug/README.md#pipeline-benchmark) | Verify Hex registry consumption, expand the CI version matrix, document migrations and test the release checklist. |
 
 ## Next Plug work
 
-1. Eliminate explicit state for private StringBuilder instances. Use a
-   single binary expression for straight-line appends with one final
-   snapshot. Check that escaping builders, observed identity, argument
-   effects and early snapshots keep their semantics. Benchmark formatting
-   against the existing Plug cookie encoder.
+1. Support shared ListBuilder operations through locals and fields.
+   Test snapshots, indexing, append and alias behavior against the
+   interpreter. Preserve state-free output for private builders in Plug
+   header operations, callbacks and nested query paths.
 2. Move more connection transitions out of Elixir templates. Support
    shared mutable captures and outer assignments in block expressions
    beyond the private accumulator cases.

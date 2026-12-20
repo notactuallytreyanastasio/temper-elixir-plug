@@ -610,6 +610,16 @@
       "to_change_id": "34afab09-0388-448c-8b18-096c1ff177e4",
       "weight": 1.0
     },
+    "3789249708a822230074": {
+      "author": "Codex",
+      "created_at": "2026-12-20T05:03:20.653950018+00:00",
+      "edge_id": "3789249708a822230074",
+      "edge_type": "leads_to",
+      "from_change_id": "6cd649e1-0d0c-4c9c-bdcb-ed5770ce6897",
+      "rationale": "Detect any regression to a stateful host signature or different compiled output",
+      "to_change_id": "eb99e03b-059d-413b-8603-ba2cd204a1ad",
+      "weight": 1.0
+    },
     "37a9ff44f133ae750fc1": {
       "author": "Codex",
       "created_at": "2026-12-20T04:14:57.073617764+00:00",
@@ -788,6 +798,16 @@
       "from_change_id": "2f28590f-2f62-4d58-b6e9-283ab2f97cf1",
       "rationale": "This makes the ordinary class model independently usable.",
       "to_change_id": "e8becf24-e8e9-4d68-a667-b0245d2a238f",
+      "weight": 1.0
+    },
+    "4c881b474bf1a6639b6e": {
+      "author": "Codex",
+      "created_at": "2026-12-20T05:03:20.399806222+00:00",
+      "edge_id": "4c881b474bf1a6639b6e",
+      "edge_type": "leads_to",
+      "from_change_id": "172c4494-96b0-42f0-80ff-f42613382fb8",
+      "rationale": "Preserve alias semantics while erasing private allocation",
+      "to_change_id": "6cd649e1-0d0c-4c9c-bdcb-ed5770ce6897",
       "weight": 1.0
     },
     "4cde656657f020cdc36a": {
@@ -2300,6 +2320,16 @@
       "to_change_id": "cd5a8a07-5d14-41b7-806b-6ec3115db196",
       "weight": 1.0
     },
+    "bc4888c2a2e933c3df86": {
+      "author": "Codex",
+      "created_at": "2026-12-20T05:03:20.764721611+00:00",
+      "edge_id": "bc4888c2a2e933c3df86",
+      "edge_type": "leads_to",
+      "from_change_id": "eb99e03b-059d-413b-8603-ba2cd204a1ad",
+      "rationale": "Extend the explicit-state and private-value distinction to collection builders",
+      "to_change_id": "34413da2-4a14-41bb-bbe2-4d9591aa96e9",
+      "weight": 1.0
+    },
     "bd00af94f56bce29c5b8": {
       "author": "Codex",
       "created_at": "2026-12-20T04:49:35.838359917+00:00",
@@ -3524,9 +3554,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Remove state for private StringBuilder append chains feeding a single snapshot",
-      "updated_at": "2026-12-20T04:59:09.966657808+00:00"
+      "updated_at": "2026-12-20T05:03:20.224427473+00:00"
     },
     "173c08c2-5d95-458f-aab4-93c44748fe2a": {
       "author": "Codex",
@@ -4049,6 +4079,19 @@
       "status": "completed",
       "title": "Pass seven Plug comparisons and 62 CLI tests",
       "updated_at": "2026-12-19T23:28:29.027783185+00:00"
+    },
+    "34413da2-4a14-41bb-bbe2-4d9591aa96e9": {
+      "author": "Codex",
+      "change_id": "34413da2-4a14-41bb-bbe2-4d9591aa96e9",
+      "created_at": "2026-12-20T05:03:20.711646062+00:00",
+      "description": "Start from classes IR, List.toListBuilder, append, snapshots, reads and alias mutation through instance fields. Preserve state-free Plug header and callback helpers and nested query paths. Check interpreter parity and track outstanding operations in the coverage matrix.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Support shared ListBuilder operations while retaining private Plug list optimizations",
+      "updated_at": "2026-12-20T05:03:20.711646062+00:00"
     },
     "34afab09-0388-448c-8b18-096c1ff177e4": {
       "author": "Robert  Grayson",
@@ -5105,6 +5148,20 @@
       "status": "completed",
       "title": "Keep multipart field policy in Temper and stream through two generic cursor loops",
       "updated_at": "2026-12-20T02:59:13.334499178+00:00"
+    },
+    "6cd649e1-0d0c-4c9c-bdcb-ed5770ce6897": {
+      "author": "Codex",
+      "change_id": "6cd649e1-0d0c-4c9c-bdcb-ed5770ce6897",
+      "created_at": "2026-12-20T05:03:20.286977265+00:00",
+      "description": "A terminal snapshot on a fresh builder with only consecutive appends of local and literal strings has no observable identity or intervening mutation. Emit String.cat before effect analysis. Bound generated expression depth at 128 appends. Keep state for shared receivers, effectful arguments, and intermediate snapshots.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "87b1a9e3bdba03b2a8ddbed94f40af5b4887f9d7"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Fold a complete private append suffix after copy propagation",
+      "updated_at": "2026-12-20T05:03:20.343331081+00:00"
     },
     "6d18dffe-1251-4789-8e9f-f84e32af4497": {
       "author": "Codex",
@@ -7184,6 +7241,20 @@
       "status": "completed",
       "title": "Verify decoding without Plug query imports across 512 mixed shapes and seven additional doctests",
       "updated_at": "2026-12-20T02:24:44.837217212+00:00"
+    },
+    "eb99e03b-059d-413b-8603-ba2cd204a1ad": {
+      "author": "Codex",
+      "change_id": "eb99e03b-059d-413b-8603-ba2cd204a1ad",
+      "created_at": "2026-12-20T05:03:20.461823669+00:00",
+      "description": "Matched main.ex, bindings.ex, and both portable BEAM files including debug information with a fixed virtual path. Middleware 74728 bytes, nested PairDecoder 11860. Median 4.02115 reductions per call for both across nine 20000-call samples. Elapsed times varied under load, no speedup claim. This compares two Temper implementations. Builder variant passed 82 tests on each target, Mix 91, local 156 and both pinned upstream runs 315 tests plus 66 doctests. CLI 129 and final focused byte check passed. Shared inventory 44 interpreter matches plus one IR-only case, zero deferred and 49 gaps.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "e8d191c0dd5d2f7283ed9454f9e73610f2fe94db"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Plug cookie interpolation and eleven builder appends emit identical portable BEAM files",
+      "updated_at": "2026-12-20T05:03:20.524543678+00:00"
     },
     "ec2ae2a2-b66b-4548-8108-e0b1a87eac1b": {
       "author": "Codex",
