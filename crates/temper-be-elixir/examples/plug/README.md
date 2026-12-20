@@ -40,7 +40,7 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | conn_test.exs | 52 | Top-level tests with direct calls to a supported imported name and arity |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 77 tests and six doctests are separate from the 27 local comparisons. The selection
+These 77 tests and six doctests are separate from the 29 local comparisons. The selection
 omits 83 connection tests, non-HTML doctests and 26 other
 test files. A mixed test can still use upstream operations for setup or
 assertions. Passing these tests establishes no BEAM byte parity.
@@ -79,10 +79,29 @@ The reference uses Plug.Conn.send_resp/3. HEAD reaches that step as GET, while t
 the response body. Tests compare full connections separately from response
 tuples, which contain request-specific adapter state.
 
-The halt tests use upstream Plug.Builder and Plug.run/3 as hosts. They
-check already-halted inputs, skipped initialization, the normal continuation
-path and adapter responses before and after a halt. Neither pipeline runner
-has been ported yet.
+## Running unary middleware
+
+The generic Temper function `runPipeline` in [callbacks.temper](src/callbacks.temper)
+accepts a starting value, a list of unary functions and a stop predicate.
+The compiler recognizes the indexed loop that the frontend generates for a
+list traversal. The emitted function visits each item at most once.
+
+```elixir
+def run_pipeline(initial, steps, halted) do
+  Enum.reduce_while(steps, initial, fn step, current ->
+    if halted.(current), do: {:halt, current}, else: {:cont, step.(current)}
+  end)
+end
+```
+
+Pass `& &1.halted` for Plug connections. The harness compares full
+connections with `Plug.run/3` and checks adapter delivery, exceptions,
+pre-halted inputs and skipped callbacks. For HEAD, the adapter still
+suppresses the body after middleware rewrites the method to GET.
+
+This covers unary functions returning valid connections. Module and
+options pairs, return validation and halt logging remain upstream.
+The separate builder tests still run on Plug.Builder.
 
 The comparison exercises all ASCII pairs for escaping and both quoted and
 unquoted tokens, mixed Unicode, raw URL queries and 1,000 header lists.

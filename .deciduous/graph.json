@@ -10,6 +10,16 @@
       "to_change_id": "2494257c-0289-4a5d-90a0-a1add4e7b430",
       "weight": 1.0
     },
+    "04be92e97727b10903c7": {
+      "author": "Codex",
+      "created_at": "2026-12-20T00:31:04.636422600+00:00",
+      "edge_id": "04be92e97727b10903c7",
+      "edge_type": "leads_to",
+      "from_change_id": "59513279-5fc8-484c-96d6-b6e31a5a8ebf",
+      "rationale": "Integer limits, nullables and bubbles now pass.",
+      "to_change_id": "d961ff27-6f2e-462c-997b-b32c801d1eee",
+      "weight": 1.0
+    },
     "054a02ea5a858f17101b": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:01.476783370+00:00",
@@ -130,6 +140,16 @@
       "to_change_id": "ff767361-299d-4268-ade9-5b880a1dd67e",
       "weight": 1.0
     },
+    "139e3861bf40bda0a05f": {
+      "author": "Codex",
+      "created_at": "2026-12-20T00:31:04.801425512+00:00",
+      "edge_id": "139e3861bf40bda0a05f",
+      "edge_type": "leads_to",
+      "from_change_id": "d961ff27-6f2e-462c-997b-b32c801d1eee",
+      "rationale": "Unary steps cover only one of the two upstream dispatch forms.",
+      "to_change_id": "da1adc65-b354-4701-8d50-f92ed64e0352",
+      "weight": 1.0
+    },
     "1ad4c7a4e597bf519362": {
       "author": "Codex",
       "created_at": "2026-12-19T23:46:06.457720873+00:00",
@@ -138,6 +158,16 @@
       "from_change_id": "9c23992c-884b-4237-9195-3ce3cb637ec1",
       "rationale": "Keep halt idempotent and independent of adapter state",
       "to_change_id": "0efdef68-7aae-4b51-bd80-697c68308f05",
+      "weight": 1.0
+    },
+    "27dd91bee7f1b47f4ab9": {
+      "author": "Codex",
+      "created_at": "2026-12-20T00:30:49.853976884+00:00",
+      "edge_id": "27dd91bee7f1b47f4ab9",
+      "edge_type": "leads_to",
+      "from_change_id": "4ea74f75-189a-4a8b-962f-4308c8ca5ed4",
+      "rationale": "The next obstacle after block effects was checked casts and numeric conversion.",
+      "to_change_id": "59513279-5fc8-484c-96d6-b6e31a5a8ebf",
       "weight": 1.0
     },
     "2eab4d392ec6a3778270": {
@@ -750,6 +780,16 @@
       "to_change_id": "5e5375c7-1cc4-4ecc-b9af-af9e00dc6f4d",
       "weight": 1.0
     },
+    "ccf4fb274e3c0ca45e9b": {
+      "author": "Codex",
+      "created_at": "2026-12-20T00:31:04.589139044+00:00",
+      "edge_id": "ccf4fb274e3c0ca45e9b",
+      "edge_type": "leads_to",
+      "from_change_id": "a32b678c-cad6-4539-ab6f-391ab42202eb",
+      "rationale": "Generated runner compared with Plug.run on real connections.",
+      "to_change_id": "d961ff27-6f2e-462c-997b-b32c801d1eee",
+      "weight": 1.0
+    },
     "cfbca8da59670a48f950": {
       "author": "Codex",
       "created_at": "2026-12-19T23:54:44.750523074+00:00",
@@ -888,6 +928,26 @@
       "from_change_id": "2494257c-0289-4a5d-90a0-a1add4e7b430",
       "rationale": "The transition needs the sealedness of its parameter independently of the actor adapter.",
       "to_change_id": "9d865257-8db3-4740-b870-e440cebd7db6",
+      "weight": 1.0
+    },
+    "e9f77c101619c5b27765": {
+      "author": "Codex",
+      "created_at": "2026-12-20T00:30:49.288634708+00:00",
+      "edge_id": "e9f77c101619c5b27765",
+      "edge_type": "leads_to",
+      "from_change_id": "4ea74f75-189a-4a8b-962f-4308c8ca5ed4",
+      "rationale": "Allows immutable callbacks while preserving the interpreter contract.",
+      "to_change_id": "c1b17213-2ceb-439a-b022-8c13e8776cbc",
+      "weight": 1.0
+    },
+    "eb19f8a491583561b385": {
+      "author": "Codex",
+      "created_at": "2026-12-20T00:30:49.480311042+00:00",
+      "edge_id": "eb19f8a491583561b385",
+      "edge_type": "leads_to",
+      "from_change_id": "c1b17213-2ceb-439a-b022-8c13e8776cbc",
+      "rationale": "The portable pipeline accepts first-class steps and a captured stop predicate.",
+      "to_change_id": "a32b678c-cad6-4539-ab6f-391ab42202eb",
       "weight": 1.0
     },
     "eb2271f96140b095916b": {
@@ -1552,9 +1612,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Extend safe callback and block expression support for Plug pipelines",
-      "updated_at": "2026-12-20T00:23:50.246782221+00:00"
+      "updated_at": "2026-12-20T00:30:49.098247980+00:00"
     },
     "52122e40-7a71-4747-8c6f-94d70ca7462b": {
       "author": "Robert  Grayson",
@@ -1625,6 +1685,20 @@
       "status": "completed",
       "title": "Saved x stayed 3 and both aliases read 4",
       "updated_at": "2026-12-19T17:59:09.992799901+00:00"
+    },
+    "59513279-5fc8-484c-96d6-b6e31a5a8ebf": {
+      "author": "Codex",
+      "change_id": "59513279-5fc8-484c-96d6-b6e31a5a8ebf",
+      "created_at": "2026-12-20T00:30:49.712705503+00:00",
+      "description": "Match Temper whitespace, signs and exact input consumption. Stop before allocating large integers. Preserve bubble recovery for invalid conversions. This removes blockers in nullable and loop cases.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "8f0566d94cd8357f9711dde0d216ee67e7f5390a"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Check radix and overflow while parsing signed integers",
+      "updated_at": "2026-12-20T00:30:49.788314708+00:00"
     },
     "5d993daf-f076-4fb3-af5f-ec50c00a652d": {
       "author": "Robert  Grayson",
@@ -2057,6 +2131,20 @@
       "title": "Codex discovers all four hooks",
       "updated_at": "2026-12-19T18:04:08.560989336+00:00"
     },
+    "a32b678c-cad6-4539-ab6f-391ab42202eb": {
+      "author": "Codex",
+      "change_id": "a32b678c-cad6-4539-ab6f-391ab42202eb",
+      "created_at": "2026-12-20T00:30:49.350239105+00:00",
+      "description": "The frontend translates for-of to indexed list access. A linked-list traversal by index is quadratic. Prove that the index, length and break target are private and use Enum.reduce_while. Keep ordinary control flow for continue, observable indices and stateful loops.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "26de37021ea56f80143f6d403dd90c047bfeff39"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Recover short-circuiting list folds for unary Plug pipelines",
+      "updated_at": "2026-12-20T00:30:49.416551999+00:00"
+    },
     "a334cb04-7f0e-436f-8751-ac2fb96d1069": {
       "author": "Robert  Grayson",
       "change_id": "a334cb04-7f0e-436f-8751-ac2fb96d1069",
@@ -2207,6 +2295,20 @@
       "title": "Verify curated upstream Plug tests in isolated reference and generated runs",
       "updated_at": "2026-12-20T00:02:00.401819783+00:00"
     },
+    "c1b17213-2ceb-439a-b022-8c13e8776cbc": {
+      "author": "Codex",
+      "change_id": "c1b17213-2ceb-439a-b022-8c13e8776cbc",
+      "created_at": "2026-12-20T00:30:49.159829503+00:00",
+      "description": "The interpreter observes a later rebinding through a closure. The BEAM captures a snapshot instead. Consult assigned_captures and function_groups, reject unsupported shared and forward captures, isolate callback returns and use separate expression analysis inside each closure.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "63c666ff90e461e9a112d137cebf4e388c6559d4"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Only close over stable values when emitting native Elixir functions",
+      "updated_at": "2026-12-20T00:30:49.230545469+00:00"
+    },
     "c7b99c61-1cd0-4625-a556-61d29a211739": {
       "author": "Codex",
       "change_id": "c7b99c61-1cd0-4625-a556-61d29a211739",
@@ -2316,6 +2418,33 @@
       "status": "completed",
       "title": "Keep asynchronous requests in the Elixir GenServer API",
       "updated_at": "2026-12-19T21:46:25.291666664+00:00"
+    },
+    "d961ff27-6f2e-462c-997b-b32c801d1eee": {
+      "author": "Codex",
+      "change_id": "d961ff27-6f2e-462c-997b-b32c801d1eee",
+      "created_at": "2026-12-20T00:31:04.496259133+00:00",
+      "description": "Full 94-case run with no deferrals, 28 interpreter matches, one IR match, 65 translation gaps. CLI 77 passed. Strict Plug 32 of 32, local parity 29 passed, selected reference and generated upstream suites each passed 77 tests and 6 doctests. HEAD suppression, exceptions and skipped calls covered. Formatter and Clippy clean.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "8f0566d94cd8357f9711dde0d216ee67e7f5390a"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify unary middleware and 28 source-level conformance matches",
+      "updated_at": "2026-12-20T00:31:04.541722321+00:00"
+    },
+    "da1adc65-b354-4701-8d50-f92ed64e0352": {
+      "author": "Codex",
+      "change_id": "da1adc65-b354-4701-8d50-f92ed64e0352",
+      "created_at": "2026-12-20T00:31:04.682969940+00:00",
+      "description": "Add checked host interop for lazy module initialization, connection return validation, bad step handling and halt logging. Keep Plug.run as reference. Measure pipeline throughput against upstream and retain real adapter checks.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Extend generated middleware execution to Plug module and option pairs",
+      "updated_at": "2026-12-20T00:31:04.682969940+00:00"
     },
     "db173dcf-488a-43d5-9316-a33b801bfdf2": {
       "author": "Codex",

@@ -8,8 +8,8 @@ for each architectural decision.
 
 | Area | Current evidence | Remaining release criterion |
 | --- | --- | --- |
-| Language semantics | [94 shared cases](tests/conformance.tsv) with 20 interpreter and Elixir matches including all seven mandatory cases, one IR-only match and 73 translation gaps | Resolve or justify each gap, then check coverage beyond this testkit inventory. |
-| Plug interop | Six generated host modules, fifteen portable functions, 27 local comparisons, 77 upstream tests and six doctests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
+| Language semantics | [94 shared cases](tests/conformance.tsv) with 28 interpreter and Elixir matches including all seven mandatory cases, one IR-only match and 65 translation gaps | Resolve or justify each gap, then check coverage beyond this testkit inventory. |
+| Plug interop | Six generated host modules, sixteen portable functions, 29 local comparisons, 77 upstream tests and six doctests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
 | Types and control flow | Sealed struct clauses, checked host arguments and results, callback diagnostics | Cover protocols, general dispatch, typed cross-module imports, stateful callbacks and errors. Test warnings on supported Elixir releases. |
 | OTP | Opt-in local actor demo with registry and lifecycle tests | Map supported semantics to RFC 665 and test lifecycle and failure cases under concurrency. |
 | Code generation | Local value replacement, explicit shared state, native ExUnit | Verify aliasing and exceptional paths against the interpreter. Compare generated code with idiomatic Elixir. |
@@ -18,14 +18,12 @@ for each architectural decision.
 
 ## Next Plug work
 
-1. Support function literals and block expressions in the shared matrix.
-   Verify capture and evaluation order against the interpreter before
-   using these features in Plug pipelines. The HTML scanner already
-   matches exact iodata for all byte pairs. Cookie encoding, file and
-   chunked delivery still use Plug.
-2. Replace upstream pipeline runners in the port. Generated halt already
-   passes idempotence and adapter checks under Plug.Builder and Plug.run/3.
-   Keep both upstream runners as independent references.
+1. Extend the unary middleware runner to module and options pairs.
+   Preserve lazy initialization, bad-return errors and halt logging.
+   Keep Plug.run/3 and Plug.Builder as independent references.
+2. Support shared mutable captures and outer assignments in block
+   expressions. Inspect the remaining cases before promoting them.
+   Cookie encoding, file delivery and chunked delivery still use Plug.
 3. Expand to maps, arbitrary binaries, iodata and request-body readers.
    Track replacements for Plug.Builder, the parser and adapters explicitly.
 4. Exercise routing, uploads, sessions and remaining modules with upstream

@@ -296,10 +296,19 @@ The compiler generates host-facing callback modules from an optional
 - Named functions without mutable heap parameters, optional arguments
   or bubbles can be captured by arity. Indirect calls use Elixir function
   invocation and prevent common subexpression elimination of enclosing calls.
+  Function literals with stable captures become native closures. Escaping
+  closures that share reassigned bindings, require a mutable heap or
+  reference a recursive local before initialization are rejected.
+- Block expressions support local declarations and expression statements.
+  Lazy branches and `orelse` keep effects in the selected arm. A list fold
+  with an immediate break before its update can use `Enum.reduce_while/3`
+  when the compiler proves the index and length are unobservable.
 - Integer arithmetic wraps to signed 32 or 64 bits. Division and remainder
   by zero signal a Temper bubble that `orelse` can catch. Bitwise shifts
   mask the distance to the operand width. Three-way comparison supports
   integers, strings, booleans and finite floats, including signed zero.
+  Parsing signed 32-bit and 64-bit integers checks radix, whitespace and
+  bounds, and bubbles on invalid input. String casts test binary values.
 - A required `@connected` declaration without a host implementation fails
   translation. An explicitly selected Temper fallback can still run.
 - Classes support primary and straight-line explicit constructors, default
