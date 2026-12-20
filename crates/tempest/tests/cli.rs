@@ -3994,6 +3994,21 @@ fn elixir_plug_string_and_branch_semantics() {
             ),
             (
                 r#""kind": "test_connection""#,
+                r#""kind": "connection_struct", "module": "Temper.Plug.Conn", "unfetched": "Temper.Plug.Conn.Unfetched"}, {"kind": "test_connection""#,
+                "test_connection must use the connection_struct",
+            ),
+            (
+                r#""kind": "test_connection""#,
+                r#""kind": "connection_struct", "module": "Temper.Plug.Conn", "unfetched": "Temper.Plug.Head"}, {"kind": "test_connection""#,
+                "connection_struct requires an unfetched",
+            ),
+            (
+                r#""kind": "test_connection""#,
+                r#""kind": "connection_struct", "module": "Temper.Plug.Head", "unfetched": "Temper.Plug.Conn.Unfetched"}, {"kind": "test_connection""#,
+                "connection_struct requires assign/3",
+            ),
+            (
+                r#""kind": "test_connection""#,
                 r#""kind": "test_connection", "unfetched": "Temper.Plug.BadRequestError""#,
                 "requires an unfetched binding",
             ),

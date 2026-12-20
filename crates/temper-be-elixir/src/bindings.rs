@@ -145,6 +145,10 @@ pub(crate) struct PlugApplication {
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 enum Binding {
     PlugApplication(PlugApplication),
+    ConnectionStruct {
+        module: String,
+        unfetched: String,
+    },
     ByteEscape {
         module: String,
         function: String,
@@ -537,7 +541,22 @@ fn plug_state(state: &str) -> bool {
     )
 }
 
-fn send_clauses(cases: &[(Option<&str>, usize)]) -> Result<String, String> {
+// Select the concrete struct only in compiler templates, before inserting
+// user strings or module names. Keep Plug.Conn.* exceptions and helpers intact.
+fn connection_template(template: &str, conn_type: &str) -> String {
+    if conn_type == "Plug.Conn" {
+        return template.to_owned();
+    }
+    template
+        .replace("%Plug.Conn{", &format!("%{conn_type}{{"))
+        .replace("Plug.Conn.t()", &format!("{conn_type}.t()"))
+        .replace("Plug.Conn.adapter()", &format!("{conn_type}.adapter()"))
+        .replace("Plug.Conn.method()", &format!("{conn_type}.method()"))
+        .replace("Plug.Conn.headers()", &format!("{conn_type}.headers()"))
+        .replace("import Plug.Conn", &format!("import {conn_type}"))
+}
+
+fn send_clauses(conn_type: &str, cases: &[(Option<&str>, usize)]) -> Result<String, String> {
     let mut seen = HashSet::new();
     let mut clauses = Vec::new();
     for &(state, action) in cases {
@@ -557,7 +576,7 @@ fn send_clauses(cases: &[(Option<&str>, usize)]) -> Result<String, String> {
             _ => unreachable!(),
         };
         clauses.push(format!(
-            "def send_resp(%Plug.Conn{{{pattern}}}{bind}), do: {call}"
+            "def send_resp(%{conn_type}{{{pattern}}}{bind}), do: {call}"
         ));
     }
     Ok(clauses.join("\n"))
@@ -600,10 +619,10 @@ fn delivery_clauses(cases: &[(Option<&str>, usize)]) -> Result<String, String> {
 }
 
 // Plug checks response state before validating the remaining arguments.
-fn unsent_guard(name: &str, extra: usize) -> String {
+fn unsent_guard(conn_type: &str, name: &str, extra: usize) -> String {
     let ignored = ", _".repeat(extra);
     format!(
-        "def {name}(%Plug.Conn{{state: state}}{ignored}) when state not in @unsent, do: raise(Plug.Conn.AlreadySentError)\n"
+        "def {name}(%{conn_type}{{state: state}}{ignored}) when state not in @unsent, do: raise(Plug.Conn.AlreadySentError)\n"
     )
 }
 
@@ -663,6 +682,15 @@ impl Generator<'_> {
         };
         let bindings: Vec<Binding> =
             serde_json::from_str(&file.text).map_err(|e| format!("{FILE}: {e}"))?;
+        let mut native = None;
+        for binding in &bindings {
+            if let Binding::ConnectionStruct { module, unfetched } = binding
+                && native.replace((module, unfetched)).is_some()
+            {
+                return Err(format!("{FILE}: duplicate connection_struct"));
+            }
+        }
+        let conn_type = native.map_or("Plug.Conn", |(name, _)| name.as_str());
         let mut application = None;
         for binding in &bindings {
             if let Binding::PlugApplication(config) = binding {
@@ -712,7 +740,7 @@ impl Generator<'_> {
         let mut modules = BTreeMap::<&str, Vec<String>>::new();
         for (index, binding) in bindings.iter().enumerate() {
             let (module, function) = match binding {
-                Binding::PlugApplication(_) => continue,
+                Binding::ConnectionStruct { .. } | Binding::PlugApplication(_) => continue,
                 Binding::ByteEscape {
                     module, function, ..
                 }
@@ -870,7 +898,7 @@ impl Generator<'_> {
                 ));
             }
             let (name, arity, mut body) = self
-                .binding(m, function, binding, &marker_types, application)
+                .binding(m, function, binding, &marker_types, application, conn_type)
                 .map_err(|e| format!("{context}: {e}"))?;
             let iodata;
             let merge;
@@ -1165,7 +1193,9 @@ impl Generator<'_> {
                         return Err(format!("{context}: tasks requires an assigns insertion"));
                     }
                     body.push_str("\n\n");
-                    body.push_str(include_str!("assign_tasks.ex").trim_end());
+                    body.push_str(
+                        connection_template(include_str!("assign_tasks.ex"), conn_type).trim_end(),
+                    );
                     &[
                         ("async_assign", 3),
                         ("await_assign", 2),
@@ -1404,7 +1434,11 @@ impl Generator<'_> {
                 }
                 if header_checks.insert((module, field.as_str())) {
                     if field == "req_headers" {
-                        functions.push(include_str!("request_header.ex").trim().into());
+                        functions.push(
+                            connection_template(include_str!("request_header.ex"), conn_type)
+                                .trim()
+                                .into(),
+                        );
                     } else {
                         let checks = predicates.get(module);
                         functions.push(
@@ -1734,16 +1768,16 @@ impl Generator<'_> {
                         ));
                     }
                     format!(
-                        "%Plug.Conn{{cookies: %{name}{{aspect: :cookies}}, req_cookies: %{name}{{aspect: :cookies}}}}"
+                        "%{conn_type}{{cookies: %{name}{{aspect: :cookies}}, req_cookies: %{name}{{aspect: :cookies}}}}"
                     )
                 } else {
-                    "%Plug.Conn{}".to_owned()
+                    format!("%{conn_type}{{}}")
                 };
                 let mut client_functions = vec![
-                    include_str!("test_client.ex")
+                    connection_template(include_str!("test_client.ex"), conn_type)
                         .trim_end()
                         .replace("Temper.Adapter", module)
-                        .replace("%Plug.Conn{}", &initial),
+                        .replace(&format!("%{conn_type}{{}}"), &initial),
                 ];
                 if let Some(helpers) = helpers {
                     let connection = &helpers.connection;
@@ -1770,6 +1804,7 @@ impl Generator<'_> {
                         helpers,
                         response,
                         &marker_types,
+                        conn_type,
                     )?);
                     client_functions.push(format!(
                         r#"@deprecated "Please use `import {client}` and `import {connection}` directly instead."
@@ -1953,6 +1988,39 @@ end"#
                 }
             }
         }
+        if let Some((module, marker)) = native {
+            if !matches!(
+                definitions.get(&(module, "assign".into(), 3)),
+                Some(Binding::ConnMap { .. })
+            ) || !matches!(
+                definitions.get(&(module, "send_resp".into(), 1)),
+                Some(Binding::SendResp { .. })
+            ) {
+                return Err(format!(
+                    "{FILE}: connection_struct requires assign/3 and send_resp/1 in {module}"
+                ));
+            }
+            if !markers.contains(&marker.as_str()) {
+                return Err(format!(
+                    "{FILE}: connection_struct requires an unfetched binding in {marker}"
+                ));
+            }
+            if bindings.iter().any(|b| matches!(b, Binding::TestConnection {unfetched, ..} if unfetched.as_ref()!=Some(marker))) {
+                return Err(format!("{FILE}: test_connection must use the connection_struct unfetched marker"));
+            }
+            if [0, 1]
+                .iter()
+                .any(|&arity| definitions.contains_key(&(module, "__struct__".into(), arity)))
+            {
+                return Err(format!("{FILE}: conflicting connection_struct in {module}"));
+            }
+            modules.get_mut(conn_type).unwrap().insert(
+                0,
+                include_str!("connection_struct.ex")
+                    .trim_end()
+                    .replace("Temper.Marker", marker),
+            );
+        }
         let children = bindings
             .iter()
             .filter_map(|binding| {
@@ -2070,7 +2138,13 @@ end"#
         // constructs it. Preserve lexical order within each group.
         let mut modules: Vec<_> = modules.into_iter().collect();
         modules.sort_by_key(|(name, _)| {
-            !markers.contains(name) && !children.iter().any(|module| module == name)
+            if markers.contains(name) || children.iter().any(|module| module == name) {
+                0
+            } else if *name == conn_type {
+                1
+            } else {
+                2
+            }
         });
         let text = protocols
             .into_iter()
@@ -2639,6 +2713,7 @@ end"#
         helpers: &TestHelpers,
         response: &str,
         marker_types: &str,
+        conn_type: &str,
     ) -> Result<String, String> {
         let (delete, _, _, remove) = self.exported_binding(m, &helpers.delete_cookie)?;
         if !self.p.decls.type_params(delete).is_empty()
@@ -2662,13 +2737,15 @@ end"#
         // The owning fetch_cookies binding has already checked this exact overlay.
         let (overlay, _, _, _) = self.exported_binding(m, response)?;
         let target = |decl| format!("{}.{}", self.root, self.names.get(decl));
-        Ok(include_str!("test_cookie_helpers.ex")
-            .trim_end()
-            .replace("Temper.Connection", &helpers.connection)
-            .replace("Temper.Portable.delete_request_cookie", &target(delete))
-            .replace("Temper.Portable.response_cookies", &target(overlay))
-            .replace("Temper.Portable.init_test_session", &target(init))
-            .replace(":temper_unfetched_types", marker_types))
+        Ok(
+            connection_template(include_str!("test_cookie_helpers.ex"), conn_type)
+                .trim_end()
+                .replace("Temper.Connection", &helpers.connection)
+                .replace("Temper.Portable.delete_request_cookie", &target(delete))
+                .replace("Temper.Portable.response_cookies", &target(overlay))
+                .replace("Temper.Portable.init_test_session", &target(init))
+                .replace(":temper_unfetched_types", marker_types),
+        )
     }
 
     // Return the only field value that can require work, plus the hit
@@ -2728,6 +2805,7 @@ end"#
         binding: &Binding,
         marker_types: &str,
         application: Option<&PlugApplication>,
+        conn_type: &str,
     ) -> Result<(String, usize, String), String> {
         let cookie_cache = |fallback: &str| match application {
             Some(config) => format!("cache: {}", config.keys),
@@ -2811,7 +2889,9 @@ end"#
                 && matches!(self.p.types.get(ty), temper_tmpl::TypeData::TypeParam { decl } if decl == param)
         };
         let (inputs, update) = match binding {
-            Binding::PlugApplication(_) => unreachable!("rendered in application.ex"),
+            Binding::PlugApplication(_) | Binding::ConnectionStruct { .. } => {
+                unreachable!("handled separately")
+            }
             Binding::ResponseHeader {
                 name,
                 header,
@@ -2878,9 +2958,9 @@ end"
                         return Err("expected header list, key, initial value and a String to String callback returning a String".into());
                     }
                     let name = format!("update_{side}_header");
-                    let guard = unsent_guard(&name, 3);
+                    let guard = unsent_guard(conn_type, &name, 3);
                     let text = format!(
-                        "{guard}def {name}(%Plug.Conn{{}} = conn, key, initial, transform)
+                        "{guard}def {name}(%{conn_type}{{}} = conn, key, initial, transform)
     when is_binary(key) and is_binary(initial) and is_function(transform, 1) do
   value = {target}(conn.{field}, key, initial, transform)
   put_{side}_header(conn, key, value)
@@ -2897,18 +2977,18 @@ end"
                     }
                     let name = format!("put_{side}_header");
                     let merge = format!("merge_{field}");
-                    let single_guard = unsent_guard(&name, 2);
-                    let merge_guard = unsent_guard(&merge, 1);
+                    let single_guard = unsent_guard(conn_type, &name, 2);
+                    let merge_guard = unsent_guard(conn_type, &merge, 1);
                     // Validate in the reducer so a failed entry never pulls
                     // another item from a potentially effectful enumerable.
-                    let text = format!("{single_guard}def {name}(%Plug.Conn{{}} = conn, key, value) when is_binary(key) and is_binary(value) do
+                    let text = format!("{single_guard}def {name}(%{conn_type}{{}} = conn, key, value) when is_binary(key) and is_binary(value) do
   check_{side}_header!(conn.adapter, key, value)
   %{{conn | {field}: {target}(conn.{field}, key, value)}}
 end
 
 {merge_guard}def {merge}(conn, headers) when headers == %{{}}, do: conn
 
-def {merge}(%Plug.Conn{{}} = conn, headers) do
+def {merge}(%{conn_type}{{}} = conn, headers) do
   updated = Enum.reduce(headers, conn.{field}, fn {{key, value}}, current when is_binary(key) and is_binary(value) ->
     check_{side}_header!(conn.adapter, key, value)
     {target}(current, key, value)
@@ -2940,9 +3020,9 @@ end");
                     );
                 }
                 let name = format!("prepend_{field}");
-                let guard = unsent_guard(&name, 1);
+                let guard = unsent_guard(conn_type, &name, 1);
                 let text = format!(
-                    "{guard}def {name}(%Plug.Conn{{}} = conn, headers) when is_list(headers) do
+                    "{guard}def {name}(%{conn_type}{{}} = conn, headers) when is_list(headers) do
   for {{key, value}} <- headers, reduce: :ok do
     _ -> check_{side}_header!(conn.adapter, key, value)
   end
@@ -2980,7 +3060,7 @@ end"
                     }
                 };
                 let text = format!(
-                    "def {name}(%Plug.Conn{{}} = conn, {args}){guard} do\n  %{{conn | {field}: {target}(conn.{field}, {args})}}\nend"
+                    "def {name}(%{conn_type}{{}} = conn, {args}){guard} do\n  %{{conn | {field}: {target}(conn.{field}, {args})}}\nend"
                 );
                 return Ok((name.into(), sig.params.len(), text));
             }
@@ -3004,7 +3084,7 @@ end"
                     call
                 };
                 let text = format!(
-                    "def {callback}(%Plug.Conn{{adapter: {{adapter, state}}}}) do\n{}\nend",
+                    "def {callback}(%{conn_type}{{adapter: {{adapter, state}}}}) do\n{}\nend",
                     indent(&expr)
                 );
                 return Ok((callback.clone(), 1, text));
@@ -3172,7 +3252,7 @@ end"
                     return Err("expected static range with inclusive Int64 endpoints".into());
                 }
                 let portable = |d| format!("{}.{}", self.root, self.names.get(d));
-                let code = include_str!("static.ex")
+                let code = connection_template(include_str!("static.ex"), conn_type)
                     .trim_end()
                     .replace("Temper.Portable.static_path", &target)
                     .replace("Temper.Portable.invalid_static_segment", &portable(check))
@@ -3196,7 +3276,7 @@ end"
                 {
                     return Err("expected builder fold with distinct step and syntax types and three emitters".into());
                 }
-                let code = include_str!("builder.ex")
+                let code = connection_template(include_str!("builder.ex"), conn_type)
                     .trim_end()
                     .replace("Temper.Portable.compile_pipeline", &target)
                     .replace("Temper.Connection", connection);
@@ -3228,7 +3308,7 @@ end"
                 {
                     return Err("expected nested route (String?, String): String".into());
                 }
-                let code = include_str!("router.ex")
+                let code = connection_template(include_str!("router.ex"), conn_type)
                     .trim_end()
                     .replace(
                         "use Plug.Builder",
@@ -3496,7 +3576,7 @@ end"
                         "expected a generic query merge (Map<K, V>, Map<K, V>?): Map<K, V>".into(),
                     );
                 }
-                let code = include_str!("fetch_query.ex")
+                let code = connection_template(include_str!("fetch_query.ex"), conn_type)
                     .trim_end()
                     .replace("Temper.Portable.query_params", &target)
                     .replace("Temper.Decoder.decode", &format!("{query_module}.decode"))
@@ -3515,7 +3595,7 @@ end"
                             .into(),
                     );
                 }
-                let code = include_str!("server_push.ex")
+                let code = connection_template(include_str!("server_push.ex"), conn_type)
                     .trim_end()
                     .replace("Temper.Portable.push_action", &target);
                 return Ok(("push".into(), 3, code));
@@ -3532,7 +3612,7 @@ end"
                             .into(),
                     );
                 }
-                let code = include_str!("inform.ex")
+                let code = connection_template(include_str!("inform.ex"), conn_type)
                     .trim_end()
                     .replace("Temper.Portable.inform_action", &target);
                 return Ok(("inform".into(), 3, code));
@@ -3572,7 +3652,7 @@ end"
                 {
                     return Err("expected generic test parameter policy with normalization, query and body callbacks".into());
                 }
-                let code = include_str!("test_connection.ex")
+                let code = connection_template(include_str!("test_connection.ex"), conn_type)
                     .trim_end()
                     .replace("Temper.Query", query_module)
                     .replace("Temper.Portable.test_params", &target)
@@ -3620,7 +3700,7 @@ end"
                 })) {
                     return Err("expected request builder (String, String?, fn (List<String>, String): C): C".into());
                 }
-                let code = include_str!("adapter_conn.ex")
+                let code = connection_template(include_str!("adapter_conn.ex"), conn_type)
                     .trim_end()
                     .replace("Temper.Portable.build_request", &target);
                 return Ok(("conn".into(), 5, code));
@@ -3639,7 +3719,10 @@ end"
                 return Ok((
                     "upgrade_adapter".into(),
                     3,
-                    self.adapter_code(m, adapter::Operation::Upgrade, reply.as_ref())?,
+                    connection_template(
+                        &self.adapter_code(m, adapter::Operation::Upgrade, reply.as_ref())?,
+                        conn_type,
+                    ),
                 ));
             }
             Binding::MultipartReader { media, .. } => {
@@ -3658,7 +3741,7 @@ end"
                 if !self.callback_while(params, body) {
                     return Err("expected one reader step per pending cursor".into());
                 }
-                let code = include_str!("multipart_reader.ex")
+                let code = connection_template(include_str!("multipart_reader.ex"), conn_type)
                     .trim_end()
                     .replace(
                         "Temper.Media.content_type",
@@ -3680,7 +3763,10 @@ end"
                 return Ok((
                     "read_body".into(),
                     2,
-                    self.adapter_code(m, adapter::Operation::Read, reply.as_ref())?,
+                    connection_template(
+                        &self.adapter_code(m, adapter::Operation::Read, reply.as_ref())?,
+                        conn_type,
+                    ),
                 ));
             }
             Binding::PlugForward { .. } => {
@@ -3693,7 +3779,7 @@ end"
                 if !valid {
                     return Err("expected three List<String> arguments returning Pair<List<String>, List<String>>".into());
                 }
-                let body = include_str!("plug_forward.ex")
+                let body = connection_template(include_str!("plug_forward.ex"), conn_type)
                     .trim_end()
                     .replace("Temper.Portable.forward_path", &target);
                 return Ok(("forward".into(), 4, body));
@@ -3704,7 +3790,8 @@ end"
                         "expected <T, S>(T, List<S>, fn (T): Boolean, fn (T, S): T): T".into(),
                     );
                 }
-                let template = include_str!("plug_run.ex").trim_end();
+                let template = connection_template(include_str!("plug_run.ex"), conn_type);
+                let template = template.trim_end();
                 let body = if let Some(fold) = self.callback_fold(params, body) {
                     let traversal = fold.emit(
                         "defp",
@@ -3787,7 +3874,7 @@ end"
                 if sig.params != [TypeId::STRING] || sig.result != TypeId::BOOLEAN || !valid {
                     return Err("expected a direct NUL search on the file path".into());
                 }
-                let body = include_str!("send_file.ex")
+                let body = connection_template(include_str!("send_file.ex"), conn_type)
                     .trim_end()
                     .replace("Temper.Portable.invalid_file_path", &target);
                 return Ok(("send_file".into(), 5, body));
@@ -3796,7 +3883,7 @@ end"
                 if !self.map_signature(binding, self.p.decls.type_params(decl), &sig) {
                     return Err("expected generic cookie options (Boolean, Map<K, V>, List<Pair<K, V>>, Map<K, V>): Map<K, V>".into());
                 }
-                let code = include_str!("response_cookie.ex")
+                let code = connection_template(include_str!("response_cookie.ex"), conn_type)
                     .trim_end()
                     .replace(":temper_cookie_cache", &cookie_cache("keys"))
                     .replace("Temper.Portable.cookie_options", &target)
@@ -3821,7 +3908,7 @@ end"
                 {
                     return Err("expected error response selector with opaque reason and response, normalization, status and delivery callbacks".into());
                 }
-                let code = include_str!("error_handler.ex")
+                let code = connection_template(include_str!("error_handler.ex"), conn_type)
                     .trim_end()
                     .replace("Temper.Portable.error_response(", &format!("{target}("))
                     .replace(
@@ -3930,7 +4017,7 @@ end"
                 {
                     return Err("expected basic challenge formatter (String): String".into());
                 }
-                let code = include_str!("basic_auth.ex")
+                let code = connection_template(include_str!("basic_auth.ex"), conn_type)
                     .trim_end()
                     .replace(":auth_policy.basic_access", &target)
                     .replace(
@@ -4244,7 +4331,7 @@ end"#
                             .into(),
                     );
                 }
-                let code = include_str!("conn_session.ex")
+                let code = connection_template(include_str!("conn_session.ex"), conn_type)
                     .trim_end()
                     .replace("Temper.Portable.store_session", &target)
                     .replace(
@@ -4293,7 +4380,7 @@ end"#
                             .into(),
                     );
                 }
-                let code = include_str!("fetch_cookies.ex")
+                let code = connection_template(include_str!("fetch_cookies.ex"), conn_type)
                     .trim_end()
                     .replace(":temper_cookie_cache", &cookie_cache("keys"))
                     .replace("Temper.Portable.request_cookies", &target)
@@ -4388,7 +4475,7 @@ end"#
                     // Compatibility for existing manifests without an action selector.
                     vec![(Some("unset"), 0), (Some("set"), 1), (None, 2)]
                 };
-                let clauses = send_clauses(&cases)?;
+                let clauses = send_clauses(conn_type, &cases)?;
                 let modes = if let Some(name) = delivery {
                     let (selector, params, body, signature) = exported(name)?;
                     if !matches!(self.p.decls.type_params(selector), [t] if opaque(signature.result, *t))
@@ -4465,7 +4552,7 @@ end"#
                 let traversal = self.chunk_traversal(m, chunk.as_ref())?;
                 let replies =
                     self.chunk_replies(m, chunk.as_ref().and_then(|c| c.reply.as_ref()))?;
-                let body = include_str!("send_resp.ex")
+                let body = connection_template(include_str!("send_resp.ex"), conn_type)
                     .replace("CHUNK_REPLIES", &replies)
                     .replace("IODATA_CLAUSES", &traversal)
                     .replace("COOKIE_HEADERS", &headers)
@@ -4494,7 +4581,7 @@ end"#
                     None => ":set, :set_file, :set_chunked".into(),
                 };
                 let body = format!(
-                    r#"def {name}(%Plug.Conn{{private: private}} = conn, state) when state in [{allowed}] do
+                    r#"def {name}(%{conn_type}{{private: private}} = conn, state) when state in [{allowed}] do
   result = {target}(private[:before_send] || [], %{{conn | state: state}})
 
   if result.state != state do
@@ -4510,9 +4597,9 @@ end"#
                 if !self.callback_list(self.p.decls.type_params(decl), &sig, binding) {
                     return Err("expected <T>(List<fn (T): T>, fn (T): T): List<fn (T): T>".into());
                 }
-                let guard = unsent_guard(name, 1);
+                let guard = unsent_guard(conn_type, name, 1);
                 let body = format!(
-                    "{guard}def {name}(%Plug.Conn{{}} = conn, callback) when is_function(callback, 1) do\n  update_in(conn.private[:before_send], &{target}(&1 || [], callback))\nend"
+                    "{guard}def {name}(%{conn_type}{{}} = conn, callback) when is_function(callback, 1) do\n  update_in(conn.private[:before_send], &{target}(&1 || [], callback))\nend"
                 );
                 return Ok((name.to_owned(), 2, body));
             }
@@ -4659,7 +4746,7 @@ end"#
                                 "{field} update requires List<Pair<String, String>>"
                             ));
                         }
-                        precondition = unsent_guard(name, extra.len());
+                        precondition = unsent_guard(conn_type, name, extra.len());
                     }
                     _ => return Err(format!("unsupported connection update {field:?}")),
                 }
@@ -4670,7 +4757,7 @@ end"#
             } else {
                 "conn"
             };
-            let mut params = format!("%Plug.Conn{{}} = {conn}");
+            let mut params = format!("%{conn_type}{{}} = {conn}");
             for arg in &extra {
                 params.push_str(&format!(", {arg}"));
             }
@@ -4711,7 +4798,7 @@ end"#
                 .map(|(pattern, _)| format!("{update}: {pattern}, "))
                 .unwrap_or_default();
             format!(
-                r#"def call(%Plug.Conn{{{prefix}body_params: %{{"{key}" => value}}}} = conn, []) when is_binary(value) do
+                r#"def call(%{conn_type}{{{prefix}body_params: %{{"{key}" => value}}}} = conn, []) when is_binary(value) do
   if String.valid?(value), do: {write}, else: conn
 end"#
             )
@@ -4720,10 +4807,10 @@ end"#
         {
             let replacement = replacement?;
             format!(
-                "def call(%Plug.Conn{{{update}: {pattern}}} = conn, []), do: %{{conn | {update}: {replacement}}}"
+                "def call(%{conn_type}{{{update}: {pattern}}} = conn, []), do: %{{conn | {update}: {replacement}}}"
             )
         } else {
-            format!("def call(%Plug.Conn{{}} = conn, []), do: {write}")
+            format!("def call(%{conn_type}{{}} = conn, []), do: {write}")
         };
         Ok((
             "call".into(),
