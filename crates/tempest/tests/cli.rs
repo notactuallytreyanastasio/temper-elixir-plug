@@ -3046,7 +3046,15 @@ fn elixir_plug_string_and_branch_semantics() {
         assert_eq!(adapters.matches("Temper.A.query_fields(").count(), 2);
         assert!(!adapters.contains("Plug.Conn.Query.encode("));
         assert!(adapters.contains("Temper.A.query_path(key)"));
-        assert!(!adapters.contains("Plug.Conn.Utils.validate_utf8!"));
+        assert_eq!(
+            adapters
+                .matches("Temper.Plug.Conn.Utils.validate_utf8!(")
+                .count(),
+            2
+        );
+        assert!(!adapters.contains(" Plug.Conn.Utils.validate_utf8!"));
+        assert!(!adapters.contains("defp validate_utf8!"));
+        assert!(adapters.contains("Temper.A.invalid_utf8_message(to_string(context), byte)"));
         assert!(!adapters.contains(" Plug.Conn.Query.decode_"));
         assert!(adapters.contains("Temper.Plug.Conn.Query.decode("));
         assert!(
@@ -3205,7 +3213,7 @@ fn elixir_plug_string_and_branch_semantics() {
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 96 of 96\n"), "{out}{err}");
+            assert!(out.ends_with("Tests passed: 98 of 98\n"), "{out}{err}");
         }
         for (name, wrong, error) in [
             (
@@ -4769,6 +4777,52 @@ fn elixir_query_bindings_check_decoder_ownership_and_opaque_types() {
                 "{reason}: {out}{err}"
             );
         };
+        let validator =
+            r#"{"kind":"utf8_validator","module":"Temper.Query","function":"invalidUtf8Message"}"#;
+        let shared = decoder.replace(r#""path":"#, r#""validator":"Temper.Query","path":"#);
+        reject(source, &shared, "validator must name a utf8_validator");
+        reject(
+            source,
+            &validator.replace("invalidUtf8Message", "queryPath"),
+            "expected UTF-8 diagnostic",
+        );
+        reject(
+            source,
+            &format!("{decoder},{validator}"),
+            "duplicate definition",
+        );
+        for (manifest, private) in [
+            (decoder.to_owned(), true),
+            (format!("{shared},{validator}"), false),
+        ] {
+            fs::write(
+                Path::new(dir).join("elixir.bindings.json"),
+                format!("[{manifest}]"),
+            )
+            .unwrap();
+            let (status, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(status, 0, "{out}{err}");
+            let lib = Path::new(dir).join("temper.out/elixir/a/lib");
+            let code = fs::read_to_string(lib.join("bindings.ex")).unwrap();
+            assert_eq!(code.contains("defp validate_utf8!"), private);
+            assert!(!code.contains("Temper.Query.validate_utf8!"));
+            if let Some(elixir) = temper_be_testkit::tool("ELIXIR", "elixir") {
+                let result = Command::new(elixir).current_dir(lib).args(["-r","main.ex","-r","bindings.ex","-e",r#"
+                %{"x" => <<226,130>>} = Temper.Query.decode("x=%E2%82", [], ArgumentError, false)
+                try do
+                  Temper.Query.decode("x=%E2%82", [], ArgumentError)
+                  raise "missing error"
+                rescue
+                  e in ArgumentError -> "invalid UTF-8 on urlencoded params, got byte 226" = Exception.message(e)
+                end
+                "#]).output().unwrap();
+                assert!(
+                    result.status.success(),
+                    "{}",
+                    String::from_utf8_lossy(&result.stderr)
+                );
+            }
+        }
         reject(source, fetch, "query_module must name a query_decoder");
         let both = format!("{fetch},{decoder}");
         reject(

@@ -65,3 +65,8 @@ export let queryFields<E, I>(
     encode(field, entry)
   }
 }
+
+// The host scans binary input. Only the first malformed byte reaches here.
+export let invalidUtf8Message(context: String, byte: Int): String {
+  "invalid UTF-8 on ${context}, got byte ${byte}"
+}

@@ -91,7 +91,12 @@ enum Binding {
         module: String,
         function: String,
     },
+    Utf8Validator {
+        module: String,
+        function: String,
+    },
     QueryDecoder {
+        validator: Option<String>,
         path: String,
         module: String,
         function: String,
@@ -185,6 +190,24 @@ enum Binding {
         module: String,
         function: String,
     },
+}
+
+// Standalone decoders retain a private validator without depending on a
+// diagnostic export. Both forms use exactly the same binary patterns.
+fn utf8_validator(diagnostic: Option<&str>) -> String {
+    let template = include_str!("validate_utf8.ex").trim_end();
+    match diagnostic {
+        Some(target) => template.replace(
+            ":temper_diagnostic",
+            &format!("{target}(to_string(context), byte)"),
+        ),
+        None => template
+            .replace("def validate_utf8!", "defp validate_utf8!")
+            .replace(
+                ":temper_diagnostic",
+                r#""invalid UTF-8 on #{context}, got byte #{byte}""#,
+            ),
+    }
 }
 
 // Only known host fields can appear as atoms in the generated source.
@@ -344,6 +367,7 @@ impl Generator<'_> {
                 | Binding::BinaryMap {
                     module, function, ..
                 }
+                | Binding::Utf8Validator { module, function }
                 | Binding::MediaType { module, function }
                 | Binding::BinaryList { module, function }
                 | Binding::StringOrFalse { module, function } => (module, function),
@@ -448,20 +472,36 @@ impl Generator<'_> {
                     ("query_named", 3),
                     ("query_scalar", 3),
                 ],
-                Binding::QueryDecoder { .. } => &[
-                    ("decode", 1),
-                    ("decode", 2),
-                    ("decode", 3),
-                    ("decode_field", 3),
-                    ("validate_field", 2),
-                    ("decode_init", 0),
-                    ("decode_each", 2),
-                    ("decode_done", 1),
-                    ("decode_done", 2),
-                    ("record_field", 4),
-                    ("expand_field", 2),
-                    ("expand_map", 3),
-                ],
+                Binding::QueryDecoder { validator, .. } => {
+                    if let Some(owner) = validator {
+                        if !bindings.iter().any(|b| matches!(b, Binding::Utf8Validator { module, .. } if module == owner)) {
+                            return Err(format!("{context}: validator must name a utf8_validator binding"));
+                        }
+                        if module != owner {
+                            body = body
+                                .replace("validate_utf8!(", &format!("{owner}.validate_utf8!("));
+                        }
+                    }
+                    let functions = &[
+                        ("validate_utf8!", 3),
+                        ("decode", 1),
+                        ("decode", 2),
+                        ("decode", 3),
+                        ("decode_field", 3),
+                        ("decode_init", 0),
+                        ("decode_each", 2),
+                        ("decode_done", 1),
+                        ("decode_done", 2),
+                        ("record_field", 4),
+                        ("expand_field", 2),
+                        ("expand_map", 3),
+                    ];
+                    if validator.is_some() {
+                        &functions[1..]
+                    } else {
+                        functions
+                    }
+                }
                 Binding::FetchQuery { query_module, .. } => {
                     if !bindings.iter().any(|b| matches!(b, Binding::QueryDecoder { module, .. } if module == query_module)) {
                         return Err(format!("{context}: query_module must name a query_decoder binding"));
@@ -682,6 +722,7 @@ impl Generator<'_> {
                 b,
                 Binding::ByteEscape { .. }
                     | Binding::QueryEncoder { .. }
+                    | Binding::Utf8Validator { .. }
                     | Binding::BinaryList { .. }
                     | Binding::MediaType { .. }
                     | Binding::BinaryMap { .. }
@@ -1481,7 +1522,15 @@ end"
                     .replace("Temper.Portable.query_fields", &target);
                 return Ok(("encode".into(), 2, code));
             }
-            Binding::QueryDecoder { path, .. } => {
+            Binding::Utf8Validator { .. } => {
+                if sig.params != [TypeId::STRING, TypeId::INT32] || sig.result != TypeId::STRING {
+                    return Err("expected UTF-8 diagnostic (String, Int): String".into());
+                }
+                return Ok(("validate_utf8!".into(), 3, utf8_validator(Some(&target))));
+            }
+            Binding::QueryDecoder {
+                path, validator, ..
+            } => {
                 if !matches!((self.p.decls.type_params(decl), sig.params),
                     ([param], [TypeId::STRING, state, insert])
                     if self.p.decls.supers(*param).is_empty()
@@ -1513,13 +1562,17 @@ end"
                         .then_some(decl)
                     })
                     .ok_or("expected an exported query path (String): List<String>")?;
-                let code = include_str!("query_decoder.ex")
+                let mut code = include_str!("query_decoder.ex")
                     .trim_end()
                     .replace("Temper.Portable.query_pairs", &target)
                     .replace(
                         "Temper.Portable.query_path",
                         &format!("{}.{}", self.root, self.names.get(path_decl)),
                     );
+                if validator.is_none() {
+                    code.push_str("\n\n");
+                    code.push_str(&utf8_validator(None));
+                }
                 return Ok(("decode".into(), 4, code));
             }
             Binding::FetchQuery { query_module, .. } => {
