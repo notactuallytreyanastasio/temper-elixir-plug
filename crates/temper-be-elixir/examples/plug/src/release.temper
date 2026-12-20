@@ -1,0 +1,10 @@
+let { ... } = import("std/regex");
+
+// Deployment tags have a service, a numeric version and optional channel and build.
+let releasePattern = /^(?service=[a-z]+)@(?version=[0-9]+\.[0-9]+\.[0-9]+)(-(?channel=[a-z]+))?(\+(?build=[0-9]+))?$/;
+
+export let releaseFields(tag: String): List<List<String>>? {
+  releasePattern.find(tag).groups.toListWith(
+    fn (key: String, group: Group): List<String> { [key, group.value] }
+  ) orelse null
+}

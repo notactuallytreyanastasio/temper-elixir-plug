@@ -1,0 +1,17 @@
+test("deployment tags preserve field order and omit absent fields") {
+  let fields = releaseFields("web@1.2.3+004");
+  assert(fields != null);
+  if (fields != null) {
+    assert(fields.length == 3);
+    assert(fields[0][0] == "service");
+    assert(fields[1][1] == "1.2.3");
+    assert(fields[2][0] == "build");
+    assert(fields[2][1] == "004");
+  }
+}
+
+test("deployment tags reject partial and trailing input") {
+  for (let bad of ["@1.2.3", "web@1x2x3", "web@1.2", "web@1.2.3-", "web@1.2.3+4\n"]) {
+    assert(releaseFields(bad) == null);
+  }
+}
