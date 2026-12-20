@@ -6013,6 +6013,64 @@ fn elixir_body_reader_requires_one_call_and_fresh_state() {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_boolean_clauses_only_split_complete_parameter_decisions() {
+    let source = r#"
+export let choose(a: Boolean, b: Boolean, fallback: fn (): Boolean): Boolean {
+  if (!a) { fallback() } else if (b) { a } else { b }
+}
+export let effect(a: Boolean, b: fn (): Boolean): Boolean {
+  if (a) { true } else if (b()) { true } else { false }
+}
+export let repeated(a: Boolean, b: Boolean): Boolean {
+  if (a) { b } else if (a) { true } else { false }
+}
+export let prefix(a: Boolean, b: Boolean, observe: fn (): Boolean): Boolean {
+  let saved = observe();
+  if (a) { saved } else if (b) { a } else { b }
+}
+test("only the selected callback runs and tested arguments stay in scope") {
+  let never: fn (): Boolean = fn (): Boolean { panic() };
+  let yes: fn (): Boolean = fn (): Boolean { true };
+  assert(choose(true, true, never));
+  assert(!choose(true, false, never));
+  assert(choose(false, false, yes));
+  assert(choose(false, true, yes));
+  assert(effect(true, never));
+  assert(effect(false, yes));
+  assert(!repeated(false, true));
+  assert(prefix(true, false, yes));
+}
+"#;
+    with_library(
+        "elixir-boolean-clauses",
+        &[("choose.temper", source)],
+        |dir| {
+            let (status, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(status, 0, "{out}{err}");
+            let code =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+            for pattern in [
+                "choose(false, _, fallback)",
+                "choose(true = a, true, _)",
+                "choose(true, false = b, _)",
+            ] {
+                assert!(code.contains(pattern), "{code}");
+            }
+            for name in ["effect", "repeated", "prefix"] {
+                assert_eq!(code.matches(&format!("def {name}(")).count(), 1, "{code}");
+            }
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let (status, out, err) =
+                    tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                assert_eq!(status, 0, "{out}{err}");
+                assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_exception_wrappers_require_distinct_opaque_terms_and_no_plug() {
     let source = include_str!("../../temper-be-elixir/examples/plug/src/wrapper.temper");
     let binding = r#"{"kind":"exception_wrapper","module":"Temper.Failure","function":"exceptionForReraise"}"#;

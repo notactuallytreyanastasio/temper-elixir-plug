@@ -1,4 +1,4 @@
-//! Split a leading type decision on a sealed parameter into function heads.
+//! Split leading sealed type and Boolean decisions into function heads.
 //! No test is moved past work, and no branch-local binding escapes a clause.
 use super::{Code, Generator, indent};
 use temper_tmpl::{
@@ -169,7 +169,10 @@ impl Generator<'_> {
         args: &[String],
         body: NodeId,
     ) -> Code {
-        if let Some(clauses) = self.clauses(head, params, args, body) {
+        if let Some(clauses) = self
+            .clauses(head, params, args, body)
+            .or_else(|| self.boolean_clauses(head, params, args, body))
+        {
             return clauses;
         }
         Ok(format!(
@@ -177,6 +180,106 @@ impl Generator<'_> {
             args.join(", "),
             self.body(body)?
         ))
+    }
+
+    fn required_params(&self, params: Kids) -> Option<Vec<DeclId>> {
+        let p = self.p;
+        let nodes = &p.nodes;
+        nodes
+            .list(params)
+            .iter()
+            .map(|&n| match nodes.get(n) {
+                Node::Param { decl } if !p.decls.get(decl).facts.contains(Facts::OPTIONAL) => {
+                    Some(decl)
+                }
+                _ => None,
+            })
+            .collect()
+    }
+
+    // Split only whole decisions. Each interior node tests a new, required
+    // Boolean parameter, and each leaf returns without any shared suffix.
+    // Callback calls stay inside the selected leaf.
+    fn boolean_clauses(
+        &self,
+        head: &str,
+        params: Kids,
+        args: &[String],
+        body: NodeId,
+    ) -> Option<Code> {
+        let p = self.p;
+        let n = &p.nodes;
+        if self.threaded || args.len() != n.list(params).len() {
+            return None;
+        }
+        let [first] = n.kids(body) else { return None };
+        if !matches!(n.get(*first), Node::If { .. }) {
+            return None;
+        }
+        let params = self.required_params(params)?;
+        let mut pending = vec![(body, vec![None; params.len()])];
+        let mut leaves = vec![];
+        while let Some((block, mut flags)) = pending.pop() {
+            let [stmt] = n.kids(block) else { return None };
+            match n.get(*stmt) {
+                Node::If {
+                    cond,
+                    then,
+                    els: Some(other),
+                } => {
+                    let (test, positive) = match n.get(cond) {
+                        Node::Op { op, args, .. } if op.info()?.name == "Boolean.not" => {
+                            let [arg] = n.list(args) else { return None };
+                            (*arg, false)
+                        }
+                        _ => (cond, true),
+                    };
+                    let Node::Local { local } = n.get(test) else {
+                        return None;
+                    };
+                    let index = params.iter().position(|&param| param == local)?;
+                    if n.ty(test) != temper_tmpl::TypeId::BOOLEAN || flags[index].is_some() {
+                        return None;
+                    }
+                    flags[index] = Some(!positive);
+                    pending.push((other, flags.clone()));
+                    flags[index] = Some(positive);
+                    pending.push((then, flags));
+                }
+                Node::Return { value: Some(_) } => leaves.push((*stmt, flags)),
+                _ => return None,
+            }
+        }
+        // Keep a single if expression for a two-way choice.
+        if leaves.len() < 3 {
+            return None;
+        }
+        let definitions = leaves
+            .into_iter()
+            .map(|(stmt, flags)| {
+                let mut used = std::collections::HashSet::new();
+                walk(p, stmt, &mut |id| {
+                    if let Node::Local { local } = n.get(id) {
+                        used.insert(local);
+                    }
+                });
+                let inputs = params
+                    .iter()
+                    .zip(args)
+                    .zip(flags)
+                    .map(|((param, name), flag)| match (flag, used.contains(param)) {
+                        (Some(value), true) => format!("{value} = {name}"),
+                        (Some(value), false) => value.to_string(),
+                        (None, true) => name.clone(),
+                        (None, false) => "_".to_owned(),
+                    })
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                let code = self.statements(&[stmt], false)?;
+                Ok(format!("{head}({inputs}) do\n{code}\nend"))
+            })
+            .collect::<Result<Vec<_>, String>>();
+        Some(definitions.map(|defs| defs.join("\n\n")))
     }
 
     fn clauses(&self, head: &str, params: Kids, args: &[String], body: NodeId) -> Option<Code> {
@@ -194,16 +297,7 @@ impl Generator<'_> {
         if !p.decls.get(tag).facts.contains(Facts::SEALED) || !p.decls.type_params(tag).is_empty() {
             return None;
         }
-        let params = nodes
-            .list(params)
-            .iter()
-            .map(|&n| match nodes.get(n) {
-                Node::Param { decl } if !p.decls.get(decl).facts.contains(Facts::OPTIONAL) => {
-                    Some(decl)
-                }
-                _ => None,
-            })
-            .collect::<Option<Vec<_>>>()?;
+        let params = self.required_params(params)?;
         if !params.contains(&param) {
             return None;
         }
