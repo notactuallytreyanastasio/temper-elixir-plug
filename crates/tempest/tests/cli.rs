@@ -2814,6 +2814,64 @@ test("observed operations keep order and aliasing") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_json_adapters_compose_lists_nullable_records_and_scalars() {
+    if temper_be_testkit::tool("ELIXIR", "elixir").is_none() {
+        return temper_be_testkit::missing("elixir");
+    }
+    let source = r#"
+let { JsonTextProducer, NullInterchangeContext, parseJson } = import("std/json");
+@json class Row(public id: Int64, public name: String?) {}
+@json class Batch(
+  public rows: List<Row?>,
+  public flags: List<Boolean?>,
+  public counts: List<List<Int>>,
+  public weights: List<Float64>?,
+) {}
+
+let roundTrip(text: String): String throws Bubble {
+  let adapter = Batch.jsonAdapter();
+  let batch = adapter.decodeFromJson(parseJson(text), NullInterchangeContext.instance);
+  let out = new JsonTextProducer();
+  adapter.encodeToJson(batch, out);
+  out.toJsonString()
+}
+for (let text of [
+  '{"rows":[null,{"id":9007199254740993,"name":null}],"flags":[true,null,false],"counts":[[],[1,-2]],"weights":[1,2.5]}',
+  '{"rows":[],"flags":[],"counts":[],"weights":null}',
+  '{"rows":[{"id":1}],"flags":[],"counts":[],"weights":null}',
+  '{"rows":[],"flags":[false,0],"counts":[],"weights":null}',
+  '{"rows":[],"flags":[],"counts":[[2147483648]],"weights":[]}',
+  '{"rows":[],"flags":[],"counts":[],"weights":[1,"2"]}',
+  '{"rows":[],"flags":[],"counts":[[0]],"weights":[-0.25]}',
+]) {
+  console.log(roundTrip(text) orelse "rejected");
+}
+"#;
+    with_library("elixir-json-batches", &[("rows.temper", source)], |dir| {
+        let run = |backend| {
+            let (code, out, err) = tempest(&["run", "-w", dir, "--library", "a", "-b", backend]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert!(!err.contains("warning:"), "{err}");
+            out
+        };
+        let expected = run("interp");
+        assert_eq!(
+            expected,
+            r#"{"rows":[null,{"id":9007199254740993,"name":null}],"flags":[true,null,false],"counts":[[],[1,-2]],"weights":[1.0,2.5]}
+{"rows":[],"flags":[],"counts":[],"weights":null}
+rejected
+rejected
+rejected
+rejected
+{"rows":[],"flags":[],"counts":[[0]],"weights":[-0.25]}
+"#
+        );
+        assert_eq!(run("elixir"), expected);
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_json_adapter_writes_to_text_and_syntax_tree_producers() {
     if temper_be_testkit::tool("ELIXIR", "elixir").is_none() {
         return temper_be_testkit::missing("elixir");

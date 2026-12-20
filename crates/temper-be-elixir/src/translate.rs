@@ -1596,17 +1596,12 @@ end"#
             }
             New { ctor, args, .. }
                 if self.qname(ctor) == "std/json.type OrNullJsonAdapter.constructor()"
-                    && let [adapter] = self.method_args(args)
-                    && let CallFunction { callee, args, .. } = self.p.nodes.get(*adapter)
-                    && self.p.nodes.list(args).is_empty() =>
+                    && let [adapter] = self.method_args(args) =>
             {
-                let tag = match self.qname(callee).as_str() {
-                    "std/json.int32JsonAdapter()" => "json_int",
-                    "std/json.int64JsonAdapter()" => "json_long",
-                    "std/json.stringJsonAdapter()" => "json_string",
-                    _ => return Err(self.unsupported(id, self.qname(callee))),
-                };
-                Ok(format!("{{:json_nullable, make_ref(), :{tag}}}"))
+                Ok(format!(
+                    "{{:json_nullable, make_ref(), {}}}",
+                    self.eval(*adapter, lines)?
+                ))
             }
             New { ctor, args, .. }
                 if self.qname(ctor) == "std/json.type JsonSyntaxTreeProducer.constructor()"
@@ -1917,6 +1912,19 @@ end"#
                 Ok(":done".into())
             }
             CallFunction { callee, args, .. }
+                if self.p.nodes.list(args).is_empty()
+                    && let Some(tag) = (match self.qname(callee).as_str() {
+                        "std/json.int32JsonAdapter()" => Some("json_int"),
+                        "std/json.int64JsonAdapter()" => Some("json_long"),
+                        "std/json.stringJsonAdapter()" => Some("json_string"),
+                        "std/json.booleanJsonAdapter()" => Some("json_boolean"),
+                        "std/json.float64JsonAdapter()" => Some("json_float"),
+                        _ => None,
+                    }) =>
+            {
+                Ok(format!("{{:json_scalar, make_ref(), :{tag}}}"))
+            }
+            CallFunction { callee, args, .. }
                 if self.qname(callee) == "std/json.listJsonAdapter()"
                     && let [adapter] = self.p.nodes.list(args) =>
             {
@@ -1954,7 +1962,9 @@ end"#
                 match (q.as_str(), args) {
                     (
                         "std/json.type JsonAdapter.encodeToJson()"
-                        | "std/json.type JsonAdapter.decodeFromJson()",
+                        | "std/json.type JsonAdapter.decodeFromJson()"
+                        | "std/json.type OrNullJsonAdapter.encodeToJson()"
+                        | "std/json.type OrNullJsonAdapter.decodeFromJson()",
                         [x, y],
                     ) => {
                         let a = self.eval(receiver, lines)?;
@@ -1962,32 +1972,21 @@ end"#
                         let y = self.eval(*y, lines)?;
                         if q.ends_with("encodeToJson()") {
                             self.json_events();
-                            self.helpers.borrow_mut().extend([
-                                include_str!("json_encode.ex").trim_end(),
-                                include_str!("json_nullable.ex").trim_end(),
-                            ]);
+                            self.helpers
+                                .borrow_mut()
+                                .insert(include_str!("json_encode.ex").trim_end());
                             Ok(format!("temper_json_encode({}, {a}, {x}, {y})", self.heap))
                         } else {
+                            self.integer_float_helper();
                             self.helpers.borrow_mut().extend([
                                 include_str!("json_decode.ex").trim_end(),
                                 include_str!("float_checked.ex").trim_end(),
                                 include_str!("json_integer.ex").trim_end(),
-                                include_str!("json_unwrap.ex").trim_end(),
+                                include_str!("parse_float.ex").trim_end(),
+                                include_str!("json_float.ex").trim_end(),
                             ]);
                             Ok(format!("temper_json_decode({a}, {x}, {y})"))
                         }
-                    }
-                    ("std/json.type OrNullJsonAdapter.decodeFromJson()", [tree, context]) => {
-                        let adapter = self.eval(receiver, lines)?;
-                        let node = self.eval(*tree, lines)?;
-                        let ic = self.eval(*context, lines)?;
-
-                        self.helpers.borrow_mut().extend([
-                            include_str!("float_checked.ex").trim_end(),
-                            include_str!("json_integer.ex").trim_end(),
-                            include_str!("json_unwrap.ex").trim_end(),
-                        ]);
-                        Ok(format!("temper_json_unwrap({adapter}, {node}, {ic})"))
                     }
                     (
                         "std/json.type JsonObject.propertyValueOrNull()"
