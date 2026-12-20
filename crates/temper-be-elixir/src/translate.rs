@@ -739,8 +739,11 @@ end"#
                 .last()
                 .is_some_and(|&last| matches!(self.p.nodes.get(last), Node::Return { .. }));
         for (index, &child) in children.iter().enumerate() {
-            let rest = returns.then_some(&children[index + 1..]);
-            lines.push(self.stmt(child, rest)?);
+            lines.push(self.scoped_stmt(
+                children,
+                index,
+                returns.then_some(&children[index + 1..]),
+            )?);
             if matches!(
                 self.p.nodes.get(child),
                 Node::Return { .. } | Node::Break { .. } | Node::Continue { .. }
@@ -756,7 +759,12 @@ end"#
 
     // Elixir bindings made in an if or anonymous function do not escape.
     // Return exactly the locals written here and declared outside the block.
-    fn state(&self, id: NodeId, rest: Option<&[NodeId]>) -> (String, String) {
+    fn state(
+        &self,
+        id: NodeId,
+        rest: Option<&[NodeId]>,
+        local_scope: Option<&[NodeId]>,
+    ) -> (String, String) {
         let mut assigned = vec![];
         let mut declared = vec![];
         walk(self.p, id, &mut |n| match self.p.nodes.get(n) {
@@ -781,7 +789,15 @@ end"#
             let mut names = assigned
                 .iter()
                 .map(|&d| {
-                    if output && rest.is_some() && !read.contains(&d) {
+                    if output
+                        && rest.is_some()
+                        && !read.contains(&d)
+                        && local_scope.is_none_or(|scope| {
+                            scope.iter().any(|&id| {
+                                matches!(self.p.nodes.get(id), Node::Let {local, ..} if local == d)
+                            })
+                        })
+                    {
                         "_"
                     } else {
                         self.names.get(d)
@@ -800,6 +816,26 @@ end"#
         (tuple(false), tuple(true))
     }
 
+    fn scoped_stmt(&self, children: &[NodeId], index: usize, rest: Option<&[NodeId]>) -> Code {
+        let child = children[index];
+        if rest.is_none()
+            && matches!(
+                self.p.nodes.get(child),
+                Node::While { .. } | Node::DoWhile { .. }
+            )
+        {
+            // A jump or back edge can read outer bindings implicitly,
+            // but cannot see locals declared in this block.
+            self.loop_statement(
+                child,
+                Some(&children[index + 1..]),
+                Some(&children[..index]),
+            )
+        } else {
+            self.stmt(child, rest)
+        }
+    }
+
     fn stmt(&self, id: NodeId, rest: Option<&[NodeId]>) -> Code {
         use Node::*;
         let mut lines = vec![];
@@ -814,12 +850,14 @@ end"#
                 let children = self.p.nodes.list(stmts);
                 // Include both the remaining siblings and the enclosing
                 // continuation. None still means implicit outputs, e.g. a
-                // loop back edge, so retain all assignments in that case.
+                // loop back edge, so keep outer bindings in that case.
                 let following = rest.map(|outer| [children, outer].concat());
                 children
                     .iter()
                     .enumerate()
-                    .map(|(i, &s)| self.stmt(s, following.as_ref().map(|all| &all[i + 1..])))
+                    .map(|(i, _)| {
+                        self.scoped_stmt(children, i, following.as_ref().map(|all| &all[i + 1..]))
+                    })
                     .collect::<Result<Vec<_>, _>>()
                     .map(|lines| lines.join("\n"))
             }
@@ -841,7 +879,7 @@ end"#
             )),
             If { cond, then, els } => {
                 let test = self.eval(cond, &mut lines)?;
-                let (state, output) = self.state(id, rest);
+                let (state, output) = self.state(id, rest, None);
                 if state == "{}" {
                     let yes = indent(&self.in_arm(cond, true).branch(then, "nil")?);
                     let no = match els {
@@ -861,7 +899,7 @@ end"#
                 });
                 Ok(format!("{output} = if {test} do\n{yes}\nelse\n{no}\nend"))
             }
-            While { .. } | DoWhile { .. } => self.loop_statement(id, rest),
+            While { .. } | DoWhile { .. } => self.loop_statement(id, rest, None),
             Break { label } => self.jump(label, "break"),
             Continue { label } => self.jump(label, "continue"),
             _ => Err(self.unsupported(id, self.p.nodes.kind(id).name())),

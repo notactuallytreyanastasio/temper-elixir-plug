@@ -4581,6 +4581,51 @@ export let observeMiss(value: String): String {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_postfix_updates_sequence_eager_arguments() {
+    let source = r#"
+let pack(a: Int, b: Int, c: Int, d: Int): Int { a * 1000 + b * 100 + c * 10 + d }
+let observe(log: StringBuilder, x: Int): Int { log.append("${x}"); x }
+export let check(log: StringBuilder, enabled: Boolean): Int {
+  var n = 2;
+  var value = 0;
+  if (enabled) {
+    value = pack(observe(log, n), n++, n--, n);
+  }
+  value * 10 + n
+}
+export let pair(): Int {
+  var n = 2;
+  let packed = pack(n, n++, n++, n);
+  packed * 10 + n
+}
+test("postfix updates preserve operand order and branch scope") {
+  let log = new StringBuilder();
+  assert(check(log, false) == 2);
+  assert(check(log, true) == 22322);
+  assert(log.toString() == "2");
+  assert(pair() == 22344);
+}
+"#;
+    with_library("elixir-postfix", &[("postfix.temper", source)], |dir| {
+        let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_eq!(code, 0, "{out}{err}");
+        let text =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        let branch = text.split_once("if enabled do").unwrap().1;
+        let (before, after) = branch.split_once("observe(state, log, n)").unwrap();
+        assert!(!before.contains("temper_wrap("), "{text}");
+        let args = after.split_once("pack(").unwrap().0;
+        assert_eq!(args.matches("temper_wrap(").count(), 2, "{text}");
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_discarded_assignments_keep_nested_loop_outputs() {
     let source = r#"
 export let nested(enabled: Boolean, log: StringBuilder): Int {

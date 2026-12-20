@@ -8,6 +8,7 @@ mod names;
 #[cfg(any(unix, windows))]
 mod runner;
 mod scalar;
+mod sequence;
 mod state;
 mod translate;
 
@@ -61,7 +62,7 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
             ));
         }
     }
-    let p = scalar::lower(init::lower(p));
+    let p = sequence::lower(scalar::lower(init::lower(p)));
     let qnames = QNames::derive(&p);
     let p = copies::lower(p, &qnames);
     let [module] = p.modules.as_slice() else {

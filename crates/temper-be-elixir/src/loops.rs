@@ -13,13 +13,18 @@ impl Generator<'_> {
         Ok(format!("throw({{:temper_{kind}, {depth}, {state}}})"))
     }
 
-    pub(super) fn loop_statement(&self, id: NodeId, rest: Option<&[NodeId]>) -> Code {
+    pub(super) fn loop_statement(
+        &self,
+        id: NodeId,
+        rest: Option<&[NodeId]>,
+        local_scope: Option<&[NodeId]>,
+    ) -> Code {
         let (label, cond, body, post) = match self.p.nodes.get(id) {
             Node::While { label, cond, body } => (label, cond, body, false),
             Node::DoWhile { label, cond, body } => (label, cond, body, true),
             _ => unreachable!(),
         };
-        let (state, output) = self.state(id, rest);
+        let (state, output) = self.state(id, rest, local_scope);
         let mut breaks = false;
         let mut continues = false;
         walk(self.p, body, &mut |n| match self.p.nodes.get(n) {

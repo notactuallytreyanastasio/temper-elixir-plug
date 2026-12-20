@@ -52,7 +52,7 @@ types-list-reduce	pass
 types-map	pass
 algos-myers-diff	New
 classes-object-literals	Elixir currently requires one module per library
-control-flow-loops	BlockValue
+control-flow-loops	pass
 interfaces-property-members	pass
 semantics-constness	pass
 casts-as-expr	non-literal or mutable module binding
