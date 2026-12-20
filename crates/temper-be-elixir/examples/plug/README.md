@@ -33,7 +33,8 @@ then runs local comparisons and four upstream variants. The default consumer
 loads the compiled middleware application and runs its 153 generated tests
 plus two [request pipeline checks](request_pipeline_cases.exs),
 four [route pipeline checks](route_pipeline_cases.exs),
-five [static file checks](static_pipeline_cases.exs), three [Cowboy checks](cowboy_cases.exs), five [router checks](router_cases.exs), two [MIME checks](mime_cases.exs),
+five [static file checks](static_pipeline_cases.exs),
+six [cart workflows](cart_pipeline_cases.exs), three [Cowboy checks](cowboy_cases.exs), five [router checks](router_cases.exs), two [MIME checks](mime_cases.exs),
 two [multipart budget checks](multipart_budget_cases.exs),
 three [multipart body checks](multipart_body_cases.exs),
 four [multipart header checks](multipart_header_cases.exs),
@@ -51,8 +52,8 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 80 tests include the same two request pipeline checks,
-four route pipeline checks, five static file checks, three Cowboy checks, five router checks,
+status overrides for 418 and 998. Its 86 tests include the same two request pipeline checks,
+four route pipeline checks, five static file checks, six cart workflows, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, seventeen Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
@@ -895,6 +896,29 @@ The SSL cases explicitly enable forwarded scheme rewriting in the test
 pipeline. The cookie sequences use each library's test client to recycle
 cookies. They exercise the server response and client helper, without
 simulating a browser's cookie policy.
+
+### Shopping cart sessions
+
+The [cart application](cart_pipeline_cases.exs) uses the public session
+and connection APIs. Each Mix consumer runs the same 24 requests for
+two shoppers with ETS, signed cookies and encrypted cookies, over both
+HTTP and HTTPS test connections. That gives 144 comparisons per consumer.
+The shoppers share a store but use independent test clients. Each client
+recycles only its own responses.
+
+| Requests | Expected result |
+| --- | --- |
+| 1–8 | Each cart starts empty. Adding tea twice and cake once leaves the other shopper's coffee order unchanged. |
+| 9–13 | A preview changes only the current response. Removing the cart preserves the locale. |
+| 14–18 | Checkout renews the session and removes the order. Clearing the session also resets the locale. |
+| 19–21 | Dropping a saved session expires its cookie. Dropping again after an empty read sends no cookie. |
+| 22–24 | A before-send callback adds a gift after the response body is built. Only that shopper sees it on the next request. |
+
+Tests check the expected JSON view and whether each response writes,
+expires or omits a cookie. Status, headers and JSON bytes are compared
+with upstream. The session cookie value is opaque. Its attributes,
+including the Secure flag on HTTPS, remain in the comparison. The test
+connections exercise scheme handling in-process without opening sockets.
 
 ## Compiling pipelines
 
