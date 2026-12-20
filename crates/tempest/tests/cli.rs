@@ -3044,6 +3044,10 @@ fn elixir_plug_string_and_branch_semantics() {
             ),
             "{text}"
         );
+        assert!(
+            text.contains("cond do\n      enabled.(renew) -> renew"),
+            "{text}"
+        );
         assert!(text.contains("initial = %{}"), "{text}");
         assert!(text.contains("&cookie_segment(&2, &1)"), "{text}");
         assert!(adapters.contains("Temper.A.encode_cookie("));

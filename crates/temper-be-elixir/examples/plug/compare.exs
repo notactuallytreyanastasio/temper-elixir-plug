@@ -701,6 +701,19 @@ defmodule PlugParityTest do
     end
   end
 
+  test "action selection checks each option at most once and stops on a match" do
+    check = fn option ->
+      send(self(), {:option, option})
+      option == :drop
+    end
+
+    assert Temper.Middleware.session_action(:renew, :drop, :ignore, nil, check) == :drop
+    assert_received {:option, first}
+    assert first == :renew
+    assert_received {:option, :drop}
+    refute_received {:option, _}
+  end
+
   test "configuration priority and sent-state errors match Plug including clear" do
     base = conn(:get, "/")
 

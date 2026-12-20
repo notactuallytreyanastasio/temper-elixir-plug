@@ -252,6 +252,55 @@ impl Generator<'_> {
 }
 
 impl Generator<'_> {
+    // A tail chain of local predicate calls can use cond without
+    // evaluating later callbacks. Do not lift bindings out of any branch.
+    pub(super) fn predicate_chain(&self, mut stmt: NodeId) -> Option<String> {
+        use Node::*;
+        let n = &self.p.nodes;
+        let simple = |id| matches!(n.get(id), Local { .. }) || self.scalar_literal(id);
+        let returned = |id| match n.get(id) {
+            Return {
+                value: Some(result),
+            } if simple(result) => self.render(result, &mut vec![]).ok(),
+            _ => None,
+        };
+        let mut clauses = vec![];
+        while let If {
+            cond,
+            then,
+            els: Some(other),
+        } = n.get(stmt)
+        {
+            let ([yes], [no]) = (n.kids(then), n.kids(other)) else {
+                return None;
+            };
+            let CallValue {
+                callee,
+                args,
+                may_bubble: false,
+            } = n.get(cond)
+            else {
+                return None;
+            };
+            if !matches!(n.get(callee), Local { .. }) || !n.list(args).iter().all(|&id| simple(id))
+            {
+                return None;
+            }
+            let mut lines = vec![];
+            let test = self.render(cond, &mut lines).ok()?;
+            if !lines.is_empty() {
+                return None;
+            }
+            clauses.push(format!("{test} -> {}", returned(*yes)?));
+            stmt = *no;
+        }
+        if clauses.len() < 2 {
+            return None;
+        }
+        clauses.push(format!("true -> {}", returned(stmt)?));
+        Some(format!("cond do\n{}\nend", indent(&clauses.join("\n"))))
+    }
+
     // Temper lowers a tail-position disjunction to a chain of returning
     // branches. Elixir's in/2 uses strict equality. Only a local read may
     // be collapsed, and the alternatives must be side-effect-free literals.

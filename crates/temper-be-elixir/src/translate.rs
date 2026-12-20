@@ -554,6 +554,11 @@ impl Generator<'_> {
                     };
                     return Ok(Some(format!("case {list} do\n{}\nend", indent(&arms))));
                 }
+                if !self.threaded
+                    && let Some(chain) = self.predicate_chain(id)
+                {
+                    return Ok(Some(chain));
+                }
                 if let Some(test) = self.membership(id) {
                     return Ok(Some(test));
                 }
