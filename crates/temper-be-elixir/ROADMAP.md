@@ -9,7 +9,7 @@ for each architectural decision.
 | Area | Current evidence | Remaining release criterion |
 | --- | --- | --- |
 | Language semantics | [94 shared cases](tests/conformance.tsv) with 54 interpreter and Elixir matches including all seven mandatory cases, one IR-only match and 39 translation gaps | Resolve or justify each gap, then check coverage beyond this testkit inventory. |
-| Plug interop | [309/362 host exports](examples/plug/API_COVERAGE.md) and [313/362 native exports](examples/plug/NATIVE_API_COVERAGE.md), 128 portable functions, 204 local comparisons, fourteen pipeline tests in each of three profiles, [seven native Mix checks](examples/plug/README.md#native-connection-profile), 502 upstream tests and 76 doctests per target on Plug 1.18.1 including the packaged native build | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
+| Plug interop | [312/362 host exports](examples/plug/API_COVERAGE.md) and [316/362 native exports](examples/plug/NATIVE_API_COVERAGE.md), 128 portable functions, 204 local comparisons, fourteen pipeline tests in each of three profiles, [145 host and 12 native Mix checks](examples/plug/README.md#native-connection-profile), 502 upstream tests and 76 doctests per target on Plug 1.18.1 including the packaged native build | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
 | Types and control flow | Sealed struct clauses, protocols with inherited properties and default methods, native functional interfaces, shared checks for nested host callbacks | Cover optional and bubbling callbacks, general dispatch, typed cross-module imports, stateful callbacks and errors. Test warnings on supported Elixir releases. |
 | OTP | Opt-in local actor demo and a generated Plug application with distinct upload worker and cookie cache lifetimes | Map supported semantics to RFC 665 and test lifecycle and failure cases under concurrency. |
 | Code generation | Local value replacement, branch bounds for integer offsets, explicit shared state, native ExUnit | Verify aliasing and exceptional paths against the interpreter. Compare generated code with idiomatic Elixir. |
@@ -18,10 +18,11 @@ for each architectural decision.
 
 ## Next Plug work
 
-1. Close the router helper gaps. Reuse the Temper nested path policy for
-   `__put_route__/3`, compare `__route__/4` syntax and exercise `__to__/2`
-   inside a compiling module. Keep the host and native export matrices separate.
-   Compare macro hygiene and initialization timing in both profiles.
+1. Cover Plug.MIME's four legacy functions using the existing MIME dependency.
+   Keep validity policy in Temper and check deprecated metadata, runtime
+   diagnostics and binary arguments against Plug. Verify direct imports
+   of MIME in both builds. [Router checks](examples/plug/router_cases.exs)
+   now cover all 23 router exports and target initialization timing.
 2. Cover shared mutable captures beyond private accumulators. Keep pure
    callbacks free of runtime state and test aliasing across repeated calls.
 3. Expand to arbitrary binaries, iodata and request-body parsers.

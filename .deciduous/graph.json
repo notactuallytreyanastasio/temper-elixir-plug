@@ -680,6 +680,16 @@
       "to_change_id": "ea33e393-0637-4d14-b8e4-b45eb41c88cd",
       "weight": 1.0
     },
+    "22a9e7d2e859ddbea387": {
+      "author": "Codex",
+      "created_at": "2026-12-20T11:19:59.136206580+00:00",
+      "edge_id": "22a9e7d2e859ddbea387",
+      "edge_type": "leads_to",
+      "from_change_id": "53200ca2-f86a-4eac-8aab-494e177aefe6",
+      "rationale": "The router is covered in both output profiles. MIME is absent from both compiled inventories.",
+      "to_change_id": "0539bf70-2248-4271-b225-5fee01ccb7c4",
+      "weight": 1.0
+    },
     "2325cc8aece96e000102": {
       "author": "Codex",
       "created_at": "2026-12-20T07:52:03.603337846+00:00",
@@ -998,6 +1008,16 @@
       "from_change_id": "24384464-48a3-425b-8bc0-3253d6cd8e21",
       "rationale": "The lifetime and state dependency were invisible at the call site.",
       "to_change_id": "34afab09-0388-448c-8b18-096c1ff177e4",
+      "weight": 1.0
+    },
+    "36fabd0518dc5cc435ef": {
+      "author": "Codex",
+      "created_at": "2026-12-20T11:19:35.433618843+00:00",
+      "edge_id": "36fabd0518dc5cc435ef",
+      "edge_type": "leads_to",
+      "from_change_id": "33fb11a8-156c-44f0-a743-d21cf7fa7b7b",
+      "rationale": "Use the same helper API at compile time and during matching",
+      "to_change_id": "df2dabee-644d-4f9a-9a21-18ba1ed49964",
       "weight": 1.0
     },
     "3789249708a822230074": {
@@ -4180,6 +4200,16 @@
       "to_change_id": "2a79ecf3-36fa-402e-8aa9-892a66b1a424",
       "weight": 1.0
     },
+    "d34237457e9721f96905": {
+      "author": "Codex",
+      "created_at": "2026-12-20T11:19:36.043451039+00:00",
+      "edge_id": "d34237457e9721f96905",
+      "edge_type": "leads_to",
+      "from_change_id": "df2dabee-644d-4f9a-9a21-18ba1ed49964",
+      "rationale": "Measure the same behavior and exports in isolated downstream consumers",
+      "to_change_id": "53200ca2-f86a-4eac-8aab-494e177aefe6",
+      "weight": 1.0
+    },
     "d4bbfa2e62daf9a6f1d4": {
       "author": "Codex",
       "created_at": "2026-12-20T02:59:45.962843379+00:00",
@@ -5167,6 +5197,19 @@
       "status": "completed",
       "title": "Port upload lifecycle policy in Temper and verify Plug.Upload ownership with an opt-in GenServer",
       "updated_at": "2026-12-20T05:23:27.973713038+00:00"
+    },
+    "0539bf70-2248-4271-b225-5fee01ccb7c4": {
+      "author": "Codex",
+      "change_id": "0539bf70-2248-4271-b225-5fee01ccb7c4",
+      "created_at": "2026-12-20T11:19:58.953143599+00:00",
+      "description": "Use the MIME library already required by static responses. Put extension-list validity in Temper, preserve Plug.MIME deprecation metadata and stderr diagnostics, and avoid routing raw binary inputs through Unicode conversions. Compare structured suffixes (application/vnd.tempest+json resolves to json), unknown types, mixed-case path extensions, invalid bytes, and compiler warnings for the obsolete :plug mimes option. Verify the generated Mix module calls MIME directly and never delegates to Plug.MIME.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Generate the four deprecated Plug.MIME exports using typed MIME calls",
+      "updated_at": "2026-12-20T11:19:58.953143599+00:00"
     },
     "06cdd01a-4c04-4b63-94ef-aba9a64e3692": {
       "author": "Codex",
@@ -6447,9 +6490,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Close router helper gaps using portable method and nested route policies",
-      "updated_at": "2026-12-20T11:12:54.524568131+00:00"
+      "updated_at": "2026-12-20T11:21:37.898525492+00:00"
     },
     "3418da0e-8233-44d9-a046-b2c72f8fa473": {
       "author": "Codex",
@@ -7330,6 +7373,20 @@
       "status": "completed",
       "title": "Bind Plug JSON reader and decoder configuration to validated Temper policies",
       "updated_at": "2026-12-20T03:04:17.116481443+00:00"
+    },
+    "53200ca2-f86a-4eac-8aab-494e177aefe6": {
+      "author": "Codex",
+      "change_id": "53200ca2-f86a-4eac-8aab-494e177aefe6",
+      "created_at": "2026-12-20T11:19:35.652545857+00:00",
+      "description": "Five shared Mix tests compare syntax and guard failures across 54 combinations, registration in compiling modules, nested callback replacement, exact function and macro exports, and initialization phases. Both profiles pass, with 145 host and 12 native tests. Compiled application coverage is 312/362 for host and 316/362 native. Portable tests pass 124 per backend. Export and syntax parity alone do not establish BEAM parity.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "e1290eba5c0f835c7488580d4bc16e7027bc9e7d"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Both profiles now expose all 23 Plug.Router exports with no extras",
+      "updated_at": "2026-12-20T11:19:35.875171920+00:00"
     },
     "54f8f2e2-bb7e-4e50-ae78-01ab7e053ee1": {
       "author": "Codex",
@@ -11164,6 +11221,20 @@
       "status": "completed",
       "title": "Pass the shared string read program with byte offsets and scalar traversal",
       "updated_at": "2026-12-20T02:04:54.846984940+00:00"
+    },
+    "df2dabee-644d-4f9a-9a21-18ba1ed49964": {
+      "author": "Codex",
+      "change_id": "df2dabee-644d-4f9a-9a21-18ba1ed49964",
+      "created_at": "2026-12-20T11:19:25.523107062+00:00",
+      "description": "Generate __route__/4 using portable method selection and explicit Plug.Router quote contexts. Emit matching and telemetry dispatch in the consuming module. Use __put_route__/3 to retain nestedRoute and replace the callback. Register __to__/2 targets as module attributes and create private callbacks after declarations so compile-time and runtime initialization match Plug. Remove three compiler-only router exports and obsolete connection merger requirements.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "33225d5cad5d9fc76a55b0d116be661c269f2e56"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Emit upstream router helpers with compile-hook target registration",
+      "updated_at": "2026-12-20T11:19:35.261412149+00:00"
     },
     "df7d314c-8450-4b6c-a2f2-003a9fc03308": {
       "author": "Codex",

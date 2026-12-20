@@ -30,14 +30,14 @@ It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles two Mix consumers with local path dependencies,
 then runs local comparisons and three upstream variants. The default consumer
 loads the compiled middleware application and runs its 124 generated tests
-plus sixteen integration tests covering consolidated protocols, legacy imports, task assignment and server push, generated and reference transports,
+plus five [router checks](router_cases.exs) and sixteen integration tests covering consolidated protocols, legacy imports, task assignment and server push, generated and reference transports,
 error handling, binary file ranges, nested routing, pipeline dispatch, structured JSON, buffered multipart
 reads, streamed uploads, worker and application restarts, form decoding with path precedence and an ETS
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its seven tests include five shared
-connection cases, consolidated dispatch to both Inspect implementations and
+status overrides for 418 and 998. Its twelve tests include the same five router checks,
+five connection cases, consolidated dispatch to both Inspect implementations and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
 `Code.with_diagnostics/1`, checks the warning and checks that execution
@@ -338,6 +338,25 @@ Private and assign updates happen during matching so intervening plugs
 can see them before dispatch. The selected callback runs inside a telemetry
 span, with failures reraised through the generated exception wrapper.
 
+Both builds match Plug's 23 router function and macro exports. Three
+helpers participate directly in compilation and dispatch.
+
+* `__route__/4` returns the nine elements used to emit a match clause.
+  It preserves Plug.Router's variable and guard contexts and the distinct
+  contexts used by Router.Utils and caller captures. The five Mix checks
+  include 54 combinations of methods, paths, guards and options. They compare
+  complete syntax trees or the exact error when a suffix conflicts with a guard.
+* `__to__/2` registers each target and its options in the caller's
+  `@plug_router_to` map. The compile hook emits one private callback per
+  registration. Static module targets initialize after all declarations.
+  Runtime targets initialize at each dispatch. Local functions receive
+  their original options. The timing test changes a process value between
+  declaration, compilation, matching and two successive dispatches.
+* `__put_route__/3` uses [nestedRoute](src/routes.temper) to append a path
+  and stores the new callback in the connection. Each consuming router now
+  emits its own dispatch function. The upstream harness checks that the
+  compiled routes call the generated helper, telemetry and exception wrapper.
+
 The router suite redirects the router, test client, error handler and
 wrapper exception module names. The native profile also redirects the
 router test's parser so it can consume the generated struct. BEAM imports verify the generated
@@ -471,8 +490,8 @@ response through the imported functions without loading a server.
 
 ## API coverage
 
-The [host profile](API_COVERAGE.md) matches 309 of 362 exports.
-The [native profile](NATIVE_API_COVERAGE.md) matches 313 of 362.
+The [host profile](API_COVERAGE.md) matches 312 of 362 exports.
+The [native profile](NATIVE_API_COVERAGE.md) matches 316 of 362.
 Each inventory includes every module in the pinned Plug application,
 including the Erlang multipart parser. `verify.sh` checks the two generated
 Mix manifests against Plug in separate VMs. The report command checks the
