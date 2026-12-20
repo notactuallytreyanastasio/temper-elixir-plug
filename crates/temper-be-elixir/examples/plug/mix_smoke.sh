@@ -21,6 +21,7 @@ cd "$work"
 mkdir test lib
 cp "$fixture/router_cases.exs" test/router_test.exs
 cp "$fixture/request_pipeline_cases.exs" test/request_pipeline_test.exs
+cp "$fixture/parser_chain_cases.exs" test/parser_chain_test.exs
 cp "$fixture/upload_pipeline_cases.exs" test/upload_pipeline_test.exs
 cp "$fixture/route_pipeline_cases.exs" test/route_pipeline_test.exs
 cp "$fixture/mounted_pipeline_cases.exs" test/mounted_pipeline_test.exs

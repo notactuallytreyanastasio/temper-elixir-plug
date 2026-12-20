@@ -1,0 +1,170 @@
+defmodule Consumer.ParserChainTest do
+  use ExUnit.Case, async: true
+
+  @reference {Plug.Test, Plug.Conn, Plug.Parsers, Plug.Exception}
+  @generated {Temper.Plug.Test, Temper.Plug.Conn, Temper.Plug.Parsers, Temper.Plug.Exception}
+  @media "Application/X-Job; version=2"
+  @bytes <<0, 255, "payload">>
+
+  defmodule Stage do
+    def init(opts) do
+      {api, opts} = Keyword.pop!(opts, :api)
+      send(self(), {:stage, {:init, opts}})
+      if opts[:step] == :broken, do: raise(ArgumentError, "failed to configure")
+      {api, opts[:step], opts[:length]}
+    end
+
+    def parse(conn, type, subtype, params, {api, step, length}) do
+      send(
+        self(),
+        {:stage, {:parse, step, type, subtype, params, conn.assigns, conn.query_params}}
+      )
+
+      case step do
+        :prefix ->
+          {:more, bytes, next} = api.read_body(conn, length: length)
+          next = next |> api.assign(:prefix, bytes) |> api.put_resp_header("x-prefix", "read")
+          {:next, next}
+
+        :accept ->
+          {:ok, tail, next} = api.read_body(conn, length: length)
+
+          {:ok, %{"id" => "body", "source" => "body", "data" => conn.assigns.prefix <> tail},
+           next}
+
+        :reject ->
+          {:error, :too_large, conn}
+
+        :raise ->
+          raise ArgumentError, "invalid job"
+
+        :throw ->
+          throw(:cancelled)
+
+        :invalid ->
+          :unexpected
+
+        :next ->
+          {:next, api.assign(conn, :continued, true)}
+
+        :last ->
+          {:next, api.put_resp_header(conn, "x-last", "reached")}
+      end
+    end
+  end
+
+  defp events(acc \\ []) do
+    receive do
+      {:stage, event} -> events([event | acc])
+    after
+      0 -> Enum.reverse(acc)
+    end
+  end
+
+  defp configure(parsers, api, action, pass) do
+    parsers.init(
+      parsers: [{Stage, step: :prefix, length: 2}, {Stage, step: action}, Stage],
+      api: api,
+      step: :last,
+      length: 64,
+      validate_utf8: true,
+      pass: pass,
+      query_string_length: 128
+    )
+  end
+
+  defp run({test, api, parsers, exception}, action, pass, media, method \\ :post, preset \\ false) do
+    config = configure(parsers, api, action, pass)
+    init = events()
+    input = test.conn(method, "/jobs?id=query&source=query", @bytes)
+    input = if media, do: api.put_req_header(input, "content-type", media), else: input
+    input = %{input | path_params: %{"id" => "route"}, params: %{"source" => "prior"}}
+    input = if preset, do: %{input | body_params: %{"source" => "preset"}}, else: input
+
+    result =
+      try do
+        parsed = parsers.call(input, config)
+        {:ok, rest, next} = api.read_body(parsed, [])
+        body = if is_struct(parsed.body_params), do: :unfetched, else: parsed.body_params
+        sent = api.send_resp(next, 200, rest)
+        {:ok, body, parsed.params, parsed.assigns, test.sent_resp(sent)}
+      rescue
+        error ->
+          {:error, exception.status(error), Module.split(error.__struct__) |> List.last(),
+           Exception.message(error)}
+      catch
+        :throw, reason -> {:throw, reason}
+      end
+
+    {init, events(), result}
+  end
+
+  test "parser options, partial reads and early termination match Plug" do
+    for media <- [@media, "malformed"],
+        action <- [:accept, :reject, :raise, :throw, :invalid, :next],
+        pass <- [[], ["*/*"]] do
+      {init, calls, result} = expected = run(@reference, action, pass, media)
+      assert run(@generated, action, pass, media) === expected
+
+      assert Enum.map(init, fn {:init, opts} -> {opts[:step], opts[:length]} end) ==
+               [{:prefix, 2}, {action, 64}, {:last, 64}]
+
+      steps = Enum.map(calls, &elem(&1, 1))
+      assert steps == if(action == :next, do: [:prefix, :next, :last], else: [:prefix, action])
+
+      assert {:parse, ^action, _, _, _, %{prefix: <<0, 255>>}, %{"id" => "query"}} =
+               Enum.at(calls, 1)
+
+      case action do
+        :accept ->
+          assert {:ok, %{"data" => @bytes}, %{"id" => "route", "source" => "body"}, _,
+                  {200, headers, ""}} = result
+
+          assert {"x-prefix", "read"} in headers
+
+        :next when pass != [] ->
+          assert {:ok, :unfetched, %{"source" => "prior"}, %{continued: true},
+                  {200, headers, "payload"}} = result
+
+          assert {"x-last", "reached"} in headers
+
+        :next ->
+          assert {:error, 415, "UnsupportedMediaTypeError", _} = result
+
+        :reject ->
+          assert {:error, 413, "RequestTooLargeError", _} = result
+
+        :raise ->
+          assert {:error, 500, "ArgumentError", "invalid job"} = result
+
+        :throw ->
+          assert result == {:throw, :cancelled}
+
+        :invalid ->
+          assert {:error, 500, "CaseClauseError", _} = result
+      end
+    end
+  end
+
+  test "missing media, pre-parsed bodies and other methods bypass all stages" do
+    for method <- [:post, :put, :get, :options],
+        media <- [nil, @media],
+        preset <- [true, false],
+        preset or is_nil(media) or method in [:get, :options] do
+      {_, [], result} = expected = run(@reference, :raise, [], media, method, preset)
+      assert run(@generated, :raise, [], media, method, preset) === expected
+      assert {:ok, _, %{"id" => "route"}, %{}, {200, _, @bytes}} = result
+    end
+  end
+
+  test "failed parser initialization skips later stages" do
+    for {_, api, parsers, _} <- [@reference, @generated] do
+      assert_raise ArgumentError, "failed to configure", fn ->
+        configure(parsers, api, :broken, [])
+      end
+
+      assert [{:init, first}, {:init, second}] = events()
+      assert {first[:step], second[:step]} == {:prefix, :broken}
+    end
+  end
+end
