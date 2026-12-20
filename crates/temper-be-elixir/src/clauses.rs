@@ -256,6 +256,17 @@ impl Generator<'_> {
     // branches. Elixir's in/2 uses strict equality. Only a local read may
     // be collapsed, and the alternatives must be side-effect-free literals.
     pub(super) fn membership(&self, stmt: NodeId) -> Option<String> {
+        if let Some((subject, needles)) = self.search_literals(stmt) {
+            let patterns = needles
+                .into_iter()
+                .map(super::string)
+                .collect::<Vec<_>>()
+                .join(", ");
+            return Some(self.result(&format!(
+                "(:binary.match({}, [{patterns}]) != :nomatch)",
+                self.names.get(subject)
+            )));
+        }
         let (subject, literals) = self.membership_literals(stmt)?;
         let choices = literals
             .into_iter()
@@ -268,7 +279,31 @@ impl Generator<'_> {
         )))
     }
 
-    pub(crate) fn membership_literals(&self, mut stmt: NodeId) -> Option<(DeclId, Vec<NodeId>)> {
+    pub(crate) fn membership_literals(&self, stmt: NodeId) -> Option<(DeclId, Vec<NodeId>)> {
+        self.local_disjunction(stmt, |test| {
+            let Node::Op { op, args, .. } = self.p.nodes.get(test) else {
+                return None;
+            };
+            let [left, right] = self.p.nodes.list(args) else {
+                return None;
+            };
+            (matches!(op.info()?.name, "Int32.eq" | "Int64.eq" | "String.eq")
+                && self.scalar_literal(*right))
+            .then_some((*left, *right))
+        })
+    }
+
+    pub(crate) fn search_literals(&self, stmt: NodeId) -> Option<(DeclId, Vec<&str>)> {
+        self.local_disjunction(stmt, |test| self.literal_search(test))
+    }
+
+    // Only combine tests on the same local. Every true arm must
+    // immediately return true, with no skipped statements or calls.
+    fn local_disjunction<T>(
+        &self,
+        mut stmt: NodeId,
+        extract: impl Fn(NodeId) -> Option<(NodeId, T)>,
+    ) -> Option<(DeclId, Vec<T>)> {
         use Node::*;
         let nodes = &self.p.nodes;
         let single = |block| match nodes.kids(block) {
@@ -295,23 +330,15 @@ impl Generator<'_> {
                 Return { value: Some(test) } => (test, None),
                 _ => return None,
             };
-            let Op { op, args, .. } = nodes.get(test) else {
+            let (receiver, choice) = extract(test)?;
+            let Local { local } = nodes.get(receiver) else {
                 return None;
             };
-            let [left, right] = nodes.list(args) else {
-                return None;
-            };
-            let Local { local } = nodes.get(*left) else {
-                return None;
-            };
-            if !matches!(op.info()?.name, "Int32.eq" | "Int64.eq" | "String.eq")
-                || subject.is_some_and(|d| d != local)
-                || !self.scalar_literal(*right)
-            {
+            if subject.is_some_and(|d| d != local) {
                 return None;
             }
             subject = Some(local);
-            choices.push(*right);
+            choices.push(choice);
             let Some(rest) = next else { break };
             stmt = rest;
         }

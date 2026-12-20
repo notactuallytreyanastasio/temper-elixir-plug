@@ -3097,7 +3097,7 @@ fn elixir_plug_string_and_branch_semantics() {
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 62 of 62\n"), "{out}{err}");
+            assert!(out.ends_with("Tests passed: 64 of 64\n"), "{out}{err}");
         }
     });
 }
@@ -3173,6 +3173,12 @@ test("pin the captured value and preserve reversed projections") {
 fn elixir_membership_preserves_short_circuit_and_subject() {
     let source = r#"
 export let verb(m: String): Boolean { m == "GET" || m == "HEAD" }
+export let anyText(a: String): Boolean {
+  a.indexOf("東京") is StringIndex || a.indexOf("abc") is StringIndex
+}
+export let mixedText(a: String, b: String): Boolean {
+  a.indexOf("x") is StringIndex || b.indexOf("y") is StringIndex
+}
 export let mixed(a: Int, b: Int): Boolean { a == 1 || b == 2 }
 export class Counter(public var count: Int) {
   public next(): Int { count += 1; count }
@@ -3182,6 +3188,11 @@ test("only equivalent subject reads are merged") {
   assert(verb("GET"));
   assert(!verb("POST"));
   assert(!mixed(2, 3));
+  assert(anyText("1東京"));
+  assert(anyText("abc"));
+  assert(!anyText("ab"));
+  assert(!mixedText("y", "x"));
+  assert(mixedText("a", "y"));
   let c = new Counter(0);
   assert(twice(c));
   assert(c.count == 2);
@@ -3193,6 +3204,11 @@ test("only equivalent subject reads are merged") {
         let text =
             fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
         assert!(text.contains(r#"m in ["GET", "HEAD"]"#), "{text}");
+        assert!(
+            text.contains(r#":binary.match(a, ["東京", "abc"])"#),
+            "{text}"
+        );
+        assert!(text.contains(r#":binary.match(b, "y")"#), "{text}");
         assert!(!text.contains("a in ["), "{text}");
         assert_eq!(text.matches("Counter.next(").count(), 2, "{text}");
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {

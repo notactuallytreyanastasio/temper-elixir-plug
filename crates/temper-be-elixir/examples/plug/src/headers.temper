@@ -68,3 +68,13 @@ export let contentType(mediaType: String, charset: String?): String {
     "${mediaType}; charset=${charset}"
   }
 }
+
+export let invalidHeaderValue(value: String): Boolean {
+  value.indexOf("\n") is StringIndex || value.indexOf("\r") is StringIndex ||
+    value.indexOf("\u{0}") is StringIndex
+}
+
+export let invalidHeaderKey(key: String): Boolean {
+  key.indexOf(":") is StringIndex || key.indexOf("\n") is StringIndex ||
+    key.indexOf("\r") is StringIndex || key.indexOf("\u{0}") is StringIndex
+}

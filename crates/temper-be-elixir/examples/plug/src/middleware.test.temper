@@ -294,3 +294,13 @@ test("HTTPS supplies defaults and deletion forces expiry after all options") {
   let disabled = cookieOptions<String, String>(true, secure, [new Pair("secure", "no")], empty);
   assert(disabled["secure"] == "no");
 }
+
+test("response header keys additionally reject colons") {
+  assert(invalidHeaderKey("x:y"));
+  assert(!invalidHeaderValue("x:y"));
+  assert(invalidHeaderKey("東京\u{0}"));
+  assert(invalidHeaderValue("a\rb"));
+  assert(invalidHeaderValue("\n"));
+  assert(!invalidHeaderKey("x-valid"));
+  assert(!invalidHeaderValue("\t東京"));
+}
