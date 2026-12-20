@@ -928,10 +928,7 @@ end"#
             if !line.is_empty() {
                 lines.push(line);
             }
-            if matches!(
-                self.p.nodes.get(child),
-                Node::Return { .. } | Node::Break { .. } | Node::Continue { .. }
-            ) {
+            if crate::sequence::exits(self.p, child) {
                 return Ok(lines.join("\n"));
             }
         }

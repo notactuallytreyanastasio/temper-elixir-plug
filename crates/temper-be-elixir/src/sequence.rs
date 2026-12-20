@@ -229,6 +229,58 @@ fn emit(
     }
 }
 
+// The frontend saves the successful value of `expr orelse continue`
+// in an initialized local, then tests it to choose the jump. Move just
+// the assignment outside the handler. The RHS stays inside so a bubble
+// preserves the old binding and any state returned with the failure.
+fn recovered_assignment(b: &mut Builder, stmt: NodeId, previous: NodeId) -> Option<NodeId> {
+    use Node::*;
+    let n = &b.program().nodes;
+    let Let {
+        local,
+        init: Some(seed),
+    } = n.get(previous)
+    else {
+        return None;
+    };
+    let ExprStatement { expr } = n.get(stmt) else {
+        return None;
+    };
+    let OrElse { body, fallback } = n.get(expr) else {
+        return None;
+    };
+    let BlockValue { stmts, value } = n.get(body) else {
+        return None;
+    };
+    let [write] = n.list(stmts) else { return None };
+    let Assign {
+        local: target,
+        value: rhs,
+    } = n.get(*write)
+    else {
+        return None;
+    };
+    if target != local
+        || !matches!(n.get(seed), Null {})
+        || !matches!(n.get(value), VoidLit {})
+        || !matches!(n.get(fallback), VoidLit {})
+    {
+        return None;
+    }
+    let ty = b.program().decls.get(local).ty;
+    // Only the null sentinel can be moved past evaluation of the RHS.
+    // Exclude self-references since the binding now follows evaluation.
+    let mut references = false;
+    walk(b.program(), rhs, &mut |id| {
+        references |= matches!(n.get(id), Local {local: d} | Assign {local: d, ..} if d == local);
+    });
+    if references {
+        return None;
+    }
+    let recovered = b.or_else(ty, rhs, seed);
+    Some(b.let_stmt(local, Some(recovered)))
+}
+
 pub fn lower(p: Program) -> (Program, HashSet<DeclId>) {
     let mut joins = HashSet::new();
     let mut blocks = Vec::new();
@@ -256,6 +308,13 @@ pub fn lower(p: Program) -> (Program, HashSet<DeclId>) {
         let stmts = b.program().nodes.kids(block).to_vec();
         let mut out = vec![];
         for &stmt in &stmts {
+            if let Some(&previous) = out.last()
+                && let Some(write) = recovered_assignment(&mut b, stmt, previous)
+            {
+                b.replace_with(previous, write);
+                changed = true;
+                continue;
+            }
             match b.program().nodes.get(stmt) {
                 Node::While { cond, .. } | Node::DoWhile { cond, .. } => {
                     // A condition runs on every test, including the final miss.
@@ -313,8 +372,18 @@ pub fn lower(p: Program) -> (Program, HashSet<DeclId>) {
     (b.finish(), joins)
 }
 
-// A forward declaration needs no nil binding if both arms immediately
-// define it. Do not cross a loop, an implicit jump or a read of the name.
+// A jump can be wrapped in a block with a for-loop increment before it.
+// Such an arm produces no values at the join.
+pub fn exits(p: &Program, id: NodeId) -> bool {
+    match p.nodes.get(id) {
+        Node::Block { .. } => p.nodes.kids(id).last().is_some_and(|&last| exits(p, last)),
+        Node::Continue { .. } | Node::Break { .. } | Node::Return { .. } => true,
+        _ => false,
+    }
+}
+
+// A forward declaration needs no nil binding if every reaching arm
+// immediately defines it. Never skip a read of the name.
 pub fn initialized_in_arms(p: &Program, rest: &[NodeId], local: DeclId) -> bool {
     let n = &p.nodes;
     let mentions = |expr| {
@@ -325,7 +394,7 @@ pub fn initialized_in_arms(p: &Program, rest: &[NodeId], local: DeclId) -> bool 
         found
     };
     let defines = |arm| {
-        n.kids(arm).first().is_some_and(|&id| {
+        (exits(p, arm) && !mentions(arm)) || n.kids(arm).first().is_some_and(|&id| {
             matches!(n.get(id), Node::Assign {local: d, value} if d == local && !mentions(value))
         })
     };

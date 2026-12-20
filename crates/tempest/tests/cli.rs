@@ -5860,6 +5860,70 @@ export let observeMiss(value: String): String {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_recovered_continue_keeps_index_and_pre_failure_state() {
+    let source = r#"
+let sumParsed(xs: List<String>): Int {
+  var total = 0;
+  for (var i = 0; i < xs.length; ++i) {
+    let x = xs[i];
+    let n = x.toInt32() orelse continue;
+    total += n;
+  }
+  for (let x of xs) {
+    let m = x.toInt32() orelse do { continue };
+    total += m * 10;
+  }
+  total
+}
+console.log("${sumParsed([])} ${sumParsed(["x", "y"])} ${sumParsed(["1", "x", "2"])} ${sumParsed(["x", "-1", "2", "y"])}");
+class Reader(public var attempts: Int) {
+  public parse(x: String): Int throws Bubble {
+    attempts += 1;
+    x.toInt32()
+  }
+}
+let digits(xs: List<String>, reader: Reader): Int {
+  var value = 0;
+  for (let x of xs) {
+    let digit = reader.parse(x) orelse continue;
+    value = 10 * value + digit;
+  }
+  value
+}
+let reader = new Reader(0);
+console.log("${digits(["x", "1", "y", "0", "3", "z"], reader)} ${reader.attempts}");
+"#;
+    with_library("elixir-parse-continue", &[("main.temper", source)], |dir| {
+        let (status, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_eq!(status, 0, "{out}{err}");
+        let code =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        for redundant in ["n = nil", "m = nil", "digit = nil", "held = nil"] {
+            assert!(!code.lines().any(|line| line.trim() == redundant), "{code}");
+        }
+        for backend in ["interp", "elixir"] {
+            if backend == "elixir" && temper_be_testkit::tool("ELIXIR", "elixir").is_none() {
+                continue;
+            }
+            let output = Command::new(env!("CARGO_BIN_EXE_temper"))
+                .env("TEMPER_STRICT_WARNINGS", "1")
+                .args(["run", "-b", backend, "-w", dir, "--library", "a"])
+                .output()
+                .unwrap();
+            assert!(
+                output.status.success() && output.stderr.is_empty(),
+                "{output:?}"
+            );
+            assert_eq!(
+                String::from_utf8(output.stdout).unwrap(),
+                "0 0 33 11\n103 6\n"
+            );
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_post_tested_continue_preserves_labels_and_repeated_effects() {
     let source = r#"
 export let postLoop(limit: Int): Int {

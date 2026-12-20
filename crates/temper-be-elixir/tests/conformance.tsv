@@ -86,7 +86,7 @@ imports-library	another library's name: modules/core.type Ratio, without modules
 testing	another library's name: std/testing.type Test, without std's names
 renamed	pass
 async-turns	New
-libraries	BlockValue
+libraries	pass
 errors	Error
 triple	pass
 content-tags	pass
