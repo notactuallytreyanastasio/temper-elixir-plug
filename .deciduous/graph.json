@@ -20,6 +20,16 @@
       "to_change_id": "8af692d9-4dba-4da5-b305-5ec9f4ec0f71",
       "weight": 1.0
     },
+    "0120aa967e7ef266192a": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:12:14.971999164+00:00",
+      "edge_id": "0120aa967e7ef266192a",
+      "edge_type": "leads_to",
+      "from_change_id": "acd43456-51dc-4e6b-bef7-77afb0ff7c7e",
+      "rationale": "Avoid throw and catch for ordinary redirect dispatch",
+      "to_change_id": "41c6e050-bf87-4898-b995-269d5aefa80b",
+      "weight": 1.0
+    },
     "022116c728aee7d7f3b9": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T21:32:21.475833715+00:00",
@@ -2240,6 +2250,16 @@
       "to_change_id": "4a9078d0-15b5-4993-a2cd-f631a96b0f40",
       "weight": 1.0
     },
+    "a3f10d4113f27fa1609f": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:10:45.140112220+00:00",
+      "edge_id": "a3f10d4113f27fa1609f",
+      "edge_type": "leads_to",
+      "from_change_id": "5f0460f2-1d21-4732-9666-8060a686607d",
+      "rationale": "Port and verify request handling independently of host TLS setup",
+      "to_change_id": "b0abadbb-5d25-44b3-aa42-4411cb2f8a35",
+      "weight": 1.0
+    },
     "a572e37140133eb9bf35": {
       "author": "Codex",
       "created_at": "2026-12-20T04:14:20.856301745+00:00",
@@ -2820,6 +2840,16 @@
       "to_change_id": "35a74b84-b4ac-4a67-8832-281951d15048",
       "weight": 1.0
     },
+    "cdc7ab9c49c3b1d154ff": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:12:58.433259474+00:00",
+      "edge_id": "cdc7ab9c49c3b1d154ff",
+      "edge_type": "leads_to",
+      "from_change_id": "41c6e050-bf87-4898-b995-269d5aefa80b",
+      "rationale": "Verified selected-arm execution and generated cond",
+      "to_change_id": "dd9cb7f8-411d-4bf7-b492-1b20c20b331b",
+      "weight": 1.0
+    },
     "cec38ea0f43b1557bae9": {
       "author": "Codex",
       "created_at": "2026-12-20T02:20:16.850763082+00:00",
@@ -2878,6 +2908,16 @@
       "from_change_id": "9ee30b15-ffd8-4a1a-b6e9-252fffd3f094",
       "rationale": "List sorting now reaches the comparator implementation",
       "to_change_id": "99b74b31-1399-4958-aa4d-d7fc63bc5fb0",
+      "weight": 1.0
+    },
+    "d19a2f791de09d1cfd22": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:12:58.552645996+00:00",
+      "edge_id": "d19a2f791de09d1cfd22",
+      "edge_type": "leads_to",
+      "from_change_id": "dd9cb7f8-411d-4bf7-b492-1b20c20b331b",
+      "rationale": "Advance ordered data handling without changing native Plug map ABI",
+      "to_change_id": "2a79ecf3-36fa-402e-8aa9-892a66b1a424",
       "weight": 1.0
     },
     "d4bbfa2e62daf9a6f1d4": {
@@ -3250,6 +3290,16 @@
       "to_change_id": "83ef492f-5208-4e9b-be55-8d222e355513",
       "weight": 1.0
     },
+    "ebce85a3dbf958ccdaf6": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:10:44.696583276+00:00",
+      "edge_id": "ebce85a3dbf958ccdaf6",
+      "edge_type": "leads_to",
+      "from_change_id": "5f0460f2-1d21-4732-9666-8060a686607d",
+      "rationale": "Port and verify request handling independently of host TLS setup",
+      "to_change_id": "acd43456-51dc-4e6b-bef7-77afb0ff7c7e",
+      "weight": 1.0
+    },
     "ef7084a1510899a36911": {
       "author": "Codex",
       "created_at": "2026-12-20T01:04:42.320528662+00:00",
@@ -3258,6 +3308,16 @@
       "from_change_id": "8841100b-033e-4c54-8676-2671e875ef00",
       "rationale": "Eliminate the callback and mutable builder while preserving order",
       "to_change_id": "641fbd6c-39f7-4a50-9b7f-2f4ae986ee98",
+      "weight": 1.0
+    },
+    "efb07695ea766e446ebf": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:12:58.369637737+00:00",
+      "edge_id": "efb07695ea766e446ebf",
+      "edge_type": "leads_to",
+      "from_change_id": "b0abadbb-5d25-44b3-aa42-4411cb2f8a35",
+      "rationale": "Pin and verify the 22 request tests",
+      "to_change_id": "dd9cb7f8-411d-4bf7-b492-1b20c20b331b",
       "weight": 1.0
     },
     "f1f049163973d70c3d6c": {
@@ -4179,6 +4239,19 @@
       "title": "Verify public UTF-8 validation and private fallback against malformed binary inputs",
       "updated_at": "2026-12-20T02:49:02.074428088+00:00"
     },
+    "2a79ecf3-36fa-402e-8aa9-892a66b1a424": {
+      "author": "Codex",
+      "change_id": "2a79ecf3-36fa-402e-8aa9-892a66b1a424",
+      "created_at": "2026-12-20T06:12:58.493620658+00:00",
+      "description": "Interpreter probe with z=1,a=2,z=3 produced z=3,a=2. Start with new Map(pairs).toList(), keys() and values(). Evaluate inputs once and check empty, null and duplicate entries. Keep key-only Plug operations native, reject order-sensitive traversal without provenance. Continue toward full types-map including mutable snapshots.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Preserve insertion order for map projections with known constructor input",
+      "updated_at": "2026-12-20T06:12:58.493620658+00:00"
+    },
     "2b5b2faa-d8d2-48d5-9bc4-eb214ebbb1f0": {
       "author": "Codex",
       "change_id": "2b5b2faa-d8d2-48d5-9bc4-eb214ebbb1f0",
@@ -4658,6 +4731,20 @@
       "status": "completed",
       "title": "Support immutable Listed callback arguments and stateful mapping in types-list-operations",
       "updated_at": "2026-12-20T06:04:52.397739904+00:00"
+    },
+    "41c6e050-bf87-4898-b995-269d5aefa80b": {
+      "author": "Codex",
+      "change_id": "41c6e050-bf87-4898-b995-269d5aefa80b",
+      "created_at": "2026-12-20T06:12:14.800440484+00:00",
+      "description": "Permit local, non-bubbling callback invocations in unthreaded return chains only when no extra bindings must be lifted. Isolate speculative CSE. The SSL policy exercises both callback arities and checks skipped branches with panic callbacks.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "4e6e3b305166115b481773c75ca09f1dc346ca2a"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Render callback results directly inside lazy cond arms",
+      "updated_at": "2026-12-20T06:12:14.890881515+00:00"
     },
     "42890873-bbf8-41a2-8fde-c14a814c21b6": {
       "author": "Codex",
@@ -5263,9 +5350,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Port Plug.SSL request handling with generated RewriteOn and Conn",
-      "updated_at": "2026-12-20T06:05:30.497385453+00:00"
+      "updated_at": "2026-12-20T06:12:58.189440543+00:00"
     },
     "5f2c11c6-7c2b-4ad4-b7a2-86244948a477": {
       "author": "Codex",
@@ -6750,6 +6837,20 @@
       "title": "Recover linear reductions only for private accumulator updates and discarded literal filters",
       "updated_at": "2026-12-20T01:15:33.794920833+00:00"
     },
+    "acd43456-51dc-4e6b-bef7-77afb0ff7c7e": {
+      "author": "Codex",
+      "change_id": "acd43456-51dc-4e6b-bef7-77afb0ff7c7e",
+      "created_at": "2026-12-20T06:10:15.871496807+00:00",
+      "description": "Treat connections as opaque and share the generated connection module with RewriteOn. Keep HSTS, status and raw URL composition in Temper. Host options, logger and transport callbacks stay at the boundary. Protect and redirect are mutually exclusive and exclusions bypass both.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "27e328d1889e0c943d2ef492ebc26e75fb8cb155"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Keep SSL middleware decisions portable and invoke host actions lazily",
+      "updated_at": "2026-12-20T06:10:44.446762813+00:00"
+    },
     "ad2585e0-8eb9-42d0-977a-d52bda429713": {
       "author": "Codex",
       "change_id": "ad2585e0-8eb9-42d0-977a-d52bda429713",
@@ -6793,6 +6894,20 @@
       "status": "completed",
       "title": "Generate session store name resolution and optimize literal prefix checks",
       "updated_at": "2026-12-20T04:27:24.635180786+00:00"
+    },
+    "b0abadbb-5d25-44b3-aa42-4411cb2f8a35": {
+      "author": "Codex",
+      "change_id": "b0abadbb-5d25-44b3-aa42-4411cb2f8a35",
+      "created_at": "2026-12-20T06:10:16.027794385+00:00",
+      "description": "Pin the full source and remove exactly the configure group from both VMs. Check all 22 middleware tests and imports of generated policy, RewriteOn and Conn. The other 13 tests remain an explicit gap.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "3a348bce319672cb1ad134d2f12d4a57860fcaf8"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Count SSL middleware independently from TLS configuration",
+      "updated_at": "2026-12-20T06:10:44.931171992+00:00"
     },
     "b0ce68ab-f34a-41eb-b28e-ab44374fe7c6": {
       "author": "Codex",
@@ -7669,6 +7784,20 @@
       "status": "completed",
       "title": "Check static path predicates and leave filesystem operations at the Elixir boundary",
       "updated_at": "2026-12-20T05:49:21.139492497+00:00"
+    },
+    "dd9cb7f8-411d-4bf7-b492-1b20c20b331b": {
+      "author": "Codex",
+      "change_id": "dd9cb7f8-411d-4bf7-b492-1b20c20b331b",
+      "created_at": "2026-12-20T06:12:58.263009670+00:00",
+      "description": "Verified 31 host modules and 94 exported portable functions. Strict 97 tests per target, 109 Mix, 173 local comparisons and 459 tests plus 76 doctests on each upstream variant. Checked BEAM dependencies. Clippy, fmt, 136 CLI tests and shared inventory (46 interpreter matches, one IR only, 47 gaps, zero deferred) passed. Four files plus SSL configure remain outside the upstream runner.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "4e6e3b305166115b481773c75ca09f1dc346ca2a"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Plug SSL request middleware passes 22 upstream tests with generated lazy dispatch",
+      "updated_at": "2026-12-20T06:12:58.316810219+00:00"
     },
     "ddce8f54-7da3-4d7d-9584-05150bffb512": {
       "author": "Codex",

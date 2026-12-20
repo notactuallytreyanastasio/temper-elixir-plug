@@ -25,7 +25,7 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 95 generated tests
+loads the compiled middleware application and runs its 97 generated tests
 plus twelve integration tests covering both generated and reference transports,
 error handling, binary file ranges, nested routing, pipeline dispatch, structured JSON, buffered multipart
 reads, streamed uploads, supervised shutdown, form decoding with path precedence and an ETS
@@ -59,6 +59,7 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | method_override_test.exs | 8 | All tests |
 | request_id_test.exs | 7 | All tests |
 | rewrite_on_test.exs | 13 | All tests |
+| ssl_test.exs | 22 | HSTS, forwarded headers and redirects |
 | telemetry_test.exs | 5 | All tests including the crashing pipeline |
 | error_handler_test.exs | 5 | All tests including the invalid callback warning |
 | logger_test.exs | 5 | All tests including the Builder halt case |
@@ -81,10 +82,10 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | conn/wrapper_error_test.exs | 2 | All tests including throw and exit |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 437 tests and 76 doctests are separate from the 171 local comparisons.
+These 459 tests and 76 doctests are separate from the 173 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
-`Plug.Conn.Query.decode_pair/2` directly. The selection omits five test files and
+`Plug.Conn.Query.decode_pair/2` directly. The selection omits four test files, the 13 SSL configuration tests and
 doctests outside HTML, cookies, query, session store and utilities. The
 connection suite redirects the adapter module name in inspection and
 upgrade error expectations. Plug still provides the connection struct,
@@ -232,6 +233,7 @@ end
 | Plug.run/2,3 | runSteps | Resolve function or module callbacks, check returned connections and log halts |
 | Plug.forward/4 | forwardPath | Scope the path and script fields, dispatch to a module or named function, then restore both fields |
 | Plug.RequestId | requestId | Measure wire bytes, generate missing IDs, log metadata and update the connection |
+| Plug.SSL | secureRequest, hstsHeader, redirectLocation | Resolve options, invoke providers, log and send responses through the generated connection module |
 | Plug.RewriteOn | rewriteOn, rewriteHeader, rewriteScheme | Resolve rule options, read headers, parse addresses and ports, and update native fields |
 | Plug.Telemetry | instrument | Validate event names, read native clocks and execute telemetry events |
 | Plug.ErrorHandler | errorResponse | Install an overridable handler, preserve sent notifications, normalize exceptions and reraise |
@@ -438,6 +440,25 @@ end
 Use a named nested parameter in the Temper signature,
 `register: fn (C, callback: fn (C): C): C`. The shared frontend currently
 reports an unknown type if the inner function parameter is unnamed.
+
+## HTTPS redirects and HSTS
+
+The [SSL policy](src/ssl.temper) runs after the generated RewriteOn plug.
+An excluded host bypasses both HSTS and redirection. A secure request
+can receive the configured HSTS header. Other requests redirect with
+301 for GET and HEAD or 307 for other methods. The redirect keeps the
+raw path and query, including repeated keys and percent escapes.
+
+The `plug_ssl` binding validates a common connection module for rewriting,
+header updates, delivery and halting. The [host code](../../src/plug_ssl.ex)
+resolves a custom redirect host only when the policy selects that branch.
+Configure forwarded headers only behind a trusted proxy that replaces
+untrusted values. Configure a fixed redirect host when request hosts
+are not independently validated.
+
+The runner checks imports in the generated BEAM and executes the same
+22 middleware tests against both modules. `Plug.SSL.configure/1` and
+its 13 TLS option tests remain outside this port.
 
 ## Trusted proxy rewrites
 
