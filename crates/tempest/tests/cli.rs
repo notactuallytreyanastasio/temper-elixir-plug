@@ -2735,6 +2735,50 @@ alias Temper.A
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_tagged_templates_run_only_selected_interpolations_in_order() {
+    let source = r#"
+class Report {
+  private parts: ListBuilder<String> = new ListBuilder<String>();
+  public appendSafe(s: String): Void { parts.add(s); }
+  public append(s: String): Void { parts.add("[${s}]"); }
+  public get accumulated(): String { parts.join("") { (p: String): String => p } }
+}
+let record(s: String): String {
+  console.log("read ${s}");
+  s
+}
+export let render(yes: Boolean): String {
+  if (yes) {
+    Report"items ${record("a")} and ${record("b")}!"
+  } else {
+    Report"only ${record("c")}."
+  }
+}
+console.log(render(true));
+console.log(render(false));
+"#;
+    with_library(
+        "elixir-tagged-template",
+        &[("main.temper", source)],
+        |dir| {
+            for backend in ["interp", "elixir"] {
+                if backend == "elixir" && temper_be_testkit::tool("ELIXIR", "elixir").is_none() {
+                    continue;
+                }
+                let (code, out, err) =
+                    tempest(&["run", "-b", backend, "-w", dir, "--library", "a"]);
+                assert_eq!(code, 0, "{backend}: {err}");
+                assert_eq!(
+                    out,
+                    "read a\nread b\nitems [a] and [b]!\nread c\nonly [c].\n"
+                );
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_empty_is_distinct_from_null_and_preserves_equality_effects() {
     let source = r#"
 export let make(): Empty { empty() }

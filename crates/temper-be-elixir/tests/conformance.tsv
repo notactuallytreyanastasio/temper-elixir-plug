@@ -72,7 +72,7 @@ types-date	another library's name: std/temporal.type Date, without std's names
 types-json-syntax-tree	another library's name: std/json.type JsonTextProducer, without std's names
 types-netresponse	another library's name: std/net.type NetRequest, without std's names
 types-netresponse-not-found	another library's name: std/net.type NetResponse, without std's names
-classes	BlockValue
+classes	pass
 nullables	pass
 generics	pass
 functions	function literal capturing a reassigned or recursive binding

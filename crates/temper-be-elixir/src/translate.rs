@@ -1373,6 +1373,17 @@ end"#
         }
     }
 
+    // Tagged templates group their append calls in a nested block. Only
+    // declarations and discarded expressions are safe without a local join.
+    fn expression_prefix(&self, stmts: Kids) -> bool {
+        let nodes = &self.p.nodes;
+        nodes.list(stmts).iter().all(|&stmt| match nodes.get(stmt) {
+            Node::Let { .. } | Node::ExprStatement { .. } => true,
+            Node::Block { stmts } => self.expression_prefix(stmts),
+            _ => false,
+        })
+    }
+
     fn render(&self, id: NodeId, lines: &mut Vec<String>) -> Code {
         use Node::*;
         match self.p.nodes.get(id) {
@@ -1652,14 +1663,7 @@ end"#
             // Keep statements inside the selected expression arm. Rebinding
             // an outer local needs an explicit result at the join, so only
             // introduce fresh locals and evaluate discarded expressions.
-            BlockValue { stmts, value }
-                if self
-                    .p
-                    .nodes
-                    .list(stmts)
-                    .iter()
-                    .all(|&s| matches!(self.p.nodes.get(s), Let { .. } | ExprStatement { .. })) =>
-            {
+            BlockValue { stmts, value } if self.expression_prefix(stmts) => {
                 let mut bindings = self
                     .p
                     .nodes
