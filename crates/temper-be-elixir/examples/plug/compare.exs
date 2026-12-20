@@ -73,6 +73,13 @@ defmodule DispatchProbe do
   end
 end
 
+defmodule PushProbe do
+  def push({ref, reply}, path, headers) do
+    send(self(), {ref, path, headers})
+    reply.()
+  end
+end
+
 defmodule InformProbe do
   def inform({ref, reply}, code, headers) do
     send(self(), {ref, code, headers})
@@ -2382,6 +2389,101 @@ defmodule PlugParityTest do
 
       assert output.query_params["id"] == "query"
       assert {200, _, "route!"} = sent_resp(output)
+    end
+  end
+
+  test "compatibility calls preserve upstream deprecation messages and arities" do
+    for {name, arity} <- [async_assign: 3, await_assign: 2, await_assign: 3,
+                           push: 2, push: 3, push!: 2, push!: 3] do
+      key = {name, arity}
+      expected = Map.fetch!(Map.new(Plug.Conn.__info__(:deprecated)), key)
+      assert Map.fetch!(Map.new(Temper.Plug.Conn.__info__(:deprecated)), key) == expected
+    end
+  end
+
+  test "async assigns keep their owner and replace only the requested value" do
+    for api <- [Plug.Conn, Temper.Plug.Conn], timeout <- [[], [:infinity]] do
+      input = %{conn(:get, "/") | assigns: %{old: 123, answer: :pending}}
+      request = api.async_assign(input, :answer, fn -> {:done, self()} end)
+      task = request.assigns.answer
+      assert task.owner == self()
+      assert request.assigns.old == 123
+      assert input.assigns.answer == :pending
+      foreign = Task.async(fn ->
+        assert_raise ArgumentError, fn -> api.await_assign(request, :answer) end
+      end)
+      Task.await(foreign)
+      result = apply(api, :await_assign, [request, :answer | timeout])
+      assert result == %{input | assigns: %{old: 123, answer: {:done, task.pid}}}
+      assert_raise KeyError, fn -> api.await_assign(input, :missing) end
+      assert_raise FunctionClauseError, fn -> api.async_assign(input, "bad", fn -> :ok end) end
+    end
+  end
+
+  test "await_assign respects a zero timeout on a blocked task" do
+    for api <- [Plug.Conn, Temper.Plug.Conn] do
+      request = api.async_assign(conn(:get, "/"), :pending, fn ->
+        receive do
+          :finish -> :ok
+        end
+      end)
+      task = request.assigns.pending
+      ref = Process.monitor(task.pid)
+      try do
+        assert {:timeout, {Task, :await, [^task, 0]}} = catch_exit(api.await_assign(request, :pending, 0))
+      after
+        send(task.pid, :finish)
+      end
+      assert_receive {:DOWN, ^ref, :process, _, :normal}, 1000
+    end
+  end
+
+  test "push defaults MIME once and preserves explicit accept fields on the generated transport" do
+    for api <- [Plug.Conn, Temper.Plug.Conn], name <- [:push, :push!],
+        state <- [:unset, :set, :set_chunked, :set_file] do
+      input = %{Temper.Plug.Test.conn(:get, "/") | state: state}
+      assert apply(api, name, [input, "/style.css"]) === input
+      headers = [{"accept", "first"}, {"accept", "second"}, {"x-raw", <<255>>}]
+      assert apply(api, name, [input, "/image.png", headers]) === input
+      assert apply(api, name, [input, "/app.js", [{"x", "1"}]]) === input
+      assert Temper.Plug.Test.sent_pushes(input) == [
+        {"/style.css", [{"accept", "text/css"}]},
+        {"/image.png", headers},
+        {"/app.js", [{"accept", MIME.from_path("/app.js")}, {"x", "1"}]}
+      ]
+      assert Temper.Plug.Test.sent_pushes(input) == []
+    end
+  end
+
+  test "push ignores non-ok replies while push! reports the adapter" do
+    for reply <- [{:error, :not_supported}, {:ok, :replacement}, :error, nil] do
+      ref = make_ref()
+      input = %{conn(:get, "/") | adapter: {PushProbe, {ref, fn -> reply end}}}
+      errors = for api <- [Plug.Conn, Temper.Plug.Conn] do
+        assert api.push(input, "/style.css") === input
+        assert_received {^ref, "/style.css", [{"accept", "text/css"}]}
+        error = assert_raise RuntimeError, fn -> api.push!(input, "/style.css") end
+        assert_received {^ref, "/style.css", [{"accept", "text/css"}]}
+        refute_received {^ref, _, _}
+        error.message
+      end
+      assert [message, message] = errors
+    end
+  end
+
+  test "push checks sent state before MIME lookup and propagates adapter failures" do
+    for api <- [Plug.Conn, Temper.Plug.Conn], name <- [:push, :push!] do
+      ref = make_ref()
+      input = %{conn(:get, "/") | adapter: {PushProbe, {ref, fn -> raise "failed" end}}}
+      for state <- [:sent, :chunked, :file, :upgraded] do
+        assert_raise Plug.Conn.AlreadySentError, fn ->
+          apply(api, name, [%{input | state: state}, nil, :invalid])
+        end
+      end
+      refute_received {^ref, _, _}
+      assert_raise RuntimeError, "failed", fn -> apply(api, name, [input, "/style.css"]) end
+      assert_received {^ref, "/style.css", [{"accept", "text/css"}]}
+      refute_received {^ref, _, _}
     end
   end
 
