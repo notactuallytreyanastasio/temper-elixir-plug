@@ -63,7 +63,7 @@ pub(crate) fn indent(text: &str) -> String {
         .join("\n")
 }
 
-fn string(s: &str) -> String {
+pub(crate) fn string(s: &str) -> String {
     let mut out = String::from("\"");
     for c in s.chars() {
         match c {

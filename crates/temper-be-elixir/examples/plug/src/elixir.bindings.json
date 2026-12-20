@@ -41,7 +41,12 @@
   },
   {
     "kind": "send_resp", "module": "Temper.Plug.Conn",
-    "function": "sendResponse", "unsent": "isUnsent"
+    "function": "sendResponse", "unsent": "isUnsent",
+    "status_module": "Temper.Plug.Conn.Status"
+  },
+  {
+    "kind": "status", "module": "Temper.Plug.Conn.Status",
+    "function": "statuses"
   },
   {
     "kind": "string_or_false", "module": "Temper.Plug.Conn.Utils",

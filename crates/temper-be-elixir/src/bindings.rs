@@ -31,6 +31,11 @@ enum Binding {
         module: String,
         function: String,
         unsent: Option<String>,
+        status_module: Option<String>,
+    },
+    Status {
+        module: String,
+        function: String,
     },
     RunBeforeSend {
         module: String,
@@ -89,6 +94,7 @@ impl Generator<'_> {
                 | Binding::SendResp {
                     module, function, ..
                 }
+                | Binding::Status { module, function }
                 | Binding::RunBeforeSend { module, function }
                 | Binding::BeforeSend { module, function }
                 | Binding::StringOrFalse { module, function } => (module, function),
@@ -107,7 +113,21 @@ impl Generator<'_> {
                 .map_err(|e| format!("{context}: {e}"))?;
             let additional: &[(&str, usize)] = match binding {
                 Binding::Plug { .. } => &[("init", 1)],
-                Binding::SendResp { unsent, .. } => {
+                Binding::Status { .. } => &[("reason_atom", 1), ("reason_phrase", 1)],
+                Binding::SendResp {
+                    unsent,
+                    status_module,
+                    ..
+                } => {
+                    if let Some(target) = status_module
+                        && !bindings.iter().any(
+                            |b| matches!(b, Binding::Status { module, .. } if module == target),
+                        )
+                    {
+                        return Err(format!(
+                            "{context}: status_module must name a status binding"
+                        ));
+                    }
                     if let Some(predicate) = unsent {
                         let values = self.state_literals(m, predicate).ok_or_else(|| format!(
                             "{context}: unsent must name an exported String predicate comparing its argument to literal Plug states"
@@ -209,6 +229,49 @@ impl Generator<'_> {
         Some(states.join(", "))
     }
 
+    // Extract data without executing user code during Elixir compilation.
+    fn status_table(&self, body: temper_tmpl::NodeId) -> Option<String> {
+        let n = &self.p.nodes;
+        let [stmt] = n.kids(body) else { return None };
+        let Node::Return { value: Some(list) } = n.get(*stmt) else {
+            return None;
+        };
+        let Node::ListLit { items } = n.get(list) else {
+            return None;
+        };
+        let mut table = BTreeMap::new();
+        for &item in n.list(items) {
+            let Node::New { args, .. } = n.get(item) else {
+                return None;
+            };
+            if !self.core_type(n.ty(item), "core.type Pair") {
+                return None;
+            }
+            let [key, text] = n.list(args) else {
+                return None;
+            };
+            let Node::Int32Lit { value: code } = n.get(*key) else {
+                return None;
+            };
+            let Node::StringLit { value } = n.get(*text) else {
+                return None;
+            };
+            if !(100..=999).contains(&code) || table.insert(code, value).is_some() {
+                return None;
+            }
+        }
+        let rows = table
+            .into_iter()
+            .map(|(code, value)| {
+                format!(
+                    "  {code} => {}",
+                    crate::translate::string(self.p.strings.get(value))
+                )
+            })
+            .collect::<Vec<_>>();
+        Some(format!("%{{\n{}\n}}", rows.join(",\n")))
+    }
+
     fn header_list(&self, ty: TypeId) -> bool {
         let [pair] = self.p.types.args(ty) else {
             return false;
@@ -303,7 +366,25 @@ impl Generator<'_> {
         let name = self.names.get(decl);
         let target = format!("{}.{name}", self.root);
         let (inputs, update) = match binding {
-            Binding::SendResp { .. } => {
+            Binding::Status { .. } => {
+                let error = "expected a literal List<Pair<Int, String>> with unique status codes in 100..999";
+                let [pair] = self.p.types.args(sig.result) else {
+                    return Err(error.into());
+                };
+                if !sig.params.is_empty()
+                    || !self.core_type(sig.result, "core.type List")
+                    || !self.core_type(*pair, "core.type Pair")
+                    || self.p.types.args(*pair) != [TypeId::INT32, TypeId::STRING]
+                {
+                    return Err(error.into());
+                }
+                let table = self.status_table(body).ok_or(error)?;
+                let code = include_str!("status.ex")
+                    .trim_end()
+                    .replace(":temper_status_table", &table);
+                return Ok(("code".into(), 1, code));
+            }
+            Binding::SendResp { status_module, .. } => {
                 if !self.callback_list(self.p.decls.type_params(decl), &sig, binding) {
                     return Err(
                         "expected <T>(List<fn (T): T>, T, fn (T): T, fn (): Void): T".into(),
@@ -311,7 +392,11 @@ impl Generator<'_> {
                 }
                 let body = include_str!("send_resp.ex")
                     .trim_end()
-                    .replace("Temper.Portable.send_response", &target);
+                    .replace("Temper.Portable.send_response", &target)
+                    .replace(
+                        "Plug.Conn.Status",
+                        status_module.as_deref().unwrap_or("Plug.Conn.Status"),
+                    );
                 return Ok(("send_resp".to_owned(), 1, body));
             }
             Binding::RunBeforeSend { .. } => {

@@ -2983,6 +2983,9 @@ fn elixir_plug_string_and_branch_semantics() {
         ));
         assert!(!adapters.contains("Plug.Conn.send_resp("));
         assert!(!adapters.contains("Plug.Conn.resp("));
+        assert!(adapters.contains("Temper.Plug.Conn.Status.code(status)"));
+        assert!(adapters.contains("418 => \"I'm a teapot\""));
+        assert!(!adapters.contains("Temper.A.statuses()"));
         assert!(adapters.contains("@unsent [:unset, :set, :set_chunked, :set_file]"));
         assert!(adapters.contains("conn |> resp(status, body) |> send_resp()"));
         assert!(adapters.contains("def send_resp(%Plug.Conn{} = conn, status, body)"));
@@ -3246,6 +3249,37 @@ export let capture(): fn (Box): Int { read }
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_status_binding_requires_static_unique_numeric_keys() {
+    let config = r#"[{"kind":"status","module":"Temper.Example.Status","function":"statuses"}]"#;
+    with_library(
+        "elixir-status",
+        &[("elixir.bindings.json", config)],
+        |dir| {
+            for body in [
+                r#"[new Pair(99, "Too low")]"#,
+                r#"[new Pair(1000, "Too high")]"#,
+                r#"[new Pair(200, "OK"), new Pair(200, "Other")]"#,
+                r#"console.log("side effect"); [new Pair(200, "OK")]"#,
+                r#"[new Pair(200, phrase())]"#,
+            ] {
+                let source = format!(
+                    r#"let phrase(): String {{ "OK" }}
+export let statuses(): List<Pair<Int, String>> {{ {body} }}"#
+                );
+                fs::write(Path::new(dir).join("status.temper"), source).unwrap();
+                let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+                assert_ne!(code, 0);
+                assert!(
+                    format!("{out}{err}").contains("unique status codes"),
+                    "{out}{err}"
+                );
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_before_send_requires_an_opaque_unary_callback() {
     let config = r#"[{"kind":"before_send","module":"Temper.Example.Conn","function":"registerBeforeSend"}]"#;
     let source = include_str!("../../temper-be-elixir/examples/plug/src/callbacks.temper");
@@ -3280,6 +3314,15 @@ fn elixir_before_send_requires_an_opaque_unary_callback() {
             let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
             assert_ne!(code, 0);
             assert!(format!("{out}{err}").contains("fn (): Void"), "{out}{err}");
+            let bad_module = send.replace('}', r#","status_module":"Temper.Example.Missing"}"#);
+            fs::write(Path::new(dir).join("elixir.bindings.json"), bad_module).unwrap();
+            fs::write(Path::new(dir).join("callbacks.temper"), source).unwrap();
+            let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+            assert_ne!(code, 0);
+            assert!(
+                format!("{out}{err}").contains("status_module must name a status binding"),
+                "{out}{err}"
+            );
             let guarded = send.replace('}', r#","unsent":"isUnsent"}"#);
             fs::write(Path::new(dir).join("elixir.bindings.json"), guarded).unwrap();
             for invalid in [
