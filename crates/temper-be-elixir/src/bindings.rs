@@ -164,6 +164,10 @@ enum Binding {
         module: String,
         function: String,
     },
+    ExceptionWrapper {
+        module: String,
+        function: String,
+    },
     Logger {
         module: String,
         function: String,
@@ -358,6 +362,7 @@ impl Generator<'_> {
                 | Binding::Conn {
                     module, function, ..
                 }
+                | Binding::ExceptionWrapper { module, function }
                 | Binding::ResponseCookie { module, function }
                 | Binding::Logger {
                     module, function, ..
@@ -708,6 +713,14 @@ impl Generator<'_> {
                     ("cookie_age", 1),
                     ("write_cookie", 5),
                 ],
+                Binding::ExceptionWrapper { .. } => &[
+                    ("reraise", 1),
+                    ("reraise", 3),
+                    ("message", 1),
+                    ("exception", 1),
+                    ("__struct__", 0),
+                    ("__struct__", 1),
+                ],
                 Binding::Logger { .. } | Binding::Telemetry { .. } => &[("init", 1)],
                 Binding::RewriteOn { .. } => &[("init", 1), ("apply_rule", 2), ("rewrite", 3)],
                 Binding::RequestId { .. } => &[("init", 1), ("generate_request_id", 0)],
@@ -946,6 +959,7 @@ impl Generator<'_> {
             !matches!(
                 b,
                 Binding::ByteEscape { .. }
+                    | Binding::ExceptionWrapper { .. }
                     | Binding::QueryPair { .. }
                     | Binding::QueryEncoder { .. }
                     | Binding::Utf8Validator { .. }
@@ -1450,6 +1464,7 @@ impl Generator<'_> {
                 | Binding::UpgradeAdapter { .. }
                 | Binding::MultipartReader { .. }
                 | Binding::ReadBody { .. }
+                | Binding::ExceptionWrapper { .. }
                 | Binding::Logger { .. }
                 | Binding::Telemetry { .. }
                 | Binding::RewriteOn { .. }
@@ -2077,6 +2092,24 @@ end"
                     .trim_end()
                     .replace("Temper.Portable.cookie_options", &target);
                 return Ok(("put_resp_cookie".into(), 4, code));
+            }
+            Binding::ExceptionWrapper { .. } => {
+                // Both terms are opaque to Temper. The callback result and
+                // pair order must agree with the BEAM raise convention.
+                if !matches!((self.p.decls.type_params(decl), sig.params),
+                    ([r, s], [reason, stack, TypeId::BOOLEAN, TypeId::BOOLEAN, original, wrap])
+                    if opaque(*reason, *r) && opaque(*stack, *s)
+                    && self.matches_callback(*original, &[*reason], *stack)
+                    && self.matches_callback(*wrap, &[*reason, *stack], *reason)
+                    && self.core_type(sig.result, "core.type Pair")
+                    && self.p.types.args(sig.result) == [*reason, *stack])
+                {
+                    return Err("expected exception selector with opaque reason and stack, stack lookup, wrapper and Pair<R, S> result".into());
+                }
+                let code = include_str!("exception_wrapper.ex")
+                    .trim_end()
+                    .replace("Temper.Portable.exception_for_reraise", &target);
+                return Ok(("reraise".into(), 4, code));
             }
             Binding::Logger { connection, .. } | Binding::Telemetry { connection, .. } => {
                 let kind = if matches!(binding, Binding::Logger { .. }) {

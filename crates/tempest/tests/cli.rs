@@ -6013,6 +6013,89 @@ fn elixir_body_reader_requires_one_call_and_fresh_state() {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_exception_wrappers_require_distinct_opaque_terms_and_no_plug() {
+    let source = include_str!("../../temper-be-elixir/examples/plug/src/wrapper.temper");
+    let binding = r#"{"kind":"exception_wrapper","module":"Temper.Failure","function":"exceptionForReraise"}"#;
+    with_library(
+        "elixir-exception-wrapper",
+        &[("wrapper.temper", source)],
+        |dir| {
+            let root = Path::new(dir);
+            let build = |manifest: &str| {
+                fs::write(root.join("elixir.bindings.json"), format!("[{manifest}]")).unwrap();
+                tempest(&["build", "-w", dir, "-b", "elixir"])
+            };
+            let (status, out, err) = build(binding);
+            assert_eq!(status, 0, "{out}{err}");
+            let project = root.join("temper.out/elixir/a");
+            let mix = fs::read_to_string(project.join("mix.exs")).unwrap();
+            assert!(mix.contains("deps: []"), "{mix}");
+            if let Some(elixir) = temper_be_testkit::tool("ELIXIR", "elixir") {
+                let output = std::process::Command::new(elixir)
+                    .current_dir(project)
+                    .args([
+                        "-r",
+                        "lib/main.ex",
+                        "-r",
+                        "lib/bindings.ex",
+                        "-e",
+                        r#"
+defmodule Example do
+  def check do
+    stack = [{Example, :go, 1, []}]
+    try do
+      Temper.Failure.reraise(:original, :error, :badarg, stack)
+      raise "expected exception"
+    rescue
+      e in Temper.Failure ->
+        :original = e.conn
+        :badarg = e.reason
+        ^stack = __STACKTRACE__
+        ^stack = e.stack
+    end
+  end
+end
+Example.check()
+"#,
+                    ])
+                    .output()
+                    .unwrap();
+                assert!(
+                    output.status.success(),
+                    "{}",
+                    String::from_utf8_lossy(&output.stderr)
+                );
+            }
+            let (status, out, err) = build(&format!("{binding},{binding}"));
+            assert!(
+                status != 0 && format!("{out}{err}").contains("duplicate definition"),
+                "{out}{err}"
+            );
+            let signature = source.split_once(" {\n").unwrap().0;
+            for invalid in [
+                signature.replace("stack: S", "stack: R"),
+                signature.replace("fn (R): S", "fn (R): R"),
+                signature.replace("fn (R, S): R", "fn (S, R): R"),
+                signature.replace("Pair<R, S>", "Pair<S, R>"),
+                signature.replace("wrapped: Boolean", "wrapped: Int"),
+            ] {
+                fs::write(
+                    root.join("wrapper.temper"),
+                    format!("{invalid} {{ panic() }}"),
+                )
+                .unwrap();
+                let (status, out, err) = build(binding);
+                assert!(
+                    status != 0 && format!("{out}{err}").contains("expected exception selector"),
+                    "{invalid}: {out}{err}"
+                );
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_telemetry_checks_nested_callbacks_and_dependencies() {
     let source = include_str!("../../temper-be-elixir/examples/plug/src/telemetry.temper");
     let callbacks = include_str!("../../temper-be-elixir/examples/plug/src/callbacks.temper");

@@ -1,5 +1,9 @@
 [
   {
+    "kind": "exception_wrapper", "module": "Temper.Plug.Conn.WrapperError",
+    "function": "exceptionForReraise"
+  },
+  {
     "kind": "logger", "module": "Temper.Plug.Logger",
     "function": "instrument", "connection": "Temper.Plug.Conn", "response": "logResponse"
   },
