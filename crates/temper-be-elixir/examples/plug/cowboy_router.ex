@@ -125,6 +125,29 @@ defmodule EchoRouter do
     end
   end
 
+  match "/bytes/:mode" do
+    conn = Plug.Conn.put_resp_header(conn, "content-type", "application/octet-stream")
+    prefix = [[], [0, 255 | "π"]]
+    empty = [[], [""] | <<>>]
+    tail = [List.duplicate(Enum.to_list(0..255), 72) | <<13, 10, 128>>]
+
+    case mode do
+      "whole" ->
+        Plug.Conn.send_resp(conn, 200, [prefix, empty, tail])
+
+      "empty" ->
+        Plug.Conn.send_resp(conn, 200, empty)
+
+      stream when stream in ["stream", "silent"] ->
+        ready = Plug.Conn.send_chunked(conn, 200)
+        parts = if stream == "stream", do: {prefix, empty, tail}, else: {empty, empty, empty}
+        produce = fn index -> elem(parts, index) end
+        write = fn {:ok, current}, data -> Plug.Conn.chunk(current, data) end
+        {:ok, conn} = EchoStream.run(ready, produce, write)
+        conn
+    end
+  end
+
   post "/relay" do
     ready =
       conn

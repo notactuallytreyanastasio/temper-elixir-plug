@@ -167,8 +167,11 @@ defmodule CowboyHTTPTest do
             http2_connection(scheme, transport, client, port, &cancel_relay_http2(&1, &2, count))
           end
 
-          assets_http1(transport, client, port)
-          http2_connection(scheme, transport, client, port, &assets_http2/2)
+          for cases <- [asset_cases(), byte_cases()] do
+            downloads_http1(transport, client, port, cases)
+            http2_connection(scheme, transport, client, port, &downloads_http2(&1, &2, cases))
+          end
+
           http2_connection(scheme, transport, client, port, &parser_http2/2)
           http2_connection(scheme, transport, client, port, &prefix_http2/2)
           http2_connection(scheme, transport, client, port, &cancel_multipart_http2/2)
@@ -246,7 +249,36 @@ defmodule CowboyHTTPTest do
   defp asset_headers(:conditional, tag) when is_binary(tag), do: [{"if-none-match", tag}]
   defp asset_headers(headers, _), do: headers
 
-  defp check_asset({method, path, headers, status, expected}, fields, body, tag) do
+  defp byte_cases do
+    payload = <<0, 255>> <> "π" <> @asset <> <<13, 10, 128>>
+
+    for mode <- ["whole", "empty", "stream", "silent", "whole"],
+        method <- ["HEAD", "GET"] do
+      bytes = if mode in ["empty", "silent"], do: "", else: payload
+      {method, "/bytes/" <> mode, [], 200, bytes}
+    end
+  end
+
+  defp check_download({method, "/bytes/" <> mode, _, _, bytes}, fields, body, tag) do
+    assert body == if(method == "HEAD", do: "", else: bytes)
+    assert {"content-type", "application/octet-stream"} in fields
+
+    if mode in ["whole", "empty"] do
+      assert {"content-length", Integer.to_string(byte_size(bytes))} in fields
+    else
+      refute List.keymember?(fields, "content-length", 0)
+    end
+
+    if mode in ["stream", "silent"] and not List.keymember?(fields, ":status", 0) do
+      assert {"transfer-encoding", "chunked"} in fields
+    else
+      refute List.keymember?(fields, "transfer-encoding", 0)
+    end
+
+    tag
+  end
+
+  defp check_download({method, path, headers, status, expected}, fields, body, tag) do
     assert body == if(method == "HEAD", do: "", else: expected)
 
     if status != 304,
@@ -282,11 +314,11 @@ defmodule CowboyHTTPTest do
     end
   end
 
-  defp assets_http1(transport, client, port) do
+  defp downloads_http1(transport, client, port, cases) do
     {:ok, socket} = transport.connect(@localhost, port, [:binary, active: false] ++ client, 5000)
 
     try do
-      Enum.reduce(asset_cases(), nil, fn {method, path, opts, status, _} = item, tag ->
+      Enum.reduce(cases, nil, fn {method, path, opts, status, _} = item, tag ->
         extra = for {key, value} <- asset_headers(opts, tag), do: [key, ": ", value, "\r\n"]
 
         :ok =
@@ -297,17 +329,17 @@ defmodule CowboyHTTPTest do
           ])
 
         {fields, body} = http1_response(transport, socket, method, status)
-        check_asset(item, fields, body, tag)
+        check_download(item, fields, body, tag)
       end)
     after
       transport.close(socket)
     end
   end
 
-  defp assets_http2({transport, socket} = conn, base) do
+  defp downloads_http2({transport, socket} = conn, base, cases) do
     :ok = transport.send(socket, ["PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n", :cow_http2.settings(%{})])
 
-    Enum.reduce(asset_cases(), {1, :cow_hpack.init(), :cow_hpack.init(), nil}, fn
+    Enum.reduce(cases, {1, :cow_hpack.init(), :cow_hpack.init(), nil}, fn
       {method, path, opts, status, _} = item, {id, encoder, decoder, tag} ->
         headers =
           List.keyreplace(base, ":method", 0, {":method", method}) ++
@@ -319,7 +351,13 @@ defmodule CowboyHTTPTest do
         {fields, decoder} = :cow_hpack.decode(block, decoder)
         assert {":status", Integer.to_string(status)} in fields
         body = if fin == :fin, do: "", else: response_data(conn, id, "")
-        {id + 2, encoder, decoder, check_asset(item, fields, body, tag)}
+        # The pinned Cowboy sends a trailing empty DATA frame even after
+        # marking streamed HEAD headers final. Account for it on this stream.
+        if method == "HEAD" and path in ["/bytes/stream", "/bytes/silent"] and fin == :fin do
+          assert {:data, ^id, :fin, ""} = next_frame(conn)
+        end
+
+        {id + 2, encoder, decoder, check_download(item, fields, body, tag)}
     end)
   end
 
@@ -335,15 +373,42 @@ defmodule CowboyHTTPTest do
       end
 
     body =
-      if method == "HEAD" or status in [100, 103, 304] do
-        assert prefix == ""
-        ""
-      else
-        {"content-length", length} = List.keyfind(fields, "content-length", 0)
-        read_prefix(transport, socket, prefix, String.to_integer(length))
+      cond do
+        method == "HEAD" or status in [100, 103, 304] ->
+          assert prefix == ""
+          ""
+
+        {"transfer-encoding", "chunked"} in fields ->
+          read_chunks(transport, socket, prefix, "")
+
+        true ->
+          {"content-length", length} = List.keyfind(fields, "content-length", 0)
+          read_prefix(transport, socket, prefix, String.to_integer(length))
       end
 
     {fields, body}
+  end
+
+  # Cowboy may split or coalesce application writes across TCP reads.
+  defp read_chunks(transport, socket, buffer, acc) do
+    case :binary.split(buffer, "\r\n") do
+      [line, rest] ->
+        size = String.to_integer(line, 16)
+
+        <<chunk::binary-size(size), "\r\n", tail::binary>> =
+          read_prefix(transport, socket, rest, size + 2)
+
+        if size == 0 do
+          assert tail == ""
+          acc
+        else
+          read_chunks(transport, socket, tail, acc <> chunk)
+        end
+
+      [_] ->
+        {:ok, bytes} = transport.recv(socket, 0, 5000)
+        read_chunks(transport, socket, buffer <> bytes, acc)
+    end
   end
 
   @json_path "/json/a%2Fb?id=query&value=default"
