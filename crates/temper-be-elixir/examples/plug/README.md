@@ -29,7 +29,7 @@ compiler path supplied in `TEMPER`.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles two Mix consumers with local path dependencies,
 then runs local comparisons and three upstream variants. The default consumer
-loads the compiled middleware application and runs its 147 generated tests
+loads the compiled middleware application and runs its 148 generated tests
 plus five [router checks](router_cases.exs), two [MIME checks](mime_cases.exs),
 three [multipart body checks](multipart_body_cases.exs),
 four [multipart header checks](multipart_header_cases.exs),
@@ -40,15 +40,15 @@ four [CSRF state checks](csrf_state_cases.exs),
 four [CSRF token checks](csrf_token_cases.exs),
 four [CSRF host checks](csrf_host_cases.exs),
 three [CSRF middleware checks](csrf_middleware_cases.exs),
-nine [Debugger checks](debugger_cases.exs)
+twelve [Debugger checks](debugger_cases.exs)
 and sixteen integration tests covering consolidated protocols, legacy imports, task assignment and server push, generated and reference transports,
 error handling, binary file ranges, nested routing, pipeline dispatch, structured JSON, buffered multipart
 reads, streamed uploads, worker and application restarts, form decoding with path precedence and an ETS
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its fifty-four tests include the same five router checks,
-two MIME checks, fourteen multipart checks, seventeen CSRF checks, nine Debugger checks, five connection cases, consolidated dispatch to both Inspect implementations and
+status overrides for 418 and 998. Its fifty-seven tests include the same five router checks,
+two MIME checks, fourteen multipart checks, seventeen CSRF checks, twelve Debugger checks, five connection cases, consolidated dispatch to both Inspect implementations and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
 `Code.with_diagnostics/1`, checks the warning and checks that execution
@@ -97,7 +97,7 @@ still run concurrently.
 | basic_auth_test.exs | 10 | All parsing, encoding, authentication and challenge tests |
 | ssl_test.exs | 35 | Configuration, HSTS, forwarded headers and redirects |
 | telemetry_test.exs | 5 | All tests including the crashing pipeline |
-| debugger_test.exs | 20 | 20 of 36 cases covering dispatch, rendering, escaping, primary color, banners and documentation links |
+| debugger_test.exs | 26 | All except the ten action cases, including source windows and editor links |
 | error_handler_test.exs | 5 | All tests including the invalid callback warning |
 | logger_test.exs | 5 | All tests including the Builder halt case |
 | html_test.exs | 8 | Both tests and all six doctests |
@@ -121,11 +121,11 @@ still run concurrently.
 | conn/wrapper_error_test.exs | 2 | All tests including throw and exit |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-Each target runs the same 549 tests and 76 doctests. These are separate
+Each target runs the same 555 tests and 76 doctests. These are separate
 from the 205 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
-`Plug.Conn.Query.decode_pair/2` directly. The selection omits 16 Debugger cases and
+`Plug.Conn.Query.decode_pair/2` directly. The selection omits ten Debugger action cases and
 doctests outside HTML, cookies, query, session store and utilities. The
 connection suite redirects the adapter module name in inspection and
 upgrade error expectations. In the default build Plug provides the connection struct,
@@ -746,7 +746,7 @@ ERL_LIBS="$build/lib" elixir upstream.exs /path/to/plug-1.18.1 connection "$work
 | Plug.CSRFProtection.get_csrf_token_for/1 | csrfToken | Choose local or per-host state and sign host-specific tokens with Plug.Crypto |
 | Plug.CSRFProtection.InvalidCSRFTokenError and InvalidCrossOriginRequestError | invalidCsrfTokenErrorDefaults, invalidCrossOriginRequestErrorDefaults | Emit native exception structs with exact messages and HTTP 403 defaults |
 | Plug.Exception and Plug.Exception.Any | exceptionStatus | Dispatch status and actions through generated implementations, existing host extensions and a lazy default |
-| Plug.Debugger | debuggerCatch, debuggerHtml, debuggerMarkdown, debuggerReference | Wrap call/2, render errors and reraise with the original stack |
+| Plug.Debugger | debuggerCatch, debuggerHtml, debuggerMarkdown, debuggerReference, debuggerSnippet | Wrap call/2, render errors and reraise with the original stack |
 | Plug.ErrorHandler | errorResponse | Install an overridable handler, preserve sent notifications, normalize exceptions and reraise |
 | Plug.Conn.WrapperError | exceptionForReraise | Define a native exception, format the banner and raise with the selected stack |
 | Plug.Logger | instrument, logResponse, logDuration | Log the original path, time delivery and format the status inside the lazy callback |
@@ -984,7 +984,7 @@ two URLs. For HTML the byte comparison covers the escaped copy control
 contents. The generated page has a simpler layout and supports the primary
 color and banner options. The native upstream run adjusts the expected
 Markdown heading to name its generated parser exception. Compiled import
-checks cover both nested routers and the four Temper policies.
+checks cover both nested routers and the five Temper policies.
 
 The `reference` field in the Debugger binding names the Temper function
 that separates a capture such as `Plug.Conn.send_resp/3` into module
@@ -999,8 +999,21 @@ arity with Plug, plus six standalone inputs. Two fresh names exercise
 the missing-module and missing-function paths. The tests verify that
 both names remain absent from the atom table after resolution.
 
-The runner selects 20 of the 36 pinned tests before compilation. Editor
-links, rich stack frames and Debugger actions remain outside this selection.
+The `snippet` binding names a Temper function that converts a one-based
+line number into a zero-based offset and a count. The renderer streams
+up to five lines on either side of the highlighted line. It escapes
+source text and filenames, and keeps frame metadata visible when the
+file is missing. Set `PLUG_EDITOR` to a trusted editor URL template with
+`__FILE__`, `__RELATIVEFILE__` and `__LINE__` placeholders to enable links.
+
+The runner stages digest-checked copies of `lib/plug/conn.ex` and
+`test/plug/debugger_test.exs` in its temporary directory. The native
+suite keeps the original Plug.Conn module in synthetic frames so the
+application name and source match the pinned fixture. Debugger tests
+run synchronously because the editor cases change an environment variable.
+
+The runner selects 26 of 36 pinned tests. The ten remaining cases cover actions.
+Full HTML parity, including function clause details and styling, is still open.
 The missing exports are `encoded_actions_for_exception/2` and `run_action/1`.
 
 ### Native exceptions
@@ -2600,5 +2613,5 @@ result type before writing files.
 The [production roadmap](../../ROADMAP.md) tracks outstanding compiler
 and integration work. The default profile still depends on Plug's connection struct,
 several host adapters and specialized templates. The upstream harness
-covers 20 of the 36 Debugger cases.
+covers 26 of the 36 Debugger cases.
 Keep signing and encryption in established host libraries.
