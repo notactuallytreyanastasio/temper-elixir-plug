@@ -72,6 +72,13 @@ defmodule DispatchProbe do
   end
 end
 
+defmodule InformProbe do
+  def inform({ref, reply}, code, headers) do
+    send(self(), {ref, code, headers})
+    reply.()
+  end
+end
+
 defmodule UpgradeProbe do
   def upgrade({ref, reply}, protocol, args) do
     send(self(), {ref, protocol, args})
@@ -731,6 +738,98 @@ defmodule PlugParityTest do
 
     refute_received {:saved, _}
     refute_received :expired
+  end
+
+  test "inform forwards headers once and replaces only an explicitly returned payload" do
+    for state <- [:unset, :set, :set_chunked, :set_file],
+        name <- [:inform, :inform!],
+        reply <- [:ok, {:ok, nil}, {:ok, false}, {:ok, make_ref()}] do
+      ref = make_ref()
+      headers = [{"link", <<255>>}, {"link", "second"}]
+      input = %{conn(:get, "/") | state: state, adapter: {InformProbe, {ref, fn -> reply end}}}
+
+      expected =
+        case reply do
+          :ok -> input
+          {:ok, next} -> %{input | adapter: {InformProbe, next}}
+        end
+
+      for api <- [Plug.Conn, Temper.Plug.Conn] do
+        assert apply(api, name, [input, :early_hints, headers]) === expected
+        assert_received {^ref, 103, ^headers}
+        refute_received {^ref, _, _}
+        refute_received {:plug_conn, :sent}
+      end
+    end
+  end
+
+  test "inform and inform! differ only on unsupported adapters" do
+    ref = make_ref()
+    input = %{conn(:get, "/") | adapter: {InformProbe, {ref, fn -> {:error, :not_supported} end}}}
+
+    errors =
+      for api <- [Plug.Conn, Temper.Plug.Conn] do
+        assert api.inform(input, 100) === input
+        assert_received {^ref, 100, []}
+        error = assert_raise RuntimeError, fn -> api.inform!(input, 199) end
+        assert_received {^ref, 199, []}
+        refute_received {^ref, _, _}
+        error.message
+      end
+
+    assert [message, message] = errors
+  end
+
+  test "inform validates status before rejecting an already sent response" do
+    for api <- [Plug.Conn, Temper.Plug.Conn],
+        name <- [:inform, :inform!],
+        state <- [:sent, :file, :chunked, :upgraded] do
+      input = %{
+        conn(:get, "/")
+        | state: state,
+          adapter: {InformProbe, {make_ref(), fn -> flunk("dispatched") end}}
+      }
+
+      for {status, code} <- [{:ok, 200}, {999, 999}] do
+        assert_raise ArgumentError,
+                     "inform expects a status code between 100 and 199, got: #{code}",
+                     fn ->
+                       apply(api, name, [input, status])
+                     end
+      end
+
+      assert_raise FunctionClauseError, fn -> apply(api, name, [input, 99]) end
+      assert_raise Plug.Conn.AlreadySentError, fn -> apply(api, name, [input, 103]) end
+    end
+  end
+
+  test "inform preserves unexpected replies and adapter exceptions" do
+    for api <- [Plug.Conn, Temper.Plug.Conn], name <- [:inform, :inform!] do
+      call = fn reply ->
+        input = %{conn(:get, "/") | adapter: {InformProbe, {make_ref(), reply}}}
+        apply(api, name, [input, 102, []])
+      end
+
+      error = assert_raise CaseClauseError, fn -> call.(fn -> {:error, :closed} end) end
+      assert error.term == {:error, :closed}
+      assert_raise RuntimeError, "offline", fn -> call.(fn -> raise "offline" end) end
+    end
+  end
+
+  test "early hints leave a pipeline free to send a final response" do
+    for {runner, api} <- [{Plug, Plug.Conn}, {Temper.Plug, Temper.Plug.Conn}] do
+      steps = [
+        fn input -> api.inform(input, :early_hints) end,
+        fn input -> api.inform!(input, 102) end,
+        fn input -> api.send_resp(input, 200, "done") end
+      ]
+
+      output = runner.run(conn(:get, "/"), steps)
+      assert sent_informs(output) == [{103, []}, {102, []}]
+      assert {200, _, "done"} = sent_resp(output)
+      assert_received {:plug_conn, :sent}
+      refute_received {:plug_conn, :sent}
+    end
   end
 
   test "upgrade replaces the payload exactly once from every unsent state" do
