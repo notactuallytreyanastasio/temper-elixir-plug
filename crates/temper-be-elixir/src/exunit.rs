@@ -44,6 +44,23 @@ impl Generator<'_> {
         let mut defs = vec![format!("use {}ExUnit.Case", self.module_prefix("ExUnit"))];
         let mut needs_checks = false;
         defs.extend(suite.declarations(&module.test_items)?);
+        let mut initial = Vec::new();
+        let mut slots = HashSet::new();
+        if let Some(init) = module.test_init {
+            for &stmt in self.p.nodes.kids(init) {
+                if let Node::InitLet { target, value } = self.p.nodes.get(stmt)
+                    && self.effects.slots.contains(&target)
+                {
+                    slots.insert(target);
+                    initial.push(format!(
+                        "{}: {}",
+                        self.names.get(target),
+                        suite.lazy(value)?
+                    ));
+                }
+            }
+        }
+        let mut shared = Vec::new();
         let mut names = HashSet::new();
         for &id in &module.tests {
             let Node::Test {
@@ -70,7 +87,10 @@ impl Generator<'_> {
             }
             let locals = RefCell::default();
             let function = suite.function(decl, id, &locals);
-            let (tags, run) = if let Some(plan) = function.native_test(body, param) {
+            let ordered = self.effects.access(decl).is_some_and(|access| {
+                !access.reads.is_disjoint(&slots) || !access.writes.is_disjoint(&slots)
+            });
+            let (tags, run) = if !ordered && let Some(plan) = function.native_test(body, param) {
                 plan.render(&function)?
             } else {
                 needs_checks = true;
@@ -81,21 +101,46 @@ impl Generator<'_> {
                 let test = if used { self.names.get(param) } else { "_" };
                 let heap = function.heap;
                 let code = function.tail_block(body, &mut false)?;
-                let run = format!(
-                    "{checks}.run(fn {test}, {heap} ->\n{}\n  end)",
-                    indent(&code)
-                );
-                (String::new(), format!("  {run}"))
+                if ordered {
+                    let index = shared.len();
+                    shared.push(format!("fn {test}, {heap} ->\n{code}\nend"));
+                    (
+                        format!("@tag temper_slot: {index}\n"),
+                        format!("  {checks}.check(elem(results, {index}))"),
+                    )
+                } else {
+                    let callback = format!("fn {test}, {heap} ->\n{}\n  end", indent(&code));
+                    (String::new(), format!("  {checks}.run({callback})"))
+                }
             };
             let original = if title == label {
                 String::new()
             } else {
                 format!("@tag temper_name: {}\n", string(label))
             };
+            let context = if ordered {
+                ", %{temper_results: results}"
+            } else {
+                ""
+            };
             defs.push(format!(
-                "{original}{tags}test {} do\n{run}\nend",
+                "{original}{tags}test {}{context} do\n{run}\nend",
                 string(&title)
             ));
+        }
+        if !shared.is_empty() {
+            // ExUnit randomizes cases. Evaluate the dependent bodies in source
+            // order once per suite and expose their individual results to ExUnit.
+            let bodies = indent(&indent(&shared.join(",\n")));
+            let fields = initial.join(", ");
+            defs.insert(
+                1,
+                include_str!("exunit_shared.ex")
+                    .trim_end()
+                    .replace("CHECKS", &checks)
+                    .replace("BODIES", &bodies)
+                    .replacen("FIELDS", &fields, 1),
+            );
         }
         if needs_checks {
             defs.insert(

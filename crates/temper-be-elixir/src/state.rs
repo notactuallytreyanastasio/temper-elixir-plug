@@ -153,11 +153,31 @@ impl Effects {
             effects: &proof,
             ..*generator
         };
-        let slots = if p.modules.len() == 1 || module.path.is_empty() {
+        let mut slots = if p.modules.len() == 1 || module.path.is_empty() {
             crate::module_inputs::slots(p)
         } else {
             HashSet::new()
         };
+        // Reach partitioning puts test-only bindings in a separate initializer.
+        // Only scalar literals can start a suite without replaying effects or
+        // carrying a mutable object heap between tests.
+        if let Some(init) = module.test_init {
+            for &stmt in p.nodes.kids(init) {
+                if let Node::InitLet { target, value } = p.nodes.get(stmt)
+                    && p.decls.get(target).facts.contains(Facts::VAR)
+                    && matches!(
+                        p.nodes.get(value),
+                        Node::Int32Lit { .. }
+                            | Node::Int64Lit { .. }
+                            | Node::Float64Lit { .. }
+                            | Node::BoolLit { .. }
+                            | Node::StringLit { .. }
+                    )
+                {
+                    slots.insert(target);
+                }
+            }
+        }
         let mut captures = handlers::captures(p, module, generator);
         handlers::generators(p, module, generator, &mut captures);
         let mut callers: HashMap<DeclId, Vec<DeclId>> = HashMap::new();

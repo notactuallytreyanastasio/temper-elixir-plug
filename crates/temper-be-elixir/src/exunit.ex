@@ -3,25 +3,30 @@ defmodule Checks do
   import Elixir.ExUnit.Assertions, only: [assert: 2]
 
   def run(body) do
+    {failures, _} = evaluate(body, %{})
+    check(failures)
+  end
+
+  def check(failures), do: assert(failures == [], Enum.join(failures, ", "))
+
+  def evaluate(body, initial) do
     test = make_ref()
 
-    failures =
-      try do
-        {_, state} = body.(test, %{})
-        messages(state, test)
-      catch
-        {:temper_return, {_, state}} ->
-          messages(state, test)
+    try do
+      {_, state} = body.(test, initial)
+      {messages(state, test), state}
+    catch
+      {:temper_return, {_, state}} ->
+        {messages(state, test), state}
 
-        {:temper_bubble, state} ->
-          errors = messages(state, test)
-          if Map.has_key?(state, {:hard, test}), do: errors, else: errors ++ ["Bubble"]
+      {:temper_bubble, state} ->
+        errors = messages(state, test)
+        failures = if Map.has_key?(state, {:hard, test}), do: errors, else: errors ++ ["Bubble"]
+        {failures, state}
 
-        :temper_bubble ->
-          ["Bubble"]
-      end
-
-    assert failures == [], Enum.join(failures, ", ")
+      :temper_bubble ->
+        {["Bubble"], initial}
+    end
   end
 
   def messages(state, test), do: Enum.reverse(Map.get(state, test, []))

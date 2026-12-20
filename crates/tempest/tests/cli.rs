@@ -4540,6 +4540,81 @@ test("hard stop") { t =>
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_exunit_shares_only_test_module_slots_in_source_order() {
+    let Some(elixir) = temper_be_testkit::tool("ELIXIR", "elixir") else {
+        return;
+    };
+    let source = r#"
+var count = 5;
+var key = "first";
+let bump(): Int { count += 1; count }
+test("one") { assert(bump() == 6); }
+test("two") { t =>
+  assert(count == 6);
+  console.log("second body");
+  count = 10;
+  t.assertHard(false) { "stop" }
+  count = 33;
+}
+test("three") { assert(bump() == 11); key = "last"; }
+test("alone") { assert(2 + 2 == 4); }
+test("four") { assert("FIELDS" == "FIELDS"); assert(key == "last"); assert(count == 11); }
+test("soft failure") { count = 17; assert(false) { "keep going" }; count += 1; }
+test("after failure") { assert(count == 18); }
+"#;
+    with_library("elixir-test-slots", &[("cases.temper", source)], |dir| {
+        for backend in ["interp", "elixir"] {
+            let (code, out, err) = tempest(&["test", "-b", backend, "-v", dir]);
+            assert_eq!(code, 1, "{out}{err}");
+            assert!(out.contains("failed  two - stop"), "{out}{err}");
+            assert!(
+                out.contains("failed  soft failure - keep going"),
+                "{out}{err}"
+            );
+            assert!(out.ends_with("Tests passed: 5 of 7\n"), "{out}{err}");
+        }
+        let library = Path::new(dir).join("temper.out/elixir/a");
+        let main = fs::read_to_string(library.join("lib/main.ex")).unwrap();
+        assert!(!main.contains("bump"), "{main}");
+        let tests = fs::read_to_string(library.join("test/main_test.exs")).unwrap();
+        assert!(tests.contains(r#"test "alone" do"#), "{tests}");
+        // Repeat the suite with randomized ExUnit presentation order.
+        for seed in [42, 867] {
+            let result = Command::new(&elixir)
+                .current_dir(&library)
+                .args([
+                    "-e",
+                    &format!(
+                        "ExUnit.start(seed: {seed}); Code.require_file(\"test/main_test.exs\")"
+                    ),
+                ])
+                .output()
+                .unwrap();
+            let out = String::from_utf8_lossy(&result.stdout);
+            assert!(
+                out.contains("7 tests, 2 failures")
+                    && out.contains("test two")
+                    && out.contains("test soft failure"),
+                "{result:?}"
+            );
+            assert!(result.stderr.is_empty(), "{result:?}");
+        }
+        let filtered = Command::new(&elixir)
+            .current_dir(&library)
+            .args(["-e", r#"ExUnit.start(exclude: [:test], include: [temper_slot: 0]); Code.require_file("test/main_test.exs")"#])
+            .output()
+            .unwrap();
+        let out = String::from_utf8_lossy(&filtered.stdout);
+        assert!(
+            filtered.status.success() && out.contains("6 excluded"),
+            "{filtered:?}"
+        );
+        assert!(!out.contains("second body"), "{out}");
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_exunit_threads_mutable_game_state() {
     let files = [
         (
