@@ -83,6 +83,11 @@ enum Binding {
         module: String,
         function: String,
     },
+    ConnSession {
+        module: String,
+        function: String,
+        action: String,
+    },
     FetchCookies {
         module: String,
         function: String,
@@ -218,6 +223,9 @@ impl Generator<'_> {
                     module, function, ..
                 }
                 | Binding::ResponseCookie { module, function }
+                | Binding::ConnSession {
+                    module, function, ..
+                }
                 | Binding::FetchCookies {
                     module, function, ..
                 }
@@ -322,6 +330,23 @@ impl Generator<'_> {
                     ("cookie_age", 1),
                     ("write_cookie", 5),
                 ],
+                Binding::ConnSession { .. } => {
+                    if !bindings.iter().any(|b| matches!(b, Binding::FetchCookies {module: owner, ..} if owner == module)) {
+                        return Err(format!("{context}: conn_session requires fetch_cookies in {module}"));
+                    }
+                    &[
+                        ("fetch_session", 1),
+                        ("get_session", 1),
+                        ("get_session", 2),
+                        ("get_session", 3),
+                        ("put_session", 3),
+                        ("delete_session", 2),
+                        ("clear_session", 1),
+                        ("configure_session", 2),
+                        ("session_key", 1),
+                        ("store_session", 2),
+                    ]
+                }
                 Binding::FetchCookies { .. } => &[
                     ("fetch_cookies", 1),
                     ("get_cookies", 1),
@@ -392,6 +417,7 @@ impl Generator<'_> {
                 Binding::BeforeSend { .. }
                     | Binding::SendResp { .. }
                     | Binding::ResponseCookie { .. }
+                    | Binding::ConnSession { .. }
                     | Binding::PrependHeaders { .. }
                     | Binding::PutHeader { .. }
             ) || matches!(binding, Binding::Conn { update: Some(field), .. } if matches!(field.as_str(), "req_headers" | "resp_headers"))
@@ -786,6 +812,13 @@ impl Generator<'_> {
             && types.args(*bound) == [*key]
             && self.p.decls.supers(*v).is_empty()
             && match (binding, sig.params) {
+                (Binding::ConnSession { .. }, [source, data_key, data, info_key, info]) => {
+                    *source == map
+                        && data_key == key
+                        && data == value
+                        && info_key == key
+                        && info == value
+                }
                 (Binding::ConnMap { .. }, [source, a, b]) => {
                     *source == map && a == key && b == value
                 }
@@ -798,6 +831,34 @@ impl Generator<'_> {
                 }
                 _ => false,
             }
+    }
+
+    // The selector receives opaque host atoms, including nil for no change.
+    fn session_selector(&self, decl: temper_tmpl::DeclId) -> bool {
+        let [param] = self.p.decls.type_params(decl) else {
+            return false;
+        };
+        let Some(sig) = self.p.signature(decl) else {
+            return false;
+        };
+        let [renew, drop, ignore, unchanged, enabled] = sig.params else {
+            return false;
+        };
+        self.p.decls.get(decl).facts.contains(Facts::EXPORTED)
+            && self.p.decls.supers(*param).is_empty()
+            && !self.effects.needs(decl)
+            && !sig.bubbles
+            && !sig.optional.iter().any(|&x| x)
+            && matches!(self.p.types.get(sig.result), temper_tmpl::TypeData::TypeParam {decl} if decl == *param)
+            && [renew, drop, ignore, unchanged]
+                .iter()
+                .all(|&&ty| ty == sig.result)
+            && self.p.types.signature(*enabled).is_some_and(|f| {
+                !f.bubbles
+                    && !f.optional.iter().any(|&x| x)
+                    && f.params == [sig.result]
+                    && f.result == TypeId::BOOLEAN
+            })
     }
 
     fn binding(
@@ -836,6 +897,7 @@ impl Generator<'_> {
                 | Binding::SendResp { .. }
                 | Binding::PlugRun { .. }
                 | Binding::ConnMap { .. }
+                | Binding::ConnSession { .. }
                 | Binding::ResponseCookie { .. }
         ) && !self.p.decls.type_params(decl).is_empty()
         {
@@ -1119,6 +1181,33 @@ end"
                     .trim_end()
                     .replace("Temper.Portable.cookie_options", &target);
                 return Ok(("put_resp_cookie".into(), 4, code));
+            }
+            Binding::ConnSession { action, .. } => {
+                if !self.map_signature(binding, self.p.decls.type_params(decl), &sig) {
+                    return Err("expected generic session metadata update (Map<K, V>, K, V, K, V): Map<K, V>".into());
+                }
+                let selector = m
+                    .items
+                    .iter()
+                    .find_map(|&id| match self.p.nodes.get(id) {
+                        Node::Function { decl, .. } if self.p.name(decl) == action => Some(decl),
+                        _ => None,
+                    })
+                    .ok_or("missing session action selector")?;
+                if !self.session_selector(selector) {
+                    return Err(
+                        "expected exported session selector <T>(T, T, T, T, fn (T): Boolean): T"
+                            .into(),
+                    );
+                }
+                let code = include_str!("conn_session.ex")
+                    .trim_end()
+                    .replace("Temper.Portable.store_session", &target)
+                    .replace(
+                        "Temper.Portable.session_action",
+                        &format!("{}.{}", self.root, self.names.get(selector)),
+                    );
+                return Ok(("fetch_session".into(), 2, code));
             }
             Binding::FetchCookies { response, .. } => {
                 let string = TypeId::STRING;

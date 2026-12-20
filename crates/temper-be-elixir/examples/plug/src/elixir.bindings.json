@@ -1,5 +1,9 @@
 [
   {
+    "kind": "conn_session", "module": "Temper.Plug.Conn",
+    "function": "storeSession", "action": "sessionAction"
+  },
+  {
     "kind": "response_cookie", "module": "Temper.Plug.Conn", "function": "cookieOptions"
   },
   {

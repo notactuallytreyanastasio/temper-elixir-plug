@@ -4564,6 +4564,42 @@ fn elixir_file_delivery_requires_a_proven_nul_check_and_matching_sender() {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_session_bindings_check_metadata_callback_and_cookie_dependency() {
+    let sessions = include_str!("../../temper-be-elixir/examples/plug/src/sessions.temper");
+    let maps = include_str!("../../temper-be-elixir/examples/plug/src/maps.temper");
+    let binding = r#"[{"kind":"conn_session","module":"Temper.Example","function":"storeSession","action":"sessionAction"}]"#;
+    with_library(
+        "elixir-sessions",
+        &[("sessions.temper", sessions), ("maps.temper", maps)],
+        |dir| {
+            for (manifest, reason) in [
+                (
+                    binding.replace("storeSession", "setEntry"),
+                    "generic session metadata",
+                ),
+                (
+                    binding.replace("sessionAction", "missing"),
+                    "missing session action",
+                ),
+                (
+                    binding.replace("sessionAction", "storeSession"),
+                    "exported session selector",
+                ),
+                (binding.to_owned(), "conn_session requires fetch_cookies"),
+            ] {
+                fs::write(Path::new(dir).join("elixir.bindings.json"), manifest).unwrap();
+                let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+                assert!(
+                    code != 0 && format!("{out}{err}").contains(reason),
+                    "{reason}: {out}{err}"
+                );
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_cookie_binding_checks_both_formatters_and_sender_dependency() {
     let cookies = include_str!("../../temper-be-elixir/examples/plug/src/cookies.temper");
     let callbacks = include_str!("../../temper-be-elixir/examples/plug/src/callbacks.temper");
