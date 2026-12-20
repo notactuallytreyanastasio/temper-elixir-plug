@@ -89,6 +89,9 @@ defmodule CowboyHTTPTest do
         assert post(transport, client, port, "/missing") == {"HTTP/1.1 404 Not Found", "missing"}
 
         if @replacement do
+          assert post(transport, client, port, "/echo/42", "_method=pAtCh&message=edited") ==
+                   {"HTTP/1.1 200 OK", "PATCH:42:edited"}
+
           assert post(transport, client, port, "/bad-query") ==
                    {"HTTP/1.1 400 Bad Request", "bad query"}
         end
@@ -98,12 +101,10 @@ defmodule CowboyHTTPTest do
     end
   end
 
-  defp post(transport, client, port, path) do
+  defp post(transport, client, port, path, form \\ "message=hello+world") do
     {:ok, socket} = transport.connect(@localhost, port, [:binary, active: false] ++ client, 5000)
 
     try do
-      form = "message=hello+world"
-
       :ok =
         transport.send(socket, [
           "POST #{path} HTTP/1.1\r\nhost: localhost\r\nconnection: close\r\n",
