@@ -56,6 +56,16 @@ defmodule EchoCalendar do
 end
 
 defmodule EchoRange do
+  def measure(conn, limit, read) do
+    Temper.Middleware.measure_upload(
+      {:more, 0, conn},
+      limit,
+      &match?({:more, _, _}, &1),
+      fn {:more, _, current} -> read.(current) end,
+      &elem(&1, 1)
+    )
+  end
+
   defdelegate upload_window(header, size), to: Temper.Middleware
 end
 

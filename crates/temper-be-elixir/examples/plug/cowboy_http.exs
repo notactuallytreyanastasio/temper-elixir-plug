@@ -38,6 +38,16 @@ case System.argv() do
     end
 
     defmodule EchoRange do
+      def measure(conn, limit, read), do: count(read.(conn), 0, limit, read)
+
+      defp count({:more, length, conn}, size, limit, read),
+        do: count(read.(conn), size + length, limit, read)
+
+      defp count({_, length, _} = cursor, size, limit, _) do
+        total = size + length
+        %{cursor: cursor, size: total, too_large: total > limit}
+      end
+
       def upload_window(header, size) do
         with [_, first, last, total] <-
                Regex.run(~r/\Abytes ([0-9]+)-([0-9]+)\/([0-9]+|\*)\z/, header),
@@ -160,6 +170,36 @@ defmodule CowboyHTTPTest do
                [Temper.Plug.Adapters.Cowboy, Plug.Adapters.Cowboy]
              end)
   @localhost {127, 0, 0, 1}
+
+  if @canonical do
+    defmodule InterruptedUpload do
+      def read_req_body({:start, reason}, _) do
+        {:more, <<255, 0>>, {:partial, reason}}
+      end
+
+      def read_req_body({:partial, reason}, _), do: {:error, reason}
+
+      def send_resp({:partial, reason}, status, _headers, body) do
+        {:ok, body, {:sent, reason, status}}
+      end
+    end
+
+    test "an interrupted upload replies using the last successful adapter state" do
+      opts = asset_options()
+
+      for {reason, status} <- [timeout: 408, closed: 400] do
+        conn =
+          Plug.Test.conn(:post, "/ranges")
+          |> Plug.Conn.put_req_header("content-type", "application/octet-stream")
+          |> Plug.Conn.put_req_header("content-range", "bytes 0-1/2")
+
+        result = EchoRouter.call(%{conn | adapter: {InterruptedUpload, {:start, reason}}}, opts)
+        assert result.status == status
+        assert JSON.decode!(result.resp_body) == %{"error" => status}
+        assert result.adapter == {InterruptedUpload, {:sent, reason, status}}
+      end
+    end
+  end
 
   test "modern child specs and removed legacy calls match Plug with plug_cowboy 2.7" do
     opts = [scheme: :http, plug: EchoRouter, options: [ip: @localhost, port: 0]]
@@ -804,7 +844,13 @@ defmodule CowboyHTTPTest do
     end
   end
 
+  @staged_range "/ranges?pause=yes"
+  @range_hint {"link", "</ranges>; rel=preconnect"}
+
   defp range_cases do
+    binary = :binary.copy(<<0, 255, 127, 128>>, 13_000)
+    bytes = fn n -> binary_part(binary, 0, n) end
+
     for {values, body, result} <- [
           {["bytes 0-2/9"], <<0, 255, 1>>, {0, 2, 9}},
           {["bytes 3-6/*"], "🌍", {3, 6, nil}},
@@ -817,18 +863,30 @@ defmodule CowboyHTTPTest do
           {["bytes 0-0/1"], "", nil},
           {["bytes 0-0/2147483648"], "x", nil},
           {["bytes 2147483648-2147483648/*"], "x", nil},
-          {["bytes 07-08/9"], "ok", {7, 8, 9}}
+          {["bytes 07-08/9"], "ok", {7, 8, 9}},
+          {["bytes 10-4105/*"], bytes.(4096), {10, 4105, nil}},
+          {["bytes 0-8192/*"], bytes.(8193), {0, 8192, nil}},
+          {["bytes 1-32767/32768"], bytes.(32767), {1, 32767, 32768}},
+          {["bytes 0-32767/32768"], bytes.(32768), {0, 32767, 32768}},
+          {["bytes 0-32766/*"], bytes.(32768), nil},
+          {["bytes 0-32768/*"], bytes.(32769), :oversized},
+          {[], bytes.(49153), :oversized},
+          {["bytes 0-0/1"], "x", {0, 0, 1}}
         ] do
       {status, data} =
         case result do
           {first, last, total} ->
             {200, %{"first" => first, "last" => last, "total" => total, "size" => byte_size(body)}}
 
+          :oversized ->
+            {413, %{"error" => 413}}
+
           nil ->
             {422, %{"error" => 422}}
         end
 
-      {{"/ranges", "application/octet-stream", body, status, data},
+      path = if byte_size(body) > 8192, do: @staged_range, else: "/ranges"
+      {{path, "application/octet-stream", body, status, data},
        Enum.map(values, &{"content-range", &1})}
     end
   end
@@ -991,10 +1049,15 @@ defmodule CowboyHTTPTest do
   end
 
   defp response_headers(conn, id, decoder, status) do
-    assert {:headers, ^id, :nofin, :head_fin, block} = next_frame(conn)
+    {fields, decoder, _} = response_headers(conn, id, decoder, status, 0)
+    {fields, decoder}
+  end
+
+  defp response_headers(conn, id, decoder, status, credit) do
+    assert {{:headers, ^id, :nofin, :head_fin, block}, credit} = next_frame(conn, credit)
     {fields, decoder} = :cow_hpack.decode(block, decoder)
     assert {":status", Integer.to_string(status)} in fields
-    {fields, decoder}
+    {fields, decoder, credit}
   end
 
   defp expect_headers({transport, socket}, headers, id, encoder, path, type) do
@@ -1101,10 +1164,18 @@ defmodule CowboyHTTPTest do
     try do
       ids =
         for {{path, type, body, status, expected}, trace} <- traced_cases(transport) do
+          {first, rest} =
+            if path == @staged_range do
+              <<prefix::binary-size(8192), tail::binary>> = body
+              {prefix, tail}
+            else
+              {body, ""}
+            end
+
           payload =
             case framing do
-              :fixed -> ["content-length: #{byte_size(body)}\r\n\r\n", body]
-              :chunked -> ["transfer-encoding: chunked\r\n\r\n", request_chunks(body)]
+              :fixed -> ["content-length: #{byte_size(body)}\r\n\r\n", first]
+              :chunked -> ["transfer-encoding: chunked\r\n\r\n", request_chunks(first, rest == "")]
             end
 
           :ok =
@@ -1113,6 +1184,12 @@ defmodule CowboyHTTPTest do
               for({key, value} <- trace, do: [key, ": ", value, "\r\n"]),
               payload
             ])
+
+          if rest != "" do
+            {hints, ""} = http1_response(transport, socket, "POST", 103)
+            assert @range_hint in hints
+            :ok = transport.send(socket, if(framing == :fixed, do: rest, else: request_chunks(rest)))
+          end
 
           {fields, bytes} = http1_response(transport, socket, "POST", status)
           check_json(fields, bytes, expected)
@@ -1147,32 +1224,54 @@ defmodule CowboyHTTPTest do
   defp parser_http2({transport, socket} = conn, headers) do
     :ok = transport.send(socket, ["PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n", :cow_http2.settings(%{})])
 
+    initial = {1, :cow_hpack.init(), :cow_hpack.init(), 65_535}
     {ids, _} =
-      Enum.map_reduce(traced_cases(transport), {1, :cow_hpack.init(), :cow_hpack.init()}, fn
-        {{path, type, body, status, expected}, trace}, {id, encoder, decoder} ->
+      Enum.map_reduce(traced_cases(transport), initial, fn
+        {{path, type, body, status, expected}, trace}, {id, encoder, decoder, credit} ->
           {request, encoder} =
             :cow_hpack.encode(
               headers ++ [{":path", path}, {"content-type", type}] ++ trace,
               encoder
             )
 
-          frames =
-            if body == "" do
-              :cow_http2.headers(id, :fin, request)
+          fin = if body == "", do: :fin, else: :nofin
+          :ok = transport.send(socket, :cow_http2.headers(id, fin, request))
+
+          {decoder, credit} =
+            if path == @staged_range do
+              <<prefix::binary-size(8192), rest::binary>> = body
+              credit = send_data(conn, id, prefix, :nofin, credit)
+              {hints, decoder, credit} = response_headers(conn, id, decoder, 103, credit)
+              assert @range_hint in hints
+              {decoder, send_data(conn, id, rest, :fin, credit)}
             else
-              [:cow_http2.headers(id, :nofin, request), data_frames(id, body)]
+              {decoder, send_data(conn, id, body, :fin, credit)}
             end
 
-          :ok = transport.send(socket, frames)
-          assert {:headers, ^id, :nofin, :head_fin, block} = next_frame(conn)
-          {fields, decoder} = :cow_hpack.decode(block, decoder)
-          assert {":status", Integer.to_string(status)} in fields
-          bytes = response_data(conn, id, "")
+          {fields, decoder, credit} = response_headers(conn, id, decoder, status, credit)
+          {bytes, credit} = response_data(conn, id, "", credit)
           check_json(fields, bytes, expected)
-          {check_trace(path, status, trace, fields), {id + 2, encoder, decoder}}
+          {check_trace(path, status, trace, fields), {id + 2, encoder, decoder, credit}}
       end)
 
     assert Enum.uniq(ids) == ids
+  end
+
+  # Every individual parser body fits the initial stream window. Across
+  # streams, spend only connection credit the peer has actually granted.
+  defp send_data(_, _, "", _, credit), do: credit
+
+  defp send_data(conn, id, body, fin, 0) do
+    assert {:window_update, increment} = control_frame(conn)
+    send_data(conn, id, body, fin, increment)
+  end
+
+  defp send_data({transport, socket} = conn, id, body, fin, credit) do
+    size = min(min(credit, 16_384), byte_size(body))
+    <<part::binary-size(size), rest::binary>> = body
+    flag = if rest == "", do: fin, else: :nofin
+    :ok = transport.send(socket, :cow_http2.data(id, flag, part))
+    send_data(conn, id, rest, fin, credit - size)
   end
 
   defp data_frames(id, <<chunk::binary-size(16384), rest::binary>>) when rest != "",
@@ -1180,12 +1279,14 @@ defmodule CowboyHTTPTest do
 
   defp data_frames(id, last), do: [:cow_http2.data(id, :fin, last)]
 
-  defp response_data(conn, id, acc) do
-    assert {:data, ^id, fin, bytes} = next_frame(conn)
+  defp response_data(conn, id, acc), do: elem(response_data(conn, id, acc, 0), 0)
+
+  defp response_data(conn, id, acc, credit) do
+    assert {{:data, ^id, fin, bytes}, credit} = next_frame(conn, credit)
 
     case fin do
-      :fin -> acc <> bytes
-      :nofin -> response_data(conn, id, acc <> bytes)
+      :fin -> {acc <> bytes, credit}
+      :nofin -> response_data(conn, id, acc <> bytes, credit)
     end
   end
 
@@ -1783,8 +1884,17 @@ defmodule CowboyHTTPTest do
     {encoder, decoder}
   end
 
+  defp next_frame(conn), do: elem(next_frame(conn, 0), 0)
+
+  defp next_frame(conn, credit) do
+    case control_frame(conn) do
+      {:window_update, increment} -> next_frame(conn, credit + increment)
+      frame -> {frame, credit}
+    end
+  end
+
   # Read one complete frame regardless of TCP or TLS record boundaries.
-  defp next_frame({transport, socket} = conn) do
+  defp control_frame({transport, socket} = conn) do
     assert {:ok, <<length::24, _::48>> = header} = transport.recv(socket, 9, 5000)
 
     payload =
@@ -1800,16 +1910,13 @@ defmodule CowboyHTTPTest do
     case frame do
       {:settings, _} ->
         :ok = transport.send(socket, :cow_http2.settings_ack())
-        next_frame(conn)
+        control_frame(conn)
 
       :settings_ack ->
-        next_frame(conn)
-
-      {:window_update, _} ->
-        next_frame(conn)
+        control_frame(conn)
 
       {:window_update, _, _} ->
-        next_frame(conn)
+        control_frame(conn)
 
       other ->
         other
@@ -1861,12 +1968,14 @@ defmodule CowboyHTTPTest do
     end
   end
 
-  defp request_chunks(""), do: "0\r\n\r\n"
+  defp request_chunks(data), do: request_chunks(data, true)
+  defp request_chunks("", false), do: ""
+  defp request_chunks("", true), do: "0\r\n\r\n"
 
-  defp request_chunks(data) do
+  defp request_chunks(data, finish) do
     size = min(16_384, byte_size(data))
     <<chunk::binary-size(size), rest::binary>> = data
-    [Integer.to_string(size, 16), "\r\n", chunk, "\r\n" | request_chunks(rest)]
+    [Integer.to_string(size, 16), "\r\n", chunk, "\r\n" | request_chunks(rest, finish)]
   end
 
   defp read_headers(transport, socket, data) do

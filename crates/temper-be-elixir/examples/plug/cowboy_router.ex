@@ -155,15 +155,44 @@ defmodule EchoRouter do
     end
   end
 
-  post "/ranges" do
-    {:ok, body, conn} = Plug.Conn.read_body(conn)
-    size = byte_size(body)
+  # Discard each chunk immediately. A staged client waits for the first
+  # partial read before sending the rest of the body.
+  defp range_read(conn) do
+    case Plug.Conn.read_body(conn, length: 4095, read_length: 4096) do
+      {status, bytes, next} ->
+        next =
+          if status == :more and next.query_string == "pause=yes" and
+               !next.assigns[:range_hint] do
+            next
+            |> Plug.Conn.inform!(103, [{"link", "</ranges>; rel=preconnect"}])
+            |> Plug.Conn.assign(:range_hint, true)
+          else
+            next
+          end
 
-    with [header] <- Plug.Conn.get_req_header(conn, "content-range"),
-         %{first: first, last: last, total: total} <- EchoRange.upload_window(header, size) do
-      json_response(conn, 200, %{first: first, last: last, total: total, size: size})
-    else
-      _ -> json_response(conn, 422, %{"error" => 422})
+        {status, byte_size(bytes), next}
+
+      {:error, reason} ->
+        {{:error, reason}, 0, conn}
+    end
+  end
+
+  post "/ranges" do
+    case EchoRange.measure(conn, 32_768, &range_read/1) do
+      %{cursor: {{:error, reason}, _, current}} ->
+        status = if reason == :timeout, do: 408, else: 400
+        json_response(current, status, %{"error" => status})
+
+      %{cursor: {:ok, _, current}, too_large: true} ->
+        json_response(current, 413, %{"error" => 413})
+
+      %{cursor: {:ok, _, current}, size: size} ->
+        with [header] <- Plug.Conn.get_req_header(current, "content-range"),
+             %{first: first, last: last, total: total} <- EchoRange.upload_window(header, size) do
+          json_response(current, 200, %{first: first, last: last, total: total, size: size})
+        else
+          _ -> json_response(current, 422, %{"error" => 422})
+        end
     end
   end
 
