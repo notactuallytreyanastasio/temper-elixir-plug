@@ -1310,6 +1310,16 @@
       "to_change_id": "eb52c2c4-ba5d-439e-8203-60be1343bd7b",
       "weight": 1.0
     },
+    "2529fb5930e11db87881": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:52:15.561896982+00:00",
+      "edge_id": "2529fb5930e11db87881",
+      "edge_type": "leads_to",
+      "from_change_id": "7c7c5269-7228-430e-b7f7-5bd254f6e463",
+      "rationale": "Verify stale writes by reading stored bytes and retrying with a fresh validator.",
+      "to_change_id": "84655035-80fa-49b9-a9fc-2778a40fd19c",
+      "weight": 1.0
+    },
     "25b55a440b0a4bb32527": {
       "author": "Codex",
       "created_at": "2026-12-20T20:51:38.961923623+00:00",
@@ -4850,6 +4860,16 @@
       "to_change_id": "82ead788-acbe-4e80-afbb-ce41d6e2189f",
       "weight": 1.0
     },
+    "878c0dde686a408aa7fd": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:52:44.338084131+00:00",
+      "edge_id": "878c0dde686a408aa7fd",
+      "edge_type": "leads_to",
+      "from_change_id": "4bc3165f-6a5b-41e3-a86f-8204801a204a",
+      "rationale": "Literal target typing and observable write behavior pass the regression suites.",
+      "to_change_id": "bb7ae807-97d5-4106-b4f6-bbe6c4757a85",
+      "weight": 1.0
+    },
     "87e5589a0005b0478a12": {
       "author": "Codex",
       "created_at": "2026-12-19T23:46:06.630517818+00:00",
@@ -5510,6 +5530,16 @@
       "to_change_id": "9cd360a8-c339-47bf-8f0e-f6db36571962",
       "weight": 1.0
     },
+    "978fbb518e152a009643": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:52:17.436193271+00:00",
+      "edge_id": "978fbb518e152a009643",
+      "edge_type": "leads_to",
+      "from_change_id": "84655035-80fa-49b9-a9fc-2778a40fd19c",
+      "rationale": "Compile the natural empty header argument without forcing a separate typed variable.",
+      "to_change_id": "4bc3165f-6a5b-41e3-a86f-8204801a204a",
+      "weight": 1.0
+    },
     "97ad6d06b95cb28a847c": {
       "author": "Codex",
       "created_at": "2026-12-20T10:14:55.431692597+00:00",
@@ -6128,6 +6158,16 @@
       "from_change_id": "c5769a0e-6dea-40c7-a2a2-91aa422b687e",
       "rationale": "The cookie formatter provides a real multi-attribute string expression",
       "to_change_id": "918b391b-35a6-4b63-8e2e-685c74e6d724",
+      "weight": 1.0
+    },
+    "ac9c1b48bf1522a1073d": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:52:44.964805561+00:00",
+      "edge_id": "ac9c1b48bf1522a1073d",
+      "edge_type": "leads_to",
+      "from_change_id": "bb7ae807-97d5-4106-b4f6-bbe6c4757a85",
+      "rationale": "Confirm the adapter-level evidence at the transport boundary.",
+      "to_change_id": "4c4bacc6-a6dd-4b80-afad-17a91e937d44",
       "weight": 1.0
     },
     "aca8f6edf5e3e109f812": {
@@ -12637,6 +12677,19 @@
       "title": "Preserve JSON syntax-tree producer diagnostics and contain submitted input at the HTTP boundary",
       "updated_at": "2026-12-20T21:24:17.268534322+00:00"
     },
+    "4bc3165f-6a5b-41e3-a86f-8204801a204a": {
+      "author": "Codex",
+      "change_id": "4bc3165f-6a5b-41e3-a86f-8204801a204a",
+      "created_at": "2026-12-20T22:52:16.615833405+00:00",
+      "description": "The missing-header test exposed a translation gap in choose<Int>([], 1). Reuse the generic solver for literal arguments when typeArg pairs precede all values. Keep named arguments out of this path. Remove the temporary list annotation.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Use solved generic parameter types after skipping explicit type arguments",
+      "updated_at": "2026-12-20T22:52:16.615833405+00:00"
+    },
     "4bd7b51e-2bc1-4d45-acdc-a0978aad14ac": {
       "author": "Codex",
       "change_id": "4bd7b51e-2bc1-4d45-acdc-a0978aad14ac",
@@ -12705,6 +12758,19 @@
       "status": "completed",
       "title": "Casts match seven lines and the network-enabled matrix reaches 60 matches",
       "updated_at": "2026-12-20T16:27:37.150174765+00:00"
+    },
+    "4c4bacc6-a6dd-4b80-afad-17a91e937d44": {
+      "author": "Codex",
+      "change_id": "4c4bacc6-a6dd-4b80-afad-17a91e937d44",
+      "created_at": "2026-12-20T22:52:44.818248919+00:00",
+      "description": "Use two live clients to read the same validator, commit a replacement, reject stale bytes and retry. Check framing after empty 204 and error responses across HTTP/1.1, HTTP/2 and TLS.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Run conditional PUT and conflict recovery over independent Cowboy sockets",
+      "updated_at": "2026-12-20T22:52:44.818248919+00:00"
     },
     "4c60ab64-7129-4269-b45c-6ff973926457": {
       "author": "Robert  Grayson",
@@ -15200,9 +15266,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Check conditional updates with competing catalog clients",
-      "updated_at": "2026-12-20T22:47:35.494873230+00:00"
+      "updated_at": "2026-12-20T22:52:44.501519290+00:00"
     },
     "7c7fa6cd-3ace-484b-993c-0181145ef687": {
       "author": "Codex",
@@ -15544,6 +15610,19 @@
       "status": "completed",
       "title": "Compile unmodified plug_cowboy and the consumer router in offline production Mix",
       "updated_at": "2026-12-20T15:10:19.300654843+00:00"
+    },
+    "84655035-80fa-49b9-a9fc-2778a40fd19c": {
+      "author": "Codex",
+      "change_id": "84655035-80fa-49b9-a9fc-2778a40fd19c",
+      "created_at": "2026-12-20T22:52:14.751173718+00:00",
+      "description": "Keep HTTP policy and next-value selection in Temper. ETS atomically compares and replaces bytes. Synchronize both writers after reading the same version, then release in either order. A missing condition is a catalog-level 428.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Require strong If-Match for catalog PUT and recheck after competing writes",
+      "updated_at": "2026-12-20T22:52:14.751173718+00:00"
     },
     "84841acb-1bcb-4512-a25d-f46abc90fa80": {
       "author": "Codex",
@@ -18264,6 +18343,20 @@
       "status": "completed",
       "title": "Compare whole Plug packages twice per metadata profile under original names",
       "updated_at": "2026-12-20T14:51:56.820450390+00:00"
+    },
+    "bb7ae807-97d5-4106-b4f6-bbe6c4757a85": {
+      "author": "Codex",
+      "change_id": "bb7ae807-97d5-4106-b4f6-bbe6c4757a85",
+      "created_at": "2026-12-20T22:52:44.156197364+00:00",
+      "description": "1e950c2, 9568b1d and 8972fde. 25 additional adapter exchanges per Mix profile. 344 host and 152 native Mix tests pass. Both backends pass 185 tests without the explicit list annotation. All 94 frontend tests pass across runs, including the mutation test separately and localhost tests with proxy variables removed.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "8972fde6c3164e836c10b7e064b6773ca8fa178e"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Both catalog writers win in turn and stale retries preserve the stored bytes",
+      "updated_at": "2026-12-20T22:52:44.664130819+00:00"
     },
     "bbb582ba-90bd-4971-9640-71c3b23bd342": {
       "author": "Codex",

@@ -30,12 +30,12 @@ compiler path supplied in `TEMPER`.
 It checks SHA-256 digests of nine Hex archives and the upstream source
 archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
-loads the compiled middleware application and runs its 184 generated tests
+loads the compiled middleware application and runs its 185 generated tests
 plus two [request pipeline checks](request_pipeline_cases.exs),
 six [custom parser checks](parser_chain_cases.exs),
 nine [multipart pipeline checks](upload_pipeline_cases.exs),
 four [route pipeline checks](route_pipeline_cases.exs),
-two [catalog negotiation checks](negotiation_cases.exs),
+four [catalog checks](negotiation_cases.exs),
 two [saved search checks](search_pipeline_cases.exs),
 two [mounted application checks](mounted_pipeline_cases.exs),
 six [static file checks](static_pipeline_cases.exs),
@@ -67,10 +67,10 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 150 tests include the same two request pipeline checks,
+status overrides for 418 and 998. Its 152 tests include the same two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
-four route pipeline checks, two catalog negotiation checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, three session commit checks, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
+four route pipeline checks, four catalog checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, three session commit checks, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, twenty-two Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
@@ -1664,6 +1664,30 @@ Each consumer tests 20 inputs with GET and HEAD, including repeated
 fields, empty values and invalid weights. All 40 responses must match
 Plug in status, headers and bytes. Separate assertions check the chosen
 content type, UTF-8 charset, `Vary: accept` and empty HEAD bodies.
+
+### Competing catalog updates
+
+The [in-process routes](negotiation_cases.exs) serve an existing binary
+item at `/items/%CF%80`. GET returns the exact bytes and a strong ETag.
+The [Temper update function](src/negotiate.temper) returns a pair
+containing the status and next value. The [Elixir application](catalog.ex)
+owns the ETS table. It replaces a row only if the bytes still match those
+read before validation. If another writer won, it checks the precondition
+again against the new bytes.
+
+| PUT condition | Status | Observable result |
+| --- | ---: | --- |
+| Missing `If-Match` | 428 | The application requires a precondition. The stored bytes stay unchanged. |
+| Weak or stale tag | 412 | A subsequent GET returns the current bytes. |
+| Matching strong tag, including in a list or repeated field | 204 | The response has an empty body and the ETag of the new bytes. |
+| `*` on this existing item | 204 | The supplied bytes replace the item. Restoring earlier bytes restores their tag. |
+
+Each Mix consumer compares eleven sequential requests and two seven-request
+races with Plug. Both writers pause after checking the same version. The
+test chooses which commits first, then repeats with the other writer.
+The losing writer gets 412, fetches the winner's bytes and ETag, retries
+and verifies its own bytes with a final GET. These 25 exchanges use the
+test adapters. The wire tests above cover conditional reads.
 
 ### Saved search redirects
 
