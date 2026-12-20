@@ -30,7 +30,7 @@ compiler path supplied in `TEMPER`.
 It checks SHA-256 digests of nine Hex archives and the upstream source
 archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
-loads the compiled middleware application and runs its 158 generated tests
+loads the compiled middleware application and runs its 159 generated tests
 plus two [request pipeline checks](request_pipeline_cases.exs),
 six [custom parser checks](parser_chain_cases.exs),
 seven [multipart pipeline checks](upload_pipeline_cases.exs),
@@ -42,6 +42,7 @@ two [request correlation checks](correlation_pipeline_cases.exs),
 three [form workflows](form_pipeline_cases.exs),
 nine [error pipeline checks](error_pipeline_cases.exs),
 six [lazy stream checks](stream_pipeline_cases.exs),
+three [body relay checks](relay_pipeline_cases.exs),
 six [cart workflows](cart_pipeline_cases.exs), three [Cowboy checks](cowboy_cases.exs), five [router checks](router_cases.exs), two [MIME checks](mime_cases.exs),
 two [multipart budget checks](multipart_budget_cases.exs),
 three [multipart body checks](multipart_body_cases.exs),
@@ -60,10 +61,10 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 129 tests include the same two request pipeline checks,
+status overrides for 418 and 998. Its 132 tests include the same two request pipeline checks,
 six custom parser checks,
 seven multipart pipeline checks,
-four route pipeline checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, six cart workflows, three Cowboy checks, five router checks,
+four route pipeline checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three body relay checks, six cart workflows, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, twenty-two Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
@@ -791,6 +792,32 @@ Each build runs 19 HTTP/1.1 and 12 HTTP/2 requests over each transport.
 Across upstream Plug and both replacement builds, cleartext and verified
 TLS yield 186 final responses, 18 Continue responses and 36 Early Hints.
 These counts are separate from the JSON, multipart and streaming tests.
+
+### Relaying request bodies
+
+The [Temper relay](src/stream.temper) forwards a request whose number
+of chunks is unknown. Each read supplies the connection for the write.
+Each successful write supplies the connection for the next read. A
+final `:ok` read can carry data, including an empty binary. A read or
+write error ends the relay with that exact error.
+
+The [adapter tests](relay_pipeline_cases.exs) compare the generated
+function with a recursive Plug implementation in both Mix consumers.
+Ten successful POST and HEAD requests cover empty inputs, partial reads,
+empty intermediate and final reads, and arbitrary bytes. Another 48
+requests reject either a read or a write at each of four positions.
+The tests check the complete trace through the first failure, including
+adapter options, write payloads and the single sent notification.
+
+On [Cowboy](cowboy_router.ex), the `/relay` route asks for two bytes
+at a time. The [client](cowboy_http.exs) waits for each of four echoes
+before sending more. This catches implementations that collect the
+whole upload before writing. HTTP/1.1 covers fixed and chunked requests.
+HTTP/2 covers empty and one-byte final DATA frames and follows each
+upload with a form request on the same connection. Across cleartext
+and verified TLS, upstream and the two replacement builds exercise
+24 HTTP/1.1 relays, 12 HTTP/2 relays and 12 follow-up requests.
+The small read size is specific to this synchronization test.
 
 ### Streaming HTTP bodies
 

@@ -700,6 +700,16 @@
       "to_change_id": "23c2f6e8-12c3-43e1-a575-6aa5e4c9f3f5",
       "weight": 1.0
     },
+    "134769367488174e2434": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:34:17.070638628+00:00",
+      "edge_id": "134769367488174e2434",
+      "edge_type": "leads_to",
+      "from_change_id": "3c26abd7-c595-42b8-9eb9-feb838df5c2a",
+      "rationale": "Make demand explicit for uploads with no predetermined chunk count.",
+      "to_change_id": "af66ce05-2dee-47f6-8802-20c0c6fde3f6",
+      "weight": 1.0
+    },
     "1373285eec4438f1771c": {
       "author": "Codex",
       "created_at": "2026-12-20T18:40:25.518781243+00:00",
@@ -2788,6 +2798,16 @@
       "from_change_id": "8b17aed1-ce69-4b45-8390-5cd39cfc98d7",
       "rationale": "Represent values the frontend emits and respect its equality boundary",
       "to_change_id": "242cb39d-1b30-41ba-8bd4-53054143c246",
+      "weight": 1.0
+    },
+    "56f2e90481eb098667dd": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:34:49.012977981+00:00",
+      "edge_id": "56f2e90481eb098667dd",
+      "edge_type": "leads_to",
+      "from_change_id": "af66ce05-2dee-47f6-8802-20c0c6fde3f6",
+      "rationale": "Prove demand by waiting for individual echoes and checking exact trace prefixes on failure.",
+      "to_change_id": "86dc1258-8c0f-46b7-a7c3-b5675b471103",
       "weight": 1.0
     },
     "5760e68099cee1daab41": {
@@ -7700,6 +7720,16 @@
       "to_change_id": "83ef492f-5208-4e9b-be55-8d222e355513",
       "weight": 1.0
     },
+    "ebca343417597098593d": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:34:49.952137882+00:00",
+      "edge_id": "ebca343417597098593d",
+      "edge_type": "leads_to",
+      "from_change_id": "86dc1258-8c0f-46b7-a7c3-b5675b471103",
+      "rationale": "The full partial relay can end early at any read boundary.",
+      "to_change_id": "5b9c44dd-aa9e-46c6-9ade-37e1fe481f54",
+      "weight": 1.0
+    },
     "ebce85a3dbf958ccdaf6": {
       "author": "Codex",
       "created_at": "2026-12-20T06:10:44.696583276+00:00",
@@ -10805,9 +10835,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Stream unknown-length request bodies to the response on demand",
-      "updated_at": "2026-12-20T20:30:35.971528127+00:00"
+      "updated_at": "2026-12-20T20:34:49.243661664+00:00"
     },
     "3c78ead2-604c-4c8e-ad6b-fc67f5f80366": {
       "author": "Codex",
@@ -12231,6 +12261,19 @@
       "status": "completed",
       "title": "Prove a single opaque query before specializing Plug metadata access",
       "updated_at": "2026-12-20T02:07:40.963755666+00:00"
+    },
+    "5b9c44dd-aa9e-46c6-9ade-37e1fe481f54": {
+      "author": "Codex",
+      "change_id": "5b9c44dd-aa9e-46c6-9ade-37e1fe481f54",
+      "created_at": "2026-12-20T20:34:49.689154737+00:00",
+      "description": "On the new relay route wait for several echoed parts before closing HTTP/1.1 or resetting HTTP/2. Verify worker cleanup, absence of subsequent reads and independent follow-up requests, with cleartext and TLS on upstream and both replacements. Preserve the distinction between adapter failures and actual disconnects.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Check real relay cancellation after partial progress",
+      "updated_at": "2026-12-20T20:34:49.689154737+00:00"
     },
     "5d993daf-f076-4fb3-af5f-ec50c00a652d": {
       "author": "Robert  Grayson",
@@ -14212,6 +14255,20 @@
       "title": "Generate Plug.Conn.Unfetched and implement the Access behaviour",
       "updated_at": "2026-12-20T10:14:54.412195126+00:00"
     },
+    "86dc1258-8c0f-46b7-a7c3-b5675b471103": {
+      "author": "Codex",
+      "change_id": "86dc1258-8c0f-46b7-a7c3-b5675b471103",
+      "created_at": "2026-12-20T20:34:48.759831262+00:00",
+      "description": "Temper tests passed 159 per backend. Mix passed 298 host and 132 native tests with warnings as errors. Each consumer compares 10 successes and 48 failed reads or writes to upstream, including HEAD and empty reads. Cowboy reference and both replacement builds passed 24 gated HTTP/1.1 and 12 gated HTTP/2 uploads plus 12 same-socket form requests under cleartext and TLS. Replacement passed 565 upstream tests and 76 doctests. The real relay uses small parts to prove sequencing. Mid-relay cancellation after several writes remains untested.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "0f25f7318bc139b30ff3a0b9dff695a7f77be454"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify incremental relays over both HTTP versions and at every adapter failure position",
+      "updated_at": "2026-12-20T20:34:49.463259407+00:00"
+    },
     "871f390e-cbc2-41a3-9936-aae86b4c93cb": {
       "author": "Codex",
       "change_id": "871f390e-cbc2-41a3-9936-aae86b4c93cb",
@@ -16087,6 +16144,20 @@
       "status": "completed",
       "title": "Generate session store name resolution and optimize literal prefix checks",
       "updated_at": "2026-12-20T04:27:24.635180786+00:00"
+    },
+    "af66ce05-2dee-47f6-8802-20c0c6fde3f6": {
+      "author": "Codex",
+      "change_id": "af66ce05-2dee-47f6-8802-20c0c6fde3f6",
+      "created_at": "2026-12-20T20:34:16.753135161+00:00",
+      "description": "A final successful read can carry bytes, and a failed write must prevent a later read. Let a generic Temper tail call handle the sequence. Keep native replies opaque, return errors directly and pass each new connection from read to write and back. The controller no longer needs a length or a buffer for the relay route.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "378919d08890fd1b1830bb176b81e207b7af65d2"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Relay one read at a time through the latest Plug connection",
+      "updated_at": "2026-12-20T20:34:16.753135161+00:00"
     },
     "b0431ff5-e441-40be-9b49-960c97f60a51": {
       "author": "Codex",
