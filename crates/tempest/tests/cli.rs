@@ -4094,6 +4094,52 @@ test("join inserts separators only between items") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_function_interfaces_keep_native_closures_and_static_captures() {
+    let source = r#"export @fun interface Transform<T>(input: T): T;
+export let twice<T>(op: Transform<T>): Transform<T> {
+  fn (x: T): T { op(op(x)) }
+}
+export let wrap(f: fn (Int): Int): Transform<Int> { f }
+export let unwrap(f: Transform<Int>): fn (Int): Int { f }
+export class Scaler {
+  public static triple(n: Int): Int { n * 3 }
+}
+export class Pipeline(public step: Transform<Int>) {
+  public run(x: Int): Int { step(x) }
+}
+export let pipeline(): Pipeline { new Pipeline(twice<Int>(Scaler.triple)) }
+"#;
+    let tests = r#"test("function values") {
+  let add = wrap(fn (n: Int): Int { n + 1 });
+  assert(unwrap(twice<Int>(add))(4) == 6);
+  assert(pipeline().run(2) == 18);
+}
+"#;
+    with_library(
+        "elixir-fun-interface",
+        &[("main.temper", source), ("check.test.temper", tests)],
+        |dir| {
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            let root = Path::new(dir).join("temper.out/elixir/a");
+            let text = fs::read_to_string(root.join("lib/main.ex")).unwrap();
+            assert!(!text.contains("defprotocol"));
+            assert!(text.contains("op.(op.(x))"));
+            assert!(text.contains("Pipeline.new(twice(&Scaler.triple/1))"));
+            let test = fs::read_to_string(root.join("test/main_test.exs")).unwrap();
+            assert!(test.contains("alias Temper.A.Pipeline"), "{test}");
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let (code, out, err) =
+                    tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                assert_eq!(code, 0, "{out}{err}");
+                assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_escaping_callbacks_capture_only_stable_values() {
     let source = r#"
 export let offset(base: Int): fn (Int): Int {

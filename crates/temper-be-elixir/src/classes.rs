@@ -26,7 +26,7 @@ impl Generator<'_> {
         let name = self.names.get(decl);
         let mut modules = self.modules.borrow_mut();
         if !modules.defined.contains(&decl) {
-            modules.forward.insert(name.into());
+            modules.forward.insert(name.into(), decl);
         }
         name.into()
     }
@@ -35,6 +35,7 @@ impl Generator<'_> {
         let owner = self.p.decls.get(member).owner;
         self.local_class(owner)
             || (self.p.is_virtual(member)
+                && !self.p.decls.get(owner).facts.contains(Facts::FUN)
                 && self.p.modules[0].all_items().any(
                     |id| matches!(self.p.nodes.get(id),Node::Interface{decl,..} if decl == owner),
                 ))
@@ -47,7 +48,7 @@ impl Generator<'_> {
     }
 
     // Calls within the defining class must be local to reach defp.
-    fn member_name(&self, member: DeclId) -> String {
+    pub(super) fn member_name(&self, member: DeclId) -> String {
         let d = self.p.decls.get(member);
         let name = if d.kind == DeclKind::Constructor {
             "new"

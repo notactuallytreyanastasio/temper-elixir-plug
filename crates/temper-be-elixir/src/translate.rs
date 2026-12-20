@@ -21,7 +21,7 @@ mod loops;
 pub(crate) mod updates;
 
 use std::cell::RefCell;
-use std::collections::{BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use temper_tmpl::analysis::walk;
 use temper_tmpl::{DeclId, Facts, Kids, Module, Node, NodeId, Program, QNames, naming::NameMap};
@@ -31,7 +31,7 @@ use temper_tmpl::{DeclId, Facts, Kids, Module, Node, NodeId, Program, QNames, na
 #[derive(Default)]
 pub(crate) struct Modules {
     defined: HashSet<DeclId>,
-    forward: BTreeSet<String>,
+    forward: BTreeMap<String, DeclId>,
     alias_root: bool,
 }
 pub struct Generator<'a> {
@@ -263,6 +263,10 @@ impl Generator<'_> {
         for &id in items {
             match self.p.nodes.get(id) {
                 Node::Interface { decl, members } => {
+                    if self.p.decls.get(decl).facts.contains(Facts::FUN) {
+                        self.check_function_interface(id, decl, members)?;
+                        continue;
+                    }
                     self.check_parents(id, decl)?;
                     // Inherited methods dispatch through the declaring interface.
                     if members.is_empty() {
@@ -408,9 +412,9 @@ end"#
             let mut aliases = modules
                 .forward
                 .iter()
-                .map(|name| {
+                .map(|(name, decl)| {
                     if let Some((library, parts)) = self.testing
-                        && parts.used.iter().any(|&d| self.names.get(d) == name)
+                        && !parts.own.contains(decl)
                     {
                         return format!("alias {library}.{name}");
                     }
@@ -1045,7 +1049,7 @@ end"#
             }
             Local { local } => Ok(self.names.get(local).into()),
             FunctionRef { target }
-                if self.p.modules[0].all_items().any(
+                if self.local_member(target) || self.p.modules[0].all_items().any(
                     |item| matches!(self.p.nodes.get(item), Function {decl, ..} if decl == target),
                 ) =>
             {
@@ -1060,7 +1064,12 @@ end"#
                         "capture requiring state, optional arguments or bubbles",
                     ));
                 }
-                Ok(format!("&{}/{}", self.root_name(target), sig.params.len()))
+                let name = if self.local_member(target) {
+                    self.member_name(target)
+                } else {
+                    self.root_name(target)
+                };
+                Ok(format!("&{name}/{}", sig.params.len()))
             }
             FunctionLiteral { decl, body, .. } => self.closure(id, decl, body),
             CallValue {
@@ -1078,6 +1087,7 @@ end"#
                 Ok(format!("{function}.({})", values.join(", ")))
             }
             ListLit { items } => Ok(format!("[{}]", self.args(items, lines)?.join(", "))),
+            ToFun { value } | FromFun { value } => self.eval(value, lines),
             Downcast { value } | Upcast { value } | AsNullable { value } | NonNull { value } => {
                 self.eval(value, lines)
             }

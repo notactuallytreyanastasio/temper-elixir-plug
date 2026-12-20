@@ -3,7 +3,7 @@
 use super::{Code, Generator, indent};
 use temper_tmpl::{
     DeclId, DeclKind, Facts, Kids, Node, NodeId,
-    analysis::{ancestors, nominal_decl},
+    analysis::{ancestors, fun_apply, nominal_decl},
 };
 
 impl Generator<'_> {
@@ -33,12 +33,37 @@ impl Generator<'_> {
             let parent = nominal_decl(p, ty);
             if !p.modules[0].all_items().any(|item| {
                 matches!(p.nodes.get(item),
-                Node::Interface { decl, .. } if Some(decl) == parent)
+                Node::Interface { decl, .. } if Some(decl) == parent && !p.decls.get(decl).facts.contains(Facts::FUN))
             }) {
                 return Err(self.unsupported(id, "class supertypes"));
             }
         }
         Ok(())
+    }
+
+    // @fun values are BEAM functions. The typed IR carries the substituted
+    // argument types and uses CallValue for invocation.
+    pub(super) fn check_function_interface(
+        &self,
+        id: NodeId,
+        decl: DeclId,
+        members: Kids,
+    ) -> Result<(), String> {
+        let p = self.p;
+        if p.decls.supers(decl).is_empty()
+            && let [member] = p.nodes.list(members)
+            && let Node::AbstractMethod { decl: method, .. } = p.nodes.get(*member)
+            && fun_apply(p, decl) == Some(method)
+            && let Some(sig) = p.signature(method)
+            && !sig.bubbles
+            && !sig.optional.contains(&true)
+        {
+            return Ok(());
+        }
+        Err(self.unsupported(
+            id,
+            "functional interface with inheritance, optional arguments or bubbles",
+        ))
     }
 
     pub(super) fn protocol(&self, id: NodeId, decl: DeclId, members: Kids) -> Code {
@@ -52,9 +77,6 @@ impl Generator<'_> {
             needs_wrap: &std::cell::Cell::new(false),
             ..*self
         };
-        if p.decls.get(decl).facts.contains(Facts::FUN) {
-            return Err(self.unsupported(id, "Interface"));
-        }
         for &item in p.nodes.list(members) {
             let (Node::AbstractMethod {
                 decl: method,
