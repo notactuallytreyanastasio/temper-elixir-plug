@@ -470,6 +470,16 @@
       "to_change_id": "baa79150-4d2c-4c18-8797-eec697015b61",
       "weight": 1.0
     },
+    "11967c8aa63e7f4af03d": {
+      "author": "Codex",
+      "created_at": "2026-12-20T14:01:16.036232189+00:00",
+      "edge_id": "11967c8aa63e7f4af03d",
+      "edge_type": "leads_to",
+      "from_change_id": "823720f0-8d65-41af-b724-8952732233bc",
+      "rationale": "Matching signatures do not establish implementation independence",
+      "to_change_id": "4c291667-12d3-4f7d-bff9-abbc032e10cf",
+      "weight": 1.0
+    },
     "11c34dbd83225d2803a7": {
       "author": "Codex",
       "created_at": "2026-12-20T00:13:11.234273479+00:00",
@@ -1800,6 +1810,16 @@
       "to_change_id": "58af64a6-0a6b-4250-bf87-283feec4c155",
       "weight": 1.0
     },
+    "584df1e844aecfffd1f4": {
+      "author": "Codex",
+      "created_at": "2026-12-20T14:03:04.874716213+00:00",
+      "edge_id": "584df1e844aecfffd1f4",
+      "edge_type": "leads_to",
+      "from_change_id": "74faf213-bd48-4529-b9ac-2c715414674c",
+      "rationale": "Generated behaviours now match compiled signatures and the inventory identifies concrete remaining upstream consumers",
+      "to_change_id": "61ffdef7-67de-485d-aa75-e79482af57d3",
+      "weight": 1.0
+    },
     "58753b6327fa248f1b9f": {
       "author": "Codex",
       "created_at": "2026-12-20T04:49:35.960490342+00:00",
@@ -2168,6 +2188,16 @@
       "from_change_id": "d3032951-4601-4a99-81db-1bff5b0f7aa9",
       "rationale": "Exercise one read and one response with exact rescue identity and decoder cause",
       "to_change_id": "23382c63-089d-4264-a539-a892f16ef891",
+      "weight": 1.0
+    },
+    "6bb13cb4485848d08f2b": {
+      "author": "Codex",
+      "created_at": "2026-12-20T14:03:04.163161979+00:00",
+      "edge_id": "6bb13cb4485848d08f2b",
+      "edge_type": "leads_to",
+      "from_change_id": "4c291667-12d3-4f7d-bff9-abbc032e10cf",
+      "rationale": "Spec and dependency checks passed independently of byte comparisons",
+      "to_change_id": "74faf213-bd48-4529-b9ac-2c715414674c",
       "weight": 1.0
     },
     "6bcbac8a34e2c6ce0d0c": {
@@ -2628,6 +2658,16 @@
       "from_change_id": "ce4a2bed-3780-41d3-9356-5450f33eb938",
       "rationale": "Simplify the generated decoder and preserve evaluation order",
       "to_change_id": "8f29f8d4-1ef3-40ae-a9a0-d32b22996aca",
+      "weight": 1.0
+    },
+    "7bfdcd5b18ab6b8324de": {
+      "author": "Codex",
+      "created_at": "2026-12-20T13:55:54.072654812+00:00",
+      "edge_id": "7bfdcd5b18ab6b8324de",
+      "edge_type": "leads_to",
+      "from_change_id": "9d02131b-913d-4949-9e93-4bc54ea13e3a",
+      "rationale": "Compare actual argument and result declarations for all pinned typed exports",
+      "to_change_id": "823720f0-8d65-41af-b724-8952732233bc",
       "weight": 1.0
     },
     "7c6ead6ef3e684861579": {
@@ -7922,6 +7962,20 @@
       "title": "Keep parser exception causes opaque until native message lookup",
       "updated_at": "2026-12-20T10:06:21.447785494+00:00"
     },
+    "4c291667-12d3-4f7d-bff9-abbc032e10cf": {
+      "author": "Codex",
+      "change_id": "4c291667-12d3-4f7d-bff9-abbc032e10cf",
+      "created_at": "2026-12-20T14:01:15.270905086+00:00",
+      "description": "Track callable imports and behaviour attributes by generated module. These measurements exclude dynamic calls, struct tags and quoted macro dependencies. The native profile contains six calls to upstream exception constructors, one exception protocol lookup and seventeen declarations of upstream behaviours. Keep host-only compatibility apart from the native migration.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "b36b11a9571de323c1b7cf64c45ae977e2588b8f"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Measure upstream imports and declared behaviours from both packaged BEAM profiles",
+      "updated_at": "2026-12-20T14:01:15.588259752+00:00"
+    },
     "4c60ab64-7129-4269-b45c-6ff973926457": {
       "author": "Robert  Grayson",
       "change_id": "4c60ab64-7129-4269-b45c-6ff973926457",
@@ -8627,6 +8681,19 @@
       "title": "Implement native Plug.Conn.Adapter behaviour for the generated test transport",
       "updated_at": "2026-12-20T04:42:48.816376475+00:00"
     },
+    "61ffdef7-67de-485d-aa75-e79482af57d3": {
+      "author": "Codex",
+      "change_id": "61ffdef7-67de-485d-aa75-e79482af57d3",
+      "created_at": "2026-12-20T14:03:04.654779091+00:00",
+      "description": "Address the 17 native modules declaring host behaviours. Use checked module selection, preserve quoted builder expansion and standalone fallback, avoid compilation cycles and compare callback diagnostics and generated attributes. Verify the two API inventories, actual Cowboy, upstream and BEAM suites. Six exception constructor imports and the exception protocol fallback still require interop decisions. Continue conformance and production work after this milestone.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Select generated behaviours for native Plug consumers and reduce the upstream dependency surface",
+      "updated_at": "2026-12-20T14:03:04.654779091+00:00"
+    },
     "6281c7c1-c89f-4381-9493-24d384948548": {
       "author": "Codex",
       "change_id": "6281c7c1-c89f-4381-9493-24d384948548",
@@ -9232,6 +9299,20 @@
       "title": "Merge sorted runs in passes to preserve observable comparator calls",
       "updated_at": "2026-12-20T05:16:23.651083645+00:00"
     },
+    "74faf213-bd48-4529-b9ac-2c715414674c": {
+      "author": "Codex",
+      "change_id": "74faf213-bd48-4529-b9ac-2c715414674c",
+      "created_at": "2026-12-20T14:03:03.575027259+00:00",
+      "description": "All 51 Plug.Conn specs, 23 callbacks, 40 native public types and 362 exports verified. Host profile delegates connection Inspect. Renamed projections and nested nullable pairs also executed against a real host struct. Clippy, ten CLI tests, 150 portable tests per target, both Mix suites, all 205 local comparisons and 565 tests plus 76 doctests per upstream variant passed. Controlled BEAM equality remains 2/13 with metadata and 8/13 without. Shared matrix remains 54 interpreter parity, one IR only and 39 translation gaps, network subset checked separately.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "7c8cb394642428de8d924a5a896511b541900322"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verified 101 native and 100 host upstream typed exports with all compiled overloads",
+      "updated_at": "2026-12-20T14:03:03.946479150+00:00"
+    },
     "7553e5b3-9ee7-4563-a1d9-5a6b69f0cef1": {
       "author": "Robert  Grayson",
       "change_id": "7553e5b3-9ee7-4563-a1d9-5a6b69f0cef1",
@@ -9595,6 +9676,20 @@
       "status": "completed",
       "title": "Share generated UTF-8 validation across Plug.Conn.Utils and query decoding",
       "updated_at": "2026-12-20T02:48:08.707883798+00:00"
+    },
+    "823720f0-8d65-41af-b724-8952732233bc": {
+      "author": "Codex",
+      "change_id": "823720f0-8d65-41af-b724-8952732233bc",
+      "created_at": "2026-12-20T13:55:53.533684222+00:00",
+      "description": "Derive custom connection projection specs from the declared Temper result and validated update. Emit full-arity specs at the binding that owns each operation, using local type providers only when present. Compare each compiled upstream overload in both profiles, expanding local connection types only for host wrappers. Keep counts for direct imports and behaviour declarations distinct from dynamic dependencies.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "010941847f14eb7f488ef161455063a0f767835e"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Bind generated specs to checked operations and profile-specific type owners",
+      "updated_at": "2026-12-20T13:55:53.819693196+00:00"
     },
     "82bc926c-3e1c-40fd-bd2d-24eca2f70048": {
       "author": "Codex",
@@ -10339,9 +10434,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Raise typed function coverage and compare Plug.Conn specs against upstream BEAMs",
-      "updated_at": "2026-12-20T13:48:37.797113134+00:00"
+      "updated_at": "2026-12-20T14:03:04.398933047+00:00"
     },
     "9d710ea5-50d9-4dd4-a376-f05f890a38c1": {
       "author": "Codex",
