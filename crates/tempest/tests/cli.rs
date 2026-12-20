@@ -2954,6 +2954,10 @@ fn elixir_plug_string_and_branch_semantics() {
             include_str!("../../temper-be-elixir/examples/plug/src/cookies.temper"),
         ),
         (
+            "sessions.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/sessions.temper"),
+        ),
+        (
             "maps.temper",
             include_str!("../../temper-be-elixir/examples/plug/src/maps.temper"),
         ),
@@ -3100,7 +3104,7 @@ fn elixir_plug_string_and_branch_semantics() {
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 64 of 64\n"), "{out}{err}");
+            assert!(out.ends_with("Tests passed: 68 of 68\n"), "{out}{err}");
         }
     });
 }

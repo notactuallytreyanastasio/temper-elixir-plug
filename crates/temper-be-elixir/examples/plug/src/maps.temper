@@ -30,3 +30,9 @@ export let overlayMap<K extends MapKey<K>, V>(
     setEntry<K, V>(current, entry.key, entry.value)
   }
 }
+
+export let setDefault<K extends MapKey<K>, V>(
+  source: Map<K, V>, key: K, value: V,
+): Map<K, V> {
+  if (source.has(key)) { source } else { setEntry<K, V>(source, key, value) }
+}

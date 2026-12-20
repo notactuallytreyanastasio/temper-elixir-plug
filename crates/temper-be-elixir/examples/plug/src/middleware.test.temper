@@ -304,3 +304,25 @@ test("response header keys additionally reject colons") {
   assert(!invalidHeaderKey("x-valid"));
   assert(!invalidHeaderValue("\t東京"));
 }
+
+test("writes mark a fresh session and preserve existing instructions") {
+  let initial = new Map<String, String>([]);
+  let first = storeSession<String, String>(initial, "data", "new", "action", "write");
+  assert(first["action"] == "write");
+  let renew = setEntry<String, String>(first, "action", "renew");
+  let cleared = storeSession<String, String>(renew, "data", "", "action", "write");
+  assert(cleared["action"] == "renew");
+  assert(cleared["data"] == "");
+  assert(first["data"] == "new");
+  let nils = new Map<String, String?>([new Pair<String, String?>("x", null)]);
+  assert(setDefault<String, String?>(nils, "x", "fallback").getOr("x", "missing") == null);
+}
+
+test("session actions prioritize renewal, then dropping, then ignoring") {
+  let selected = sessionAction<String>("renew", "drop", "ignore", "keep") { (name: String): Boolean =>
+    name == "drop" || name == "ignore"
+  };
+  assert(selected == "drop");
+  let unchanged = sessionAction<Int>(1, 2, 3, 0) { (n: Int): Boolean => n > 3 };
+  assert(unchanged == 0);
+}

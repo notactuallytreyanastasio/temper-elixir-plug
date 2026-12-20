@@ -1,0 +1,15 @@
+// Host keys and values stay opaque. A write must not replace a previous
+// renew, drop or ignore instruction, even when the session becomes empty.
+export let storeSession<K extends MapKey<K>, V>(
+  metadata: Map<K, V>, sessionKey: K, session: V, infoKey: K, write: V,
+): Map<K, V> {
+  let updated = setEntry<K, V>(metadata, sessionKey, session);
+  setDefault<K, V>(updated, infoKey, write)
+}
+
+// Ask for each option only when the higher-priority actions were absent.
+export let sessionAction<T>(
+  renew: T, drop: T, ignore: T, unchanged: T, enabled: fn (T): Boolean,
+): T {
+  if (enabled(renew)) { renew } else if (enabled(drop)) { drop } else if (enabled(ignore)) { ignore } else { unchanged }
+}
