@@ -124,8 +124,10 @@ defmodule CowboyHTTPTest do
           assert post(transport, client, port, "/bad-query") ==
                    {"HTTP/1.1 400 Bad Request", "bad query"}
 
-          http2_connection(scheme, transport, client, port, fn conn, headers ->
-            shutdown_with_upload(conn, headers, adapter, ref)
+          http2_connection(scheme, transport, client, port, fn first, headers ->
+            http2_connection(scheme, transport, client, port, fn second, ^headers ->
+              shutdown_with_uploads(first, second, headers, adapter, ref)
+            end)
           end)
         else
           assert :ok = apply(adapter, :shutdown, [ref])
@@ -669,24 +671,41 @@ defmodule CowboyHTTPTest do
     end)
   end
 
-  # Shut down the listener while the request process is waiting for
-  # the rest of the upload. Cowboy first announces its intent to close,
-  # then reports the last client stream it accepted.
-  defp shutdown_with_upload({transport, socket} = conn, headers, adapter, listener) do
+  defp pending_upload(conn, headers) do
     observe_upload(fn ref ->
       start_upload(conn, headers, 65_535)
       assert {:data, 1, :nofin, <<0, 255>>} = next_frame(conn)
-      {worker, monitor} = monitor_upload(ref)
-      shutdown = Task.async(fn -> apply(adapter, :shutdown, [listener]) end)
-      assert {:goaway, 0x7FFF_FFFF, :no_error, ""} = next_frame(conn)
-      assert {:goaway, 1, :no_error, ""} = next_frame(conn)
-      assert Process.alive?(worker)
-      :ok = transport.send(socket, :cow_http2.data(1, :fin, "end"))
-      expect_data(conn, 1, <<"end", 0, 255>>)
-      assert_receive {:DOWN, ^monitor, :process, ^worker, :normal}, 5000
-      assert {:error, :closed} = transport.recv(socket, 1, 5000)
-      assert :ok = Task.await(shutdown, 5000)
+      monitor_upload(ref)
     end)
+  end
+
+  defp expect_shutdown(conn) do
+    assert {:goaway, 0x7FFF_FFFF, :no_error, ""} = next_frame(conn)
+    assert {:goaway, 1, :no_error, ""} = next_frame(conn)
+  end
+
+  defp finish_upload({transport, socket} = conn, {worker, monitor}, tail) do
+    :ok = transport.send(socket, :cow_http2.data(1, :fin, tail))
+    expect_data(conn, 1, tail <> <<0, 255>>)
+    assert_receive {:DOWN, ^monitor, :process, ^worker, :normal}, 5000
+    assert {:error, :closed} = transport.recv(socket, 1, 5000)
+  end
+
+  defp shutdown_with_uploads(first, second, headers, adapter, listener) do
+    {a, _} = upload_a = pending_upload(first, headers)
+    {b, _} = upload_b = pending_upload(second, headers)
+    refute a == b
+
+    shutdown = Task.async(fn -> apply(adapter, :shutdown, [listener]) end)
+    expect_shutdown(first)
+    expect_shutdown(second)
+    assert Process.alive?(a) and Process.alive?(b)
+
+    finish_upload(first, upload_a, "first")
+    assert Process.alive?(b)
+    assert Task.yield(shutdown, 0) == nil
+    finish_upload(second, upload_b, "second")
+    assert :ok = Task.await(shutdown, 5000)
   end
 
   # Cowboy may end the response with a separate empty DATA frame.
