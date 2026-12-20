@@ -116,6 +116,23 @@ defmodule Consumer.ItemTest do
     assert sequence(@generated) == sequence(@reference)
   end
 
+  test "only complete bodies at or below the limit replace an item" do
+    exact = :binary.copy(<<255, 0, 13, 10>>, 6144)
+
+    for profile <- [@reference, @generated] do
+      c = client(profile)
+      {200, [tag], @initial} = read(c)
+
+      for excess <- [<<1>>, exact] do
+        assert {413, [], "too large"} = write(c, [tag], exact <> excess)
+        assert {200, [^tag], @initial} = read(c)
+      end
+
+      assert {204, [next], ""} = write(c, [tag], exact)
+      assert {200, [^next], ^exact} = read(c)
+    end
+  end
+
   test "two writers validate the same version, then only one commits before retry" do
     for profile <- [@reference, @generated], winner <- [0, 1] do
       c = client(profile)

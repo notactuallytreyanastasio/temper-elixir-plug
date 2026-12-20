@@ -34,7 +34,7 @@ defmodule Consumer.Catalog do
         |> api.send_resp(200, current)
 
       [_] ->
-        case api.read_body(conn, []) do
+        case read_item(api, offers, conn) do
           {:ok, bytes, next} ->
             conditions = api.get_req_header(next, "if-match")
             ready = Map.get(conn.assigns, :before_commit, fn -> :ok end)
@@ -51,12 +51,46 @@ defmodule Consumer.Catalog do
                 api.send_resp(next, 428, "if-match required")
             end
 
-          {:more, _, next} ->
+          {:too_large, next} ->
             api.send_resp(next, 413, "too large")
 
-          {:error, _} ->
-            api.send_resp(conn, 400, "read failed")
+          {:error, next} ->
+            api.send_resp(next, 400, "read failed")
         end
+    end
+  end
+
+  defp read_item(api, offers, conn) do
+    read = fn {:more, _, current, chunks} ->
+      case api.read_body(current, length: 4095, read_length: 4096) do
+        {status, bytes, next} ->
+          next =
+            if status == :more and chunks == [] and next.query_string == "pause=yes" do
+              api.inform!(next, 103, [{"link", "</items>; rel=preconnect"}])
+            else
+              next
+            end
+
+          {status, byte_size(bytes), next, [chunks, bytes]}
+
+        {:error, _} ->
+          {:error, 0, current, []}
+      end
+    end
+
+    result =
+      offers.limit_upload(
+        {:more, 0, conn, []},
+        24_576,
+        &match?({:more, _, _, _}, &1),
+        read,
+        &elem(&1, 1)
+      )
+
+    case result do
+      %{cursor: {:error, _, current, _}} -> {:error, current}
+      %{too_large: true, cursor: {_, _, current, _}} -> {:too_large, current}
+      %{cursor: {:ok, _, current, chunks}} -> {:ok, IO.iodata_to_binary(chunks), current}
     end
   end
 

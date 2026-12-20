@@ -11,6 +11,21 @@ defmodule Consumer.ReferenceOffers do
       end)
   end
 
+  def limit_upload(cursor, remaining, pending, advance, size) do
+    if pending.(cursor) do
+      next = advance.(cursor)
+      left = remaining - size.(next)
+
+      if left < 0 do
+        %{cursor: next, too_large: true}
+      else
+        limit_upload(next, left, pending, advance, size)
+      end
+    else
+      %{cursor: cursor, too_large: false}
+    end
+  end
+
   def catalog_replace([], _, current, _), do: {428, current}
 
   def catalog_replace(headers, tag, current, proposed) do
