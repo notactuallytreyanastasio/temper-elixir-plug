@@ -1,0 +1,23 @@
+test("multipart body search stops at the first complete delimiter") {
+  let never: fn (): Int64? = fn (): Int64? { panic() };
+  let noTail: fn (Int64): Int64? = fn (start: Int64): Int64? { panic() };
+  let hit: fn (): Int64? = fn (): Int64? { 0i64 };
+  let split: fn (Int64, Boolean): String = fn (offset: Int64, complete: Boolean): String {
+    "${offset}/${complete}"
+  };
+  assert(multipartBody<String>(true, 6i64, 4i64, never, noTail, "done", "all", split) == "done");
+  assert(multipartBody<String>(false, 8i64, 4i64, hit, noTail, "done", "all", split) == "0/true");
+}
+
+test("multipart body checks only the suffix that can contain an incomplete delimiter") {
+  let miss: fn (): Int64? = fn (): Int64? { null };
+  let absent: fn (Int64): Int64? = fn (start: Int64): Int64? { null };
+  let first: fn (Int64): Int64? = fn (start: Int64): Int64? { start };
+  let split: fn (Int64, Boolean): Int64 = fn (offset: Int64, complete: Boolean): Int64 {
+    if (complete) { panic() } else { offset }
+  };
+  assert(multipartBody<Int64>(false, 3i64, 4i64, miss, absent, -1i64, -2i64, split) == -2i64);
+  assert(multipartBody<Int64>(false, 3i64, 4i64, miss, first, -1i64, -2i64, split) == 0i64);
+  assert(multipartBody<Int64>(false, 8i64, 4i64, miss, first, -1i64, -2i64, split) == 1i64);
+  assert(multipartBody<Int64>(false, 4294967303i64, 4i64, miss, first, -1i64, -2i64, split) == 4294967296i64);
+}

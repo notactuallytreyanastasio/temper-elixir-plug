@@ -1,0 +1,15 @@
+// Offsets are byte counts. The host owns the binaries and searches only
+// when requested. A possible partial delimiter needs at most CR LF --
+// and all but the final byte of the boundary.
+export let multipartBody<T>(
+  immediate: Boolean, size: Int64, width: Int64,
+  findBoundary: fn (): Int64?, findCr: fn (Int64): Int64?,
+  done: T, whole: T, split: fn (Int64, Boolean): T,
+): T {
+  if (immediate) { return done; }
+  let hit = findBoundary();
+  if (hit != null) { return split(hit, true); }
+  let from = size - width - 3i64;
+  let partial = findCr(if (from < 0i64) { 0i64 } else { from });
+  if (partial == null) { whole } else { split(partial, false) }
+}

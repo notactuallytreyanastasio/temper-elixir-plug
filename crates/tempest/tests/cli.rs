@@ -3443,6 +3443,14 @@ fn elixir_plug_string_and_branch_semantics() {
             include_str!("../../temper-be-elixir/examples/plug/src/headers.temper"),
         ),
         (
+            "multipart_body.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/multipart_body.temper"),
+        ),
+        (
+            "multipart_body.test.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/multipart_body.test.temper"),
+        ),
+        (
             "multipart.temper",
             include_str!("../../temper-be-elixir/examples/plug/src/multipart.temper"),
         ),
@@ -4078,6 +4086,16 @@ fn elixir_plug_string_and_branch_semantics() {
                 r#""function": "readWhile""#,
                 r#""function": "runSteps""#,
                 "requires matching multipart_reader",
+            ),
+            (
+                r#""body_module": "Temper.Plug.Multipart""#,
+                r#""body_module": "Temper.Plug.Conn.Utils""#,
+                "multipart_reader requires multipart_body",
+            ),
+            (
+                "multipartBody",
+                "readWhile",
+                "expected multipart body policy",
             ),
             (
                 "multipartField",
@@ -9284,6 +9302,50 @@ fn elixir_send_action_compiles_only_proven_state_selections() {
             );
         }
     });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_multipart_body_preserves_wide_offsets_without_plug() {
+    let source = include_str!("../../temper-be-elixir/examples/plug/src/multipart_body.temper");
+    let manifest =
+        r#"[{"kind":"multipart_body","module":"Temper.Scan","function":"multipartBody"}]"#;
+    with_library(
+        "elixir-multipart-body",
+        &[("elixir.bindings.json", manifest)],
+        |dir| {
+            let root = Path::new(dir);
+            let build = |src: &str| {
+                fs::write(root.join("scanner.temper"), src).unwrap();
+                tempest(&["build", "-b", "elixir", "-w", dir])
+            };
+            let (code, out, err) = build(source);
+            assert_eq!(code, 0, "{out}{err}");
+            let project = root.join("temper.out/elixir/a");
+            let mix = fs::read_to_string(project.join("mix.exs")).unwrap();
+            assert!(mix.contains("deps: []"), "{mix}");
+            let generated = fs::read_to_string(project.join("lib/bindings.ex")).unwrap();
+            assert!(generated.contains("Temper.A.multipart_body("));
+            assert!(!generated.contains(":plug_multipart"));
+            for wrong in [
+                source.replace("Int64", "Int").replace("i64", ""),
+                source.replace("findBoundary: fn (): Int64?", "findBoundary: fn (): Int64"),
+                source
+                    .replace(
+                        "split: fn (Int64, Boolean)",
+                        "split: fn (Int64, Boolean, Int64)",
+                    )
+                    .replace("hit, true)", "hit, true, size)")
+                    .replace("partial, false)", "partial, false, size)"),
+            ] {
+                let (code, out, err) = build(&wrong);
+                assert!(
+                    code != 0 && format!("{out}{err}").contains("expected multipart body policy"),
+                    "{out}{err}"
+                );
+            }
+        },
+    );
 }
 
 #[cfg(feature = "elixir")]
