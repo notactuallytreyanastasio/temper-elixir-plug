@@ -556,6 +556,34 @@ exercise snapshots, aliases and independent mutable instances. The
 [OTP harness](examples/counter/actors.exs) is separate handwritten Elixir
 for process behavior such as simultaneous starts, crashes and closure.
 
+### Shared variables in tests
+
+A test can read a private module variable written by an earlier test.
+This also applies to writes through a helper and writes made before a
+hard assertion stops a test.
+
+```temper
+var count = 5;
+let bump(): Int { count += 1; count }
+test("first") { assert(bump() == 6); }
+test("second") { assert(count == 6); }
+```
+
+The compiler identifies tests that read or write these variables, including
+transitive helper calls. For those cases, ExUnit `setup_all` evaluates the
+selected bodies in declaration order. Each receives the preceding scalar
+values and a fresh assertion context. Each ExUnit test reports its own
+result even when ExUnit shuffles the reporting order. Excluding a test
+also excludes its writes. Independent tests retain their usual ExUnit
+bodies and can run separately.
+
+The supported variables belong exclusively to tests and start with
+integer, float, boolean or string literals. No dedicated process or global table
+stores them. The dependent bodies share the suite setup process, so
+its timeout and log capture apply to the group. Variables shared with
+production functions and relative console ordering between independent
+and dependent tests remain outside this guarantee.
+
 ## Calling a class
 
 Each class becomes a nested module with a struct and a `new` function.

@@ -5150,6 +5150,16 @@
       "to_change_id": "0377ec8b-8069-420a-8e54-be2965660bb8",
       "weight": 1.0
     },
+    "91b795960a1b52b26ce3": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:19:48.211883479+00:00",
+      "edge_id": "91b795960a1b52b26ce3",
+      "edge_type": "leads_to",
+      "from_change_id": "3d7d0496-6d2b-49e4-975e-e66d030e6f8f",
+      "rationale": "Verified cross-test writes and excluded side effects",
+      "to_change_id": "3c3e1f45-fd50-44da-b591-d8dec56dc80a",
+      "weight": 1.0
+    },
     "926d8526feaaa49c2d54": {
       "author": "Codex",
       "created_at": "2026-12-20T03:32:52.611964219+00:00",
@@ -5388,6 +5398,16 @@
       "from_change_id": "86bb780f-0731-4d95-8041-1f40e13dee64",
       "rationale": "Preserve hints, callback suppression and mixed struct identities",
       "to_change_id": "d7fc4a69-8b4f-41b6-a781-05cdbcc0af2a",
+      "weight": 1.0
+    },
+    "98495b98bf7908fdc4cf": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:19:48.813440967+00:00",
+      "edge_id": "98495b98bf7908fdc4cf",
+      "edge_type": "leads_to",
+      "from_change_id": "3c3e1f45-fd50-44da-b591-d8dec56dc80a",
+      "rationale": "Apply explicit state threading to the next observable Plug gap",
+      "to_change_id": "78b442a7-61a7-46bf-8c51-512e2aea619e",
       "weight": 1.0
     },
     "988a501b17719c18ba0e": {
@@ -7368,6 +7388,16 @@
       "from_change_id": "3280f2fd-e30a-4093-85be-0cb6e0e9d371",
       "rationale": "The native response adapter exposed a distinction the model missed.",
       "to_change_id": "17e88de0-5dc4-415a-86d9-1ceada224383",
+      "weight": 1.0
+    },
+    "d96bee8fe655509fa3b3": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:19:02.263985099+00:00",
+      "edge_id": "d96bee8fe655509fa3b3",
+      "edge_type": "leads_to",
+      "from_change_id": "4d033590-91d6-41f3-aa18-f1b30cfc89e2",
+      "rationale": "Maintain source order without global storage",
+      "to_change_id": "3d7d0496-6d2b-49e4-975e-e66d030e6f8f",
       "weight": 1.0
     },
     "d98e172e52777b3e902d": {
@@ -11529,6 +11559,20 @@
       "title": "Stream unknown-length request bodies to the response on demand",
       "updated_at": "2026-12-20T20:34:49.243661664+00:00"
     },
+    "3c3e1f45-fd50-44da-b591-d8dec56dc80a": {
+      "author": "Codex",
+      "change_id": "3c3e1f45-fd50-44da-b591-d8dec56dc80a",
+      "created_at": "2026-12-20T22:19:48.063191316+00:00",
+      "description": "9e1ab18 and 135c1dc. Full matrix 79 interpreter matches, one IR-only pass, 14 translation gaps, no network deferrals. After filter support 24 targeted matches plus four CLI regressions passed, including two seeds, exclusion without IO, hard and soft failure writes. Plug passed 176 on each backend and 329 host Mix tests. Production/test shared state (reach), exported writes and computed initializers remain open.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "135c1dc3a9bdedc69655844bf0b45b7e1659545e"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Shared testing fixture passes including initialization output and all three ExUnit results",
+      "updated_at": "2026-12-20T22:19:48.527721097+00:00"
+    },
     "3c78ead2-604c-4c8e-ad6b-fc67f5f80366": {
       "author": "Codex",
       "change_id": "3c78ead2-604c-4c8e-ad6b-fc67f5f80366",
@@ -11612,6 +11656,19 @@
       "status": "completed",
       "title": "Retain a separate plan for conditional Boolean effects",
       "updated_at": "2026-12-20T07:13:38.804986331+00:00"
+    },
+    "3d7d0496-6d2b-49e4-975e-e66d030e6f8f": {
+      "author": "Codex",
+      "change_id": "3d7d0496-6d2b-49e4-975e-e66d030e6f8f",
+      "created_at": "2026-12-20T22:19:02.009139374+00:00",
+      "description": "The interpreter probe observed writes between cases and through a hard assertion. Use transitive slot access to identify dependent tests. Evaluate selected bodies in declaration order in setup_all and keep only declared scalars. Individual ExUnit reports retain test names. Independent cases keep native execution. The group shares setup timeout and log capture.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Thread test-only scalar writes through selected ExUnit bodies",
+      "updated_at": "2026-12-20T22:19:02.009139374+00:00"
     },
     "3da04d05-f911-47ee-86f8-6a7386c05d9b": {
       "author": "Robert  Grayson",
@@ -12413,9 +12470,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Check test-only mutable module state across ExUnit cases",
-      "updated_at": "2026-12-20T22:13:36.996895453+00:00"
+      "updated_at": "2026-12-20T22:19:48.362434756+00:00"
     },
     "4d5f8668-3b97-4070-8eab-276cd0001725": {
       "author": "Codex",
@@ -14542,6 +14599,19 @@
       "status": "active",
       "title": "Compile Temper libraries to readable Elixir",
       "updated_at": "2026-12-19T17:57:52.111743489+00:00"
+    },
+    "78b442a7-61a7-46bf-8c51-512e2aea619e": {
+      "author": "Codex",
+      "change_id": "78b442a7-61a7-46bf-8c51-512e2aea619e",
+      "created_at": "2026-12-20T22:19:48.663164139+00:00",
+      "description": "The ranges route currently assumes a single complete body read. Use the Temper readWhile callback with an opaque cursor to count bytes across partial reads. Check fixed and chunked HTTP/1.1 and HTTP/2, mismatches, limits and subsequent requests. Keep reach and mutable production state on the roadmap.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Exercise multi-read upload ranges and response recovery over Cowboy",
+      "updated_at": "2026-12-20T22:19:48.663164139+00:00"
     },
     "78ee74a9-3cce-4823-a570-a1f453aaf82d": {
       "author": "Codex",
