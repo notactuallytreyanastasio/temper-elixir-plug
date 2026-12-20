@@ -131,6 +131,13 @@ enum Binding {
         module: String,
         function: String,
     },
+    TestConnection {
+        module: String,
+        function: String,
+        split: String,
+        query_module: String,
+        client: String,
+    },
     TestTransport {
         module: String,
         function: String,
@@ -471,6 +478,9 @@ impl Generator<'_> {
                     module, function, ..
                 }
                 | Binding::Inform { module, function }
+                | Binding::TestConnection {
+                    module, function, ..
+                }
                 | Binding::TestTransport {
                     module, function, ..
                 }
@@ -773,6 +783,12 @@ impl Generator<'_> {
                 Binding::Logger { .. } | Binding::Telemetry { .. } => &[("init", 1)],
                 Binding::RewriteOn { .. } => &[("init", 1), ("apply_rule", 2), ("rewrite", 3)],
                 Binding::RequestId { .. } => &[("init", 1), ("generate_request_id", 0)],
+                Binding::TestConnection { .. } => &[
+                    ("request_fields", 4),
+                    ("metadata", 3),
+                    ("normalize_param", 2),
+                    ("normalize_pairs", 2),
+                ],
                 Binding::TestTransport { .. } => &[
                     ("read_req_body", 1),
                     ("read_req_body", 2),
@@ -931,6 +947,50 @@ impl Generator<'_> {
             functions.push(body);
         }
         for binding in &bindings {
+            if let Binding::TestConnection {
+                module,
+                query_module,
+                client,
+                ..
+            } = binding
+            {
+                if !matches!(
+                    definitions.get(&(module, "send_resp".to_owned(), 4)),
+                    Some(Binding::TestTransport { .. })
+                ) {
+                    return Err(format!(
+                        "{FILE}: test_connection requires test_transport in {module}"
+                    ));
+                }
+                if !matches!(
+                    definitions.get(&(query_module, "decode".to_owned(), 1)),
+                    Some(Binding::QueryDecoder { .. })
+                ) || !matches!(
+                    definitions.get(&(query_module, "encode".to_owned(), 1)),
+                    Some(Binding::QueryEncoder { .. })
+                ) {
+                    return Err(format!(
+                        "{FILE}: test_connection requires query_decoder and query_encoder in {query_module}"
+                    ));
+                }
+                if !module_name(client)
+                    || client == self.root
+                    || client.starts_with(&format!("{}.", self.root))
+                    || modules.contains_key(client.as_str())
+                {
+                    return Err(format!(
+                        "{FILE}: invalid or conflicting test client module {client}"
+                    ));
+                }
+                modules.insert(
+                    client,
+                    vec![
+                        include_str!("test_client.ex")
+                            .trim_end()
+                            .replace("Temper.Adapter", module),
+                    ],
+                );
+            }
             if let Binding::ErrorHandler {
                 connection,
                 wrapper,
@@ -1593,6 +1653,7 @@ impl Generator<'_> {
                 | Binding::QueryDecoder { .. }
                 | Binding::FetchQuery { .. }
                 | Binding::Inform { .. }
+                | Binding::TestConnection { .. }
                 | Binding::TestTransport { .. }
                 | Binding::AdapterConn { .. }
                 | Binding::UpgradeAdapter { .. }
@@ -2076,6 +2137,38 @@ end"
                     .trim_end()
                     .replace("Temper.Portable.inform_action", &target);
                 return Ok(("inform".into(), 3, code));
+            }
+            Binding::TestConnection {
+                split,
+                query_module,
+                ..
+            } => {
+                if !matches!((self.p.decls.type_params(decl), sig.params),
+                    ([v, r], [TypeId::STRING, map, normalize, query, body]) if opaque(sig.result, *r)
+                    && self.core_type(*map, "core.type Map")
+                    && matches!(self.p.types.args(*map), [TypeId::STRING, value] if opaque(*value, *v))
+                    && self.matches_callback(*normalize, &[TypeId::BOOLEAN], *map)
+                    && [*query, *body].iter().all(|&callback| self.matches_callback(callback, &[*map, *map], sig.result)))
+                {
+                    return Err("expected generic test parameter policy with normalization, query and body callbacks".into());
+                }
+                let (path, _, _, parts) = exported(split)?;
+                if !self.p.decls.type_params(path).is_empty()
+                    || parts.params != [TypeId::STRING]
+                    || !self.core_type(parts.result, "core.type List")
+                    || self.p.types.args(parts.result) != [TypeId::STRING]
+                {
+                    return Err("expected test path splitter (String): List<String>".into());
+                }
+                let code = include_str!("test_connection.ex")
+                    .trim_end()
+                    .replace("Temper.Query", query_module)
+                    .replace("Temper.Portable.test_params", &target)
+                    .replace(
+                        "Temper.Portable.split_path",
+                        &format!("{}.{}", self.root, self.names.get(path)),
+                    );
+                return Ok(("conn".into(), 4, code));
             }
             Binding::TestTransport { read, .. } => {
                 if !matches!((self.p.decls.type_params(decl), sig.params),

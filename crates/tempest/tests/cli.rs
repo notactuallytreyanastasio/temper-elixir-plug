@@ -3290,7 +3290,12 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(adapters.contains("Temper.A.query_params(query, existing)"));
         assert!(adapters.contains("Temper.A.query_pairs(query,"));
         assert_eq!(adapters.matches("Temper.A.query_fields(").count(), 2);
-        assert!(!adapters.contains("Plug.Conn.Query.encode("));
+        assert!(adapters.contains("Temper.Plug.Conn.Query.encode(encoded)"));
+        assert!(
+            !adapters
+                .replace("Temper.Plug.Conn.Query.", "")
+                .contains("Plug.Conn.Query.encode(")
+        );
         assert!(adapters.contains("Temper.A.query_path(key)"));
         assert_eq!(
             adapters
@@ -3505,6 +3510,27 @@ fn elixir_plug_string_and_branch_semantics() {
                 "Temper.Plug.Parsers.JSON",
                 "Missing.Json",
                 "json must name a json_parser",
+            ),
+            (
+                "testParams",
+                "readSegment",
+                "expected generic test parameter policy",
+            ),
+            ("splitPath", "testParams", "expected test path splitter"),
+            (
+                "Temper.Plug.Adapters.Test.Conn",
+                "Temper.Other",
+                "requires test_transport",
+            ),
+            (
+                r#""client": "Temper.Plug.Test""#,
+                r#""client": "Temper.Plug.Conn""#,
+                "conflicting test client",
+            ),
+            (
+                r#""split": "splitPath", "query_module": "Temper.Plug.Conn.Query""#,
+                r#""split": "splitPath", "query_module": "Temper.Other""#,
+                "requires query_decoder and query_encoder",
             ),
             ("acceptsJson", "parsesBody", "expected JSON predicate"),
             ("jsonParams", "readWhile", "expected JSON nesting policy"),
