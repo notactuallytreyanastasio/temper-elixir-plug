@@ -1,3 +1,39 @@
+defmodule Consumer.BrokenUpload do
+  def read_req_body({[bytes | rest], failure}, opts) do
+    send(self(), {:upload_event, {:read, byte_size(bytes), opts[:read_timeout]}})
+    {:more, bytes, {rest, failure}}
+  end
+
+  def read_req_body({[], failure} = state, opts) do
+    send(self(), {:upload_event, {:failed, failure, opts[:read_timeout]}})
+    if failure == :eof, do: {:ok, "", state}, else: {:error, failure}
+  end
+end
+
+for {name, handler, parsers} <- [
+      {Consumer.ReferenceUpload, Plug.ErrorHandler, Plug.Parsers},
+      {Consumer.GeneratedUpload, Temper.Plug.ErrorHandler, Temper.Plug.Parsers}
+    ] do
+  pipeline =
+    quote do
+      use unquote(handler)
+
+      def call(conn, script) do
+        opts =
+          unquote(parsers).init(
+            parsers: [:multipart],
+            headers: [read_timeout: 4321],
+            read_timeout: 1234,
+            read_length: 65_536
+          )
+
+        unquote(parsers).call(%{conn | adapter: {Consumer.BrokenUpload, script}}, opts)
+      end
+    end
+
+  Module.create(name, pipeline, Macro.Env.location(__ENV__))
+end
+
 defmodule Consumer.UploadPipelineTest do
   use ExUnit.Case, async: false
 
@@ -165,6 +201,12 @@ defmodule Consumer.UploadPipelineTest do
   end
 
   defp observe_files(exit_mode, run) do
+    {result, contents} = observe_all_files(exit_mode, run)
+    assert @payload in contents
+    {result, List.delete(contents, @payload)}
+  end
+
+  defp observe_all_files(exit_mode, run) do
     parent = self()
     previous = uploads()
 
@@ -182,10 +224,83 @@ defmodule Consumer.UploadPipelineTest do
     assert_receive {:parsed, ^pid, result}, 5000
     paths = uploads() -- previous
     contents = Enum.map(paths, &File.read!/1)
-    assert @payload in contents
     finish(request, exit_mode)
     Enum.each(paths, &removed/1)
-    {result, List.delete(contents, @payload)}
+    {result, contents}
+  end
+
+  defp upload_events do
+    receive do
+      {:upload_event, event} -> [event | upload_events()]
+      {:plug_conn, :sent} -> [:sent | upload_events()]
+    after
+      0 -> []
+    end
+  end
+
+  defp broken_request({test, conn, _, _, _}, pipeline, script) do
+    input =
+      test.conn(:post, "/jobs")
+      |> conn.put_req_header("content-type", "multipart/form-data; boundary=xyz")
+      |> conn.register_before_send(fn current ->
+        send(self(), {:upload_event, {:sending, current.status, is_struct(current.body_params)}})
+        conn.put_resp_header(current, "x-upload", "failed")
+      end)
+
+    try do
+      pipeline.call(input, script)
+      flunk("incomplete upload accepted")
+    rescue
+      error in [Plug.Parsers.ParseError, Temper.Plug.Parsers.ParseError] ->
+        {error.exception, Exception.message(error), test.sent_resp(input), upload_events()}
+    end
+  end
+
+  test "multipart adapter failures release complete and partial uploads before retry" do
+    first =
+      "--xyz\r\nContent-Disposition: form-data; name=file; filename=job.bin\r\n\r\n" <>
+        @payload <> "\r\n--xyz\r\nContent-Disposition: form-data; "
+
+    second = first <> "name=other; filename=other.bin\r\n\r\n"
+    block = :binary.copy(<<0, 255, 128, 1>>, 16_384)
+
+    for {chunks, files, timeout} <- [
+          {["--xy"], [], 4321},
+          {[first], [@payload], 4321},
+          {[second <> "prefix"], [@payload, ""], 1234},
+          {[second, block, block, "tail"], [@payload, block <> block], 1234}
+        ],
+        failure <- [:timeout, :closed, :eof],
+        mode <- [:normal, :kill] do
+      run = fn profile, pipeline ->
+        {result, contents} =
+          observe_all_files(mode, fn ->
+            broken_request(profile, pipeline, {chunks, failure})
+          end)
+
+        assert Enum.sort(contents) == Enum.sort(files)
+        {retry, []} = lifecycle(profile, "name=label\r\n\r\nok", 7, 1024, :normal)
+        {result, retry}
+      end
+
+      expected = run.(@reference, Consumer.ReferenceUpload)
+      assert run.(@generated, Consumer.GeneratedUpload) === expected
+      {{cause, _, {400, headers, "Something went wrong"}, events}, {201, _, @payload}} = expected
+      assert {"x-upload", "failed"} in headers
+
+      if failure == :eof do
+        assert %RuntimeError{message: "invalid multipart, body terminated too soon"} = cause
+      else
+        assert %MatchError{term: {:error, ^failure}} = cause
+      end
+
+      reads =
+        for {chunk, i} <- Enum.with_index(chunks) do
+          {:read, byte_size(chunk), if(i == 0, do: 4321, else: 1234)}
+        end
+
+      assert events == reads ++ [{:failed, failure, timeout}, {:sending, 400, true}, :sent]
+    end
   end
 
   test "rejected multipart jobs release earlier files and the next request succeeds" do
