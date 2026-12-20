@@ -416,12 +416,14 @@ Otherwise the wrapper calls the target directly. This preserves the
 against plug_cowboy 2.7.4, which only provides `child_spec/1`.
 
 Both Mix consumers check the missing package and load a test module to
-compare every call against Plug. In a separate VM, [two transport tests](cowboy_http.exs)
+compare every call against Plug. In a separate VM, [three transport tests](cowboy_http.exs)
 use the pinned Cowboy packages and the host connection profile. Each adapter
 starts a listener on an ephemeral loopback port. A form POST passes through
 the generated parser and router, returns `201` with decoded fields, and an
 unmatched request returns `404`. The suite also checks shutdown and child
-specs. TLS and native connection transport remain unverified.
+specs. HTTPS repeats both requests with an ephemeral OTP test CA and a
+localhost certificate. The client verifies the peer and hostname. Cowboy
+still expects the host connection struct on both sides of the handler.
 
 ## Legacy MIME calls
 
@@ -667,8 +669,8 @@ elixir native_connection.exs "$lib"
 
 [Five connection tests](native_connection_cases.exs) compare 27 field defaults,
 both constructors, the server adapter, inspection and live response delivery.
-The generated module covers all 72 upstream connection exports and adds
-`run_callbacks/2`. Inspection always hides the secret key. As in Plug,
+The generated module exposes exactly the 72 upstream connection exports.
+Inspection always hides the secret key. As in Plug,
 `limit: :infinity` reveals adapter data. The router test uses a native
 connection from request through response. A second test explicitly copies
 the host fields into the native struct, sends through the original adapter
@@ -678,8 +680,9 @@ These conversions are fixture code. Upstream middleware with a
 `%Plug.Conn{}` pattern still requires a host connection. The native build
 uses Plug's adapter behaviour, missing adapter and several exception types.
 The [native Mix export matrix](NATIVE_API_COVERAGE.md) includes both
-constructors and both Inspect exports. The extra `run_callbacks/2` keeps
-the connection module classified as partial even with 72 matching exports.
+constructors and both Inspect exports. All 60 modules now match on public
+function and macro names and arities. Types, runtime behavior and BEAM
+bytes are separate checks.
 
 ## Unfetched fields
 
@@ -779,7 +782,7 @@ ERL_LIBS="$build/lib" elixir upstream.exs /path/to/plug-1.18.1 connection "$work
 | Plug.Head | head | Preserve every connection field except method |
 | Plug.MethodOverride | methodOverride | Extract a binary _method from fetched body parameters |
 | Plug.Conn.register_before_send | registerBeforeSend | Prepend a unary callback to the private list |
-| Plug.Conn.run_before_send (callback phase) | isPrepared, runCallbacks | Reduce over the connection and check the final state |
+| Plug.Conn callback phase | sendResponse, runCallbacks | Reduce over the connection and check the final state before delivery |
 | Plug.Conn.put_resp_cookie/3,4 and delete_resp_cookie/2,3 | cookieOptions | Check state, sign or encrypt via Plug.Crypto and update the connection |
 | Plug.Conn session operations | storeSession, sessionAction | Normalize keys, fetch once, check connection state and retain opaque values |
 | Plug.Session.Store.get/1 | resolveStore | Convert configuration atoms to names and expand shorthand under Plug.Session |
@@ -1979,7 +1982,9 @@ before passing opaque host values into generated code.
   and defers execution. Registering A then B appends B then A to the
   response body.
 
-* `run_before_send` requires `<T>(List<fn (T): T>, T): T`. The generated
+* The [standalone callback fixture](callback_runner.exs) exercises
+  `run_before_send` separately from the packaged connection.
+  It requires `<T>(List<fn (T): T>, T): T`. The generated
   binding initializes the connection state for a normal, file or chunked
   send. The optional `states` predicate uses the same literal membership
   check as `unsent`. Here `isPrepared` generates the guard
@@ -1993,8 +1998,10 @@ before passing opaque host values into generated code.
   end
   ```
 
-  The callback order comparison calls all three generated senders directly.
-  It checks the state seen by each callback against the upstream sender.
+  The shipped senders use the portable reducer inside `sendResponse`.
+  Local comparisons call all three senders directly, check the state seen
+  by each callback, and verify that changing the final state prevents
+  delivery for normal, file and chunked responses.
 
 * `plug_parsers` binds [Temper policies](src/parsers.temper) and the
   [ordered step loop](src/callbacks.temper) to [Plug callbacks](../../src/parsers.ex).
@@ -2651,5 +2658,6 @@ result type before writing files.
 
 The [production roadmap](../../ROADMAP.md) tracks outstanding compiler
 and integration work. The default profile still depends on Plug's connection struct,
-several host adapters and specialized templates. The real Cowboy HTTP check still uses the host connection struct.
+several host adapters and specialized templates.
+The real Cowboy HTTP and HTTPS checks still use the host connection struct.
 Keep signing and encryption in established host libraries.
