@@ -12,15 +12,13 @@ for each architectural decision.
 | Plug interop | 21 generated host modules, 71 portable functions, 138 local comparisons, 287 upstream tests and 64 doctests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
 | Types and control flow | Sealed struct clauses, protocols with inherited properties and default methods, native functional interfaces, shared checks for nested host callbacks | Cover optional and bubbling callbacks, general dispatch, typed cross-module imports, stateful callbacks and errors. Test warnings on supported Elixir releases. |
 | OTP | Opt-in local actor demo with registry and lifecycle tests | Map supported semantics to RFC 665 and test lifecycle and failure cases under concurrency. |
-| Code generation | Local value replacement, explicit shared state, native ExUnit | Verify aliasing and exceptional paths against the interpreter. Compare generated code with idiomatic Elixir. |
+| Code generation | Local value replacement, branch bounds for integer offsets, explicit shared state, native ExUnit | Verify aliasing and exceptional paths against the interpreter. Compare generated code with idiomatic Elixir. |
 | BEAM parity | Two small connection modules compared byte for byte under controlled conditions | Keep a reproducible comparison with pinned toolchains and report debug metadata separately from functional differences. |
 | Delivery | Standalone scripts, generated Mix projects, path dependency test, pinned Linux CI and [dispatch benchmarks](examples/plug/README.md#pipeline-benchmark) | Verify Hex registry consumption, expand the CI version matrix, document migrations and test the release checklist. |
 
 ## Next Plug work
 
-1. Use the ETS retry loop to test signed arithmetic simplification in
-   branches with proven bounds. Preserve wrapping for unproven expressions.
-   Port store resolution and run the two Plug.Session.Store doctests.
+1. Port store resolution and run the two Plug.Session.Store doctests.
    Keep module selection separate from untrusted request data.
 2. Move more connection transitions out of Elixir templates. Support
    shared mutable captures and outer assignments in block expressions

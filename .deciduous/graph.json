@@ -1300,6 +1300,16 @@
       "to_change_id": "52122e40-7a71-4747-8c6f-94d70ca7462b",
       "weight": 1.0
     },
+    "7d8dd432540c215f6dba": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:24:03.632313685+00:00",
+      "edge_id": "7d8dd432540c215f6dba",
+      "edge_type": "leads_to",
+      "from_change_id": "6b53a502-ae7e-46a8-9ff3-5ee3573aa7c0",
+      "rationale": "Check proof against interpreter and Plug",
+      "to_change_id": "b0ce68ab-f34a-41eb-b28e-ab44374fe7c6",
+      "weight": 1.0
+    },
     "7d95ff1110c75aa67823": {
       "author": "Codex",
       "created_at": "2026-12-19T23:50:50.878890471+00:00",
@@ -1620,6 +1630,16 @@
       "to_change_id": "fbe05716-0aee-4a38-adb7-ac92c0974001",
       "weight": 1.0
     },
+    "945ae881f8626964c09f": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:23:35.720788581+00:00",
+      "edge_id": "945ae881f8626964c09f",
+      "edge_type": "leads_to",
+      "from_change_id": "974b507d-41ba-43c3-b1e8-17398e07dd4e",
+      "rationale": "Generalize counter proof to both signed widths",
+      "to_change_id": "6b53a502-ae7e-46a8-9ff3-5ee3573aa7c0",
+      "weight": 1.0
+    },
     "9598a3fce30441c507a9": {
       "author": "Codex",
       "created_at": "2026-12-20T03:23:42.367847801+00:00",
@@ -1718,6 +1738,16 @@
       "from_change_id": "21668cdb-b4ce-45d6-a6e2-e323ec7cd140",
       "rationale": "Validate callback execution directly and under the upstream sender",
       "to_change_id": "8f6502b0-7676-4516-b4eb-2ff68ad88dad",
+      "weight": 1.0
+    },
+    "a12e3b90174265908a77": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:24:03.755469679+00:00",
+      "edge_id": "a12e3b90174265908a77",
+      "edge_type": "leads_to",
+      "from_change_id": "b0ce68ab-f34a-41eb-b28e-ab44374fe7c6",
+      "rationale": "Replace next dependency with portable name policy",
+      "to_change_id": "af533693-30c6-49ad-a4f9-53b8e8e4f2bd",
       "weight": 1.0
     },
     "a154782d7b393f0588b7": {
@@ -4570,6 +4600,20 @@
       "title": "Let Temper order deletion, renewal and save callbacks before sending",
       "updated_at": "2026-12-20T01:53:35.900087894+00:00"
     },
+    "6b53a502-ae7e-46a8-9ff3-5ee3573aa7c0": {
+      "author": "Codex",
+      "change_id": "6b53a502-ae7e-46a8-9ff3-5ee3573aa7c0",
+      "created_at": "2026-12-20T04:23:35.366206060+00:00",
+      "description": "Both arms of strict and inclusive comparisons provide signed bounds. Check literal offsets with widened arithmetic. Discard facts at joins and exclude assigned locals, reversed subtraction and dynamic offsets. The ETS positive retry path emits remaining - 1 directly.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "d9362196dcfb5b9373aadb67de3f2a12072d5f76"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Use immutable declaration bounds to elide signed offset wrapping",
+      "updated_at": "2026-12-20T04:23:35.563245947+00:00"
+    },
     "6b86ac62-776f-4835-8154-c25622154f05": {
       "author": "Robert  Grayson",
       "change_id": "6b86ac62-776f-4835-8154-c25622154f05",
@@ -5148,9 +5192,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Remove redundant integer wrapping under immutable branch bounds",
-      "updated_at": "2026-12-20T04:20:42.417284762+00:00"
+      "updated_at": "2026-12-20T04:23:35.213146013+00:00"
     },
     "9aa63f18-dbcc-4889-98b9-1d528946b6ce": {
       "author": "Codex",
@@ -5530,6 +5574,33 @@
       "status": "completed",
       "title": "Register typed before-send callbacks on real Plug connections",
       "updated_at": "2026-12-19T23:50:50.611682205+00:00"
+    },
+    "af533693-30c6-49ad-a4f9-53b8e8e4f2bd": {
+      "author": "Codex",
+      "change_id": "af533693-30c6-49ad-a4f9-53b8e8e4f2bd",
+      "created_at": "2026-12-20T04:24:03.694165892+00:00",
+      "description": "Prototype /tmp/g277/store.temper and store.test.temper passed two strict tests per target. Extend literal_suffix to String.starts_with? for equal scalar counts from String.begin. Resolve explicit modules without expansion and delegate uppercase short-name namespace construction to Elixir only for trusted configuration. Keep generated :ets override. Pin lib/plug/session/store.ex and run its two doctests through both variants.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Generate session store name resolution and optimize literal prefix checks",
+      "updated_at": "2026-12-20T04:24:03.694165892+00:00"
+    },
+    "b0ce68ab-f34a-41eb-b28e-ab44374fe7c6": {
+      "author": "Codex",
+      "change_id": "b0ce68ab-f34a-41eb-b28e-ab44374fe7c6",
+      "created_at": "2026-12-20T04:24:03.461368973+00:00",
+      "description": "Clippy clean, 122 CLI tests passing. New interpreter and Elixir fixture checks min/max, both arms, changed operands, join scope and dynamic offsets. All 71 portable tests per target, 78 Mix, 138 local, and both 287 upstream tests plus 64 doctests pass. Network inventory unchanged at 40 matches, one IR-only and 53 gaps.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "d9362196dcfb5b9373aadb67de3f2a12072d5f76"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Signed branch offset proof preserves Plug and boundary behaviour",
+      "updated_at": "2026-12-20T04:24:03.556525762+00:00"
     },
     "b1076209-daf4-46b6-8e1c-238ee1e186dc": {
       "author": "Codex",

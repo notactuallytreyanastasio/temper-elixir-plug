@@ -409,8 +409,12 @@ The compiler generates host-facing callback modules from an optional
   by zero signal a Temper bubble that `orelse` can catch. Nonzero literal
   divisors compile to direct `div/2` and `rem/2` calls. Division by
   `-1` still wraps because negating the minimum signed integer overflows.
-  Bitwise shifts
-  mask the distance to the operand width. Three-way comparison supports
+  Within a comparison branch, the backend can omit the wrap for an
+  integer literal offset when the bound and width prove the result fits.
+  For example, the positive retry counter in the generated ETS store
+  decrements with `remaining - 1`. The proof uses declaration identity
+  and excludes reassigned locals. Dynamic offsets retain the wrap.
+  Bitwise shifts mask the distance to the operand width. Three-way comparison supports
   integers, strings, booleans and finite floats, including signed zero.
   Parsing signed 32-bit and 64-bit integers checks radix, whitespace and
   bounds, and bubbles on invalid input. Integer formatting uses lowercase
