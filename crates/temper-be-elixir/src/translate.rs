@@ -555,13 +555,19 @@ end"#
         self.finish_scope(self.declarations(&m.items)?)
     }
 
-    pub fn module(&self, m: &Module) -> Code {
+    pub fn module(&self, m: &Module, startup: &[String]) -> Code {
         let mut defs = self.declarations(&m.items)?;
         // Struct patterns require all local message modules to be defined.
         defs.extend(self.actors(m)?);
         let main = self
             .function(DeclId::NONE, m.init, &RefCell::default())
             .body(m.init)?;
+        let mut calls = startup
+            .iter()
+            .map(|name| format!("  {name}.temper_main()"))
+            .collect::<Vec<_>>();
+        calls.push(main);
+        let main = calls.join("\n");
         defs.push(format!("def temper_main() do\n{main}\nend"));
         self.finish_scope(defs)
     }

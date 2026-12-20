@@ -2398,16 +2398,84 @@ route("/orders");
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_imports_run_shared_setup_once_before_requests() {
+    let files = [
+        (
+            "shared/main.temper",
+            r#"
+console.log("setup:shared");
+export let tag(x: String): String { "[${x}]" }
+"#,
+        ),
+        (
+            "left/main.temper",
+            r#"
+let { tag } = import("../shared");
+console.log(tag("setup:left"));
+export let left(x: String): String { tag("left:${x}") }
+"#,
+        ),
+        (
+            "right/main.temper",
+            r#"
+let { tag } = import("../shared");
+console.log(tag("setup:right"));
+export let right(x: String): String { tag("right:${x}") }
+"#,
+        ),
+        (
+            "main.temper",
+            r#"
+let { right } = import("./right");
+let { left } = import("./left");
+console.log("root");
+console.log(left(right("/orders")));
+console.log(left(right("/users")));
+"#,
+        ),
+    ];
+    with_library("elixir-import-startup", &files, |dir| {
+        let run = |backend| tempest(&["run", "-w", dir, "-b", backend, "--library", "a"]);
+        let (code, expected, err) = run("interp");
+        assert_eq!(code, 0, "{err}");
+        assert_eq!(
+            expected,
+            "setup:shared\n[setup:left]\n[setup:right]\nroot\n[left:[right:/orders]]\n[left:[right:/users]]\n"
+        );
+        let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_eq!(code, 0, "{out}{err}");
+        assert!(out.is_empty(), "{out}");
+        if let Some(elixir) = temper_be_testkit::tool("ELIXIR", "elixir") {
+            let (code, out, err) = run("elixir");
+            assert_eq!(code, 0, "{out}{err}");
+            assert_eq!(out, expected);
+            // Loading the library is silent. Each explicit run gets a fresh startup.
+            let host = Command::new(elixir)
+                .current_dir(Path::new(dir).join("temper.out/elixir/a"))
+                .args([
+                    "-r",
+                    "lib/main.ex",
+                    "-e",
+                    "IO.puts(:loaded); Temper.A.temper_main(); Temper.A.temper_main()",
+                ])
+                .output()
+                .unwrap();
+            assert!(host.status.success(), "{host:?}");
+            assert_eq!(
+                String::from_utf8(host.stdout).unwrap(),
+                format!("loaded\n{expected}{expected}")
+            );
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_imports_reject_unhandled_semantics_and_module_collisions() {
     let root =
         r#"let { scale } = import("./math"); export let applyScale(x: Int): Int { scale(x) }"#;
     let function = "export let scale(x: Int): Int { x + x }";
     for (source, dependency, error) in [
-        (
-            root.to_string(),
-            format!("console.log(\"init\"); {function}"),
-            "without runtime initialization",
-        ),
         // The surface signature is scalar, but the exported function
         // would need an extra heap argument to access the mutable list.
         (
@@ -2423,7 +2491,7 @@ fn elixir_imports_reject_unhandled_semantics_and_module_collisions() {
         ),
         (
             format!("{root}\nexport class Math {{}}"),
-            function.into(),
+            function.to_string(),
             "duplicate Elixir dependency module",
         ),
     ] {

@@ -104,6 +104,7 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
     let mut imports = imports::Imports::default();
     let identity = state::Identity::analyze(&p);
     let mut text = String::new();
+    let mut startup = Vec::new();
     for (index, module) in p.modules.iter().enumerate() {
         let entry = index + 1 == p.modules.len();
         let alias = if entry {
@@ -194,8 +195,14 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
             ..analysis
         };
         if !entry {
-            let exports = imports::Imports::exports(&generator)?;
-            text.push_str(&generator.dependency(module)?);
+            let (exports, has_effects) = imports::Imports::exports(&generator)?;
+            if has_effects {
+                // The frontend orders modules once, including shared dependencies.
+                startup.push(alias.clone());
+                text.push_str(&generator.module(module, &[])?);
+            } else {
+                text.push_str(&generator.dependency(module)?);
+            }
             text.push('\n');
             imports.register_types(&p, module, &alias, &names)?;
             for decl in exports {
@@ -204,7 +211,7 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
             continue;
         }
         imports.check_nested(&generator)?;
-        text.push_str(&generator.module(module)?);
+        text.push_str(&generator.module(module, &startup)?);
         let host = generator.bindings(module)?;
         let mut files = vec![
             OutFile {

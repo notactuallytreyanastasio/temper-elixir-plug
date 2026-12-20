@@ -63,11 +63,16 @@ impl Imports {
         Ok(())
     }
 
-    pub fn exports(generator: &Generator<'_>) -> Result<Vec<DeclId>, String> {
+    pub fn exports(generator: &Generator<'_>) -> Result<(Vec<DeclId>, bool), String> {
         let p = generator.p;
         let module = generator.current;
         let mut initialized = HashSet::new();
-        let constants = p.nodes.kids(module.init).iter().all(|&id| {
+        let mut startup = false;
+        let supported = p.nodes.kids(module.init).iter().all(|&id| {
+            if matches!(p.nodes.get(id), Node::ExprStatement { .. }) {
+                startup = true;
+                return true;
+            }
             let Node::InitLet { target, value } = p.nodes.get(id) else {
                 return false;
             };
@@ -76,7 +81,7 @@ impl Imports {
             initialized.insert(target)
                 && (generator.scalar_literal(value) || generator.console(target))
         });
-        if !constants
+        if !supported
             || module.test_init.is_some()
             || !module.tests.is_empty()
             || !module.test_items.is_empty()
@@ -93,7 +98,7 @@ impl Imports {
             })
         {
             return Err(
-                "Elixir imports require functions, scalar constants, interfaces or immutable classes without runtime initialization or tests"
+                "Elixir imports require functions, scalar constants, interfaces or immutable classes without runtime initialization of stored values or dependency tests"
                     .into(),
             );
         }
@@ -160,7 +165,7 @@ impl Imports {
             }
             exports.push(decl);
         }
-        Ok(exports)
+        Ok((exports, startup))
     }
 
     pub fn check_nested(&self, generator: &Generator<'_>) -> Result<(), String> {
