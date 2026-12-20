@@ -5890,6 +5890,16 @@
       "to_change_id": "c5d18e9f-990d-4a6e-9348-f0cd9f128823",
       "weight": 1.0
     },
+    "c92aac9794eab24a44f5": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:58:00.437449186+00:00",
+      "edge_id": "c92aac9794eab24a44f5",
+      "edge_type": "leads_to",
+      "from_change_id": "b2533635-0822-4f83-9128-3789cc98dbc3",
+      "rationale": "Use response framing and worker exit to check completion",
+      "to_change_id": "90a909bb-5ded-41a5-9858-1f866703e0d9",
+      "weight": 1.0
+    },
     "c947ff0718f419830463": {
       "author": "Codex",
       "created_at": "2026-12-20T06:38:07.759197319+00:00",
@@ -6878,6 +6888,16 @@
       "from_change_id": "10e02da3-2a98-4ed6-bf8e-79f1696c2ae5",
       "rationale": "Verify generated requests through complete suites and a Mix pipeline",
       "to_change_id": "f19a6573-3619-40dc-a2a9-0aea7d7bcfa0",
+      "weight": 1.0
+    },
+    "e9dfc20fa1b4b712f71d": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:59:00.222731306+00:00",
+      "edge_id": "e9dfc20fa1b4b712f71d",
+      "edge_type": "leads_to",
+      "from_change_id": "90a909bb-5ded-41a5-9858-1f866703e0d9",
+      "rationale": "Observe the final chunk, socket close and normal worker exit",
+      "to_change_id": "4a49e41e-b5c0-4090-b96c-7e5aab07302e",
       "weight": 1.0
     },
     "e9f77c101619c5b27765": {
@@ -10374,6 +10394,20 @@
       "title": "Port status conversion with built-in and custom statuses",
       "updated_at": "2026-12-20T00:09:08.359974914+00:00"
     },
+    "4a49e41e-b5c0-4090-b96c-7e5aab07302e": {
+      "author": "Codex",
+      "change_id": "4a49e41e-b5c0-4090-b96c-7e5aab07302e",
+      "created_at": "2026-12-20T18:58:59.926598903+00:00",
+      "description": "Cleartext and verified TLS across upstream, precompiled and downstream Cowboy. Six additional chunked uploads completed. 3 reference checks and 5 per replacement passed. All 362 exports matched, 565 upstream tests and 76 doctests passed.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "8005dc6fe2869b81c4c10bab341472a86381962e"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "All three builds wait for HTTP/1.1 after two HTTP/2 sockets close",
+      "updated_at": "2026-12-20T18:59:00.459505463+00:00"
+    },
     "4a6203d3-8237-4b88-9025-48ba630034f6": {
       "author": "Codex",
       "change_id": "4a6203d3-8237-4b88-9025-48ba630034f6",
@@ -13357,6 +13391,19 @@
       "title": "Keep static literals on their owning module, including ExUnit-only classes",
       "updated_at": "2026-12-20T04:01:06.344142377+00:00"
     },
+    "90a909bb-5ded-41a5-9858-1f866703e0d9": {
+      "author": "Codex",
+      "change_id": "90a909bb-5ded-41a5-9858-1f866703e0d9",
+      "created_at": "2026-12-20T18:58:00.147721221+00:00",
+      "description": "Use the same listener and check the remaining HTTP/1.1 response and socket closure without requesting Connection: close. This makes premature listener shutdown and incomplete chunked bodies observable.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Hold the keep-alive upload open until both HTTP/2 clients have finished",
+      "updated_at": "2026-12-20T18:58:00.147721221+00:00"
+    },
     "90d3c6f0-0c30-438c-82b7-d28e647bff4c": {
       "author": "Codex",
       "change_id": "90d3c6f0-0c30-438c-82b7-d28e647bff4c",
@@ -14676,9 +14723,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Verify mixed HTTP/1.1 and HTTP/2 uploads during listener shutdown",
-      "updated_at": "2026-12-20T18:57:08.677695785+00:00"
+      "updated_at": "2026-12-20T18:59:00.624727278+00:00"
     },
     "b2c28c7c-4240-4fdc-aedb-d52e1f436757": {
       "author": "Codex",
