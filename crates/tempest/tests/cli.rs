@@ -871,6 +871,60 @@ end
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_connected_imports_preserve_types_and_host_effects() {
+    let files = [
+        (
+            "main.temper",
+            r#"
+let { preserve, relay } = import("./helpers");
+export let number(): Int { preserve(42) }
+export let order(id: String): String { relay<String>(id) }
+export let flag(): Boolean { preserve<Boolean>(false) }
+"#,
+        ),
+        (
+            "helpers/main.temper",
+            r#"
+@connected
+export let preserve<T>(value: T): T;
+export let relay<C>(conn: C): C { preserve<C>(conn) }
+"#,
+        ),
+        (
+            "helpers/_connected/preserve.ex",
+            "fn value -> IO.inspect(value) end",
+        ),
+    ];
+    with_library("elixir-connected-imports", &files, |dir| {
+        let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_eq!(code, 0, "{out}{err}");
+        if let Some(elixir) = temper_be_testkit::tool("ELIXIR", "elixir") {
+            let output = Command::new(elixir)
+                .current_dir(Path::new(dir).join("temper.out/elixir/a"))
+                .args([
+                    "-r",
+                    "lib/main.ex",
+                    "-e",
+                    r#"
+                    42 = Temper.A.number()
+                    "A-42" = Temper.A.order("A-42")
+                    false = Temper.A.flag()
+                    "#,
+                ])
+                .output()
+                .unwrap();
+            assert!(output.status.success(), "{output:?}");
+            assert!(output.stderr.is_empty(), "{output:?}");
+            assert_eq!(
+                String::from_utf8(output.stdout).unwrap(),
+                "42\n\"A-42\"\nfalse\n"
+            );
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_connected_requires_host_only_when_selected() {
     let source = r#"@connected export let select(): Int { 42 }"#;
     with_library(

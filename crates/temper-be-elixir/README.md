@@ -80,7 +80,7 @@ declares the following operation.
 
 ```temper
 @connected
-let putHeader(conn: AnyValue, key: String, value: String): AnyValue;
+let putHeader<C>(conn: C, key: String, value: String): C;
 ```
 
 Its [host file](examples/plug/order_client/_connected/putHeader.ex)
@@ -112,9 +112,10 @@ removed before analyzing mutations, so a host call stays effectful even
 if its fallback looks pure.
 
 The [Plug client](examples/plug/README.md#calling-plug-from-temper)
-passes the connection as an opaque `AnyValue`. The frontend currently
-rejects type parameters in bodiless top-level declarations. Host-backed
-classes are still unsupported.
+passes the connection as an opaque type parameter `C`. Temper checks
+arguments and preserves the result type at each call. The host must
+honor the signature. Elixir receives the connection directly, with no
+runtime type parameter. Host-backed classes are still unsupported.
 
 ## Function imports
 
@@ -242,7 +243,10 @@ the defining module. An `@auto("==")` method still compares fields.
 Imported classes require immutable scalar fields and no type parameters.
 They can implement exported interfaces. Functions and methods can take
 and return exported classes, interfaces and scalars, including nullable
-forms. They must be non-generic, non-bubbling and state-free. Void
+forms. Top-level functions can also pass their own unbounded type
+parameters directly as arguments and results, as in `relay<C>(conn: C): C`.
+Generic methods and nested generic containers remain unsupported here.
+Imported calls must be non-bubbling and require no runtime heap. Void
 results are supported.
 
 ### Imported protocols
