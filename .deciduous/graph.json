@@ -720,6 +720,16 @@
       "to_change_id": "b798c957-5f00-4e52-9a0e-27267a936527",
       "weight": 1.0
     },
+    "2059a07832935c582670": {
+      "author": "Codex",
+      "created_at": "2026-12-20T14:19:58.290078315+00:00",
+      "edge_id": "2059a07832935c582670",
+      "edge_type": "leads_to",
+      "from_change_id": "cac0751e-475f-4ef5-96ba-b487b95b588c",
+      "rationale": "Isolated source experiment establishes the first two compile dependencies.",
+      "to_change_id": "cae21336-1667-4c90-9390-78d364e6487e",
+      "weight": 1.0
+    },
     "209b5cebf2b5e3500853": {
       "author": "Codex",
       "created_at": "2026-12-20T04:27:24.915129067+00:00",
@@ -1178,6 +1188,16 @@
       "from_change_id": "e5571764-d7b5-4bf9-a1de-193a326dd12c",
       "rationale": "Observe callback order and configuration priority",
       "to_change_id": "37835876-c29b-4fa8-898c-4af2e7717313",
+      "weight": 1.0
+    },
+    "38859772116e4ceb2779": {
+      "author": "Codex",
+      "created_at": "2026-12-20T14:19:57.902324536+00:00",
+      "edge_id": "38859772116e4ceb2779",
+      "edge_type": "leads_to",
+      "from_change_id": "32633df4-cf1c-4052-88b5-f5b52c7249d6",
+      "rationale": "HTTP overrides, rescue identity, packaged imports and caller exceptions verified.",
+      "to_change_id": "05d59b63-e73b-49a1-8b54-44ca8f8a144b",
       "weight": 1.0
     },
     "389649f6e015db462d0a": {
@@ -1948,6 +1968,16 @@
       "from_change_id": "c3432604-9dee-4a47-a934-c682eaade5f8",
       "rationale": "Rebuild and compare both optimization stages against the original generated module",
       "to_change_id": "8a88946a-b487-4d18-a3ef-1f59a67f020e",
+      "weight": 1.0
+    },
+    "5f4b523b3008a95dfe4c": {
+      "author": "Codex",
+      "created_at": "2026-12-20T14:19:35.884059837+00:00",
+      "edge_id": "5f4b523b3008a95dfe4c",
+      "edge_type": "leads_to",
+      "from_change_id": "32633df4-cf1c-4052-88b5-f5b52c7249d6",
+      "rationale": "Probe the remaining import independently from hidden struct and packaging dependencies.",
+      "to_change_id": "cac0751e-475f-4ef5-96ba-b487b95b588c",
       "weight": 1.0
     },
     "6039013daa5ddcb24bcd": {
@@ -3660,6 +3690,16 @@
       "to_change_id": "4a9078d0-15b5-4993-a2cd-f631a96b0f40",
       "weight": 1.0
     },
+    "a3844ffe72c5fc329def": {
+      "author": "Codex",
+      "created_at": "2026-12-20T14:19:58.436572160+00:00",
+      "edge_id": "a3844ffe72c5fc329def",
+      "edge_type": "leads_to",
+      "from_change_id": "05d59b63-e73b-49a1-8b54-44ca8f8a144b",
+      "rationale": "A single direct import does not guarantee package independence.",
+      "to_change_id": "cae21336-1667-4c90-9390-78d364e6487e",
+      "weight": 1.0
+    },
     "a3f10d4113f27fa1609f": {
       "author": "Codex",
       "created_at": "2026-12-20T06:10:45.140112220+00:00",
@@ -4800,6 +4840,16 @@
       "to_change_id": "d5e78ecf-46d3-497b-9644-07627fbe5dd7",
       "weight": 1.0
     },
+    "db1bf5a9bd1f250c5f79": {
+      "author": "Codex",
+      "created_at": "2026-12-20T14:17:47.224119896+00:00",
+      "edge_id": "db1bf5a9bd1f250c5f79",
+      "edge_type": "leads_to",
+      "from_change_id": "15da302c-4089-40f1-a2a5-22b90a0599d2",
+      "rationale": "The profile selects owners, the compiler checks constructor compatibility and the host profile keeps existing identities.",
+      "to_change_id": "32633df4-cf1c-4052-88b5-f5b52c7249d6",
+      "weight": 1.0
+    },
     "db3569b007cbb8206e97": {
       "author": "Codex",
       "created_at": "2026-12-20T06:05:30.311025422+00:00",
@@ -5835,6 +5885,20 @@
       "title": "Generate the four deprecated Plug.MIME exports using typed MIME calls",
       "updated_at": "2026-12-20T11:27:06.645755604+00:00"
     },
+    "05d59b63-e73b-49a1-8b54-44ca8f8a144b": {
+      "author": "Codex",
+      "change_id": "05d59b63-e73b-49a1-8b54-44ca8f8a144b",
+      "created_at": "2026-12-20T14:19:57.647057240+00:00",
+      "description": "Zero upstream behaviours. 60 modules and 362 exports. Three Rust unit checks, CLI mapping diagnostics, strict Clippy, 150 portable checks per target, 222 host and 65 native Mix, 205 comparisons, 14 pipelines per profile, Cowboy and all three upstream profiles (565 tests and 76 doctests each) passed. Standalone runner initially caught a Mix-only test reference. Moved test to Mix and reran native Mix, six standalone tests and remaining verification stages. Final generated host and native sources matched tested files byte for byte. Controlled BEAM exact 8/13 without metadata and 2/13 with.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "6ce7e8daf8fda16aeeb63c8d1d9180b1917d5bc6"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Native Plug uses six generated exceptions and one remaining host protocol import",
+      "updated_at": "2026-12-20T14:19:57.787369403+00:00"
+    },
     "06cdd01a-4c04-4b63-94ef-aba9a64e3692": {
       "author": "Codex",
       "change_id": "06cdd01a-4c04-4b63-94ef-aba9a64e3692",
@@ -6276,9 +6340,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Select validated native exception constructors and preserve host dispatch",
-      "updated_at": "2026-12-20T14:11:28.378358888+00:00"
+      "updated_at": "2026-12-20T14:19:58.056065344+00:00"
     },
     "160cc92a-92c7-480c-a97d-1a1c027aae09": {
       "author": "Codex",
@@ -7270,6 +7334,20 @@
       "status": "completed",
       "title": "Fold reversed plug declarations in Temper during Elixir macro expansion",
       "updated_at": "2026-12-20T05:42:20.286751091+00:00"
+    },
+    "32633df4-cf1c-4052-88b5-f5b52c7249d6": {
+      "author": "Codex",
+      "change_id": "32633df4-cf1c-4052-88b5-f5b52c7249d6",
+      "created_at": "2026-12-20T14:17:42.318345765+00:00",
+      "description": "An optional connection_struct.errors map selects among six known host contracts. Validate exception bindings and literal status before output. Keep missing entries on host defaults. Propagate the same query owner into the default, fetch path and debugger rescue while preserving explicit caller overrides. Keep Plug.Exception.impl_for/1 to honor custom host extensions.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "2775583a4a3c1551cb77dc8fc3fb76dd7e3d10a5"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Choose exception identities explicitly on native connection bindings",
+      "updated_at": "2026-12-20T14:17:47.092989565+00:00"
     },
     "3280f2fd-e30a-4093-85be-0cb6e0e9d371": {
       "author": "Robert  Grayson",
@@ -11988,6 +12066,20 @@
       "title": "Replace Plug UTF-8 validation and nested assembly in generated query decoding",
       "updated_at": "2026-12-20T02:24:44.373093455+00:00"
     },
+    "cac0751e-475f-4ef5-96ba-b487b95b588c": {
+      "author": "Codex",
+      "change_id": "cac0751e-475f-4ef5-96ba-b487b95b588c",
+      "created_at": "2026-12-20T14:19:10.023470164+00:00",
+      "description": "With only MIME, plug_crypto and telemetry visible, compilation stops at the Plug.Upload struct. The compiled app needs plug.app. Precompiled query decoding works but status lookup calls unavailable Plug.Exception.impl_for/1. An isolated temporary source experiment using a tagged Upload map pattern and native MalformedURIError compiled and sent a 200 response. Warnings remained for two multipart rescue modules and the protocol lookup. No experimental output was used in the checked package.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "030713f6d50616d74b2fc836a0bb3288e9bca865"
+      },
+      "node_type": "observation",
+      "status": "completed",
+      "title": "Native package isolation has distinct source, startup and protocol gaps",
+      "updated_at": "2026-12-20T14:19:35.748634954+00:00"
+    },
     "caca495e-7f34-4e7f-b3d1-69dbc3679e1e": {
       "author": "Codex",
       "change_id": "caca495e-7f34-4e7f-b3d1-69dbc3679e1e",
@@ -12000,6 +12092,19 @@
       "status": "pending",
       "title": "Support private and aliased ListBuilder instances in class workloads",
       "updated_at": "2026-12-20T04:02:22.358112446+00:00"
+    },
+    "cae21336-1667-4c90-9390-78d364e6487e": {
+      "author": "Codex",
+      "change_id": "cae21336-1667-4c90-9390-78d364e6487e",
+      "created_at": "2026-12-20T14:19:58.170783506+00:00",
+      "description": "Start with the reproducible isolated probes. Preserve host Upload interop using a tagged pattern, select validated MalformedURIError and address rescue and protocol warnings. Preserve custom protocol priority with Plug present and fall back locally without it. Test isolated Mix dependencies and application startup, generated default adapters and dynamic parser and session module selection. Keep upstream and controlled BEAM suites. Unmodified Cowboy and broader production criteria remain.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Compile and run the native Plug package without upstream Plug on the code path",
+      "updated_at": "2026-12-20T14:19:58.170783506+00:00"
     },
     "cb4b48af-2385-4d89-accb-216468ef116c": {
       "author": "Robert  Grayson",
