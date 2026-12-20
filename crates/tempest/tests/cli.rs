@@ -2313,9 +2313,11 @@ let { select } = import("./headers");
 let missing(): String? { console.log("missing"); null }
 let local(enabled: Boolean = true, size: Int = 42): String { "${enabled}:${size}" }
 export let route(path: String): Void {
+  let direct = select;
   let transform = [select][0];
   let options = [local][0];
   console.log("start");
+  console.log(direct(path, "alias"));
   console.log(transform(path));
   console.log(transform(path, "text/plain"));
   console.log(transform(path, missing(), "reply"));
@@ -2333,12 +2335,13 @@ route("/one");
         assert_eq!(code, 0, "{err}");
         assert_eq!(
             expected,
-            "start\ndefault\n/one:application/json:application/json\n/one:text/plain:text/plain\nmissing\ndefault\n/one:application/json:reply\n/one:given:exact\ntrue:42\nfalse:0\n"
+            "start\n/one:alias:alias\ndefault\n/one:application/json:application/json\n/one:text/plain:text/plain\nmissing\ndefault\n/one:application/json:reply\n/one:given:exact\ntrue:42\nfalse:0\n"
         );
         let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
         assert_eq!(code, 0, "{out}{err}");
         let text =
             fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        assert!(!text.contains("direct = &"), "{text}");
         for fragment in [
             "&Temper.A.Headers.select/3",
             "&local/2",

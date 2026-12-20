@@ -10,9 +10,13 @@ pub fn lower(p: Program, names: &QNames) -> Program {
     let mut assignments = vec![];
     let mut candidates = HashSet::new();
     let mut captured = HashSet::new();
+    let mut referenced = HashSet::new();
     for root in p.modules.iter().flat_map(|m| m.roots()) {
         walk(&p, root, &mut |id| match p.nodes.get(id) {
             Node::Block { .. } => blocks.push(id),
+            Node::Local { local } | Node::Assign { local, .. } => {
+                referenced.insert(local);
+            }
             // The frontend can retain an assignment expression after
             // eliminating an unreachable orelse. Drop only its discarded
             // Void wrapper, preserving the statement's original position.
@@ -53,6 +57,18 @@ pub fn lower(p: Program, names: &QNames) -> Program {
         let stmts = b.program().nodes.kids(block).to_vec();
         let mut keep = Vec::new();
         for (i, &stmt) in stmts.iter().enumerate() {
+            // Resolving calls through an alias can leave its capture unused.
+            // A named reference alone never runs the function or its defaults.
+            if let Node::Let {
+                local,
+                init: Some(value),
+            } = b.program().nodes.get(stmt)
+                && matches!(b.program().nodes.get(value), Node::FunctionRef { .. })
+                && !referenced.contains(&local)
+                && !captured.contains(&local)
+            {
+                continue;
+            }
             // Scalar replacement leaves empty blocks in place of handle aliases.
             if matches!(b.program().nodes.get(stmt), Node::Block { .. })
                 && b.program().nodes.kids(stmt).is_empty()
