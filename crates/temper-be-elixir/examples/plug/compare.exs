@@ -203,6 +203,37 @@ defmodule PlugParityTest do
     :ok
   end
 
+  test "proxy rewrites preserve ordering, duplicate values and nonstandard ports" do
+    proto = :x_forwarded_proto
+    port = :x_forwarded_port
+
+    for {scheme, current} <- [{:http, 80}, {:https, 443}, {:http, 8000}, {:https, 80}],
+        requested <- ["http", "https", "HTTPS", "http,https", <<255>>],
+        supplied <- ["80", "443", "+007", "-1", "34359738368", "80 ", "", <<255>>],
+        rules <- [[proto, port], [port, proto], [proto, port, proto]] do
+      headers = [{"x-forwarded-proto", requested}, {"x-forwarded-port", supplied}]
+      input = %{conn(:get, "/") | scheme: scheme, port: current, req_headers: headers}
+      assert Temper.Plug.RewriteOn.call(input, rules) === Plug.RewriteOn.call(input, rules)
+    end
+
+    for field <- [:scheme, :host, :port, :remote_ip], values <- [[], ["http", "https"]] do
+      input = %{conn(:get, "/") | req_headers: for(value <- values, do: {"x-custom", value})}
+      rules = [{field, "x-custom"}]
+      assert Plug.RewriteOn.call(input, rules) === input
+      assert Temper.Plug.RewriteOn.call(input, rules) === input
+    end
+  end
+
+  test "forwarded addresses split once and configured providers run in the pipeline" do
+    for address <- ["::1,127.0.0.1", "127.0.0.1, ::1", ",127.0.0.1", " ::1", "bad", "::1," <> <<255>>] do
+      headers = [{"x-forwarded-for", address}, {"x-forwarded-host", "a,b"}]
+      input = %{conn(:get, "/") | req_headers: headers}
+      opts = {List, :flatten, [[:x_forwarded_for, [:x_forwarded_host]]]}
+      expected = Plug.RewriteOn.call(input, Plug.RewriteOn.init(opts))
+      assert Temper.Plug.run(input, [{Temper.Plug.RewriteOn, opts}]) === expected
+    end
+  end
+
   test "request IDs use the first header and count bytes at both boundaries" do
     opts = [http_header: "x-trace", assign_as: :trace, logger_metadata_key: :trace_id]
     assert Temper.Plug.RequestId.init(opts) === Plug.RequestId.init(opts)

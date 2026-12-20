@@ -27,6 +27,7 @@ defmodule Upstream do
     "plug/conn/status_test" => "80eb12c58da6630726de98bd9eaba952299a49597e0d38923014436c675bb81c",
     "test_helper" => "7046880f44549672b71b623e7858145ad238529d38b36d45a45fd9dfa60e38b5",
     "plug/head_test" => "b7baaecd4724eeed388c707da251244165ba26d5145abc3131c5778c81c1a5c1",
+    "plug/rewrite_on_test" => "a582880d09ff5023e1eeeb68a0143442ba5e4d6725ab1c52277e953d6fe7b644",
     "plug/request_id_test" => "8f8b3ad371b2ff8a15a1467639c6caa837ddf46f0c7db390a0615d8c329e4132",
     "plug/method_override_test" =>
       "fc45bf7ff32c670072df9af2b34824769662923885581887945c7d93a6990bf0",
@@ -262,7 +263,7 @@ defmodule Upstream do
       {:., dot, [{:__aliases__, meta, [:Plug]}, op]} when op in [:run, :forward] ->
         {:., dot, [{:__aliases__, meta, [:Temper, :Plug]}, op]}
 
-      {:__aliases__, meta, [:Plug, module]} when module in [:Head, :MethodOverride, :RequestId, :Session] ->
+      {:__aliases__, meta, [:Plug, module]} when module in [:Head, :MethodOverride, :RequestId, :RewriteOn, :Session] ->
         {:__aliases__, meta, [:Temper, :Plug, module]}
 
       {:__aliases__, meta, [:Plug, :Parsers]} when suite in ["parsers", "parsers/json"] ->
@@ -295,6 +296,9 @@ defmodule Upstream do
 
         "head" ->
           {Plug.Head, Temper.Plug.Head, [call: 2]}
+
+        "rewrite_on" ->
+          {Plug.RewriteOn, Temper.Plug.RewriteOn, [init: 1, call: 2]}
 
         "request_id" ->
           {Plug.RequestId, Temper.Plug.RequestId, [init: 1, call: 2]}
@@ -400,6 +404,15 @@ defmodule Upstream do
     if mode == "generated" do
       Code.require_file("temper.out/elixir/middleware/lib/main.ex", __DIR__)
       modules = Code.require_file("temper.out/elixir/middleware/lib/bindings.ex", __DIR__)
+      {_, rewrite} = List.keyfind(modules, Temper.Plug.RewriteOn, 0)
+      {:ok, {_, [imports: rewrite_calls]}} = :beam_lib.chunks(rewrite, [:imports])
+      true = {Temper.Plug.Conn, :get_req_header, 2} in rewrite_calls
+
+      for {fun, arity} <- [rewrite_on: 3, rewrite_header: 4, rewrite_scheme: 6] do
+        true = {Temper.Middleware, fun, arity} in rewrite_calls
+      end
+
+      false = Enum.any?(rewrite_calls, fn {mod, _, _} -> mod in [Plug.RewriteOn, Plug.Conn] end)
       {_, request_id} = List.keyfind(modules, Temper.Plug.RequestId, 0)
       {:ok, {_, [imports: id_calls]}} = :beam_lib.chunks(request_id, [:imports])
       true = {Temper.Middleware, :request_id, 3} in id_calls
@@ -571,6 +584,7 @@ defmodule Upstream do
             "head",
             "method_override",
             "request_id",
+            "rewrite_on",
             "html",
             "conn",
             "session",
@@ -635,7 +649,7 @@ defmodule Upstream do
         count
       end
 
-    [3, 8, 7, 8, 126, 13, 12, 16, 29, 41, 32, 16, 6] = counts
+    [3, 8, 7, 13, 8, 126, 13, 12, 16, 29, 41, 32, 16, 6] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = ExUnit.run()
     true = total == Enum.sum(counts)
   end
