@@ -4054,6 +4054,16 @@ fn elixir_plug_string_and_branch_semantics() {
                 r#""kind": "plug_parsers", "too_large": "Temper.Plug.TimeoutError""#,
                 "requires an exception binding with status 413",
             ),
+            (
+                r#""kind": "plug_parsers""#,
+                r#""kind": "plug_parsers", "unsupported_media": "Temper.Plug.Parsers.ParseError""#,
+                "requires media_type renderer with status 415",
+            ),
+            (
+                r#""kind": "multipart_parser""#,
+                r#""kind": "multipart_parser", "parse_error": "Temper.Plug.BadRequestError""#,
+                "requires exception renderer with status 400",
+            ),
             ("parserParams", "overlayMap", "expected four maps"),
             ("runSteps", "runPipeline", "expected generic parser steps"),
             ("parsesBody", "parserParams", "expected methods"),
@@ -9174,9 +9184,75 @@ fn elixir_parser_read_errors_require_matching_exception_bindings() {
                 {"kind":"query_decoder","module":"Temper.Query","function":"queryPairs","path":"queryPath"},
                 {"kind":"exception","module":"Temper.ConnectionFailure","function":"badRequestErrorDefaults"},
                 {"kind":"exception","module":"Temper.Slow","function":"timeoutErrorDefaults"},
+                {"kind":"exception","module":"Temper.Cause","function":"malformedRequest","render":{"field":"exception","status":400}},
+                {"kind":"exception","module":"Temper.Media","function":"unsupportedMedia","render":{"field":"media_type","status":415}},
                 {"kind":"exception","module":"Temper.Plain","function":"notSentErrorDefaults"}
             ]);
             let file = root.join("temper.out/elixir/a/lib/bindings.ex");
+            for (field, value, diagnostic) in [
+                (
+                    "parse_error",
+                    "Temper.ConnectionFailure",
+                    "exception renderer with status 400",
+                ),
+                (
+                    "parse_error",
+                    "Temper.Media",
+                    "exception renderer with status 400",
+                ),
+                (
+                    "parse_error",
+                    "Temper.Missing",
+                    "exception renderer with status 400",
+                ),
+            ] {
+                let mut bad = manifest.clone();
+                bad[1][field] = value.into();
+                let (code, out, err) = build(&bad);
+                assert!(
+                    code != 0 && format!("{out}{err}").contains(diagnostic),
+                    "{out}{err}"
+                );
+            }
+            let mut wrong_shape = manifest.clone();
+            wrong_shape[0]["bad_encoding"] = "Temper.Cause".into();
+            let (code, out, err) = build(&wrong_shape);
+            assert!(
+                code != 0 && format!("{out}{err}").contains("exception binding with status 400"),
+                "{out}{err}"
+            );
+            manifest[1]["parse_error"] = "Temper.Cause".into();
+            for (pointer, value, diagnostic) in [
+                (
+                    "/6/render/status",
+                    serde_json::json!(415),
+                    "exception renderer with status 400",
+                ),
+                ("/6/render/status", serde_json::json!(99), "renderer status"),
+                (
+                    "/6/function",
+                    serde_json::json!("unsupportedMedia"),
+                    "exception renderer with 2",
+                ),
+                (
+                    "/7/function",
+                    serde_json::json!("malformedRequest"),
+                    "media_type renderer with 1",
+                ),
+                (
+                    "/7/render/field",
+                    serde_json::json!("bogus"),
+                    "unknown variant",
+                ),
+            ] {
+                let mut bad = manifest.clone();
+                *bad.pointer_mut(pointer).unwrap() = value;
+                let (code, out, err) = build(&bad);
+                assert!(
+                    code != 0 && format!("{out}{err}").contains(diagnostic),
+                    "{out}{err}"
+                );
+            }
             manifest[0]["bad_encoding"] = "Temper.Slow".into();
             let (code, out, err) = build(&manifest);
             assert!(
@@ -9211,6 +9287,7 @@ fn elixir_parser_read_errors_require_matching_exception_bindings() {
             assert_eq!(
                 fs::read_to_string(file).unwrap(),
                 original
+                    .replace("Plug.Parsers.ParseError", "Temper.Cause")
                     .replace("Plug.Parsers.BadEncodingError", "Temper.ConnectionFailure")
                     .replace("Plug.TimeoutError", "Temper.Slow")
                     .replace("Plug.BadRequestError", "Temper.ConnectionFailure")

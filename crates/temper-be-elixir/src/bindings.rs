@@ -12,6 +12,50 @@ mod iodata;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+struct ExceptionRenderer {
+    field: ExceptionField,
+    status: u16,
+}
+
+#[derive(Deserialize, Copy, Clone, PartialEq)]
+#[serde(rename_all = "snake_case")]
+enum ExceptionField {
+    Exception,
+    MediaType,
+}
+
+impl ExceptionRenderer {
+    fn emit(&self, target: &str, params: &[TypeId], result: TypeId) -> Result<String, String> {
+        if !(100..=999).contains(&self.status) {
+            return Err("expected exception renderer status in 100..999".into());
+        }
+        let (field, args, arity) = match self.field {
+            ExceptionField::Exception => (
+                "exception",
+                "inspect(value.__struct__), inspect(Exception.message(value))",
+                2,
+            ),
+            ExceptionField::MediaType => ("media_type", "to_string(value)", 1),
+        };
+        if result != TypeId::STRING
+            || params.len() != arity
+            || !params.iter().all(|ty| *ty == TypeId::STRING)
+        {
+            return Err(format!(
+                "expected {field} renderer with {arity} String arguments returning String"
+            ));
+        }
+        // Keep the term in the struct. Message rendering may invoke user
+        // protocols or an exception callback and must only happen on demand.
+        Ok(format!(
+            "defexception {field}: nil, plug_status: {}\n\n@impl true\ndef message(%{{{field}: value}}), do: {target}({args})",
+            self.status
+        ))
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct ReadErrors {
     bad_request: String,
     timeout: String,
@@ -145,6 +189,7 @@ enum Binding {
         callback: String,
     },
     PlugParsers {
+        unsupported_media: Option<String>,
         too_large: Option<String>,
         module: String,
         function: String,
@@ -158,6 +203,7 @@ enum Binding {
         accepts: String,
     },
     JsonParser {
+        parse_error: Option<String>,
         read_errors: Option<ReadErrors>,
         module: String,
         function: String,
@@ -205,6 +251,7 @@ enum Binding {
         transfer: String,
     },
     MultipartParser {
+        parse_error: Option<String>,
         bad_encoding: Option<String>,
         upload: Option<String>,
         module: String,
@@ -310,6 +357,7 @@ enum Binding {
         wrapper: String,
     },
     Exception {
+        render: Option<ExceptionRenderer>,
         module: String,
         function: String,
     },
@@ -630,7 +678,9 @@ impl Generator<'_> {
                 | Binding::ErrorHandler {
                     module, function, ..
                 }
-                | Binding::Exception { module, function }
+                | Binding::Exception {
+                    module, function, ..
+                }
                 | Binding::ExceptionWrapper { module, function }
                 | Binding::ResponseCookie { module, function }
                 | Binding::Logger {
@@ -1297,8 +1347,11 @@ impl Generator<'_> {
         // not affect the parser. A module with exception/1 alone is insufficient.
         let require_error =
             |owner: &str, name: &String, expected: Option<i32>| -> Result<(), String> {
-                if let Some(Binding::Exception { function, .. }) =
-                    definitions.get(&(name, "exception".to_owned(), 1))
+                if let Some(Binding::Exception {
+                    function,
+                    render: None,
+                    ..
+                }) = definitions.get(&(name, "exception".to_owned(), 1))
                 {
                     // Every exception definition has already passed the literal
                     // check. Only message-only exceptions lack a status pair.
@@ -1319,7 +1372,46 @@ impl Generator<'_> {
                     "{FILE}: {owner} requires an exception binding {shape} in {name}"
                 ))
             };
+        // A wrapped cause and a plain message can share HTTP status 400,
+        // but they have different constructor fields.
+        let require_renderer = |owner: &str,
+                                name: &String,
+                                field: ExceptionField,
+                                status: u16|
+         -> Result<(), String> {
+            if matches!(definitions.get(&(name, "exception".to_owned(), 1)),
+                Some(Binding::Exception { render: Some(renderer), .. })
+                if renderer.field == field && renderer.status == status)
+            {
+                return Ok(());
+            }
+            let field = match field {
+                ExceptionField::Exception => "exception",
+                ExceptionField::MediaType => "media_type",
+            };
+            Err(format!(
+                "{FILE}: {owner} requires {field} renderer with status {status} in {name}"
+            ))
+        };
         for binding in &bindings {
+            match binding {
+                Binding::JsonParser {
+                    module,
+                    parse_error: Some(name),
+                    ..
+                }
+                | Binding::MultipartParser {
+                    module,
+                    parse_error: Some(name),
+                    ..
+                } => require_renderer(module, name, ExceptionField::Exception, 400)?,
+                Binding::PlugParsers {
+                    module,
+                    unsupported_media: Some(name),
+                    ..
+                } => require_renderer(module, name, ExceptionField::MediaType, 415)?,
+                _ => {}
+            }
             match binding {
                 Binding::JsonParser {
                     module,
@@ -2785,6 +2877,7 @@ end"
                 return Ok((callback.clone(), 1, text));
             }
             Binding::PlugParsers {
+                unsupported_media,
                 too_large,
                 connection,
                 form_parser,
@@ -2841,6 +2934,12 @@ end"
                             .as_deref()
                             .unwrap_or("Plug.Parsers.RequestTooLargeError"),
                     )
+                    .replace(
+                        ":temper_unsupported_media",
+                        unsupported_media
+                            .as_deref()
+                            .unwrap_or("Plug.Parsers.UnsupportedMediaTypeError"),
+                    )
                     .replace(":temper_form", form_parser)
                     .replace(
                         "Temper.Media.content_type",
@@ -2858,6 +2957,7 @@ end"
                 return Ok(("call".into(), 2, format!("{code}\n\n{traversal}")));
             }
             Binding::JsonParser {
+                parse_error,
                 read_errors,
                 connection,
                 accepts,
@@ -2882,7 +2982,10 @@ end"
                         "Temper.Portable.accepts_json",
                         &media_predicate(accepts, "JSON")?,
                     );
-                let code = ReadErrors::emit(&code, read_errors.as_ref());
+                let code = ReadErrors::emit(&code, read_errors.as_ref()).replace(
+                    ":temper_parse_error",
+                    parse_error.as_deref().unwrap_or("Plug.Parsers.ParseError"),
+                );
                 return Ok(("parse".into(), 5, code));
             }
             Binding::PlugStatic {
@@ -3086,6 +3189,7 @@ end"
                 return Ok(("random_file".into(), 1, code));
             }
             Binding::MultipartParser {
+                parse_error,
                 upload,
                 connection,
                 utils,
@@ -3124,6 +3228,10 @@ end"
                     .replace("Temper.Connection.", &format!("{connection}."))
                     .replace("Temper.Decoder.", &format!("{query_module}."))
                     .replace("Temper.Utils.", &format!("{utils}."));
+                let code = code.replace(
+                    ":temper_parse_error",
+                    parse_error.as_deref().unwrap_or("Plug.Parsers.ParseError"),
+                );
                 return Ok(("parse".into(), 5, code));
             }
             Binding::FormParser {
@@ -3447,7 +3555,14 @@ end"
                     .replace(":byte_replacements", &table);
                 return Ok((name.clone(), 1, body));
             }
-            Binding::Exception { .. } => {
+            Binding::Exception {
+                render: Some(renderer),
+                ..
+            } => {
+                let code = renderer.emit(&target, sig.params, sig.result)?;
+                return Ok(("exception".into(), 1, code));
+            }
+            Binding::Exception { render: None, .. } => {
                 let error = "expected a nullary literal String or Pair<Int, String> with status in 100..999 (the message may be String?)";
                 if !sig.params.is_empty() {
                     return Err(error.into());

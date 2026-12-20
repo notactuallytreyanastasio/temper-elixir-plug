@@ -52,7 +52,7 @@ defp decode({:ok, body, conn}, {mod, fun, args}, opts) do
     try do
       apply(mod, fun, [body | args])
     rescue
-      error -> raise Plug.Parsers.ParseError, exception: error
+      error -> raise :temper_parse_error, exception: error
     end
 
   params = Temper.Portable.json_params(value, is_map(value), nest !== false, &%{"_json" => &1})

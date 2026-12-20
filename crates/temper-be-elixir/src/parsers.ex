@@ -75,7 +75,7 @@ def call(conn, {parsers, pass, limit, validate}) do
             if Temper.Portable.accepts_media(type, subtype, pass) do
               merge_params(next, %{}, query)
             else
-              raise Plug.Parsers.UnsupportedMediaTypeError, media_type: "#{type}/#{subtype}"
+              raise :temper_unsupported_media, media_type: "#{type}/#{subtype}"
             end
 
           {:error, :too_large, _} ->

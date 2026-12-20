@@ -23,7 +23,7 @@ def parse(conn, type, subtype, _headers, config) do
   end
 rescue
   error in [:temper_passthrough] -> reraise error, __STACKTRACE__
-  error -> reraise Plug.Parsers.ParseError.exception(exception: error), __STACKTRACE__
+  error -> reraise :temper_parse_error.exception(exception: error), __STACKTRACE__
 end
 
 def multipart_to_params(parts, conn, _) do
