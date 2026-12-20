@@ -1820,6 +1820,16 @@
       "to_change_id": "9729f740-2cdc-4b09-95f8-61fb0dd4b740",
       "weight": 1.0
     },
+    "460c1cac1ddbdaacc439": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:00:34.265014848+00:00",
+      "edge_id": "460c1cac1ddbdaacc439",
+      "edge_type": "leads_to",
+      "from_change_id": "025092df-6ff4-4b2d-bbe3-11db92597f9c",
+      "rationale": "Extend behavioral coverage through application routes",
+      "to_change_id": "de62f56b-7607-45fc-9794-72ad7f004f1f",
+      "weight": 1.0
+    },
     "461d2346463e2b0bd819": {
       "author": "Codex",
       "created_at": "2026-12-20T16:11:14.338108946+00:00",
@@ -2208,6 +2218,16 @@
       "from_change_id": "3c78ead2-604c-4c8e-ad6b-fc67f5f80366",
       "rationale": "Keep deletion handling in Temper",
       "to_change_id": "a888c851-ffb1-44ad-9d17-1b2219226fab",
+      "weight": 1.0
+    },
+    "52989418dd443d16673c": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:01:00.501085231+00:00",
+      "edge_id": "52989418dd443d16673c",
+      "edge_type": "leads_to",
+      "from_change_id": "8a967e40-3a69-4c7c-ab98-75af44653bd6",
+      "rationale": "Extend black-box coverage to the filesystem and caching",
+      "to_change_id": "e11ebe9e-53bb-441a-89e5-a8bc1dbdfafe",
       "weight": 1.0
     },
     "53477f690640ce79a852": {
@@ -5670,6 +5690,16 @@
       "to_change_id": "d33a8c6e-de33-4076-8cfe-2a0673300d72",
       "weight": 1.0
     },
+    "d109aa55d4637ee690df": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:00:59.830743399+00:00",
+      "edge_id": "d109aa55d4637ee690df",
+      "edge_type": "leads_to",
+      "from_change_id": "de62f56b-7607-45fc-9794-72ad7f004f1f",
+      "rationale": "Compare complete adapter responses and halt effects",
+      "to_change_id": "8a967e40-3a69-4c7c-ab98-75af44653bd6",
+      "weight": 1.0
+    },
     "d1888c9e3a7eff390bb3": {
       "author": "Codex",
       "created_at": "2026-12-20T05:11:18.902090967+00:00",
@@ -6992,9 +7022,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Expand black-box Plug coverage through routing, redirects and response cookies",
-      "updated_at": "2026-12-20T17:57:55.385378238+00:00"
+      "updated_at": "2026-12-20T18:01:00.158329789+00:00"
     },
     "0282bc5e-f988-408c-999b-526fbd342fe0": {
       "author": "Codex",
@@ -12094,6 +12124,20 @@
       "title": "Prefix selection at 2048 elements takes about 46 reductions for a first match and 8235 for a miss",
       "updated_at": "2026-12-20T05:56:03.188363041+00:00"
     },
+    "8a967e40-3a69-4c7c-ab98-75af44653bd6": {
+      "author": "Codex",
+      "change_id": "8a967e40-3a69-4c7c-ab98-75af44653bd6",
+      "created_at": "2026-12-20T18:00:59.674323812+00:00",
+      "description": "126 method and segment cases, nine host/suffix/glob cases, 24 cookie exchanges and 35 SSL/proxy exchanges. Full Mix runs passed 235 host and 75 native tests with warnings as errors. No backend change required.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "9e45f088cfe5fffe518563f798937485f803ceae"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "194 routed exchanges per consumer matched Plug including redirect hops and cookie recycling",
+      "updated_at": "2026-12-20T18:00:59.991831641+00:00"
+    },
     "8af692d9-4dba-4da5-b305-5ec9f4ec0f71": {
       "author": "Codex",
       "change_id": "8af692d9-4dba-4da5-b305-5ec9f4ec0f71",
@@ -15200,6 +15244,19 @@
       "title": "Named nested adapter callbacks preserve the generated Plug source",
       "updated_at": "2026-12-20T03:27:47.517761282+00:00"
     },
+    "de62f56b-7607-45fc-9794-72ad7f004f1f": {
+      "author": "Codex",
+      "change_id": "de62f56b-7607-45fc-9794-72ad7f004f1f",
+      "created_at": "2026-12-20T18:00:34.063450297+00:00",
+      "description": "Exercise real method and host matching, decoding, query precedence, wildcard routing, SSL redirects, proxy scheme rewriting and cookie recycling in both Mix consumers. Pin expected responses and side effects separately to avoid accepting a shared failure. Keep HTTP adapter tests separate from these in-process exchanges.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Compile identical routes against both Plug routers and compare client-visible exchanges",
+      "updated_at": "2026-12-20T18:00:34.441882182+00:00"
+    },
     "de936545-1c63-452d-b845-3ff24f6cbb12": {
       "author": "Codex",
       "change_id": "de936545-1c63-452d-b845-3ff24f6cbb12",
@@ -15311,6 +15368,19 @@
       "status": "completed",
       "title": "Port the Plug.Session.COOKIE store and activate the upstream cookie store tests",
       "updated_at": "2026-12-20T07:52:03.363792869+00:00"
+    },
+    "e11ebe9e-53bb-441a-89e5-a8bc1dbdfafe": {
+      "author": "Codex",
+      "change_id": "e11ebe9e-53bb-441a-89e5-a8bc1dbdfafe",
+      "created_at": "2026-12-20T18:01:00.354398296+00:00",
+      "description": "Build a shared static file request matrix for host and native consumers. Cover conditional requests, ranges, encoded filenames, compressed variants, missing files, fallthrough and HEAD responses. Compare statuses, headers and bytes and fix any differences.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Compare observable static asset delivery across generated and upstream Plug",
+      "updated_at": "2026-12-20T18:01:00.354398296+00:00"
     },
     "e1d3f0c7-597a-4029-a9c5-9b8634a8f478": {
       "author": "Codex",
