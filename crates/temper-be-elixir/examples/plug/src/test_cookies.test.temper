@@ -1,0 +1,22 @@
+test("remove only complete cookie names at the start of cookie headers") {
+  let headers = [
+    new Pair("cookie", "id=old"), new Pair("cookie", "id2=keep"),
+    new Pair("cookie", ""), new Pair("cookie", "id="),
+    new Pair("other", "id=keep"), new Pair("cookie", "x=id=keep"),
+  ];
+  let kept = deleteRequestCookie(headers, "id");
+  assert(kept.length == 4);
+  assert(kept[0].value == "id2=keep");
+  assert(kept[1].value == "");
+  assert(kept[2].key == "other");
+  assert(kept[3].value == "x=id=keep");
+}
+
+test("test sessions merge only after selecting the configured source") {
+  let never: fn (): Int = fn (): Int { panic() };
+  let fetch: fn (): Int = fn (): Int { 10 };
+  let fresh: fn (): Int = fn (): Int { 0 };
+  let merge: fn (Int): Int = fn (current: Int): Int { current + 1 };
+  assert(initTestSession<Int>(true, fetch, never, merge) == 11);
+  assert(initTestSession<Int>(false, never, fresh, merge) == 1);
+}

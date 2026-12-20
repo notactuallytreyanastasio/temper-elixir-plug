@@ -1,0 +1,20 @@
+// Test requests hold one cookie per header. Remove every exact key
+// prefix, leaving other names, case variants and wire order intact.
+export let deleteRequestCookie(
+  headers: List<Pair<String, String>>, key: String,
+): List<Pair<String, String>> {
+  let prefix = "${key}=";
+  headers.filter { (header: Pair<String, String>): Boolean =>
+    let value = header.value;
+    header.key != "cookie" || value.indexOf(prefix) != String.begin
+  }
+}
+
+// Fetch an installed store before applying overrides. Fresh sessions skip
+// the store completely. The host enumerates entries only after setup.
+export let initTestSession<C>(
+  configured: Boolean, fetch: fn (): C, fresh: fn (): C, merge: fn (C): C,
+): C {
+  let initial = if (configured) { fetch() } else { fresh() };
+  merge(initial)
+}
