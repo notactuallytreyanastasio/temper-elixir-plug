@@ -1,34 +1,35 @@
 // Keep each backend's connection opaque and return its updated value.
 @connected
-let headers<C>(conn: C, key: String): List<String>;
+class Connection<C>(private conn: C) {
+  public headers(key: String): List<String>;
+  public respond(status: Int, body: String): C;
+  public beforeSend(callback: fn (C): C): C;
+}
+
 @connected
 let putHeader<C>(conn: C, key: String, value: String): C;
-@connected
-let respond<C>(conn: C, status: Int, body: String): C;
 @connected
 let halt<C>(conn: C): C;
 
 export let requireOrder<C>(conn: C): C {
-  let ids = headers<C>(conn, "x-order-id");
+  let request = new Connection<C>(conn);
+  let ids = request.headers("x-order-id");
   if (ids.length == 0) {
-    halt<C>(respond<C>(conn, 400, "missing order"))
+    halt<C>(request.respond(400, "missing order"))
   } else if (ids.length != 1) {
-    halt<C>(respond<C>(conn, 422, "ambiguous order"))
+    halt<C>(request.respond(422, "ambiguous order"))
   } else {
     let id = ids[0];
     if (id == "") {
-      halt<C>(respond<C>(conn, 400, "empty order"))
+      halt<C>(request.respond(400, "empty order"))
     } else {
       putHeader<C>(conn, "x-order-id", id)
     }
   }
 }
 
-@connected
-let beforeSend<C>(conn: C, callback: fn (C): C): C;
-
 export let auditOrder<C>(conn: C, label: String): C {
-  beforeSend<C>(conn, fn (pending: C): C {
+  new Connection<C>(conn).beforeSend(fn (pending: C): C {
     putHeader<C>(pending, "x-order-audit", label)
   })
 }
