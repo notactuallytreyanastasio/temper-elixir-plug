@@ -12,7 +12,18 @@ errors = %{
 
 native =
   Enum.map(bindings, fn
-    %{"kind" => kind} = parser when kind in ["json_parser", "form_parser"] ->
+    %{"kind" => "form_parser"} = parser ->
+      parser
+      |> Map.put("read_errors", errors)
+      |> Map.put("bad_encoding", "Temper.Plug.Parsers.BadEncodingError")
+
+    %{"kind" => "multipart_parser"} = parser ->
+      Map.put(parser, "bad_encoding", "Temper.Plug.Parsers.BadEncodingError")
+
+    %{"kind" => "upload"} = upload ->
+      Map.put(upload, "upload_error", "Temper.Plug.UploadError")
+
+    %{"kind" => "json_parser"} = parser ->
       Map.put(parser, "read_errors", errors)
 
     %{"kind" => "plug_parsers"} = parser ->

@@ -23,7 +23,7 @@ defmodule ParserPipeline do
   use Temper.Plug.ErrorHandler
 
   plug(Temper.Plug.Parsers,
-    parsers: [:urlencoded, :json],
+    parsers: [:urlencoded, :json, :multipart],
     json_decoder: JSON,
     read_timeout: 4321,
     body_reader: {ParserReader, :read, []}
@@ -76,6 +76,67 @@ defmodule ParserErrorsTest do
       assert ParserPipeline.call(input, []).body_params == %{"id" => "42"}
       assert_received {:read, "/ok", 4321}
       refute_received {:read, _, _}
+    end
+  end
+
+  @encoding if hd(System.argv()) == "native",
+              do: Temper.Plug.Parsers.BadEncodingError,
+              else: Plug.Parsers.BadEncodingError
+  @upload if hd(System.argv()) == "native", do: Temper.Plug.UploadError, else: Plug.UploadError
+
+  defp multipart(disposition, bytes) do
+    body =
+      "--testboundary\r\nContent-Disposition: form-data; " <>
+        disposition <>
+        "\r\n\r\n" <> bytes <> "\r\n--testboundary--\r\n"
+
+    Temper.Plug.Test.conn(:post, "/", body)
+    |> Temper.Plug.Conn.put_req_header(
+      "content-type",
+      "multipart/form-data; boundary=testboundary"
+    )
+  end
+
+  test "invalid form fields, multipart bodies and filenames preserve the selected encoding error" do
+    for input <- [
+          request("/ok", "x-www-form-urlencoded") |> Temper.Plug.Conn.put_private(:body, "a=%FF"),
+          multipart("name=a", <<255>>),
+          multipart("name=a; filename*=utf-8''%FF", "body")
+        ] do
+      error = assert_raise @encoding, fn -> ParserPipeline.call(input, []) end
+      assert is_binary(error.message)
+      assert_received {:plug_conn, :sent}
+      refute_received {:plug_conn, :sent}
+      assert {400, _, _} = Temper.Plug.Test.sent_resp(input)
+    end
+  end
+
+  test "upload allocation failure crosses the multipart rescue without a parse wrapper" do
+    pid = start_supervised!(Temper.Plug.Upload)
+    :sys.replace_state(pid, &%{&1 | roots: []})
+    input = multipart("name=file; filename=sample.txt", "body")
+    error = assert_raise @upload, fn -> ParserPipeline.call(input, []) end
+    assert error.message =~ "could not create a tmp directory"
+    assert {500, _, _} = Temper.Plug.Test.sent_resp(input)
+  end
+
+  def fail_conversion(_parts, _conn, error), do: raise(error)
+
+  test "multipart callbacks can still raise the original host exceptions" do
+    for error <- [
+          Plug.UploadError.exception("upload"),
+          Plug.Parsers.BadEncodingError.exception("encoding")
+        ] do
+      opts =
+        Temper.Plug.Parsers.init(
+          parsers: [:multipart],
+          multipart_to_params: {__MODULE__, :fail_conversion, [error]}
+        )
+
+      input = multipart("name=a", "ok")
+
+      assert assert_raise(error.__struct__, fn -> Temper.Plug.Parsers.call(input, opts) end) ===
+               error
     end
   end
 
