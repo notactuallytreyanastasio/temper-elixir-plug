@@ -2234,6 +2234,52 @@ test("builder casts preserve identity") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_empty_is_distinct_from_null_and_preserves_equality_effects() {
+    let source = r#"
+export let make(): Empty { empty() }
+export let isEmpty(value: AnyValue): Boolean { value is Empty }
+export let cast(value: AnyValue): Empty? { (value as Empty) orelse null }
+export let maybe(yes: Boolean): Empty? { if (yes) { empty() } else { null } }
+console.log("${isEmpty(make())} ${isEmpty("ok")} ${cast(make()) != null} ${cast(0) == null}");
+console.log("${maybe(true) != null} ${maybe(false) == null}");
+export let same(a: Empty?, b: Empty?): Boolean { a == b }
+let note(s: String): Empty { console.log(s); empty() }
+console.log("${make() == empty()} ${maybe(false) != empty()} ${same(null,null)} ${same(make(),null)}");
+console.log("${note("left") != note("right")}");
+let require(value: AnyValue): Empty throws Bubble { value as Empty }
+console.log("${(require("ok") orelse null) == null} ${(require(make()) orelse null) != null}");
+"#;
+    with_library("elixir-empty", &[("main.temper", source)], |dir| {
+        let (status, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+        assert_eq!(status, 0, "{out}{err}");
+        let code =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        for line in ["(value === :ok)", "(a === b)", ":ok -> :ok", "_ -> nil"] {
+            assert!(code.contains(line), "{code}");
+        }
+        for backend in ["interp", "elixir"] {
+            if backend == "elixir" && temper_be_testkit::tool("ELIXIR", "elixir").is_none() {
+                continue;
+            }
+            let output = Command::new(env!("CARGO_BIN_EXE_temper"))
+                .env("TEMPER_STRICT_WARNINGS", "1")
+                .args(["run", "-b", backend, "-w", dir, "--library", "a"])
+                .output()
+                .unwrap();
+            assert!(
+                output.status.success() && output.stderr.is_empty(),
+                "{output:?}"
+            );
+            assert_eq!(
+                String::from_utf8(output.stdout).unwrap(),
+                "true false true true\ntrue true\ntrue true true false\nleft\nright\nfalse\ntrue true\n"
+            );
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_generic_classes_use_nominal_runtime_checks() {
     let source = r#"
 export interface Effect<T> {}

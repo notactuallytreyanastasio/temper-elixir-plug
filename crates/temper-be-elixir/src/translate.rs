@@ -1332,6 +1332,18 @@ end"#
         }
     }
 
+    fn empty_cast_operand(&self, body: NodeId) -> Option<NodeId> {
+        let n = &self.p.nodes;
+        let cast = match n.get(body) {
+            Node::AsNullable { value } => value,
+            _ => body,
+        };
+        match n.get(cast) {
+            Node::As { value, .. } if self.core_type(n.ty(cast), "core.type Empty") => Some(value),
+            _ => None,
+        }
+    }
+
     fn render(&self, id: NodeId, lines: &mut Vec<String>) -> Code {
         use Node::*;
         match self.p.nodes.get(id) {
@@ -1361,6 +1373,14 @@ end"#
             } => Ok(format!("is_binary({})", self.eval(value, lines)?)),
             As { value, .. } if self.p.nodes.ty(id) == temper_tmpl::TypeId::STRING => Ok(format!(
                 "(case {} do temper_result when is_binary(temper_result) -> temper_result; _ -> throw(:temper_bubble) end)",
+                self.eval(value, lines)?
+            )),
+            // Empty has one inhabitant. Keep it distinct from nil, including
+            // when a successful cast is wrapped in a nullable result.
+            Is { value, ty } if self.core_type(ty, "core.type Empty") =>
+                Ok(format!("({} === :ok)", self.eval(value, lines)?)),
+            As { value, .. } if self.core_type(self.p.nodes.ty(id), "core.type Empty") => Ok(format!(
+                "(case {} do :ok -> :ok; _ -> throw(:temper_bubble) end)",
                 self.eval(value, lines)?
             )),
             Is { ty, value } if self.core_type(ty, "core.type StringBuilder") => Ok(format!(
@@ -1599,6 +1619,15 @@ end"#
             Panic {} => Ok("raise(\"Temper panic\")".into()),
             OrElse {body, fallback}
                 if let Some(code) = self.cast_field_or(body, fallback, lines) => code,
+            OrElse {body, fallback}
+                if let Some(value) = self.empty_cast_operand(body)
+                    && matches!(self.p.nodes.get(value), Local { .. }) =>
+            {
+                Ok(format!(
+                    "case {} do\n  :ok -> :ok\n  _ -> {}\nend",
+                    self.eval(value, lines)?, self.lazy(fallback)?
+                ))
+            }
             // Only the cast can fail when the receiver is a local or
             // literal. Keep the fallback in the miss arm, including its effects.
             OrElse { body, fallback }
@@ -1652,6 +1681,9 @@ end"#
                     ))
                 }
             }
+            CallFunction { callee, args, .. }
+                if self.qname(callee) == "core.empty()" && self.p.nodes.list(args).is_empty() =>
+                Ok(":ok".into()),
             CallFunction { callee, .. } => Err(self.unsupported(id, self.qname(callee))),
             CallMethod {
                 method,
@@ -1936,6 +1968,17 @@ end"#
                 {
                     let operator = if empty { "===" } else { "!==" };
                     return Ok(format!("({} {operator} [])", self.eval(list, lines)?));
+                }
+                // Empty? has only :ok and nil, so comparing the two values
+                // directly is equivalent to comparing their nullness.
+                if name == "Boolean.eq"
+                    && let &[a, b] = self.p.nodes.list(args)
+                    && let (IsNull {value: left}, IsNull {value: right}) =
+                        (self.p.nodes.get(a), self.p.nodes.get(b))
+                    && [left, right].iter().all(|&id| self.core_type(
+                        self.p.types.non_null(self.p.nodes.ty(id)), "core.type Empty"))
+                {
+                    return self.strict_equality(left, right, lines);
                 }
                 if name == "String.eq"
                     && let Some(affix) = self.literal_affix(args)
