@@ -1956,6 +1956,84 @@ test("static interface methods") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_private_string_builders_require_one_unobserved_append_chain() {
+    let source = r#"
+export let empty(): String {
+  let b = new StringBuilder();
+  b.toString()
+}
+export let single(s: String): String {
+  let b = new StringBuilder();
+  b.append(s);
+  b.toString()
+}
+export let join(a: String, z: String): String {
+  let b = new StringBuilder();
+  b.append(a);
+  b.append("/");
+  b.append(z);
+  b.toString()
+}
+export let repeat(s: String): String {
+  let b = new StringBuilder();
+  b.append(s);
+  let first = b.toString();
+  b.append(first);
+  b.toString()
+}
+export let mutate(b: StringBuilder): String {
+  b.append("before");
+  "after"
+}
+export let effect(): String {
+  let b = new StringBuilder();
+  b.append(mutate(b));
+  b.toString()
+}
+export let shared(b: StringBuilder, s: String): String {
+  b.append(s);
+  b.toString()
+}
+test("private builder results") {
+  assert(empty() == "");
+  assert(single("π") == "π");
+  assert(join("α", "β") == "α/β");
+}
+test("observed operations keep order and aliasing") {
+  assert(repeat("π") == "ππ");
+  assert(effect() == "beforeafter");
+  let b = new StringBuilder();
+  b.append("a");
+  assert(shared(b, "b") == "ab");
+  assert(b.toString() == "ab");
+}
+"#;
+    with_library(
+        "elixir-private-builder",
+        &[("strings.temper", source)],
+        |dir| {
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            let generated =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+            assert!(generated.contains("def empty() do\n    \"\""));
+            assert!(generated.contains("def single(s) do\n    s\n"));
+            assert!(generated.contains("def join(a, z) do\n    (a <> \"/\" <> z)"));
+            assert!(generated.contains("def repeat(state, s)"));
+            assert!(generated.contains("def effect(state)"));
+            assert!(generated.contains("def shared(state, b, s)"));
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let (code, out, err) =
+                    tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                assert_eq!(code, 0, "{out}{err}");
+                assert!(out.ends_with("Tests passed: 4 of 4\n"), "{out}{err}");
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_string_builder_aliases_identity_and_failures() {
     let source = r#"
 export class Holder(public text: StringBuilder) {}

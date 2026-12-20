@@ -61,7 +61,9 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
             ));
         }
     }
-    let p = copies::lower(scalar::lower(init::lower(p)));
+    let p = scalar::lower(init::lower(p));
+    let qnames = QNames::derive(&p);
+    let p = copies::lower(p, &qnames);
     let [module] = p.modules.as_slice() else {
         return Err("Elixir currently requires one module per library".into());
     };
@@ -89,7 +91,6 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
     // library functions it actually calls across the module boundary.
     let parts = temper_tmpl::analysis::test_parts(&p, module);
     from_classes.extend(&parts.used);
-    let qnames = QNames::derive(&p);
     let effects = state::Effects::analyze(&p, module, &qnames);
     // Elixir closes over a value. A later rebinding or a forward reference
     // requires a shared cell or recursive lowering instead.

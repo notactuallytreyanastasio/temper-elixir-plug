@@ -1,9 +1,10 @@
 //! Propagate local copies after scalar replacement, before value numbering.
-//! Only substitute names. Calls and field reads stay at their evaluation site.
+//! Substitution moves names only. After resolving aliases, fold private
+//! string builders whose appends read only literals and local values.
 use std::collections::HashSet;
-use temper_tmpl::{Builder, DeclId, Node, NodeId, Program, analysis::walk};
+use temper_tmpl::{Builder, DeclId, Node, NodeId, Program, QNames, analysis::walk, ops::Op};
 
-pub fn lower(p: Program) -> Program {
+pub fn lower(p: Program, names: &QNames) -> Program {
     let mut blocks = vec![];
     let mut branches = vec![];
     let mut candidates = HashSet::new();
@@ -67,6 +68,15 @@ pub fn lower(p: Program) -> Program {
             b.replace_with(*ret, result);
             keep.remove(keep.len() - 2);
         }
+        if let Some((start, parts)) = private_string(b.program(), names, &keep) {
+            let cat = Op::named("String.cat").unwrap();
+            let value = parts
+                .into_iter()
+                .reduce(|left, right| b.op(cat, &[left, right]))
+                .unwrap_or_else(|| b.string(""));
+            keep.truncate(start);
+            keep.push(b.return_stmt(Some(value)));
+        }
         if keep.len() != stmts.len() {
             let replacement = b.block(&keep);
             b.replace_with(block, replacement);
@@ -77,6 +87,83 @@ pub fn lower(p: Program) -> Program {
         b.renumber();
     }
     b.finish()
+}
+
+// Walk backwards from the sole snapshot to a fresh, block-local allocation.
+// The entire suffix must consist of appends of strings already in scope.
+// No handle can escape, and no mutation can intervene between operand reads.
+// Bound the depth of the new left-associated expression for long input blocks.
+fn private_string(p: &Program, names: &QNames, stmts: &[NodeId]) -> Option<(usize, Vec<NodeId>)> {
+    use Node::*;
+    let n = &p.nodes;
+    let (&tail, prefix) = stmts.split_last()?;
+    let Return {
+        value: Some(result),
+    } = n.get(tail)
+    else {
+        return None;
+    };
+    let CallMethod {
+        receiver,
+        method,
+        args,
+        may_bubble: false,
+        ..
+    } = n.get(result)
+    else {
+        return None;
+    };
+    let Local { local } = n.get(receiver) else {
+        return None;
+    };
+    if !n.list(args).is_empty()
+        || names.get(method)?.to_string() != "core.type StringBuilder.toString()"
+    {
+        return None;
+    }
+    let mut parts = vec![];
+    for (index, &stmt) in prefix.iter().enumerate().rev() {
+        match n.get(stmt) {
+            Let {
+                local: target,
+                init: Some(init),
+            } if target == local => {
+                let New { ctor, args, .. } = n.get(init) else {
+                    return None;
+                };
+                if !n.list(args).is_empty()
+                    || names.get(ctor)?.to_string() != "core.type StringBuilder.constructor()"
+                {
+                    return None;
+                }
+                parts.reverse();
+                return Some((index, parts));
+            }
+            ExprStatement { expr } if parts.len() < 128 => {
+                let CallMethod {
+                    receiver,
+                    method,
+                    args,
+                    may_bubble: false,
+                    ..
+                } = n.get(expr)
+                else {
+                    return None;
+                };
+                let [arg] = n.list(args) else { return None };
+                if !matches!(n.get(receiver), Local { local: d } if d == local)
+                    || !matches!(n.get(*arg), StringLit { .. } | Local { .. })
+                    || n.ty(*arg) != temper_tmpl::TypeId::STRING
+                    || names.get(method)?.to_string() != "core.type StringBuilder.append()"
+                {
+                    return None;
+                }
+                parts.push(*arg);
+            }
+            _ => return None,
+        }
+    }
+    None
 }
 
 // Turn a conditional update into one definition at the join. A missing

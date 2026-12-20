@@ -345,8 +345,13 @@ The compiler generates host-facing callback modules from an optional
   `appendBetween` uses the same scalar boundaries as `String.slice`.
   Invalid code points bubble with the state after argument evaluation.
   `toString` flattens the current chunks into an immutable binary. Later
-  writes and `clear` leave earlier snapshots intact. The map retains
-  entries for the lifetime of the threaded state, even for local builders.
+  writes and `clear` leave earlier snapshots intact.
+  After copy propagation, a fresh builder followed only by up to 128
+  appends of string literals or local strings and a final returned
+  `toString()` becomes a binary expression. Empty and single-part builds
+  return `""` and the part itself. The limit bounds compiler recursion.
+  Early snapshots, intervening calls and shared handles keep explicit
+  state. Those entries live as long as the threaded map.
 - Nested decisions on required Boolean parameters compile to function
   clauses when the whole function consists of tests and direct returns.
   Each path must test distinct parameters. Negation changes which literal
