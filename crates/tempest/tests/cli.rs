@@ -249,7 +249,12 @@ const CLASS_ASSERT_FAILED: &str = "  failed  d - expected new p(1) == maybep(2)\
 /// A fresh directory for a test, with a library of these files beside its
 /// config file, removed when the test is done.
 fn with_library(test: &str, files: &[(&str, &str)], f: impl FnOnce(&str)) {
-    let dir = std::env::temp_dir().join(format!("tempest-cli-{}-{test}", std::process::id()));
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    // Concurrent tests can use the same descriptive label. Never let one
+    // fixture clean up another's generated library or ExUnit report.
+    static NEXT_LIBRARY: AtomicUsize = AtomicUsize::new(0);
+    let id = NEXT_LIBRARY.fetch_add(1, Ordering::Relaxed);
+    let dir = std::env::temp_dir().join(format!("tempest-cli-{}-{id}-{test}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     fs::write(
@@ -3681,7 +3686,7 @@ test("return stays inside the callback") {
   assert(after(10, 4) == 15);
 }
 "#;
-    with_library("elixir-escape", &[("closure.temper", source)], |dir| {
+    with_library("elixir-closure", &[("closure.temper", source)], |dir| {
         let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
         assert_eq!(code, 0, "{out}{err}");
         let text =
