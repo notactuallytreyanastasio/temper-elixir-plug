@@ -113,3 +113,15 @@ let ignoreNotification(): Void {}
 test("deliver the result after all callbacks") {
   assert(sendResponse<Int>([inc, twice], 3, inc, ignoreNotification) == 9);
 }
+
+test("only pending responses may be prepared") {
+  assert(isUnsent("unset"));
+  assert(isUnsent("set"));
+  assert(isUnsent("set_chunked"));
+  assert(isUnsent("set_file"));
+  assert(!isUnsent("chunked"));
+  assert(!isUnsent("file"));
+  assert(!isUnsent("sent"));
+  assert(!isUnsent("upgraded"));
+  assert(!isUnsent("unknown"));
+}

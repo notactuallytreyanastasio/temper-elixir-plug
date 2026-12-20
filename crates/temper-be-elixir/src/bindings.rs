@@ -30,6 +30,7 @@ enum Binding {
     SendResp {
         module: String,
         function: String,
+        unsent: Option<String>,
     },
     RunBeforeSend {
         module: String,
@@ -55,7 +56,7 @@ fn field(name: &str) -> Result<TypeId, String> {
 fn unsent_guard(name: &str, extra: usize) -> String {
     let ignored = ", _".repeat(extra);
     format!(
-        "def {name}(%Plug.Conn{{state: state}}{ignored}) when state not in [:unset, :set, :set_chunked, :set_file], do: raise(Plug.Conn.AlreadySentError)\n"
+        "def {name}(%Plug.Conn{{state: state}}{ignored}) when state not in @unsent, do: raise(Plug.Conn.AlreadySentError)\n"
     )
 }
 
@@ -75,6 +76,7 @@ impl Generator<'_> {
         let bindings: Vec<Binding> =
             serde_json::from_str(&file.text).map_err(|e| format!("{FILE}: {e}"))?;
         let mut seen = HashSet::new();
+        let mut states = BTreeMap::<&str, String>::new();
         let mut modules = BTreeMap::<&str, Vec<String>>::new();
         for (index, binding) in bindings.iter().enumerate() {
             let (module, function) = match binding {
@@ -84,7 +86,9 @@ impl Generator<'_> {
                 | Binding::Conn {
                     module, function, ..
                 }
-                | Binding::SendResp { module, function }
+                | Binding::SendResp {
+                    module, function, ..
+                }
                 | Binding::RunBeforeSend { module, function }
                 | Binding::BeforeSend { module, function }
                 | Binding::StringOrFalse { module, function } => (module, function),
@@ -101,24 +105,48 @@ impl Generator<'_> {
             let (name, arity, body) = self
                 .binding(m, function, binding)
                 .map_err(|e| format!("{context}: {e}"))?;
-            let additional = match binding {
-                Binding::Plug { .. } => Some(("init".to_owned(), 1)),
-                Binding::SendResp { .. } => Some(("send_resp".to_owned(), 3)),
-                _ => None,
+            let additional: &[(&str, usize)] = match binding {
+                Binding::Plug { .. } => &[("init", 1)],
+                Binding::SendResp { unsent, .. } => {
+                    if let Some(predicate) = unsent {
+                        let values = self.state_literals(m, predicate).ok_or_else(|| format!(
+                            "{context}: unsent must name an exported String predicate comparing its argument to literal Plug states"
+                        ))?;
+                        states.insert(module, values);
+                    }
+                    &[("send_resp", 3), ("resp", 3), ("put_status", 2)]
+                }
+                _ => &[],
             };
-            for (name, arity) in [(name, arity)].into_iter().chain(additional) {
+            for (name, arity) in [(name.as_str(), arity)]
+                .into_iter()
+                .chain(additional.iter().copied())
+            {
+                let name = name.to_owned();
                 if !seen.insert((module, name.clone(), arity)) {
                     return Err(format!(
                         "{context}: duplicate definition in {module} for {name}/{arity}"
                     ));
                 }
             }
+            if matches!(
+                binding,
+                Binding::BeforeSend { .. } | Binding::SendResp { .. }
+            ) || matches!(binding, Binding::Conn { update: Some(field), .. } if matches!(field.as_str(), "req_headers" | "resp_headers"))
+            {
+                states
+                    .entry(module)
+                    .or_insert_with(|| ":unset, :set, :set_chunked, :set_file".into());
+            }
             modules.entry(module).or_default().push(body);
         }
         Ok(Some(
             modules
                 .into_iter()
-                .map(|(module, functions)| {
+                .map(|(module, mut functions)| {
+                    if let Some(values) = states.get(module) {
+                        functions.insert(0, format!("@unsent [{values}]"));
+                    }
                     format!(
                         "defmodule {module} do\n{}\nend\n",
                         indent(&functions.join("\n\n"))
@@ -127,6 +155,58 @@ impl Generator<'_> {
                 .collect::<Vec<_>>()
                 .join("\n"),
         ))
+    }
+
+    // Project only a complete, effect-free literal predicate. Never
+    // interpolate arbitrary source text into the host atom vocabulary.
+    fn state_literals(&self, module: &Module, name: &str) -> Option<String> {
+        let nodes = &self.p.nodes;
+        let (decl, params, body) = module.items.iter().find_map(|&id| match nodes.get(id) {
+            Node::Function { decl, params, body } if self.p.name(decl) == name => {
+                Some((decl, params, body))
+            }
+            _ => None,
+        })?;
+        let d = self.p.decls.get(decl);
+        let sig = self.p.types.signature(d.ty)?;
+        if !d.facts.contains(Facts::EXPORTED)
+            || sig.params != [TypeId::STRING]
+            || sig.result != TypeId::BOOLEAN
+            || sig.optional != [false]
+            || sig.bubbles
+            || !self.p.decls.type_params(decl).is_empty()
+        {
+            return None;
+        }
+        let ([param], [stmt]) = (nodes.list(params), nodes.kids(body)) else {
+            return None;
+        };
+        let (subject, literals) = self.membership_literals(*stmt)?;
+        if !matches!(nodes.get(*param), Node::Param {decl} if decl == subject) {
+            return None;
+        }
+        let mut states = vec![];
+        for literal in literals {
+            let Node::StringLit { value } = nodes.get(literal) else {
+                return None;
+            };
+            let state = self.p.strings.get(value);
+            if !matches!(
+                state,
+                "unset"
+                    | "set"
+                    | "set_chunked"
+                    | "set_file"
+                    | "sent"
+                    | "chunked"
+                    | "file"
+                    | "upgraded"
+            ) {
+                return None;
+            }
+            states.push(format!(":{state}"));
+        }
+        Some(states.join(", "))
     }
 
     fn header_list(&self, ty: TypeId) -> bool {

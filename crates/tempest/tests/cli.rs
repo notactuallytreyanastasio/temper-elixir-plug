@@ -2978,6 +2978,9 @@ fn elixir_plug_string_and_branch_semantics() {
             "Temper.A.send_response(conn.private[:before_send] || [], conn, deliver, notify)"
         ));
         assert!(!adapters.contains("Plug.Conn.send_resp("));
+        assert!(!adapters.contains("Plug.Conn.resp("));
+        assert!(adapters.contains("@unsent [:unset, :set, :set_chunked, :set_file]"));
+        assert!(adapters.contains("conn |> resp(status, body) |> send_resp()"));
         assert!(adapters.contains("def send_resp(%Plug.Conn{} = conn, status, body)"));
         assert!(
             adapters.contains("adapter.send_resp(payload, ready.status, headers, ready.resp_body)")
@@ -3008,7 +3011,7 @@ fn elixir_plug_string_and_branch_semantics() {
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 26 of 26\n"), "{out}{err}");
+            assert!(out.ends_with("Tests passed: 28 of 28\n"), "{out}{err}");
         }
     });
 }
@@ -3273,6 +3276,34 @@ fn elixir_before_send_requires_an_opaque_unary_callback() {
             let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
             assert_ne!(code, 0);
             assert!(format!("{out}{err}").contains("fn (): Void"), "{out}{err}");
+            let guarded = send.replace('}', r#","unsent":"isUnsent"}"#);
+            fs::write(Path::new(dir).join("elixir.bindings.json"), guarded).unwrap();
+            for invalid in [
+                source.replace("state == \"unset\"", "state == \"unknown\""),
+                source.replace(
+                    "state == \"unset\"",
+                    "console.log(state); state == \"unset\"",
+                ),
+            ] {
+                fs::write(Path::new(dir).join("callbacks.temper"), invalid).unwrap();
+                let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+                assert_ne!(code, 0);
+                assert!(
+                    format!("{out}{err}").contains("literal Plug states"),
+                    "{out}{err}"
+                );
+            }
+            let restricted = source.replace("state == \"unset\" || ", "");
+            fs::write(Path::new(dir).join("callbacks.temper"), restricted).unwrap();
+            let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+            assert_eq!(code, 0, "{out}{err}");
+            let generated =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/bindings.ex"))
+                    .unwrap();
+            assert!(
+                generated.contains("@unsent [:set, :set_chunked, :set_file]"),
+                "{generated}"
+            );
             let duplicate = r#"{"kind":"conn","module":"Temper.Example.Conn","function":"other","name":"send_resp","inputs":["arg","arg"]}"#;
             let conflict = format!("[{duplicate},{}]", &send[1..send.len() - 1]);
             fs::write(Path::new(dir).join("elixir.bindings.json"), conflict).unwrap();

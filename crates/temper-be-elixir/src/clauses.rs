@@ -184,7 +184,20 @@ impl Generator<'_> {
     // Temper lowers a tail-position disjunction to a chain of returning
     // branches. Elixir's in/2 uses strict equality. Only a local read may
     // be collapsed, and the alternatives must be side-effect-free literals.
-    pub(super) fn membership(&self, mut stmt: NodeId) -> Option<String> {
+    pub(super) fn membership(&self, stmt: NodeId) -> Option<String> {
+        let (subject, literals) = self.membership_literals(stmt)?;
+        let choices = literals
+            .into_iter()
+            .map(|id| self.render(id, &mut vec![]).ok())
+            .collect::<Option<Vec<_>>>()?;
+        Some(self.result(&format!(
+            "{} in [{}]",
+            self.names.get(subject),
+            choices.join(", ")
+        )))
+    }
+
+    pub(crate) fn membership_literals(&self, mut stmt: NodeId) -> Option<(DeclId, Vec<NodeId>)> {
         use Node::*;
         let nodes = &self.p.nodes;
         let single = |block| match nodes.kids(block) {
@@ -227,14 +240,10 @@ impl Generator<'_> {
                 return None;
             }
             subject = Some(local);
-            choices.push(self.render(*right, &mut vec![]).ok()?);
+            choices.push(*right);
             let Some(rest) = next else { break };
             stmt = rest;
         }
-        Some(self.result(&format!(
-            "{} in [{}]",
-            self.names.get(subject?),
-            choices.join(", ")
-        )))
+        Some((subject?, choices))
     }
 }

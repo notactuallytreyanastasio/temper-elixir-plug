@@ -40,5 +40,22 @@ end
 def send_resp(%Plug.Conn{}), do: raise(Plug.Conn.AlreadySentError)
 
 def send_resp(%Plug.Conn{} = conn, status, body) do
-  conn |> Plug.Conn.resp(status, body) |> send_resp()
+  conn |> resp(status, body) |> send_resp()
+end
+
+def put_status(%Plug.Conn{state: state}, _) when state not in @unsent,
+  do: raise(Plug.Conn.AlreadySentError)
+
+def put_status(%Plug.Conn{} = conn, nil), do: %{conn | status: nil}
+def put_status(%Plug.Conn{} = conn, status), do: %{conn | status: Plug.Conn.Status.code(status)}
+
+def resp(%Plug.Conn{state: state}, status, _) when state not in @unsent do
+  _ = Plug.Conn.Status.code(status)
+  raise Plug.Conn.AlreadySentError
+end
+
+def resp(%Plug.Conn{}, _, nil), do: raise(ArgumentError, "response body cannot be set to nil")
+
+def resp(%Plug.Conn{} = conn, status, body) when is_binary(body) or is_list(body) do
+  %{conn | status: Plug.Conn.Status.code(status), resp_body: body, state: :set}
 end

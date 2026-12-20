@@ -20,3 +20,8 @@ export let sendResponse<T>(
   notify();
   sent
 }
+
+// Which Plug connection states still allow response preparation?
+export let isUnsent(state: String): Boolean {
+  state == "unset" || state == "set" || state == "set_chunked" || state == "set_file"
+}
