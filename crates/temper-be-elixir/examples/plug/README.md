@@ -23,8 +23,9 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 32 generated tests
-plus one integration test. The reference VM sees only dependency BEAMs.
+loads the compiled middleware application and runs its 35 generated tests
+plus two integration tests covering pipeline dispatch and an ETS session
+round trip through creation, renewal and deletion. The reference VM sees only dependency BEAMs.
 
 For offline runs pass an archive directory to `./verify.sh` containing
 `plug-1.18.1.tar`, `mime-2.0.6.tar`, `plug_crypto-2.1.1.tar`,
@@ -53,13 +54,14 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | head_test.exs | 3 | All tests |
 | method_override_test.exs | 8 | All tests |
 | html_test.exs | 8 | Both tests and all six doctests |
-| conn_test.exs | 107 | Top-level tests with a supported call and all five nested signed and encrypted cookie tests |
+| conn_test.exs | 114 | Top-level tests with a supported call and all five nested signed and encrypted cookie tests |
+| session_test.exs | 13 | All middleware tests, excluding the separate Plug.Session.Store doctests |
 | conn/cookies_test.exs | 16 | All 13 tests and three doctests |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 151 tests and nine doctests are separate from the 57 local comparisons.
-The selection omits 28 connection tests, doctests outside HTML
-and cookies, and 24 other test files. A mixed test can still use upstream operations for setup or
+These 171 tests and nine doctests are separate from the 62 local comparisons.
+The selection omits 21 connection tests, doctests outside HTML
+and cookies, and 23 other test files. A mixed test can still use upstream operations for setup or
 assertions. Passing these tests establishes no BEAM byte parity.
 
 ## API coverage
@@ -73,6 +75,8 @@ assertions. Passing these tests establishes no BEAM byte parity.
 | Plug.Conn.register_before_send | registerBeforeSend | Prepend a unary callback to the private list |
 | Plug.Conn.run_before_send (callback phase) | runCallbacks | Reduce over the connection and check the final state |
 | Plug.Conn.put_resp_cookie/3,4 and delete_resp_cookie/2,3 | cookieOptions | Check state, sign or encrypt via Plug.Crypto and update the connection |
+| Plug.Conn session operations | storeSession, sessionAction | Normalize keys, fetch once, check connection state and retain opaque values |
+| Plug.Session.init/1 and call/2 | commitSession | Resolve the store, load its data, register a callback and persist at send time |
 | Plug.Conn.fetch_cookies/1,2 and get_cookies/1, get_resp_cookies/1 | requestCookies, responseCookies | Project headers and response metadata, check fetch state and call Plug.Crypto |
 | Plug.Conn.Cookies.decode/1 | decodeCookies | Accept a binary and return a native map |
 | Plug.Conn.Cookies.encode/1,2 | encodeCookie, cookieExpiry | Convert options, iodata and calendar time into formatter arguments |
@@ -399,6 +403,23 @@ no bubbles and no explicitly threaded mutable heap. Only `before_send`,
   Adapter dispatch, cookie handling and chunk processing still use
   Elixir templates and remain candidates for portable lowering.
 
+* `conn_session` checks both [session functions](src/sessions.temper)
+  and requires generated cookie fetching in the same module. The
+  [connection API](../../src/conn_session.ex) converts atom keys to
+  strings and preserves present null values. Writes set the default
+  instruction with `Map.put_new/3`. The generated selector uses `cond`
+  to check renew, drop and ignore in that order. As in Plug 1.18.1,
+  clearing a fetched session has no separate sent-state guard.
+
+* `plug_session` implements the Plug behaviour. Its
+  [host binding](../../src/plug_session.ex) delegates to Plug.Session.Store
+  and the chosen store implementation. It merges loaded data with existing
+  connection values and registers a before-send callback. Temper decides
+  when to remove the old record, expire the cookie or save the session.
+  The tests check that a failed removal prevents the new write. The
+  upstream runner checks BEAM imports for generated middleware and
+  connection calls. Store implementations and Plug.Test remain dependencies.
+
 * `fetch_cookies` checks both [portable functions](src/cookies.temper).
   Each header decodes independently. Later header lines override earlier
   lines. Response values then replace or delete keys in the combined map
@@ -494,6 +515,6 @@ result type before writing files.
    to safely carry state and model response lifecycle errors.
 3. Port request and response operations, then compose pipelines with
    before-send callbacks. Test each transition against the host adapter.
-4. Expand to routing, body readers, multipart parsing, sessions and the
+4. Expand to routing, body readers, multipart parsing, session stores and the
    remaining library modules. Keep using established host cryptographic
    libraries for signing and encryption.

@@ -285,7 +285,8 @@ Plug.Builder pipelines and compares it with Plug 1.18.1. It includes
 HEAD handling, method overrides, request URLs, binary and iodata HTML escaping, header
 tokens and lists, ordered header lookup and deletion, module and function
 dispatch with halt logging, forwarded path scoping,
-before-send registration and execution, cookie fetching, updates and encoding, and ordinary, file and chunked delivery.
+before-send registration and execution, cookie fetching, updates and encoding,
+session middleware and connection accessors, and ordinary, file and chunked delivery.
 The compiler generates host-facing callback modules from an optional
 [checked manifest](examples/plug/src/elixir.bindings.json).
 
@@ -338,6 +339,8 @@ The compiler generates host-facing callback modules from an optional
   lookup with a default. A missing key bubbles on indexed access. A
   present null value stays null even with a default. A private builder
   with one insertion and an immediate snapshot becomes `Map.put/3`.
+  A branch returning the same map on a hit and inserting the same key
+  on a miss becomes `Map.put_new/3` when the insertion is proven.
   Guarded removal becomes `Map.delete/2` when the same map and key
   are checked before removal. A fold inserting each pair unchanged
   becomes `Enum.into/2` for a list or `Map.merge/2` for the entries
@@ -347,7 +350,9 @@ The compiler generates host-facing callback modules from an optional
   and direct map identity comparisons remain unsupported.
 - Named functions without mutable heap parameters, optional arguments
   or bubbles can be captured by arity. Indirect calls use Elixir function
-  invocation and prevent common subexpression elimination of enclosing calls.
+  invocation. Tail chains testing local callbacks on local values or
+  literals and returning simple values can use lazy `cond` clauses.
+  Indirect calls prevent common subexpression elimination of enclosing calls.
   Function literals with stable captures become native closures. Escaping
   closures that share reassigned bindings, require a mutable heap or
   reference a recursive local before initialization are rejected.

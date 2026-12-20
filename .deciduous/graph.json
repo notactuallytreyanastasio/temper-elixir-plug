@@ -280,6 +280,16 @@
       "to_change_id": "59513279-5fc8-484c-96d6-b6e31a5a8ebf",
       "weight": 1.0
     },
+    "2b00720e4eee613d5688": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:53:36.801700315+00:00",
+      "edge_id": "2b00720e4eee613d5688",
+      "edge_type": "leads_to",
+      "from_change_id": "37835876-c29b-4fa8-898c-4af2e7717313",
+      "rationale": "Extend the generated connection API to request bodies",
+      "to_change_id": "19872d6d-56c5-492e-8df5-89a86ca5ba9e",
+      "weight": 1.0
+    },
     "2bdca32a7c14d0c500db": {
       "author": "Codex",
       "created_at": "2026-12-20T00:39:00.503638965+00:00",
@@ -360,6 +370,16 @@
       "to_change_id": "34afab09-0388-448c-8b18-096c1ff177e4",
       "weight": 1.0
     },
+    "382727d40b1c0efe41bc": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:53:36.599347083+00:00",
+      "edge_id": "382727d40b1c0efe41bc",
+      "edge_type": "leads_to",
+      "from_change_id": "e5571764-d7b5-4bf9-a1de-193a326dd12c",
+      "rationale": "Observe callback order and configuration priority",
+      "to_change_id": "37835876-c29b-4fa8-898c-4af2e7717313",
+      "weight": 1.0
+    },
     "3afa2b1e89ad50bc2c2d": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T18:41:50.658455360+00:00",
@@ -398,6 +418,16 @@
       "from_change_id": "d0f93c10-4d38-4f49-a963-3319d351db36",
       "rationale": "Make the field being updated and the receiver easy to read while preserving name resolution.",
       "to_change_id": "a334cb04-7f0e-436f-8751-ac2fb96d1069",
+      "weight": 1.0
+    },
+    "3d2e702d8294bc1f9fad": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:53:24.903990957+00:00",
+      "edge_id": "3d2e702d8294bc1f9fad",
+      "edge_type": "leads_to",
+      "from_change_id": "e92402cd-f257-4ff4-bff0-3dd616bc66dd",
+      "rationale": "Use the optimized helper in a real connection update",
+      "to_change_id": "01d9629b-9e1f-4c9b-96d7-fdca073f22da",
       "weight": 1.0
     },
     "4199752138512e3e3be3": {
@@ -590,6 +620,16 @@
       "to_change_id": "fe50e16c-c23c-4e47-85cf-a537f370f181",
       "weight": 1.0
     },
+    "66d27f59a4e8a0bdd35f": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:53:25.214867487+00:00",
+      "edge_id": "66d27f59a4e8a0bdd35f",
+      "edge_type": "leads_to",
+      "from_change_id": "82ead788-acbe-4e80-afbb-ce41d6e2189f",
+      "rationale": "Keep session option checks lazy and readable",
+      "to_change_id": "e5571764-d7b5-4bf9-a1de-193a326dd12c",
+      "weight": 1.0
+    },
     "6b03f684e44c5b114009": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T23:28:29.084617703+00:00",
@@ -760,6 +800,16 @@
       "to_change_id": "ac4a44cc-623b-42ed-8d48-c4d73ad5d778",
       "weight": 1.0
     },
+    "876c3c3cb18d3ad66107": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:53:24.332487011+00:00",
+      "edge_id": "876c3c3cb18d3ad66107",
+      "edge_type": "leads_to",
+      "from_change_id": "7e15a12f-967d-40a7-a74c-48e15434d794",
+      "rationale": "Move the policy into portable functions",
+      "to_change_id": "82ead788-acbe-4e80-afbb-ce41d6e2189f",
+      "weight": 1.0
+    },
     "87e5589a0005b0478a12": {
       "author": "Codex",
       "created_at": "2026-12-19T23:46:06.630517818+00:00",
@@ -908,6 +958,16 @@
       "from_change_id": "63b7fb00-7fe0-4649-9108-980be48b4072",
       "rationale": "The graph is versioned and should only contain relevant project evidence.",
       "to_change_id": "962ac1ce-73a6-4b08-98f4-2e75e3c7d08d",
+      "weight": 1.0
+    },
+    "98d4024e5c2f039dbe42": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:53:36.254732841+00:00",
+      "edge_id": "98d4024e5c2f039dbe42",
+      "edge_type": "leads_to",
+      "from_change_id": "6aac68c4-3a8a-4490-b61c-a325a8c28cac",
+      "rationale": "Connect portable commit semantics to a configured store",
+      "to_change_id": "50f8b806-7cc8-4141-83c4-a2a0ea234923",
       "weight": 1.0
     },
     "9e5ae22e6d4231b11f80": {
@@ -1210,6 +1270,16 @@
       "to_change_id": "1e506739-457e-4f9f-85df-5b332cc9b2a4",
       "weight": 1.0
     },
+    "be6f25b65550508c894a": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:53:35.980533011+00:00",
+      "edge_id": "be6f25b65550508c894a",
+      "edge_type": "leads_to",
+      "from_change_id": "01d9629b-9e1f-4c9b-96d7-fdca073f22da",
+      "rationale": "Complete the session lifecycle through before-send",
+      "to_change_id": "6aac68c4-3a8a-4490-b61c-a325a8c28cac",
+      "weight": 1.0
+    },
     "bf0127e9eec6826f9a3d": {
       "author": "Codex",
       "created_at": "2026-12-20T01:45:12.457633219+00:00",
@@ -1400,6 +1470,16 @@
       "to_change_id": "173c08c2-5d95-458f-aab4-93c44748fe2a",
       "weight": 1.0
     },
+    "de6a87633bee56d71ebe": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:53:36.510606977+00:00",
+      "edge_id": "de6a87633bee56d71ebe",
+      "edge_type": "leads_to",
+      "from_change_id": "50f8b806-7cc8-4141-83c4-a2a0ea234923",
+      "rationale": "Test integration with upstream store fixtures and a compiled consumer",
+      "to_change_id": "37835876-c29b-4fa8-898c-4af2e7717313",
+      "weight": 1.0
+    },
     "e0d462f62e1b0116bf90": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T23:34:57.773154391+00:00",
@@ -1468,6 +1548,16 @@
       "from_change_id": "2494257c-0289-4a5d-90a0-a1add4e7b430",
       "rationale": "The transition needs the sealedness of its parameter independently of the actor adapter.",
       "to_change_id": "9d865257-8db3-4740-b870-e440cebd7db6",
+      "weight": 1.0
+    },
+    "e8f342d8a94b7afec923": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:53:24.606384724+00:00",
+      "edge_id": "e8f342d8a94b7afec923",
+      "edge_type": "leads_to",
+      "from_change_id": "82ead788-acbe-4e80-afbb-ce41d6e2189f",
+      "rationale": "Preserve the action when updating session data",
+      "to_change_id": "e92402cd-f257-4ff4-bff0-3dd616bc66dd",
       "weight": 1.0
     },
     "e9f77c101619c5b27765": {
@@ -1662,6 +1752,20 @@
     }
   },
   "nodes": {
+    "01d9629b-9e1f-4c9b-96d7-fdca073f22da": {
+      "author": "Codex",
+      "change_id": "01d9629b-9e1f-4c9b-96d7-fdca073f22da",
+      "created_at": "2026-12-20T01:53:24.710850930+00:00",
+      "description": "Check the generic selector signature and require fetch_cookies in the same module. Keep atom normalization and host exceptions at the boundary. Clear checks session availability even on a sent connection, matching Plug 1.18.1.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "4317b9fd9b7b73621bd02ca5b1c20ac32383274e"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Generate session accessors on top of generated cookie preparation",
+      "updated_at": "2026-12-20T01:53:24.808224169+00:00"
+    },
     "0741d559-5bde-469d-948e-41b476460b42": {
       "author": "Robert  Grayson",
       "change_id": "0741d559-5bde-469d-948e-41b476460b42",
@@ -1884,6 +1988,19 @@
       "status": "completed",
       "title": "Use native BEAM maps for key operations and proven snapshot updates",
       "updated_at": "2026-12-20T00:54:41.643926020+00:00"
+    },
+    "19872d6d-56c5-492e-8df5-89a86ca5ba9e": {
+      "author": "Codex",
+      "change_id": "19872d6d-56c5-492e-8df5-89a86ca5ba9e",
+      "created_at": "2026-12-20T01:53:36.727164456+00:00",
+      "description": "Exercise complete, partial and exhausted reads, forwarded options and errors. Check real pipeline consumption across chunks. Keep arbitrary bytes intact.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Port Plug.Conn.read_body with explicit adapter state and partial reads",
+      "updated_at": "2026-12-20T01:53:36.727164456+00:00"
     },
     "1e506739-457e-4f9f-85df-5b332cc9b2a4": {
       "author": "Codex",
@@ -2193,6 +2310,20 @@
       "title": "Hidden state couples objects to a process",
       "updated_at": "2026-12-19T17:59:06.670867430+00:00"
     },
+    "37835876-c29b-4fa8-898c-4af2e7717313": {
+      "author": "Codex",
+      "change_id": "37835876-c29b-4fa8-898c-4af2e7717313",
+      "created_at": "2026-12-20T01:53:36.358493025+00:00",
+      "description": "171 upstream tests and nine doctests passed on each target, with redirected BEAM imports. 62 local comparisons, 35 tests per portable target and 37 offline Mix tests including an ETS lifecycle. Shared inventory remains at 29 passes with 64 gaps.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "104d2f112f24bbc13c9129c5a84f21ffacc5c1e5"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify all 13 session middleware tests and a two-request renewal followed by deletion",
+      "updated_at": "2026-12-20T01:53:36.441805089+00:00"
+    },
     "394187d3-702f-4184-a4fe-07582f7e6471": {
       "author": "Codex",
       "change_id": "394187d3-702f-4184-a4fe-07582f7e6471",
@@ -2434,6 +2565,20 @@
       "status": "completed",
       "title": "Expose host keys and streams only for verified generic map functions",
       "updated_at": "2026-12-20T00:54:42.399788114+00:00"
+    },
+    "50f8b806-7cc8-4141-83c4-a2a0ea234923": {
+      "author": "Codex",
+      "change_id": "50f8b806-7cc8-4141-83c4-a2a0ea234923",
+      "created_at": "2026-12-20T01:53:36.101050823+00:00",
+      "description": "Verify module, kind, arity and callback types. The template invokes generated connection operations while retaining Plug.Session.Store resolution and storage backends.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "5daa1f0718f607c61c2d7dd9640b80aeabb9687f"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Generate a Plug behaviour using checked connection dependencies and host stores",
+      "updated_at": "2026-12-20T01:53:36.178547019+00:00"
     },
     "51007122-285a-4067-bba5-7973c29e9467": {
       "author": "Codex",
@@ -2736,6 +2881,20 @@
       "title": "Separate portable send ordering from native adapter and owner operations",
       "updated_at": "2026-12-19T23:57:44.736675073+00:00"
     },
+    "6aac68c4-3a8a-4490-b61c-a325a8c28cac": {
+      "author": "Codex",
+      "change_id": "6aac68c4-3a8a-4490-b61c-a325a8c28cac",
+      "created_at": "2026-12-20T01:53:35.744268522+00:00",
+      "description": "An absent session ID suppresses deletion and expiry. A renewal deletes first and saves with a fresh ID. Storage failure must prevent the new write.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "2e6c99ec66a6d9f8f4b0d9a45701837618a65bda"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Let Temper order deletion, renewal and save callbacks before sending",
+      "updated_at": "2026-12-20T01:53:35.900087894+00:00"
+    },
     "6b86ac62-776f-4835-8154-c25622154f05": {
       "author": "Robert  Grayson",
       "change_id": "6b86ac62-776f-4835-8154-c25622154f05",
@@ -2863,9 +3022,23 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Port Plug.Conn session lifecycle and accessors to Temper",
-      "updated_at": "2026-12-20T01:45:27.887477473+00:00"
+      "updated_at": "2026-12-20T01:53:23.965803572+00:00"
+    },
+    "82ead788-acbe-4e80-afbb-ce41d6e2189f": {
+      "author": "Codex",
+      "change_id": "82ead788-acbe-4e80-afbb-ce41d6e2189f",
+      "created_at": "2026-12-20T01:53:24.142840285+00:00",
+      "description": "Opaque host values include arbitrary Elixir terms and nil. Preserve existing write instructions and consult renew, drop and ignore only until the first match.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "c3646af072d80eb1ac08b036ef9eb618fe999c14"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Keep session metadata and lazy option priority generic in Temper",
+      "updated_at": "2026-12-20T01:53:24.246316732+00:00"
     },
     "83ef492f-5208-4e9b-be55-8d222e355513": {
       "author": "Codex",
@@ -3853,6 +4026,20 @@
       "title": "Port callback reduction and test before-send state changes",
       "updated_at": "2026-12-19T23:54:44.247631824+00:00"
     },
+    "e5571764-d7b5-4bf9-a1de-193a326dd12c": {
+      "author": "Codex",
+      "change_id": "e5571764-d7b5-4bf9-a1de-193a326dd12c",
+      "created_at": "2026-12-20T01:53:25.027911498+00:00",
+      "description": "Restrict the rewrite to direct local callbacks, simple inputs and immediately returned simple results without a threaded heap. Tests observe evaluation order and stop on match.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "dd99ec86e00cdcb6beaff9f0630d4d98c2e39b60"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Emit cond for lazy tail chains of simple local predicates",
+      "updated_at": "2026-12-20T01:53:25.131701790+00:00"
+    },
     "e56f5889-196c-42a9-ab67-ab62cff1216d": {
       "author": "Robert  Grayson",
       "change_id": "e56f5889-196c-42a9-ab67-ab62cff1216d",
@@ -3903,6 +4090,20 @@
       "status": "completed",
       "title": "Translate classes and marker interfaces",
       "updated_at": "2026-12-19T17:59:04.423748728+00:00"
+    },
+    "e92402cd-f257-4ff4-bff0-3dd616bc66dd": {
+      "author": "Codex",
+      "change_id": "e92402cd-f257-4ff4-bff0-3dd616bc66dd",
+      "created_at": "2026-12-20T01:53:24.416331383+00:00",
+      "description": "A present nil suppresses the fallback. Require matching arguments and a direct builder write to avoid following recursive helpers. Verify a mismatched guard separately.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "a06863af0c653077e6f0e524b652b519d744db9f"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Use Map.put_new only for the same map and key with a proven insertion",
+      "updated_at": "2026-12-20T01:53:24.505969727+00:00"
     },
     "ea33e393-0637-4d14-b8e4-b45eb41c88cd": {
       "author": "Codex",
