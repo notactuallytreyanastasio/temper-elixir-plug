@@ -1180,6 +1180,16 @@
       "to_change_id": "33f3202e-5ebd-4abe-87a0-6eb66bbb0065",
       "weight": 1.0
     },
+    "6b3c0864d842c2557319": {
+      "author": "Codex",
+      "created_at": "2026-12-20T05:23:28.515068739+00:00",
+      "edge_id": "6b3c0864d842c2557319",
+      "edge_type": "leads_to",
+      "from_change_id": "dacdc650-1c77-4637-8d9b-31f273b92a14",
+      "rationale": "Expand coverage to another upstream module and enable route compilation",
+      "to_change_id": "77b479a4-df1e-42cb-bdb7-0b2bae6d71e3",
+      "weight": 1.0
+    },
     "6bcbac8a34e2c6ce0d0c": {
       "author": "Codex",
       "created_at": "2026-12-20T03:55:38.012433191+00:00",
@@ -1268,6 +1278,16 @@
       "from_change_id": "2b5b2faa-d8d2-48d5-9bc4-eb214ebbb1f0",
       "rationale": "Covered by the CLI diamond fixture and inherited ExUnit protocol double.",
       "to_change_id": "e027889e-6047-4f8a-9d04-80fe698dbfb3",
+      "weight": 1.0
+    },
+    "71701e20a1aa652505c0": {
+      "author": "Codex",
+      "created_at": "2026-12-20T05:23:28.153886905+00:00",
+      "edge_id": "71701e20a1aa652505c0",
+      "edge_type": "leads_to",
+      "from_change_id": "04bd7a76-1454-4620-b047-be26b24ea172",
+      "rationale": "Use OTP to handle real process death and keep application decisions in Temper",
+      "to_change_id": "5783aa5f-a496-4384-a918-1bd44b41aac0",
       "weight": 1.0
     },
     "71d2da09453852ef789b": {
@@ -2700,6 +2720,16 @@
       "to_change_id": "17e88de0-5dc4-415a-86d9-1ceada224383",
       "weight": 1.0
     },
+    "d9a6eaff1eda1f46f6cd": {
+      "author": "Codex",
+      "created_at": "2026-12-20T05:23:28.395420572+00:00",
+      "edge_id": "d9a6eaff1eda1f46f6cd",
+      "edge_type": "leads_to",
+      "from_change_id": "5783aa5f-a496-4384-a918-1bd44b41aac0",
+      "rationale": "Verify lifecycle, API behavior and dependency direction separately",
+      "to_change_id": "dacdc650-1c77-4637-8d9b-31f273b92a14",
+      "weight": 1.0
+    },
     "daddb2bd1d9b28ebc268": {
       "author": "Codex",
       "created_at": "2026-12-20T02:07:41.164230533+00:00",
@@ -3276,9 +3306,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Port upload lifecycle policy in Temper and verify Plug.Upload ownership with an opt-in GenServer",
-      "updated_at": "2026-12-20T05:16:23.978771695+00:00"
+      "updated_at": "2026-12-20T05:23:27.973713038+00:00"
     },
     "06cdd01a-4c04-4b63-94ef-aba9a64e3692": {
       "author": "Codex",
@@ -4758,6 +4788,20 @@
       "title": "How should local object state expire?",
       "updated_at": "2026-12-19T17:59:10.883892567+00:00"
     },
+    "5783aa5f-a496-4384-a918-1bd44b41aac0": {
+      "author": "Codex",
+      "change_id": "5783aa5f-a496-4384-a918-1bd44b41aac0",
+      "created_at": "2026-12-20T05:23:28.039940523+00:00",
+      "description": "Portable Temper policies implement bounded reservation retries and owner checks. A checked Elixir binding creates exclusive files and serializes transfers and process monitors, with ownership independent from upstream Plug. Mix starts a one-for-one supervisor only for opted-in services. Return native Plug.Upload structs and use the creating service for handoff. Reject separator and NUL prefixes and protect the scratch directory with mode 0700. Forced VM exit or untrappable process death may leave files. File and monitor operations remain a host template.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "ac2015aebd13cd521b7bb1e8826c45478492d92a"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Use a supervised GenServer only for opted-in upload ownership and process monitoring",
+      "updated_at": "2026-12-20T05:23:28.097833448+00:00"
+    },
     "57a3523c-f378-4aea-a0eb-38849af902d5": {
       "author": "Robert  Grayson",
       "change_id": "57a3523c-f378-4aea-a0eb-38849af902d5",
@@ -5367,6 +5411,19 @@
       "status": "completed",
       "title": "Test Temper middleware against real Plug connections",
       "updated_at": "2026-12-19T23:27:52.922072156+00:00"
+    },
+    "77b479a4-df1e-42cb-bdb7-0b2bae6d71e3": {
+      "author": "Codex",
+      "change_id": "77b479a4-df1e-42cb-bdb7-0b2bae6d71e3",
+      "created_at": "2026-12-20T05:23:28.458183169+00:00",
+      "description": "Start with the pinned lib/plug/router/utils.ex and test/plug/router/utils_test.exs in /tmp/g108cache/plug-1.18.1.tar.gz. Reuse path splitting where equivalent. Cover host, method and route parsing, parameter order, guard and suffix rules and original AST metadata and context. Exercise all assertions and doctests on reference and generated modules. Keep routing macros and Plug.Builder as explicit later work.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Port Plug.Router.Utils with checked Elixir AST construction and portable route policies",
+      "updated_at": "2026-12-20T05:23:28.458183169+00:00"
     },
     "7879a32c-60d7-4302-9739-cfe5b9cbafce": {
       "author": "Robert  Grayson",
@@ -7050,6 +7107,20 @@
       "status": "completed",
       "title": "Implement and independently compare Plug.Conn.Query.decode_pair/2",
       "updated_at": "2026-12-20T03:32:09.060892359+00:00"
+    },
+    "dacdc650-1c77-4637-8d9b-31f273b92a14": {
+      "author": "Codex",
+      "change_id": "dacdc650-1c77-4637-8d9b-31f273b92a14",
+      "created_at": "2026-12-20T05:23:28.227947461+00:00",
+      "description": "Verified BEAM imports from the generated multipart parser into the generated upload service and from there into both Temper policies. A 12-way transfer race had one winner. Stale monitor messages, private directory permissions, application stop, cleanup, restart and upstream isolation passed. CLI 133, strict portable 86 on each target, Mix 96, local comparisons 159, upstream 319 tests plus 66 doctests on both paths. Backend 45 interpreter passes plus one IR-only and 48 gaps, zero deferred. Format and Clippy clean.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "85cda283d9f1af47f60cddfffd82d088f24c27cf"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "All four Plug.Upload tests and real multipart ownership checks pass on the generated service",
+      "updated_at": "2026-12-20T05:23:28.333444811+00:00"
     },
     "db173dcf-488a-43d5-9316-a33b801bfdf2": {
       "author": "Codex",
