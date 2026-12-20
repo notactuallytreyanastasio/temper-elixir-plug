@@ -520,6 +520,16 @@
       "to_change_id": "150f8802-e9df-4cee-883e-411714271a3d",
       "weight": 1.0
     },
+    "43b11f08a5dcb9d949b5": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:24:44.728716061+00:00",
+      "edge_id": "43b11f08a5dcb9d949b5",
+      "edge_type": "leads_to",
+      "from_change_id": "c9c4277c-fc2e-4196-ac3f-733b419b3ee7",
+      "rationale": "Remove the last upstream query assembly calls",
+      "to_change_id": "f88d76bd-50d4-47c5-9888-8a378a8e0e2f",
+      "weight": 1.0
+    },
     "4548a45b99cfb681764c": {
       "author": "Codex",
       "created_at": "2026-12-20T01:15:51.434745775+00:00",
@@ -880,6 +890,16 @@
       "to_change_id": "ce4a2bed-3780-41d3-9356-5450f33eb938",
       "weight": 1.0
     },
+    "7c8bc227e77d3005c223": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:24:44.931949750+00:00",
+      "edge_id": "7c8bc227e77d3005c223",
+      "edge_type": "leads_to",
+      "from_change_id": "f88d76bd-50d4-47c5-9888-8a378a8e0e2f",
+      "rationale": "Compare intermediate state as well as complete decoded values",
+      "to_change_id": "eb3a6717-ed41-4d35-add3-dd2975544c62",
+      "weight": 1.0
+    },
     "7d4f478a535600ba33f7": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:02.382663547+00:00",
@@ -1000,6 +1020,16 @@
       "to_change_id": "78ef6923-dc4e-432f-bbc1-6d329f46e810",
       "weight": 1.0
     },
+    "893550b86d093358ee4b": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:24:44.561479932+00:00",
+      "edge_id": "893550b86d093358ee4b",
+      "edge_type": "leads_to",
+      "from_change_id": "c9c4277c-fc2e-4196-ac3f-733b419b3ee7",
+      "rationale": "Remove the Plug UTF-8 validator dependency",
+      "to_change_id": "82bc926c-3e1c-40fd-bd2d-24eca2f70048",
+      "weight": 1.0
+    },
     "895c763623cdc825c5af": {
       "author": "Codex",
       "created_at": "2026-12-20T01:15:33.848362227+00:00",
@@ -1118,6 +1148,16 @@
       "from_change_id": "6aac68c4-3a8a-4490-b61c-a325a8c28cac",
       "rationale": "Connect portable commit semantics to a configured store",
       "to_change_id": "50f8b806-7cc8-4141-83c4-a2a0ea234923",
+      "weight": 1.0
+    },
+    "9caef3e0f9ec9cdd7a06": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:24:44.885281129+00:00",
+      "edge_id": "9caef3e0f9ec9cdd7a06",
+      "edge_type": "leads_to",
+      "from_change_id": "82bc926c-3e1c-40fd-bd2d-24eca2f70048",
+      "rationale": "Check byte diagnostics with the pinned reference",
+      "to_change_id": "eb3a6717-ed41-4d35-add3-dd2975544c62",
       "weight": 1.0
     },
     "9e5ae22e6d4231b11f80": {
@@ -1388,6 +1428,16 @@
       "from_change_id": "640dd4c7-817c-4e2b-970e-9fb7afee2412",
       "rationale": "A live map can retain unreachable handles even when old versions are collectible.",
       "to_change_id": "92810755-fb02-4a76-969d-f0e6b060d01d",
+      "weight": 1.0
+    },
+    "b4893ffda72b14bc9386": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:24:45.031402878+00:00",
+      "edge_id": "b4893ffda72b14bc9386",
+      "edge_type": "leads_to",
+      "from_change_id": "eb3a6717-ed41-4d35-add3-dd2975544c62",
+      "rationale": "Expand coverage to the upstream encode group and documentation examples",
+      "to_change_id": "63f3a650-c62c-42d9-99fb-3b0feae24053",
       "weight": 1.0
     },
     "b4ae63b8d096e4eaf4aa": {
@@ -3048,6 +3098,18 @@
       "title": "Reconstruct the backend decisions",
       "updated_at": "2026-12-19T18:04:07.855222446+00:00"
     },
+    "63f3a650-c62c-42d9-99fb-3b0feae24053": {
+      "author": "Codex",
+      "change_id": "63f3a650-c62c-42d9-99fb-3b0feae24053",
+      "created_at": "2026-12-20T02:24:44.984011652+00:00",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Port query encoding with custom callbacks and nested map and list handling",
+      "updated_at": "2026-12-20T02:24:44.984011652+00:00"
+    },
     "640dd4c7-817c-4e2b-970e-9fb7afee2412": {
       "author": "Robert  Grayson",
       "change_id": "640dd4c7-817c-4e2b-970e-9fb7afee2412",
@@ -3289,6 +3351,20 @@
       "status": "completed",
       "title": "Port Plug.Conn session lifecycle and accessors to Temper",
       "updated_at": "2026-12-20T01:53:23.965803572+00:00"
+    },
+    "82bc926c-3e1c-40fd-bd2d-24eca2f70048": {
+      "author": "Codex",
+      "change_id": "82bc926c-3e1c-40fd-bd2d-24eca2f70048",
+      "created_at": "2026-12-20T02:24:44.460160612+00:00",
+      "description": "Temper strings cannot represent malformed host bytes. Native bit syntax consumes valid scalars and reports the first offending lead byte with the configured exception. Check incomplete sequences, surrogate encodings and out-of-range scalars.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "f670a7f9d19a8f3cd9ecd8b27477c0e3a690d42a"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Match UTF-8 scalars at the host binary boundary",
+      "updated_at": "2026-12-20T02:24:44.513775251+00:00"
     },
     "82ead788-acbe-4e80-afbb-ce41d6e2189f": {
       "author": "Codex",
@@ -4139,9 +4215,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Replace Plug UTF-8 validation and nested assembly in generated query decoding",
-      "updated_at": "2026-12-20T02:20:17.106029712+00:00"
+      "updated_at": "2026-12-20T02:24:44.373093455+00:00"
     },
     "cb4b48af-2385-4d89-accb-216468ef116c": {
       "author": "Robert  Grayson",
@@ -4559,6 +4635,20 @@
       "title": "Expose binary decoders with a checked string map result",
       "updated_at": "2026-12-20T01:31:43.276029915+00:00"
     },
+    "eb3a6717-ed41-4d35-add3-dd2975544c62": {
+      "author": "Codex",
+      "change_id": "eb3a6717-ed41-4d35-add3-dd2975544c62",
+      "created_at": "2026-12-20T02:24:44.783929923+00:00",
+      "description": "42 portable tests per target, 44 Mix tests, 87 comparisons, 188 selected tests and 16 doctests on each target passed. All 99 CLI tests passed before the mixed group correction. All 62 Elixir CLI tests passed after it. Clippy passed. The BEAM check rejects upstream Query and validate_utf8! imports. The default exception still comes from Plug.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "8f32f943bdc94dfe45df5b636d3b5a3c8b29e98b"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify decoding without Plug query imports across 512 mixed shapes and seven additional doctests",
+      "updated_at": "2026-12-20T02:24:44.837217212+00:00"
+    },
     "ee889b59-65ec-4c75-ae7b-f96df0e9e143": {
       "author": "Codex",
       "change_id": "ee889b59-65ec-4c75-ae7b-f96df0e9e143",
@@ -4693,6 +4783,20 @@
       "status": "completed",
       "title": "Use bounded scalar alignment for borrowed offsets and retain invalid host bytes",
       "updated_at": "2026-12-20T01:31:42.900475851+00:00"
+    },
+    "f88d76bd-50d4-47c5-9888-8a378a8e0e2f": {
+      "author": "Codex",
+      "change_id": "f88d76bd-50d4-47c5-9888-8a378a8e0e2f",
+      "created_at": "2026-12-20T02:24:44.621225378+00:00",
+      "description": "Temper queryPath from d0a1633 preserves malformed names and empty segments. Require a path function in the manifest and check its exported signature. Native map and list construction retains the Plug 1.18.1 streaming representation. A mixed list-to-map transition keeps an anonymous nested group under the nil key.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "c821c5f9f521fb3fa5cb9fd5578a1caef3cae396"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Use portable bracket parsing and interoperable explicit query state",
+      "updated_at": "2026-12-20T02:24:44.675064721+00:00"
     },
     "fbe05716-0aee-4a38-adb7-ac92c0974001": {
       "author": "Codex",

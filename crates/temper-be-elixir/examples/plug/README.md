@@ -23,7 +23,7 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 41 generated tests
+loads the compiled middleware application and runs its 42 generated tests
 plus two integration tests covering pipeline dispatch and an ETS session
 round trip through creation, renewal and deletion. The reference VM sees only dependency BEAMs.
 
@@ -57,12 +57,12 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | conn_test.exs | 126 | Top-level tests with a supported call and all five nested signed and encrypted cookie tests |
 | session_test.exs | 13 | All middleware tests, excluding the separate Plug.Session.Store doctests |
 | conn/cookies_test.exs | 16 | All 13 tests and three doctests |
-| conn/query_test.exs | 5 | All tests in the decode group |
+| conn/query_test.exs | 12 | Five decode tests and seven decoding doctests |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 188 tests and nine doctests are separate from the 83 local comparisons.
+These 188 tests and 16 doctests are separate from the 87 local comparisons.
 The selection omits nine connection tests, the query encode and
-decode_pair groups, doctests outside HTML and cookies, and 22 other test
+decode_pair groups, doctests outside HTML, cookies and query decoding, and 22 other test
 files. The remaining connection tests cover six test-adapter and field
 checks, dynamic access to unfetched fields and two inspection cases. A mixed test can still use upstream operations for setup or
 assertions. Passing these tests establishes no BEAM byte parity.
@@ -88,7 +88,8 @@ assertions. Passing these tests establishes no BEAM byte parity.
 | Plug.Conn.Status.reason_phrase/1 | statuses | Return the configured phrase |
 | Plug.Conn.put_status/2 | isUnsent | Update status without changing response state |
 | Plug.Conn.resp/3 | isUnsent | Prepare the status, body and state together |
-| Plug.Conn.Query.decode/1,2,3,4 | queryPairs | Split raw pairs before form decoding and pass them to Plug’s nested decoder |
+| Plug.Conn.Query.decode/1,2,3,4 | queryPairs | Split raw pairs before form decoding and validate UTF-8 with native binary patterns |
+| Plug.Conn.Query.decode_init/0, decode_each/2, decode_done/1,2 | queryPath | Assemble nested maps and lists from a streaming decoder compatible with Plug 1.18.1 |
 | Plug.Conn.fetch_query_params/1,2 | queryParams | Check raw byte limits on first fetch, cache the query and retain existing parameters |
 | Plug.Conn.get_peer_data, get_http_protocol | queryAdapter | Pass the adapter payload directly to a required callback |
 | Plug.Conn.get_sock_data, get_ssl_data | queryAdapter | Check the optional callback before dispatch and preserve errors from its implementation |
@@ -370,11 +371,22 @@ before passing opaque host values into generated code.
 * `query_decoder` checks the [Temper fold](src/query.temper) against
   `<D>(String, D, fn (D, String, String): D): D`. The fold skips empty
   segments and splits each field at the first literal equals sign.
+  Existing manifests must add a `path` field naming an exported
+  `(String): List<String>` function. The example uses `"path": "queryPath"`.
+  Temper splits bracketed keys into a root and components. Empty components
+  after the root indicate list entries.
+
   The [decoder binding](../../src/query_decoder.ex) uses
-  `URI.decode_www_form/1` and still depends on Plug for UTF-8 validation
-  and nested assembly through `decode_init`, `decode_each` and `decode_done`.
-  The upstream runner checks that the generated decoder calls the Temper
-  fold and never forwards the full query to `Plug.Conn.Query.decode`.
+  `URI.decode_www_form/1` and native UTF-8 matching to identify the first
+  invalid byte. Elixir still handles the heterogeneous decoder state and
+  final map or list construction. Each level keeps newest entries first.
+  Its latest key selects the container type. When a map follows an
+  anonymous nested group, the group survives under the nil key. Tests
+  compare 512 three-field combinations and cross-check intermediate
+  decoder states and final values with Plug 1.18.1. The upstream runner
+  rejects imports of `Plug.Conn.Query` or `Plug.Conn.Utils.validate_utf8!/3`
+  in the generated decoder. The default exception is still
+  `Plug.Conn.InvalidQueryError`.
 * `fetch_query` requires a `query_module` with a `query_decoder` binding
   and a generic merge accepting a map and a nullable map of the same type.
   The [connection binding](../../src/fetch_query.ex) checks the byte
