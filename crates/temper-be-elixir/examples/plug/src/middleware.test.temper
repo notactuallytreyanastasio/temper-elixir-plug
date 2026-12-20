@@ -182,6 +182,21 @@ test("map updates preserve the original and replace duplicate keys") {
   assert((merged["unknown"] orelse 9) == 9);
 }
 
+test("duplicate header snapshots preserve wire order after further writes") {
+  let pending = [new Pair("x", "last")].toListBuilder();
+  let saved = pending.toList();
+  pending.add(new Pair("x", "first"), 0);
+  let sent = prependHeaders(saved, pending.toList());
+  pending.clear();
+  let values = getHeader(sent, "x");
+  assert(values.length == 3);
+  assert(values[0] == "first");
+  assert(values[1] == "last");
+  assert(values[2] == "last");
+  assert(saved.length == 1);
+  assert(pending.isEmpty);
+}
+
 test("prepend keeps new and existing duplicate headers in wire order") {
   let original = [new Pair("x", "old"), new Pair("x", "older")];
   let result = prependHeaders(original, [new Pair("x", "new"), new Pair("y", "")]);

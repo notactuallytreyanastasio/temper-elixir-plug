@@ -25,7 +25,7 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 82 generated tests
+loads the compiled middleware application and runs its 83 generated tests
 plus nine integration tests covering both generated and reference transports,
 error handling, pipeline dispatch, structured JSON, buffered multipart
 reads, streamed uploads, form decoding with path precedence and an ETS
