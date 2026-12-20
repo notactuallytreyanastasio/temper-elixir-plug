@@ -26,6 +26,7 @@ defmodule Upstream do
     "lib/plug/html.ex" => "46c4d3b8833c599cd2ebbdb80585ab4e8b0a332322719fb9258651a0e87e3c00",
     "lib/plug/conn/status.ex" =>
       "7ebed88099e92863f05d091f3e0e71af1362c3cc9ea6e322383456c9e022eef8",
+    "plug/conn/adapter_test" => "9b1ddacbe93db91a188bcb4f6cd50b9867c9d1ad169af90d101a1fa15a37f150",
     "plug/conn/wrapper_error_test" => "c5d9a446bb0c2eda6733349da33498c91bc6acb5a5675ee00156ece63a3ce300",
     "plug/conn/status_test" => "80eb12c58da6630726de98bd9eaba952299a49597e0d38923014436c675bb81c",
     "test_helper" => "7046880f44549672b71b623e7858145ad238529d38b36d45a45fd9dfa60e38b5",
@@ -300,6 +301,9 @@ defmodule Upstream do
       {:__aliases__, meta, [:Plug, :Conn, :Query]} when suite in ["conn/query", "parsers"] ->
         {:__aliases__, meta, [:Temper, :Plug, :Conn, :Query]}
 
+      {:__aliases__, meta, [:Plug, :Conn, :Adapter]} when suite == "conn/adapter" ->
+        {:__aliases__, meta, [:Temper, :Plug, :Conn, :Adapter]}
+
       {:__aliases__, meta, [:Plug, :Conn, :WrapperError]} when suite == "conn/wrapper_error" ->
         {:__aliases__, meta, [:Temper, :Plug, :Conn, :WrapperError]}
 
@@ -408,6 +412,9 @@ defmodule Upstream do
              decode_done: 1,
              decode_done: 2
            ]}
+
+        "conn/adapter" ->
+          {Plug.Conn.Adapter, Temper.Plug.Conn.Adapter, [conn: 5]}
 
         "conn/wrapper_error" ->
           {Plug.Conn.WrapperError, Temper.Plug.Conn.WrapperError, [reraise: 4]}
@@ -604,6 +611,11 @@ defmodule Upstream do
       {{Temper.Plug.Conn, :read_body, []}, [length: 1_000_000]} =
         parser_module.init([])
 
+      {_, adapter} = List.keyfind(modules, Temper.Plug.Conn.Adapter, 0)
+      {:ok, {_, [imports: construction]}} = :beam_lib.chunks(adapter, [:imports])
+      true = {Temper.Middleware, :build_request, 3} in construction
+      false = {Plug.Conn.Adapter, :conn, 5} in construction
+
       {_, resolver} = List.keyfind(modules, Temper.Plug.Session.Store, 0)
       {:ok, {_, [imports: resolution]}} = :beam_lib.chunks(resolver, [:imports])
       true = {Temper.Middleware, :resolve_store, 3} in resolution
@@ -701,6 +713,7 @@ defmodule Upstream do
             "conn",
             "session",
             "session/ets",
+            "conn/adapter",
             "conn/wrapper_error",
             "conn/status",
             "conn/cookies",
@@ -803,7 +816,7 @@ defmodule Upstream do
         count
       end
 
-    [3, 8, 7, 13, 5, 5, 5, 8, 126, 15, 4, 2, 12, 16, 29, 41, 32, 16, 6] = counts
+    [3, 8, 7, 13, 5, 5, 5, 8, 126, 15, 4, 1, 2, 12, 16, 29, 41, 32, 16, 6] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = ExUnit.run()
     true = total == Enum.sum(counts)
   end

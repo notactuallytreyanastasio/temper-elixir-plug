@@ -254,6 +254,39 @@ defmodule PlugParityTest do
     assert [{:available, :new}] == :ets.lookup(table, :available)
   end
 
+  test "adapter construction preserves the entire connection including raw path bytes" do
+    adapter = {__MODULE__, %{ref: make_ref()}}
+    headers = [{"x-example", "first"}, {"x-example", "second"}]
+    for path <- ["", "/", "//a///b/", "π/%2F/+/", <<255, 47, 128>>],
+        query <- [nil, "", "x=%2F&y=a+b", <<255>>],
+        {scheme, port} <- [{"https", 8443}, {"http", nil}],
+        ip <- [{127, 0, 0, 1}, {0, 0, 0, 0, 0, 0, 0, 1}] do
+      uri = %URI{scheme: scheme, port: port, host: "example.org", path: path, query: query}
+      expected = Plug.Conn.Adapter.conn(adapter, "PATCH", uri, ip, headers)
+      actual = Temper.Plug.Conn.Adapter.conn(adapter, "PATCH", uri, ip, headers)
+      assert actual === expected
+      assert actual.owner == self()
+    end
+  end
+
+  test "adapter owner is the calling process even when the payload was created elsewhere" do
+    source = conn(:get, "/")
+    uri = URI.parse("http://example.org/")
+    task = Task.async(fn ->
+      Temper.Plug.Conn.Adapter.conn(source.adapter, "GET", uri, source.remote_ip, [])
+    end)
+    assert Task.await(task).owner == task.pid
+  end
+
+  test "adapter construction matches malformed URI and missing path failures" do
+    for module <- [Plug.Conn.Adapter, Temper.Plug.Conn.Adapter] do
+      build = fn uri -> module.conn({__MODULE__, nil}, "GET", uri, {127, 0, 0, 1}, []) end
+      assert_raise MatchError, fn -> build.(%{}) end
+      assert_raise ArgumentError, fn -> build.(%URI{scheme: "http"}) end
+      assert_raise ArgumentError, fn -> build.(%URI{path: "/"}) end
+    end
+  end
+
   test "session modules, atom shorthand and Unicode case conversion match Plug" do
     for name <- [Plug.Session.ETS, Temper.Plug.Session.ETS, :ets, :cookie, :cOoKiE, :straße, :Elixir, :"Elixir.", :""] do
       assert Temper.Plug.Session.Store.get(name) == Plug.Session.Store.get(name)

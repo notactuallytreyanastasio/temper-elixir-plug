@@ -121,6 +121,21 @@ defmodule ConsumerTest do
     assert File.read!(path) == <<255, 0, 13>>
   end
 
+  test "generated adapter passes an intact payload through the JSON pipeline" do
+    source = Plug.Test.conn(:post, "/", ~s({"ok":true}))
+    uri = URI.parse("https://example.org:8443//upload/%2F/?view=short")
+    headers = [{"content-type", "application/json"}]
+    request = Temper.Plug.Conn.Adapter.conn(source.adapter, "POST", uri, {127, 0, 0, 1}, headers)
+    output = Consumer.JsonPipeline.call(request, [])
+    assert output.owner == self()
+    assert output.path_info == ["upload", "%2F"]
+    assert output.request_path == "//upload/%2F/"
+    assert output.port == 8443
+    assert output.params == %{"view" => "short", "ok" => true}
+    sent = Temper.Plug.Conn.send_resp(output, 201, "created")
+    assert Plug.Test.sent_resp(sent) == {201, sent.resp_headers, "created"}
+  end
+
   test "compiled dispatcher decodes structured JSON through Plug.Builder" do
     input = Plug.Test.conn(:post, "/?id=1", ~s({"id":2,"tags":[null,"π"]}))
             |> Plug.Conn.put_req_header("content-type", "application/vnd.api+json")
