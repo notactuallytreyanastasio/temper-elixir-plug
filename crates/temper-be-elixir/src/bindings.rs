@@ -415,6 +415,7 @@ enum Binding {
         html: String,
         markdown: String,
         reference: String,
+        snippet: String,
         connection: String,
         protocol: String,
         wrapper: String,
@@ -4389,6 +4390,7 @@ end"
                 html,
                 markdown,
                 reference,
+                snippet,
                 ..
             } => {
                 if !matches!(sig.params, [TypeId::BOOLEAN, status, sent, render, log]
@@ -4428,11 +4430,23 @@ end"
                 {
                     return Err("expected debugger reference parser with opaque result".into());
                 }
+                let (window, _, _, bounds) = exported(snippet)?;
+                if !self.p.decls.type_params(window).is_empty()
+                    || bounds.params != [TypeId::INT32]
+                    || !self.core_type(bounds.result, "core.type Pair")
+                    || self.p.types.args(bounds.result) != [TypeId::INT32; 2]
+                {
+                    return Err("expected debugger snippet window (Int): Pair<Int, Int>".into());
+                }
                 let code = connection_template(include_str!("debugger.ex"), conn_type)
                     .trim_end()
                     .replace(
                         "Temper.Portable.debugger_reference(",
                         &format!("{}.{}(", self.root, self.names.get(parser)),
+                    )
+                    .replace(
+                        "Temper.Portable.debugger_snippet(",
+                        &format!("{}.{}(", self.root, self.names.get(window)),
                     )
                     .replace("Temper.Portable.debugger_catch(", &format!("{target}("))
                     .replace(

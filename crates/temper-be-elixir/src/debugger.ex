@@ -110,7 +110,7 @@ def render(%Plug.Conn{} = conn, status, kind, reason, stack, opts) do
       heading,
       "</title><style>h1 {color: ",
       primary,
-      "}</style></head><body>",
+      "} .-highlight {background: #fff1a8;color: #242424} .ln {user-select:none;opacity:.7} details {margin:.6em 0} summary {cursor:pointer}</style></head><body>",
       banner || "",
       "<h1>",
       heading,
@@ -119,6 +119,7 @@ def render(%Plug.Conn{} = conn, status, kind, reason, stack, opts) do
       "</pre><pre>",
       escape(formatted),
       "</pre>",
+      frames(stack, opts[:otp_app]),
       section("Params", inspect(params)),
       section("Request info", origin <> conn.request_path <> "\n" <> conn.query_string),
       section("Headers", Enum.map_join(headers, "\n", fn {k, v} -> k <> ": " <> v end)),
@@ -213,3 +214,111 @@ defp documentation_url(module, name, arity) do
     _ -> nil
   end
 end
+
+defp frames([], _), do: []
+
+defp frames(stack, root) do
+  editor = System.get_env("PLUG_EDITOR")
+  ["<section><h2>Stack trace</h2>", Enum.map(stack, &frame(&1, root, editor)), "</section>"]
+end
+
+defp frame(entry, root, editor) do
+  {module, label, location, doc} = frame_info(entry)
+  app = if module, do: Application.get_application(module)
+  file = to_string(location[:file] || "nofile")
+  line = location[:line]
+  source = source_path(module, app, file)
+  context = if app && app == root, do: "-app", else: "-all"
+
+  [
+    "<details class=\"stack-trace-item ",
+    context,
+    "\"><summary>",
+    if(app, do: ["<span class=\"app\">", escape(to_string(app)), "</span> "], else: []),
+    "<span class=\"filename\">",
+    escape(file),
+    if(line, do: ["<span class=\"line\">:", escape(to_string(line)), "</span>"], else: []),
+    "</span> <span class=\"info\">",
+    escape(label),
+    "</span></summary>",
+    editor_link(editor, source, file, line),
+    if(doc, do: [" <a href=\"", escape(doc), "\">Documentation</a>"], else: []),
+    snippet(source, line),
+    "</details>"
+  ]
+end
+
+defp frame_info({module, :__MODULE__, 0, loc}),
+  do: {module, inspect(module) <> " (module)", loc, nil}
+
+defp frame_info({_, :__MODULE__, 1, loc}), do: {nil, "(module)", loc, nil}
+defp frame_info({_, :__FILE__, 1, loc}), do: {nil, "(file)", loc, nil}
+
+defp frame_info({module, fun, args, loc}) do
+  arity = if is_list(args), do: length(args), else: args
+  {module, Exception.format_mfa(module, fun, arity), loc, documentation_url(module, fun, arity)}
+end
+
+defp frame_info({fun, arity, loc}), do: {nil, Exception.format_fa(fun, arity), loc, nil}
+
+defp source_path(module, app, file) do
+  umbrella = "apps/#{app}/#{file}"
+
+  cond do
+    File.regular?(file) ->
+      file
+
+    app && File.regular?(umbrella) ->
+      umbrella
+
+    module && Code.ensure_loaded?(module) ->
+      to_string(module.module_info(:compile)[:source] || file)
+
+    true ->
+      file
+  end
+end
+
+defp editor_link(nil, _, _, _), do: []
+
+defp editor_link(template, source, file, line) do
+  href =
+    template
+    |> :binary.replace("__FILE__", URI.encode(Path.expand(source)))
+    |> :binary.replace("__RELATIVEFILE__", URI.encode(file))
+    |> :binary.replace("__LINE__", to_string(line))
+
+  ["<a href=\"", escape(href), "\">Open in editor</a>"]
+end
+
+defp snippet(source, line) when is_integer(line) and line in 1..2_147_483_647 do
+  if File.regular?(source) do
+    {offset, count} = Temper.Portable.debugger_snippet(line)
+
+    rows =
+      source
+      |> File.stream!()
+      |> Stream.drop(offset)
+      |> Stream.take(count)
+      |> Stream.with_index(offset + 1)
+      |> Enum.map(fn {text, number} ->
+        [
+          "<span class=\"line",
+          if(number == line, do: " -highlight", else: ""),
+          "\"><span class=\"ln\">",
+          Integer.to_string(number),
+          "</span> <span class=\"code\">",
+          escape(String.trim_trailing(text)),
+          "</span></span>\n"
+        ]
+      end)
+
+    if rows == [], do: [], else: ["<pre>", rows, "</pre>"]
+  else
+    []
+  end
+rescue
+  File.Error -> []
+end
+
+defp snippet(_, _), do: []
