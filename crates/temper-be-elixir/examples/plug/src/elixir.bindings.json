@@ -1,5 +1,11 @@
 [
   {
+    "kind": "exception", "module": "Temper.Plug.UploadError", "function": "uploadErrorDefaults"
+  },
+  {
+    "kind": "exception", "module": "Temper.Plug.Parsers.BadEncodingError", "function": "badEncodingErrorDefaults"
+  },
+  {
     "kind": "exception", "module": "Temper.Plug.BadRequestError", "function": "badRequestErrorDefaults"
   },
   {

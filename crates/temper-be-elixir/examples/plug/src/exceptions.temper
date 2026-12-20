@@ -42,3 +42,8 @@ export let invalidPathErrorDefaults(): Pair<Int, String> {
 export let requestTooLargeErrorDefaults(): Pair<Int, String> {
   new Pair(413, "the request is too large. If you are willing to process larger requests, please give a :length to Plug.Parsers")
 }
+
+export let uploadErrorDefaults(): String? { null }
+export let badEncodingErrorDefaults(): Pair<Int, String?> {
+  new Pair<Int, String?>(400, null)
+}

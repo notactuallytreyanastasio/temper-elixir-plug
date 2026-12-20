@@ -17,3 +17,9 @@ test("native exceptions inherit the portable defaults") {
   assert(requestTooLargeErrorDefaults().key == 413);
   assert(requestTooLargeErrorDefaults().value == "the request is too large. If you are willing to process larger requests, please give a :length to Plug.Parsers");
 }
+
+test("nullable exception defaults leave the message to the caller") {
+  assert(uploadErrorDefaults() == null);
+  assert(badEncodingErrorDefaults().key == 400);
+  assert(badEncodingErrorDefaults().value == null);
+}

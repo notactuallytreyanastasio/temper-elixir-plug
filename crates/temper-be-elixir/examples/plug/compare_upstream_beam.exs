@@ -55,9 +55,9 @@ defmodule BeamComparison do
         "changed=[#{Enum.join(changed, ",")}]"
     )
 
-    if module in [Plug.Head, Plug.BadRequestError, Plug.TimeoutError,
+    if module in [Plug.Head, Plug.BadRequestError, Plug.TimeoutError, Plug.UploadError,
                   Plug.Router.InvalidSpecError, Plug.Router.MalformedURIError] do
-      exact = not metadata or module == Plug.Router.InvalidSpecError
+      exact = not metadata or module in [Plug.Router.InvalidSpecError, Plug.UploadError]
       allowed = if exact, do: [], else: [~c"Dbgi", ~c"Docs", ~c"Line"]
 
       unless changed -- allowed == [] and (not exact or upstream.beam == generated.beam) do
@@ -80,6 +80,7 @@ for {module, file} <- [
       {Plug.BasicAuth, "basic_auth"},
       {Plug.BadRequestError, "exceptions"},
       {Plug.TimeoutError, "exceptions"},
+      {Plug.UploadError, "upload"},
       {Plug.Router.InvalidSpecError, "router/utils"},
       {Plug.Router.MalformedURIError, "router/utils"}
     ] do

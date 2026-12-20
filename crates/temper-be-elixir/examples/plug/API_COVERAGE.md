@@ -1,7 +1,7 @@
 # Plug 1.18.1 export coverage
 
-43 matching modules, 3 partial, 14 absent.
-Generated peers expose 276 of 362 upstream exports across 60 modules.
+45 matching modules, 3 partial, 12 absent.
+Generated peers expose 284 of 362 upstream exports across 60 modules.
 
 Each match requires the same function or macro kind, name and arity.
 Counts include deprecated exports and struct constructors. They do not measure
@@ -44,7 +44,7 @@ Only peers in the generated Mix application count, even when Plug is loaded.
 | `Plug.MIME` | Absent | 0/4 | Entire module | — |
 | `Plug.MethodOverride` | Match | 2/2 | — | — |
 | `Plug.Parsers` | Match | 2/2 | — | — |
-| `Plug.Parsers.BadEncodingError` | Absent | 0/4 | Entire module | — |
+| `Plug.Parsers.BadEncodingError` | Match | 4/4 | — | — |
 | `Plug.Parsers.JSON` | Match | 2/2 | — | — |
 | `Plug.Parsers.MULTIPART` | Match | 3/3 | — | — |
 | `Plug.Parsers.ParseError` | Absent | 0/4 | Entire module | — |
@@ -68,7 +68,7 @@ Only peers in the generated Mix application count, even when Plug is loaded.
 | `Plug.Test` | Match | 15/15 | — | — |
 | `Plug.TimeoutError` | Match | 4/4 | — | — |
 | `Plug.Upload` | Partial | 12/14 | `__struct__/0`, `__struct__/1` | — |
-| `Plug.UploadError` | Absent | 0/4 | Entire module | — |
+| `Plug.UploadError` | Match | 4/4 | — | — |
 | `:plug_multipart` | Absent | 0/10 | Entire module | — |
 
 Additional generated Plug modules are absent.

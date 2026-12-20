@@ -232,6 +232,20 @@ defmodule PlugParityTest do
     end
   end
 
+  test "nullable exception defaults preserve nil, empty and overridden messages" do
+    for {reference, status} <- [{Plug.UploadError, 500}, {Plug.Parsers.BadEncodingError, 400}],
+        options <- [[], [message: nil], "", "nil", [message: "invalid π"]] do
+      generated = Module.concat(Temper, reference)
+      expected = reference.exception(options)
+      actual = generated.exception(options)
+      assert Map.from_struct(actual) === Map.from_struct(expected)
+      assert generated.message(actual) === reference.message(expected)
+      assert Temper.Plug.Exception.status(actual) == status
+      assert Plug.Exception.status(actual) == status
+      assert assert_raise(generated, fn -> raise actual end) === actual
+    end
+  end
+
   test "exception fallback resolves explicit statuses and rejects invalid values" do
     alias Temper.Plug.Exception, as: Generated
     for reason <- [%RuntimeError{}, %Plug.BadRequestError{}, %Plug.TimeoutError{},
@@ -2184,7 +2198,7 @@ defmodule PlugParityTest do
           <<0xF5, 0x80, 0x80, 0x80>>,
           <<0xC2, 0x20, 0xFF>>
         ],
-        exception <- [Plug.Parsers.BadEncodingError, RuntimeError, Plug.Conn.InvalidQueryError, Temper.Plug.Conn.InvalidQueryError],
+        exception <- [Plug.Parsers.BadEncodingError, Temper.Plug.Parsers.BadEncodingError, RuntimeError, Plug.Conn.InvalidQueryError, Temper.Plug.Conn.InvalidQueryError],
         context <- ["multipart body", "field π", <<255>>, :query] do
       bytes = "valid🐙" <> suffix
 
