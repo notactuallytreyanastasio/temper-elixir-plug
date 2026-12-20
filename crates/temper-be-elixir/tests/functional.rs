@@ -85,6 +85,18 @@ fn evaluate(case: &Case, elixir: &str) -> String {
     // and check_case compare stdout lines. A trailing newline in a message
     // creates a blank line before the newline added by console.log itself.
     let lines: Vec<_> = logged.iter().flat_map(|entry| entry.split('\n')).collect();
+    // Connected programs deliberately have different reference and host
+    // results. Both traces must independently match the fixture.
+    if !case.host_files.is_empty()
+        && !case.no_connected
+        && let Some(reference) = kit::functional_cases("interp", &kit::CONNECTED)
+            .into_iter()
+            .find(|candidate| candidate.key == case.key)
+        && reference.expected != case.expected
+    {
+        assert_eq!(lines, reference.expected, "{} interpreter log", case.key);
+        return "pass (host-specific)".into();
+    }
     assert_eq!(lines, case.expected, "{} interpreter log", case.key);
     "pass".into()
 }
@@ -105,6 +117,7 @@ fn shared_functional_cases() {
         }
         let mut changes = vec![];
         let mut passed = 0;
+        let mut host = 0;
         let mut deferred = 0;
         for case in inventory() {
             let key = case.key.as_str();
@@ -122,11 +135,14 @@ fn shared_functional_cases() {
                 changes.push(format!("{key}: expected {expected}, got {actual}"));
             }
             passed += usize::from(actual == "pass");
+            host += usize::from(actual == "pass (host-specific)");
         }
         if std::env::var_os("TEMPER_CASES").is_none() {
             assert!(matrix.is_empty(), "unknown cases: {matrix:?}");
         }
-        eprintln!("{passed} interpreter and Elixir passes, {deferred} network cases deferred");
+        eprintln!(
+            "{passed} interpreter and Elixir passes, {host} host-specific passes, {deferred} network cases deferred"
+        );
         kit::assert_none(&changes);
     });
 }

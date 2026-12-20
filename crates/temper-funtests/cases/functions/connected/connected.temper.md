@@ -58,7 +58,7 @@ which is the main thing this function exists to exercise in connected code. Our
 connected implementations of `length` for this test are sloppy, so only pass in
 ASCII. Every backend is listed, so each runs its connected code.
 
-    @connected(["cpp", "csharp", "java", "js", "lua", "py", "rust"])
+    @connected(["cpp", "csharp", "elixir", "java", "js", "lua", "py", "rust"])
     export let length(string: String? = null): Int {
       if (string == null) {
         999
@@ -97,7 +97,7 @@ Also add a function that lists every backend except Lua, so Lua falls back to
 its body even without `--no-connected`. This is the unlisted-backend case: a
 backend not named on the list uses the body, like the interpreter does.
 
-    @connected(["cpp", "csharp", "java", "js", "py", "rust"])
+    @connected(["cpp", "csharp", "elixir", "java", "js", "py", "rust"])
     export let twice(i: Int): Int {
       i * 2 + 1000
     }
