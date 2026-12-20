@@ -43,6 +43,8 @@ defmodule Upstream do
     request_url: 1,
     put_status: 2,
     resp: 3,
+    send_chunked: 2,
+    chunk: 2,
     send_resp: 1,
     send_resp: 3
   ]
@@ -60,15 +62,21 @@ defmodule Upstream do
   end
 
   defp selected?({:test, _, _} = test) do
-    # Count the piped argument once and only match imported names by arity.
+    # Count the piped argument once. Skip nested adapter declarations
+    # whose function heads would otherwise look like imported calls.
     expanded =
       Macro.prewalk(test, fn
+        {:defmodule, _, _} -> nil
         {:|>, _, [left, right]} -> Macro.pipe(left, right, 0)
         node -> node
       end)
 
     {_, found} =
       Macro.prewalk(expanded, false, fn
+        {{:., _, [{:__aliases__, _, parts}, name]}, _, args} = node, seen
+        when parts in [[:Plug, :Conn], [:Conn]] and is_list(args) ->
+          {node, seen or {name, length(args)} in @conn}
+
         {name, _, args} = node, seen when is_atom(name) and is_list(args) ->
           {node, seen or {name, length(args)} in @conn}
 
@@ -120,8 +128,13 @@ defmodule Upstream do
     end
   end
 
-  defp redirect(form, _) do
+  defp redirect(form, suite) do
     Macro.prewalk(form, fn
+      {{:., dot, [{:__aliases__, meta, parts}, name]}, call, args}
+      when suite == "conn" and parts in [[:Plug, :Conn], [:Conn]] and is_list(args) and
+             {name, length(args)} in @conn ->
+        {{:., dot, [{:__aliases__, meta, [:Temper, :Plug, :Conn]}, name]}, call, args}
+
       {:., dot, [{:__aliases__, meta, [:Plug]}, op]} when op in [:run, :forward] ->
         {:., dot, [{:__aliases__, meta, [:Temper, :Plug]}, op]}
 
@@ -269,7 +282,7 @@ defmodule Upstream do
         count
       end
 
-    [3, 8, 8, 81, 12, 6] = counts
+    [3, 8, 8, 92, 12, 6] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = ExUnit.run()
     true = total == Enum.sum(counts)
   end

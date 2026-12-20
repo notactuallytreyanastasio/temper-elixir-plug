@@ -73,6 +73,18 @@ defmodule DispatchProbe do
 end
 
 defmodule DeliveryProbe do
+  def send_chunked(:fail, _, _), do: {:error, :closed}
+
+  def send_chunked(ref, status, headers) do
+    send(self(), {ref, :begin, status, headers})
+    {:ok, :streaming, {:next, ref}}
+  end
+
+  def chunk({ref, reply}, data) do
+    send(self(), {ref, :chunk, data})
+    reply
+  end
+
   def send_resp(:fail, _, _, _), do: {:error, :closed}
 
   def send_resp(ref, status, headers, body) do
@@ -387,6 +399,97 @@ defmodule PlugParityTest do
       args = [input, status, body]
       assert prepare(Temper.Plug.Conn, :send_resp, args) === prepare(Plug.Conn, :send_resp, args)
       assert_raise RuntimeError, ~r/no sent response/, fn -> sent_resp(input) end
+    end
+
+    refute_received {:plug_conn, :sent}
+  end
+
+  test "chunked delivery keeps the original adapter and owner after callbacks" do
+    ref = make_ref()
+
+    change = fn conn ->
+      assert %{state: :set_chunked, status: 200, resp_body: nil} = conn
+
+      %{
+        conn
+        | status: 201,
+          resp_headers: [{"x", "changed"}],
+          owner: nil,
+          adapter: {DeliveryProbe, :fail}
+      }
+      |> Plug.Conn.put_resp_cookie("item", "value")
+    end
+
+    base =
+      conn(:get, "/") |> Plug.Conn.resp(202, "discard") |> Plug.Conn.register_before_send(change)
+
+    input = %{base | adapter: {DeliveryProbe, ref}}
+
+    run = fn module ->
+      sent = module.send_chunked(input, :ok)
+      assert_received first
+      assert {^ref, :begin, 201, [{"set-cookie", _}, {"x", "changed"}]} = first
+      assert_received {:plug_conn, :sent}
+      assert sent.state == :chunked
+      assert sent.adapter == {DeliveryProbe, {:next, ref}}
+      assert sent.resp_body == :streaming
+      assert_raise Plug.Conn.AlreadySentError, fn -> module.send_chunked(sent, 200) end
+      refute_received {:plug_conn, :sent}
+      sent
+    end
+
+    assert run.(Temper.Plug.Conn) === run.(Plug.Conn)
+  end
+
+  test "chunked failures never notify and preserve invalid status precedence" do
+    base = %{conn(:get, "/") | adapter: {DeliveryProbe, :fail}}
+
+    for module <- [Plug.Conn, Temper.Plug.Conn] do
+      assert_raise MatchError, fn -> module.send_chunked(base, 200) end
+      changed = Plug.Conn.register_before_send(base, &%{&1 | state: :set})
+      assert_raise ArgumentError, fn -> module.send_chunked(changed, 200) end
+      refute_received {:plug_conn, :sent}
+    end
+
+    for state <- [:sent, :chunked, :upgraded, :file],
+        status <- [200, :ok, :unknown_status, nil] do
+      args = [%{base | state: state}, status]
+
+      assert prepare(Temper.Plug.Conn, :send_chunked, args) ===
+               prepare(Plug.Conn, :send_chunked, args)
+    end
+
+    refute_received {:plug_conn, :sent}
+  end
+
+  test "chunks skip empty iodata and preserve adapter replies and payloads" do
+    ref = make_ref()
+    base = conn(:get, "/")
+
+    for reply <- [:ok, {:ok, "body", :next}, {:error, :closed}] do
+      input = %{base | state: :chunked, adapter: {DeliveryProbe, {ref, reply}}}
+
+      for empty <- ["", [], [[], [""], []], [[] | ""]], module <- [Plug.Conn, Temper.Plug.Conn] do
+        assert {:ok, ^input} = module.chunk(input, empty)
+        refute_received {^ref, :chunk, _}
+      end
+
+      for data <- ["a", [0], ["", [<<255>>]], [1 | "tail"]] do
+        run = fn module ->
+          result = module.chunk(input, data)
+          assert_received {^ref, :chunk, ^data}
+          refute_received {^ref, :chunk, _}
+          result
+        end
+
+        assert run.(Temper.Plug.Conn) === run.(Plug.Conn)
+      end
+    end
+
+    for state <- [:unset, :set, :set_chunked, :set_file, :sent, :upgraded, :file],
+        data <- [[], "", :invalid] do
+      args = [%{base | state: state}, data]
+      assert prepare(Temper.Plug.Conn, :chunk, args) === prepare(Plug.Conn, :chunk, args)
     end
 
     refute_received {:plug_conn, :sent}
