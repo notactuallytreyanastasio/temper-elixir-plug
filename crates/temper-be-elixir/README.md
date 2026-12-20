@@ -35,6 +35,15 @@ diagnostics. With Elixir installed this also compares the output of a
 translated program with the Temper interpreter, checks mutable object isolation,
 and runs the GenServer example. Tested with Elixir 1.18 and Erlang/OTP 27.
 
+The [shared case matrix](tests/conformance.tsv) records the first unsupported
+operation for each gap. A `pass` requires both Elixir and the interpreter to
+match the expected log and exit status. `pass (IR only)` checks a compiler
+IR fixture against its expected output. Run the full inventory with
+`TEMPER_REQUIRE_CHECKERS=1 TEMPER_ELIXIR_NET=1 cargo test -p temper-be-elixir --test functional -- --nocapture`.
+Without loopback access, omit `TEMPER_ELIXIR_NET` to defer the two
+unsupported network fixtures. A changed diagnostic or newly passing case
+requires a matrix update. Runtime mismatches always fail the test.
+
 ## Running generated tests
 
 Temper `test("…")` declarations compile to a separate ExUnit suite. From
@@ -267,9 +276,10 @@ The compiler generates host-facing callback modules from an optional
 - Exported functions become `def` and names use snake case. Calls and recursion work within the module.
   Immutable module-level scalar literals become zero-argument functions.
   Private variables confined to initialization become ordinary locals.
-- Local assignments, conditionals, early returns and simple `while` loops
-  are supported. Loops use tail recursion and carry updated variables in
-  a tuple. Conditional assignments also return updated bindings.
+- Local assignments, conditionals, early returns, `while` and `do … while`
+  are supported. Tail-recursive loops carry updated bindings. Labelled
+  jumps preserve the target loop’s state. A `continue` in a post-tested
+  loop still evaluates the condition.
 - The backend handles strings, interpolation, console logging, booleans,
   some nullable operations and basic numeric operations. String traversal
   uses UTF-8 byte offsets and moves by code point. Splitting on an empty
@@ -278,15 +288,20 @@ The compiler generates host-facing callback modules from an optional
   writes to captured bindings. A filter with a private flag that drops
   just the first matching pair compiles to `List.keydelete/3` when the
   complete function body proves that no other code can observe the flag.
-  `reduceFrom` lowers to `Enum.reduce/3` with the callback parameters
-  reversed so the accumulator reaches the correct Temper parameter.
+  `join` uses `Enum.map_join/3`. The backend reverses the callback
+  parameters for `reduce` and `reduceFrom` so that `Enum.reduce/2` and
+  `Enum.reduce/3` pass the accumulator to the correct Temper parameter.
   A singleton list builder with one append-all and an immediate snapshot
   becomes a native list prepend when both operands are local.
 - Named functions without mutable heap parameters, optional arguments
   or bubbles can be captured by arity. Indirect calls use Elixir function
   invocation and prevent common subexpression elimination of enclosing calls.
 - Integer arithmetic wraps to signed 32 or 64 bits. Division and remainder
-  by zero signal a Temper bubble that `orelse` can catch.
+  by zero signal a Temper bubble that `orelse` can catch. Bitwise shifts
+  mask the distance to the operand width. Three-way comparison supports
+  integers, strings, booleans and finite floats, including signed zero.
+- A required `@connected` declaration without a host implementation fails
+  translation. An explicitly selected Temper fallback can still run.
 - Classes support primary and straight-line explicit constructors, default
   arguments, instance and static methods, fields, getters and setters.
   Empty marker interfaces support message variants with `is` and `as`

@@ -20,6 +20,16 @@
       "to_change_id": "25805296-0e3b-41f3-9428-ca685040630d",
       "weight": 1.0
     },
+    "07f7ccd27a5d3f1442d3": {
+      "author": "Codex",
+      "created_at": "2026-12-20T00:21:34.890676129+00:00",
+      "edge_id": "07f7ccd27a5d3f1442d3",
+      "edge_type": "leads_to",
+      "from_change_id": "b22a1fdf-38fb-492c-85b3-7978bea23138",
+      "rationale": "The expanded inventory exposed incorrect host fallback.",
+      "to_change_id": "c7b99c61-1cd0-4625-a556-61d29a211739",
+      "weight": 1.0
+    },
     "0854190aa943a62fa4c1": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T18:04:07.632733730+00:00",
@@ -290,6 +300,16 @@
       "to_change_id": "9bb6d942-7095-415b-b988-c7a6ca98f289",
       "weight": 1.0
     },
+    "64d8319082af71135f07": {
+      "author": "Codex",
+      "created_at": "2026-12-20T00:23:50.294992340+00:00",
+      "edge_id": "64d8319082af71135f07",
+      "edge_type": "leads_to",
+      "from_change_id": "ee889b59-65ec-4c75-ae7b-f96df0e9e143",
+      "rationale": "These gaps limit callback composition and sequencing in generated pipelines.",
+      "to_change_id": "4ea74f75-189a-4a8b-962f-4308c8ca5ed4",
+      "weight": 1.0
+    },
     "6b03f684e44c5b114009": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T23:28:29.084617703+00:00",
@@ -318,6 +338,16 @@
       "from_change_id": "dcdf7f71-10a7-4fd6-9c17-6fc0541cea4b",
       "rationale": "Removing every immutable reference would break nullable identity comparisons.",
       "to_change_id": "246fc4a5-97d7-46c9-94d6-edd233c0628a",
+      "weight": 1.0
+    },
+    "6fcd3564e08dd971cdd7": {
+      "author": "Codex",
+      "created_at": "2026-12-20T00:23:50.191652850+00:00",
+      "edge_id": "6fcd3564e08dd971cdd7",
+      "edge_type": "leads_to",
+      "from_change_id": "a0108e62-41a3-4c1a-bf2b-0bbf52e0ba73",
+      "rationale": "Source, generated code and shared testkit results agree for the supported cases.",
+      "to_change_id": "ee889b59-65ec-4c75-ae7b-f96df0e9e143",
       "weight": 1.0
     },
     "75b46410a276cf48f049": {
@@ -670,6 +700,16 @@
       "to_change_id": "1e506739-457e-4f9f-85df-5b332cc9b2a4",
       "weight": 1.0
     },
+    "bf8b7312c855cb2df1a0": {
+      "author": "Codex",
+      "created_at": "2026-12-20T00:21:36.053461681+00:00",
+      "edge_id": "bf8b7312c855cb2df1a0",
+      "edge_type": "leads_to",
+      "from_change_id": "c7b99c61-1cd0-4625-a556-61d29a211739",
+      "rationale": "The operators and jumps programs exposed missing loop translation after fixed-width arithmetic landed.",
+      "to_change_id": "f39c7ed5-d2b5-4f82-884d-a0694d4c1c86",
+      "weight": 1.0
+    },
     "c851e731018f7d32da62": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T23:34:57.402020571+00:00",
@@ -878,6 +918,16 @@
       "from_change_id": "6de3fb3b-16cf-49d5-b101-f6d1595deac6",
       "rationale": "The observer binding already holds the value needed by Game.shift.",
       "to_change_id": "4c60ab64-7129-4269-b45c-6ff973926457",
+      "weight": 1.0
+    },
+    "f6fbebb9a948f1de3669": {
+      "author": "Codex",
+      "created_at": "2026-12-20T00:23:41.358661681+00:00",
+      "edge_id": "f6fbebb9a948f1de3669",
+      "edge_type": "leads_to",
+      "from_change_id": "f39c7ed5-d2b5-4f82-884d-a0694d4c1c86",
+      "rationale": "The matrix also identifies list operations needed by Plug pipeline code.",
+      "to_change_id": "a0108e62-41a3-4c1a-bf2b-0bbf52e0ba73",
       "weight": 1.0
     },
     "fb28a43c12f434ea4970": {
@@ -1493,6 +1543,19 @@
       "title": "Enable typed callback lists for before-send registration",
       "updated_at": "2026-12-19T23:50:38.071970911+00:00"
     },
+    "4ea74f75-189a-4a8b-962f-4308c8ca5ed4": {
+      "author": "Codex",
+      "change_id": "4ea74f75-189a-4a8b-962f-4308c8ca5ed4",
+      "created_at": "2026-12-20T00:23:50.246782221+00:00",
+      "description": "Four shared cases currently stop at FunctionLiteral and six at BlockValue. Check captured variable rebinding, early returns and lazy evaluation before promoting cases. Keep the upstream Plug runners independent.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Extend safe callback and block expression support for Plug pipelines",
+      "updated_at": "2026-12-20T00:23:50.246782221+00:00"
+    },
     "52122e40-7a71-4747-8c6f-94d70ca7462b": {
       "author": "Robert  Grayson",
       "change_id": "52122e40-7a71-4747-8c6f-94d70ca7462b",
@@ -1967,6 +2030,20 @@
       "title": "Carry sealed interface facts into template IR",
       "updated_at": "2026-12-19T21:51:21.747231019+00:00"
     },
+    "a0108e62-41a3-4c1a-bf2b-0bbf52e0ba73": {
+      "author": "Codex",
+      "change_id": "a0108e62-41a3-4c1a-bf2b-0bbf52e0ba73",
+      "created_at": "2026-12-20T00:23:41.271506034+00:00",
+      "description": "Keep receiver and separator evaluation in source order. Reverse only reduction parameters. Reuse the existing callback checks for heap use and writes to captured variables. Empty unseeded reduction raises as the interpreter panics.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "7f36fdd6002be4140cc49dabcfec2ddc39400ed6"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Use Enum.map_join and Enum.reduce for synchronous literal callbacks",
+      "updated_at": "2026-12-20T00:23:41.316031288+00:00"
+    },
     "a2035c39-fdc8-4a5c-8eed-ab9ac723de63": {
       "author": "Robert  Grayson",
       "change_id": "a2035c39-fdc8-4a5c-8eed-ab9ac723de63",
@@ -2091,9 +2168,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Inventory shared conformance beyond the seven mandatory cases",
-      "updated_at": "2026-12-20T00:13:11.301322894+00:00"
+      "updated_at": "2026-12-20T00:21:34.130705205+00:00"
     },
     "b8b3d40b-73fc-46e4-9ef2-1e972e689f82": {
       "author": "Robert  Grayson",
@@ -2129,6 +2206,23 @@
       "status": "completed",
       "title": "Verify curated upstream Plug tests in isolated reference and generated runs",
       "updated_at": "2026-12-20T00:02:00.401819783+00:00"
+    },
+    "c7b99c61-1cd0-4625-a556-61d29a211739": {
+      "author": "Codex",
+      "change_id": "c7b99c61-1cd0-4625-a556-61d29a211739",
+      "created_at": "2026-12-20T00:21:34.497141125+00:00",
+      "description": "A connected class silently ran fallback code and printed 1005 instead of 5. Reject required absent native implementations. Keep explicit fallback. Compare generated logs against both the source interpreter and the testkit. Record first diagnostic per unsupported case and fail on drift.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "09bc361dfc85487e49af37871fe03fd68d6b37b6",
+        "files": [
+          "crates/temper-be-elixir/tests/conformance.tsv"
+        ]
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Require exact shared case outcomes and reject missing Elixir host bindings",
+      "updated_at": "2026-12-20T00:21:34.696123089+00:00"
     },
     "cb4b48af-2385-4d89-accb-216468ef116c": {
       "author": "Robert  Grayson",
@@ -2317,6 +2411,23 @@
       "title": "Translate classes and marker interfaces",
       "updated_at": "2026-12-19T17:59:04.423748728+00:00"
     },
+    "ee889b59-65ec-4c75-ae7b-f96df0e9e143": {
+      "author": "Codex",
+      "change_id": "ee889b59-65ec-4c75-ae7b-f96df0e9e143",
+      "created_at": "2026-12-20T00:23:50.096509182+00:00",
+      "description": "Mandatory Elixir checkers and both loopback fixtures ran. 73 known translation gaps remain. Signed-zero and fixed-width operator probes pass. Standard CLI 74 passed. An earlier all-target mandatory run failed 11 checks for missing non-Elixir tools. Clippy clean. Plug 30 portable checks, 27 comparisons and 77 upstream tests plus 6 doctests per target passed.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "7f36fdd6002be4140cc49dabcfec2ddc39400ed6",
+        "files": [
+          "crates/temper-be-elixir/tests/conformance.tsv"
+        ]
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Check 94 shared cases with 20 source matches and one IR match",
+      "updated_at": "2026-12-20T00:23:50.149380504+00:00"
+    },
     "f2e47d9a-f558-4ee2-8634-5331dcb6130a": {
       "author": "Robert  Grayson",
       "change_id": "f2e47d9a-f558-4ee2-8634-5331dcb6130a",
@@ -2334,6 +2445,20 @@
       "status": "completed",
       "title": "Generate opt-in typed Plug callbacks in a separate Elixir file",
       "updated_at": "2026-12-19T23:34:57.601639758+00:00"
+    },
+    "f39c7ed5-d2b5-4f82-884d-a0694d4c1c86": {
+      "author": "Codex",
+      "change_id": "f39c7ed5-d2b5-4f82-884d-a0694d4c1c86",
+      "created_at": "2026-12-20T00:21:35.195735155+00:00",
+      "description": "Carry the target loop bindings on break and continue. Catch continue inside the step before postconditions and break around the invocation. Only emit handlers for actual jumps. Clear common expressions across both loop forms.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "54108a91ec164a6afd6e5dc51d84571c82db0d67"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Preserve loop state at labelled exits and keep recursion in tail position",
+      "updated_at": "2026-12-20T00:21:35.558582335+00:00"
     },
     "f6c8704a-37e5-4edc-b9cb-3c508f970f5f": {
       "author": "Robert  Grayson",
