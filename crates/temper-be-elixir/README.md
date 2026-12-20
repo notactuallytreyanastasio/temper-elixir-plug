@@ -419,9 +419,17 @@ The compiler generates host-facing callback modules from an optional
   are checked before removal. A fold inserting each pair unchanged
   becomes `Enum.into/2` for a list or `Map.merge/2` for the entries
   of another map. Only the latter fold can bypass `toList()` since
-  each update key occurs once and the order is unobservable. Native
-  maps lack insertion order and object identity, so ordered traversal
-  and direct map identity comparisons remain unsupported.
+  each update key occurs once and the order is unobservable.
+- `keys`, `values`, `toList`, `toListWith` and `forEach` preserve insertion
+  order on a fresh `Map` or a stable local initialized by its constructor.
+  For example, inserting `z=1, a=2, z=3` visits `z=3` then `a=2`. A local
+  that needs traversal keeps a list of first-seen keys alongside its
+  native map. The constructor input runs once. Lookups, ordinary function
+  arguments and return values use the native map. Callbacks that need
+  mutable state remain unsupported. The compiler rejects ordered traversal
+  on an arbitrary map parameter or reassigned binding because a native
+  Elixir map does not retain insertion order. Map identity checks also
+  remain unsupported.
 - Named functions without mutable heap parameters, optional arguments
   or bubbles can be captured by arity. Indirect calls use Elixir function
   invocation. Tail chains testing local callbacks on local values or

@@ -960,6 +960,16 @@
       "to_change_id": "7553e5b3-9ee7-4563-a1d9-5a6b69f0cef1",
       "weight": 1.0
     },
+    "504c3f355bdcd7a11bf9": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:19:03.401946171+00:00",
+      "edge_id": "504c3f355bdcd7a11bf9",
+      "edge_type": "leads_to",
+      "from_change_id": "2a79ecf3-36fa-402e-8aa9-892a66b1a424",
+      "rationale": "Recover order only from a proven map origin",
+      "to_change_id": "77bc0562-084d-4ea4-877d-903c037752bd",
+      "weight": 1.0
+    },
     "50c0420466990859c781": {
       "author": "Codex",
       "created_at": "2026-12-20T02:52:44.710998238+00:00",
@@ -1060,6 +1070,16 @@
       "to_change_id": "685ee4e5-2c52-42a0-801c-bb8b6f269928",
       "weight": 1.0
     },
+    "5760e68099cee1daab41": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:19:03.068138760+00:00",
+      "edge_id": "5760e68099cee1daab41",
+      "edge_type": "leads_to",
+      "from_change_id": "2a79ecf3-36fa-402e-8aa9-892a66b1a424",
+      "rationale": "Recover order only from a proven map origin",
+      "to_change_id": "aa5f93d3-cc31-4f43-b0c2-c1272b29235b",
+      "weight": 1.0
+    },
     "57d5a160377d42eaa60d": {
       "author": "Codex",
       "created_at": "2026-12-20T04:19:48.638371743+00:00",
@@ -1158,6 +1178,16 @@
       "from_change_id": "685ee4e5-2c52-42a0-801c-bb8b6f269928",
       "rationale": "The compiler already substitutes generic arguments and exposes the corresponding function signature.",
       "to_change_id": "313bc9b2-685b-4c55-865d-72771dbcb413",
+      "weight": 1.0
+    },
+    "5db763dd21c16481158c": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:20:31.991127720+00:00",
+      "edge_id": "5db763dd21c16481158c",
+      "edge_type": "leads_to",
+      "from_change_id": "77bc0562-084d-4ea4-877d-903c037752bd",
+      "rationale": "Verified compiler regression and integration",
+      "to_change_id": "999fd3da-2d3f-4466-9afd-576bd9655576",
       "weight": 1.0
     },
     "5df6dc202627f2067047": {
@@ -1490,6 +1520,16 @@
       "to_change_id": "105f12f0-5d35-4d97-86cf-878a56d20f90",
       "weight": 1.0
     },
+    "759ddb24bd63d7cfb778": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:20:32.224181786+00:00",
+      "edge_id": "759ddb24bd63d7cfb778",
+      "edge_type": "leads_to",
+      "from_change_id": "999fd3da-2d3f-4466-9afd-576bd9655576",
+      "rationale": "Extend proven map ordering to mutable handles",
+      "to_change_id": "3684c1d4-728e-45e9-bd13-3711567c918e",
+      "weight": 1.0
+    },
     "75b46410a276cf48f049": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T22:06:17.847935123+00:00",
@@ -1750,6 +1790,16 @@
       "to_change_id": "a7271fdc-f1a7-4834-a288-56252c7c085c",
       "weight": 1.0
     },
+    "829f06bdbfc9263a4917": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:20:32.073061823+00:00",
+      "edge_id": "829f06bdbfc9263a4917",
+      "edge_type": "leads_to",
+      "from_change_id": "6bca05f3-6750-4f21-a023-168c9ad595ce",
+      "rationale": "Verified compiler regression and integration",
+      "to_change_id": "999fd3da-2d3f-4466-9afd-576bd9655576",
+      "weight": 1.0
+    },
     "843c2c09b744f5a0edd8": {
       "author": "Codex",
       "created_at": "2026-12-20T03:05:08.090204636+00:00",
@@ -1858,6 +1908,16 @@
       "from_change_id": "46195833-8e16-47ff-a091-1188fa11b62e",
       "rationale": "Assemble middleware once during compilation and keep the request path direct",
       "to_change_id": "32323ef0-d514-431b-ab28-dd06c9b32df0",
+      "weight": 1.0
+    },
+    "88faeb528580b11287bd": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:19:03.705655628+00:00",
+      "edge_id": "88faeb528580b11287bd",
+      "edge_type": "leads_to",
+      "from_change_id": "2a79ecf3-36fa-402e-8aa9-892a66b1a424",
+      "rationale": "Recover order only from a proven map origin",
+      "to_change_id": "6bca05f3-6750-4f21-a023-168c9ad595ce",
       "weight": 1.0
     },
     "893550b86d093358ee4b": {
@@ -2288,6 +2348,16 @@
       "from_change_id": "59a26b67-c532-443c-aaab-e29339b56bb2",
       "rationale": "Preserve control-byte rejection on arbitrary binaries",
       "to_change_id": "b711138b-85c1-4847-b53e-c9eb5bf68383",
+      "weight": 1.0
+    },
+    "a65d69f6c8958034f9d6": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:20:31.891226035+00:00",
+      "edge_id": "a65d69f6c8958034f9d6",
+      "edge_type": "leads_to",
+      "from_change_id": "aa5f93d3-cc31-4f43-b0c2-c1272b29235b",
+      "rationale": "Verified compiler regression and integration",
+      "to_change_id": "999fd3da-2d3f-4466-9afd-576bd9655576",
       "weight": 1.0
     },
     "a72fa8ea67f77644bb9f": {
@@ -4248,9 +4318,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Preserve insertion order for map projections with known constructor input",
-      "updated_at": "2026-12-20T06:12:58.493620658+00:00"
+      "updated_at": "2026-12-20T06:20:31.669504044+00:00"
     },
     "2b5b2faa-d8d2-48d5-9bc4-eb214ebbb1f0": {
       "author": "Codex",
@@ -4553,6 +4623,19 @@
       "status": "completed",
       "title": "Generated adapter passes native request construction and JSON delivery",
       "updated_at": "2026-12-20T04:34:35.981068103+00:00"
+    },
+    "3684c1d4-728e-45e9-bd13-3711567c918e": {
+      "author": "Codex",
+      "change_id": "3684c1d4-728e-45e9-bd13-3711567c918e",
+      "created_at": "2026-12-20T06:20:32.145902683+00:00",
+      "description": "The original types-map fixture stops at map.temper.md:18 listKeys on Mapped supplied both immutable maps and builders. Start with explicit state for builder allocation, set, remove, lookup, clear and ordered snapshots. An interpreter probe confirms replacement retains position, removal and reinsertion append, and earlier immutable snapshots and builder copies survive clear. Protect private MapUpdate fast paths used by Plug and reject unproven native map order.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Preserve ordered MapBuilder aliases and snapshots through Mapped calls",
+      "updated_at": "2026-12-20T06:20:32.145902683+00:00"
     },
     "37835876-c29b-4fa8-898c-4af2e7717313": {
       "author": "Codex",
@@ -5705,6 +5788,20 @@
       "title": "Compile UTF-8 traversal and literal membership for HTTP processing",
       "updated_at": "2026-12-19T23:27:53.317108546+00:00"
     },
+    "6bca05f3-6750-4f21-a023-168c9ad595ce": {
+      "author": "Codex",
+      "change_id": "6bca05f3-6750-4f21-a023-168c9ad595ce",
+      "created_at": "2026-12-20T06:18:53.532309405+00:00",
+      "description": "A callback receives the key and value once per surviving entry. Use a comprehension for toListWith, pairs and values, and Enum.each for a visitor. Reuse closure restrictions, preserve local return and skip the callback on empty input.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "b34892313eda9aa464417c61509c63334e14d9cc"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Traverse stored keys for map callbacks and fetch the surviving value",
+      "updated_at": "2026-12-20T06:19:03.531304746+00:00"
+    },
     "6c3c700c-ef07-497b-a5be-4eb10c9cff86": {
       "author": "Codex",
       "change_id": "6c3c700c-ef07-497b-a5be-4eb10c9cff86",
@@ -5863,6 +5960,20 @@
       "status": "completed",
       "title": "Port Plug.Router.Utils with checked Elixir AST construction and portable route policies",
       "updated_at": "2026-12-20T05:30:08.857629096+00:00"
+    },
+    "77bc0562-084d-4ea4-877d-903c037752bd": {
+      "author": "Codex",
+      "change_id": "77bc0562-084d-4ea4-877d-903c037752bd",
+      "created_at": "2026-12-20T06:18:53.336624088+00:00",
+      "description": "Intersect stable constructor bindings with ordered uses. Keep the key list alongside the lookup table internally and expose a native map on ordinary reads, arguments and returns. Reject unknown map parameters and reassigned maps. Preserve the Plug ABI.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "7a5a7079d8652d15fed0407f3a9d73701733c241"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Retain key order only in stable local maps whose order is observed",
+      "updated_at": "2026-12-20T06:19:03.235459868+00:00"
     },
     "7879a32c-60d7-4302-9739-cfe5b9cbafce": {
       "author": "Robert  Grayson",
@@ -6421,6 +6532,20 @@
       "title": "Remove redundant integer wrapping under immutable branch bounds",
       "updated_at": "2026-12-20T04:23:35.213146013+00:00"
     },
+    "999fd3da-2d3f-4466-9afd-576bd9655576": {
+      "author": "Codex",
+      "change_id": "999fd3da-2d3f-4466-9afd-576bd9655576",
+      "created_at": "2026-12-20T06:20:31.739330368+00:00",
+      "description": "Six map CLI regressions including exact interpreter logs for callbacks. 138 CLI tests passed with missing unrelated toolchains skipped, fmt and Clippy clean. 46 shared interpreter matches, one IR-only, 47 gaps, zero deferred. Plug 97 tests per target, 109 Mix, 173 local, 459 upstream and 76 doctests on each variant. Generated connection code retains Map.put, Map.merge and Enum.into.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "b34892313eda9aa464417c61509c63334e14d9cc"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verified ordered map projections and callback order with the native Plug map ABI",
+      "updated_at": "2026-12-20T06:20:31.809351555+00:00"
+    },
     "99b74b31-1399-4958-aa4d-d7fc63bc5fb0": {
       "author": "Codex",
       "change_id": "99b74b31-1399-4958-aa4d-d7fc63bc5fb0",
@@ -6724,6 +6849,20 @@
       "status": "completed",
       "title": "Move response delivery off the upstream sender",
       "updated_at": "2026-12-19T23:57:44.600530782+00:00"
+    },
+    "aa5f93d3-cc31-4f43-b0c2-c1272b29235b": {
+      "author": "Codex",
+      "change_id": "aa5f93d3-cc31-4f43-b0c2-c1272b29235b",
+      "created_at": "2026-12-20T06:18:53.164767227+00:00",
+      "description": "An Elixir map cannot recover order. Preserve first key positions and the last value for duplicate keys. Direct key projection only needs distinct keys. Test single evaluation of the source, empty inputs, duplicate keys and nulls.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "0176b607699190c8faf8ec2f4daecc5ec11b0e3b"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Read ordered map projections from the constructor input",
+      "updated_at": "2026-12-20T06:19:02.967630223+00:00"
     },
     "aa637a11-1832-4100-a29c-316fa6eeccf6": {
       "author": "Robert  Grayson",

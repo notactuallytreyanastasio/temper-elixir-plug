@@ -18,17 +18,27 @@ for each architectural decision.
 
 ## Next Plug work
 
-1. Preserve insertion order for Temper maps when producing entries, keys
-   and values from known constructors. Check duplicate keys, null values
-   and source evaluation order. Keep native Plug maps for key-only operations.
+1. Extend ordered traversal to shared `MapBuilder` values, snapshots and
+   private `Mapped` parameters. The shared `types-map` fixture first stops
+   at `listKeys`, which receives both an immutable map and a builder.
+   Preserve the native Plug map operations in the process.
 2. Move more connection transitions out of Elixir templates. Support
    shared mutable captures and outer assignments in block expressions
    beyond the private accumulator cases.
-3. Expand to ordered map traversal, arbitrary binaries, iodata and request-body parsers.
+3. Expand to arbitrary binaries, iodata and request-body parsers.
    Track remaining native dependencies in multipart and adapters explicitly.
 4. Cover the four omitted upstream test files (BasicAuth, CSRFProtection,
    Debugger and Session.COOKIE) and the 13 SSL configuration tests.
    Delegate cryptographic operations to established host libraries.
+
+## Collection coverage
+
+The shared list operations fixture matches all 68 interpreter output lines.
+Map CLI regressions cover ordered projection and callback traversal on
+fresh maps and stable locals, including nulls, duplicate keys and closures.
+The generated Plug library still uses native `Map.put`, `Map.merge` and
+`Enum.into` for connection updates. See the [ABI limits](README.md)
+before passing a map through a function boundary.
 
 ## Remaining class coverage
 
