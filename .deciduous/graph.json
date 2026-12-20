@@ -610,6 +610,16 @@
       "to_change_id": "394187d3-702f-4184-a4fe-07582f7e6471",
       "weight": 1.0
     },
+    "476fa37a21c24d24cec9": {
+      "author": "Codex",
+      "created_at": "2026-12-20T03:24:22.936368041+00:00",
+      "edge_id": "476fa37a21c24d24cec9",
+      "edge_type": "leads_to",
+      "from_change_id": "ad2585e0-8eb9-42d0-977a-d52bda429713",
+      "rationale": "Both callback spellings pass including the fixture with an unused exported interface.",
+      "to_change_id": "7a9945ca-3a66-46a5-affa-459efd9afa7f",
+      "weight": 1.0
+    },
     "4c67865ee409d6d5db4c": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:04.700468423+00:00",
@@ -708,6 +718,16 @@
       "from_change_id": "c282e962-2b61-48e8-af8d-1796807d5a60",
       "rationale": "Check status boundaries, payload identity, unsupported responses and failures",
       "to_change_id": "f5f7b40b-f33f-493a-b31d-200926a6a60d",
+      "weight": 1.0
+    },
+    "5668d8bda35d3aec8e82": {
+      "author": "Codex",
+      "created_at": "2026-12-20T03:24:23.057132852+00:00",
+      "edge_id": "5668d8bda35d3aec8e82",
+      "edge_type": "leads_to",
+      "from_change_id": "7a9945ca-3a66-46a5-affa-459efd9afa7f",
+      "rationale": "Only metadata queries currently recognize generic functional interfaces in the binding validator.",
+      "to_change_id": "685ee4e5-2c52-42a0-801c-bb8b6f269928",
       "weight": 1.0
     },
     "58e50e931233f3e4f21b": {
@@ -1270,6 +1290,16 @@
       "to_change_id": "18b7b973-4b30-43ff-9ca3-c46f5716fbfb",
       "weight": 1.0
     },
+    "8a8ed9ef4411b6b356bc": {
+      "author": "Codex",
+      "created_at": "2026-12-20T03:23:41.941445345+00:00",
+      "edge_id": "8a8ed9ef4411b6b356bc",
+      "edge_type": "leads_to",
+      "from_change_id": "d0bcc2cd-1d64-4b42-b6d9-71071009db79",
+      "rationale": "A generic twice callback, named functions, fields and static method references require no wrapper.",
+      "to_change_id": "ccbbc1fc-bc5c-4f4b-9416-25baaac83b1d",
+      "weight": 1.0
+    },
     "8dcb66aabc78531329f6": {
       "author": "Codex",
       "created_at": "2026-12-20T03:18:22.106910148+00:00",
@@ -1338,6 +1368,16 @@
       "from_change_id": "52390559-00e9-4ed3-840b-45b00aecf038",
       "rationale": "Verify BEAM imports, upstream examples, errors and output bytes",
       "to_change_id": "fbe05716-0aee-4a38-adb7-ac92c0974001",
+      "weight": 1.0
+    },
+    "9598a3fce30441c507a9": {
+      "author": "Codex",
+      "created_at": "2026-12-20T03:23:42.367847801+00:00",
+      "edge_id": "9598a3fce30441c507a9",
+      "edge_type": "leads_to",
+      "from_change_id": "ccbbc1fc-bc5c-4f4b-9416-25baaac83b1d",
+      "rationale": "An otherwise unused AdapterQuery in the anonymous callback regression exposed this frontend error.",
+      "to_change_id": "ad2585e0-8eb9-42d0-977a-d52bda429713",
       "weight": 1.0
     },
     "966ac0fd5e695d5c1cd2": {
@@ -3742,6 +3782,19 @@
       "title": "Port Plug.Conn assignment and private data operations with native map support",
       "updated_at": "2026-12-20T00:54:41.292935303+00:00"
     },
+    "685ee4e5-2c52-42a0-801c-bb8b6f269928": {
+      "author": "Codex",
+      "change_id": "685ee4e5-2c52-42a0-801c-bb8b6f269928",
+      "created_at": "2026-12-20T03:24:22.996615414+00:00",
+      "description": "Use temper_tmpl::analysis::fun_signature for fixed-arity non-bubbling function values. Replace duplicated binding checks, including nested adapter read and upgrade continuations, while preserving opaque type checks and call-order proof. Test named and anonymous callback forms and malformed substitutions.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Centralize checked callback signatures across Plug bindings",
+      "updated_at": "2026-12-20T03:24:22.996615414+00:00"
+    },
     "697d9120-fcfc-458d-94f9-7fe6778b6a4d": {
       "author": "Codex",
       "change_id": "697d9120-fcfc-458d-94f9-7fe6778b6a4d",
@@ -3899,6 +3952,20 @@
       "status": "completed",
       "title": "Thread snapshots through generated Elixir",
       "updated_at": "2026-12-19T17:59:08.461178497+00:00"
+    },
+    "7a9945ca-3a66-46a5-affa-459efd9afa7f": {
+      "author": "Codex",
+      "change_id": "7a9945ca-3a66-46a5-affa-459efd9afa7f",
+      "created_at": "2026-12-20T03:24:22.825221917+00:00",
+      "description": "Temper AdapterQuery<S,R> and fn (S): R both emit query.(state). Checked specialization still uses adapter.get_peer_data(state). Passed 13 frontend translation tests, 108 CLI tests, 38 interpreter matches with 1 IR-only and 55 open, no deferred inventory cases. Plug 55 portable cases per target, 61 Mix consumer tests, 119 comparisons, 246 selected tests and 64 doctests on each upstream variant. Clippy clean for both crates.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "b233be58ed87900bf74a0f6d5a0b2051e782ba34"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Generic callback signatures preserve direct Plug adapter queries",
+      "updated_at": "2026-12-20T03:24:22.886659834+00:00"
     },
     "7bb4b5dc-5464-4eaa-ae85-4fbf4a210d80": {
       "author": "Robert  Grayson",
@@ -4593,6 +4660,20 @@
       "title": "Recover linear reductions only for private accumulator updates and discarded literal filters",
       "updated_at": "2026-12-20T01:15:33.794920833+00:00"
     },
+    "ad2585e0-8eb9-42d0-977a-d52bda429713": {
+      "author": "Codex",
+      "change_id": "ad2585e0-8eb9-42d0-977a-d52bda429713",
+      "created_at": "2026-12-20T03:23:42.117632500+00:00",
+      "description": "ClassInfo is created lazily, so an unused exported generic interface lost its formals during translation. Reuse the same syntax-driven declaration path as functions. A minimal generic Query declaration and the full frontend translation suite pass.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "7a39cfdf0448d24828931819fd51984031e8bd46"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Read type parameters directly from class and interface declarations",
+      "updated_at": "2026-12-20T03:23:42.239247020+00:00"
+    },
     "ae2defea-a254-4fbd-a603-b3dddc978d76": {
       "author": "Codex",
       "change_id": "ae2defea-a254-4fbd-a603-b3dddc978d76",
@@ -4987,6 +5068,20 @@
       "title": "Keep the design history in Git",
       "updated_at": "2026-12-19T18:04:07.537148064+00:00"
     },
+    "ccbbc1fc-bc5c-4f4b-9416-25baaac83b1d": {
+      "author": "Codex",
+      "change_id": "ccbbc1fc-bc5c-4f4b-9416-25baaac83b1d",
+      "created_at": "2026-12-20T03:23:41.690049962+00:00",
+      "description": "Typed CallValue already supplies the invocation. Erase ToFun and FromFun, retaining stable capture checks, and emit native captures for static methods. Use declaration IDs to resolve aliases in indirect ExUnit method calls. Do not generate protocol calls for explicit apply on a functional interface, which bubbled in the interpreter.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "1a9dbb7c1c00bffd607f189d393c101da03bf5ec"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Use BEAM functions for fixed-arity non-bubbling functional interfaces",
+      "updated_at": "2026-12-20T03:23:41.790862521+00:00"
+    },
     "ce01b60f-9b87-4628-9c26-2c6ba2cccdc2": {
       "author": "Codex",
       "change_id": "ce01b60f-9b87-4628-9c26-2c6ba2cccdc2",
@@ -5070,9 +5165,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Use native Elixir function values for eligible Temper @fun interfaces",
-      "updated_at": "2026-12-20T03:18:22.167559206+00:00"
+      "updated_at": "2026-12-20T03:23:41.563491488+00:00"
     },
     "d0f93c10-4d38-4f49-a963-3319d351db36": {
       "author": "Robert  Grayson",

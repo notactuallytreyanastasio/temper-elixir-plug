@@ -410,6 +410,42 @@ The compiler generates host-facing callback modules from an optional
   standard library APIs, generators and async functions
   remain open. Unsupported reachable nodes produce translation errors. Check the source location when available.
 
+## Functional interfaces
+
+A required, non-bubbling `@fun` signature maps to a native BEAM function.
+The compiler uses the same value for a function and its functional
+interface. Converting in either direction adds no allocation. For example,
+the regression fixture passes a static method through a generic callback
+and stores the result on a struct.
+
+```temper
+export @fun interface Transform<T>(input: T): T;
+export let twice<T>(op: Transform<T>): Transform<T> {
+  fn (x: T): T { op(op(x)) }
+}
+export let pipeline(): Pipeline { new Pipeline(twice<Int>(Scaler.triple)) }
+```
+
+The generated functions are
+
+```elixir
+def twice(op) do
+  fn x ->
+    op.(op.(x))
+  end
+end
+
+def pipeline() do
+  Pipeline.new(twice(&Scaler.triple/1))
+end
+```
+
+Use `op(x)` to invoke a callback. Explicit `op.apply(x)`, classes extending
+functional interfaces and captured functions that require the mutable
+heap remain unsupported. A generated ExUnit test resolves a class returned
+from a library factory by its declaration, even when the test never names
+the class directly.
+
 ## Interface dispatch
 
 A Temper method such as `public applyTo(delta: Int): Int;` on an interface

@@ -25,7 +25,7 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 54 generated tests
+loads the compiled middleware application and runs its 55 generated tests
 plus six integration tests covering pipeline dispatch, JSON, buffered multipart
 reads, streamed uploads, form decoding with path precedence and an ETS
 session round trip through creation, renewal and deletion. The reference VM sees only dependency BEAMs.
@@ -146,6 +146,15 @@ response header setters before delivery through Temper.Plug.Conn.send_resp/3.
 The reference uses Plug.Conn.send_resp/3. HEAD reaches that step as GET, while the adapter suppresses
 the response body. Tests compare full connections separately from response
 tuples, which contain request-specific adapter state.
+
+## Adapter metadata
+
+The Temper source declares `@fun interface AdapterQuery<S, R>(state: S): R`.
+The generated helper invokes the function as `query.(state)`. For a host
+binding the compiler checks the substituted signature and verifies the
+body calls the callback once with the original payload. This lets the
+generated Plug entry point call `adapter.get_peer_data(state)` directly.
+The same check accepts an anonymous `fn (S): R` callback.
 
 ## Running middleware
 
