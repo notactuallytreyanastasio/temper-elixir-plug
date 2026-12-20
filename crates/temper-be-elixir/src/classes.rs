@@ -85,6 +85,8 @@ impl Generator<'_> {
             return !facts.contains(Facts::PRIVATE) && !facts.contains(Facts::PROTECTED);
         }
         self.available_class(owner)
+            || (self.p.decls.get(member).kind == DeclKind::Function
+                && self.interface_members(owner).is_some())
             || (self.p.is_virtual(member)
                 && !self.p.decls.get(owner).facts.contains(Facts::FUN)
                 && self.current.all_items().any(
@@ -116,6 +118,12 @@ impl Generator<'_> {
             format!("{}.{name}", self.names.get(d.owner))
         } else if self.class == Some(d.owner) {
             name.to_string()
+        } else if d.kind == DeclKind::Function
+            && self
+                .interface_members(d.owner)
+                .is_some_and(|m| !self.static_only(m))
+        {
+            format!("{}.Defaults.{name}", self.module_name(d.owner))
         } else {
             format!("{}.{name}", self.module_name(d.owner))
         }
@@ -473,6 +481,25 @@ end"#
                     };
                     let function = method.function(decl, member, &locals);
                     let mut args = self.parameters(params, true)?;
+                    // Static decoders may not need their interchange context.
+                    // Keep the public arity without binding unused parameters.
+                    if matches!(self.p.nodes.get(member), Node::Function { .. })
+                        && let Some(required) = self.required_params(params)
+                    {
+                        let mut used = HashSet::new();
+                        walk(self.p, body, &mut |n| {
+                            if let Node::Local { local } | Node::Assign { local, .. } =
+                                self.p.nodes.get(n)
+                            {
+                                used.insert(local);
+                            }
+                        });
+                        for (arg, param) in args.iter_mut().zip(required) {
+                            if !used.contains(&param) {
+                                *arg = "_".into();
+                            }
+                        }
+                    }
                     let ctor = self.p.decls.get(decl).kind == DeclKind::Constructor;
                     if !ctor && matches!(self.p.nodes.get(member), Node::Method { .. }) {
                         let mut used = false;
@@ -511,7 +538,7 @@ end"#
             .map(|s| s.trim_end().to_owned())
     }
 
-    fn member_visibility(&self, decl: DeclId) -> &'static str {
+    pub(super) fn member_visibility(&self, decl: DeclId) -> &'static str {
         let facts = self.p.decls.get(decl).facts;
         if facts.contains(Facts::PRIVATE) || facts.contains(Facts::PROTECTED) {
             "defp"

@@ -9,7 +9,7 @@ use temper_tmpl::{
 impl Generator<'_> {
     // Lookup by declaration, including aliases of exported interfaces.
     // @fun values use native functions and have no dispatch table.
-    fn interface_members(&self, target: DeclId) -> Option<Kids> {
+    pub(super) fn interface_members(&self, target: DeclId) -> Option<Kids> {
         if self.p.decls.get(target).facts.contains(Facts::FUN) {
             return None;
         }
@@ -127,6 +127,28 @@ impl Generator<'_> {
             ..*self
         };
         for &item in p.nodes.list(members) {
+            // Static functions share the companion module with default
+            // bodies. They have no protocol receiver or per-class override.
+            if let Node::Function {
+                decl: method,
+                params,
+                body,
+            } = p.nodes.get(item)
+            {
+                let locals = std::cell::RefCell::default();
+                let function = scope.function(method, item, &locals);
+                let mut args = self.parameters(params, true)?;
+                if function.threaded {
+                    args.insert(0, function.heap.into());
+                }
+                let head = format!(
+                    "{} {}",
+                    self.member_visibility(method),
+                    self.names.get(method)
+                );
+                defaults.push(function.definition(&head, params, &args, body)?);
+                continue;
+            }
             let (Node::AbstractMethod {
                 decl: method,
                 params,
@@ -222,6 +244,9 @@ impl Generator<'_> {
             }
             let mut methods = Vec::new();
             for &item in p.nodes.list(abstract_members) {
+                if matches!(p.nodes.get(item), Node::Function { .. }) {
+                    continue;
+                }
                 let (Node::AbstractMethod {
                     decl: method,
                     params,

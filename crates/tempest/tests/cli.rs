@@ -2657,6 +2657,35 @@ test("constant field order") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_static_interface_helpers_share_state_with_default_methods() {
+    if temper_be_testkit::tool("ELIXIR", "elixir").is_none() {
+        return temper_be_testkit::missing("elixir");
+    }
+    let source = r#"
+interface Counter {
+  public next(): Int;
+  public static step(c: Counter): Int { c.next() }
+  public twice(): Int { Counter.step(this) + Counter.step(this) }
+}
+class Meter(private var n: Int) extends Counter {
+  public next(): Int { n += 1; n }
+}
+let c: Counter = new Meter(0);
+console.log(Counter.step(c).toString());
+console.log(c.twice().toString());
+console.log(c.next().toString());
+"#;
+    with_library("elixir-mixed-interface", &[("api.temper", source)], |dir| {
+        for backend in ["interp", "elixir"] {
+            let (code, out, err) = tempest(&["run", "-w", dir, "--library", "a", "-b", backend]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert_eq!(out, "1\n5\n4\n");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_static_interface_functions_do_not_dispatch_on_a_receiver() {
     let source = r#"
 export interface Rules {
