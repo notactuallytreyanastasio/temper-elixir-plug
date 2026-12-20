@@ -1227,6 +1227,31 @@ a setter invalidate cached reads of the affected mutable field, including
 through aliases. This analysis assumes one translated library. Adding a
 stateful implementation can change the generated protocol arity.
 
+### Runtime interface checks
+
+For a local interface with dispatch methods, Elixir already knows which
+values implement it. A nullable input needs a null check as well.
+
+```temper
+export interface Formatter { public format(key: String): String; }
+export let accepts(value: AnyValue?): Boolean { value is Formatter }
+```
+
+```elixir
+def accepts(value) do
+  ((not is_nil(value)) and (not is_nil(Formatter.impl_for(value))))
+end
+```
+
+A cast returns the original receiver on success and bubbles on a miss.
+A computed receiver is evaluated once, including when an `orelse` handles
+the failure. The shared `casts-as-expr` fixture checks both interface and
+concrete class casts. Its exported `AnyValue` constants also exercise
+widening a scalar literal without repeating a computed initializer.
+
+This lookup requires a generated protocol. Marker interfaces, purely
+static interfaces and functional interfaces have no such lookup.
+
 When a test defines an implementation of a library protocol, the generated
 Mix project disables protocol consolidation in the test environment so
 ExUnit can load it. Production builds keep Mix defaults. A separate consuming
