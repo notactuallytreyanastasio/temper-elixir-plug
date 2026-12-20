@@ -480,6 +480,16 @@
       "to_change_id": "fb1fc2be-47ae-4a9e-93bf-12574dc4a851",
       "weight": 1.0
     },
+    "0a942452841fe4abb2f5": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:59:54.468303897+00:00",
+      "edge_id": "0a942452841fe4abb2f5",
+      "edge_type": "leads_to",
+      "from_change_id": "7fa1894c-63a3-473b-a18b-6a287d8ce660",
+      "rationale": "The form workflow still relies on host JSON construction and decoding.",
+      "to_change_id": "5d915eaa-6ca3-49b2-9e53-3a825447cb49",
+      "weight": 1.0
+    },
     "0ae8257bb8bf55a56e29": {
       "author": "Codex",
       "created_at": "2026-12-20T01:25:47.569288770+00:00",
@@ -518,6 +528,16 @@
       "from_change_id": "964d6c31-7fe8-4c5f-b1a0-086c8901bc42",
       "rationale": "Expand safe synchronous callback handling and close a shared conformance gap",
       "to_change_id": "b2c28c7c-4240-4fdc-aedb-d52e1f436757",
+      "weight": 1.0
+    },
+    "0c9fa7f8f56eb4857677": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:59:53.120742354+00:00",
+      "edge_id": "0c9fa7f8f56eb4857677",
+      "edge_type": "leads_to",
+      "from_change_id": "e4358530-1e22-49b5-b178-d85945fb3c00",
+      "rationale": "Compare redirects, cookie attributes and follow-up reads with upstream across both protocols.",
+      "to_change_id": "7fa1894c-63a3-473b-a18b-6a287d8ce660",
       "weight": 1.0
     },
     "0cb3aa0fd3bb950b8a5d": {
@@ -8240,6 +8260,16 @@
       "to_change_id": "a0108e62-41a3-4c1a-bf2b-0bbf52e0ba73",
       "weight": 1.0
     },
+    "f7006600d4780d718f10": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:58:53.519308120+00:00",
+      "edge_id": "f7006600d4780d718f10",
+      "edge_type": "leads_to",
+      "from_change_id": "436666da-1376-450c-b7db-3070e244565c",
+      "rationale": "Use the same client state machine for both protocols and all three builds.",
+      "to_change_id": "e4358530-1e22-49b5-b178-d85945fb3c00",
+      "weight": 1.0
+    },
     "f7896e54566cbb8d6002": {
       "author": "Codex",
       "created_at": "2026-12-20T15:30:20.945991045+00:00",
@@ -11478,9 +11508,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Exercise redirect and cookie handling in a real browser-style Cowboy form workflow",
-      "updated_at": "2026-12-20T20:56:54.361142980+00:00"
+      "updated_at": "2026-12-20T20:59:53.427513120+00:00"
     },
     "444631af-db59-4a95-a949-ceace864b323": {
       "author": "Codex",
@@ -12590,6 +12620,19 @@
       "status": "completed",
       "title": "Check real relay cancellation after partial progress",
       "updated_at": "2026-12-20T20:37:50.529214029+00:00"
+    },
+    "5d915eaa-6ca3-49b2-9e53-3a825447cb49": {
+      "author": "Codex",
+      "change_id": "5d915eaa-6ca3-49b2-9e53-3a825447cb49",
+      "created_at": "2026-12-20T20:59:54.102607838+00:00",
+      "description": "Inspect types-json-syntax-tree and json-adapters conformance inputs and the existing Plug JSON fixture. Implement a reusable supported slice of the standard library with interpreter and Elixir output checks, including realistic nested request or response payloads. Preserve explicit gaps where necessary and use the generated capability from Plug.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Bring native JSON response workflows closer to the shared Temper JSON API",
+      "updated_at": "2026-12-20T20:59:54.102607838+00:00"
     },
     "5d993daf-f076-4fb3-af5f-ec50c00a652d": {
       "author": "Robert  Grayson",
@@ -14282,6 +14325,20 @@
       "status": "completed",
       "title": "Port Plug.Conn session lifecycle and accessors to Temper",
       "updated_at": "2026-12-20T01:53:23.965803572+00:00"
+    },
+    "7fa1894c-63a3-473b-a18b-6a287d8ce660": {
+      "author": "Codex",
+      "change_id": "7fa1894c-63a3-473b-a18b-6a287d8ce660",
+      "created_at": "2026-12-20T20:59:52.720771031+00:00",
+      "description": "All three reference tests, both sets of five replacement checks, 565 upstream tests and 76 doctests passed. ETS and signed and encrypted session workflows covered form decoding, method override, CSRF, redirect, validation and drop on 12 persistent connections. The single-cookie client checks attributes but does not simulate cross-site policy.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "7e9359c8de514939703fc2f44d30abd18a16c242"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Match 324 profile requests over Cowboy across three builds",
+      "updated_at": "2026-12-20T20:59:53.753832413+00:00"
     },
     "8009e227-8a20-471e-bbba-fba3eb6b32b3": {
       "author": "Codex",
@@ -18911,6 +18968,19 @@
       "status": "completed",
       "title": "Select the first request ID in Temper and defer VM generation to a callback",
       "updated_at": "2026-12-20T03:37:21.507802215+00:00"
+    },
+    "e4358530-1e22-49b5-b178-d85945fb3c00": {
+      "author": "Codex",
+      "change_id": "e4358530-1e22-49b5-b178-d85945fb3c00",
+      "created_at": "2026-12-20T20:58:53.153985421+00:00",
+      "description": "Alternate edits, redirected reads, a validation failure and a drop using real returned cookies and CSRF tokens. Check cookie scope, lifetime, transport flags and persisted data for three stores over HTTP/1.1 and HTTP/2, cleartext and TLS. Each connection runs 27 requests with independent state for each store.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Exercise form redirects with a stateful HTTP client across both Cowboy protocols",
+      "updated_at": "2026-12-20T20:58:53.153985421+00:00"
     },
     "e48c6a19-0596-4a08-852e-9fc9f2ce065e": {
       "author": "Codex",

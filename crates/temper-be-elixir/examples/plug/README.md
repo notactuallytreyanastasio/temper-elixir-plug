@@ -756,6 +756,32 @@ cleartext and TLS, for 120 exchanges across 12 connections. These checks
 cover client-visible headers and bytes. They do not measure kernel
 sendfile usage.
 
+### Profile forms over Cowboy
+
+The [client](cowboy_http.exs) requests an anonymous profile, then posts
+a name containing Unicode, spaces, a plus sign and an ampersand. It sends
+the CSRF token from the last GET and follows the Location returned by
+the [router](cowboy_router.ex) on each 303. The client checks the name
+after form decoding and session persistence.
+
+| Requests | Observable result |
+| --- | --- |
+| 1–3 | The first GET sets a session cookie. A POST saves the name, and the redirected GET returns it. |
+| 4–5 | A blank PATCH submitted via method override returns 422 without redirecting or replacing the cookie. The saved name survives. |
+| 6–7 | A valid PATCH redirects to the updated profile. |
+| 8–9 | A DELETE via method override expires the cookie. The redirected GET starts a new anonymous session. |
+
+Each cookie must have the /account path, HttpOnly and SameSite=Lax.
+The Secure flag appears only over TLS. The client checks Max-Age zero
+on expiry and carries the actual cookie value between requests. The
+fixture implements one cookie per workflow and checks the attributes
+directly. It does not emulate a browser’s cross-site policy.
+
+Each persistent connection runs nine requests with each of ETS, signed
+cookies and encrypted cookies. HTTP/1.1 and HTTP/2 over cleartext and
+verified TLS give 108 requests per build. Upstream Plug and both generated
+replacement builds account for 324 requests on 12 connections.
+
 ### Binary responses over Cowboy
 
 Each connection downloads the same nested iodata as a whole response

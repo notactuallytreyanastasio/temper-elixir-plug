@@ -55,7 +55,9 @@ early responses, stream resets, 100 Continue, 103 hints and follow-up requests. 
 Temper selects precompressed assets using typed filesystem callbacks.
 Error tests include wrapped connections and failed before-send callbacks.
 Temper computes nested query group offsets and anonymous list keys.
-Form tests follow redirects and verify persisted state after rejected writes.
+[Profile forms over Cowboy](examples/plug/README.md#profile-forms-over-cowboy)
+cover 324 requests across three builds. They follow redirects and verify
+persisted state after rejected writes with ETS, signed and encrypted sessions.
 Debugger comparisons include editor links, missing files and zero-line annotations.
 Keep compiler performance and byte comparisons secondary.
 
