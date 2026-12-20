@@ -300,6 +300,51 @@ by a return. Both expressions must be total and the callback must run
 without shared heap state. A `Listed` input can still use a snapshot of
 a shared builder taken before the first iteration.
 
+### Reducing a captured local
+
+The compiler can prove how often a user-defined iterator calls a callback.
+Here the loop visits every element of an immutable list once, in order.
+
+```temper
+let each(values: List<Float64>, f: fn (Float64): Void): Void {
+  for (var i = 0; i < values.length; i += 1) { f(values[i]); }
+}
+
+export let total(values: List<Float64>): Float64 {
+  var sum = 0.0;
+  each(values) { x =>
+    do {
+      let part = x / 2.0;
+      sum += part;
+    } orelse panic();
+  }
+  sum
+}
+```
+
+The generated function passes the current sum to each step. An empty list
+returns the seed. A failed step raises before the next element is read.
+
+```elixir
+def total(values) do
+  Enum.reduce(values, 0.0, fn x, sum ->
+    try do
+      part = temper_float_op(:div, x, 2.0)
+      temper_float_op(:add, sum, part)
+    catch
+      :temper_bubble -> raise("Temper panic")
+    end
+  end)
+end
+```
+
+The proof checks the start, bound, index, increment and direct call.
+The caller must return its sole captured accumulator after traversal.
+The callback may bind intermediate values before its final assignment.
+Extra writes, nested closures and shared heap effects prevent this rewrite.
+A private iterator disappears only when no other call or reference needs it.
+Unsupported escaping writes still produce a translation error.
+
 ### A map inside an immediate callback
 
 The same lowering works through a generic function when its entire
