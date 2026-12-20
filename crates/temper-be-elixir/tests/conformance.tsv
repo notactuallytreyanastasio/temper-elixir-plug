@@ -69,7 +69,7 @@ testing-asserts	non-literal or mutable module binding
 regex-match	GetField
 regex-zero-advance	non-literal or mutable module binding
 types-date	New
-types-json-syntax-tree	std/json.parseJson()
+types-json-syntax-tree	std/json.type JsonSyntaxTreeProducer.constructor()
 types-netresponse	core.async()
 types-netresponse-not-found	core.async()
 classes	pass

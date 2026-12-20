@@ -323,11 +323,42 @@ and retry. A mismatched close leaves the producer invalid.
 
 The compiler supports direct writes of null, booleans, strings, Int32,
 Int64, Float64 and verbatim numeric tokens. As in the Temper library,
-callers supply valid numeric tokens. Parsing, generated `@json` adapters,
-custom contexts and dispatch through the `JsonProducer` interface remain
-open. The CLI supplies std’s naming interface and embeds the helpers
-needed by the consumer. The standalone conformance harness still lacks
-that interface for the two broader JSON programs.
+callers supply valid numeric tokens. The CLI and shared test harness
+resolve the standard library’s naming interface. The compiler emits the
+helpers needed by each consumer.
+
+## Reading JSON with std/json
+
+The [profile reader](examples/plug/src/profile.temper) requires an object
+with both a name and a token. It accepts JSON null as the name. Missing
+keys, an incorrect type or malformed input bubble to the caller.
+
+```temper
+let { parseJson, JsonObject, JsonNull, JsonString } = import("std/json");
+
+export let readProfile(text: String): Pair<String?, String> throws Bubble {
+  let obj = parseJson(text) as JsonObject;
+  let value = obj.propertyValueOrBubble("name");
+  let name: String? = if (value is JsonNull) { null } else { (value as JsonString).content };
+  let token = (obj.propertyValueOrBubble("token") as JsonString).content;
+  new Pair(name, token)
+}
+```
+
+The generated `read_profile/1` takes a binary and returns a pair such as
+`{nil, "abc"}`. Reading needs no mutable state. It uses Erlang/OTP 27’s
+`:json.decode/3` callbacks to build tagged nodes. Each object property
+retains a list in source order, even for duplicate keys. Both
+`propertyValueOrNull` and `propertyValueOrBubble` select the last entry.
+JSON null has its own tag and is distinct from the missing-key result.
+
+The compiler supports array elements, object properties, Boolean and
+string content and type checks including `JsonNumeric`. Numeric
+conversions, exact parser diagnostics via `JsonSyntaxTreeProducer`,
+custom interchange contexts, `JsonProducer` interface dispatch and
+generated `@json` adapters remain open. The shared array check runs
+the first five examples from the JSON syntax-tree fixture separately.
+It does not count as a pass for the full fixture.
 
 ## Running generated tests
 

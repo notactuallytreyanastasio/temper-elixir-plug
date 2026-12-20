@@ -1460,6 +1460,16 @@
       "to_change_id": "079e0291-5f25-458d-b8c0-df7261ed2556",
       "weight": 1.0
     },
+    "2c4410edfb19c409957d": {
+      "author": "Codex",
+      "created_at": "2026-12-20T21:11:01.672760314+00:00",
+      "edge_id": "2c4410edfb19c409957d",
+      "edge_type": "leads_to",
+      "from_change_id": "543c4de4-f8a9-468c-afd6-431167a9bfca",
+      "rationale": "Reading concrete JSON objects and arrays directly exercises the previously hidden parseJson call.",
+      "to_change_id": "cb1e3571-61eb-4eac-a513-477102b2b8b7",
+      "weight": 1.0
+    },
     "2c5ff3835a38c424c891": {
       "author": "Codex",
       "created_at": "2026-12-20T18:43:07.328539086+00:00",
@@ -4518,6 +4528,16 @@
       "from_change_id": "45887570-0d5c-45e5-8bb0-b33cd318a7ec",
       "rationale": "Extend streaming failure coverage to the receiving side",
       "to_change_id": "65f9baa0-1c83-4506-a367-f72f1f9dabeb",
+      "weight": 1.0
+    },
+    "84c59381a0b9db7c9a1d": {
+      "author": "Codex",
+      "created_at": "2026-12-20T21:13:24.116647018+00:00",
+      "edge_id": "84c59381a0b9db7c9a1d",
+      "edge_type": "leads_to",
+      "from_change_id": "ee57c61d-8be4-47aa-afcd-63b55cfa7a3e",
+      "rationale": "Classification currently stops before typed conversion and standard adapter dispatch.",
+      "to_change_id": "ff1085a6-dbb8-4f18-86c2-f7d204359016",
       "weight": 1.0
     },
     "84d85c7e3566e5c258a7": {
@@ -8168,6 +8188,16 @@
       "from_change_id": "ddce8f54-7da3-4d7d-9584-05150bffb512",
       "rationale": "Apply generic callback validation to the remaining query API and opaque accumulator values.",
       "to_change_id": "dac6ce7b-4042-409f-b163-8749d111508a",
+      "weight": 1.0
+    },
+    "f289a92c381f91be9e48": {
+      "author": "Codex",
+      "created_at": "2026-12-20T21:13:23.328334876+00:00",
+      "edge_id": "f289a92c381f91be9e48",
+      "edge_type": "leads_to",
+      "from_change_id": "cb1e3571-61eb-4eac-a513-477102b2b8b7",
+      "rationale": "Compare malformed input, repeated keys, nullability and typed profile extraction.",
+      "to_change_id": "ee57c61d-8be4-47aa-afcd-63b55cfa7a3e",
       "weight": 1.0
     },
     "f2942b77803d76a15e06": {
@@ -12360,9 +12390,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Use real std naming in shared Elixir conformance and resolve the next JSON operation",
-      "updated_at": "2026-12-20T21:05:47.623232788+00:00"
+      "updated_at": "2026-12-20T21:13:23.512132732+00:00"
     },
     "54925c6e-5de0-4885-b8b8-c7c7d8a6110e": {
       "author": "Codex",
@@ -18008,6 +18038,19 @@
       "title": "Compile and run the native Plug package without upstream Plug on the code path",
       "updated_at": "2026-12-20T14:27:19.173685663+00:00"
     },
+    "cb1e3571-61eb-4eac-a513-477102b2b8b7": {
+      "author": "Codex",
+      "change_id": "cb1e3571-61eb-4eac-a513-477102b2b8b7",
+      "created_at": "2026-12-20T21:11:01.326951781+00:00",
+      "description": "Resolve testkit dependencies with the same backend naming rules used for CLI builds. Elixir read-only JSON uses OTP 27 :json.decode/3. Group object values by key in source order and keep JSON null distinct from absent properties. Type checks and casts use tagged nodes with independent identities. Leave numeric conversions and producer diagnostics explicit gaps.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Decode JSON syntax trees through OTP callbacks and preserve repeated values",
+      "updated_at": "2026-12-20T21:11:01.326951781+00:00"
+    },
     "cb4b48af-2385-4d89-accb-216468ef116c": {
       "author": "Robert  Grayson",
       "change_id": "cb4b48af-2385-4d89-accb-216468ef116c",
@@ -19418,6 +19461,20 @@
       "title": "Re-emit closed Temper policies privately under binary length bounds for BEAM inlining",
       "updated_at": "2026-12-20T17:54:38.088023118+00:00"
     },
+    "ee57c61d-8be4-47aa-afcd-63b55cfa7a3e": {
+      "author": "Codex",
+      "change_id": "ee57c61d-8be4-47aa-afcd-63b55cfa7a3e",
+      "created_at": "2026-12-20T21:13:23.156727925+00:00",
+      "description": "e6340a0 enables real dependency naming. 5a92f57 adds OTP decoding. 875b752 compares 120 real response bodies. The two JSON CLI tests and the shared five-line array subset passed. 94 shared cases retain 72 interpreter matches, one IR-only pass and 21 explicit translation gaps, with no network deferrals. Plug passed 164 tests per backend, 317 host and 146 native. Both replacement Cowboy runs passed all five tests, the isolated build matched 362 exports and passed 565 tests and 76 doctests.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "875b752493bd6cfe23a24ee0f0883322bbffde35"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify typed JSON reads on both Cowboy replacements and resolve eleven hidden diagnostics",
+      "updated_at": "2026-12-20T21:13:23.714641453+00:00"
+    },
     "ee889b59-65ec-4c75-ae7b-f96df0e9e143": {
       "author": "Codex",
       "change_id": "ee889b59-65ec-4c75-ae7b-f96df0e9e143",
@@ -20131,6 +20188,19 @@
       "status": "completed",
       "title": "Verify all four upstream upgrade tests and an explicit halt pipeline",
       "updated_at": "2026-12-20T02:10:45.534134284+00:00"
+    },
+    "ff1085a6-dbb8-4f18-86c2-f7d204359016": {
+      "author": "Codex",
+      "change_id": "ff1085a6-dbb8-4f18-86c2-f7d204359016",
+      "created_at": "2026-12-20T21:13:23.895166054+00:00",
+      "description": "Compare JsonNumeric.asInt32, asInt64 and asFloat64 against the interpreter on numeric literals, overflow, exponents, negative zero and fractional inputs. Verify preserved node kinds and include typed numeric fields in a real Plug workflow. Keep JsonSyntaxTreeProducer error diagnostics and nullable adapters visible as separate gaps.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Support numeric JSON projections with verified Int32 and Int64 boundaries",
+      "updated_at": "2026-12-20T21:13:23.895166054+00:00"
     },
     "ff767361-299d-4268-ade9-5b880a1dd67e": {
       "author": "Codex",
