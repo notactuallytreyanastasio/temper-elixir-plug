@@ -32,6 +32,7 @@ fetch plug-1.18.1.tar.gz https://codeload.github.com/elixir-plug/plug/tar.gz/ref
     59b69cd2708895b5dbe8f807f717a1b1d8f44ec316d547bd2d9755f334ad9e5f
 tar -xzf "$work/plug-1.18.1.tar.gz" -C "$work"
 HEX_OFFLINE=1 MIX_BUILD_PATH="$work/build" ./mix_smoke.sh "$work"
+ERL_LIBS="$work/build/lib" elixir api_coverage.exs
 # Only expose dependencies so the reference VM cannot load generated code.
 mkdir "$work/deps"
 for app in plug mime plug_crypto telemetry; do
