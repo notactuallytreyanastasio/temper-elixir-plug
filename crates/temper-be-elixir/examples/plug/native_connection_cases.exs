@@ -34,7 +34,7 @@ defmodule NativeConnectionTest do
 
     opts = [method: "POST", port: 8443]
     assert fields(struct!(Conn, opts)) == Map.from_struct(struct!(Plug.Conn, opts))
-    assert Plug.Conn.__info__(:functions) -- Conn.__info__(:functions) == []
+    assert Conn.__info__(:functions) == Plug.Conn.__info__(:functions)
   end
 
   test "inspection always hides the secret and hides adapter data at finite limits" do

@@ -3765,8 +3765,9 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(
             adapters.contains("adapter.send_resp(payload, ready.status, headers, ready.resp_body)")
         );
+        assert!(!adapters.contains("def run_callbacks("));
         assert!(adapters.contains(
-            "Temper.A.run_callbacks(private[:before_send] || [], %{conn | state: state})"
+            "Temper.A.send_response(conn.private[:before_send] || [], conn, deliver, notify)"
         ));
         assert!(adapters.contains("update_in(conn.private[:before_send], &Temper.A.register_before_send(&1 || [], callback))"));
         assert!(adapters.contains("def halt(%Plug.Conn{} = conn), do: %{conn | halted: true}"));
@@ -9084,6 +9085,9 @@ fn elixir_callback_state_guard_uses_the_selected_temper_predicate() {
             assert_eq!(code, 0, "{out}{err}");
             let generated =
                 fs::read_to_string(root.join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
+            assert!(generated.contains(
+                "Temper.A.run_callbacks(private[:before_send] || [], %{conn | state: state})"
+            ));
             assert!(generated.contains("when state in [:set] do"), "{generated}");
             for bad in [
                 r#"state == "other""#,

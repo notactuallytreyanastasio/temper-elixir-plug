@@ -133,6 +133,18 @@ for app in plug mime plug_crypto telemetry; do
     ln -s "$work/build/lib/$app" "$work/deps/$app"
 done
 export ERL_LIBS="$work/deps"
+# Exercise the standalone callback binding outside the shipped connection API.
+mkdir -p "$work/runner/src"
+cp src/callbacks.temper "$work/runner/src/"
+echo '    export let name = "runner";' > "$work/runner/src/config.temper.md"
+cat > "$work/runner/src/elixir.bindings.json" <<'JSON'
+[
+  {"kind":"run_before_send","module":"Temper.CallbackProbe","function":"runCallbacks","states":"isPrepared"}
+]
+JSON
+"${TEMPER:-temper}" build -w "$work/runner" -b elixir
+runner="$work/runner/temper.out/elixir/runner/lib"
+elixir -r "$runner/main.ex" -r "$runner/bindings.ex" callback_runner.exs
 elixir mime_config.exs "$work/plug/lib/plug/mime.ex" temper.out/elixir/middleware/lib
 # These profiles share module names. Each consumer must load just one build.
 elixir native_parser_profile.exs "$work/native"

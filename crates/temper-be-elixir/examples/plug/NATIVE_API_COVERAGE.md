@@ -1,6 +1,6 @@
 # Plug 1.18.1 export coverage with native connections
 
-59 matching modules, 1 partial, 0 absent.
+60 matching modules, 0 partial, 0 absent.
 Generated peers expose 362 of 362 upstream exports across 60 modules.
 
 Each match requires the same function or macro kind, name and arity.
@@ -21,7 +21,7 @@ Only peers in the generated Mix application count, even when Plug is loaded.
 | `Plug.CSRFProtection` | Match | 9/9 | — | — |
 | `Plug.CSRFProtection.InvalidCSRFTokenError` | Match | 4/4 | — | — |
 | `Plug.CSRFProtection.InvalidCrossOriginRequestError` | Match | 4/4 | — | — |
-| `Plug.Conn` | Partial | 72/72 | — | `run_callbacks/2` |
+| `Plug.Conn` | Match | 72/72 | — | — |
 | `Plug.Conn.Adapter` | Match | 1/1 | — | — |
 | `Plug.Conn.AlreadySentError` | Match | 4/4 | — | — |
 | `Plug.Conn.CookieOverflowError` | Match | 4/4 | — | — |

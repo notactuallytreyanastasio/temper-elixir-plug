@@ -3513,44 +3513,38 @@ defmodule PlugParityTest do
       end
 
       assert run.(Temper.Plug.Conn) === run.(Plug.Conn)
-      assert Temper.Plug.Conn.run_callbacks(conn(:get, "/"), state).state == state
     end
   end
 
-  test "generated runner rejects unprepared states before invoking callbacks" do
-    input =
-      Temper.Plug.Conn.register_before_send(conn(:get, "/"), fn conn ->
-        send(self(), :unexpected_callback)
-        conn
-      end)
+  for mode <- [:file, :chunked] do
+    test "#{mode} callbacks must restore the prepared state before delivery" do
+      {state, deliver} =
+        case unquote(mode) do
+          :file -> {:set_file, fn mod, c -> mod.send_file(c, 200, __ENV__.file, 0, 6) end}
+          :chunked -> {:set_chunked, fn mod, c -> mod.send_chunked(c, 200) end}
+        end
 
-    for state <- [:unset, :sent, :file, :chunked, :upgraded, :unknown, "set"] do
-      assert_raise FunctionClauseError, fn -> Temper.Plug.Conn.run_callbacks(input, state) end
-    end
+      for mod <- [Plug.Conn, Temper.Plug.Conn] do
+        input = conn(:get, "/") |> Plug.Conn.put_private(:opaque, make_ref())
+        change = fn %{state: ^state} = c -> %{c | state: :unset} end
+        restore = fn %{state: :unset} = c -> %{c | state: state} end
+        invalid = mod.register_before_send(input, change)
 
-    refute_received :unexpected_callback
-  end
+        assert_raise ArgumentError,
+                     "cannot send/change response from run_before_send callback",
+                     fn -> deliver.(mod, invalid) end
 
-  test "generated runner enforces the final state independently of Plug delivery" do
-    for state <- [:set, :set_file, :set_chunked] do
-      input = conn(:get, "/") |> Plug.Conn.put_private(:opaque, make_ref())
-      change = fn %{state: ^state} = c -> %{c | state: :unset} end
-      invalid = Temper.Plug.Conn.register_before_send(input, change)
+        assert_raise RuntimeError, ~r/no sent response/, fn -> sent_resp(input) end
 
-      assert_raise ArgumentError,
-                   "cannot send/change response from run_before_send callback",
-                   fn ->
-                     Temper.Plug.Conn.run_callbacks(invalid, state)
-                   end
+        valid =
+          input
+          |> mod.register_before_send(restore)
+          |> mod.register_before_send(change)
 
-      restore = fn %{state: :unset} = c -> %{c | state: state} end
-
-      valid =
-        input
-        |> Temper.Plug.Conn.register_before_send(restore)
-        |> Temper.Plug.Conn.register_before_send(change)
-
-      assert Temper.Plug.Conn.run_callbacks(valid, state) === %{valid | state: state}
+        sent = deliver.(mod, valid)
+        assert sent.state == unquote(mode)
+        assert sent.private.opaque == input.private.opaque
+      end
     end
   end
 

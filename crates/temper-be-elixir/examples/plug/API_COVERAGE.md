@@ -21,7 +21,7 @@ Only peers in the generated Mix application count, even when Plug is loaded.
 | `Plug.CSRFProtection` | Match | 9/9 | — | — |
 | `Plug.CSRFProtection.InvalidCSRFTokenError` | Match | 4/4 | — | — |
 | `Plug.CSRFProtection.InvalidCrossOriginRequestError` | Match | 4/4 | — | — |
-| `Plug.Conn` | Partial | 70/72 | `__struct__/0`, `__struct__/1` | `run_callbacks/2` |
+| `Plug.Conn` | Partial | 70/72 | `__struct__/0`, `__struct__/1` | — |
 | `Plug.Conn.Adapter` | Match | 1/1 | — | — |
 | `Plug.Conn.AlreadySentError` | Match | 4/4 | — | — |
 | `Plug.Conn.CookieOverflowError` | Match | 4/4 | — | — |
