@@ -270,6 +270,16 @@
       "to_change_id": "d09376a7-0328-461f-a8c6-c97e98c6b6bb",
       "weight": 1.0
     },
+    "1bc7a4bac0c2848570b1": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:49:02.124633662+00:00",
+      "edge_id": "1bc7a4bac0c2848570b1",
+      "edge_type": "leads_to",
+      "from_change_id": "c2313ab4-29ae-48ee-995f-76a2d7787c85",
+      "rationale": "Test complete and malformed sequences, exception selection and lazy formatting.",
+      "to_change_id": "29892f39-b53b-4b4a-92a0-a3feddca9fdd",
+      "weight": 1.0
+    },
     "1c1aa4be7b8855d78302": {
       "author": "Codex",
       "created_at": "2026-12-20T02:15:23.244375596+00:00",
@@ -288,6 +298,16 @@
       "from_change_id": "9de6e39d-45a6-436d-98b4-c25181d954ee",
       "rationale": "The second public dispatch entry in PlugTest covers path scoping and targets that receive options directly.",
       "to_change_id": "a48624b9-ad1a-4a3f-b405-bd85d5e53b0d",
+      "weight": 1.0
+    },
+    "1dc1d8e9c7ec11436bcd": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:49:02.240685836+00:00",
+      "edge_id": "1dc1d8e9c7ec11436bcd",
+      "edge_type": "leads_to",
+      "from_change_id": "29892f39-b53b-4b4a-92a0-a3feddca9fdd",
+      "rationale": "Multipart fields can reuse the generated validation and MIME utilities.",
+      "to_change_id": "009073d2-d55a-452e-bbbd-24f5dd19b050",
       "weight": 1.0
     },
     "1f8ae8f8ebc89441c78c": {
@@ -1900,6 +1920,16 @@
       "to_change_id": "9d865257-8db3-4740-b870-e440cebd7db6",
       "weight": 1.0
     },
+    "e75bf65d4c04d8de9c36": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:48:09.071032896+00:00",
+      "edge_id": "e75bf65d4c04d8de9c36",
+      "edge_type": "leads_to",
+      "from_change_id": "80d43c73-5b63-4742-9a03-a2be8834c064",
+      "rationale": "Avoid routing malformed byte sequences through portable String operations.",
+      "to_change_id": "c2313ab4-29ae-48ee-995f-76a2d7787c85",
+      "weight": 1.0
+    },
     "e8c770db7c1a92ee19fe": {
       "author": "Codex",
       "created_at": "2026-12-20T02:29:18.473896821+00:00",
@@ -2142,6 +2172,19 @@
     }
   },
   "nodes": {
+    "009073d2-d55a-452e-bbbd-24f5dd19b050": {
+      "author": "Codex",
+      "change_id": "009073d2-d55a-452e-bbbd-24f5dd19b050",
+      "created_at": "2026-12-20T02:49:02.178095627+00:00",
+      "description": "Use generated content type parsing. Differential tests should cover chunk splits, partial bodies, skipped parts, timeouts and premature EOF. Track the existing Erlang boundary scanner as a separate dependency, then add disposition, upload and limit handling.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Implement Plug.Conn multipart reads with explicit buffers and adapter state",
+      "updated_at": "2026-12-20T02:49:02.178095627+00:00"
+    },
     "01d9629b-9e1f-4c9b-96d7-fdca073f22da": {
       "author": "Codex",
       "change_id": "01d9629b-9e1f-4c9b-96d7-fdca073f22da",
@@ -2601,6 +2644,20 @@
       "status": "completed",
       "title": "Separate registry senders from actor ownership and explicit restart",
       "updated_at": "2026-12-19T22:01:57.629903516+00:00"
+    },
+    "29892f39-b53b-4b4a-92a0-a3feddca9fdd": {
+      "author": "Codex",
+      "change_id": "29892f39-b53b-4b4a-92a0-a3feddca9fdd",
+      "created_at": "2026-12-20T02:49:02.011085902+00:00",
+      "description": "All 65536 byte pairs after a valid Unicode prefix matched Plug. Public and standalone decoder checks passed. Each portable target passed 49 tests, the Mix consumer passed 52, local comparisons passed 106 and upstream passed 230 tests plus 64 doctests per target. Imports confirm the generated query decoder calls the generated utility.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "3d421601c9a05a044d26b878a9f78486f4a49320"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify public UTF-8 validation and private fallback against malformed binary inputs",
+      "updated_at": "2026-12-20T02:49:02.074428088+00:00"
     },
     "2d49009e-0e48-476b-bbfe-78f789c4d37e": {
       "author": "Codex",
@@ -3545,9 +3602,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Share generated UTF-8 validation across Plug.Conn.Utils and query decoding",
-      "updated_at": "2026-12-20T02:45:20.751262771+00:00"
+      "updated_at": "2026-12-20T02:48:08.707883798+00:00"
     },
     "82bc926c-3e1c-40fd-bd2d-24eca2f70048": {
       "author": "Codex",
@@ -4407,6 +4464,20 @@
       "status": "completed",
       "title": "Only close over stable values when emitting native Elixir functions",
       "updated_at": "2026-12-20T00:30:49.230545469+00:00"
+    },
+    "c2313ab4-29ae-48ee-995f-76a2d7787c85": {
+      "author": "Codex",
+      "change_id": "c2313ab4-29ae-48ee-995f-76a2d7787c85",
+      "created_at": "2026-12-20T02:48:08.828294298+00:00",
+      "description": "Validate arbitrary BEAM binaries using recursive UTF-8 patterns. An optional validator binding shares the public implementation with query decoding. Without this dependency the decoder emits private clauses from the same template. Validate owner, arity, visibility and diagnostic argument types at compile time.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "46a6c8cba02e34dd9cb397e3dcfff7d7feb0f6e4"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Emit shared native UTF-8 clauses and format only the first failure in Temper",
+      "updated_at": "2026-12-20T02:48:08.955802298+00:00"
     },
     "c282e962-2b61-48e8-af8d-1796807d5a60": {
       "author": "Codex",

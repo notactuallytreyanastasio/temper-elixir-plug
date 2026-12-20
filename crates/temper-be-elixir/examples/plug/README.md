@@ -23,7 +23,7 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 48 generated tests
+loads the compiled middleware application and runs its 49 generated tests
 plus three integration tests covering pipeline dispatch, form decoding with
 path precedence and an ETS session
 round trip through creation, renewal and deletion. The reference VM sees only dependency BEAMs.
@@ -63,7 +63,7 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | conn/query_test.exs | 29 | All 15 tests and 14 doctests |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 230 tests and 64 doctests are separate from the 103 local comparisons.
+These 230 tests and 64 doctests are separate from the 106 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. It does not cover the deprecated `Plug.Conn.Query.decode_pair/2`,
 which remains unimplemented. The selection omits nine connection tests,
@@ -127,6 +127,7 @@ assertions. Passing these tests establishes no BEAM byte parity.
 | Plug.HTML.html_escape_to_iodata | htmlEntity | Preserve unescaped spans in native iodata |
 | Plug.Conn.Utils.media_type/1, content_type/1 | mediaType | Parse type, subtype and parameters with a separate wildcard policy for each API |
 | Plug.Conn.Utils.params/1 | params | Split unquoted semicolons and keep the first valid value per ASCII-normalized key |
+| Plug.Conn.Utils.validate_utf8!/3 | invalidUtf8Message | Scan the original binary and raise the configured exception for the first malformed byte |
 | Plug.Conn.Utils.token | token | Convert null to false and preserve empty strings |
 | Plug.Conn.Utils.list | list | Return an ordered list of strings |
 
@@ -401,7 +402,15 @@ before passing opaque host values into generated code.
   the comma-separated list parser. Differential tests cover 1,024
   parameter strings, 2,560 media calls with individual bytes and 432
   combinations of wildcards, whitespace and parameter syntax.
-  The public `validate_utf8!/3` utility remains to be ported.
+
+* `utf8_validator` requires an exported `(String, Int): String` diagnostic.
+  The [native clauses](../../src/validate_utf8.ex) consume UTF-8 scalars
+  directly from a binary. On malformed input they pass the context and
+  unsigned leading byte to [Temper](src/query.temper) and raise the
+  requested exception. Valid input returns `:ok` without formatting the
+  context. Comparisons exercise all 65,536 two-byte inputs after a valid
+  Unicode prefix, truncated sequences, surrogate encodings, overlong forms,
+  code points above U+10FFFF and a 400,000-byte valid binary.
 
 * `form_parser` requires a `connection` with a `read_body` binding and a
   `query_module` with a `query_decoder` binding. The compiler checks that
@@ -438,14 +447,17 @@ before passing opaque host values into generated code.
   after the root indicate list entries.
 
   The [decoder binding](../../src/query_decoder.ex) uses
-  `URI.decode_www_form/1` and native UTF-8 matching to identify the first
-  invalid byte. Elixir still handles the heterogeneous decoder state and
+  `URI.decode_www_form/1`. Its optional `validator` must name a generated
+  `utf8_validator` module. Omitting it emits private validation clauses
+  for standalone use. A false validation option bypasses both paths.
+  Elixir still handles the heterogeneous decoder state and
   final map or list construction. Each level keeps newest entries first.
   Its latest key selects the container type. When a map follows an
   anonymous nested group, the group survives under the nil key. Tests
   compare 512 three-field combinations and cross-check intermediate
   decoder states and final values with Plug 1.18.1. The upstream runner
-  rejects imports of `Plug.Conn.Query` or `Plug.Conn.Utils.validate_utf8!/3`
+  requires the generated validator call and rejects imports of
+  `Plug.Conn.Query` or `Plug.Conn.Utils.validate_utf8!/3`
   in the generated decoder. The default exception is still
   `Plug.Conn.InvalidQueryError`.
 * `fetch_query` requires a `query_module` with a `query_decoder` binding
