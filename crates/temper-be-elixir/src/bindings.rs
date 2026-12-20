@@ -1,6 +1,6 @@
 //! Optional host-facing modules. Compile separately so ordinary Temper tests
 //! can exercise the portable functions without loading Plug or starting Mix.
-use crate::translate::{Generator, indent};
+use crate::translate::{Generator, MapUpdate, indent};
 use serde::Deserialize;
 use std::collections::{BTreeMap, HashSet};
 use temper_tmpl::{Facts, Module, Node, TypeId};
@@ -27,6 +27,11 @@ enum Binding {
         update: Option<String>,
         function: String,
         inputs: Vec<String>,
+    },
+    ConnMap {
+        module: String,
+        function: String,
+        field: String,
     },
     PlugForward {
         module: String,
@@ -125,6 +130,9 @@ impl Generator<'_> {
                     module, function, ..
                 }
                 | Binding::SendResp {
+                    module, function, ..
+                }
+                | Binding::ConnMap {
                     module, function, ..
                 }
                 | Binding::PlugForward { module, function }
@@ -485,6 +493,40 @@ impl Generator<'_> {
             && callback(*invoke, &[*initial, *item], *initial)
     }
 
+    // Plug passes host atoms and arbitrary enumerable entries. The body
+    // proof additionally prevents observing keys as strings or indexing a stream.
+    fn map_signature(
+        &self,
+        params: &[temper_tmpl::DeclId],
+        sig: &temper_tmpl::Signature<'_>,
+    ) -> bool {
+        let types = &self.p.types;
+        let ([k, v], [map, rest @ ..]) = (params, sig.params) else {
+            return false;
+        };
+        let [key, value] = types.args(*map) else {
+            return false;
+        };
+        let [bound] = self.p.decls.supers(*k) else {
+            return false;
+        };
+        self.core_type(*map, "core.type Map")
+            && sig.result == *map
+            && matches!(types.get(*key), temper_tmpl::TypeData::TypeParam {decl} if decl == *k)
+            && matches!(types.get(*value), temper_tmpl::TypeData::TypeParam {decl} if decl == *v)
+            && self.core_type(*bound, "core.type MapKey")
+            && types.args(*bound) == [*key]
+            && self.p.decls.supers(*v).is_empty()
+            && match rest {
+                [a, b] => a == key && b == value,
+                [entries] => {
+                    self.core_type(*entries, "core.type List")
+                        && matches!(types.args(*entries), [pair] if self.core_type(*pair, "core.type Pair") && types.args(*pair) == [*key,*value])
+                }
+                _ => false,
+            }
+    }
+
     fn binding(
         &self,
         m: &Module,
@@ -520,6 +562,7 @@ impl Generator<'_> {
                 | Binding::RunBeforeSend { .. }
                 | Binding::SendResp { .. }
                 | Binding::PlugRun { .. }
+                | Binding::ConnMap { .. }
         ) && !self.p.decls.type_params(decl).is_empty()
         {
             return Err("expected a non-generic function".into());
@@ -527,6 +570,35 @@ impl Generator<'_> {
         let name = self.names.get(decl);
         let target = format!("{}.{name}", self.root);
         let (inputs, update) = match binding {
+            Binding::ConnMap { field, .. } => {
+                if !self.map_signature(self.p.decls.type_params(decl), &sig) {
+                    return Err(
+                        "expected a generic Map<K, V> update with K extends MapKey<K>".into(),
+                    );
+                }
+                let operation = self
+                    .map_update(params, body)
+                    .ok_or("expected a single map insertion or an unmodified entry fold")?;
+                let name = match (field.as_str(), operation) {
+                    ("assigns", MapUpdate::Put) => "assign",
+                    ("assigns", MapUpdate::Merge) => "merge_assigns",
+                    ("private", MapUpdate::Put) => "put_private",
+                    ("private", MapUpdate::Merge) => "merge_private",
+                    _ => {
+                        return Err(
+                            "expected assigns or private as the connection map field".into()
+                        );
+                    }
+                };
+                let (args, guard) = match operation {
+                    MapUpdate::Put => ("key, value", " when is_atom(key)"),
+                    MapUpdate::Merge => ("entries", ""),
+                };
+                let text = format!(
+                    "def {name}(%Plug.Conn{{}} = conn, {args}){guard} do\n  %{{conn | {field}: {target}(conn.{field}, {args})}}\nend"
+                );
+                return Ok((name.into(), sig.params.len(), text));
+            }
             Binding::PlugForward { .. } => {
                 let valid = matches!(sig.params, [path, script, requested]
                     if path == script && path == requested

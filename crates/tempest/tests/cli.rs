@@ -3961,3 +3961,94 @@ fn elixir_mix_uses_library_metadata_without_unneeded_dependencies() {
         },
     );
 }
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_map_bindings_require_proven_operations() {
+    let source = include_str!("../../temper-be-elixir/examples/plug/src/maps.temper");
+    let discarded = source.replace("setEntry<K, V>(current, entry.key, entry.value)", "current");
+    for (name, body, function, field, expected) in [
+        (
+            "discard",
+            discarded.as_str(),
+            "mergeEntries",
+            "private",
+            "unmodified entry fold",
+        ),
+        ("field", source, "setEntry", "params", "assigns or private"),
+        (
+            "concrete",
+            "export let update(source: Map<String, Int>, key: String, value: Int): Map<String, Int> { source }",
+            "update",
+            "assigns",
+            "generic Map<K, V>",
+        ),
+    ] {
+        with_library(
+            &format!("elixir-map-{name}"),
+            &[("maps.temper", body)],
+            |dir| {
+                fs::write(Path::new(dir).join("elixir.bindings.json"),format!(r#"[{{"kind":"conn_map","module":"Temper.Example","function":"{function}","field":"{field}"}}]"#)).unwrap();
+                let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+                assert!(
+                    code != 0 && format!("{out}{err}").contains(expected),
+                    "{name}: {out}{err}"
+                );
+            },
+        );
+    }
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_map_queries() {
+    with_library(
+        "elixir-map-queries",
+        &[(
+            "maps.test.temper",
+            r#"
+test("missing, duplicate and null entries") {
+  let entries = new Map([new Pair(1, "first"), new Pair(1, "last")]);
+  assert(entries.length == 1);
+  assert(entries[1] == "last");
+  assert((entries[2] orelse "missing") == "missing");
+  let nullable = new Map<Int, String?>([new Pair<Int, String?>(1, null)]);
+  assert(nullable.has(1));
+  assert(nullable.getOr(1, "default") == null);
+  assert(nullable.getOr(2, "default") == "default");
+}
+"#,
+        )],
+        |dir| {
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let (code, out, err) =
+                    tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                assert_eq!(code, 0, "{out}{err}");
+            }
+        },
+    );
+    for (name, source, reason) in [
+        (
+            "identity",
+            "export let same(a: Map<String, Int>, b: Map<String, Int>): Boolean { a == b }",
+            "== by identity",
+        ),
+        (
+            "order",
+            "export let keys(a: Map<String, Int>): Listed<String> { a.keys() }",
+            "Mapped.keys",
+        ),
+    ] {
+        with_library(
+            &format!("elixir-map-{name}"),
+            &[("maps.temper", source)],
+            |dir| {
+                let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+                assert!(
+                    code != 0 && format!("{out}{err}").contains(reason),
+                    "{name}: {out}{err}"
+                );
+            },
+        );
+    }
+}

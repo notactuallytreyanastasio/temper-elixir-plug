@@ -1,5 +1,17 @@
 [
   {
+    "kind": "conn_map", "module": "Temper.Plug.Conn", "field": "assigns", "function": "setEntry"
+  },
+  {
+    "kind": "conn_map", "module": "Temper.Plug.Conn", "field": "assigns", "function": "mergeEntries"
+  },
+  {
+    "kind": "conn_map", "module": "Temper.Plug.Conn", "field": "private", "function": "setEntry"
+  },
+  {
+    "kind": "conn_map", "module": "Temper.Plug.Conn", "field": "private", "function": "mergeEntries"
+  },
+  {
     "kind": "plug_forward", "module": "Temper.Plug", "function": "forwardPath"
   },
   {
