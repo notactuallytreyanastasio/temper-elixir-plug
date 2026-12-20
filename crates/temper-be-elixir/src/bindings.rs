@@ -2029,20 +2029,17 @@ impl Generator<'_> {
             .replace("Temper.Portable.init_test_session", &target(init)))
     }
 
-    // A literal equality followed by a literal update needs no policy
-    // call. The catch-all clause can return the original struct only if
-    // the other arm returns the same field and neither arm has effects.
-    fn literal_field_rewrite(
+    // Return the only field value that can require work, plus the hit
+    // block. A miss must return the original parameter without any effects.
+    fn field_guard(
         &self,
-        params: temper_tmpl::Kids,
+        param: temper_tmpl::NodeId,
         body: temper_tmpl::NodeId,
-    ) -> Option<(String, String)> {
+    ) -> Option<(String, temper_tmpl::NodeId)> {
         use Node::*;
         let n = &self.p.nodes;
-        let ([param], [stmt]) = (n.list(params), n.kids(body)) else {
-            return None;
-        };
-        let Param { decl } = n.get(*param) else {
+        let [stmt] = n.kids(body) else { return None };
+        let Param { decl } = n.get(param) else {
             return None;
         };
         let If {
@@ -2053,7 +2050,14 @@ impl Generator<'_> {
         else {
             return None;
         };
-        let Op { op, args, .. } = n.get(cond) else {
+        let (test, hit, miss) = match n.get(cond) {
+            Op { op, args, .. } if op.info()?.name == "Boolean.not" => {
+                let [inner] = n.list(args) else { return None };
+                (*inner, other, then)
+            }
+            _ => (cond, then, other),
+        };
+        let Op { op, args, .. } = n.get(test) else {
             return None;
         };
         let [left, right] = n.list(args) else {
@@ -2065,21 +2069,14 @@ impl Generator<'_> {
         if op.info()?.name != "String.eq" || local != decl {
             return None;
         }
-        let returned = |block| {
-            let [stmt] = n.kids(block) else { return None };
-            let Return { value: Some(expr) } = n.get(*stmt) else {
-                return None;
-            };
-            Some(n.get(expr))
-        };
-        let StringLit { value: replacement } = returned(then)? else {
+        let [stmt] = n.kids(miss) else { return None };
+        let Return { value: Some(expr) } = n.get(*stmt) else {
             return None;
         };
-        if !matches!(returned(other)?, Local { local } if local == decl) {
+        if !matches!(n.get(expr), Local { local } if local == decl) {
             return None;
         }
-        let literal = |id| crate::translate::string(self.p.strings.get(id));
-        Some((literal(value), literal(replacement)))
+        Some((crate::translate::string(self.p.strings.get(value)), hit))
     }
 
     fn binding(
@@ -3730,19 +3727,31 @@ end"#
             return Err(format!("incompatible result type for {update}"));
         }
         let write = format!("%{{conn | {update}: {call}}}");
+        // Only project the updated field and, optionally, one checked
+        // body parameter. Other projections can have observable conversions.
+        let guard = if sig.result == TypeId::STRING
+            && inputs.len() == 1 + usize::from(body_key.is_some())
+            && let Some(index) = inputs.iter().position(|input| input == update)
+        {
+            self.field_guard(self.p.nodes.list(params)[index], body)
+        } else {
+            None
+        };
         let callback = if let Some(key) = body_key {
+            let prefix = guard
+                .map(|(pattern, _)| format!("{update}: {pattern}, "))
+                .unwrap_or_default();
             format!(
-                r#"def call(%Plug.Conn{{body_params: %{{"{key}" => value}}}} = conn, []) when is_binary(value) do
+                r#"def call(%Plug.Conn{{{prefix}body_params: %{{"{key}" => value}}}} = conn, []) when is_binary(value) do
   if String.valid?(value), do: {write}, else: conn
 end"#
             )
-        } else if let [input] = inputs.as_slice()
-            && input == update
-            && sig.result == TypeId::STRING
-            && let Some((pattern, replacement)) = self.literal_field_rewrite(params, body)
+        } else if let Some((pattern, hit)) = guard
+            && let Some(replacement) = self.literal_return(hit)
         {
+            let replacement = replacement?;
             format!(
-                "def call(%Plug.Conn{{{input}: {pattern}}} = conn, []), do: %{{conn | {update}: {replacement}}}"
+                "def call(%Plug.Conn{{{update}: {pattern}}} = conn, []), do: %{{conn | {update}: {replacement}}}"
             )
         } else {
             format!("def call(%Plug.Conn{{}} = conn, []), do: {write}")

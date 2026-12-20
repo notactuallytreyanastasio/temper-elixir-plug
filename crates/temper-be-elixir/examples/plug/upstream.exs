@@ -605,6 +605,11 @@ defmodule Upstream do
       end
       false = Enum.any?(ssl_calls, fn {mod, _, _} -> mod in [Plug.SSL, Plug.RewriteOn, Plug.Conn] end)
 
+      {_, override} = List.keyfind(modules, Temper.Plug.MethodOverride, 0)
+      {:ok, {_, [imports: override_calls]}} = :beam_lib.chunks(override, [:imports])
+      true = {Temper.Middleware, :method_override, 2} in override_calls
+      false = Enum.any?(override_calls, &match?({Plug.MethodOverride, _, _}, &1))
+
       {_, rewrite} = List.keyfind(modules, Temper.Plug.RewriteOn, 0)
       {:ok, {_, [imports: rewrite_calls]}} = :beam_lib.chunks(rewrite, [:imports])
       true = {Temper.Plug.Conn, :get_req_header, 2} in rewrite_calls

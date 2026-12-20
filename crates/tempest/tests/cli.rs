@@ -3575,6 +3575,7 @@ fn elixir_plug_string_and_branch_semantics() {
             r#"put_resp_header(conn, "content-type", Temper.A.content_type(media_type, charset))"#
         ));
         assert!(!adapters.contains("Plug.run("));
+        assert!(adapters.contains(r#"def call(%Plug.Conn{method: "POST", body_params: %{"_method" => value}} = conn, []) when is_binary(value)"#));
         assert!(adapters.contains("Temper.A.method_override(conn.method, value)"));
         assert!(adapters.contains("Temper.A.request_url(Atom.to_string(conn.scheme)"));
         assert!(adapters.contains("when is_function(callback, 1)"));
@@ -4571,6 +4572,86 @@ export let observeMiss(value: String): String {
             ] {
                 assert!(text.contains(generic), "{generic} missing in {text}");
             }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_body_parameter_guards_skip_only_effect_free_identity_branches() {
+    let source = r#"
+export let checked(value: String, host: String): String {
+  if (host == "old") { console.log(value); value } else { host }
+}
+export let negated(host: String, value: String): String {
+  if (host != "old") { host } else { value }
+}
+export let wrongInput(host: String, value: String): String {
+  if (value == "old") { value } else { host }
+}
+export let wrongReturn(host: String, value: String): String {
+  if (host == "old") { host } else { value }
+}
+export let noisy(host: String, value: String): String {
+  if (host != "old") { console.log(value); host } else { value }
+}
+export let before(host: String, value: String): String {
+  console.log(host);
+  if (host != "old") { host } else { value }
+}
+"#;
+    let manifest = r#"[
+      {"kind":"plug","module":"Temper.Test.Hit","function":"checked","inputs":["body_params.item","host"],"update":"host"},
+      {"kind":"plug","module":"Temper.Test.Not","function":"negated","inputs":["host","body_params.item"],"update":"host"},
+      {"kind":"plug","module":"Temper.Test.Cross","function":"negated","inputs":["host","body_params.item"],"update":"method"},
+      {"kind":"plug","module":"Temper.Test.Input","function":"wrongInput","inputs":["host","body_params.item"],"update":"host"},
+      {"kind":"plug","module":"Temper.Test.Return","function":"wrongReturn","inputs":["host","body_params.item"],"update":"host"},
+      {"kind":"plug","module":"Temper.Test.Noisy","function":"noisy","inputs":["host","body_params.item"],"update":"host"},
+      {"kind":"plug","module":"Temper.Test.Before","function":"before","inputs":["host","body_params.item"],"update":"host"}
+    ]"#;
+    with_library(
+        "elixir-plug-body-guards",
+        &[
+            ("guards.temper", source),
+            ("elixir.bindings.json", manifest),
+        ],
+        |dir| {
+            let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+            assert_eq!(code, 0, "{out}{err}");
+            let text =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/bindings.ex"))
+                    .unwrap();
+            for (name, guarded) in [
+                ("Hit", true),
+                ("Not", true),
+                ("Cross", false),
+                ("Input", false),
+                ("Return", false),
+                ("Noisy", false),
+                ("Before", false),
+            ] {
+                let module = text
+                    .split_once(&format!("defmodule Temper.Test.{name} do"))
+                    .unwrap()
+                    .1
+                    .split_once("\nend")
+                    .unwrap()
+                    .0;
+                let prefix = if guarded {
+                    r#"%Plug.Conn{host: "old", body_params:"#
+                } else {
+                    "%Plug.Conn{body_params:"
+                };
+                assert!(module.contains(prefix), "{name} {module}");
+                assert!(
+                    module.contains("if String.valid?(value)") && module.contains("Temper.A."),
+                    "{module}"
+                );
+            }
+            assert!(
+                text.contains("Temper.A.checked(value, conn.host)"),
+                "{text}"
+            );
         },
     );
 }
