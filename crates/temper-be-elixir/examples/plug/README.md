@@ -15,8 +15,8 @@ elixir compare.exs
 
 The second command installs Plug 1.18.1 with Mix when Plug is absent from
 the code path. It needs network access on the first run. The generated
-portable library in `lib/main.ex` runs independently. Only `lib/bindings.ex`
-requires Plug. The script also works in a project
+portable library in `lib/main.ex` runs independently. The default `lib/bindings.ex`
+requires Plug. The native fixture also supports an isolated Mix consumer. The script also works in a project
 that has already loaded and configured Plug 1.18.1.
 
 ## Mix and pinned integration checks
@@ -27,7 +27,7 @@ a [native connection profile](#native-connection-profile) in a temporary
 directory. It uses `temper` on the path or the absolute
 compiler path supplied in `TEMPER`.
 It checks SHA-256 digests of nine Hex archives and the upstream source
-archive, compiles two Mix consumers with local path dependencies,
+archive, compiles three Mix consumers with local path dependencies,
 then runs local comparisons and three upstream variants. The default consumer
 loads the compiled middleware application and runs its 150 generated tests
 plus three [Cowboy checks](cowboy_cases.exs), five [router checks](router_cases.exs), two [MIME checks](mime_cases.exs),
@@ -52,7 +52,15 @@ two MIME checks, fourteen multipart checks, seventeen CSRF checks, fifteen Debug
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
 `Code.with_diagnostics/1`, checks the warning and checks that execution
-raises `FunctionClauseError`. Both consumers treat other warnings as errors.
+raises `FunctionClauseError`. The consumers treat other warnings as errors.
+
+A third [Mix consumer](isolated_mix.sh) builds the same native project
+without Plug on the code path. Its [eight tests](isolated_cases.exs) check
+application startup and uploads, a routed form POST, header validation,
+exception status and actions, missing adapter diagnostics and a two-request
+ETS session. They also run custom parser and store modules and check multipart
+file bytes and invalid UTF-8. This consumer runs separately from the upstream comparison VMs,
+which need the reference package to run their tests.
 
 For offline runs pass an archive directory to `./verify.sh` containing
 `plug-1.18.1.tar`, `mime-2.0.6.tar`, `plug_crypto-2.1.1.tar`,
@@ -634,7 +642,7 @@ its struct patterns. To generate the connection itself, add this entry to
 
 An optional `errors` object on `connection_struct` maps host exception names
 to generated modules. Omitted entries keep the host exception. The
-[native fixture](native_parser_profile.exs) selects all six supported entries
+[native fixture](native_parser_profile.exs) selects all seven supported entries
 from the [Temper exception defaults](src/exceptions.temper).
 
 | Host exception | Required generated default |
@@ -644,14 +652,24 @@ from the [Temper exception defaults](src/exceptions.temper).
 | `Plug.Conn.InvalidHeaderError` | Message only |
 | `Plug.Conn.InvalidQueryError` | Message and HTTP 400 |
 | `Plug.Router.InvalidSpecError` | Message only |
+| `Plug.Router.MalformedURIError` | Message and HTTP 400 |
 | `Plug.Static.InvalidPathError` | Message and HTTP 400 |
 
 The compiler checks each target against its exception binding, including
 the literal status. Query decoding, query fetching and the debugger rescue
 clause use the same exception identity. An oversized query still sets 414
 and callers can supply their own exception to `decode/4`. The native upstream
-runner redirects assertions to these six modules and checks compiled imports
-for accidental calls to their host counterparts.
+runner redirects assertions for the six exceptions raised by those tests
+and checks compiled imports for accidental calls to their host counterparts.
+The router constructs the seventh with `struct!/2` in the path decoding rescue.
+
+Set `"optional_plug": true` on `connection_struct` to emit
+`{:plug, "~> 1.18.1", optional: true}` in the generated Mix project.
+This selects dependency metadata. It does not supply omitted bindings.
+Use the complete native fixture when building without Plug. The default
+profile keeps Plug required. The optional declaration lets a downstream
+consumer omit Plug. Mix can still fetch optional dependencies when building
+the generated library as the root project.
 
 The module must already implement the checked `assign/3` and `send_resp/1`
 bindings. The compiler emits the marker first, then the connection and its
@@ -707,9 +725,10 @@ the host fields into the native struct, sends through the original adapter
 and converts the resulting struct and lazy markers back for Plug.Test.
 
 These conversions are fixture code. Upstream middleware with a
-`%Plug.Conn{}` pattern still requires a host connection. The native build
-refers to `Plug.MissingAdapter` and constructs a host
-`Plug.Router.MalformedURIError` on a path decoding failure.
+`%Plug.Conn{}` pattern still requires a host connection. Both builds use
+`Plug.MissingAdapter` as a sentinel. Upstream deliberately leaves it
+undefined, so sending through a bare connection raises `UndefinedFunctionError`.
+The isolated test checks the module, function and arity.
 The [native Mix export matrix](NATIVE_API_COVERAGE.md) includes both
 constructors and both Inspect exports. All 60 modules now match on public
 function and macro names and arities. Types, runtime behavior and BEAM
@@ -787,7 +806,9 @@ including the exception protocol implementation, compile a Builder consumer
 that overrides both callbacks and check Elixir's warning for missing `call/2`.
 
 The remaining import, `Plug.Exception.impl_for/1`, looks up host protocol
-implementations for exceptions without a generated implementation. The Mix
+implementations for exceptions without a generated implementation. When
+`Plug.Exception` is unavailable the fallback uses the local status policy
+and returns an empty action list. The Mix
 consumer checks both custom status and action dispatch with consolidated
 protocols. Generated implementations take precedence. The host package has
 17 direct imports and 17 behaviour declarations. The reports inspect compiled
@@ -824,29 +845,19 @@ ERL_LIBS="$build/lib" elixir api_coverage.exs --connection
 ERL_LIBS="$build/lib" elixir upstream.exs /path/to/plug-1.18.1 connection "$work/upstream"
 ```
 
-To check package independence after that native build, run these probes
-separately with only the three supporting dependencies on the code path.
+To run the isolated consumer, supply the generated project and unpacked
+sources for MIME, Plug.Crypto and Telemetry. The script builds in a fresh
+directory and verifies that the VM cannot find `plug.app` or load Plug.
 
 ```sh
-isolated=$(mktemp -d)
-for app in mime plug_crypto telemetry; do
-  ln -s "$build/lib/$app" "$isolated/$app"
-done
-lib="$work/connection/temper.out/elixir/middleware/lib"
-ERL_LIBS="$isolated" elixir -r "$lib/main.ex" -r "$lib/bindings.ex" -e 'IO.puts("compiled")'
-ERL_LIBS="$isolated" elixir -pa "$build/lib/temper_middleware/ebin" -e '
-  false = Code.ensure_loaded?(Plug)
-  IO.inspect(Application.ensure_all_started(:temper_middleware))
-  IO.inspect(Temper.Plug.Conn.Query.decode("x=1"))
-  IO.inspect(Temper.Plug.Exception.status(Temper.Plug.Conn.InvalidQueryError.exception([])))
-'
+./isolated_mix.sh "$work/connection" /path/to/unpacked/dependencies
 ```
 
-The first probe currently stops at the host `%Plug.Upload{}` pattern in
-`give_away/3`. The precompiled package still lists `plug.app` as a dependency,
-so application startup fails. Query decoding runs directly from the BEAMs,
-but exception status lookup requires `Plug.Exception.impl_for/1`. These
-checks expose separate compile, startup and runtime dependencies.
+The upload service accepts a host upload through its struct tag and path.
+Multipart errors use the exception tag to preserve host and native failures.
+Neither operation expands a host struct at compile time. Test header checks
+default to `true` when Plug's configuration is absent. This runtime check
+does not verify external typespec references or arbitrary parser plugins.
 
 | Plug reference | Temper code | Elixir boundary |
 | --- | --- | --- |
