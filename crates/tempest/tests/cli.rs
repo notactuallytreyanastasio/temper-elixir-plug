@@ -1927,6 +1927,103 @@ test("class imports") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_imports_dispatch_protocols_across_library_and_test_modules() {
+    let files = [
+        (
+            "models/main.temper",
+            r#"
+export interface Metric {
+  public get value(): Int;
+  public score(): Int { value + 1 }
+}
+export class Base(public value: Int = 4) extends Metric {}
+export let score(item: Metric): Int { item.score() }
+"#,
+        ),
+        (
+            "main.temper",
+            r#"
+let { Metric as Measure, Base, score } = import("./models");
+export class Weighted(public value: Int) extends Measure {
+  public score(): Int { value * 2 }
+}
+export let accepts(item: AnyValue?): Boolean { item is Measure }
+export let attempt(item: AnyValue?): Int { score(item as Measure) orelse -1 }
+export let baseline(): Int { score(new Base()) }
+"#,
+        ),
+        (
+            "main.test.temper",
+            r#"
+class Stub(public value: Int) extends Measure {}
+test("imported protocol") {
+  assert(baseline() == 5);
+  assert(attempt(new Weighted(6)) == 12);
+  assert(accepts(new Stub(7)));
+  assert(attempt(new Stub(7)) == 8);
+  assert(!accepts("wrong"));
+  assert(attempt(null) == -1);
+}
+"#,
+        ),
+    ];
+    with_library("elixir-import-protocol", &files, |dir| {
+        let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_eq!(code, 0, "{out}{err}");
+        let root = Path::new(dir).join("temper.out/elixir/a");
+        let text = fs::read_to_string(root.join("lib/main.ex")).unwrap();
+        let tests = fs::read_to_string(root.join("test/main_test.exs")).unwrap();
+        let mix = fs::read_to_string(root.join("mix.exs")).unwrap();
+        assert_eq!(text.matches("defprotocol Metric do").count(), 1, "{text}");
+        assert!(
+            text.contains("defimpl Temper.A.Models.Metric, for: Weighted"),
+            "{text}"
+        );
+        assert!(
+            tests.contains("defimpl Temper.A.Models.Metric, for: Stub"),
+            "{tests}"
+        );
+        assert!(mix.contains("consolidate_protocols: Mix.env() != :test"));
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_imports_reject_protocol_implementations_requiring_a_heap() {
+    with_library(
+        "elixir-import-stateful",
+        &[
+            (
+                "models/main.temper",
+                "export interface Metric { public get value(): Int; }",
+            ),
+            (
+                "main.temper",
+                r#"
+let { Metric } = import("./models");
+export class Counter(public var value: Int) extends Metric {}
+export let read(item: Metric): Int { item.value }
+"#,
+            ),
+        ],
+        |dir| {
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_ne!(code, 0, "{out}{err}");
+            assert!(
+                format!("{out}{err}").contains("stateful imported protocol implementation"),
+                "{out}{err}"
+            );
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_imports_reject_mutable_classes_and_nested_module_conflicts() {
     for (path, source, class, error) in [
         (
