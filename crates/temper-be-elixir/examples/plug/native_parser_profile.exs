@@ -48,11 +48,11 @@ profile =
     [] ->
       native
 
-    ["connection"] ->
+    [mode] when mode in ["connection", "replacement"] ->
       [
         %{
           "kind" => "connection_struct",
-          "optional_plug" => true,
+          "optional_plug" => mode == "connection",
           "module" => "Temper.Plug.Conn",
           "errors" => %{
             "Plug.Conn.AlreadySentError" => "Temper.Plug.Conn.AlreadySentError",
@@ -67,6 +67,35 @@ profile =
         }
         | native
       ]
+  end
+
+# Select canonical module identities in the fixture manifest, before compiling.
+defmodule Replacement do
+  def select(%{"kind" => "plug_application"} = app) do
+    app |> Map.put("replace_plug", true) |> fields()
+  end
+
+  def select(map) when is_map(map), do: fields(map)
+  def select("Temper.Plug"), do: "Plug"
+  def select("Temper.Plug." <> name), do: "Plug." <> name
+  def select(value), do: value
+
+  defp fields(map), do: Map.new(map, fn {key, value} -> {key, select(value)} end)
+end
+
+profile =
+  if options == ["replacement"] do
+    # The debugger links to the matching upstream release after dropping
+    # the prerelease suffix. Keep the generated package distinguishable.
+    File.write!(
+      Path.join(destination, "src/config.temper.md"),
+      ~s(    export let version = "1.18.1-temper.0";\n),
+      [:append]
+    )
+
+    Enum.map(profile, &Replacement.select/1)
+  else
+    profile
   end
 
 File.write!(path, JSON.encode!(profile))

@@ -156,6 +156,10 @@ elixir native_parser_profile.exs "$work/connection" connection
 "${TEMPER:-temper}" build -w "$work/connection" -b elixir
 # A consumer without the optional Plug package must compile and start.
 ./isolated_mix.sh "$work/connection" "$work"
+# Reuse Cowboy BEAMs compiled against upstream Plug, without a source rewrite.
+elixir native_parser_profile.exs "$work/replacement" replacement
+"${TEMPER:-temper}" build -w "$work/replacement" -b elixir
+./isolated_mix.sh "$work/replacement" "$work" "$work/transport" "$work/plug-1.18.1"
 # Keep host dependencies out of the native Mix build and its export report.
 (
     unset ERL_LIBS

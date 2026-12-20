@@ -1,6 +1,11 @@
 # Invoke via upstream.sh with a Plug 1.18.1 source checkout.
 # Keep upstream assertions intact. Redirect imports and aliases.
-unless Code.ensure_loaded?(Plug.Conn), do: Mix.install([{:plug, "1.18.1"}])
+if Enum.at(System.argv(), 1) == "replacement" do
+  true = Code.ensure_loaded?(Plug.Conn)
+  false = Code.ensure_loaded?(Temper.Plug.Conn)
+else
+  unless Code.ensure_loaded?(Plug.Conn), do: Mix.install([{:plug, "1.18.1"}])
+end
 {:ok, _} = Application.ensure_all_started(:telemetry)
 # ERL_LIBS makes the BEAMs available without loading the application metadata.
 # Debugger documentation links use the owning application and its version.
@@ -631,7 +636,7 @@ defmodule Upstream do
     end)
   end
 
-  def run(root, profile, work) when profile in ["reference", "generated", "connection"] do
+  def run(root, profile, work) when profile in ["reference", "generated", "connection", "replacement"] do
     native = profile == "connection"
     mode = if native, do: "generated", else: profile
     # SSLTest creates files at relative Mix paths and StaticTest writes
@@ -652,18 +657,33 @@ defmodule Upstream do
       998 => "Not An RFC Status Code"
     })
 
-    {path, status} = read!(root, "lib/plug/conn/status.ex")
-    previous = Code.get_compiler_option(:ignore_module_conflict)
+    if profile == "replacement" do
+      # Leave the generated status module in place. The consumer compiled
+      # it with the upstream test overrides. No reference BEAM may supply it.
+      modules = Application.spec(:plug, :modules)
+      true = Temper.Middleware in modules
+      true = Plug.Conn.Status in modules
+      true = Plug.Conn in modules
+      root_dir = Path.dirname(:code.which(Temper.Middleware))
+      for module <- modules do
+        ^root_dir = Path.dirname(:code.which(module))
+      end
+      "Totally not a teapot" = Plug.Conn.Status.reason_phrase(418)
+      "Not An RFC Status Code" = Plug.Conn.Status.reason_phrase(998)
+    else
+      {path, status} = read!(root, "lib/plug/conn/status.ex")
+      previous = Code.get_compiler_option(:ignore_module_conflict)
 
-    try do
-      Code.put_compiler_option(:ignore_module_conflict, true)
-      [{Plug.Conn.Status, beam}] = Code.compile_quoted(status, path)
-      # The Elixir type checker reads BEAM exports from disk. Give it
-      # the same custom return types as the module in this VM.
-      File.write!(Path.join(work, "Elixir.Plug.Conn.Status.beam"), beam)
-      true = Code.prepend_path(work)
-    after
-      Code.put_compiler_option(:ignore_module_conflict, previous)
+      try do
+        Code.put_compiler_option(:ignore_module_conflict, true)
+        [{Plug.Conn.Status, beam}] = Code.compile_quoted(status, path)
+        # The Elixir type checker reads BEAM exports from disk. Give it
+        # the same custom return types as the module in this VM.
+        File.write!(Path.join(work, "Elixir.Plug.Conn.Status.beam"), beam)
+        true = Code.prepend_path(work)
+      after
+        Code.put_compiler_option(:ignore_module_conflict, previous)
+      end
     end
 
     if mode == "generated" do

@@ -6,32 +6,43 @@ end
 {:ok, _} = Plug.Cowboy.start(:normal, [])
 ExUnit.start()
 
-defmodule EchoRouter do
-  use Temper.Plug.Router
-  plug(Temper.Plug.Parsers, parsers: [:urlencoded])
-  plug(:match)
-  plug(:dispatch)
+if System.argv() == ["replacement"] do
+  Code.require_file("cowboy_replacement.exs", __DIR__)
+else
+  defmodule EchoRouter do
+    use Temper.Plug.Router
+    plug(Temper.Plug.Parsers, parsers: [:urlencoded])
+    plug(:match)
+    plug(:dispatch)
 
-  post "/echo/:id" do
-    Temper.Plug.Conn.send_resp(conn, 201, id <> ":" <> conn.params["message"])
-  end
+    post "/echo/:id" do
+      Temper.Plug.Conn.send_resp(conn, 201, id <> ":" <> conn.params["message"])
+    end
 
-  match _ do
-    Temper.Plug.Conn.send_resp(conn, 404, "missing")
+    match _ do
+      Temper.Plug.Conn.send_resp(conn, 404, "missing")
+    end
   end
 end
 
 defmodule CowboyHTTPTest do
   use ExUnit.Case
-  alias Plug.Adapters.Cowboy, as: Reference
-  alias Temper.Plug.Adapters.Cowboy, as: Generated
+  @replacement System.argv() == ["replacement"]
+  @adapters (if @replacement do
+               [Plug.Adapters.Cowboy]
+             else
+               [Temper.Plug.Adapters.Cowboy, Plug.Adapters.Cowboy]
+             end)
   @localhost {127, 0, 0, 1}
 
   test "modern child specs and removed legacy calls match Plug with plug_cowboy 2.7" do
     opts = [scheme: :http, plug: EchoRouter, options: [ip: @localhost, port: 0]]
-    assert apply(Generated, :child_spec, [opts]) == apply(Reference, :child_spec, [opts])
 
-    for adapter <- [Generated, Reference],
+    for adapter <- @adapters do
+      assert apply(adapter, :child_spec, [opts]) == Plug.Cowboy.child_spec(opts)
+    end
+
+    for adapter <- @adapters,
         args <- [[:http, EchoRouter, []], [:http, EchoRouter, [], []]] do
       assert %UndefinedFunctionError{module: Plug.Cowboy, function: :child_spec, arity: 4} =
                assert_raise(UndefinedFunctionError, fn -> apply(adapter, :child_spec, args) end)
@@ -64,7 +75,7 @@ defmodule CowboyHTTPTest do
   end
 
   defp exercise(scheme, server, transport, client) do
-    for adapter <- [Generated, Reference] do
+    for adapter <- @adapters do
       ref = make_ref()
       opts = [ref: ref, ip: @localhost, port: 0, transport_options: [num_acceptors: 2]]
       {:ok, _} = apply(adapter, scheme, [EchoRouter, [], opts ++ server])
@@ -76,6 +87,11 @@ defmodule CowboyHTTPTest do
                  {"HTTP/1.1 201 Created", "42:hello world"}
 
         assert post(transport, client, port, "/missing") == {"HTTP/1.1 404 Not Found", "missing"}
+
+        if @replacement do
+          assert post(transport, client, port, "/bad-query") ==
+                   {"HTTP/1.1 400 Bad Request", "bad query"}
+        end
       after
         assert :ok = apply(adapter, :shutdown, [ref])
       end
