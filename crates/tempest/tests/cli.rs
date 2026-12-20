@@ -8422,7 +8422,7 @@ fn elixir_inform_checks_opaque_actions_sender_and_all_arities() {
         let bindings = format!("{inform},{send}");
         reject(
             &source
-                .replace("invalid: T", "invalid: Int")
+                .replace("invalid: T, alreadySent: T", "invalid: Int, alreadySent: T")
                 .replace("return invalid;", "return required;"),
             &bindings,
             "expected an inform selector",
