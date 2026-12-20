@@ -518,18 +518,56 @@ defmodule CowboyHTTPTest do
     encoder
   end
 
-  defp consume_http2({transport, socket} = conn, headers, {id, encoder, decoder}) do
-    encoder = send_prefix_http2(conn, headers, id, encoder, "consume")
+  defp response_headers(conn, id, decoder, status) do
     assert {:headers, ^id, :nofin, :head_fin, block} = next_frame(conn)
     {fields, decoder} = :cow_hpack.decode(block, decoder)
-    assert {":status", "103"} in fields
+    assert {":status", Integer.to_string(status)} in fields
+    {fields, decoder}
+  end
+
+  defp expect_headers({transport, socket}, headers, id, encoder, path, type) do
+    {request, encoder} =
+      :cow_hpack.encode(
+        headers ++
+          [
+            {":path", path},
+            {"content-type", type},
+            {"expect", "100-continue"}
+          ],
+        encoder
+      )
+
+    :ok = transport.send(socket, :cow_http2.headers(id, :nofin, request))
+    encoder
+  end
+
+  defp consume_http2({transport, socket} = conn, headers, {id, encoder, decoder}, expect) do
+    {encoder, decoder} =
+      if expect do
+        encoder = expect_headers(conn, headers, id, encoder, "/prefix", "application/consume")
+        {fields, decoder} = response_headers(conn, id, decoder, 100)
+        refute @hint in fields
+        :ok = transport.send(socket, :cow_http2.data(id, :nofin, <<0, 255>>))
+        {encoder, decoder}
+      else
+        {send_prefix_http2(conn, headers, id, encoder, "consume"), decoder}
+      end
+
+    {fields, decoder} = response_headers(conn, id, decoder, 103)
     assert @hint in fields
     :ok = transport.send(socket, :cow_http2.data(id, :fin, @suffix))
-    assert {:headers, ^id, :nofin, :head_fin, block} = next_frame(conn)
-    {fields, decoder} = :cow_hpack.decode(block, decoder)
-    assert {":status", "201"} in fields
+    {fields, decoder} = response_headers(conn, id, decoder, 201)
     refute @hint in fields
     expect_data(conn, id, <<0, 255>> <> @suffix)
+    {encoder, decoder} = http2_form(conn, headers, id + 2, {encoder, decoder})
+    {id + 4, encoder, decoder}
+  end
+
+  defp decline_http2(conn, headers, {id, encoder, decoder}) do
+    encoder = expect_headers(conn, headers, id, encoder, "/echo/declined", "text/plain")
+    {fields, decoder} = response_headers(conn, id, decoder, 415)
+    check_json(fields, response_data(conn, id, ""), %{"error" => 415})
+    assert {:rst_stream, ^id, :no_error} = next_frame(conn)
     http2_form(conn, headers, id + 2, {encoder, decoder})
   end
 
@@ -622,16 +660,16 @@ defmodule CowboyHTTPTest do
       Enum.reduce(@prefix_cases, {1, :cow_hpack.init(), :cow_hpack.init()}, fn
         {subtype, status, expected}, {id, encoder, decoder} ->
           encoder = send_prefix_http2(conn, headers, id, encoder, subtype)
-          assert {:headers, ^id, :nofin, :head_fin, block} = next_frame(conn)
-          {fields, decoder} = :cow_hpack.decode(block, decoder)
-          assert {":status", Integer.to_string(status)} in fields
+          {_, decoder} = response_headers(conn, id, decoder, status)
           expect_data(conn, id, expected)
           assert {:rst_stream, ^id, :no_error} = next_frame(conn)
           {encoder, decoder} = http2_form(conn, headers, id + 2, {encoder, decoder})
           {id + 4, encoder, decoder}
       end)
 
-    consume_http2(conn, headers, tables)
+    tables = consume_http2(conn, headers, tables, false)
+    tables = consume_http2(conn, headers, tables, true)
+    decline_http2(conn, headers, tables)
   end
 
   defp parser_http2({transport, socket} = conn, headers) do
