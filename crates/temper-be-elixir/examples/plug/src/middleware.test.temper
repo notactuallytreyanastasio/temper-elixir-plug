@@ -654,3 +654,27 @@ test("empty cookie fold preserves headers") {
   assert(result[0].key == "x-saved");
   assert(result[0].value == "ok");
 }
+
+test("only a successful adapter reply commits the returned payload") {
+  let never: fn (): Int = fn (): Int { panic() };
+  let partial: BodyReader<Int, Int, Int, Int> = fn (
+    state: Int, limit: Int, update: AdapterUpdate<Int, Int>,
+  ): Int {
+    let commit: fn (): Int = fn (): Int { update(state + limit) };
+    adapterReply<Int>(new AdapterAdvanced(), commit, never)
+  };
+  let advance: fn (Int, Int): Int = fn (conn: Int, next: Int): Int { conn + next };
+  assert(readBody<Int, Int, Int, Int>(100, 10, 2, partial, advance) == 112);
+}
+
+test("a rejected upgrade skips the payload update") {
+  let rejected: AdapterUpgrade<Int, Int, Int, Int> = fn (
+    state: Int, protocol: Int, args: Int, update: AdapterUpdate<Int, Int>,
+  ): Int {
+    let commit: fn (): Int = fn (): Int { update(state + args) };
+    let error: fn (): Int = fn (): Int { -1 };
+    adapterReply<Int>(new AdapterRejected(), commit, error)
+  };
+  let never: fn (Int, Int): Int = fn (conn: Int, next: Int): Int { panic() };
+  assert(upgradeAdapter<Int, Int, Int, Int>(100, 10, 7, 2, rejected, never) == -1);
+}

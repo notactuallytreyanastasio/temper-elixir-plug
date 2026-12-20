@@ -51,3 +51,15 @@ export let readWhile<T>(initial: T, pending: fn (T): Boolean, advance: fn (T): T
   }
   current
 }
+
+// A complete read, a partial read and a supported upgrade all supply a
+// fresh adapter payload. Rejected operations must not install one.
+export sealed interface AdapterReply {}
+export class AdapterAdvanced() extends AdapterReply {}
+export class AdapterRejected() extends AdapterReply {}
+
+export let adapterReply<R>(
+  reply: AdapterReply, commit: fn (): R, reject: fn (): R,
+): R {
+  if (reply is AdapterAdvanced) { commit() } else { reject() }
+}
