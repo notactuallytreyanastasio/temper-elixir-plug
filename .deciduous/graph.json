@@ -290,6 +290,16 @@
       "to_change_id": "e6a9c0b1-3c3f-4901-bcd6-df5b83d02c65",
       "weight": 1.0
     },
+    "16f816b6a7752f61c9f2": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:14:57.265358689+00:00",
+      "edge_id": "16f816b6a7752f61c9f2",
+      "edge_type": "leads_to",
+      "from_change_id": "c0c25fe2-99b5-4191-b133-e5778147e0bc",
+      "rationale": "Replace the reference store in an existing real response pipeline.",
+      "to_change_id": "b1076209-daf4-46b6-8e1c-238ee1e186dc",
+      "weight": 1.0
+    },
     "1883ce7dfac977755f15": {
       "author": "Codex",
       "created_at": "2026-12-20T02:07:41.316662840+00:00",
@@ -548,6 +558,16 @@
       "from_change_id": "24384464-48a3-425b-8bc0-3253d6cd8e21",
       "rationale": "The lifetime and state dependency were invisible at the call site.",
       "to_change_id": "34afab09-0388-448c-8b18-096c1ff177e4",
+      "weight": 1.0
+    },
+    "37a9ff44f133ae750fc1": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:14:57.073617764+00:00",
+      "edge_id": "37a9ff44f133ae750fc1",
+      "edge_type": "leads_to",
+      "from_change_id": "35a74b84-b4ac-4a67-8832-281951d15048",
+      "rationale": "Verify callback behavior, generated targets and default response delivery together.",
+      "to_change_id": "c0c25fe2-99b5-4191-b133-e5778147e0bc",
       "weight": 1.0
     },
     "382727d40b1c0efe41bc": {
@@ -948,6 +968,16 @@
       "from_change_id": "313bc9b2-685b-4c55-865d-72771dbcb413",
       "rationale": "AdapterUpdate and AdapterAdvance are shared across body reads and protocol upgrades.",
       "to_change_id": "ddce8f54-7da3-4d7d-9584-05150bffb512",
+      "weight": 1.0
+    },
+    "67fe0ecacd443c0b56fc": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:14:21.149188691+00:00",
+      "edge_id": "67fe0ecacd443c0b56fc",
+      "edge_type": "leads_to",
+      "from_change_id": "78ee74a9-3cce-4823-a570-a1f453aaf82d",
+      "rationale": "Compatibility with upstream routing is required until the router is ported.",
+      "to_change_id": "6d40b9d2-6399-421b-812f-1a7ed3153ead",
       "weight": 1.0
     },
     "6acbb2c2924cf0893a82": {
@@ -1730,6 +1760,16 @@
       "to_change_id": "4a9078d0-15b5-4993-a2cd-f631a96b0f40",
       "weight": 1.0
     },
+    "a572e37140133eb9bf35": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:14:20.856301745+00:00",
+      "edge_id": "a572e37140133eb9bf35",
+      "edge_type": "leads_to",
+      "from_change_id": "63cafb30-26e7-4078-8352-3e67b44d36c5",
+      "rationale": "Preserve the BEAM callback lifecycle while keeping policy portable.",
+      "to_change_id": "78ee74a9-3cce-4823-a570-a1f453aaf82d",
+      "weight": 1.0
+    },
     "a5fddfa158ea98887854": {
       "author": "Codex",
       "created_at": "2026-12-20T03:39:58.194404232+00:00",
@@ -2208,6 +2248,16 @@
       "from_change_id": "a32b678c-cad6-4539-ab6f-391ab42202eb",
       "rationale": "Generated runner compared with Plug.run on real connections.",
       "to_change_id": "d961ff27-6f2e-462c-997b-b32c801d1eee",
+      "weight": 1.0
+    },
+    "cdbd29e7e575d48a981b": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:14:21.488201982+00:00",
+      "edge_id": "cdbd29e7e575d48a981b",
+      "edge_type": "leads_to",
+      "from_change_id": "6d40b9d2-6399-421b-812f-1a7ed3153ead",
+      "rationale": "Cover direct overrides and status lookup beyond the upstream router fixtures.",
+      "to_change_id": "35a74b84-b4ac-4a67-8832-281951d15048",
       "weight": 1.0
     },
     "cec38ea0f43b1557bae9": {
@@ -3579,6 +3629,20 @@
       "title": "Hidden state couples objects to a process",
       "updated_at": "2026-12-19T17:59:06.670867430+00:00"
     },
+    "35a74b84-b4ac-4a67-8832-281951d15048": {
+      "author": "Codex",
+      "change_id": "35a74b84-b4ac-4a67-8832-281951d15048",
+      "created_at": "2026-12-20T04:14:21.331973758+00:00",
+      "description": "Custom handlers receive normalized errors, throws and exits. Preserve raw terms and stacks on rethrow. The sent marker is requeued once. The old substring ban matched generated Temper.Plug.Conn.send_resp too. Compare generated and total call counts for each operation and check BEAM imports.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "e6f2d89cbe78ef16507c6f61d088b8b99a373290"
+      },
+      "node_type": "observation",
+      "status": "completed",
+      "title": "Verify actual callback inputs and module ownership in integration tests",
+      "updated_at": "2026-12-20T04:14:21.416797635+00:00"
+    },
     "37835876-c29b-4fa8-898c-4af2e7717313": {
       "author": "Codex",
       "change_id": "37835876-c29b-4fa8-898c-4af2e7717313",
@@ -4257,9 +4321,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Port Plug.ErrorHandler macros and native callback behaviour",
-      "updated_at": "2026-12-20T04:08:56.105816640+00:00"
+      "updated_at": "2026-12-20T04:14:56.903514569+00:00"
     },
     "63f3a650-c62c-42d9-99fb-3b0feae24053": {
       "author": "Codex",
@@ -4469,6 +4533,20 @@
       "title": "Port Plug.Conn.WrapperError and preserve the original stack on rethrow",
       "updated_at": "2026-12-20T04:08:55.730046721+00:00"
     },
+    "6d40b9d2-6399-421b-812f-1a7ed3153ead": {
+      "author": "Codex",
+      "change_id": "6d40b9d2-6399-421b-812f-1a7ed3153ead",
+      "created_at": "2026-12-20T04:14:20.959437788+00:00",
+      "description": "The upstream router still emits Plug.Conn.WrapperError. Match both wrapper modules, use the failing connection and rethrow the original wrapper. Exercise generated wrappers in a separate Mix consumer. Redirect the behaviour in the embedded source and expected callback warning, and inspect compiled router imports.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "b968ec6990fc34c83ec73bf27b7d5769e53dd6e2"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Handle native and generated wrapper exceptions during router migration",
+      "updated_at": "2026-12-20T04:14:21.039041973+00:00"
+    },
     "6de3fb3b-16cf-49d5-b101-f6d1595deac6": {
       "author": "Robert  Grayson",
       "change_id": "6de3fb3b-16cf-49d5-b101-f6d1595deac6",
@@ -4530,6 +4608,20 @@
       "status": "active",
       "title": "Compile Temper libraries to readable Elixir",
       "updated_at": "2026-12-19T17:57:52.111743489+00:00"
+    },
+    "78ee74a9-3cce-4823-a570-a1f453aaf82d": {
+      "author": "Codex",
+      "change_id": "78ee74a9-3cce-4823-a570-a1f453aaf82d",
+      "created_at": "2026-12-20T04:14:20.722041705+00:00",
+      "description": "The portable selector checks sent state before calling normalization, status and delivery callbacks. Use native macros to wrap the completed call/2 and make handle_errors/2 overridable. Validate each callback signature and require generated status, sender and wrapper ownership. Reraise the original term and stack.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "aa410dcd3f12fbc2b3f73c65d34bdc30f114e785"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Keep error-response policy in Temper and install a native before-compile hook",
+      "updated_at": "2026-12-20T04:14:20.795019303+00:00"
     },
     "78ef6923-dc4e-432f-bbc1-6d329f46e810": {
       "author": "Robert  Grayson",
@@ -5344,6 +5436,19 @@
       "title": "Register typed before-send callbacks on real Plug connections",
       "updated_at": "2026-12-19T23:50:50.611682205+00:00"
     },
+    "b1076209-daf4-46b6-8e1c-238ee1e186dc": {
+      "author": "Codex",
+      "change_id": "b1076209-daf4-46b6-8e1c-238ee1e186dc",
+      "created_at": "2026-12-20T04:14:57.152487581+00:00",
+      "description": "Prototype /tmp/g270/ets.temper and ets.test.temper passed three strict tests per backend. Keep secure randomness, clock and atomic table operations native. Map the :ets option to the generated store, preserve explicit custom stores and check real Mix session creation, renewal and deletion. Run all four upstream store tests plus collision and missing-record callbacks. Look for safe compiler simplification of positive counter decrement.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Port Plug.Session.ETS with bounded atomic insertions and read timestamps",
+      "updated_at": "2026-12-20T04:14:57.208603198+00:00"
+    },
     "b128dd23-b8ff-4b9f-9052-c5ee0b695f4b": {
       "author": "Codex",
       "change_id": "b128dd23-b8ff-4b9f-9052-c5ee0b695f4b",
@@ -5548,6 +5653,20 @@
       "status": "completed",
       "title": "Keep integer radix fallbacks when invalid input can bubble",
       "updated_at": "2026-12-20T02:04:54.571774134+00:00"
+    },
+    "c0c25fe2-99b5-4191-b133-e5778147e0bc": {
+      "author": "Codex",
+      "change_id": "c0c25fe2-99b5-4191-b133-e5778147e0bc",
+      "created_at": "2026-12-20T04:14:56.962472772+00:00",
+      "description": "All five upstream handler tests passed. 283 selected tests and 64 doctests per variant, 134 local comparisons, 74 Mix consumer tests and 67 strict tests per backend. All 120 CLI tests and backend Clippy passed. Shared inventory has 40 interpreter matches with no deferred cases.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "e6f2d89cbe78ef16507c6f61d088b8b99a373290"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify generated ErrorHandler with upstream router and independent Mix consumer",
+      "updated_at": "2026-12-20T04:14:57.015416962+00:00"
     },
     "c0d9415d-71de-40a1-b3ba-8142afc8c4e3": {
       "author": "Codex",

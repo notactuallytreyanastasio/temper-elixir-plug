@@ -25,8 +25,8 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 65 generated tests
-plus six integration tests covering pipeline dispatch, JSON, buffered multipart
+loads the compiled middleware application and runs its 67 generated tests
+plus seven integration tests covering error delivery, pipeline dispatch, JSON, buffered multipart
 reads, streamed uploads, form decoding with path precedence and an ETS
 session round trip through creation, renewal and deletion. The reference VM sees only dependency BEAMs.
 
@@ -59,6 +59,7 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | request_id_test.exs | 7 | All tests |
 | rewrite_on_test.exs | 13 | All tests |
 | telemetry_test.exs | 5 | All tests including the crashing pipeline |
+| error_handler_test.exs | 5 | All tests including the invalid callback warning |
 | logger_test.exs | 5 | All tests including the Builder halt case |
 | html_test.exs | 8 | Both tests and all six doctests |
 | conn_test.exs | 126 | Top-level tests with a supported call and all five nested signed and encrypted cookie tests |
@@ -71,11 +72,11 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | conn/wrapper_error_test.exs | 2 | All tests including throw and exit |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 278 tests and 64 doctests are separate from the 131 local comparisons.
+These 283 tests and 64 doctests are separate from the 134 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
 `Plug.Conn.Query.decode_pair/2` directly. The selection omits nine connection tests,
-doctests outside HTML, cookies, query and utilities, and 14 other
+doctests outside HTML, cookies, query and utilities, and 13 other
 test files. The remaining connection tests cover six test-adapter and field
 checks, dynamic access to unfetched fields and two inspection cases. A mixed test can still use upstream operations for setup or
 assertions. Passing these tests establishes no BEAM byte parity.
@@ -89,6 +90,7 @@ assertions. Passing these tests establishes no BEAM byte parity.
 | Plug.RequestId | requestId | Measure wire bytes, generate missing IDs, log metadata and update the connection |
 | Plug.RewriteOn | rewriteOn, rewriteHeader, rewriteScheme | Resolve rule options, read headers, parse addresses and ports, and update native fields |
 | Plug.Telemetry | instrument | Validate event names, read native clocks and execute telemetry events |
+| Plug.ErrorHandler | errorResponse | Install an overridable handler, preserve sent notifications, normalize exceptions and reraise |
 | Plug.Conn.WrapperError | exceptionForReraise | Define a native exception, format the banner and raise with the selected stack |
 | Plug.Logger | instrument, logResponse, logDuration | Log the original path, time delivery and format the status inside the lazy callback |
 | Plug.Head | head | Preserve every connection field except method |
@@ -157,6 +159,44 @@ response header setters before delivery through Temper.Plug.Conn.send_resp/3.
 The reference uses Plug.Conn.send_resp/3. HEAD reaches that step as GET, while the adapter suppresses
 the response body. Tests compare full connections separately from response
 tuples, which contain request-specific adapter state.
+
+## Handling failed requests
+
+Place `use Temper.Plug.ErrorHandler` after `use Plug.Router` or
+`use Plug.Builder`. The [generated macros](../../src/error_handler.ex)
+wrap the pipeline's `call/2` and provide an overridable `handle_errors/2`.
+The callback receives a connection with the status already set, along
+with a map containing the failure kind, normalized reason and stack.
+
+The BEAM checks the mailbox for `{:plug_conn, :sent}` and puts the
+notification back if it was present. The [Temper policy](src/handler.temper)
+then bypasses all callbacks on a sent response. This is its generated Elixir.
+
+```elixir
+def error_response(sent, error, initial, normalize, status, respond) do
+  if sent do
+    initial
+  else
+    reason = normalize.()
+    code = if(error, do: status.(reason), else: 500)
+    respond.(code, reason)
+  end
+end
+```
+
+The default callback uses the generated response sender. After the
+callback returns, the handler reraises the original failure with its
+stack. Both the generated wrapper and upstream `Plug.Conn.WrapperError`
+are accepted because the upstream router still wraps route errors.
+Status lookup for errors uses the host `Plug.Exception` protocol.
+Throws and exits receive status 500.
+
+The pinned tests check a router override, an already sent response,
+wrapped errors, named statuses and the compiler warning for a callback
+with the wrong arity. The runner redirects the behaviour name in the
+embedded test source and its expected warning. It checks the router's
+compiled calls to the handler and sender. Local comparisons also check
+custom handlers, normalized reasons, requeued notifications and stacks.
 
 ## Preserving exceptions
 
