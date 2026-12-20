@@ -150,6 +150,16 @@
       "to_change_id": "25805296-0e3b-41f3-9428-ca685040630d",
       "weight": 1.0
     },
+    "05725ab9ac620864abff": {
+      "author": "Codex",
+      "created_at": "2026-12-20T14:34:13.782267410+00:00",
+      "edge_id": "05725ab9ac620864abff",
+      "edge_type": "leads_to",
+      "from_change_id": "240694b9-66a0-4938-92e0-9ee21d2666d0",
+      "rationale": "Packaged contracts, isolated export scan and old-package negative control.",
+      "to_change_id": "837b023b-044a-4765-9951-3946209ef906",
+      "weight": 1.0
+    },
     "060921d8e5a1a88657ac": {
       "author": "Codex",
       "created_at": "2026-12-20T02:20:17.155723981+00:00",
@@ -1598,6 +1608,16 @@
       "from_change_id": "569c5327-4307-459b-acf9-e6054df14115",
       "rationale": "Fresh VM protocol dispatch leaves downstream consolidation and the native package inventory unverified",
       "to_change_id": "a29e633a-b3ac-49b5-b6d7-4298b2ffbfb6",
+      "weight": 1.0
+    },
+    "49d80634786546270ffa": {
+      "author": "Codex",
+      "created_at": "2026-12-20T14:34:14.395973793+00:00",
+      "edge_id": "49d80634786546270ffa",
+      "edge_type": "leads_to",
+      "from_change_id": "837b023b-044a-4765-9951-3946209ef906",
+      "rationale": "Runtime and type dependencies are now resolved in the namespaced package.",
+      "to_change_id": "a277bcae-e0f9-41fb-850a-101516a46e33",
       "weight": 1.0
     },
     "4bb84662f145e6cbd8dd": {
@@ -4010,6 +4030,16 @@
       "to_change_id": "1f67ebd6-9a95-4e6e-be1b-6b5660af2afc",
       "weight": 1.0
     },
+    "b0183e968142a2436f3c": {
+      "author": "Codex",
+      "created_at": "2026-12-20T14:33:07.557019835+00:00",
+      "edge_id": "b0183e968142a2436f3c",
+      "edge_type": "leads_to",
+      "from_change_id": "240694b9-66a0-4938-92e0-9ee21d2666d0",
+      "rationale": "Investigate the next native interop boundary after resolving the type owners.",
+      "to_change_id": "6a543aab-b5e6-4df5-a770-053c7e572814",
+      "weight": 1.0
+    },
     "b0845b351177b883d6af": {
       "author": "Codex",
       "created_at": "2026-12-20T07:03:56.089441117+00:00",
@@ -4298,6 +4328,16 @@
       "from_change_id": "5ddcb1c2-3a1e-4698-bca9-35221a13807b",
       "rationale": "Passing the selected suite leaves API gaps",
       "to_change_id": "03ca98fa-6f20-4020-bcce-ebf7890660d0",
+      "weight": 1.0
+    },
+    "bf270cd6f822d3d826bb": {
+      "author": "Codex",
+      "created_at": "2026-12-20T14:34:14.227349758+00:00",
+      "edge_id": "bf270cd6f822d3d826bb",
+      "edge_type": "leads_to",
+      "from_change_id": "6a543aab-b5e6-4df5-a770-053c7e572814",
+      "rationale": "Move the successful isolated namespace experiment into safe compiler and package support.",
+      "to_change_id": "a277bcae-e0f9-41fb-850a-101516a46e33",
       "weight": 1.0
     },
     "bf8b7312c855cb2df1a0": {
@@ -4778,6 +4818,16 @@
       "from_change_id": "8f399e68-15b7-4fd8-9536-7cd9fd54b5dc",
       "rationale": "Myers diff exercises both collections and nested returning loops",
       "to_change_id": "482dd554-82b2-423c-8a09-3290857aced5",
+      "weight": 1.0
+    },
+    "d52388ebcefb92bee0c8": {
+      "author": "Codex",
+      "created_at": "2026-12-20T14:32:56.338220742+00:00",
+      "edge_id": "d52388ebcefb92bee0c8",
+      "edge_type": "leads_to",
+      "from_change_id": "9729f740-2cdc-4b09-95f8-61fb0dd4b740",
+      "rationale": "The compiler can select declared remote types before behaviour providers are emitted.",
+      "to_change_id": "240694b9-66a0-4938-92e0-9ee21d2666d0",
       "weight": 1.0
     },
     "d544d548026ea4e31ee7": {
@@ -6934,6 +6984,20 @@
       "status": "completed",
       "title": "Pass multipart dispatch, upload and size-limit parity with generated BEAM targets",
       "updated_at": "2026-12-20T02:59:45.489973536+00:00"
+    },
+    "240694b9-66a0-4938-92e0-9ee21d2666d0": {
+      "author": "Codex",
+      "change_id": "240694b9-66a0-4938-92e0-9ee21d2666d0",
+      "created_at": "2026-12-20T14:32:35.438660142+00:00",
+      "description": "Use unique PlugRun and AdapterConn providers for remote types and the explicit checked media provider for parser params. Missing or ambiguous options and adapter providers keep host contracts. BEAM abstract code audit exposed four adapter query specs beyond the initial seven declarations. Test names and arities against actual exports with Plug unavailable. Normalize only intended upstream owner and name pairs.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "bedbdf3b9b6a470497e3daeaf9330ca2e9d09470"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Resolve remote types with native contract providers independently of emission order",
+      "updated_at": "2026-12-20T14:32:56.192065206+00:00"
     },
     "24384464-48a3-425b-8bc0-3253d6cd8e21": {
       "author": "Robert  Grayson",
@@ -9198,6 +9262,19 @@
       "title": "Keep multipart buffering in Temper and byte matching in generated Elixir",
       "updated_at": "2026-12-20T11:40:23.720436282+00:00"
     },
+    "6a543aab-b5e6-4df5-a770-053c7e572814": {
+      "author": "Codex",
+      "change_id": "6a543aab-b5e6-4df5-a770-053c7e572814",
+      "created_at": "2026-12-20T14:33:07.036987521+00:00",
+      "description": "No production profile yet. In /tmp/g558canonical/live.exs the generated binding and application AST aliases alone were rewritten from Temper.Plug to Plug and compiled with upstream Plug absent. Used cached precompiled plug_cowboy and a temporary HTTP harness referring to the canonical router and adapter. HTTP and verified HTTPS POSTs returned 201 and 404. The shared adapter child spec comparison was redundant after the namespace change. A duplicate upload pattern warned. This tests feasibility only, not packaged compatibility. The Cowboy handler requires literal Plug.Conn and wrapper identities.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "observation",
+      "status": "completed",
+      "title": "Canonical Plug identities worked with precompiled Cowboy in a temporary source experiment",
+      "updated_at": "2026-12-20T14:33:07.247092824+00:00"
+    },
     "6aac68c4-3a8a-4490-b61c-a325a8c28cac": {
       "author": "Codex",
       "change_id": "6aac68c4-3a8a-4490-b61c-a325a8c28cac",
@@ -9932,6 +10009,20 @@
       "title": "Keep session metadata and lazy option priority generic in Temper",
       "updated_at": "2026-12-20T01:53:24.246316732+00:00"
     },
+    "837b023b-044a-4765-9951-3946209ef906": {
+      "author": "Codex",
+      "change_id": "837b023b-044a-4765-9951-3946209ef906",
+      "created_at": "2026-12-20T14:34:13.387139415+00:00",
+      "description": "Eleven declarations updated. Previous native package failed the new audit as expected. Renamed providers placed last in the manifest compiled with no warnings and all types resolved. Host generated bindings unchanged. Rust unit 4, strict Clippy, portable 150 per target, Mix 222 host 65 native 9 isolated, Cowboy, 205 comparisons, 14 pipelines each and upstream 565 tests and 76 doctests per profile passed. Pinned BEAM exact 8/13 without metadata and 2/13 with.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "bd8dd8921e960c45580d42a1a19d29ca268acb1c"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "All 31 remote types resolve across 63 native consumer and type pairs without Plug",
+      "updated_at": "2026-12-20T14:34:13.617963434+00:00"
+    },
     "83dc4e9d-6fde-473d-a6b7-f9e4d8fd7686": {
       "author": "Codex",
       "change_id": "83dc4e9d-6fde-473d-a6b7-f9e4d8fd7686",
@@ -10531,9 +10622,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Resolve native Plug remote types and audit BEAM declarations in isolated Mix",
-      "updated_at": "2026-12-20T14:27:19.377935308+00:00"
+      "updated_at": "2026-12-20T14:34:13.937069408+00:00"
     },
     "974b507d-41ba-43c3-b1e8-17398e07dd4e": {
       "author": "Codex",
@@ -10845,6 +10936,19 @@
       "status": "completed",
       "title": "Compile Plug.Parsers.JSON with the generated body reader and configurable host decoder",
       "updated_at": "2026-12-20T03:04:16.392251611+00:00"
+    },
+    "a277bcae-e0f9-41fb-850a-101516a46e33": {
+      "author": "Codex",
+      "change_id": "a277bcae-e0f9-41fb-850a-101516a46e33",
+      "created_at": "2026-12-20T14:34:14.104028750+00:00",
+      "description": "Support an explicitly selected replacement package using original Plug module identities, avoiding arbitrary alias rewriting and accidental clashes with upstream Plug or Plug.Crypto and Plug.Cowboy. Keep namespaced and host profiles unchanged. Confirm startup with no upstream Plug, eliminate duplicate Upload patterns, check exception protocol fallback, supervise uploads, exercise precompiled Cowboy over HTTP and verified HTTPS with real error paths, and separately test both packaged profiles against pinned suites. Retain independent BEAM reporting and broader conformance work.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Generate an isolated canonical Plug package for unmodified Plug.Cowboy",
+      "updated_at": "2026-12-20T14:34:14.104028750+00:00"
     },
     "a29e633a-b3ac-49b5-b6d7-4298b2ffbfb6": {
       "author": "Codex",
