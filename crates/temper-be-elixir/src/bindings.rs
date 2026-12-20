@@ -2430,10 +2430,11 @@ end"#
                 if !module_name(connection) {
                     return Err("invalid session connection module".into());
                 }
-                let resolver = resolver.as_deref().unwrap_or("Plug.Session.Store");
-                if !module_name(resolver) {
-                    return Err("invalid session resolver module".into());
-                }
+                let resolver = match resolver.as_deref() {
+                    Some(module) if module_name(module) => module,
+                    Some(_) => return Err("invalid session resolver module".into()),
+                    None => "Plug.Session.Store",
+                };
                 let store = match ets {
                     Some(module) if module_name(module) => format!(
                         "case Keyword.fetch!(opts, :store) do\n    :ets -> {module}\n    other -> {resolver}.get(other)\n  end"

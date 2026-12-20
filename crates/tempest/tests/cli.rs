@@ -3463,6 +3463,7 @@ fn elixir_plug_string_and_branch_semantics() {
         );
         let legacy = manifest
             .lines()
+            .filter(|line| !line.contains(r#""resolver":"#))
             .filter(|line| !line.contains(r#""multipart":"#) && !line.contains(r#""json":"#))
             .collect::<Vec<_>>()
             .join("\n");
@@ -3471,6 +3472,7 @@ fn elixir_plug_string_and_branch_semantics() {
         assert_eq!(code, 0, "{out}{err}");
         let legacy =
             fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
+        assert!(legacy.contains("other -> Plug.Session.Store.get(other)"));
         assert!(legacy.contains(r#""MULTIPART" -> Plug.Parsers.MULTIPART"#));
         assert!(legacy.contains(r#""JSON" -> Plug.Parsers.JSON"#));
         for (name, wrong, error) in [
