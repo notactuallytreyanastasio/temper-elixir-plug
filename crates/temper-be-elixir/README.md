@@ -441,7 +441,14 @@ The compiler generates host-facing callback modules from an optional
   Returning the first matching item with a cheap, effect-free fallback
   can use `Enum.find/3`. A callback fallback remains lazy. A loop that
   returns true on a pure primitive condition and falls back to false
-  uses `Enum.any?/2` to stop at the first match.
+  uses `Enum.any?/2` to stop at the first match. This includes
+  `text.indexOf(prefix) == String.begin` in either operand order when
+  text and prefix are local reads or literals. Explicit search offsets
+  and callbacks keep their evaluation order.
+  Comparisons such as `items.length == 0` and `1 <= items.length` become
+  `items === []` and `items !== []` for local immutable lists when the
+  length is unshared. This avoids scanning the entire list before the first
+  item can match. See the [Plug prefix benchmark](examples/plug/README.md#prefix-benchmark).
   Direct stop and step callbacks can instead use tail-recursive clauses.
   The Plug binding specializes these clauses only after matching the
   complete traversal and both callback argument lists.

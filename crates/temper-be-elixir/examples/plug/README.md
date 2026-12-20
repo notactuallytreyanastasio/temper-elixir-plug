@@ -115,6 +115,41 @@ cover GET and HEAD, gzip, ETags and wide range endpoints. The upstream
 test runner places the Plug application directory fixture in its temporary
 workspace, leaving installed dependencies untouched.
 
+### Prefix benchmark
+
+Run `ERL_FLAGS='+S 2:2' elixir prefix_benchmark.exs` after building the
+example. Pass a saved generated `lib/main.ex` as the sole argument to
+measure an earlier build. Each run checks the selected path for first,
+last and absent matches at four list sizes. It excludes filesystem and
+adapter work.
+
+The [Temper allowlist](src/static.temper) now compiles to this Elixir.
+
+```elixir
+defp static_prefix(prefixes, first) do
+  Enum.any?(prefixes, fn prefix -> String.starts_with?(first, prefix) end)
+end
+```
+
+Indexing each successive element of a linked list made misses quadratic.
+The generated traversal now visits each element at most once. An earlier
+empty-list check in `static_path/5` also changed from computing both
+lengths to `(only === []) and (prefixes === [])`.
+
+Median BEAM reductions per selection on Elixir 1.18.3 and OTP 27 over
+seven samples, rounded to the nearest reduction. The baseline is
+`798b425`, and `e781bec` adds the traversal optimization alone.
+
+| Prefixes | Match | Baseline | Enum.any? | Plus empty-list checks |
+| ---: | --- | ---: | ---: | ---: |
+| 8 | First | 49 | 45 | 45 |
+| 8 | None | 141 | 74 | 74 |
+| 64 | None | 2,642 | 302 | 298 |
+| 512 | None | 135,540 | 2,122 | 2,090 |
+| 2,048 | First | 307 | 175 | 46 |
+| 2,048 | Last | 2,115,025 | 8,362 | 8,234 |
+| 2,048 | None | 2,114,960 | 8,363 | 8,235 |
+
 ## Compiling pipelines
 
 The [Temper fold](src/builder.temper) runs when the consumer compiles.
