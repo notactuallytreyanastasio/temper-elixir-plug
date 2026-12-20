@@ -25,9 +25,9 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 91 generated tests
-plus eleven integration tests covering both generated and reference transports,
-error handling, nested routing, pipeline dispatch, structured JSON, buffered multipart
+loads the compiled middleware application and runs its 95 generated tests
+plus twelve integration tests covering both generated and reference transports,
+error handling, binary file ranges, nested routing, pipeline dispatch, structured JSON, buffered multipart
 reads, streamed uploads, supervised shutdown, form decoding with path precedence and an ETS
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
@@ -67,6 +67,7 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | adapters/test/conn_test.exs | 18 | All test adapter cases, including setup, metadata and mailbox assertions |
 | parsers/json_test.exs | 16 | All JSON decoder, reader, nesting and error tests |
 | parsers_test.exs | 32 | All dispatcher tests, including fallthrough, pass rules and multipart uploads with the generated parser |
+| static_test.exs | 45 | All file selection, cache, encoding, range, header and pipeline tests |
 | builder_test.exs | 7 | All pipeline order, initialization, override, halt and error tests |
 | router_test.exs | 51 | All route, forwarding, dispatch, error and telemetry tests |
 | router/utils_test.exs | 25 | All 15 tests and ten doctests including quoted match patterns |
@@ -80,10 +81,10 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | conn/wrapper_error_test.exs | 2 | All tests including throw and exit |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 392 tests and 76 doctests are separate from the 169 local comparisons.
+These 437 tests and 76 doctests are separate from the 171 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
-`Plug.Conn.Query.decode_pair/2` directly. The selection omits six test files and
+`Plug.Conn.Query.decode_pair/2` directly. The selection omits five test files and
 doctests outside HTML, cookies, query, session store and utilities. The
 connection suite redirects the adapter module name in inspection and
 upgrade error expectations. Plug still provides the connection struct,
@@ -91,6 +92,28 @@ its Inspect implementation and unfetched fields. The connection, session and
 test adapter suites import the generated test client. Other suites may still
 use Plug.Test during setup.
 Passing these tests establishes no BEAM byte parity.
+
+## Serving static files
+
+The [Temper policy](src/static.temper) accepts GET and HEAD, strips the mount
+prefix and filters the first remaining segment. It checks the decoded
+components before the [Elixir binding](../../src/static.ex) looks up a file.
+The compiler checks the full predicates for empty and dot components and
+the four forbidden delimiters. The host retains Plug.Static.InvalidPathError,
+URI decoding, filesystem metadata, MIME lookup and callback invocation.
+
+A single Range header selects the uncompressed file. The host parses the
+endpoints and the portable policy computes inclusive bounds using Int64.
+A full span returns 200. A partial span returns 206 using the generated
+connection's byte offsets. The portable cache selector gives a leading
+`vsn=` priority when version caching is enabled. Conditional ETag hits
+return 304 without reading the file body.
+
+The Mix test sends a binary range through a generated builder and checks
+that a successful response halts before the fallback. Local comparisons
+cover GET and HEAD, gzip, ETags and wide range endpoints. The upstream
+test runner places the Plug application directory fixture in its temporary
+workspace, leaving installed dependencies untouched.
 
 ## Compiling pipelines
 
@@ -167,6 +190,7 @@ end
 
 | Plug reference | Temper code | Elixir boundary |
 | --- | --- | --- |
+| Plug.Static | staticPath, invalidStaticSegment, staticDelimiter, staticCache, staticRange | Select file variants, invoke callbacks, read metadata and deliver via generated connection functions |
 | Plug.Builder | compilePipeline | Register declarations, quote calls and guards, validate results and log halts |
 | Plug.Router | routeMethods, nestedRoute | Compile route clauses and callbacks, merge parameters, dispatch and emit telemetry |
 | Plug.Router.Utils | splitPath, routeSegment, routeHost | Build hygienic patterns, suffix guards and bindings, decode URI components and normalize methods |

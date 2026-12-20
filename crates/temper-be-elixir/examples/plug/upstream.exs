@@ -6,6 +6,7 @@ Application.put_env(:plug, :validate_header_keys_during_test, true)
 
 defmodule Upstream do
   @files %{
+    "plug/static_test" => "2cc546aceffde58c9cfb66533d98d56027c5593503af4cbd6e33cccfd1f88fdf",
     "plug/builder_test" => "cbd0db8be6307729f9991c641b6ff2314caac542597334bb55c699e06a346354",
     "plug/router_test" => "ca975146c74fd6579741b6cee4757d49d5a298aa6edb66417e5510c14402c48f",
     "plug/router/utils_test" => "ed48e47b592f961a55c1fb9b02ba7ba71e228c439231c5dea4969f1edacc492e",
@@ -256,13 +257,16 @@ defmodule Upstream do
 
   defp redirect(form, suite) do
     Macro.prewalk(form, fn
-      {:__aliases__, meta, [:Plug, :Builder]} when suite in ["builder", "logger", "telemetry"] ->
+      {:__aliases__, meta, [:Plug, :Static]} when suite == "static" ->
+        {:__aliases__, meta, [:Temper, :Plug, :Static]}
+
+      {:__aliases__, meta, [:Plug, :Builder]} when suite in ["builder", "logger", "telemetry", "static"] ->
         {:__aliases__, meta, [:Temper, :Plug, :Builder]}
 
       {:__aliases__, meta, [:Plug, :Router]} when suite == "router" ->
         {:__aliases__, meta, [:Temper, :Plug, :Router]}
 
-      {:__aliases__, meta, [:Plug, :Test]} when suite in ["conn", "session", "adapters/test/conn", "router", "builder"] ->
+      {:__aliases__, meta, [:Plug, :Test]} when suite in ["conn", "session", "adapters/test/conn", "router", "builder", "static"] ->
         {:__aliases__, meta, [:Temper, :Plug, :Test]}
 
       # The inspection and upgrade error assertions include the adapter module name.
@@ -287,7 +291,7 @@ defmodule Upstream do
         |> String.replace("@impl Plug.ErrorHandler", "@impl Temper.Plug.ErrorHandler")
 
       {{:., dot, [{:__aliases__, meta, parts}, name]}, call, args}
-      when suite in ["conn", "parsers", "parsers/json", "logger"] and parts in [[:Plug, :Conn], [:Conn]] and
+      when suite in ["conn", "parsers", "parsers/json", "logger", "static"] and parts in [[:Plug, :Conn], [:Conn]] and
              is_list(args) and
              {name, length(args)} in @conn ->
         {{:., dot, [{:__aliases__, meta, [:Temper, :Plug, :Conn]}, name]}, call, args}
@@ -385,6 +389,12 @@ defmodule Upstream do
 
         "session/store" ->
           {Plug.Session.Store, Temper.Plug.Session.Store, [get: 1]}
+
+        "static" ->
+          {Plug.Static, Temper.Plug.Static, [init: 1, call: 2]}
+
+        "static_filter" ->
+          {Plug.Static, Temper.Plug.Static, [call: 2]}
 
         "router" ->
           {Plug.Router, Temper.Plug.Router, [match_path: 1]}
@@ -488,6 +498,14 @@ defmodule Upstream do
   end
 
   def run(root, mode, work) when mode in ["reference", "generated"] do
+    # StaticTest writes and removes tmp.txt in Application.app_dir(:plug).
+    # Give that lookup an isolated directory, retaining the installed BEAMs.
+    fixture = Path.expand("static-#{mode}/plug", work)
+    ebin = Path.join(fixture, "ebin")
+    File.mkdir_p!(ebin)
+    true = Code.prepend_path(ebin)
+    ^fixture = Application.app_dir(:plug)
+
     # Plug's test config overrides 418 and adds 998. Recompile the pinned
     # reference in this isolated VM because Hex ships the default config.
     Application.put_env(:plug, :statuses, %{
@@ -621,6 +639,19 @@ defmodule Upstream do
          true} =
           dispatcher_module.init(parsers: [name])
       end
+
+      {_, static} = List.keyfind(modules, Temper.Plug.Static, 0)
+      {:ok, {_, [imports: static_calls]}} = :beam_lib.chunks(static, [:imports])
+      for {fun, arity} <- [static_path: 5, invalid_static_segment: 1, static_delimiter: 1,
+                           static_cache: 6, static_range: 6] do
+        true = {Temper.Middleware, fun, arity} in static_calls
+      end
+      for {fun, arity} <- [get_req_header: 2, put_resp_header: 3, send_file: 3,
+                           send_file: 5, send_resp: 3, halt: 1] do
+        true = {Temper.Plug.Conn, fun, arity} in static_calls
+      end
+      true = {Temper.Plug.Router.Utils, :split, 1} in static_calls
+      false = Enum.any?(static_calls, &match?({Plug.Static, _, _}, &1))
 
       {_, builder} = List.keyfind(modules, Temper.Plug.Builder, 0)
       {:ok, {_, [imports: builder_calls]}} = :beam_lib.chunks(builder, [:imports])
@@ -812,6 +843,7 @@ defmodule Upstream do
             "router/utils",
             "router",
             "builder",
+            "static",
             "adapters/test/conn",
             "conn/adapter",
             "conn/wrapper_error",
@@ -899,6 +931,11 @@ defmodule Upstream do
             verify_imports!(name, mode, beam)
         end
 
+        if name == "static" do
+          {_, filter} = List.keyfind(modules, Module.concat(compiled, FilterPlug), 0)
+          verify_imports!("static_filter", mode, filter)
+        end
+
         if name == "router" do
           for pipeline <- [Sample, Forward, Reforward] do
             {_, bytes} = List.keyfind(modules, Module.concat(compiled, pipeline), 0)
@@ -953,7 +990,7 @@ defmodule Upstream do
         count
       end
 
-    [3, 8, 7, 13, 5, 5, 5, 8, 135, 15, 4, 4, 25, 51, 7, 18, 1, 2, 12, 16, 29, 41, 32, 16, 6] = counts
+    [3, 8, 7, 13, 5, 5, 5, 8, 135, 15, 4, 4, 25, 51, 7, 45, 18, 1, 2, 12, 16, 29, 41, 32, 16, 6] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = ExUnit.run()
     true = total == Enum.sum(counts)
   end

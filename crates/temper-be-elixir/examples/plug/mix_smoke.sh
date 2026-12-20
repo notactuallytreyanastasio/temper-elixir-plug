@@ -68,8 +68,27 @@ defmodule Consumer.Router do
   match _, do: Temper.Plug.Conn.send_resp(conn, 404, "missing")
 end
 
+defmodule Consumer.Assets do
+  use Temper.Plug.Builder
+  plug Temper.Plug.Static, at: "/assets", from: Path.dirname(__ENV__.file), only: ["sample.bin"]
+  plug :missing
+
+  defp missing(conn, _), do: Temper.Plug.Conn.send_resp(conn, 404, "missing")
+end
+
 defmodule ConsumerTest do
   use ExUnit.Case
+
+  test "static byte ranges halt the generated pipeline before its fallback" do
+    File.write!(Path.join(__DIR__, "sample.bin"), <<0, 255, 127, 128>>)
+    conn = Temper.Plug.Test.conn(:get, "/assets/sample.bin")
+           |> Temper.Plug.Conn.put_req_header("range", "bytes=1-2")
+           |> Consumer.Assets.call([])
+    assert conn.halted
+    assert {conn.status, conn.resp_body} == {206, <<255, 127>>}
+    assert Temper.Plug.Conn.get_resp_header(conn, "content-range") == ["bytes 1-2/4"]
+    assert Consumer.Assets.call(Temper.Plug.Test.conn(:get, "/assets/other.bin"), []).status == 404
+  end
 
   test "generated routers forward through the parser and preserve the original request" do
     input = Temper.Plug.Test.conn(:get, "/accounts/a%20b/report/2025.json?account=old")

@@ -3635,3 +3635,46 @@ defmodule BuilderParityTest do
     assert_raise ArgumentError, error.message, fn -> Generated.compile(__ENV__, [], init_mode: :bad) end
   end
 end
+
+defmodule StaticParityTest do
+  use ExUnit.Case, async: true
+  @moduletag :tmp_dir
+
+  setup %{tmp_dir: dir} do
+    on_exit(fn ->
+      File.rm!(Path.join(dir, "item.txt"))
+      File.rm!(Path.join(dir, "item.txt.gz"))
+    end)
+    File.write!(Path.join(dir, "item.txt"), <<0, 255, 1, 2, 3>>)
+    File.write!(Path.join(dir, "item.txt.gz"), "compressed")
+    {:ok, opts: [at: "/files", from: dir, gzip: true]}
+  end
+
+  defp request(module, opts, method, suffix, headers) do
+    conn = Plug.Test.conn(method, "/files/item.txt" <> suffix)
+    conn = module.call(%{conn | req_headers: headers}, module.init(opts))
+    {conn.status, conn.halted, conn.resp_headers, conn.resp_body}
+  end
+
+  test "single ranges bypass compression and use byte offsets for GET and HEAD", %{opts: opts} do
+    for method <- [:get, :head],
+        range <- ["0-", "1-", "0-2", "-1", "-5", "-6", "1-0", "2-999999999999999999999",
+                  "0-1,3-4", "a-b", "1-4", "2-3"] do
+      headers = [{"accept-encoding", "gzip"}, {"range", "bytes=" <> range}]
+      assert request(Temper.Plug.Static, opts, method, "", headers) ===
+               request(Plug.Static, opts, method, "", headers)
+    end
+  end
+
+  test "conditional and versioned requests agree on status, headers and bytes", %{opts: opts} do
+    for accepted <- [[], [{"accept-encoding", "gzip"}]] do
+      {200, true, headers, _} = request(Plug.Static, opts, :get, "", accepted)
+      {"etag", tag} = List.keyfind(headers, "etag", 0)
+      for query <- ["", "?vsn=123", "?x=1&vsn=123"], match <- [tag, "other"] do
+        fields = [{"if-none-match", match} | accepted]
+        assert request(Temper.Plug.Static, opts, :get, query, fields) ===
+                 request(Plug.Static, opts, :get, query, fields)
+      end
+    end
+  end
+end

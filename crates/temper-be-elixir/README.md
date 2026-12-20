@@ -288,7 +288,7 @@ writes or untracked effects are never merged.
 
 The [Plug example](examples/plug) runs generated Temper code in real
 [generated Builder pipelines](examples/plug/README.md#compiling-pipelines) and compares it with Plug 1.18.1. It includes
-HEAD handling, request IDs, trusted proxy rewrites, request logging, telemetry,
+[static file delivery](examples/plug/README.md#serving-static-files), HEAD handling, request IDs, trusted proxy rewrites, request logging, telemetry,
 [error handling](examples/plug/README.md#handling-failed-requests) and
 [exception wrapping](examples/plug/README.md#preserving-exceptions),
 method overrides, request URLs, binary and iodata HTML escaping, header
