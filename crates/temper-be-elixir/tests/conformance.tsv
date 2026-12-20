@@ -59,7 +59,7 @@ casts-as-expr	pass
 types-list-operations	pass
 semantics-broken	Error
 semantics-type-checked-locals	BlockValue
-classes-angle-call	TypeValue
+classes-angle-call	pass
 control-flow-actor-run	core.type SafeGenerator.nextSafe()
 control-flow-async	core.async()
 control-flow-async-broken-early	New
@@ -72,7 +72,7 @@ types-date	another library's name: std/temporal.type Date, without std's names
 types-json-syntax-tree	another library's name: std/json.type JsonTextProducer, without std's names
 types-netresponse	another library's name: std/net.type NetRequest, without std's names
 types-netresponse-not-found	another library's name: std/net.type NetResponse, without std's names
-classes	TypeValue
+classes	BlockValue
 nullables	pass
 generics	pass
 functions	function literal capturing a reassigned or recursive binding

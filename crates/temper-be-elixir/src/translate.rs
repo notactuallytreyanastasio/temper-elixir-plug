@@ -193,6 +193,7 @@ impl Generator<'_> {
                 | Node::Float64Lit { .. }
                 | Node::StringLit { .. }
                 | Node::BoolLit { .. }
+                | Node::TypeValue { .. }
                 | Node::Null {}
         )
     }
@@ -1398,6 +1399,21 @@ end"#
             .into()),
             StringLit { value } => Ok(string(self.p.strings.get(value))),
             VoidLit {} | Null {} | Omitted {} => Ok("nil".into()),
+            // Keep Void distinct from its inhabitant and the integer widths
+            // distinct from one another. Only emit atoms known at compile time.
+            TypeValue { of } => {
+                use temper_tmpl::TypeId;
+                Ok(match of {
+                    TypeId::VOID => ":void",
+                    TypeId::BOOLEAN => ":boolean",
+                    TypeId::INT32 => ":int32",
+                    TypeId::INT64 => ":int64",
+                    TypeId::FLOAT64 => ":float64",
+                    TypeId::STRING => ":string",
+                    _ => return Err(self.unsupported(id, "non-builtin type as a value")),
+                }
+                .into())
+            }
             Is {
                 ty: temper_tmpl::TypeId::STRING,
                 value,

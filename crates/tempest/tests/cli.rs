@@ -2694,6 +2694,47 @@ test("builder casts preserve identity") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_builtin_type_values_survive_calls_and_branches() {
+    let source = r#"
+export let same(t: Type): Type { t }
+export let favorite: Type = Int64;
+export let pick(n: Int): Type {
+  when (n) {
+    0 -> Void;
+    1 -> Boolean;
+    2 -> Int;
+    3 -> Int64;
+    4 -> Float64;
+    else -> String;
+  }
+}
+"#;
+    with_library("elixir-type-values", &[("main.temper", source)], |dir| {
+        let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+        assert_eq!(code, 0, "{out}{err}");
+        if let Some(elixir) = temper_be_testkit::tool("ELIXIR", "elixir") {
+            let host = Command::new(elixir)
+                .current_dir(Path::new(dir).join("temper.out/elixir/a"))
+                .args([
+                    "-r",
+                    "lib/main.ex",
+                    "-e",
+                    r#"
+alias Temper.A
+:int64 = A.favorite()
+[:void, :boolean, :int32, :int64, :float64, :string] =
+  Enum.map(0..5, fn n -> A.same(A.pick(n)) end)
+"#,
+                ])
+                .output()
+                .unwrap();
+            assert!(host.status.success() && host.stderr.is_empty(), "{host:?}");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_empty_is_distinct_from_null_and_preserves_equality_effects() {
     let source = r#"
 export let make(): Empty { empty() }
