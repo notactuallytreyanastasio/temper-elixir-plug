@@ -277,19 +277,7 @@ impl Generator<'_> {
         let Node::FunctionLiteral { decl, params, body } = self.p.nodes.get(callback) else {
             return Err(self.unsupported(callback, "expected a collection function literal"));
         };
-        let captures = self.p.decls.captures(decl);
-        let mut safe = true;
-        walk(self.p, body, &mut |id| {
-            let node = self.p.nodes.get(id);
-            if matches!(node, Node::Assign {local, ..} if captures.contains(&local))
-                || called(node).is_some_and(|d| self.effects.needs(d))
-            {
-                safe = false;
-            }
-        });
-        if !safe {
-            return Err(self.unsupported(callback, "collection callback requiring mutable state"));
-        }
+        self.check_callback(callback, decl, body, false)?;
         let list = self.eval(receiver, lines)?;
         let nodes = &self.p.nodes;
         let inputs = if let Some(seed) = initial {
@@ -334,12 +322,76 @@ impl Generator<'_> {
                 self.root_name(callee)
             ));
         }
+        let function = self.literal(callback, op == "reduce")?;
+        Ok(format!(
+            "{}Enum.{op}({inputs}, {function})",
+            self.module_prefix("Enum")
+        ))
+    }
+
+    fn check_callback(
+        &self,
+        callback: NodeId,
+        decl: DeclId,
+        body: NodeId,
+        escaping: bool,
+    ) -> Result<(), String> {
+        let captures = self.p.decls.captures(decl);
+        if escaping && captures.iter().any(|c| self.unstable.contains(c)) {
+            return Err(self.unsupported(
+                callback,
+                "function literal capturing a reassigned or recursive binding",
+            ));
+        }
+        let mut safe = true;
+        walk(self.p, body, &mut |id| {
+            let node = self.p.nodes.get(id);
+            if matches!(node, Node::Assign {local, ..} if captures.contains(&local))
+                || called(node).is_some_and(|d| self.effects.needs(d))
+            {
+                safe = false;
+            }
+        });
+        if !safe {
+            return Err(self.unsupported(
+                callback,
+                if escaping {
+                    "function literal requiring mutable state"
+                } else {
+                    "collection callback requiring mutable state"
+                },
+            ));
+        }
+        Ok(())
+    }
+
+    pub(super) fn closure(&self, callback: NodeId, decl: DeclId, body: NodeId) -> Code {
+        self.check_callback(callback, decl, body, true)?;
+        self.literal(callback, false)
+    }
+
+    fn literal(&self, callback: NodeId, reverse: bool) -> Code {
+        let Node::FunctionLiteral { decl, params, body } = self.p.nodes.get(callback) else {
+            unreachable!()
+        };
+        for &param in self.p.nodes.list(params) {
+            if let Node::Param { decl } = self.p.nodes.get(param)
+                && self
+                    .p
+                    .decls
+                    .get(decl)
+                    .facts
+                    .contains(temper_tmpl::Facts::OPTIONAL)
+            {
+                return Err(self.unsupported(callback, "optional function literal parameter"));
+            }
+        }
         let locals = RefCell::default();
         let cse = RefCell::default();
         let scope = Generator { cse: &cse, ..*self };
         let f = scope.function(decl, callback, &locals);
         let mut args = f.parameters(params)?;
-        if op == "reduce" {
+        if reverse {
             args.reverse();
         }
         let args = args.join(", ");
@@ -352,9 +404,6 @@ impl Generator<'_> {
         } else {
             code
         };
-        Ok(format!(
-            "{}Enum.{op}({inputs}, fn {args} ->\n{code}\nend)",
-            self.module_prefix("Enum")
-        ))
+        Ok(format!("fn {args} ->\n{code}\nend"))
     }
 }

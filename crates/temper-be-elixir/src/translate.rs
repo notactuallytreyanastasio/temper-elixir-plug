@@ -30,6 +30,7 @@ pub(crate) struct Modules {
     alias_root: bool,
 }
 pub struct Generator<'a> {
+    pub unstable: &'a HashSet<DeclId>,
     pub effects: &'a crate::state::Effects,
     pub layouts: &'a updates::Layouts,
     pub threaded: bool,
@@ -732,6 +733,7 @@ impl Generator<'_> {
                 }
                 Ok(format!("&{}/{}", self.root_name(target), sig.params.len()))
             }
+            FunctionLiteral { decl, body, .. } => self.closure(id, decl, body),
             CallValue {
                 callee,
                 args,

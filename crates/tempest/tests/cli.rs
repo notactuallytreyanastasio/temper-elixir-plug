@@ -3654,3 +3654,57 @@ test("join inserts separators only between items") {
         }
     });
 }
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_escaping_callbacks_capture_only_stable_values() {
+    let source = r#"
+export let offset(base: Int): fn (Int): Int {
+  fn (n: Int): Int {
+    if (n < 0) { return base; }
+    base + n
+  }
+}
+export let after(base: Int, n: Int): Int {
+  let f = offset(base);
+  f(n) + 1
+}
+test("return stays inside the callback") {
+  assert(after(7, -3) == 8);
+  assert(after(10, 4) == 15);
+}
+"#;
+    with_library("elixir-escape", &[("closure.temper", source)], |dir| {
+        let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+        assert_eq!(code, 0, "{out}{err}");
+        let text =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        assert!(text.contains("fn n ->") && text.contains("f.(n)"), "{text}");
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+        }
+        fs::write(
+            Path::new(dir).join("closure.temper"),
+            r#"
+export let changed(): Int {
+  var base = 1;
+  let f: fn (Int): Int = fn (n: Int): Int { n + base };
+  base = 4;
+  f(2)
+}
+test("captured binding observes later assignments") { assert(changed() == 6); }
+"#,
+        )
+        .unwrap();
+        let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp"]);
+        assert_eq!(code, 0, "{out}{err}");
+        let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+        assert_ne!(code, 0);
+        assert!(
+            format!("{out}{err}").contains("reassigned or recursive binding"),
+            "{out}{err}"
+        );
+    });
+}

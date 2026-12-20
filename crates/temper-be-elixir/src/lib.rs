@@ -86,7 +86,22 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
     let parts = temper_tmpl::analysis::test_parts(&p, module);
     from_classes.extend(&parts.used);
     let effects = state::Effects::analyze(&p, module);
+    // Elixir closes over a value. A later rebinding or a forward reference
+    // requires a shared cell or recursive lowering instead.
+    let mut unstable = temper_tmpl::analysis::assigned_captures(&p);
+    for root in module.roots() {
+        temper_tmpl::analysis::walk(&p, root, &mut |id| {
+            if let temper_tmpl::Node::Block { stmts }
+            | temper_tmpl::Node::BlockValue { stmts, .. } = p.nodes.get(id)
+            {
+                for group in temper_tmpl::analysis::function_groups(&p, p.nodes.list(stmts)) {
+                    unstable.extend(group.early);
+                }
+            }
+        });
+    }
     let generator = translate::Generator {
+        unstable: &unstable,
         effects: &effects,
         layouts: &translate::updates::layouts(&p, module, &effects),
         threaded: false,
