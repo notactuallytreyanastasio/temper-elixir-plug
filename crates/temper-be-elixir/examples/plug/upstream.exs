@@ -1052,6 +1052,7 @@ defmodule Upstream do
       false = {Plug.Conn.Utils, :validate_utf8!, 3} in query_calls
       true = {Temper.Middleware, :query_path, 1} in query_calls
       true = {Temper.Middleware, :query_groups, 5} in query_calls
+      true = {Temper.Middleware, :query_finish, 8} in query_calls
       false = Enum.any?(query_calls, &match?({Plug.Conn.Query, _, _}, &1))
       true = {Temper.Middleware, :inform_action, 7} in imports
       true = {Temper.Middleware, :push_action, 6} in imports

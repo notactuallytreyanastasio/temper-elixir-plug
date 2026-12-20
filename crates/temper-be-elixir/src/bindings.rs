@@ -299,6 +299,7 @@ enum Binding {
         function: String,
     },
     QueryDecoder {
+        finish: Option<String>,
         groups: String,
         validator: Option<String>,
         path: String,
@@ -4340,6 +4341,7 @@ end"
                 return Ok(("validate_utf8!".into(), 3, utf8_validator(Some(&target))));
             }
             Binding::QueryDecoder {
+                finish,
                 path,
                 groups,
                 validator,
@@ -4401,6 +4403,31 @@ end"
                         "Temper.Portable.query_path",
                         &format!("{}.{}", self.root, self.names.get(path_decl)),
                     );
+                code.push_str("\n\n");
+                if let Some(finish) = finish {
+                    let (finalizer, _, _, f) = exported(finish)?;
+                    if !matches!((self.p.decls.type_params(finalizer), f.params),
+                        ([t], [entries, TypeId::BOOLEAN, seed, empty, linked, expand, put, prepend])
+                        if opaque(*seed, *t) && seed == empty && f.result == *seed
+                        && self.core_type(*entries, "core.type List")
+                        && matches!(types.args(*entries), [pair]
+                            if self.core_type(*pair, "core.type Pair")
+                            && matches!(types.args(*pair), [key, value]
+                                if types.nullable_of(TypeId::STRING) == Some(*key) && value == seed
+                                && self.matches_callback(*put, &[*seed,*key,*seed], *seed)))
+                        && self.matches_callback(*linked, &[*seed], TypeId::BOOLEAN)
+                        && self.matches_callback(*expand, &[*seed], *seed)
+                        && self.matches_callback(*prepend, &[*seed, *seed], *seed))
+                    {
+                        return Err("expected a generic query finalizer over List<Pair<String?, T>> with one opaque value type".into());
+                    }
+                    code.push_str(&include_str!("query_finish.ex").trim_end().replace(
+                        "Temper.Portable.query_finish",
+                        &format!("{}.{}", self.root, self.names.get(finalizer)),
+                    ));
+                } else {
+                    code.push_str(include_str!("query_decoder_legacy.ex").trim_end());
+                }
                 if validator.is_none() {
                     code.push_str("\n\n");
                     code.push_str(&utf8_validator(None));

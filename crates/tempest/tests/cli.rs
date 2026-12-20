@@ -11555,9 +11555,19 @@ fn elixir_query_bindings_check_decoder_ownership_and_opaque_types() {
             &format!("{decoder},{validator}"),
             "duplicate definition",
         );
+        let finished = shared.replace(r#""path":"#, r#""finish":"queryFinish","path":"#);
+        reject(
+            source,
+            &format!(
+                "{},{}",
+                finished.replace("queryFinish", "queryGroups"),
+                validator
+            ),
+            "expected a generic query finalizer",
+        );
         for (manifest, private) in [
             (decoder.to_owned(), true),
-            (format!("{shared},{validator}"), false),
+            (format!("{finished},{validator}"), false),
         ] {
             fs::write(
                 Path::new(dir).join("elixir.bindings.json"),
@@ -11568,10 +11578,16 @@ fn elixir_query_bindings_check_decoder_ownership_and_opaque_types() {
             assert_eq!(status, 0, "{out}{err}");
             let lib = Path::new(dir).join("temper.out/elixir/a/lib");
             let code = fs::read_to_string(lib.join("bindings.ex")).unwrap();
+            assert_eq!(code.contains("Temper.A.query_finish("), !private);
             assert_eq!(code.contains("defp validate_utf8!"), private);
             assert!(!code.contains("Temper.Query.validate_utf8!"));
             if let Some(elixir) = temper_be_testkit::tool("ELIXIR", "elixir") {
                 let result = Command::new(elixir).current_dir(lib).args(["-r","main.ex","-r","bindings.ex","-e",r#"
+                %{"a" => ["1", "2"], "k" => "last"} =
+                  Temper.Query.decode("a[]=1&k=x&a[]=2&k=last", [], ArgumentError)
+                %{"a" => "seed"} = Temper.Query.decode("a[]=1", [{"a", "seed"}], ArgumentError)
+                %{"a" => %{nil => %{"x" => "1"}, "b" => "2"}} =
+                  Temper.Query.decode("a[][x]=1&a[b]=2", [], ArgumentError)
                 %{"x" => <<226,130>>} = Temper.Query.decode("x=%E2%82", [], ArgumentError, false)
                 try do
                   Temper.Query.decode("x=%E2%82", [], ArgumentError)
