@@ -2770,6 +2770,16 @@
       "to_change_id": "9740790c-66bb-4ded-8a67-313b85f2d5bb",
       "weight": 1.0
     },
+    "58711049d2187b0bddba": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:49:48.310656871+00:00",
+      "edge_id": "58711049d2187b0bddba",
+      "edge_type": "leads_to",
+      "from_change_id": "f08efac6-5ee6-4400-9c3a-7d5f9736cba6",
+      "rationale": "Turn adapter failure coverage into a repeatable socket check without sleeps",
+      "to_change_id": "6093c517-440c-43d0-a2d4-e411eb4611cd",
+      "weight": 1.0
+    },
     "58753b6327fa248f1b9f": {
       "author": "Codex",
       "created_at": "2026-12-20T04:49:35.960490342+00:00",
@@ -2798,6 +2808,16 @@
       "from_change_id": "8fd7ead5-307f-4410-bf3a-e07580b1d907",
       "rationale": "All three send modes still depend on the upstream cookie encoder",
       "to_change_id": "df7d314c-8450-4b6c-a2f2-003a9fc03308",
+      "weight": 1.0
+    },
+    "590a7f8714f3744b9a2b": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:50:24.564391698+00:00",
+      "edge_id": "590a7f8714f3744b9a2b",
+      "edge_type": "leads_to",
+      "from_change_id": "6093c517-440c-43d0-a2d4-e411eb4611cd",
+      "rationale": "Worker monitors and actual response frames agreed on all three builds",
+      "to_change_id": "45887570-0d5c-45e5-8bb0-b33cd318a7ec",
       "weight": 1.0
     },
     "594245fc3c6daefd15ba": {
@@ -4218,6 +4238,16 @@
       "from_change_id": "52eb4b41-9c1f-40f0-b0b6-5e0c1f54bceb",
       "rationale": "Exercise the upstream fixture, arbitrary terms and real JSON in a compiled consumer.",
       "to_change_id": "3efa764d-1d29-4fc5-8935-f566f6acbcb8",
+      "weight": 1.0
+    },
+    "8454148343f87f17a62b": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:50:26.079076960+00:00",
+      "edge_id": "8454148343f87f17a62b",
+      "edge_type": "leads_to",
+      "from_change_id": "45887570-0d5c-45e5-8bb0-b33cd318a7ec",
+      "rationale": "Extend streaming failure coverage to the receiving side",
+      "to_change_id": "65f9baa0-1c83-4506-a367-f72f1f9dabeb",
       "weight": 1.0
     },
     "84d85c7e3566e5c258a7": {
@@ -10901,6 +10931,20 @@
       "title": "Use opaque entries and iodata for recursive query encoding",
       "updated_at": "2026-12-20T02:29:18.170450478+00:00"
     },
+    "45887570-0d5c-45e5-8bb0-b33cd318a7ec": {
+      "author": "Codex",
+      "change_id": "45887570-0d5c-45e5-8bb0-b33cd318a7ec",
+      "created_at": "2026-12-20T19:50:24.315300992+00:00",
+      "description": "Reference 3 checks, precompiled transport 5 and downstream Mix transport 5 pass over cleartext and verified TLS. Across the three builds, 12 HTTP/1.1 exits produced a normal zero chunk and 6 HTTP/2 exits produced INTERNAL_ERROR stream resets. All 18 follow-up forms returned 201 on the original sockets. Replacement passes 565 upstream tests and 76 doctests with 362 exports matching.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "882c753ea3656f1caf2d6093a7bb2f522bd733ef"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Confirm server failure and same-socket recovery over both protocols",
+      "updated_at": "2026-12-20T19:50:25.435470726+00:00"
+    },
     "45b9c5dc-0f27-4037-9821-549912ee6e7b": {
       "author": "Codex",
       "change_id": "45b9c5dc-0f27-4037-9821-549912ee6e7b",
@@ -12096,6 +12140,19 @@
       "title": "Reuse sealed native actions for body reader and adapter upgrade replies",
       "updated_at": "2026-12-20T09:32:34.807572116+00:00"
     },
+    "6093c517-440c-43d0-a2d4-e411eb4611cd": {
+      "author": "Codex",
+      "change_id": "6093c517-440c-43d0-a2d4-e411eb4611cd",
+      "created_at": "2026-12-20T19:49:48.101227925+00:00",
+      "description": "Use the existing duplex echo fixture with an opt-in query. Release the worker by completing the request only after reading the first echoed chunk and confirming monitor registration. Verify the exit cause, protocol-specific termination, then a new form POST on the same socket with preserved HPACK state on HTTP/2.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Gate server producer exits on the first observed response bytes",
+      "updated_at": "2026-12-20T19:49:48.101227925+00:00"
+    },
     "6094cdf4-40b0-4c96-baf4-85f31c1c1ccb": {
       "author": "Codex",
       "change_id": "6094cdf4-40b0-4c96-baf4-85f31c1c1ccb",
@@ -12369,6 +12426,19 @@
       "status": "completed",
       "title": "Shared list sorting and duplicate Plug headers match the interpreter",
       "updated_at": "2026-12-20T05:16:23.843332040+00:00"
+    },
+    "65f9baa0-1c83-4506-a367-f72f1f9dabeb": {
+      "author": "Codex",
+      "change_id": "65f9baa0-1c83-4506-a367-f72f1f9dabeb",
+      "created_at": "2026-12-20T19:50:25.794769362+00:00",
+      "description": "Test partial request body reads followed by closed, timeout and other adapter failure in Plug. Compare parser exception classification, response status, callbacks and unread bytes against upstream. Use findings to move recovery policy into Temper where the host still decides.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Compare streaming request body reader failures through parser pipelines",
+      "updated_at": "2026-12-20T19:50:25.794769362+00:00"
     },
     "6611c592-ab1d-40a4-94d9-8073a50f53c6": {
       "author": "Codex",
@@ -18262,9 +18332,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Compare wire behavior after server-side chunk producer failure",
-      "updated_at": "2026-12-20T19:47:04.914223308+00:00"
+      "updated_at": "2026-12-20T19:50:24.803074054+00:00"
     },
     "f0c76992-e938-48f1-9dad-22fd2ad753fa": {
       "author": "Codex",
