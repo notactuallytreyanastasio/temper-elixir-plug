@@ -33,7 +33,7 @@ then runs local comparisons and four upstream variants. The default consumer
 loads the compiled middleware application and runs its 157 generated tests
 plus two [request pipeline checks](request_pipeline_cases.exs),
 six [custom parser checks](parser_chain_cases.exs),
-five [multipart pipeline checks](upload_pipeline_cases.exs),
+seven [multipart pipeline checks](upload_pipeline_cases.exs),
 four [route pipeline checks](route_pipeline_cases.exs),
 two [saved search checks](search_pipeline_cases.exs),
 two [mounted application checks](mounted_pipeline_cases.exs),
@@ -59,9 +59,9 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 121 tests include the same two request pipeline checks,
+status overrides for 418 and 998. Its 123 tests include the same two request pipeline checks,
 six custom parser checks,
-five multipart pipeline checks,
+seven multipart pipeline checks,
 four route pipeline checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six cart workflows, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, twenty-two Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
@@ -1153,6 +1153,36 @@ names, messages and status codes. A parser failure must leave the adapter
 without a sent response. The tests check that all files disappear after
 either normal exit or forced termination of the failed request. Successful
 retries run in fresh tasks and exit normally.
+
+### Interrupted multipart reads
+
+The [upload pipeline](upload_pipeline_cases.exs) injects adapter timeouts,
+closed connections and premature EOF at four points. It holds each
+request open after the error handler responds so the test can inspect
+the files before the owner exits.
+
+| Last input delivered | Files visible before exit |
+| --- | --- |
+| Incomplete first boundary | None |
+| First file and part of the next header | Original four bytes |
+| Second file header and a short buffered prefix | Original file and an empty file |
+| Two 64 KiB blocks and a buffered tail | Original file and exactly 128 KiB |
+
+Plug 1.18.1 wraps both adapter errors in a `ParseError` with a
+`MatchError` cause. Premature EOF wraps a `RuntimeError`. All three
+produce one 400 response, including the timeout that would produce
+408 in a form or JSON reader. The tests check the header and body
+timeouts separately, the exception message and the before-send callback.
+Normal exit and forced termination give 24 failures per consumer.
+Each has a successful 201 retry after the previous files disappear.
+
+Four more pairs of requests pause while both writers are open. The
+adapter signals when it needs the final boundary. The test kills one
+worker, waits for its file to disappear and verifies the surviving
+file before resuming the other worker. Only the survivor sends a response.
+Its 201 body includes the buffered tail, and its file disappears on exit.
+These eight requests bring the total to 56 per consumer. The tests use
+real files and a scripted adapter to control when each read finishes.
 
 ### Multipart parameter order
 
