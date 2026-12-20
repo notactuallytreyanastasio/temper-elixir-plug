@@ -23,7 +23,7 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 39 generated tests
+loads the compiled middleware application and runs its 41 generated tests
 plus two integration tests covering pipeline dispatch and an ETS session
 round trip through creation, renewal and deletion. The reference VM sees only dependency BEAMs.
 
@@ -54,17 +54,17 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | head_test.exs | 3 | All tests |
 | method_override_test.exs | 8 | All tests |
 | html_test.exs | 8 | Both tests and all six doctests |
-| conn_test.exs | 122 | Top-level tests with a supported call and all five nested signed and encrypted cookie tests |
+| conn_test.exs | 126 | Top-level tests with a supported call and all five nested signed and encrypted cookie tests |
 | session_test.exs | 13 | All middleware tests, excluding the separate Plug.Session.Store doctests |
 | conn/cookies_test.exs | 16 | All 13 tests and three doctests |
+| conn/query_test.exs | 5 | All tests in the decode group |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 179 tests and nine doctests are separate from the 78 local comparisons.
-The selection omits 13 connection tests, doctests outside HTML
-and cookies, and 23 other test files. The remaining connection tests
-cover six test-adapter and field checks, four query-parameter cases,
-dynamic access to unfetched fields
-and two inspection cases. A mixed test can still use upstream operations for setup or
+These 188 tests and nine doctests are separate from the 83 local comparisons.
+The selection omits nine connection tests, the query encode and
+decode_pair groups, doctests outside HTML and cookies, and 22 other test
+files. The remaining connection tests cover six test-adapter and field
+checks, dynamic access to unfetched fields and two inspection cases. A mixed test can still use upstream operations for setup or
 assertions. Passing these tests establishes no BEAM byte parity.
 
 ## API coverage
@@ -88,6 +88,8 @@ assertions. Passing these tests establishes no BEAM byte parity.
 | Plug.Conn.Status.reason_phrase/1 | statuses | Return the configured phrase |
 | Plug.Conn.put_status/2 | isUnsent | Update status without changing response state |
 | Plug.Conn.resp/3 | isUnsent | Prepare the status, body and state together |
+| Plug.Conn.Query.decode/1,2,3,4 | queryPairs | Split raw pairs before form decoding and pass them to Plug’s nested decoder |
+| Plug.Conn.fetch_query_params/1,2 | queryParams | Check raw byte limits on first fetch, cache the query and retain existing parameters |
 | Plug.Conn.get_peer_data, get_http_protocol | queryAdapter | Pass the adapter payload directly to a required callback |
 | Plug.Conn.get_sock_data, get_ssl_data | queryAdapter | Check the optional callback before dispatch and preserve errors from its implementation |
 | Plug.Conn.inform/2,3 and inform!/2,3 | informAction | Validate the status before checking the connection state and choose whether to raise for unsupported adapters |
@@ -201,8 +203,8 @@ Place `elixir.bindings.json` beside `config.temper.md`. Each entry names
 a module under `Temper.` outside the generated library namespace
 and one exported Temper function. Entries may share a module if their
 Elixir function names and arities do not collide. Functions must have required arguments,
-no bubbles and no explicitly threaded mutable heap. Only `before_send`,
-`run_before_send`, `conn_map`, `plug_run`, `adapter_query`, `inform`, `upgrade_adapter`, `read_body` and `send_resp` accept generic functions.
+no bubbles and no explicitly threaded mutable heap. Generic bindings check their type parameters and callback signatures
+before passing opaque host values into generated code.
 
 * `plug_run` requires `<T, S>(T, List<S>, fn (T): Boolean, fn (T, S): T): T`.
   Separate unconstrained parameters keep connections and steps opaque.
@@ -365,6 +367,20 @@ no bubbles and no explicitly threaded mutable heap. Only `before_send`,
   The callback order comparison calls all three generated senders directly.
   It checks the state seen by each callback against the upstream sender.
 
+* `query_decoder` checks the [Temper fold](src/query.temper) against
+  `<D>(String, D, fn (D, String, String): D): D`. The fold skips empty
+  segments and splits each field at the first literal equals sign.
+  The [decoder binding](../../src/query_decoder.ex) uses
+  `URI.decode_www_form/1` and still depends on Plug for UTF-8 validation
+  and nested assembly through `decode_init`, `decode_each` and `decode_done`.
+  The upstream runner checks that the generated decoder calls the Temper
+  fold and never forwards the full query to `Plug.Conn.Query.decode`.
+* `fetch_query` requires a `query_module` with a `query_decoder` binding
+  and a generic merge accepting a map and a nullable map of the same type.
+  The [connection binding](../../src/fetch_query.ex) checks the byte
+  limit before decoding. Cached requests skip option processing entirely.
+  Existing body and route parameters win on duplicate keys. The query
+  map keeps its original values.
 * `adapter_query` requires an exported `<S, R>(S, fn (S): R): R` function
   that calls the query once with its original payload and returns the
   result unchanged. The manifest selects one of the four metadata

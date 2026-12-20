@@ -40,6 +40,16 @@
       "to_change_id": "25805296-0e3b-41f3-9428-ca685040630d",
       "weight": 1.0
     },
+    "060921d8e5a1a88657ac": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:20:17.155723981+00:00",
+      "edge_id": "060921d8e5a1a88657ac",
+      "edge_type": "leads_to",
+      "from_change_id": "088e6be4-e222-43b1-9b2d-57139d5883a9",
+      "rationale": "Make query decoding independent of reference helpers",
+      "to_change_id": "c9c4277c-fc2e-4196-ac3f-733b419b3ee7",
+      "weight": 1.0
+    },
     "07f7ccd27a5d3f1442d3": {
       "author": "Codex",
       "created_at": "2026-12-20T00:21:34.890676129+00:00",
@@ -490,6 +500,16 @@
       "to_change_id": "5f98e7b5-5a00-496d-9eb3-54a7bbe66d0d",
       "weight": 1.0
     },
+    "4346518308d1d42417d3": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:20:17.009920299+00:00",
+      "edge_id": "4346518308d1d42417d3",
+      "edge_type": "leads_to",
+      "from_change_id": "e1d3f0c7-597a-4029-a9c5-9b8634a8f478",
+      "rationale": "Check routing precedence, malformed input, first fetch and cached connections",
+      "to_change_id": "088e6be4-e222-43b1-9b2d-57139d5883a9",
+      "weight": 1.0
+    },
     "43885ae85c5e6aa1b776": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T21:21:34.775709438+00:00",
@@ -898,6 +918,16 @@
       "from_change_id": "4c60ab64-7129-4269-b45c-6ff973926457",
       "rationale": "The slot example illustrates when mutation analysis permits reuse.",
       "to_change_id": "ac4a44cc-623b-42ed-8d48-c4d73ad5d778",
+      "weight": 1.0
+    },
+    "85044e4b4f619dacb926": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:20:16.542494606+00:00",
+      "edge_id": "85044e4b4f619dacb926",
+      "edge_type": "leads_to",
+      "from_change_id": "959c25b2-aa8b-4fc1-b43f-82831d6378fd",
+      "rationale": "Preserve escaped separators, existing values and a separate query cache",
+      "to_change_id": "aaf13f8f-ee48-4593-a853-93a7090ce681",
       "weight": 1.0
     },
     "862e356490048f8e5592": {
@@ -1510,6 +1540,16 @@
       "to_change_id": "d961ff27-6f2e-462c-997b-b32c801d1eee",
       "weight": 1.0
     },
+    "cec38ea0f43b1557bae9": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:20:16.850763082+00:00",
+      "edge_id": "cec38ea0f43b1557bae9",
+      "edge_type": "leads_to",
+      "from_change_id": "aaf13f8f-ee48-4593-a853-93a7090ce681",
+      "rationale": "Constrain native entry points and keep host dependencies explicit",
+      "to_change_id": "e1d3f0c7-597a-4029-a9c5-9b8634a8f478",
+      "weight": 1.0
+    },
     "cfbca8da59670a48f950": {
       "author": "Codex",
       "created_at": "2026-12-19T23:54:44.750523074+00:00",
@@ -1608,6 +1648,16 @@
       "from_change_id": "db173dcf-488a-43d5-9316-a33b801bfdf2",
       "rationale": "Validate both default status conversion and compile-time overrides",
       "to_change_id": "173c08c2-5d95-458f-aab4-93c44748fe2a",
+      "weight": 1.0
+    },
+    "dd72c15df76a2748a603": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:20:16.705453431+00:00",
+      "edge_id": "dd72c15df76a2748a603",
+      "edge_type": "leads_to",
+      "from_change_id": "aaf13f8f-ee48-4593-a853-93a7090ce681",
+      "rationale": "Avoid raising and catching for every bare key",
+      "to_change_id": "32c054f1-b026-48ca-b11c-774bdf9dcc67",
       "weight": 1.0
     },
     "de6a87633bee56d71ebe": {
@@ -1860,6 +1910,16 @@
       "to_change_id": "dcdf7f71-10a7-4fd6-9c17-6fc0541cea4b",
       "weight": 1.0
     },
+    "fdd838a727aa62efe435": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:20:17.055420777+00:00",
+      "edge_id": "fdd838a727aa62efe435",
+      "edge_type": "leads_to",
+      "from_change_id": "32c054f1-b026-48ca-b11c-774bdf9dcc67",
+      "rationale": "Exercise missing delimiters and multibyte searches",
+      "to_change_id": "088e6be4-e222-43b1-9b2d-57139d5883a9",
+      "weight": 1.0
+    },
     "fde7b56fed11badabcc9": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:03.493743054+00:00",
@@ -1964,6 +2024,20 @@
       "status": "completed",
       "title": "Ordinary response delivery passes Plug differential tests",
       "updated_at": "2026-12-19T23:57:45.223123551+00:00"
+    },
+    "088e6be4-e222-43b1-9b2d-57139d5883a9": {
+      "author": "Codex",
+      "change_id": "088e6be4-e222-43b1-9b2d-57139d5883a9",
+      "created_at": "2026-12-20T02:20:16.903083498+00:00",
+      "description": "99 CLI tests, 41 portable tests per backend, 43 Mix consumer tests, 83 comparisons including all byte values and 188 upstream tests plus nine doctests per target passed. 126 of 135 connection tests selected. Shared inventory retained 30 matches and no network deferrals. Clippy passed.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "dd22c9f722572da90fbf5bd4b8fce9f2e75caabc"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify all four query fetch tests and five upstream decode tests",
+      "updated_at": "2026-12-20T02:20:16.952111098+00:00"
     },
     "0a163b91-e002-4baa-b3c6-b0f179f004e7": {
       "author": "Codex",
@@ -2426,6 +2500,20 @@
       "status": "completed",
       "title": "Exercise six Temper operations against Plug 1.18.1",
       "updated_at": "2026-12-19T23:28:28.654823602+00:00"
+    },
+    "32c054f1-b026-48ca-b11c-774bdf9dcc67": {
+      "author": "Codex",
+      "change_id": "32c054f1-b026-48ca-b11c-774bdf9dcc67",
+      "created_at": "2026-12-20T02:20:16.608615405+00:00",
+      "description": "A local or literal receiver with a nonempty literal needle and omitted start can only fail at the cast. Evaluate the fallback only for nomatch. Explicit offsets and effectful receivers keep general recovery.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "d9fc195fa5a1762fb2c87df122495a61b41eb951"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Replace literal index cast recovery with a lazy binary match",
+      "updated_at": "2026-12-20T02:20:16.653868669+00:00"
     },
     "32d964a7-9200-4a67-ab8d-165e6741b05c": {
       "author": "Robert  Grayson",
@@ -3446,9 +3534,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Port fetch_query_params with byte limits, cached results and parameter precedence",
-      "updated_at": "2026-12-20T02:15:23.181304982+00:00"
+      "updated_at": "2026-12-20T02:20:16.379247916+00:00"
     },
     "962ac1ce-73a6-4b08-98f4-2e75e3c7d08d": {
       "author": "Robert  Grayson",
@@ -3721,6 +3809,20 @@
       "status": "completed",
       "title": "Match exact HTML iodata across 65536 byte pairs and six upstream doctests",
       "updated_at": "2026-12-20T00:13:11.121912709+00:00"
+    },
+    "aaf13f8f-ee48-4593-a853-93a7090ce681": {
+      "author": "Codex",
+      "change_id": "aaf13f8f-ee48-4593-a853-93a7090ce681",
+      "created_at": "2026-12-20T02:20:16.432046914+00:00",
+      "description": "Temper skips empty segments and splits each pair at its first equals sign. A generic accumulator keeps nested state opaque. The merge receives a nullable map and uses overlayMap so route or body values win without changing the decoded query.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "f2ee55651fc60aa6c5a593a4d8077ce64f9065a7"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Split raw query fields before decoding and merge existing parameters last",
+      "updated_at": "2026-12-20T02:20:16.485038862+00:00"
     },
     "abc3a51c-57aa-437c-a75f-9063251148b1": {
       "author": "Codex",
@@ -4029,6 +4131,18 @@
       "title": "Validate header merges lazily and route update callbacks through the generated setter",
       "updated_at": "2026-12-20T01:04:42.608220329+00:00"
     },
+    "c9c4277c-fc2e-4196-ac3f-733b419b3ee7": {
+      "author": "Codex",
+      "change_id": "c9c4277c-fc2e-4196-ac3f-733b419b3ee7",
+      "created_at": "2026-12-20T02:20:17.106029712+00:00",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Replace Plug UTF-8 validation and nested assembly in generated query decoding",
+      "updated_at": "2026-12-20T02:20:17.106029712+00:00"
+    },
     "cb4b48af-2385-4d89-accb-216468ef116c": {
       "author": "Robert  Grayson",
       "change_id": "cb4b48af-2385-4d89-accb-216468ef116c",
@@ -4310,6 +4424,20 @@
       "status": "completed",
       "title": "Validate raw Plug headers before passing them to proven native concatenation",
       "updated_at": "2026-12-20T00:58:12.759476904+00:00"
+    },
+    "e1d3f0c7-597a-4029-a9c5-9b8634a8f478": {
+      "author": "Codex",
+      "change_id": "e1d3f0c7-597a-4029-a9c5-9b8634a8f478",
+      "created_at": "2026-12-20T02:20:16.754101272+00:00",
+      "description": "Reject mismatched state and map types or missing decoder bindings. Cache hits bypass validation and option processing. Byte limits precede decoding. The generated fold still relies on Plug for UTF-8 validation and nested decoder state.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "4828689e19f749b5dcf03f9cd16c40e41d6d6958"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Require generated query decoder ownership and typed query merging",
+      "updated_at": "2026-12-20T02:20:16.801763426+00:00"
     },
     "e1eb0baf-74cd-4b60-94f3-52ae7139d0bf": {
       "author": "Codex",

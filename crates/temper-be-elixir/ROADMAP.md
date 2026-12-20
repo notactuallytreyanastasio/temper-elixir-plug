@@ -9,7 +9,7 @@ for each architectural decision.
 | Area | Current evidence | Remaining release criterion |
 | --- | --- | --- |
 | Language semantics | [94 shared cases](tests/conformance.tsv) with 30 interpreter and Elixir matches including all seven mandatory cases, one IR-only match and 63 translation gaps | Resolve or justify each gap, then check coverage beyond this testkit inventory. |
-| Plug interop | Nine generated host modules, 43 portable functions, 78 local comparisons, 179 upstream tests and nine doctests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
+| Plug interop | Ten generated host modules, 45 portable functions, 83 local comparisons, 188 upstream tests and nine doctests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
 | Types and control flow | Sealed struct clauses, checked host arguments and results, callback diagnostics | Cover protocols, general dispatch, typed cross-module imports, stateful callbacks and errors. Test warnings on supported Elixir releases. |
 | OTP | Opt-in local actor demo with registry and lifecycle tests | Map supported semantics to RFC 665 and test lifecycle and failure cases under concurrency. |
 | Code generation | Local value replacement, explicit shared state, native ExUnit | Verify aliasing and exceptional paths against the interpreter. Compare generated code with idiomatic Elixir. |
@@ -18,9 +18,9 @@ for each architectural decision.
 
 ## Next Plug work
 
-1. Port query parameter fetching. Check byte limits, decoding failures,
-   cached results and merge precedence. Track the query decoder separately
-   until its generated implementation passes the upstream tests.
+1. Remove the query decoder’s remaining Plug dependencies. Verify the
+   first invalid UTF-8 byte and exception selection, then nested field
+   assembly, repeated keys and list ordering against Plug 1.18.1.
 2. Move more connection transitions out of Elixir templates. Support
    shared mutable captures and outer assignments in block expressions
    beyond the private accumulator cases.

@@ -310,6 +310,9 @@ The compiler generates host-facing callback modules from an optional
   nonempty literal with no start argument. Tail disjunctions of such
   checks on the same local compile to one search with a pattern list.
   Different subjects or intervening work preserve short-circuit order.
+  For a local or literal subject, a nonempty literal search at the
+  default start followed by `as StringIndex orelse fallback` branches
+  on `:binary.match/2`. Only the miss arm evaluates the fallback.
   General searches return a byte offset or -1 for `StringIndex.none`.
   Search starts inside a scalar advance to the next boundary. An empty
   needle beyond the end preserves the requested offset. Counts and steps
