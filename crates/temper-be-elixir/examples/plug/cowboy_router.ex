@@ -26,6 +26,7 @@ end
 defmodule EchoRouter do
   use Plug.Router, copy_opts_to_assign: :router_opts
 
+  @forms Plug.Parsers.init(parsers: [:urlencoded], query_string_length: 128)
   @subscriptions Plug.Parsers.init(parsers: [:json], json_decoder: EchoSubscription)
   @parsers Plug.Parsers.init(
              parsers: [:urlencoded, :json, :multipart],
@@ -51,7 +52,7 @@ defmodule EchoRouter do
   plug(:match)
   plug(:dispatch)
 
-  defp trace_parser(%{path_info: [route | _]} = conn, _) when route in ["json", "subscriptions", "anniversaries", "upload", "ranges", "releases"] do
+  defp trace_parser(%{path_info: [route | _]} = conn, _) when route in ["json", "subscriptions", "anniversaries", "upload", "ranges", "releases", "forms"] do
     conn |> Plug.RequestId.call(@identify) |> Plug.Telemetry.call(@measure)
   end
 
@@ -64,6 +65,7 @@ defmodule EchoRouter do
   defp parse_request(conn, _) do
     options =
       case conn.path_info do
+        ["forms", _] -> @forms
         ["subscriptions"] -> @subscriptions
         ["prefix"] -> @prefix
         ["upload", "pending"] -> @pending
@@ -73,6 +75,7 @@ defmodule EchoRouter do
     Plug.Parsers.call(conn, options)
   rescue
     error in [
+      Plug.Conn.InvalidQueryError,
       Plug.Parsers.BadEncodingError,
       Plug.Parsers.ParseError,
       Plug.Parsers.RequestTooLargeError,
@@ -217,6 +220,16 @@ defmodule EchoRouter do
       _ ->
         json_response(conn, 422, %{"error" => 422})
     end
+  end
+
+  match "/forms/:id" do
+    json_response(conn, 200, %{
+      method: conn.method,
+      query: conn.query_params,
+      body: conn.body_params,
+      path: conn.path_params,
+      merged: conn.params
+    })
   end
 
   post "/json/:id" do

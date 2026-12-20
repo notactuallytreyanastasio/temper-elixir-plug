@@ -891,6 +891,64 @@ defmodule CowboyHTTPTest do
     end
   end
 
+  @form_type "application/x-www-form-urlencoded"
+  @form_path "/forms/a%2Fb"
+  @form_query "id=query&value=default&user%5Bkeep%5D=yes&_method=DELETE"
+
+  defp form_ok(raw, fields, method \\ "POST") do
+    query = %{"id" => "query", "value" => "default", "user" => %{"keep" => "yes"}, "_method" => "DELETE"}
+    path = %{"id" => "a/b"}
+    expected = %{
+      "method" => method,
+      "query" => query,
+      "body" => fields,
+      "path" => path,
+      "merged" => query |> Map.merge(fields) |> Map.merge(path)
+    }
+
+    {@form_path <> "?" <> @form_query, @form_type, raw, 200, expected}
+  end
+
+  defp form_cases do
+    valid = [
+      form_ok("", %{}),
+      form_ok("id=body&value=new", %{"id" => "body", "value" => "new"}),
+      form_ok("user%5Bname%5D=Ada+Lovelace", %{"user" => %{"name" => "Ada Lovelace"}}),
+      form_ok("a=b&a[c]=d", %{"a" => %{"c" => "d"}}),
+      form_ok("a[c]=d&a=b", %{"a" => "b"}),
+      form_ok("tags[]=x&tags[]=y&tags[]=x", %{"tags" => ["x", "y", "x"]}),
+      form_ok("row[][]=1&row[][]=2", %{"row" => [["1", "2"]]}),
+      form_ok("lines[][sku]=a&lines[][qty]=1&lines[][sku]=b&lines[][qty]=2",
+        %{"lines" => [%{"sku" => "b", "qty" => "2"}]}),
+      form_ok("a%26b=a%3Db%26c&plus=+%2B", %{"a&b" => "a=b&c", "plus" => " +"}),
+      form_ok("v=%&p=%GG&short=%A", %{"v" => "%", "p" => "%GG", "short" => "%A"}),
+      form_ok("flag&blank=&=v&&x=a=b", %{"flag" => "", "blank" => "", "" => "v", "x" => "a=b"}),
+      form_ok("[bad]=x&missing[close=hi&[]=value", %{"[bad]" => "x", "missing[close" => "hi", "[]" => "value"}),
+      form_ok("_method=pAtCh&value=1&value=2", %{"_method" => "pAtCh", "value" => "2"}, "PATCH"),
+      form_ok("_method=put&_method=delete", %{"_method" => "delete"}, "DELETE"),
+      form_ok("_method[]=patch", %{"_method" => ["patch"]}),
+      form_ok("_method=GET", %{"_method" => "GET"})
+    ]
+
+    invalid =
+      for body <- ["x=%FF", "%C3=bad", "a=ok&x=" <> <<255>>, "x=%E2%82"] do
+        {@form_path, @form_type, body, 400, %{"error" => 400}}
+      end
+
+    limit = String.duplicate("a", 126)
+    query = %{"q" => limit}
+    path = %{"id" => "a/b"}
+    exact = %{"method" => "POST", "query" => query, "body" => %{}, "path" => path,
+              "merged" => Map.merge(query, path)}
+
+    valid ++ invalid ++ [
+      {@form_path <> "?q=%FF", @form_type, "", 400, %{"error" => 400}},
+      {@form_path <> "?q=" <> limit, @form_type, "", 200, exact},
+      {@form_path <> "?q=" <> limit <> "a", @form_type, "", 414, %{"error" => 414}},
+      form_ok("user[name]=%CF%80&tags[]=%F0%9F%8C%8D", %{"user" => %{"name" => "π"}, "tags" => ["🌍"]})
+    ]
+  end
+
   defp parser_cases do
     json =
       for {type, body, status, data} <- json_cases() do
@@ -925,7 +983,7 @@ defmodule CowboyHTTPTest do
   defp traced_cases(transport) do
     offset = if transport == :ssl, do: 1, else: 0
 
-    cases = Enum.map(parser_cases(), &{&1, []}) ++ range_cases() ++ Enum.map(release_cases(), &{&1, []})
+    cases = Enum.map(parser_cases(), &{&1, []}) ++ range_cases() ++ Enum.map(release_cases() ++ form_cases(), &{&1, []})
     Enum.with_index(cases, fn {item, headers}, index ->
       request_id =
         case rem(index + offset, 4) do
