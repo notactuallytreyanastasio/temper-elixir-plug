@@ -134,3 +134,57 @@ defmodule IsolatedTest do
     assert Conn.get_session(next, :user) == "alice"
   end
 end
+
+defmodule Isolated.RemoteTypesTest do
+  use ExUnit.Case
+
+  defp forms(module) do
+    # Read the original package BEAMs, including pre-consolidation protocols.
+    path =
+      if :application.get_application(module) == {:ok, :temper_middleware} do
+        Application.app_dir(:temper_middleware, "ebin/#{module}.beam") |> String.to_charlist()
+      else
+        :code.which(module)
+      end
+
+    {:ok, {^module, [abstract_code: {:raw_abstract_v1, forms}]}} =
+      :beam_lib.chunks(path, [:abstract_code])
+
+    forms
+  end
+
+  defp references({:remote_type, _, [{:atom, _, owner}, {:atom, _, name}, args]}) do
+    [{owner, name, length(args)} | references(args)]
+  end
+
+  defp references(term) when is_tuple(term), do: references(Tuple.to_list(term))
+  defp references(term) when is_list(term), do: Enum.flat_map(term, &references/1)
+  defp references(_), do: []
+
+  test "every remote type resolves to an exported type without Plug" do
+    assert :code.lib_dir(:plug) == {:error, :bad_name}
+
+    uses =
+      for module <- Application.spec(:temper_middleware, :modules),
+          {:attribute, _, kind, body} <- forms(module),
+          kind in [:type, :opaque, :spec, :callback],
+          {owner, name, arity} <- references(body),
+          into: MapSet.new(),
+          do: {module, owner, name, arity}
+
+    assert {Temper.Plug.Builder, Temper.Plug, :opts, 0} in uses
+    assert {Temper.Plug.Parsers, Temper.Plug.Conn.Utils, :params, 0} in uses
+    assert {Temper.Plug.Conn, Temper.Plug.Conn.Adapter, :peer_data, 0} in uses
+
+    for {owner, entries} <- Enum.group_by(uses, &elem(&1, 1)) do
+      assert Code.ensure_loaded?(owner), "unavailable type provider for #{inspect(entries)}"
+
+      exports = for {:attribute, _, :export_type, types} <- forms(owner), type <- types, do: type
+
+      for {module, _, name, arity} <- entries do
+        assert {name, arity} in exports,
+               "#{inspect(module)} uses missing type #{inspect(owner)}.#{name}/#{arity}"
+      end
+    end
+  end
+end

@@ -72,6 +72,27 @@ defmodule CallbackContractsTest do
     assert message =~ "Temper.Plug"
   end
 
+  # Map only these exact remote types in the upstream declarations. Keep the
+  # generated side untouched so accidental host references fail comparison.
+  defp remote_type({{:., dot, [module, type]}, meta, []} = node, Temper.Plug.Conn) do
+    case {module, type} do
+      {Plug, :opts} ->
+        {{:., dot, [Temper.Plug, type]}, meta, []}
+
+      {Plug.Conn.Utils, :params} ->
+        {{:., dot, [Temper.Plug.Conn.Utils, type]}, meta, []}
+
+      {Plug.Conn.Adapter, name}
+      when name in [:peer_data, :sock_data, :ssl_data, :http_protocol] ->
+        {{:., dot, [Temper.Plug.Conn.Adapter, type]}, meta, []}
+
+      _ ->
+        node
+    end
+  end
+
+  defp remote_type(node, _), do: node
+
   defp signatures(module, connection) do
     {:ok, callbacks} = Code.Typespec.fetch_callbacks(module)
 
@@ -80,7 +101,7 @@ defmodule CallbackContractsTest do
         Code.Typespec.spec_to_quoted(name, spec)
         |> Macro.prewalk(fn
           Plug.Conn -> connection
-          node -> node
+          node -> remote_type(node, connection)
         end)
 
       {name, arity, Macro.to_string(quoted)}
@@ -157,7 +178,7 @@ defmodule CallbackContractsTest do
 
   defp expected_node(Plug.Conn, _, connection), do: connection
   defp expected_node(Plug.Exception, _, _), do: Temper.Plug.Exception
-  defp expected_node(node, _, _), do: node
+  defp expected_node(node, _, connection), do: remote_type(node, connection)
 
   defp functions(module, normalize) do
     {:ok, specs} = Code.Typespec.fetch_specs(module)
