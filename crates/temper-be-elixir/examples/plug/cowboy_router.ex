@@ -99,6 +99,15 @@ defmodule EchoRouter do
     |> Plug.Conn.send_resp(status, JSON.encode!(data))
   end
 
+  match "/shop/:store/*path" do
+    opts = conn.assigns.router_opts
+
+    %{conn | secret_key_base: opts[:secret]}
+    |> Plug.Session.call(Map.fetch!(opts[:carts], store))
+    |> Plug.Conn.fetch_session()
+    |> Consumer.Cart.respond(Plug.Conn, path)
+  end
+
   match "/account/:store" do
     opts = conn.assigns.router_opts
     config = Map.fetch!(opts[:sessions], store)

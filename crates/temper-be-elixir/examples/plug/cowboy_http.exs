@@ -2,6 +2,7 @@
 # Mix starts Plug before loading this script and sets its own private root.
 ExUnit.start()
 Code.require_file("catalog_cases.exs", __DIR__)
+unless Code.ensure_loaded?(Consumer.Cart), do: Code.require_file("cart.ex", __DIR__)
 unless Code.ensure_loaded?(Consumer.Catalog), do: Code.require_file("catalog.ex", __DIR__)
 
 unless Application.spec(:plug) do
@@ -269,6 +270,7 @@ defmodule CowboyHTTPTest do
         assert post(transport, client, port, "/missing") == {"HTTP/1.1 404 Not Found", "missing"}
 
         if @canonical do
+          carts(scheme, transport, client, port)
           observe_parser()
 
           assert post(transport, client, port, "/echo/42", "_method=pAtCh&message=edited") ==
@@ -566,7 +568,12 @@ defmodule CowboyHTTPTest do
         {name, Plug.Session.init([key: "profile", path: "/account", same_site: "Lax"] ++ options)}
       end)
 
-    [sessions: sessions, secret: :crypto.strong_rand_bytes(64)]
+    carts =
+      Map.new([:ets, :signed, :encrypted], fn kind ->
+        {Atom.to_string(kind), Consumer.Cart.config(Plug.Session, kind, :public)}
+      end)
+
+    [sessions: sessions, carts: carts, secret: :crypto.strong_rand_bytes(64)]
   end
 
   defp client_http1(transport, client, port, run) do
@@ -631,6 +638,55 @@ defmodule CowboyHTTPTest do
       bytes = if fin == :fin, do: "", else: response_data(conn, id, "")
       {fields, bytes, {id + 2, encoder, decoder}}
     end)
+  end
+
+  # Carry only each shopper's cookie across fresh connections. Start in
+  # both protocols so every transition runs over HTTP/1.1 and HTTP/2.
+  defp carts(scheme, transport, client, port) do
+    for store <- ~w(ets signed encrypted), first <- [0, 1] do
+      Consumer.Cart.steps()
+      # Close the socket as soon as a response writes or expires a cookie.
+      |> Enum.chunk_while(
+        [],
+        fn {_, _, _, effect, _} = step, acc ->
+          if effect == :read,
+            do: {:cont, [step | acc]},
+            else: {:cont, Enum.reverse([step | acc]), []}
+        end,
+        fn
+          [] -> {:cont, []}
+          rest -> {:cont, Enum.reverse(rest), []}
+        end
+      )
+      |> Enum.with_index()
+      |> Enum.reduce(%{}, fn {steps, index}, jars ->
+        run = fn initial, exchange ->
+          {jars, _} =
+            Enum.reduce(steps, {jars, initial}, fn {who, verb, path, effect, view}, {jars, state} ->
+              method = String.upcase(Atom.to_string(verb))
+              previous = jars[who]
+              cookies = if previous, do: [{"cookie", "shop=" <> previous}], else: []
+              headers = [{"content-length", "0"} | cookies]
+              {fields, bytes, state} =
+                exchange.(method, "/shop/" <> store <> path, headers, "", 200, state)
+
+              assert JSON.decode!(bytes) === view
+              token = session_cookie(fields, scheme, effect, previous, "shop", "/")
+              {Map.put(jars, who, token), state}
+            end)
+
+          jars
+        end
+
+        if rem(first + index, 2) == 0 do
+          client_http1(transport, client, port, run)
+        else
+          http2_connection(scheme, transport, client, port, fn conn, headers ->
+            client_http2(conn, headers, run)
+          end)
+        end
+      end)
+    end
   end
 
   defp profiles(scheme, initial, exchange) do
@@ -713,15 +769,20 @@ defmodule CowboyHTTPTest do
   end
 
   defp profile_cookie(fields, scheme, effect, previous) do
+    session_cookie(fields, scheme, effect, previous, "profile", "/account")
+  end
+
+  defp session_cookie(fields, scheme, effect, previous, key, path) do
     cookies = for {"set-cookie", value} <- fields, do: value
 
-    if effect == :keep do
+    if effect in [:keep, :read] do
       assert cookies == []
       previous
     else
-      assert ["profile=" <> value] = cookies
+      assert [cookie] = cookies
+      assert [^key, value] = String.split(cookie, "=", parts: 2)
       [token | attrs] = String.split(value, "; ")
-      assert "path=/account" in attrs
+      assert "path=#{path}" in attrs
       assert "HttpOnly" in attrs
       assert "SameSite=Lax" in attrs
       assert "secure" in attrs == (scheme == :https)
