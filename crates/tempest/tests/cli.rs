@@ -1936,6 +1936,63 @@ test("static factory") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_constructor_joins_preserve_the_selected_struct() {
+    let source = r#"
+export class Carry {
+  public carrying: Boolean;
+  public state: Int;
+  public constructor(start: Int) {
+    this.carrying = false;
+    this.state = 0;
+    if (start != 0) {
+      this.carrying = true;
+      this.state = start;
+    }
+  }
+}
+export class Decision {
+  public selected: Int;
+  public result: Int;
+  public constructor(left: Int, right: Int) {
+    if (left > right) { this.selected = left; } else { this.selected = right; }
+    this.result = this.selected + 1;
+  }
+}
+test("branch values remain visible after construction") {
+  let zero = new Carry(0);
+  assert(!zero.carrying);
+  assert(zero.state == 0);
+  let full = new Carry(5);
+  assert(full.carrying);
+  assert(full.state == 5);
+  assert(new Decision(7, 2).result == 8);
+  assert(new Decision(1, 3).result == 4);
+}
+"#;
+    with_library("elixir-ctor-join", &[("main.temper", source)], |dir| {
+        let (status, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_eq!(status, 0, "{out}{err}");
+        let code =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        assert!(
+            code.contains("carry = %__MODULE__{carrying: false, state: 0}"),
+            "{code}"
+        );
+        assert!(
+            code.contains("%{carry | carrying: true, state: start}"),
+            "{code}"
+        );
+        assert!(code.contains("decision = if "), "{code}");
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (status, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(status, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_static_structs_require_unobservable_construction() {
     let source = r#"
 export class Endpoint(public host: String, public port: Int) {

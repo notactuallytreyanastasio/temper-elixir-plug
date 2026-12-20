@@ -467,37 +467,67 @@ end"#
         }
     }
 
+    // A single struct update is equivalent to sequential assignments only
+    // when no right-hand side can observe the new fields or write a local.
+    fn constructor_fields(&self, statements: &[NodeId]) -> Result<Vec<String>, String> {
+        let nodes = &self.p.nodes;
+        let mut seen = HashSet::new();
+        let mut fields = Vec::new();
+        for &stmt in statements {
+            let Node::SetField {
+                field,
+                object,
+                value,
+            } = nodes.get(stmt)
+            else {
+                break;
+            };
+            if !matches!(nodes.get(object), Node::This {})
+                || self.mutable(field)
+                || !seen.insert(field)
+                || !(self.scalar_literal(value) || matches!(nodes.get(value), Node::Local { .. }))
+            {
+                break;
+            }
+            fields.push(format!(
+                "{}: {}",
+                self.names.get(field),
+                self.render(value, &mut vec![])?
+            ));
+        }
+        Ok(fields)
+    }
+
+    fn constructor_arm(&self, block: Option<NodeId>) -> Result<Option<String>, String> {
+        let statements = block.map_or(&[][..], |b| self.p.nodes.kids(b));
+        let fields = self.constructor_fields(statements)?;
+        Ok(if fields.len() != statements.len() {
+            None
+        } else if fields.is_empty() {
+            Some(self.receiver.into())
+        } else {
+            Some(format!("%{{{} | {}}}", self.receiver, fields.join(", ")))
+        })
+    }
+
     fn constructor(&self, body: NodeId, mutable: bool, identity: bool) -> Code {
         let receiver = self.receiver;
         let mut fields = vec![];
         if identity {
             fields.push("temper_id: make_ref()".to_owned());
         }
-        // Primary constructors commonly copy their parameters directly.
-        // No intermediate instance is observable in this case.
-        let nodes = &self.p.nodes;
-        if !mutable
-            && nodes.kids(body).iter().all(|&id| {
-                let Node::SetField { object, value, .. } = nodes.get(id) else {
-                    return false;
-                };
-                matches!(nodes.get(object), Node::This {})
-                    && matches!(nodes.get(value), Node::Local { .. })
-            })
-        {
-            for &id in nodes.kids(body) {
-                if let Node::SetField { field, value, .. } = nodes.get(id) {
-                    fields.push(format!(
-                        "{}: {}",
-                        self.names.get(field),
-                        self.render(value, &mut vec![])?
-                    ));
-                }
+        let mut statements = self.p.nodes.kids(body);
+        if !mutable && !self.threaded {
+            let initial = self.constructor_fields(statements)?;
+            statements = &statements[initial.len()..];
+            fields.extend(initial);
+            if statements.is_empty() {
+                return Ok(indent(&format!("%__MODULE__{{{}}}", fields.join(", "))));
             }
-            return Ok(indent(&format!("%__MODULE__{{{}}}", fields.join(", "))));
         }
         let mut lines = vec![];
-        for &id in self.p.nodes.kids(body) {
+        let mut result = self.result(receiver);
+        for (i, &id) in statements.iter().enumerate() {
             match self.p.nodes.get(id) {
                 Node::SetField {
                     field,
@@ -511,11 +541,26 @@ end"#
                         value
                     ))
                 }
+                Node::If { cond, then, els }
+                    if !mutable
+                        && !self.threaded
+                        && let Some(yes) = self.constructor_arm(Some(then))?
+                        && let Some(no) = self.constructor_arm(els)? =>
+                {
+                    let test = self.eval(cond, &mut lines)?;
+                    let branch =
+                        format!("if {test} do\n{}\nelse\n{}\nend", indent(&yes), indent(&no));
+                    if i + 1 == statements.len() {
+                        result = branch;
+                    } else {
+                        lines.push(format!("{receiver} = {branch}"));
+                    }
+                }
                 Node::Return { value: None } => break,
                 _ => lines.push(self.stmt(id, None)?),
             }
         }
-        lines.push(self.result(receiver));
+        lines.push(result);
         let mut code = format!("{receiver} = %__MODULE__{{{}}}\n", fields.join(", "));
         if mutable {
             let state = self.heap;
