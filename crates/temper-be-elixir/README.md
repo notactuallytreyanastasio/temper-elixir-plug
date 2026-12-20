@@ -73,7 +73,13 @@ consumer. Elixir 1.18 and OTP 27 are the tested baseline.
 Directory modules can export functions, immutable scalar values and
 immutable classes.
 The compiler emits the dependencies before the root in `lib/main.ex`.
-Only the root has `temper_main/0`. A private helper stays private to its
+The root calls each dependency with top-level expression statements once
+per `temper_main/0` run in frontend order. Loading the file is silent.
+For example, when two handlers import a shared formatter, its setup runs
+once before either handler starts, even across several requests in the run.
+Calling a handler directly from Elixir skips the program entry point.
+
+A private helper stays private to its
 defining module. Calls and captures use the exporting module's name, so
 two modules can export the same function name.
 
@@ -138,7 +144,7 @@ A local zero-argument helper must have a single return statement.
 Every list element must pass the same checks. Evaluation stops at 64
 nested expressions or 4096 expression visits per module.
 
-Dependencies that need runtime initialization, shared mutable storage
+Dependencies that need runtime values stored across calls, shared mutable storage
 or tests of their own remain unsupported. Root tests can use imported
 symbols. Supported scalar types are Boolean, Int32, Int64, Float64 and String.
 
@@ -1562,7 +1568,7 @@ The compiler generates host-facing callback modules from an optional
 - Static-only interfaces generate ordinary modules. Interfaces that mix
   static and instance members, optional interface arguments, nonconstant
   static initializers, exported mutable module state,
-  imported mutable classes and runtime module initializers, most core and
+  imported mutable classes and runtime-initialized module storage, most core and
   standard library APIs, async functions and host iteration over generators
   remain open. Unsupported reachable nodes produce translation errors. Check the source location when available.
 

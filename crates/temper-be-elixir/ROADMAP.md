@@ -116,8 +116,10 @@ Keep compiler performance and byte comparisons secondary.
    mixed lists and structural equality. [Imported defaults](README.md#imported-defaults)
    cover all 20 lines of `defaults`, including private root state and calls
    across modules. [Optional callback arguments](README.md#optional-callback-arguments)
-   preserve lazy defaults on stored imports and local functions. Runtime
-   dependency initialization and exported mutable state remain separate gaps.
+   preserve lazy defaults on stored imports and local functions. The shared
+   dependency regression compares startup logs and two request results,
+   including two explicit runs after a silent library load. Runtime-initialized
+   dependency storage and exported mutable state remain separate gaps.
    [Error recovery](README.md#recovering-from-invalid-expressions) covers
    `semantics-broken`, `semantics-type-checked-locals` and `errors`, including
    failure after partial output and recovery from unresolved expressions.

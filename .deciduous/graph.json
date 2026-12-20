@@ -890,6 +890,16 @@
       "to_change_id": "b1076209-daf4-46b6-8e1c-238ee1e186dc",
       "weight": 1.0
     },
+    "17ad1c19175e6bf4e6bb": {
+      "author": "Codex",
+      "created_at": "2026-12-20T23:10:45.912144871+00:00",
+      "edge_id": "17ad1c19175e6bf4e6bb",
+      "edge_type": "leads_to",
+      "from_change_id": "e8b85b05-7d5f-43da-879a-7a4b1a874e6b",
+      "rationale": "Extend repeated request checks to state that must survive a connection change.",
+      "to_change_id": "7158e6a7-cca0-4d67-9752-5075b4172e7c",
+      "weight": 1.0
+    },
     "17f220028a14f33e5b12": {
       "author": "Codex",
       "created_at": "2026-12-20T17:40:47.483427436+00:00",
@@ -958,6 +968,16 @@
       "from_change_id": "1f00d8e6-942a-4820-b56d-21d41b83270d",
       "rationale": "Keep existing assignment and control-flow semantics while removing unused initial bindings",
       "to_change_id": "9054d6d9-7908-4d55-9280-e5978614eab8",
+      "weight": 1.0
+    },
+    "18f043645c951a15e25c": {
+      "author": "Codex",
+      "created_at": "2026-12-20T23:10:45.255252309+00:00",
+      "edge_id": "18f043645c951a15e25c",
+      "edge_type": "leads_to",
+      "from_change_id": "1bfeb7db-56a2-4582-88fc-ff56c4a41cfe",
+      "rationale": "Verified on interpreter, generated runner and direct Elixir entry calls.",
+      "to_change_id": "e8b85b05-7d5f-43da-879a-7a4b1a874e6b",
       "weight": 1.0
     },
     "1951712d8d6d540940f5": {
@@ -8000,6 +8020,16 @@
       "to_change_id": "09222e2c-77fb-4625-a1ed-a5e7a90ed993",
       "weight": 1.0
     },
+    "e07e0ef8829d8b93fe01": {
+      "author": "Codex",
+      "created_at": "2026-12-20T23:10:44.905748087+00:00",
+      "edge_id": "e07e0ef8829d8b93fe01",
+      "edge_type": "leads_to",
+      "from_change_id": "c5ed8bb5-cd79-41eb-b4a3-f6ea79f23469",
+      "rationale": "Shared setup must precede both consumers.",
+      "to_change_id": "1bfeb7db-56a2-4582-88fc-ff56c4a41cfe",
+      "weight": 1.0
+    },
     "e0925908538ce311fbfb": {
       "author": "Codex",
       "created_at": "2026-12-20T08:06:27.856843385+00:00",
@@ -10492,6 +10522,19 @@
       "status": "completed",
       "title": "Integrate Plug.Crypto for CSRF issuance and validation",
       "updated_at": "2026-12-20T12:26:20.533041650+00:00"
+    },
+    "1bfeb7db-56a2-4582-88fc-ff56c4a41cfe": {
+      "author": "Codex",
+      "change_id": "1bfeb7db-56a2-4582-88fc-ff56c4a41cfe",
+      "created_at": "2026-12-20T23:10:44.582671627+00:00",
+      "description": "Use frontend module order once per execution. Keep library loading silent and avoid persistent state. Retain rejection for runtime-initialized dependency storage.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Schedule imported expression statements at the program entry point",
+      "updated_at": "2026-12-20T23:10:44.582671627+00:00"
     },
     "1cab2a0c-4f53-4b67-8249-7675cd1012d1": {
       "author": "Codex",
@@ -14894,6 +14937,19 @@
       "title": "Emit the twelve native test transport callbacks and extend header validation",
       "updated_at": "2026-12-20T04:42:49.487848845+00:00"
     },
+    "7158e6a7-cca0-4d67-9752-5075b4172e7c": {
+      "author": "Codex",
+      "change_id": "7158e6a7-cca0-4d67-9752-5075b4172e7c",
+      "created_at": "2026-12-20T23:10:45.743421691+00:00",
+      "description": "Compare cart requests, response cookie attributes and follow-up reads across real HTTP connections and generated packages.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Exercise Plug session persistence and clearing over Cowboy",
+      "updated_at": "2026-12-20T23:10:45.743421691+00:00"
+    },
     "73470337-5d07-4f2e-acdc-c5fb32fe9f85": {
       "author": "Codex",
       "change_id": "73470337-5d07-4f2e-acdc-c5fb32fe9f85",
@@ -19076,9 +19132,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Compare imported module startup effects with interpreter pipeline traces",
-      "updated_at": "2026-12-20T23:08:23.277603238+00:00"
+      "updated_at": "2026-12-20T23:10:45.432727285+00:00"
     },
     "c608941a-75ab-4911-b508-7aa64ba3d441": {
       "author": "Codex",
@@ -20704,6 +20760,20 @@
       "status": "completed",
       "title": "Native Elixir dates pass the full shared date fixture and 216 calendar requests",
       "updated_at": "2026-12-20T21:56:51.068887890+00:00"
+    },
+    "e8b85b05-7d5f-43da-879a-7a4b1a874e6b": {
+      "author": "Codex",
+      "change_id": "e8b85b05-7d5f-43da-879a-7a4b1a874e6b",
+      "created_at": "2026-12-20T23:10:45.068379245+00:00",
+      "description": "11 import tests pass. Requiring the library is silent and invoking it twice repeats the trace twice. Plug passes 186 tests per backend.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "eefbb7a6ec563cc22f1ea0435ecb22db360dc031"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Diamond imports match interpreter setup and two request outputs",
+      "updated_at": "2026-12-20T23:10:45.581681397+00:00"
     },
     "e8becf24-e8e9-4d68-a667-b0245d2a238f": {
       "author": "Robert  Grayson",
