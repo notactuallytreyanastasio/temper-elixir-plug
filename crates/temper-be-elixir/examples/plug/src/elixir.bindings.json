@@ -126,7 +126,11 @@
     "kind": "plug_session", "module": "Temper.Plug.Session",
     "function": "commitSession", "connection": "Temper.Plug.Conn",
     "resolver": "Temper.Plug.Session.Store",
-    "ets": "Temper.Plug.Session.ETS"
+    "ets": "Temper.Plug.Session.ETS", "cookie": "Temper.Plug.Session.COOKIE"
+  },
+  {
+    "kind": "cookie_store", "module": "Temper.Plug.Session.COOKIE",
+    "function": "readStoredCookie", "write": "writeStoredCookie"
   },
   {
     "kind": "module_resolver", "module": "Temper.Plug.Session.Store",

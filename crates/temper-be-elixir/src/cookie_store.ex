@@ -1,0 +1,150 @@
+@behaviour Plug.Session.Store
+require Logger
+
+@impl true
+def init(opts) do
+  current = profile(opts)
+
+  rotations =
+    case opts[:rotating_options] do
+      list when is_list(list) -> Enum.map(list, &profile/1)
+      _ -> []
+    end
+
+  current |> Map.delete(:secret_key_base) |> Map.put(:rotating_options, rotations)
+end
+
+@impl true
+def get(conn, cookie, opts) do
+  primary = Map.put(opts, :secret_key_base, conn.secret_key_base)
+
+  Temper.Portable.read_stored_cookie(
+    [primary | opts.rotating_options],
+    &authenticate(&1, cookie),
+    &match?({:ok, _}, &1),
+    :error
+  )
+  |> decode(opts.serializer, opts.log)
+end
+
+@impl true
+def put(conn, _sid, data, opts) do
+  binary = encode(data, opts.serializer)
+  base = conn.secret_key_base
+  signing = fn -> derive(base, opts.signing_salt, opts.key_opts) end
+
+  Temper.Portable.write_stored_cookie(
+    not is_nil(opts.encryption_salt),
+    fn -> Plug.Crypto.MessageVerifier.sign(binary, signing.()) end,
+    fn ->
+      key = derive(base, opts.encryption_salt, opts.key_opts)
+      Plug.Crypto.MessageEncryptor.encrypt(binary, key, signing.())
+    end
+  )
+end
+
+@impl true
+def delete(_conn, _sid, _opts), do: :ok
+
+defp profile(opts) do
+  if is_nil(opts[:signing_salt]) do
+    raise ArgumentError, "cookie store expects :signing_salt as option"
+  end
+
+  serializer = opts[:serializer] || :external_term_format
+
+  unless is_atom(serializer) do
+    raise ArgumentError, "cookie store expects :serializer option to be a module"
+  end
+
+  base = opts[:secret_key_base]
+
+  params = [
+    iterations: Keyword.get(opts, :key_iterations, 1000),
+    length: Keyword.get(opts, :key_length, 32),
+    digest: Keyword.get(opts, :key_digest, :sha256),
+    cache: Plug.Keys
+  ]
+
+  prepare = fn
+    salt when is_binary(base) and is_binary(salt) ->
+      {:prederived, derive(base, salt, Keyword.delete(params, :cache))}
+
+    salt ->
+      salt
+  end
+
+  %{
+    secret_key_base: base,
+    encryption_salt: prepare.(opts[:encryption_salt]),
+    signing_salt: prepare.(opts[:signing_salt]),
+    key_opts: params,
+    serializer: serializer,
+    log: Keyword.get(opts, :log, :debug)
+  }
+end
+
+defp derive(_, {:prederived, key}, _), do: key
+defp derive(base, {module, fun, args}, params), do: derive(base, apply(module, fun, args), params)
+
+defp derive(nil, _, _),
+  do: raise(ArgumentError, "cookie store expects conn.secret_key_base to be set")
+
+defp derive(base, _, _) when byte_size(base) < 64,
+  do: raise(ArgumentError, "cookie store expects conn.secret_key_base to be at least 64 bytes")
+
+defp derive(base, salt, params), do: Plug.Crypto.KeyGenerator.generate(base, salt, params)
+
+defp authenticate(profile, cookie) do
+  signing = derive(profile.secret_key_base, profile.signing_salt, profile.key_opts)
+
+  case profile.encryption_salt do
+    nil ->
+      Plug.Crypto.MessageVerifier.verify(cookie, signing)
+
+    salt ->
+      key = derive(profile.secret_key_base, salt, profile.key_opts)
+      Plug.Crypto.MessageEncryptor.decrypt(cookie, key, signing)
+  end
+end
+
+defp encode(data, :external_term_format), do: :erlang.term_to_binary(data)
+
+defp encode(data, serializer) do
+  {:ok, bytes} = serializer.encode(data)
+  bytes
+end
+
+defp decode(:error, _, log) do
+  if log do
+    Logger.log(
+      log,
+      "Plug.Session could not verify incoming session cookie. " <>
+        "This may happen when the session settings change or a stale cookie is sent."
+    )
+  end
+
+  {nil, %{}}
+end
+
+defp decode({:ok, bytes}, :external_term_format, log) do
+  {:term, Plug.Crypto.non_executable_binary_to_term(bytes)}
+rescue
+  error ->
+    if log do
+      Logger.log(
+        log,
+        "Plug.Session could not decode incoming session cookie. Reason: " <>
+          Exception.message(error)
+      )
+    end
+
+    {:term, %{}}
+end
+
+defp decode({:ok, bytes}, serializer, _) do
+  case serializer.decode(bytes) do
+    {:ok, data} -> {:custom, data}
+    _ -> {:custom, %{}}
+  end
+end

@@ -24,6 +24,9 @@ pub fn project(
         if host.needs_plug {
             packages.push(r#"{:plug, "~> 1.18.1"}"#);
         }
+        if host.needs_plug_crypto {
+            packages.push(r#"{:plug_crypto, "~> 2.1"}"#);
+        }
         if host.needs_telemetry {
             packages.push(r#"{:telemetry, "~> 1.0"}"#);
         }

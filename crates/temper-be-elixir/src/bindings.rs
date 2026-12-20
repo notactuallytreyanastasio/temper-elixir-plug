@@ -285,6 +285,11 @@ enum Binding {
         function: String,
         connection: String,
     },
+    CookieStore {
+        module: String,
+        function: String,
+        write: String,
+    },
     EtsStore {
         module: String,
         function: String,
@@ -298,6 +303,7 @@ enum Binding {
     PlugSession {
         resolver: Option<String>,
         ets: Option<String>,
+        cookie: Option<String>,
         module: String,
         function: String,
         connection: String,
@@ -452,6 +458,7 @@ pub(crate) struct HostModule {
     pub needs_telemetry: bool,
     pub needs_mime: bool,
     pub needs_crypto: bool,
+    pub needs_plug_crypto: bool,
     pub needs_ssl: bool,
     pub children: Vec<String>,
 }
@@ -535,6 +542,9 @@ impl Generator<'_> {
                     module, function, ..
                 }
                 | Binding::ModuleResolver {
+                    module, function, ..
+                }
+                | Binding::CookieStore {
                     module, function, ..
                 }
                 | Binding::EtsStore {
@@ -1001,7 +1011,9 @@ impl Generator<'_> {
                     ("get_ssl_data", 1),
                     ("get_http_protocol", 1),
                 ],
-                Binding::EtsStore { .. } => &[("init", 1), ("get", 3), ("delete", 3)],
+                Binding::CookieStore { .. } | Binding::EtsStore { .. } => {
+                    &[("init", 1), ("get", 3), ("delete", 3)]
+                }
                 Binding::PlugSession { .. } => {
                     &[("init", 1), ("load_session", 2), ("commit_session", 3)]
                 }
@@ -1476,6 +1488,7 @@ impl Generator<'_> {
             if let Binding::PlugSession {
                 connection,
                 ets,
+                cookie,
                 resolver,
                 ..
             } = binding
@@ -1488,6 +1501,16 @@ impl Generator<'_> {
                 {
                     return Err(format!(
                         "{FILE}: plug_session requires module_resolver for Plug.Session in {module}"
+                    ));
+                }
+                if let Some(store) = cookie
+                    && !matches!(
+                        definitions.get(&(store, "put".to_owned(), 4)),
+                        Some(Binding::CookieStore { .. })
+                    )
+                {
+                    return Err(format!(
+                        "{FILE}: plug_session requires cookie_store in {store}"
                     ));
                 }
                 if let Some(store) = ets
@@ -1591,6 +1614,9 @@ impl Generator<'_> {
                 .iter()
                 .any(|b| matches!(b, Binding::PlugStatic { .. })),
             needs_crypto,
+            needs_plug_crypto: bindings
+                .iter()
+                .any(|b| matches!(b, Binding::CookieStore { .. })),
             needs_ssl: bindings.iter().any(|b| {
                 matches!(
                     b,
@@ -2193,6 +2219,7 @@ impl Generator<'_> {
                 | Binding::PlugSsl { .. }
                 | Binding::RewriteOn { .. }
                 | Binding::ModuleResolver { .. }
+                | Binding::CookieStore { .. }
                 | Binding::EtsStore { .. }
                 | Binding::PlugSession { .. }
                 | Binding::ConnMap { .. }
@@ -3381,6 +3408,36 @@ end"#
                 );
                 return Ok(("get".into(), 1, code));
             }
+            Binding::CookieStore { write, .. } => {
+                if !matches!((self.p.decls.type_params(decl), sig.params),
+                    ([c, r], [profiles, read, accepted, missing])
+                    if opaque(sig.result, *r) && *missing == sig.result
+                    && self.core_type(*profiles, "core.type List")
+                    && matches!(self.p.types.args(*profiles), [item] if opaque(*item, *c)
+                        && self.matches_callback(*read, &[*item], sig.result))
+                    && self.matches_callback(*accepted, &[sig.result], TypeId::BOOLEAN))
+                {
+                    return Err("expected cookie reader with opaque profiles, read, acceptance and fallback".into());
+                }
+                let (writer, _, _, output) = exported(write)?;
+                if !matches!((self.p.decls.type_params(writer), output.params),
+                    ([r], [TypeId::BOOLEAN, sign, encrypt]) if opaque(output.result, *r)
+                    && self.matches_callback(*sign, &[], output.result)
+                    && self.matches_callback(*encrypt, &[], output.result))
+                {
+                    return Err(
+                        "expected cookie writer with lazy signing and encryption callbacks".into(),
+                    );
+                }
+                let code = include_str!("cookie_store.ex")
+                    .trim_end()
+                    .replace("Temper.Portable.read_stored_cookie", &target)
+                    .replace(
+                        "Temper.Portable.write_stored_cookie",
+                        &format!("{}.{}", self.root, self.names.get(writer)),
+                    );
+                return Ok(("put".into(), 4, code));
+            }
             Binding::EtsStore { load, .. } => {
                 if !matches!((self.p.decls.type_params(decl), sig.params),
                     ([t], [candidate, claim, exhausted]) if opaque(sig.result, *t)
@@ -3414,6 +3471,7 @@ end"#
             Binding::PlugSession {
                 connection,
                 ets,
+                cookie,
                 resolver,
                 ..
             } => {
@@ -3440,12 +3498,21 @@ end"#
                     Some(_) => return Err("invalid session resolver module".into()),
                     None => "Plug.Session.Store",
                 };
-                let store = match ets {
-                    Some(module) if module_name(module) => format!(
-                        "case Keyword.fetch!(opts, :store) do\n    :ets -> {module}\n    other -> {resolver}.get(other)\n  end"
-                    ),
-                    Some(_) => return Err("invalid ETS store module".into()),
-                    None => format!("{resolver}.get(Keyword.fetch!(opts, :store))"),
+                let mut routes = String::new();
+                for (key, label, module) in [("ets", "ETS", ets), ("cookie", "cookie", cookie)] {
+                    if let Some(module) = module {
+                        if !module_name(module) {
+                            return Err(format!("invalid {label} store module"));
+                        }
+                        routes.push_str(&format!("    :{key} -> {module}\n"));
+                    }
+                }
+                let store = if routes.is_empty() {
+                    format!("{resolver}.get(Keyword.fetch!(opts, :store))")
+                } else {
+                    format!(
+                        "case Keyword.fetch!(opts, :store) do\n{routes}    other -> {resolver}.get(other)\n  end"
+                    )
                 };
                 let code = include_str!("plug_session.ex")
                     .trim_end()

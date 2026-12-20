@@ -3557,6 +3557,7 @@ fn elixir_plug_string_and_branch_semantics() {
             fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/mix.exs")).unwrap();
         assert!(project.contains(r#"{:telemetry, "~> 1.0"}"#), "{project}");
         assert!(project.contains(r#"{:plug, "~> 1.18.1"}"#), "{project}");
+        assert!(project.contains(r#"{:plug_crypto, "~> 2.1"}"#), "{project}");
         assert!(project.contains(r#"{:mime, "~> 2.0"}"#), "{project}");
         assert!(adapters.contains("defp run_steps(current, [step | steps], level)"));
         assert!(!adapters.contains("Temper.A.run_steps("));
@@ -3720,6 +3721,21 @@ fn elixir_plug_string_and_branch_semantics() {
             route.contains("cond do") && !route.contains(":temper_return"),
             "{route}"
         );
+        assert!(adapters.contains(":cookie -> Temper.Plug.Session.COOKIE"));
+        assert!(adapters.contains(":ets -> Temper.Plug.Session.ETS"));
+        let read = text
+            .split_once("def read_stored_cookie(")
+            .unwrap()
+            .1
+            .split_once("\n  end")
+            .unwrap()
+            .0;
+        assert!(
+            read.contains("Enum.reduce_while(")
+                && !read.contains("temper_at(")
+                && !read.contains(":temper_return"),
+            "{read}"
+        );
         let credentials = text
             .split_once("def ssl_missing_option(")
             .unwrap()
@@ -3863,6 +3879,17 @@ fn elixir_plug_string_and_branch_semantics() {
                 r#""connection": "Temper.Plug.Conn", "challenge""#,
                 r#""connection": "Temper.Missing", "challenge""#,
                 "basic_auth requires put_resp_header/3",
+            ),
+            ("readStoredCookie", "resolveStore", "expected cookie reader"),
+            (
+                "writeStoredCookie",
+                "resolveStore",
+                "expected cookie writer",
+            ),
+            (
+                r#""cookie": "Temper.Plug.Session.COOKIE""#,
+                r#""cookie": "Temper.Plug.Session.ETS""#,
+                "plug_session requires cookie_store",
             ),
             ("secureRequest", "rewriteOn", "expected SSL policy"),
             (
