@@ -377,7 +377,9 @@ The compiler generates host-facing callback modules from an optional
   when each step is a total expression. A discarded filter with just
   that write and a literal predicate can use the same reduction.
   Returning the first matching item with a cheap, effect-free fallback
-  can use `Enum.find/3`. A callback fallback remains lazy.
+  can use `Enum.find/3`. A callback fallback remains lazy. A loop that
+  returns true on a pure primitive condition and falls back to false
+  uses `Enum.any?/2` to stop at the first match.
   Direct stop and step callbacks can instead use tail-recursive clauses.
   The Plug binding specializes these clauses only after matching the
   complete traversal and both callback argument lists.

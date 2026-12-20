@@ -760,6 +760,16 @@
       "to_change_id": "e5571764-d7b5-4bf9-a1de-193a326dd12c",
       "weight": 1.0
     },
+    "67e5dd1a841125f93c3e": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:41:15.729517394+00:00",
+      "edge_id": "67e5dd1a841125f93c3e",
+      "edge_type": "leads_to",
+      "from_change_id": "15a9ce35-aadf-4472-b204-7bdad43de50d",
+      "rationale": "Verify ordered fallthrough and precedence through both real and custom parsers.",
+      "to_change_id": "c0d9415d-71de-40a1-b3ba-8142afc8c4e3",
+      "weight": 1.0
+    },
     "6acbb2c2924cf0893a82": {
       "author": "Codex",
       "created_at": "2026-12-20T02:29:18.377691125+00:00",
@@ -778,6 +788,16 @@
       "from_change_id": "17e88de0-5dc4-415a-86d9-1ceada224383",
       "rationale": "Both pipelines agree after distinguishing the response body from the method.",
       "to_change_id": "33f3202e-5ebd-4abe-87a0-6eb66bbb0065",
+      "weight": 1.0
+    },
+    "6dd52cc72e63f5116c89": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:41:15.864713225+00:00",
+      "edge_id": "6dd52cc72e63f5116c89",
+      "edge_type": "leads_to",
+      "from_change_id": "c0d9415d-71de-40a1-b3ba-8142afc8c4e3",
+      "rationale": "The generated dispatcher still uses upstream MIME parsing.",
+      "to_change_id": "965bd0d8-e436-4877-bd6e-e626cd9e1c7f",
       "weight": 1.0
     },
     "6df82009365221c7abc9": {
@@ -1560,6 +1580,16 @@
       "to_change_id": "bd3ecbf8-232d-45c4-8551-42fa5556a3cb",
       "weight": 1.0
     },
+    "c04a8db7c9a2175b2fa3": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:40:53.827798835+00:00",
+      "edge_id": "c04a8db7c9a2175b2fa3",
+      "edge_type": "leads_to",
+      "from_change_id": "138cd4a6-f427-4741-9aba-dd95bf99c19a",
+      "rationale": "Keep traversal and parameter policy portable while mapping host callback results.",
+      "to_change_id": "15a9ce35-aadf-4472-b204-7bdad43de50d",
+      "weight": 1.0
+    },
     "c0d6c84f55b19ca3c6b9": {
       "author": "Codex",
       "created_at": "2026-12-20T00:58:12.966765502+00:00",
@@ -2239,9 +2269,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Port Plug.Parsers dispatch and parameter merging with ordered fallthrough",
-      "updated_at": "2026-12-20T02:34:15.823661654+00:00"
+      "updated_at": "2026-12-20T02:40:48.405367283+00:00"
     },
     "13a1a12a-831d-46d7-bb37-0fd207e7582b": {
       "author": "Codex",
@@ -2308,6 +2338,20 @@
       "status": "completed",
       "title": "Expand the illustrated guide with generated code and state traces",
       "updated_at": "2026-12-19T21:21:34.684678062+00:00"
+    },
+    "15a9ce35-aadf-4472-b204-7bdad43de50d": {
+      "author": "Codex",
+      "change_id": "15a9ce35-aadf-4472-b204-7bdad43de50d",
+      "created_at": "2026-12-20T02:40:48.549205533+00:00",
+      "description": "Use explicit next tuples to propagate connection changes. Temper owns method and pass policies and query, existing, body, path precedence. Check helper signatures and shared decoder ownership before generating the callback boundary. Pure Boolean search uses Enum.any? from 190e149.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "63fd3626643f222c6b83e0ba3058686dfcf58ee5"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Specialize a verified Temper step loop for ordered Plug parser dispatch",
+      "updated_at": "2026-12-20T02:40:53.732106348+00:00"
     },
     "173c08c2-5d95-458f-aab4-93c44748fe2a": {
       "author": "Codex",
@@ -3737,6 +3781,19 @@
       "title": "Verify guarded heads and response content type across interpreter and Plug",
       "updated_at": "2026-12-20T01:09:47.922852970+00:00"
     },
+    "965bd0d8-e436-4877-bd6e-e626cd9e1c7f": {
+      "author": "Codex",
+      "change_id": "965bd0d8-e436-4877-bd6e-e626cd9e1c7f",
+      "created_at": "2026-12-20T02:41:15.794979363+00:00",
+      "description": "Remove Plug.Conn.Utils.content_type from dispatcher imports. Preserve ASCII case normalization, first valid duplicate key precedence, quotes, CRLF, wildcards and opaque bytes. Track multipart separately.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Port Plug.Conn.Utils media_type, content_type and params with upstream doctests",
+      "updated_at": "2026-12-20T02:41:15.794979363+00:00"
+    },
     "9b95b7e7-610e-4bae-91b5-548e224efe63": {
       "author": "Robert  Grayson",
       "change_id": "9b95b7e7-610e-4bae-91b5-548e224efe63",
@@ -4251,6 +4308,20 @@
       "status": "completed",
       "title": "Keep integer radix fallbacks when invalid input can bubble",
       "updated_at": "2026-12-20T02:04:54.571774134+00:00"
+    },
+    "c0d9415d-71de-40a1-b3ba-8142afc8c4e3": {
+      "author": "Codex",
+      "change_id": "c0d9415d-71de-40a1-b3ba-8142afc8c4e3",
+      "created_at": "2026-12-20T02:41:15.589403103+00:00",
+      "description": "Pinned consumer passed 49 tests. Both portable targets passed 46 each. All 100 local comparisons and 230 selected upstream tests plus 23 doctests passed on each applicable target. BEAM import checks verify the dispatcher, connection and portable policy calls. Upstream still supplies content type parsing, multipart, connection structs, exceptions and Builder.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "7367221f52ceb4a0e058c9caa159fb929378cea8"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Pass all 32 upstream dispatcher tests through the generated Plug.Parsers",
+      "updated_at": "2026-12-20T02:41:15.672479585+00:00"
     },
     "c1b17213-2ceb-439a-b022-8c13e8776cbc": {
       "author": "Codex",
