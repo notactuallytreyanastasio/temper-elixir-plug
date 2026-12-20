@@ -886,6 +886,7 @@ defmodule Upstream do
             {Temper.Plug.Upload, :random_file!, 1},
             {Temper.Middleware, :multipart_field, 4},
             {Temper.Middleware, :accepts_multipart, 2},
+            {Temper.Middleware, :multipart_budget, 2},
             {Temper.Middleware, :read_while, 3},
             {Temper.Plug.Conn, :read_part_headers, 2},
             {Temper.Plug.Conn, :read_part_body, 2},
@@ -1011,7 +1012,10 @@ defmodule Upstream do
       false = Enum.any?(session_calls, fn {mod, _, _} -> mod in [Plug.Conn, Plug.Session] end)
       {_, sender} = List.keyfind(modules, Temper.Plug.Conn, 0)
       {:ok, {_, [imports: imports]}} = :beam_lib.chunks(sender, [:imports])
-      true = {Temper.Middleware, :read_while, 3} in imports
+      {:ok, {_, [locals: reader_locals]}} = :beam_lib.chunks(sender, [:locals])
+      true = {:scan_part, 7} in reader_locals
+      true = {:refill_part, 7} in reader_locals
+      false = {Temper.Middleware, :read_while, 3} in imports
       true = {Temper.Plug.Conn.Utils, :content_type, 1} in imports
       true = {Temper.Plug.Multipart, :parse_headers, 2} in imports
       true = {Temper.Plug.Multipart, :parse_body, 2} in imports

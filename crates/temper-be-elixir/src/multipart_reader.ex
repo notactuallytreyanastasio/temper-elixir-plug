@@ -25,12 +25,7 @@ defp read_part(%{adapter: {adapter, state}} = conn, acc, opts) do
             {buffer, state}
         end
 
-      result =
-        Temper.Portable.read_while(
-          {:scan, data, acc, state},
-          &match?({:scan, _, _, _}, &1),
-          &scan_part(&1, adapter, opts, boundary, limit)
-        )
+      result = scan_part(data, acc, state, adapter, opts, boundary, limit)
 
       case result do
         {:done, state} ->
@@ -58,31 +53,35 @@ defp store_cursor(conn, cursor, adapter, state) do
   %{conn | private: Map.put(conn.private, :plug_multipart, cursor), adapter: {adapter, state}}
 end
 
-defp scan_part({:scan, data, :headers, state}, adapter, opts, boundary, _) do
+defp scan_part(data, :headers, state, adapter, opts, boundary, limit) do
   case Temper.Scanner.parse_headers(data, boundary) do
     {:ok, headers, rest} -> {:ok, headers, rest, state}
     {:done, _} -> {:done, state}
-    :more -> refill_part(data, :headers, adapter, state, opts)
-    {:more, rest} -> refill_part(rest, :headers, adapter, state, opts)
+    :more -> refill_part(data, :headers, adapter, state, opts, boundary, limit)
+    {:more, rest} -> refill_part(rest, :headers, adapter, state, opts, boundary, limit)
   end
 end
 
-defp scan_part({:scan, data, acc, state}, _, _, _, limit) when byte_size(acc) > limit,
+defp scan_part(data, acc, state, _, _, _, limit) when byte_size(acc) > limit,
   do: {:more, acc, data, state}
 
-defp scan_part({:scan, data, acc, state}, adapter, opts, boundary, _) do
+defp scan_part(data, acc, state, adapter, opts, boundary, limit) do
   case Temper.Scanner.parse_body(data, boundary) do
-    {:ok, bytes} -> refill_part("", acc <> bytes, adapter, state, opts)
-    {:ok, bytes, rest} -> refill_part(rest, acc <> bytes, adapter, state, opts)
+    {:ok, bytes} -> refill_part("", join_part(acc, bytes), adapter, state, opts, boundary, limit)
+    {:ok, bytes, rest} -> refill_part(rest, join_part(acc, bytes), adapter, state, opts, boundary, limit)
     :done -> {:ok, acc, "", state}
     {:done, bytes} -> {:ok, acc <> bytes, "", state}
     {:done, bytes, rest} -> {:ok, acc <> bytes, rest, state}
   end
 end
 
-defp refill_part(prefix, acc, adapter, state, opts) do
+@compile {:inline, join_part: 2}
+defp join_part("", bytes) when is_binary(bytes), do: bytes
+defp join_part(prefix, bytes), do: prefix <> bytes
+
+defp refill_part(prefix, acc, adapter, state, opts, boundary, limit) do
   reply = adapter.read_req_body(state, opts)
   if match?({:ok, "", _}, reply), do: raise("invalid multipart, body terminated too soon")
   {_, bytes, next} = reply
-  {:scan, prefix <> bytes, acc, next}
+  scan_part(join_part(prefix, bytes), acc, next, adapter, opts, boundary, limit)
 end

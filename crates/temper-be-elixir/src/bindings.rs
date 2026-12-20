@@ -4701,13 +4701,15 @@ end"
                 if !self.callback_while(params, body) {
                     return Err("expected one reader step per pending cursor".into());
                 }
+                // callback_while proves the only update is advance(cursor).
+                // For this binding only refills produce a pending cursor, so
+                // they tail-call the scan directly with its fields unboxed.
                 let code = connection_template(include_str!("multipart_reader.ex"), conn_type)
                     .trim_end()
                     .replace(
                         "Temper.Media.content_type",
                         &format!("{media}.content_type"),
                     )
-                    .replace("Temper.Portable.read_while", &target)
                     .replace(
                         "Temper.Scanner.parse_headers",
                         &format!(

@@ -2896,6 +2896,26 @@ defmodule PlugParityTest do
     assert {:ok, [{"x-test", "second"}], _} = part_read(conn, :read_part_headers, [])
   end
 
+  test "fragmented multipart reads preserve lookahead and adapter options at exact limits" do
+    for suffix <- ["", "\r"] do
+      chunk = :binary.copy(<<255, 0>>, 128)
+      first = chunk <> suffix
+      second = chunk <> "\r"
+      tail = "\n--xyz--\r\n"
+      input = multipart_input([first, second, tail])
+      input = Plug.Conn.put_private(input, :plug_multipart, {"xyz", ""})
+      opts = [length: byte_size(chunk), read_timeout: 9]
+
+      {:more, bytes, next} = part_read(input, :read_part_body, opts)
+      assert bytes == first <> chunk
+      assert next.private.plug_multipart == {"xyz", "\r" <> tail}
+      assert next.adapter == {PartProbe, {[], [opts, opts, opts]}}
+      {:ok, "", last} = part_read(next, :read_part_body, length: 0)
+      assert last.adapter == next.adapter
+      assert last.private.plug_multipart == {"xyz", "--xyz--\r\n"}
+    end
+  end
+
   test "multipart errors agree on premature EOF and adapter failures" do
     for op <- [:read_part_headers, :read_part_body],
         {chunks, exception} <- [
