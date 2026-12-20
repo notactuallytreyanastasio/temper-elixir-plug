@@ -765,6 +765,11 @@ impl Generator<'_> {
         let Node::Is { value, ty } = n.get(id) else {
             return None;
         };
+        self.literal_index(value, ty)
+    }
+
+    fn literal_index(&self, value: NodeId, ty: temper_tmpl::TypeId) -> Option<(NodeId, &str)> {
+        let n = &self.p.nodes;
         let Node::CallMethod {
             method,
             receiver,
@@ -1030,6 +1035,21 @@ impl Generator<'_> {
             }
             Bubble { .. } => Ok("throw(:temper_bubble)".into()),
             Panic {} => Ok("raise(\"Temper panic\")".into()),
+            // Only the cast can fail when the receiver is a local or
+            // literal. Keep the fallback in the miss arm, including its effects.
+            OrElse { body, fallback }
+                if let As { value, .. } = self.p.nodes.get(body)
+                    && let Some((receiver, needle)) =
+                        self.literal_index(value, self.p.nodes.ty(body))
+                    && matches!(self.p.nodes.get(receiver), Local { .. } | StringLit { .. }) =>
+            {
+                Ok(format!(
+                    "case :binary.match({}, {}) do\n  {{temper_result, _}} -> temper_result\n  :nomatch -> {}\nend",
+                    self.eval(receiver, lines)?,
+                    string(needle),
+                    self.lazy(fallback)?
+                ))
+            }
             OrElse { body, fallback } => Ok(format!(
                 "(try do {} catch :temper_bubble -> {} end)",
                 self.lazy(body)?,

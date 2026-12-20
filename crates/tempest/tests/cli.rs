@@ -3137,6 +3137,8 @@ fn elixir_plug_string_and_branch_semantics() {
             )));
             assert!(adapters.contains(&format!("Temper.A.get_header(conn.{side}_headers, key)")));
         }
+        assert!(text.contains(r#"case :binary.match(part, "=") do"#));
+        assert!(text.contains(":nomatch -> byte_size(part)"));
         assert!(!text.contains("Plug.Conn"));
         assert!(text.contains("List.keydelete(headers, key, 0)"));
         assert!(text.contains(
@@ -5125,6 +5127,9 @@ test("search rounds forward and preserves none distinctly from zero") {
   assert(text.indexOf("b", "oversize".end) is NoStringIndex);
   assert(text.indexOf("a", text.end) is NoStringIndex);
   assert((text.indexOf("x") as StringIndex orelse text.end) == text.end);
+  assert((text.indexOf("😀") as StringIndex orelse panic()) == "a".end);
+  assert((text.indexOf("a") as StringIndex orelse panic()) == String.begin);
+  assert((text.indexOf("a", "a".end) as StringIndex orelse text.end) == text.end);
 }
 test("invalid scalars and radices bubble") {
   assert((String.fromCodePoint(-1) orelse "bad") == "bad");
