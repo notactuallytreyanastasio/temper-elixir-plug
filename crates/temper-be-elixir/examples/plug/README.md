@@ -727,6 +727,36 @@ cleartext and TLS, for 120 exchanges across 12 connections. These checks
 cover client-visible headers and bytes. They do not measure kernel
 sendfile usage.
 
+### Partial reads over Cowboy
+
+The [two-stage parser](cowboy_router.ex) reads the first two bytes
+(`00 ff`) and passes the updated connection to the next stage. The
+[client](cowboy_http.exs) waits for a response before sending more bytes.
+A declined media type on the pass list echoes the prefix with 202. An
+explicit size rejection returns 413. An unsupported type returns 415.
+
+| Transport | What happens after the early response |
+| --- | --- |
+| HTTP/1.1 with a content length | Cowboy skips the remaining 4,096 bytes. The client sends a form POST with 128 KiB of padding and checks the 201 echo on the same socket. |
+| HTTP/1.1 with chunked encoding | The client withholds the final chunk. Cowboy closes the socket because the remaining length is unknown. |
+| HTTP/2 | Cowboy completes the response and resets just that stream with `NO_ERROR`. The next stream returns a 201 echo using the existing HPACK tables. |
+
+**Known limitation in Cowboy 2.12.** In an upstream probe over both TCP
+and TLS, a small follow-up sent in the same write as the skipped tail
+timed out. Cowboy can leave the next request buffered until another
+transport read. The padded form exercises recovery across multiple reads.
+The suite does not establish immediate recovery for a coalesced small POST.
+
+A fourth case consumes the entire body. The parser sends 103 Early Hints
+with a Link header. The client then sends the last five bytes and expects
+all seven bytes back with 201. The hint must stay out of the final headers.
+A short form POST succeeds on the same connection in this case.
+
+Each build runs 13 HTTP/1.1 and eight HTTP/2 requests over each transport.
+Across upstream Plug and both replacement builds, cleartext and verified
+TLS yield 126 final responses plus 18 informational responses. These counts
+are separate from the JSON, multipart and streaming tests.
+
 ### Streaming HTTP bodies
 
 The [wire tests](cowboy_http.exs) run the same `/stream` route against
