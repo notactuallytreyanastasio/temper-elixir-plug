@@ -336,8 +336,10 @@ The compiler generates host-facing callback modules from an optional
   `[]` and `[first | _]` directly when the other arm returns index zero
   of that same local, feeds it to a unary callback, or binds it as the
   first operation in the branch. Later statements can use that binding
-  directly. Other indices and intervening work keep the original control
-  flow.
+  directly. Testing length for equality with one instead produces
+  `[value]` and `_`, so duplicate entries take the fallback without
+  invoking the callback. Other indices and intervening work keep the
+  original control flow.
   `join` uses `Enum.map_join/3`. The backend reverses the callback
   parameters for `reduce` and `reduceFrom` so that `Enum.reduce/2` and
   `Enum.reduce/3` pass the accumulator to the correct Temper parameter.

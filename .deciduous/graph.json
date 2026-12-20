@@ -1710,6 +1710,16 @@
       "to_change_id": "fd2826ad-efab-4061-8404-526169a10b06",
       "weight": 1.0
     },
+    "ad3eefc10001f60b5c63": {
+      "author": "Codex",
+      "created_at": "2026-12-20T03:45:46.805875875+00:00",
+      "edge_id": "ad3eefc10001f60b5c63",
+      "edge_type": "leads_to",
+      "from_change_id": "45b9c5dc-0f27-4037-9821-549912ee6e7b",
+      "rationale": "Check compiled imports and observable connection values.",
+      "to_change_id": "5e76742d-bc06-46d0-a3f0-cd2f09e6b83d",
+      "weight": 1.0
+    },
     "ae5c9993531d8c898401": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T23:27:53.512760679+00:00",
@@ -1840,6 +1850,16 @@
       "to_change_id": "2d49009e-0e48-476b-bbfe-78f789c4d37e",
       "weight": 1.0
     },
+    "b8a68b42bcc70782291c": {
+      "author": "Codex",
+      "created_at": "2026-12-20T03:45:46.991938043+00:00",
+      "edge_id": "b8a68b42bcc70782291c",
+      "edge_type": "leads_to",
+      "from_change_id": "5e76742d-bc06-46d0-a3f0-cd2f09e6b83d",
+      "rationale": "The next middleware needs higher-order registration and real response callbacks.",
+      "to_change_id": "cd5a8a07-5d14-41b7-806b-6ec3115db196",
+      "weight": 1.0
+    },
     "be07ea50f79e021e9544": {
       "author": "Codex",
       "created_at": "2026-12-19T23:57:45.048275961+00:00",
@@ -1918,6 +1938,16 @@
       "from_change_id": "918b391b-35a6-4b63-8e2e-685c74e6d724",
       "rationale": "Rerun parity checks after flattening interpolations",
       "to_change_id": "fbe05716-0aee-4a38-adb7-ac92c0974001",
+      "weight": 1.0
+    },
+    "c2ec963733c07c118aeb": {
+      "author": "Codex",
+      "created_at": "2026-12-20T03:45:08.202931385+00:00",
+      "edge_id": "c2ec963733c07c118aeb",
+      "edge_type": "leads_to",
+      "from_change_id": "193d788d-a2f1-4113-b3b7-885a14754f7a",
+      "rationale": "Forwarded headers must occur exactly once.",
+      "to_change_id": "ea4f8aa8-fbfc-41eb-8b07-674cf3750b7d",
       "weight": 1.0
     },
     "c5e6158f611d4085c7f5": {
@@ -2420,6 +2450,16 @@
       "to_change_id": "a0108e62-41a3-4c1a-bf2b-0bbf52e0ba73",
       "weight": 1.0
     },
+    "f7efea88efeaf8365015": {
+      "author": "Codex",
+      "created_at": "2026-12-20T03:45:08.508867544+00:00",
+      "edge_id": "f7efea88efeaf8365015",
+      "edge_type": "leads_to",
+      "from_change_id": "ea4f8aa8-fbfc-41eb-8b07-674cf3750b7d",
+      "rationale": "Use the singleton pattern in the portable policy.",
+      "to_change_id": "45b9c5dc-0f27-4037-9821-549912ee6e7b",
+      "weight": 1.0
+    },
     "f951fcea98bc14ba4218": {
       "author": "Codex",
       "created_at": "2026-12-20T01:09:48.020875333+00:00",
@@ -2850,9 +2890,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Port Plug.RewriteOn and optimize exact singleton list branches",
-      "updated_at": "2026-12-20T03:39:58.249825750+00:00"
+      "updated_at": "2026-12-20T03:45:07.868207431+00:00"
     },
     "19872d6d-56c5-492e-8df5-89a86ca5ba9e": {
       "author": "Codex",
@@ -3425,6 +3465,20 @@
       "title": "Use opaque entries and iodata for recursive query encoding",
       "updated_at": "2026-12-20T02:29:18.170450478+00:00"
     },
+    "45b9c5dc-0f27-4037-9821-549912ee6e7b": {
+      "author": "Codex",
+      "change_id": "45b9c5dc-0f27-4037-9821-549912ee6e7b",
+      "created_at": "2026-12-20T03:45:08.311020481+00:00",
+      "description": "Temper selects the address prefix and applies scheme and port policy in order. Elixir keeps native addresses, arbitrary precision ports and trusted provider calls. Require generated request header ownership. Deploy only behind a trusted proxy replacing client forwarding headers.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "fba37e99d5870c08997e2cfd25f790c3a2f8c45d"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Fold proxy rules in Temper with checked native field operations",
+      "updated_at": "2026-12-20T03:45:08.411493606+00:00"
+    },
     "46e0f934-c763-4486-8c1a-48faffefe833": {
       "author": "Robert  Grayson",
       "change_id": "46e0f934-c763-4486-8c1a-48faffefe833",
@@ -3798,6 +3852,20 @@
       "status": "completed",
       "title": "Port HTML iodata escaping and compare arbitrary bytes",
       "updated_at": "2026-12-20T00:13:02.156716137+00:00"
+    },
+    "5e76742d-bc06-46d0-a3f0-cd2f09e6b83d": {
+      "author": "Codex",
+      "change_id": "5e76742d-bc06-46d0-a3f0-cd2f09e6b83d",
+      "created_at": "2026-12-20T03:45:46.685838776+00:00",
+      "description": "Plug 1.18.1 passed 266 selected tests and 64 doctests per variant, 125 local comparisons, 66 Mix consumer tests, 60 strict tests on each backend. 112 CLI tests and backend Clippy passed. Shared inventory remains 38 matches and zero deferred.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "7462d9f0c9b70f19546da786b32205671ec79a21"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify RewriteOn against all 13 upstream cases and 480 ordered combinations",
+      "updated_at": "2026-12-20T03:45:46.742614418+00:00"
     },
     "5f98e7b5-5a00-496d-9eb3-54a7bbe66d0d": {
       "author": "Codex",
@@ -5264,6 +5332,19 @@
       "title": "Use BEAM functions for fixed-arity non-bubbling functional interfaces",
       "updated_at": "2026-12-20T03:23:41.790862521+00:00"
     },
+    "cd5a8a07-5d14-41b7-806b-6ec3115db196": {
+      "author": "Codex",
+      "change_id": "cd5a8a07-5d14-41b7-806b-6ec3115db196",
+      "created_at": "2026-12-20T03:45:46.867844765+00:00",
+      "description": "The interpreter accepted /tmp/g245 but the shared frontend reports an unknown type for fn (C, fn (C): C): C. Preserve nested signatures and defer stop until the generated before-send callback runs. Keep native timestamps opaque and run all five upstream tests.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Preserve nested callback signatures for Plug.Telemetry",
+      "updated_at": "2026-12-20T03:45:46.923817838+00:00"
+    },
     "ce01b60f-9b87-4628-9c26-2c6ba2cccdc2": {
       "author": "Codex",
       "change_id": "ce01b60f-9b87-4628-9c26-2c6ba2cccdc2",
@@ -5775,6 +5856,20 @@
       "status": "completed",
       "title": "Expose binary decoders with a checked string map result",
       "updated_at": "2026-12-20T01:31:43.276029915+00:00"
+    },
+    "ea4f8aa8-fbfc-41eb-8b07-674cf3750b7d": {
+      "author": "Codex",
+      "change_id": "ea4f8aa8-fbfc-41eb-8b07-674cf3750b7d",
+      "created_at": "2026-12-20T03:45:07.959697518+00:00",
+      "description": "Preserve duplicate rejection by matching [value] and falling back for every other list. Require index zero on the same immutable local before intervening work. Retain nonempty head patterns for RequestId.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "37c0e65a61d245efe615f80f1c58c489423045b5"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Lower exact singleton checks to list patterns",
+      "updated_at": "2026-12-20T03:45:08.108000074+00:00"
     },
     "eb3a6717-ed41-4d35-add3-dd2975544c62": {
       "author": "Codex",

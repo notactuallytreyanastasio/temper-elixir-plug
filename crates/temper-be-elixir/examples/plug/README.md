@@ -25,7 +25,7 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 57 generated tests
+loads the compiled middleware application and runs its 60 generated tests
 plus six integration tests covering pipeline dispatch, JSON, buffered multipart
 reads, streamed uploads, form decoding with path precedence and an ETS
 session round trip through creation, renewal and deletion. The reference VM sees only dependency BEAMs.
@@ -57,6 +57,7 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | head_test.exs | 3 | All tests |
 | method_override_test.exs | 8 | All tests |
 | request_id_test.exs | 7 | All tests |
+| rewrite_on_test.exs | 13 | All tests |
 | html_test.exs | 8 | Both tests and all six doctests |
 | conn_test.exs | 126 | Top-level tests with a supported call and all five nested signed and encrypted cookie tests |
 | parsers/json_test.exs | 16 | All JSON decoder, reader, nesting and error tests |
@@ -67,11 +68,11 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | conn/query_test.exs | 29 | All 15 tests and 14 doctests |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 253 tests and 64 doctests are separate from the 123 local comparisons.
+These 266 tests and 64 doctests are separate from the 125 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
 `Plug.Conn.Query.decode_pair/2` directly. The selection omits nine connection tests,
-doctests outside HTML, cookies, query and utilities, and 18 other
+doctests outside HTML, cookies, query and utilities, and 17 other
 test files. The remaining connection tests cover six test-adapter and field
 checks, dynamic access to unfetched fields and two inspection cases. A mixed test can still use upstream operations for setup or
 assertions. Passing these tests establishes no BEAM byte parity.
@@ -83,6 +84,7 @@ assertions. Passing these tests establishes no BEAM byte parity.
 | Plug.run/2,3 | runSteps | Resolve function or module callbacks, check returned connections and log halts |
 | Plug.forward/4 | forwardPath | Scope the path and script fields, dispatch to a module or named function, then restore both fields |
 | Plug.RequestId | requestId | Measure wire bytes, generate missing IDs, log metadata and update the connection |
+| Plug.RewriteOn | rewriteOn, rewriteHeader, rewriteScheme | Resolve rule options, read headers, parse addresses and ports, and update native fields |
 | Plug.Head | head | Preserve every connection field except method |
 | Plug.MethodOverride | methodOverride | Extract a binary _method from fetched body parameters |
 | Plug.Conn.register_before_send | registerBeforeSend | Prepend a unary callback to the private list |
@@ -149,6 +151,26 @@ response header setters before delivery through Temper.Plug.Conn.send_resp/3.
 The reference uses Plug.Conn.send_resp/3. HEAD reaches that step as GET, while the adapter suppresses
 the response body. Tests compare full connections separately from response
 tuples, which contain request-specific adapter state.
+
+## Trusted proxy rewrites
+
+**Use this middleware only behind a trusted proxy that strips client-supplied
+forwarding headers and sets authoritative values.** Prevent direct access
+that bypasses the proxy. The middleware trusts the selected values, including
+the first address in a comma-separated chain.
+
+[Temper](src/rewrite.temper) applies rules in order. A missing header or
+multiple occurrences leave the connection unchanged. A single host value
+retains commas. Only the address rule splits at the first comma. Switching
+from HTTP on port 80 to HTTPS selects 443 and the reverse selects 80.
+An earlier port rule can therefore affect a later scheme change.
+
+The [Elixir binding](../../src/rewrite_on.ex) supports standard names,
+custom header keys and a configured module, function and arguments.
+It uses the generated request header lookup, parses entire port values
+with `Integer.parse/1` and passes addresses to `:inet.parse_address/1`.
+Local comparisons exercise 480 combinations of scheme, port and rule
+order, plus duplicate headers and IPv4 and IPv6 pipeline cases.
 
 ## Request IDs
 
