@@ -188,6 +188,7 @@ defmodule DeliveryProbe do
   end
 end
 
+{:ok, _} = Application.ensure_all_started(:telemetry)
 ExUnit.start()
 
 defmodule PlugParityTest do
@@ -201,6 +202,33 @@ defmodule PlugParityTest do
     unless Process.whereis(Plug.Application), do: Plug.Application.start(:normal, [])
 
     :ok
+  end
+
+  def record_event(event, measurements, metadata, pid) do
+    send(pid, {event, measurements, metadata})
+  end
+
+  test "telemetry captures the connection at send time in callback order" do
+    id = make_ref()
+    start = [:temper, :example, :start]
+    stop = [:temper, :example, :stop]
+    :ok = :telemetry.attach_many(id, [start, stop], &__MODULE__.record_event/4, self())
+    on_exit(fn -> :telemetry.detach(id) end)
+
+    for {middleware, connection} <- [{Plug.Telemetry, Plug.Conn}, {Temper.Plug.Telemetry, Temper.Plug.Conn}] do
+      initial = conn(:get, "/")
+      opts = middleware.init(event_prefix: [:temper, :example], tag: id)
+      pending = middleware.call(initial, opts)
+      assert_received {^start, %{system_time: system}, %{conn: ^initial, options: [tag: ^id]}}
+      assert is_integer(system)
+      refute_received {^stop, _, _}
+      changed = connection.register_before_send(pending, &connection.assign(&1, :latest, true))
+      assert %{state: :sent} = connection.send_resp(changed, 202, "accepted")
+      assert_received {^stop, %{duration: elapsed}, %{conn: updated, options: [tag: ^id]}}
+      assert is_integer(elapsed) and elapsed >= 0
+      assert %{status: 202, state: :set, assigns: %{latest: true}} = updated
+      refute_received {^stop, _, _}
+    end
   end
 
   test "proxy rewrites preserve ordering, duplicate values and nonstandard ports" do

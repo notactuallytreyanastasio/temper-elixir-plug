@@ -27,6 +27,7 @@ defmodule Upstream do
     "plug/conn/status_test" => "80eb12c58da6630726de98bd9eaba952299a49597e0d38923014436c675bb81c",
     "test_helper" => "7046880f44549672b71b623e7858145ad238529d38b36d45a45fd9dfa60e38b5",
     "plug/head_test" => "b7baaecd4724eeed388c707da251244165ba26d5145abc3131c5778c81c1a5c1",
+    "plug/telemetry_test" => "39a3ce076fdb84256d425ef12ac0bbe894a7511b0614ebea229c2b1d3eaab4f6",
     "plug/rewrite_on_test" => "a582880d09ff5023e1eeeb68a0143442ba5e4d6725ab1c52277e953d6fe7b644",
     "plug/request_id_test" => "8f8b3ad371b2ff8a15a1467639c6caa837ddf46f0c7db390a0615d8c329e4132",
     "plug/method_override_test" =>
@@ -263,7 +264,7 @@ defmodule Upstream do
       {:., dot, [{:__aliases__, meta, [:Plug]}, op]} when op in [:run, :forward] ->
         {:., dot, [{:__aliases__, meta, [:Temper, :Plug]}, op]}
 
-      {:__aliases__, meta, [:Plug, module]} when module in [:Head, :MethodOverride, :RequestId, :RewriteOn, :Session] ->
+      {:__aliases__, meta, [:Plug, module]} when module in [:Head, :MethodOverride, :RequestId, :RewriteOn, :Session, :Telemetry] ->
         {:__aliases__, meta, [:Temper, :Plug, module]}
 
       {:__aliases__, meta, [:Plug, :Parsers]} when suite in ["parsers", "parsers/json"] ->
@@ -296,6 +297,12 @@ defmodule Upstream do
 
         "head" ->
           {Plug.Head, Temper.Plug.Head, [call: 2]}
+
+        "telemetry" ->
+          {Plug.Telemetry, Temper.Plug.Telemetry, [init: 1]}
+
+        "instrumented_pipeline" ->
+          {Plug.Telemetry, Temper.Plug.Telemetry, [call: 2]}
 
         "rewrite_on" ->
           {Plug.RewriteOn, Temper.Plug.RewriteOn, [init: 1, call: 2]}
@@ -404,6 +411,22 @@ defmodule Upstream do
     if mode == "generated" do
       Code.require_file("temper.out/elixir/middleware/lib/main.ex", __DIR__)
       modules = Code.require_file("temper.out/elixir/middleware/lib/bindings.ex", __DIR__)
+      {_, telemetry} = List.keyfind(modules, Temper.Plug.Telemetry, 0)
+      {:ok, {_, [imports: telemetry_calls]}} = :beam_lib.chunks(telemetry, [:imports])
+      true = {Temper.Middleware, :instrument, 4} in telemetry_calls
+      # Remote captures are BEAM literals, absent from the direct import table.
+      {:beam_file, _, _, _, _, functions} = :beam_disasm.file(telemetry)
+      captures =
+        for {:function, :call, 2, _, code} <- functions,
+            {:move, {:literal, fun}, _} <- code,
+            is_function(fun, 2),
+            {:name, :register_before_send} == Function.info(fun, :name),
+            do: Function.info(fun, :module)
+
+      true = {:module, Temper.Plug.Conn} in captures
+      false = {:module, Plug.Conn} in captures
+      true = {:telemetry, :execute, 3} in telemetry_calls
+      false = Enum.any?(telemetry_calls, fn {mod, _, _} -> mod in [Plug.Telemetry, Plug.Conn] end)
       {_, rewrite} = List.keyfind(modules, Temper.Plug.RewriteOn, 0)
       {:ok, {_, [imports: rewrite_calls]}} = :beam_lib.chunks(rewrite, [:imports])
       true = {Temper.Plug.Conn, :get_req_header, 2} in rewrite_calls
@@ -585,6 +608,7 @@ defmodule Upstream do
             "method_override",
             "request_id",
             "rewrite_on",
+            "telemetry",
             "html",
             "conn",
             "session",
@@ -596,8 +620,18 @@ defmodule Upstream do
             "parsers/json",
             "plug"
           ] do
-        {path, {:defmodule, meta, [module, [do: {:__block__, block, forms}]]}} =
-          read!(root, if(name == "plug", do: "plug_test", else: "plug/#{name}_test"))
+        {path, quoted} = read!(root, if(name == "plug", do: "plug_test", else: "plug/#{name}_test"))
+
+        definition =
+          if name == "telemetry" do
+            {:__block__, _, [startup, definition]} = quoted
+            Code.eval_quoted(startup)
+            definition
+          else
+            quoted
+          end
+
+        {:defmodule, meta, [module, [do: {:__block__, block, forms}]]} = definition
 
         selected = body(name, forms)
 
@@ -632,6 +666,13 @@ defmodule Upstream do
         {compiled, beam} = List.keyfind(modules, Module.concat(parts), 0)
         verify_imports!(name, mode, beam)
 
+        if name == "telemetry" do
+          for pipeline <- [MyPlug, MyNoSendPlug, MyCrashingPlug] do
+            {_, bytes} = List.keyfind(modules, Module.concat(compiled, pipeline), 0)
+            verify_imports!("instrumented_pipeline", mode, bytes)
+          end
+        end
+
         if name in ["parsers", "parsers/json"] do
           {_, reader} = List.keyfind(modules, Module.concat(compiled, BodyReader), 0)
           verify_imports!("parser_reader", mode, reader)
@@ -649,7 +690,7 @@ defmodule Upstream do
         count
       end
 
-    [3, 8, 7, 13, 8, 126, 13, 12, 16, 29, 41, 32, 16, 6] = counts
+    [3, 8, 7, 13, 5, 8, 126, 13, 12, 16, 29, 41, 32, 16, 6] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = ExUnit.run()
     true = total == Enum.sum(counts)
   end
