@@ -1,3 +1,4 @@
+let { JsonSyntaxTreeProducer, parseJsonToProducer } = import("std/json");
 let { JsonTextProducer, parseJson, JsonNumeric, JsonObject, JsonNull, JsonString } = import("std/json");
 
 // Keep the wire representation independent of how a session stores a name.
@@ -36,4 +37,12 @@ export let readProfile(text: String): Pair<String?, String> throws Bubble {
 export let profileRevision(text: String): Int64 throws Bubble {
   let obj = parseJson(text) as JsonObject;
   (obj.propertyValueOrBubble("revision") as JsonNumeric).asInt64()
+}
+
+// Diagnostics can contain submitted text. The HTTP layer returns a fixed
+// validation message and never includes that suffix in the response.
+export let preferencesError(source: String): String? {
+  let producer = new JsonSyntaxTreeProducer();
+  parseJsonToProducer(source, producer);
+  producer.jsonError
 }

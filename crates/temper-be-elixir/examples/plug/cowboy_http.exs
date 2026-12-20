@@ -26,6 +26,13 @@ case System.argv() do
 
   ["reference"] ->
     defmodule EchoProfile do
+      def valid?(text) do
+        JSON.decode!(text)
+        true
+      rescue
+        JSON.DecodeError -> false
+      end
+
       def encode(name, token, revision),
         do: JSON.encode!(%{"name" => name, "token" => token, "revision" => revision})
     end
@@ -288,9 +295,13 @@ defmodule CowboyHTTPTest do
       {nil, 200, {nil, 0}, :set},
       {%{"name" => name}, 303, nil, :set},
       {nil, 200, {name, 1}, :keep},
-      {%{"_method" => "PATCH", "name" => "  "}, 422, nil, :keep},
+      {%{"_method" => "PATCH", "name" => "  "}, 422, "name required", :keep},
       {nil, 200, {name, 1}, :keep},
-      {%{"_method" => "PATCH", "name" => "Tea"}, 303, nil, :set},
+      {%{"_method" => "PATCH", "name" => "Lost", "preferences" => ~s({"tags":["茶",]})},
+       422, "invalid preferences", :keep},
+      {nil, 200, {name, 1}, :keep},
+      {%{"_method" => "PATCH", "name" => "Tea", "preferences" => ~s({"tags":["茶"]})},
+       303, nil, :set},
       {nil, 200, {"Tea", 2}, :keep},
       {%{"_method" => "DELETE"}, 303, nil, :expire},
       {nil, 200, {nil, 0}, :set}
@@ -329,7 +340,7 @@ defmodule CowboyHTTPTest do
 
             422 ->
               assert locations == []
-              assert bytes == "name required"
+              assert bytes == expected
               {state, root, next, token}
 
             200 ->

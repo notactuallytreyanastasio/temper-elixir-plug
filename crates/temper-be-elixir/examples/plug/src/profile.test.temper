@@ -30,3 +30,8 @@ test("revision survives an exact 64-bit integer round trip") {
   assert((profileRevision('{"revision":9223372036854775808}') orelse -1i64) == -1i64);
   assert((profileRevision('{"revision":"3"}') orelse -1i64) == -1i64);
 }
+
+test("invalid preferences report the unconsumed suffix") {
+  assert(preferencesError('{"tags":["茶",]}') == "Expected JSON value, but got `]}`");
+  assert(preferencesError('{"tags":["茶"]}') == null);
+}

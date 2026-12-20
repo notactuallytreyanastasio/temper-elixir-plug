@@ -27,6 +27,11 @@ defmodule EchoStream do
 end
 
 defmodule EchoProfile do
+  def valid?(text) do
+    {error, _state} = Temper.Middleware.preferences_error(%{}, text)
+    is_nil(error)
+  end
+
   def encode(name, token, revision) do
     {body, _state} = Temper.Middleware.versioned_profile_json(%{}, name, token, revision)
     body
