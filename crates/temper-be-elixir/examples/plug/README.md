@@ -26,7 +26,7 @@ It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
 loads the compiled middleware application and runs its 116 generated tests
-plus twelve integration tests covering both generated and reference transports,
+plus thirteen integration tests covering legacy imports, generated and reference transports,
 error handling, binary file ranges, nested routing, pipeline dispatch, structured JSON, buffered multipart
 reads, streamed uploads, supervised shutdown, form decoding with path precedence and an ETS
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
@@ -314,6 +314,14 @@ defmodule Reports do
   match _, do: Temper.Plug.Conn.send_resp(conn, 404, "missing")
 end
 ```
+
+## Test client imports
+
+New clients can import `Temper.Plug.Test` and `Temper.Plug.Conn` directly.
+With connection helpers configured, the backend also emits the deprecated
+`use Temper.Plug.Test` macro for older clients. It imports the two modules
+named by the binding. The Mix consumer checks the warning and sends a
+response through the imported functions without loading a server.
 
 ## API coverage
 
