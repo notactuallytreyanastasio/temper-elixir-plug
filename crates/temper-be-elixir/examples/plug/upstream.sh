@@ -1,9 +1,9 @@
 #!/bin/sh
 # Build the example first with temper test -w . -b interp -b elixir.
 set -eu
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
 if [ "$#" -eq 0 ]; then
-    work=$(mktemp -d)
-    trap 'rm -rf "$work"' EXIT
     curl --fail --location --silent --show-error \
         https://codeload.github.com/elixir-plug/plug/tar.gz/refs/tags/v1.18.1 \
         -o "$work/plug.tar.gz"
@@ -14,5 +14,5 @@ else
     source_dir="$1"
 fi
 for variant in reference generated; do
-    elixir "$(dirname "$0")/upstream.exs" "$source_dir" "$variant"
+    elixir "$(dirname "$0")/upstream.exs" "$source_dir" "$variant" "$work"
 done

@@ -1,13 +1,14 @@
-# Run from the example directory with a Plug 1.18.1 source checkout.
-# Keep the test bodies intact. Only imports and the two middleware aliases
+# Invoke via upstream.sh with a Plug 1.18.1 source checkout.
+# Keep the test bodies intact. Only imports and aliases
 # change between the reference and generated runs.
 unless Code.ensure_loaded?(Plug.Conn), do: Mix.install([{:plug, "1.18.1"}])
 Application.put_env(:plug, :validate_header_keys_during_test, true)
-Code.require_file("temper.out/elixir/middleware/lib/main.ex", __DIR__)
-Code.require_file("temper.out/elixir/middleware/lib/bindings.ex", __DIR__)
 
 defmodule Upstream do
   @files %{
+    "lib/plug/conn/status.ex" =>
+      "7ebed88099e92863f05d091f3e0e71af1362c3cc9ea6e322383456c9e022eef8",
+    "plug/conn/status_test" => "80eb12c58da6630726de98bd9eaba952299a49597e0d38923014436c675bb81c",
     "test_helper" => "7046880f44549672b71b623e7858145ad238529d38b36d45a45fd9dfa60e38b5",
     "plug/head_test" => "b7baaecd4724eeed388c707da251244165ba26d5145abc3131c5778c81c1a5c1",
     "plug/method_override_test" =>
@@ -30,7 +31,9 @@ defmodule Upstream do
   ]
 
   defp read!(root, name) do
-    path = Path.expand("test/#{name}.exs", root)
+    path =
+      Path.expand(if(String.ends_with?(name, ".ex"), do: name, else: "test/#{name}.exs"), root)
+
     text = File.read!(path)
 
     unless Base.encode16(:crypto.hash(:sha256, text), case: :lower) == Map.fetch!(@files, name),
@@ -89,6 +92,9 @@ defmodule Upstream do
       {:__aliases__, meta, [:Plug, module]} when module in [:Head, :MethodOverride] ->
         {:__aliases__, meta, [:Temper, :Plug, module]}
 
+      {:__aliases__, meta, [:Plug, :Conn, :Status]} ->
+        {:__aliases__, meta, [:Temper, :Plug, :Conn, :Status]}
+
       {:__aliases__, meta, [:Plug, :HTML]} ->
         {:__aliases__, meta, [:Temper, :Middleware]}
 
@@ -102,10 +108,20 @@ defmodule Upstream do
 
     {reference, generated, calls} =
       case name do
-        "head" -> {Plug.Head, Temper.Plug.Head, [call: 2]}
-        "method_override" -> {Plug.MethodOverride, Temper.Plug.MethodOverride, [call: 2]}
-        "html" -> {Plug.HTML, Temper.Middleware, [html_escape: 1]}
-        "conn" -> {Plug.Conn, Temper.Plug.Conn, @conn}
+        "head" ->
+          {Plug.Head, Temper.Plug.Head, [call: 2]}
+
+        "method_override" ->
+          {Plug.MethodOverride, Temper.Plug.MethodOverride, [call: 2]}
+
+        "html" ->
+          {Plug.HTML, Temper.Middleware, [html_escape: 1]}
+
+        "conn" ->
+          {Plug.Conn, Temper.Plug.Conn, @conn}
+
+        "conn/status" ->
+          {Plug.Conn.Status, Temper.Plug.Conn.Status, [code: 1, reason_atom: 1, reason_phrase: 1]}
       end
 
     {target, other} =
@@ -118,13 +134,43 @@ defmodule Upstream do
     end
   end
 
-  def run(root, mode) when mode in ["reference", "generated"] do
+  def run(root, mode, work) when mode in ["reference", "generated"] do
+    # Plug's test config overrides 418 and adds 998. Recompile the pinned
+    # reference in this isolated VM because Hex ships the default config.
+    Application.put_env(:plug, :statuses, %{
+      418 => "Totally not a teapot",
+      998 => "Not An RFC Status Code"
+    })
+
+    {path, status} = read!(root, "lib/plug/conn/status.ex")
+    previous = Code.get_compiler_option(:ignore_module_conflict)
+
+    try do
+      Code.put_compiler_option(:ignore_module_conflict, true)
+      [{Plug.Conn.Status, beam}] = Code.compile_quoted(status, path)
+      # The Elixir type checker reads BEAM exports from disk. Give it
+      # the same custom return types as the module in this VM.
+      File.write!(Path.join(work, "Elixir.Plug.Conn.Status.beam"), beam)
+      true = Code.prepend_path(work)
+    after
+      Code.put_compiler_option(:ignore_module_conflict, previous)
+    end
+
+    if mode == "generated" do
+      Code.require_file("temper.out/elixir/middleware/lib/main.ex", __DIR__)
+      modules = Code.require_file("temper.out/elixir/middleware/lib/bindings.ex", __DIR__)
+      {_, sender} = List.keyfind(modules, Temper.Plug.Conn, 0)
+      {:ok, {_, [imports: imports]}} = :beam_lib.chunks(sender, [:imports])
+      true = {Temper.Plug.Conn.Status, :code, 1} in imports
+      false = {Plug.Conn.Status, :code, 1} in imports
+    end
+
     {path, helper} = read!(root, "test_helper")
     ExUnit.start(autorun: false)
     Code.compile_quoted(helper, path)
 
     counts =
-      for name <- ["head", "method_override", "html", "conn"] do
+      for name <- ["head", "method_override", "html", "conn", "conn/status"] do
         {path, {:defmodule, meta, [module, [do: {:__block__, block, forms}]]}} =
           read!(root, "plug/#{name}_test")
 
@@ -143,11 +189,11 @@ defmodule Upstream do
         count
       end
 
-    [3, 8, 1, 52] = counts
+    [3, 8, 1, 52, 12] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = ExUnit.run()
     true = total == Enum.sum(counts)
   end
 end
 
-[root, mode] = System.argv()
-Upstream.run(root, mode)
+[root, mode, work] = System.argv()
+Upstream.run(root, mode, work)

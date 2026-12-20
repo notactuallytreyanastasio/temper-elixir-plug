@@ -115,6 +115,24 @@ defmodule PlugParityTest do
       {:error, e.__struct__, Exception.message(e)}
   end
 
+  test "status lookup matches Plug for every numeric code and built-in atom" do
+    for code <- 99..1000, op <- [:code, :reason_atom, :reason_phrase] do
+      assert prepare(Temper.Plug.Conn.Status, op, [code]) ===
+               prepare(Plug.Conn.Status, op, [code]),
+             inspect({op, code})
+    end
+
+    for {code, _} <- Temper.Middleware.statuses() do
+      atom = Plug.Conn.Status.reason_atom(code)
+      assert Temper.Plug.Conn.Status.code(atom) === code
+    end
+
+    for invalid <- [:unknown_status, 200.0, "ok", nil, %{}, []] do
+      assert_raise FunctionClauseError, fn -> Temper.Plug.Conn.Status.code(invalid) end
+      assert_raise FunctionClauseError, fn -> Plug.Conn.Status.code(invalid) end
+    end
+  end
+
   test "response preparation preserves iodata and matches validation order in every state" do
     base = conn(:get, "/") |> Plug.Conn.assign(:opaque, make_ref())
 
