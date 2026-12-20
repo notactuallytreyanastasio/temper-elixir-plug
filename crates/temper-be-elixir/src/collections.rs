@@ -531,6 +531,18 @@ impl Generator<'_> {
             None => list,
         };
         let Node::FunctionLiteral { decl, params, body } = nodes.get(callback) else {
+            // An imported scalar function is already known to be a plain
+            // remote call. Reverse the two arguments directly for Enum.
+            if op == "reduce"
+                && let Node::FunctionRef { target } = nodes.get(callback)
+                && self.imports.functions.contains_key(&target)
+            {
+                return Ok(format!(
+                    "{}Enum.reduce({inputs}, &{}(&2, &1))",
+                    self.module_prefix("Enum"),
+                    self.root_name(target)
+                ));
+            }
             // Ordinary function values already use the Elixir calling convention.
             // Bind captures before reversing arguments to avoid nested & syntax.
             let mut function = self.eval(callback, lines)?;
