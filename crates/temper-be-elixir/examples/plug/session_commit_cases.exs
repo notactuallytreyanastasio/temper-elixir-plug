@@ -1,0 +1,153 @@
+defmodule Consumer.CommitProbe do
+  def init(opts), do: Keyword.fetch!(opts, :probe)
+
+  def step(fault, event) do
+    send(self(), {:step, event})
+    if event == fault, do: raise(ArgumentError, "failed at #{event}")
+  end
+
+  def get(_, key, {table, _}) do
+    case :ets.lookup(table, key) do
+      [] -> {nil, %{}}
+      [{^key, values}] -> {key, values}
+    end
+  end
+
+  def delete(_, key, {table, fault}) do
+    step(fault, :delete)
+    :ets.delete(table, key)
+  end
+
+  def put(_, id, values, {table, fault}) do
+    step(fault, :put)
+    key = id || "new"
+    :ets.insert(table, {key, values})
+
+    case fault do
+      :overflow -> String.duplicate("x", 4097)
+      :newline -> "bad\nvalue"
+      _ -> key
+    end
+  end
+
+  def send_resp(fault, status, headers, body) do
+    send(self(), {:step, {status, headers, body}})
+    step(fault, :delivery)
+    {:ok, body, fault}
+  end
+end
+
+defmodule Consumer.SessionCommitTest do
+  use ExUnit.Case, async: true
+  alias Consumer.CommitProbe
+
+  @reference {Plug.Test, Plug.Conn, Plug.Session}
+  @generated {Temper.Plug.Test, Temper.Plug.Conn, Temper.Plug.Session}
+  @old %{"count" => 1}
+  @updated %{"count" => 2}
+
+  defp trace(acc) do
+    receive do
+      {:step, step} -> trace([step | acc])
+      {:plug_conn, :sent} -> trace([:sent | acc])
+    after
+      0 -> Enum.reverse(acc)
+    end
+  end
+
+  defp run({client, api, session}, action, fault) do
+    table = :ets.new(:sessions, [:private])
+    :ets.insert(table, {"old", @old})
+    config = session.init(key: "sid", store: CommitProbe, probe: {table, fault})
+
+    request = fn cookie ->
+      conn = client.conn(:get, "/cart")
+      conn = if cookie, do: client.put_req_cookie(conn, "sid", cookie), else: conn
+      session.call(conn, config)
+    end
+
+    conn =
+      request.("old")
+      |> api.register_before_send(&tap(&1, fn _ -> CommitProbe.step(fault, :after_store) end))
+      |> api.fetch_session()
+      |> api.put_session(:count, 2)
+      |> api.configure_session([{action, true}])
+      |> api.register_before_send(&tap(&1, fn _ -> CommitProbe.step(fault, :before_store) end))
+
+    result =
+      try do
+        sent = api.send_resp(%{conn | adapter: {CommitProbe, fault}}, 200, "ok")
+        {:ok, sent.state, sent.resp_cookies}
+      rescue
+        error -> {:error, List.last(Module.split(error.__struct__)), Exception.message(error)}
+      end
+
+    steps = trace([])
+
+    # A failed response leaves the client holding its original cookie.
+    cookie =
+      case result do
+        {:ok, :sent, %{"sid" => %{max_age: 0}}} -> nil
+        {:ok, :sent, %{"sid" => %{value: key}}} -> key
+        _ -> "old"
+      end
+
+    next = request.(cookie) |> api.fetch_session() |> api.get_session()
+    records = Map.new(:ets.tab2list(table))
+    :ets.delete(table)
+    {result, steps, records, next}
+  end
+
+  defp compare(action, fault) do
+    expected = run(@reference, action, fault)
+    actual = run(@generated, action, fault)
+    assert actual === expected
+    {result, steps, records, next} = actual
+
+    if fault == :none do
+      assert {:ok, :sent, _} = result
+      assert List.last(steps) == :sent
+      assert next == if(action == :drop, do: %{}, else: @updated)
+    else
+      kind =
+        case fault do
+          :overflow -> "CookieOverflowError"
+          :newline -> "InvalidHeaderError"
+          _ -> "ArgumentError"
+        end
+
+      assert {:error, ^kind, _} = result
+      refute :sent in steps
+      assert next == Map.get(records, "old", %{})
+    end
+
+    records
+  end
+
+  test "later failures preserve store changes even when the client receives no cookie" do
+    for action <- [:write, :renew, :drop],
+        fault <- [:none, :before_store, :after_store, :delivery] do
+      records = compare(action, fault)
+
+      cond do
+        fault == :before_store -> assert records == %{"old" => @old}
+        action == :drop -> assert records == %{}
+        action == :renew -> assert records == %{"new" => @updated}
+        true -> assert records == %{"old" => @updated}
+      end
+    end
+  end
+
+  test "a failed renewal can delete the original before the replacement write fails" do
+    for action <- [:renew, :drop], do: assert(compare(action, :delete) == %{"old" => @old})
+    assert compare(:renew, :put) == %{}
+    assert compare(:write, :put) == %{"old" => @old}
+  end
+
+  test "cookie encoding errors happen after persistence" do
+    for fault <- [:overflow, :newline] do
+      assert compare(:renew, fault) == %{"new" => @updated}
+      assert compare(:write, fault) == %{"old" => @updated}
+    end
+  end
+end
