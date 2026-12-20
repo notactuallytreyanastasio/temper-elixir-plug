@@ -19,11 +19,11 @@ classes-write-back-through-field	pass
 imports-types	Elixir currently requires one module per library
 interfaces-empty	pass
 interfaces-pure-virtual	Interface
-control-flow-bubble	BlockValue
+control-flow-bubble	non-class type check
 semantics-mutually-referencing-types	pass
 types-float-basics	core.type Float64.toString()
 types-int-limits	core.type String.toInt32()
-casts-specific	BlockValue
+casts-specific	pass
 imports-values	Elixir currently requires one module per library
 types-list-empty	pass
 control-flow-for-of-folded	collection callback requiring mutable state
@@ -33,7 +33,7 @@ functions-locals	New
 functions-simple-locals	pass
 imports-functions	Elixir currently requires one module per library
 types-list-sorting	core.type List.toListBuilder()
-classes-property-order	BlockValue
+classes-property-order	pass
 functions-defaulting	non-literal or mutable module binding
 functions-named-args	non-literal or mutable module binding
 regression-minimal-repro	pass

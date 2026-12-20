@@ -753,15 +753,16 @@ impl Generator<'_> {
                 self.eval(value, lines)
             }
             IsNull { value } => Ok(format!("is_nil({})", self.eval(value, lines)?)),
-            // Nullable identity tests bind operands once before testing
-            // for nil. Keep the bindings inside lazy branches in pure code.
+            // Keep statements inside the selected expression arm. Rebinding
+            // an outer local needs an explicit result at the join, so only
+            // introduce fresh locals and evaluate discarded expressions.
             BlockValue { stmts, value }
                 if self
                     .p
                     .nodes
                     .list(stmts)
                     .iter()
-                    .all(|&s| matches!(self.p.nodes.get(s), Let { .. })) =>
+                    .all(|&s| matches!(self.p.nodes.get(s), Let { .. } | ExprStatement { .. })) =>
             {
                 let mut bindings = self
                     .p
@@ -816,8 +817,8 @@ impl Generator<'_> {
             Panic {} => Ok("raise(\"Temper panic\")".into()),
             OrElse { body, fallback } => Ok(format!(
                 "(try do {} catch :temper_bubble -> {} end)",
-                self.eval(body, lines)?,
-                self.eval(fallback, lines)?
+                self.lazy(body)?,
+                self.lazy(fallback)?
             )),
             CallFunction { callee, args, .. }
                 if self.p.modules[0]
