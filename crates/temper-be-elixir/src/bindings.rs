@@ -97,6 +97,17 @@ enum Binding {
         accepts: String,
         connection: String,
     },
+    PlugStatic {
+        module: String,
+        function: String,
+        reserved: String,
+        delimiter: String,
+        cache: String,
+        range: String,
+        connection: String,
+        utils: String,
+        router_utils: String,
+    },
     PlugBuilder {
         module: String,
         function: String,
@@ -380,6 +391,7 @@ pub(crate) struct HostModule {
     pub text: String,
     pub needs_plug: bool,
     pub needs_telemetry: bool,
+    pub needs_mime: bool,
     pub needs_crypto: bool,
     pub children: Vec<String>,
 }
@@ -419,8 +431,8 @@ impl Generator<'_> {
                 if field != "resp_headers" {
                     return Err(format!("{FILE}: header checks require resp_headers"));
                 }
-                let key = self.header_predicate(m, &checks.key, &[":", "\n", "\r", "\0"])?;
-                let value = self.header_predicate(m, &checks.value, &["\n", "\r", "\0"])?;
+                let key = self.delimiter_predicate(m, &checks.key, &[":", "\n", "\r", "\0"])?;
+                let value = self.delimiter_predicate(m, &checks.value, &["\n", "\r", "\0"])?;
                 predicates.insert(module, (key, value));
             }
         }
@@ -500,6 +512,9 @@ impl Generator<'_> {
                     module, function, ..
                 }
                 | Binding::JsonParser {
+                    module, function, ..
+                }
+                | Binding::PlugStatic {
                     module, function, ..
                 }
                 | Binding::PlugBuilder {
@@ -1053,6 +1068,75 @@ impl Generator<'_> {
             functions.push(body);
         }
         for binding in &bindings {
+            if let Binding::PlugStatic {
+                module,
+                connection,
+                utils,
+                router_utils,
+                ..
+            } = binding
+            {
+                if modules[module.as_str()].len() != 1 {
+                    return Err(format!(
+                        "{FILE}: plug_static requires a dedicated module {module}"
+                    ));
+                }
+                if !matches!(
+                    definitions.get(&(router_utils, "split".into(), 1)),
+                    Some(Binding::RouterUtils { .. })
+                ) {
+                    return Err(format!(
+                        "{FILE}: plug_static requires router_utils in {router_utils}"
+                    ));
+                }
+                if !matches!(
+                    definitions.get(&(utils, "params".into(), 1)),
+                    Some(Binding::BinaryMap { .. })
+                ) || !matches!(
+                    definitions.get(&(utils, "list".into(), 1)),
+                    Some(Binding::BinaryList { .. })
+                ) {
+                    return Err(format!(
+                        "{FILE}: plug_static requires params/1 and list/1 in {utils}"
+                    ));
+                }
+                for (name, arity) in [
+                    ("put_resp_header", 3),
+                    ("merge_resp_headers", 2),
+                    ("prepend_resp_headers", 2),
+                    ("halt", 1),
+                    ("send_file", 5),
+                    ("send_resp", 3),
+                ] {
+                    let owner = definitions
+                        .get(&(connection, name.to_owned(), arity))
+                        .copied();
+                    let valid = match (name, owner) {
+                        (
+                            "put_resp_header" | "merge_resp_headers",
+                            Some(Binding::PutHeader { field, .. }),
+                        )
+                        | ("prepend_resp_headers", Some(Binding::PrependHeaders { field, .. })) => {
+                            field == "resp_headers"
+                        }
+                        (
+                            "halt",
+                            Some(Binding::Conn {
+                                update: Some(field),
+                                ..
+                            }),
+                        ) => field == "halted",
+                        ("send_file", Some(Binding::SendFile { .. }))
+                        | ("send_resp", Some(Binding::SendResp { .. })) => true,
+                        _ => false,
+                    };
+                    if !valid {
+                        return Err(format!(
+                            "{FILE}: plug_static requires {name}/{arity} in {connection}"
+                        ));
+                    }
+                }
+            }
             if let Binding::PlugBuilder {
                 module, connection, ..
             } = binding
@@ -1205,10 +1289,13 @@ impl Generator<'_> {
                     ));
                 }
             }
-            if let Binding::RequestId { connection, .. } | Binding::RewriteOn { connection, .. } =
-                binding
+            if let Binding::RequestId { connection, .. }
+            | Binding::RewriteOn { connection, .. }
+            | Binding::PlugStatic { connection, .. } = binding
             {
-                let kind = if matches!(binding, Binding::RequestId { .. }) {
+                let kind = if matches!(binding, Binding::PlugStatic { .. }) {
+                    "plug_static"
+                } else if matches!(binding, Binding::RequestId { .. }) {
                     "request_id"
                 } else {
                     "rewrite_on"
@@ -1245,7 +1332,10 @@ impl Generator<'_> {
                         "{FILE}: {kind} requires a request header lookup returning List<String> in {connection}"
                     ));
                 }
-                if matches!(binding, Binding::RewriteOn { .. }) {
+                if matches!(
+                    binding,
+                    Binding::RewriteOn { .. } | Binding::PlugStatic { .. }
+                ) {
                     continue;
                 }
                 if !matches!(owner("assign", 3), Some(Binding::ConnMap { field, .. }) if field == "assigns")
@@ -1386,6 +1476,9 @@ impl Generator<'_> {
             text,
             needs_plug,
             needs_telemetry,
+            needs_mime: bindings
+                .iter()
+                .any(|b| matches!(b, Binding::PlugStatic { .. })),
             needs_crypto,
             children,
         }))
@@ -1393,7 +1486,7 @@ impl Generator<'_> {
 
     // The host may supply arbitrary bytes. Check the entire predicate
     // before passing it binaries or trusting it to reject delimiters.
-    fn header_predicate(
+    fn delimiter_predicate(
         &self,
         m: &Module,
         name: &str,
@@ -2243,6 +2336,68 @@ end"
                         &media_predicate(accepts, "JSON")?,
                     );
                 return Ok(("parse".into(), 5, code));
+            }
+            Binding::PlugStatic {
+                reserved,
+                delimiter,
+                cache,
+                range,
+                connection,
+                utils,
+                router_utils,
+                ..
+            } => {
+                if !matches!(sig.params,[TypeId::STRING,path,mount,only,prefixes]
+                    if [*path,*mount,*only,*prefixes].iter().all(|&t|t==sig.result)
+                    && self.core_type(sig.result,"core.type List") && self.p.types.args(sig.result)==[TypeId::STRING])
+                {
+                    return Err("expected static path selector with four string lists".into());
+                }
+                let (check, params, body, signature) = exported(reserved)?;
+                let n = &self.p.nodes;
+                let valid = matches!((n.list(params),n.kids(body)),([arg],[stmt])
+                    if self.membership_literals(*stmt).is_some_and(|(subject,literals)|
+                        matches!(n.get(*arg),Node::Param{decl} if decl==subject)
+                        && literals.len()==3 && ["",".",".."].iter().all(|&part| literals.iter().any(|&id|
+                            matches!(n.get(id),Node::StringLit{value} if self.p.strings.get(value)==part)))));
+                if !valid
+                    || !self.p.decls.type_params(check).is_empty()
+                    || signature.params != [TypeId::STRING]
+                    || signature.result != TypeId::BOOLEAN
+                {
+                    return Err(
+                        "expected static segment predicate for empty, dot and double dot".into(),
+                    );
+                }
+                let separators = self.delimiter_predicate(m, delimiter, &["/", "\\", ":", "\0"])?;
+                let (policy, _, _, action) = exported(cache)?;
+                if !matches!((self.p.decls.type_params(policy),action.params),
+                    ([t],[TypeId::STRING,TypeId::BOOLEAN,TypeId::BOOLEAN,a,b,c])
+                    if opaque(action.result,*t) && [*a,*b,*c]==[action.result;3])
+                {
+                    return Err("expected static cache selector with three opaque results".into());
+                }
+                let (interval, _, _, bounds) = exported(range)?;
+                if !matches!((self.p.decls.type_params(interval),bounds.params),
+                    ([t],[TypeId::INT64,TypeId::INT64,last,TypeId::BOOLEAN,whole,partial])
+                    if self.p.types.nullable_of(TypeId::INT64)==Some(*last)
+                    && opaque(bounds.result,*t) && *whole==bounds.result
+                    && self.matches_callback(*partial,&[TypeId::INT64;2],bounds.result))
+                {
+                    return Err("expected static range with inclusive Int64 endpoints".into());
+                }
+                let portable = |d| format!("{}.{}", self.root, self.names.get(d));
+                let code = include_str!("static.ex")
+                    .trim_end()
+                    .replace("Temper.Portable.static_path", &target)
+                    .replace("Temper.Portable.invalid_static_segment", &portable(check))
+                    .replace("Temper.Portable.static_delimiter", &separators)
+                    .replace("Temper.Portable.static_cache", &portable(policy))
+                    .replace("Temper.Portable.static_range", &portable(interval))
+                    .replace("Temper.RouterUtils", router_utils)
+                    .replace("Temper.Connection", connection)
+                    .replace("Temper.Utils", utils);
+                return Ok(("call".into(), 2, code));
             }
             Binding::PlugBuilder { connection, .. } => {
                 if !matches!((self.p.decls.type_params(decl),sig.params),

@@ -1,0 +1,36 @@
+test("static selection filters only the first segment below the mount") {
+  let empty: List<String> = [];
+  let path = ["public", "css", "app.css"];
+  let mount = ["public"];
+  assert(staticPath("GET", path, mount, ["css"], empty)[1] == "app.css");
+  assert(staticPath("HEAD", path, mount, empty, ["cs"])[0] == "css");
+  assert(staticPath("GET", path, mount, empty, ["ss"]).length == 0);
+  assert(staticPath("GET", path, mount, ["app.css"], empty).length == 0);
+  assert(staticPath("GET", path, ["other"], empty, empty).length == 0);
+  assert(staticPath("POST", path, mount, empty, empty).length == 0);
+  assert(staticPath("GET", mount, mount, empty, empty).length == 0);
+}
+
+test("decoded static paths must contain ordinary components") {
+  for (let part of ["", ".", "..", "part/name", "a\\b", "a:b", "a\u{0}b"]) {
+    assert(invalidStaticSegment(part) || staticDelimiter(part));
+  }
+  assert(!invalidStaticSegment("π..txt") && !staticDelimiter("π..txt"));
+}
+
+test("only a leading version flag takes precedence over ETags") {
+  assert(staticCache<Int>("vsn=1", true, true, 1, 2, 3) == 1);
+  assert(staticCache<Int>("vsn=1", false, true, 1, 2, 3) == 2);
+  assert(staticCache<Int>("a&vsn=1", true, true, 1, 2, 3) == 2);
+  assert(staticCache<Int>("", true, false, 1, 2, 3) == 3);
+}
+
+test("byte ranges clamp ends and preserve wide offsets") {
+  let pair: fn (Int64, Int64): String = fn (start: Int64, end: Int64): String { "${start}-${end}" };
+  assert(staticRange<String>(5i64, 2i64, null, true, "", pair) == "3-4");
+  assert(staticRange<String>(5i64, 2i64, null, false, "", pair) == "2-4");
+  assert(staticRange<String>(5i64, 0i64, 9i64, false, "", pair) == "");
+  assert(staticRange<String>(5i64, 4i64, 3i64, false, "", pair) == "");
+  assert(staticRange<String>(5i64, 6i64, null, true, "", pair) == "");
+  assert(staticRange<String>(5000000000i64, 3i64, null, true, "", pair) == "4999999997-4999999999");
+}

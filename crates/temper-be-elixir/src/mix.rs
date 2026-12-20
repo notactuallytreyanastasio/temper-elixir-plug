@@ -19,13 +19,19 @@ pub fn project(
         if version.is_empty() { "0.0.0" } else { version },
         Spelling::SemVer,
     ));
-    let deps = if host.is_some_and(|h| h.needs_telemetry) {
-        r#"[{:plug, "~> 1.18.1"}, {:telemetry, "~> 1.0"}]"#
-    } else if host.is_some_and(|h| h.needs_plug) {
-        r#"[{:plug, "~> 1.18.1"}]"#
-    } else {
-        "[]"
-    };
+    let mut packages = Vec::new();
+    if let Some(host) = host {
+        if host.needs_plug {
+            packages.push(r#"{:plug, "~> 1.18.1"}"#);
+        }
+        if host.needs_telemetry {
+            packages.push(r#"{:telemetry, "~> 1.0"}"#);
+        }
+        if host.needs_mime {
+            packages.push(r#"{:mime, "~> 2.0"}"#);
+        }
+    }
+    let deps = format!("[{}]", packages.join(", "));
     let applications = if host.is_some_and(|h| h.needs_crypto) {
         "[:logger, :crypto]"
     } else {

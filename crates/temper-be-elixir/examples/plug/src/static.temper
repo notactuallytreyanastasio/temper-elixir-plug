@@ -1,0 +1,63 @@
+// Filter the raw path before URI decoding. A mount alone is a pass-through.
+export let staticPath(
+  method: String, path: List<String>, mount: List<String>,
+  only: List<String>, prefixes: List<String>,
+): List<String> {
+  let skip: List<String> = [];
+  if (method != "GET" && method != "HEAD") { return skip; }
+  if (path.length <= mount.length) { return skip; }
+  var i = 0;
+  for (let segment of mount) {
+    if (path[i] != segment) { return skip; }
+    i += 1;
+  }
+  let rest = path.slice(i, path.length);
+  if (only.length == 0 && prefixes.length == 0) { return rest; }
+  let first = rest[0];
+  if (staticExact(only, first) || staticPrefix(prefixes, first)) { rest } else { skip }
+}
+
+let staticExact(only: List<String>, first: String): Boolean {
+  for (let name of only) {
+    if (first == name) { return true; }
+  }
+  false
+}
+
+let staticPrefix(prefixes: List<String>, first: String): Boolean {
+  for (let prefix of prefixes) {
+    if (first.indexOf(prefix) == String.begin) { return true; }
+  }
+  false
+}
+
+export let invalidStaticSegment(part: String): Boolean {
+  part == "" || part == "." || part == ".."
+}
+
+export let staticDelimiter(part: String): Boolean {
+  part.indexOf("/") is StringIndex || part.indexOf("\\") is StringIndex ||
+    part.indexOf(":") is StringIndex || part.indexOf("\u{0}") is StringIndex
+}
+
+export let staticCache<T>(
+  query: String, versioned: Boolean, tagged: Boolean, immutable: T, etag: T, disabled: T,
+): T {
+  if (versioned && query.indexOf("vsn=") == String.begin) { immutable } else if (tagged) { etag } else { disabled }
+}
+
+// Use inclusive endpoints. A suffix counts back from the end of the file.
+export let staticRange<T>(
+  size: Int64, first: Int64, last: Int64?, suffix: Boolean,
+  whole: T, partial: fn (Int64, Int64): T,
+): T {
+  let end = size - 1i64;
+  if (suffix) {
+    if (first <= 0i64 || first >= size) { whole } else { partial(size - first, end) }
+  } else if (first < 0i64 || (last != null && last < first)) {
+    whole
+  } else {
+    let stop = if (last == null || last > end) { end } else { last };
+    if (first == 0i64 && stop == end) { whole } else { partial(first, stop) }
+  }
+}
