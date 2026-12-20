@@ -51,7 +51,7 @@ types-int-shifty	pass
 types-list-reduce	pass
 types-map	pass
 algos-myers-diff	pass
-classes-object-literals	Elixir imports require functions, scalar constants or immutable classes without runtime initialization or tests
+classes-object-literals	pass
 control-flow-loops	pass
 interfaces-property-members	pass
 semantics-constness	pass

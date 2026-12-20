@@ -192,7 +192,7 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
             let exports = imports::Imports::exports(&generator)?;
             text.push_str(&generator.dependency(module)?);
             text.push('\n');
-            imports.register_classes(&p, module, &alias, &names)?;
+            imports.register_types(&p, module, &alias, &names)?;
             for decl in exports {
                 imports.symbols.insert(decl, alias.clone());
             }

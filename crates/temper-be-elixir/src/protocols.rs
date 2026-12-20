@@ -7,19 +7,27 @@ use temper_tmpl::{
 };
 
 impl Generator<'_> {
-    // Only ordinary dispatch interfaces emit a protocol. Marker interfaces,
-    // static namespaces and native functions have no impl_for/1 to call.
+    // Lookup by declaration, including aliases of exported interfaces.
+    // @fun values use native functions and have no dispatch table.
+    fn interface_members(&self, target: DeclId) -> Option<Kids> {
+        if self.p.decls.get(target).facts.contains(Facts::FUN) {
+            return None;
+        }
+        self.imports.interfaces.get(&target).copied().or_else(|| {
+            self.current
+                .all_items()
+                .find_map(|item| match self.p.nodes.get(item) {
+                    Node::Interface { decl, members } if decl == target => Some(members),
+                    _ => None,
+                })
+        })
+    }
+
+    // Marker interfaces and static namespaces have no impl_for/1.
     pub(super) fn dispatch_protocol(&self, ty: temper_tmpl::TypeId) -> Option<String> {
         let target = nominal_decl(self.p, ty)?;
-        self.current.all_items().find_map(|id| {
-            let Node::Interface { decl, members } = self.p.nodes.get(id) else {
-                return None;
-            };
-            (target == decl
-                && !self.p.decls.get(decl).facts.contains(Facts::FUN)
-                && !self.static_only(members))
-            .then(|| self.module_name(decl))
-        })
+        let members = self.interface_members(target)?;
+        (!self.static_only(members)).then(|| self.module_name(target))
     }
 
     // Static functions and constants never take a dispatch receiver.
@@ -43,10 +51,14 @@ impl Generator<'_> {
                 return false;
             };
             ancestors(p, decl).into_iter().any(|parent| {
-                module.items.iter().any(|&id| {
-                    matches!(p.nodes.get(id),
-                    Node::Interface { decl, members } if decl == parent && !self.static_only(members))
-                })
+                let in_library = self.imports.interfaces.contains_key(&parent)
+                    || module.items.iter().any(|&id| {
+                        matches!(p.nodes.get(id), Node::Interface {decl, ..} if decl == parent)
+                    });
+                in_library
+                    && self
+                        .interface_members(parent)
+                        .is_some_and(|m| !self.static_only(m))
             })
         })
     }
@@ -56,11 +68,10 @@ impl Generator<'_> {
     pub(super) fn check_parents(&self, id: NodeId, decl: DeclId) -> Result<(), String> {
         let p = self.p;
         for &ty in p.decls.supers(decl) {
-            let parent = nominal_decl(p, ty);
-            if !self.current.all_items().any(|item| {
-                matches!(p.nodes.get(item),
-                Node::Interface { decl, .. } if Some(decl) == parent && !p.decls.get(decl).facts.contains(Facts::FUN))
-            }) {
+            if nominal_decl(p, ty)
+                .and_then(|d| self.interface_members(d))
+                .is_none()
+            {
                 return Err(self.unsupported(id, "class supertypes"));
             }
         }
@@ -204,12 +215,7 @@ impl Generator<'_> {
         self.check_parents(id, class)?;
         for parent in ancestors(p, class) {
             let abstract_members = self
-                .current
-                .all_items()
-                .find_map(|item| match p.nodes.get(item) {
-                    Node::Interface { decl, members } if decl == parent => Some(members),
-                    _ => None,
-                })
+                .interface_members(parent)
                 .ok_or_else(|| self.unsupported(id, "class supertypes"))?;
             if self.static_only(abstract_members) {
                 continue;
@@ -230,6 +236,10 @@ impl Generator<'_> {
                 };
                 let target = crate::state::implementation(p, class, members, method)
                     .ok_or_else(|| self.unsupported(item, "unresolved interface override"))?;
+                // A dependency already emitted its protocol without a heap argument.
+                if self.imports.interfaces.contains_key(&parent) && self.effects.needs(target) {
+                    return Err(self.unsupported(item, "stateful imported protocol implementation"));
+                }
                 let args = self.protocol_args(method, p.nodes.list(params).len());
                 let head = format!("def {}({})", self.names.get(method), args.join(", "));
                 let mut actual = vec!["receiver".to_owned()];

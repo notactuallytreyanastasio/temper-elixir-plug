@@ -1,5 +1,5 @@
 //! A dependency can share the generated source file without sharing the
-//! entry module's state. Check exported signatures and class layouts before publishing names.
+//! entry module's state. Check exported signatures and type layouts before publishing names.
 use crate::translate::Generator;
 use std::collections::{HashMap, HashSet};
 use temper_tmpl::{DeclId, Facts, Module, Node, Program, TypeId, naming};
@@ -8,7 +8,8 @@ use temper_tmpl::{DeclId, Facts, Module, Node, Program, TypeId, naming};
 pub(super) struct Imports {
     pub symbols: HashMap<DeclId, String>,
     modules: HashSet<String>,
-    pub classes: HashMap<DeclId, String>,
+    pub types: HashMap<DeclId, String>,
+    pub interfaces: HashMap<DeclId, temper_tmpl::Kids>,
 }
 
 impl Imports {
@@ -36,7 +37,7 @@ impl Imports {
         Ok(name)
     }
 
-    pub fn register_classes(
+    pub fn register_types(
         &mut self,
         p: &Program,
         module: &Module,
@@ -44,7 +45,7 @@ impl Imports {
         names: &naming::NameMap,
     ) -> Result<(), String> {
         for &item in &module.items {
-            if let Node::Class { decl, .. } = p.nodes.get(item) {
+            if let Node::Class { decl, .. } | Node::Interface { decl, .. } = p.nodes.get(item) {
                 // Reserve even private names. A directory module may be
                 // emitted either before or after the class with that path.
                 let name = format!("{root}.{}", names.get(decl));
@@ -52,7 +53,10 @@ impl Imports {
                     return Err(format!("duplicate Elixir dependency module {name}"));
                 }
                 if p.decls.get(decl).facts.contains(Facts::EXPORTED) {
-                    self.classes.insert(decl, name);
+                    self.types.insert(decl, name);
+                    if let Node::Interface { members, .. } = p.nodes.get(item) {
+                        self.interfaces.insert(decl, members);
+                    }
                 }
             }
         }
@@ -77,7 +81,7 @@ impl Imports {
             || !module.tests.is_empty()
             || !module.test_items.is_empty()
             || module.items.iter().any(|&id| match p.nodes.get(id) {
-                Node::Function { .. } | Node::Class { .. } => false,
+                Node::Function { .. } | Node::Class { .. } | Node::Interface { .. } => false,
                 Node::ModuleLet { decl } => {
                     !initialized.contains(&decl)
                         || p.decls.get(decl).facts.contains(Facts::VAR)
@@ -89,15 +93,36 @@ impl Imports {
             })
         {
             return Err(
-                "Elixir imports require functions, scalar constants or immutable classes without runtime initialization or tests"
+                "Elixir imports require functions, scalar constants, interfaces or immutable classes without runtime initialization or tests"
                     .into(),
             );
         }
         let mut exports = Vec::new();
         for &item in &generator.current.items {
-            if let Node::Class { decl, members } = p.nodes.get(item) {
+            if let Node::Interface { decl, members } = p.nodes.get(item) {
                 if !p.decls.type_params(decl).is_empty()
                     || !p.decls.supers(decl).is_empty()
+                    || p.decls.get(decl).facts.contains(Facts::FUN)
+                    || !p
+                        .nodes
+                        .list(members)
+                        .iter()
+                        .all(|&id| match p.nodes.get(id) {
+                            Node::AbstractMethod { decl, .. } | Node::Method { decl, .. } => {
+                                signature(generator, decl)
+                            }
+                            _ => false,
+                        })
+                {
+                    return Err(format!(
+                        "unsupported Elixir import interface {}",
+                        p.name(decl)
+                    ));
+                }
+                continue;
+            }
+            if let Node::Class { decl, members } = p.nodes.get(item) {
+                if !p.decls.type_params(decl).is_empty()
                     || !p
                         .nodes
                         .list(members)
@@ -162,17 +187,18 @@ pub(super) fn scalar(ty: TypeId) -> bool {
 
 fn signature(generator: &Generator<'_>, decl: DeclId) -> bool {
     let p = generator.p;
-    // All classes in this dependency pass the same layout checks before
+    // All types in this dependency pass the same layout checks before
     // publication. Preserve declaration identity for re-used imported types.
     let supported = |ty| {
         let ty = p.types.non_null(ty);
         scalar(ty)
             || temper_tmpl::analysis::nominal_decl(p, ty).is_some_and(|owner| {
-                generator.imports.classes.contains_key(&owner)
+                generator.imports.types.contains_key(&owner)
                     || p.decls.get(owner).facts.contains(Facts::EXPORTED)
-                        && generator.current.items.iter().any(
-                            |&item| matches!(p.nodes.get(item),Node::Class{decl,..} if decl==owner),
-                        )
+                        && generator.current.items.iter().any(|&item| {
+                            matches!(p.nodes.get(item),
+                                Node::Class { decl, .. } | Node::Interface { decl, .. } if decl == owner)
+                        })
             })
     };
     !generator.effects.needs(decl)

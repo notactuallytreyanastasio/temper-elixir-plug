@@ -67,7 +67,7 @@ impl Generator<'_> {
         if self.class == Some(decl) {
             return "__MODULE__".into();
         }
-        if let Some(name) = self.imports.classes.get(&decl) {
+        if let Some(name) = self.imports.types.get(&decl) {
             return format!("{}{name}", self.module_prefix("Temper"));
         }
         let name = self.names.get(decl);
@@ -80,7 +80,7 @@ impl Generator<'_> {
 
     pub(super) fn available_member(&self, member: DeclId) -> bool {
         let owner = self.p.decls.get(member).owner;
-        if self.imports.classes.contains_key(&owner) {
+        if self.imports.types.contains_key(&owner) {
             let facts = self.p.decls.get(member).facts;
             return !facts.contains(Facts::PRIVATE) && !facts.contains(Facts::PROTECTED);
         }
@@ -93,7 +93,7 @@ impl Generator<'_> {
     }
 
     fn available_class(&self, owner: DeclId) -> bool {
-        self.imports.classes.contains_key(&owner)
+        (self.imports.types.contains_key(&owner) && !self.imports.interfaces.contains_key(&owner))
             || self
                 .current
                 .all_items()
