@@ -48,7 +48,7 @@ impl Generator<'_> {
         Some((decl, *stmt))
     }
 
-    fn pair_field(&self, expr: NodeId, param: DeclId, name: &str) -> bool {
+    pub(super) fn pair_field(&self, expr: NodeId, param: DeclId, name: &str) -> bool {
         let nodes = &self.p.nodes;
         let Node::GetField { field, object } = nodes.get(expr) else {
             return false;

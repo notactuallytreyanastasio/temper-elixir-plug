@@ -1,0 +1,125 @@
+//! A BEAM map can answer key-based queries, but does not record insertion
+//! order. Only replace a builder when the entire mutation is private.
+use super::{DeclId, Generator, Kids, Node, NodeId};
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum MapUpdate {
+    Put,
+    Merge,
+}
+
+impl Generator<'_> {
+    pub(super) fn map_operand(&self, id: NodeId) -> bool {
+        let ty = self.p.types.non_null(self.p.nodes.ty(id));
+        self.core_type(ty, "core.type Map") || self.core_type(ty, "core.type Mapped")
+    }
+
+    pub(crate) fn map_update(&self, params: Kids, body: NodeId) -> Option<MapUpdate> {
+        use Node::*;
+        let n = &self.p.nodes;
+        let param = |id| match n.get(id) {
+            Param { decl } => Some(decl),
+            _ => None,
+        };
+        let read = |id| match n.get(id) {
+            Local { local } => Some(local),
+            _ => None,
+        };
+        let method = |id, expected: &str| {
+            let CallMethod {
+                receiver,
+                method,
+                args,
+                ..
+            } = n.get(id)
+            else {
+                return None;
+            };
+            (self.qname(method) == expected).then_some((receiver, n.list(args)))
+        };
+        match (n.list(params), n.kids(body)) {
+            ([source, key, value], [init, write, finish]) => {
+                let Let {
+                    local,
+                    init: Some(make),
+                } = n.get(*init)
+                else {
+                    return None;
+                };
+                let ExprStatement { expr } = n.get(*write) else {
+                    return None;
+                };
+                let Return {
+                    value: Some(snapshot),
+                } = n.get(*finish)
+                else {
+                    return None;
+                };
+                let (map, []) = method(make, "core.type Mapped.toMapBuilder()")? else {
+                    return None;
+                };
+                let (dest, [k, v]) = method(expr, "core.type MapBuilder.set()")? else {
+                    return None;
+                };
+                let (result, []) = method(snapshot, "core.type Mapped.toMap()")? else {
+                    return None;
+                };
+                (self.core_type(n.ty(map), "core.type Map")
+                    && read(map)? == param(*source)?
+                    && read(dest)? == local
+                    && read(result)? == local
+                    && read(*k)? == param(*key)?
+                    && read(*v)? == param(*value)?)
+                .then_some(MapUpdate::Put)
+            }
+            ([source, entries], [finish]) => {
+                let Return { value: Some(fold) } = n.get(*finish) else {
+                    return None;
+                };
+                let (list, [seed, callback]) = method(fold, "core.type Listed.reduceFrom()")?
+                else {
+                    return None;
+                };
+                if read(list)? != param(*entries)?
+                    || read(*seed)? != param(*source)?
+                    || !self.core_type(n.ty(list), "core.type List")
+                {
+                    return None;
+                }
+                let FunctionLiteral { params, body, .. } = n.get(*callback) else {
+                    return None;
+                };
+                let ([state, item], [ret]) = (n.list(params), n.kids(body)) else {
+                    return None;
+                };
+                let Return { value: Some(call) } = n.get(*ret) else {
+                    return None;
+                };
+                let CallFunction { callee, args, .. } = n.get(call) else {
+                    return None;
+                };
+                let [acc, key, value] = n.list(args) else {
+                    return None;
+                };
+                let entry = param(*item)?;
+                if read(*acc)? != param(*state)?
+                    || !self.pair_field(*key, entry, "key")
+                    || !self.pair_field(*value, entry, "value")
+                    || !self.is_put(callee)
+                {
+                    return None;
+                }
+                Some(MapUpdate::Merge)
+            }
+            _ => None,
+        }
+    }
+
+    fn is_put(&self, callee: DeclId) -> bool {
+        self.p.modules[0].all_items().any(|id| {
+            matches!(self.p.nodes.get(id), Node::Function {decl,params,body}
+                if decl == callee && self.p.nodes.list(params).len() == 3
+                    && self.map_update(params, body) == Some(MapUpdate::Put))
+        })
+    }
+}

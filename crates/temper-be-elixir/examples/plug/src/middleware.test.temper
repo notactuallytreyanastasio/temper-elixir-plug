@@ -165,3 +165,19 @@ test("forward uses the original path and preserves an existing script prefix") {
   assert(result.value[0] == "root");
   assert(result.value[2] == "v1");
 }
+
+test("map updates preserve the original and replace duplicate keys") {
+  let original = new Map([new Pair("a", 1), new Pair("b", 2)]);
+  let next = setEntry<String, Int>(original, "a", 3);
+  let merged = mergeEntries<String, Int>(next, [
+    new Pair("c", 4), new Pair("b", 5), new Pair("c", 6),
+  ]);
+  assert(original["a"] == 1);
+  assert(!next.has("c"));
+  assert(merged.length == 3);
+  assert(merged["a"] == 3);
+  assert(merged["b"] == 5);
+  assert(merged["c"] == 6);
+  assert(merged.getOr("unknown", 7) == 7);
+  assert((merged["unknown"] orelse 9) == 9);
+}

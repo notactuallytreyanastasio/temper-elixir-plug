@@ -2950,6 +2950,10 @@ fn elixir_plug_string_and_branch_semantics() {
             include_str!("../../temper-be-elixir/examples/plug/src/callbacks.temper"),
         ),
         (
+            "maps.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/maps.temper"),
+        ),
+        (
             "headers.temper",
             include_str!("../../temper-be-elixir/examples/plug/src/headers.temper"),
         ),
@@ -2987,6 +2991,12 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(!adapters.contains("Temper.A.run_steps("));
         assert!(adapters.contains("Temper.A.forward_path(path, script, requested)"));
         assert!(text.contains("(prefix ++ suffix)"));
+        assert!(
+            text.contains("def set_entry(source, key, value), do: Map.put(source, key, value)")
+        );
+        assert!(
+            text.contains("def merge_entries(source, entries), do: Enum.into(entries, source)")
+        );
         assert!(!adapters.contains("Plug.run("));
         assert!(adapters.contains("Temper.A.method_override(conn.method, value)"));
         assert!(adapters.contains("Temper.A.request_url(Atom.to_string(conn.scheme)"));
@@ -3034,7 +3044,7 @@ fn elixir_plug_string_and_branch_semantics() {
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 36 of 36\n"), "{out}{err}");
+            assert!(out.ends_with("Tests passed: 38 of 38\n"), "{out}{err}");
         }
     });
 }

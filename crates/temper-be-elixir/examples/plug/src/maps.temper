@@ -1,0 +1,16 @@
+// Preserve the existing connection map and replace just the requested keys.
+export let setEntry<K extends MapKey<K>, V>(
+  source: Map<K, V>, key: K, value: V,
+): Map<K, V> {
+  let result = source.toMapBuilder();
+  result[key] = value;
+  result.toMap()
+}
+
+export let mergeEntries<K extends MapKey<K>, V>(
+  source: Map<K, V>, entries: List<Pair<K, V>>,
+): Map<K, V> {
+  entries.reduceFrom(source) { (current: Map<K, V>, entry: Pair<K, V>): Map<K, V> =>
+    setEntry<K, V>(current, entry.key, entry.value)
+  }
+}

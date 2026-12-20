@@ -10,6 +10,9 @@ mod collections;
 mod expressions;
 #[path = "exunit.rs"]
 mod exunit;
+#[path = "maps.rs"]
+mod maps;
+pub(crate) use maps::MapUpdate;
 #[path = "loops.rs"]
 mod loops;
 #[path = "updates.rs"]
@@ -294,6 +297,21 @@ impl Generator<'_> {
                     }
                     let head = format!("{visibility} {}", self.names.get(decl));
                     if !function.threaded
+                        && let Some(update) = self.map_update(params, body)
+                    {
+                        let expr = match update {
+                            MapUpdate::Put => {
+                                format!("{}Map.put({})", self.module_prefix("Map"), args.join(", "))
+                            }
+                            MapUpdate::Merge => format!(
+                                "{}Enum.into({}, {})",
+                                self.module_prefix("Enum"),
+                                args[1],
+                                args[0]
+                            ),
+                        };
+                        defs.push(format!("{head}({}), do: {expr}", args.join(", ")));
+                    } else if !function.threaded
                         && let Some(fold) = function.callback_fold(params, body)
                     {
                         defs.push(fold.emit(
@@ -715,6 +733,16 @@ impl Generator<'_> {
                 self.call_member(callee, None, args, lines)
             }
             This {} => Ok(self.receiver.into()),
+            New { ctor, args, .. } if self.qname(ctor) == "core.type Map.constructor()" => {
+                let [entries] = self.p.nodes.list(args) else {
+                    return Err(self.unsupported(id, "Map constructor arity"));
+                };
+                Ok(format!(
+                    "{}Map.new({})",
+                    self.module_prefix("Map"),
+                    self.eval(*entries, lines)?
+                ))
+            }
             New { ctor, args, .. } if self.qname(ctor) == "core.type Pair.constructor()" => {
                 let [key, value] = self.p.nodes.list(args) else {
                     return Err(self.unsupported(id, "Pair constructor arity"));
@@ -815,6 +843,11 @@ impl Generator<'_> {
                     bindings.push(self.lazy(value)?);
                     Ok(format!("(\n{}\n)", indent(&bindings.join("\n"))))
                 }
+            }
+            Identical { left, right } | EqNullable { left, right, .. }
+                if self.map_operand(left) || self.map_operand(right) =>
+            {
+                Err(self.unsupported(id, "map identity comparison"))
             }
             Identical { left, right } | EqNullable { left, right, .. } => Ok(format!(
                 "({} === {})",
@@ -927,6 +960,30 @@ impl Generator<'_> {
                     ("core.type Int64.toInt32()", []) => {
                         self.helpers.borrow_mut().insert("defp temper_narrow(n) when n in -2147483648..2147483647, do: n\ndefp temper_narrow(_), do: throw(:temper_bubble)");
                         Ok(format!("temper_narrow({})", self.eval(receiver, lines)?))
+                    }
+                    ("core.type Mapped.get length()", []) => {
+                        Ok(format!("map_size({})", self.eval(receiver, lines)?))
+                    }
+                    ("core.type Mapped.has()", [key]) => Ok(format!(
+                        "{}Map.has_key?({}, {})",
+                        self.module_prefix("Map"),
+                        self.eval(receiver, lines)?,
+                        self.eval(*key, lines)?
+                    )),
+                    ("core.type Mapped.getOr()", [key, fallback]) => Ok(format!(
+                        "{}Map.get({}, {}, {})",
+                        self.module_prefix("Map"),
+                        self.eval(receiver, lines)?,
+                        self.eval(*key, lines)?,
+                        self.eval(*fallback, lines)?
+                    )),
+                    ("core.type Mapped.get()", [key]) => {
+                        self.helpers.borrow_mut().insert("defp temper_map_get(map, key) do\n  case Elixir.Map.fetch(map, key) do\n    {:ok, value} -> value\n    :error -> throw(:temper_bubble)\n  end\nend");
+                        Ok(format!(
+                            "temper_map_get({}, {})",
+                            self.eval(receiver, lines)?,
+                            self.eval(*key, lines)?
+                        ))
                     }
                     ("core.type String.split()", [sep]) => self.split_string(receiver, *sep, lines),
                     ("core.type List.get length()" | "core.type Listed.get length()", []) => {
