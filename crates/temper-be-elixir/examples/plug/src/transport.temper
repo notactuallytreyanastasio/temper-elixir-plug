@@ -37,3 +37,20 @@ export let sendChunk<D, R>(
 ): R {
   if (empty) { unchanged } else { write(data) }
 }
+
+export sealed interface ChunkReply {}
+export class ChunkAccepted() extends ChunkReply {}
+export class ChunkUpdated() extends ChunkReply {}
+export class ChunkFailed() extends ChunkReply {}
+
+// The host owns the body, next adapter payload and failure reason.
+// Evaluate only the action matching the reply from the single write.
+export let chunkReply<R>(
+  reply: ChunkReply, keep: fn (): R, advance: fn (): R, fail: fn (): R,
+): R {
+  if (reply is ChunkAccepted) {
+    keep()
+  } else if (reply is ChunkUpdated) {
+    advance()
+  } else { fail() }
+}

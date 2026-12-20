@@ -31,3 +31,13 @@ test("stop walking data as soon as a head is nonempty") {
   assert(emptyData<Int>(2, empty, cons, first, rest));
   assert(!emptyData<Int>(3, empty, cons, first, rest));
 }
+
+test("chunk replies invoke only the matching action") {
+  let never: fn (): Int = fn (): Int { panic() };
+  let keep: fn (): Int = fn (): Int { 1 };
+  let advance: fn (): Int = fn (): Int { 2 };
+  let fail: fn (): Int = fn (): Int { 3 };
+  assert(chunkReply<Int>(new ChunkAccepted(), keep, never, never) == 1);
+  assert(chunkReply<Int>(new ChunkUpdated(), never, advance, never) == 2);
+  assert(chunkReply<Int>(new ChunkFailed(), never, never, fail) == 3);
+}
