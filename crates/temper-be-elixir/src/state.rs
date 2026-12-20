@@ -20,6 +20,7 @@ pub struct Effects {
     access: HashMap<DeclId, Access>,
     threaded: HashSet<DeclId>,
     identity: HashSet<DeclId>,
+    pub list_calls: HashSet<temper_tmpl::NodeId>,
 }
 
 pub fn called(node: Node) -> Option<DeclId> {
@@ -98,14 +99,16 @@ fn provider(p: &Program, members: temper_tmpl::Kids, method: DeclId) -> Option<D
 }
 
 impl Effects {
-    pub fn analyze(p: &Program, module: &Module, names: &temper_tmpl::QNames) -> Self {
+    pub fn analyze(p: &Program, module: &Module, generator: &crate::translate::Generator) -> Self {
         let mut callers: HashMap<DeclId, Vec<DeclId>> = HashMap::new();
         let mut work = vec![];
         let mut compared = HashSet::new();
         let mut unknown_identity = false;
         let mut access = HashMap::<DeclId, Access>::new();
         let mut test_calls = HashSet::new();
-        let mut scan = |decl, body| {
+        let mut list_calls = HashSet::new();
+        let mut list_users = HashSet::new();
+        let mut scan = |decl, body, private_list: bool| {
             let summary = access.entry(decl).or_default();
             walk(p, body, &mut |id| {
                 // User-defined and synthesized == are ordinary calls. Only
@@ -133,6 +136,12 @@ impl Effects {
                     _ => {}
                 }
                 if let Some(target) = called(p.nodes.get(id)) {
+                    // Listed methods share their declaration between lists
+                    // and builders. Only the latter require state.
+                    if !private_list && generator.list_state_call(id, target) {
+                        list_calls.insert(id);
+                        list_users.insert(decl);
+                    }
                     if test_op(p, target).is_some() {
                         test_calls.insert(target);
                     }
@@ -140,16 +149,19 @@ impl Effects {
                 }
             });
         };
-        scan(DeclId::NONE, module.init);
+        scan(DeclId::NONE, module.init, false);
         for item in module.all_items().chain(module.tests.iter().copied()) {
             walk(p, item, &mut |id| match p.nodes.get(id) {
                 Node::Test { decl, body, .. } => {
                     work.push(decl);
-                    scan(decl, body);
+                    scan(decl, body, false);
                 }
-                Node::Function { decl, body, .. } | Node::Method { decl, body, .. } => {
-                    scan(decl, body)
+                Node::Function { decl, body, params } => {
+                    let private = generator.pair_store(params, body)
+                        || generator.concatenate(p.nodes.kids(body)).is_some();
+                    scan(decl, body, private)
                 }
+                Node::Method { decl, body, .. } => scan(decl, body, false),
                 Node::Field { decl } if p.decls.get(decl).facts.contains(Facts::VAR) => {
                     work.push(decl)
                 }
@@ -231,14 +243,17 @@ impl Effects {
         // Builder operations read or write an entry in the caller's heap.
         // As external calls they also prevent reuse across mutations.
         work.extend(callers.keys().copied().filter(|&target| {
-            names
+            generator
+                .qnames
                 .get(p.decls.get(target).owner)
                 .is_some_and(|name| name.to_string() == "core.type StringBuilder")
         }));
+        work.extend(list_users);
         // Mutable handles always need a key. An identity check
         // through any ancestor also observes the concrete instance.
         let mut effects = Self {
             identity: owners,
+            list_calls,
             access,
             ..Self::default()
         };

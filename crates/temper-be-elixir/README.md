@@ -382,6 +382,16 @@ The compiler generates host-facing callback modules from an optional
   List slices clamp both endpoints. A private builder with one append-all
   and an immediate snapshot becomes native list concatenation when both
   lists are local. A singleton literal on the left uses a native prepend.
+- Shared `ListBuilder<T>` values have reference identity. Each entry
+  in the explicit state map holds its length and a reversed list. Appends
+  and `removeLast` work at the head. Indexed operations, slices, copies
+  and snapshots can take linear time. Insertion and replacement check
+  bounds, `splice` clamps both endpoints and returns the removed elements,
+  and self-insertion snapshots its input before updating the builder.
+  A `Listed<T>` parameter can hold a list or a builder, so reading it
+  takes the current state. Calls on known immutable lists stay pure.
+  Collection callbacks operate on snapshots and still require a body
+  that needs no shared state. Sorting remains unsupported.
 - Immutable maps support construction, length, membership, lookup and
   lookup with a default. A missing key bubbles on indexed access. A
   present null value stays null even with a default. A private builder

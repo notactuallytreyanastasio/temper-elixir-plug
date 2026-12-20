@@ -5248,6 +5248,100 @@ fn elixir_pipeline_requires_distinct_opaque_types_and_ordered_dispatch() {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_list_builders_preserve_shared_state_and_snapshot_order() {
+    let source = r#"
+export class Bag(public items: ListBuilder<Int>) {
+  public add(n: Int): Void { items.add(n); }
+}
+export let first(items: Listed<Int>): Int { items.getOr(0, -1) }
+export let at(items: Listed<Int>, i: Int): Int { items.getOr(i, -1) }
+export let read(items: List<Int>): Int { items[0] }
+test("mutable fields share changes, snapshots and copies stay independent") {
+  let source = [1, 3];
+  let b = source.toListBuilder();
+  let bag = new Bag(b);
+  b.add(2, 1);
+  let snapshot = b.toList();
+  let copy = b.toListBuilder();
+  bag.add(4);
+  bag.items[0] = 8;
+  assert(first(b) == 8);
+  assert(first(source) == 1);
+  assert(b.length == 4);
+  assert(snapshot.length == 3);
+  assert(read(snapshot) == 1);
+  assert(snapshot.getOr(-1, 42) == 42);
+  assert(copy.removeLast() == 3);
+  assert(copy.length == 2);
+  assert(b[1] == 2);
+  assert(b.removeLast() == 4);
+  b.reverse();
+  assert(b[0] == 3);
+  b.clear();
+  assert(bag.items.isEmpty);
+  assert(first(b) == -1);
+}
+test("self insertion snapshots before mutation") {
+  let b = new ListBuilder<Int>();
+  b.add(1);
+  b.add(2);
+  b.addAll(b, 1);
+  assert(b.length == 4);
+  assert(b[1] == 1);
+  assert(b[2] == 2);
+  assert(at(b, -1) == -1);
+  assert(at(b, 4) == -1);
+  let middle = b.slice(1, 3);
+  assert(middle[0] == 1);
+  assert(middle[1] == 2);
+}
+export class Log() {
+  private parts: ListBuilder<String> = new ListBuilder<String>();
+  public record(s: String): Void { parts.add(s); }
+  public text(): String { parts.join(",") { p => p } }
+}
+test("independent field allocation and callback snapshots") {
+  let a = new Log();
+  let b = new Log();
+  a.record("first");
+  a.record("second");
+  assert(a.text() == "first,second");
+  assert(b.text() == "");
+}
+test("splice clamps both bounds and snapshots aliased replacements") {
+  let b = [1, 2, 3].toListBuilder();
+  let removed = b.splice(-2, 1, b);
+  assert(removed.length == 1);
+  assert(removed[0] == 1);
+  assert(b.length == 5);
+  let rest = b.splice(2, 99);
+  assert(rest.length == 3);
+  assert(rest[0] == 3);
+  let prefix = b.splice(null, null, [8]);
+  assert(prefix.length == 2);
+  assert(b[0] == 8);
+  assert(b == b);
+  assert(b != b.toListBuilder());
+}
+"#;
+    with_library("elixir-shared-lists", &[("lists.temper", source)], |dir| {
+        let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_eq!(code, 0, "{out}{err}");
+        let generated =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        assert!(generated.contains("def first(state, items)"));
+        assert!(generated.contains("def read(items)"));
+        assert!(generated.contains("def add(state, %__MODULE__{} = bag, n)"));
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 8 of 8\n"), "{out}{err}");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_slice_clamps_bounds_before_list_concatenation() {
     let source = r#"
 export let join(xs: List<Int>, ys: List<Int>): List<Int> {

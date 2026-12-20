@@ -29,10 +29,10 @@ types-list-empty	pass
 control-flow-for-of-folded	pass
 functions-as-values	pass
 functions-constructor-callbacks	pass
-functions-locals	New
+functions-locals	function literal requiring mutable state
 functions-simple-locals	pass
 imports-functions	Elixir currently requires one module per library
-types-list-sorting	core.type List.toListBuilder()
+types-list-sorting	core.type ListBuilder.sort()
 classes-property-order	pass
 functions-defaulting	non-literal or mutable module binding
 functions-named-args	non-literal or mutable module binding
@@ -56,7 +56,7 @@ control-flow-loops	BlockValue
 interfaces-property-members	pass
 semantics-constness	BlockValue
 casts-as-expr	non-literal or mutable module binding
-types-list-operations	core.type Listed.sorted()
+types-list-operations	function literal requiring mutable state
 semantics-broken	Error
 semantics-type-checked-locals	BlockValue
 classes-angle-call	TypeValue
@@ -72,9 +72,9 @@ types-date	another library's name: std/temporal.type Date, without std's names
 types-json-syntax-tree	another library's name: std/json.type JsonTextProducer, without std's names
 types-netresponse	another library's name: std/net.type NetRequest, without std's names
 types-netresponse-not-found	another library's name: std/net.type NetResponse, without std's names
-classes	New
+classes	TypeValue
 nullables	pass
-generics	New
+generics	BlockValue
 functions	function literal capturing a reassigned or recursive binding
 defaults	Elixir currently requires one module per library
 module-state	non-literal or mutable module binding

@@ -37,7 +37,7 @@ impl Generator<'_> {
                 }
                 if let Some(d) = called(node) {
                     safe &= test_op(self.p, d).is_none();
-                    if self.effects.needs(d) {
+                    if self.returns_pair(id) {
                         heap_uses.push(id);
                     }
                 }

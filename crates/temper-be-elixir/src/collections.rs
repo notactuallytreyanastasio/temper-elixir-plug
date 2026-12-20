@@ -1,7 +1,6 @@
 //! Immutable lists use ordinary BEAM lists. Invoke callbacks synchronously
 //! only when they don't need to pass a heap or write an outer binding.
 use super::{Code, Generator, indent};
-use crate::state::called;
 use std::cell::RefCell;
 use temper_tmpl::{DeclId, Node, NodeId, analysis::walk};
 
@@ -173,6 +172,9 @@ impl Generator<'_> {
         else {
             return None;
         };
+        if !self.core_type(nodes.ty(list), "core.type List") {
+            return None;
+        }
         let key = self.pair_key(predicate, entry)?;
         self.pair_field(projection, item, "value")
             .then_some((list, key))
@@ -248,7 +250,7 @@ impl Generator<'_> {
             .then_some((literal, rest))
     }
 
-    pub(super) fn concatenate(&self, stmts: &[NodeId]) -> Option<String> {
+    pub(crate) fn concatenate(&self, stmts: &[NodeId]) -> Option<String> {
         use Node::*;
         let n = &self.p.nodes;
         let (literal, rest) = self.concat_operands(stmts)?;
@@ -326,6 +328,9 @@ impl Generator<'_> {
             return None;
         };
         let (receiver, entry, stmt) = self.transform_body(call, "core.type Listed.filter()")?;
+        if !self.known_list(receiver) {
+            return None;
+        }
         let Local { local: list } = nodes.get(receiver) else {
             return None;
         };
@@ -395,7 +400,8 @@ impl Generator<'_> {
             if self.qname(ctor) == "core.type Pair.constructor()"
             && matches!(n.list(args), [k, v] if read(*k, key) && read(*v, value)))
         };
-        read(receiver, list)
+        self.core_type(n.ty(receiver), "core.type List")
+            && read(receiver, list)
             && matched == key
             && read(cond, flag)
             && matches!(n.get(hit), Return {value: Some(v)} if pair(v))
@@ -426,7 +432,7 @@ impl Generator<'_> {
             return Err(self.unsupported(callback, "expected a collection function literal"));
         };
         self.check_callback(callback, decl, body, false)?;
-        let list = self.eval(receiver, lines)?;
+        let list = self.list_snapshot(receiver, self.eval(receiver, lines)?);
         let nodes = &self.p.nodes;
         let inputs = if let Some(seed) = initial {
             let initial = self.eval(seed, lines)?;
@@ -518,7 +524,7 @@ impl Generator<'_> {
         walk(self.p, body, &mut |id| {
             let node = self.p.nodes.get(id);
             if matches!(node, Node::Assign {local, ..} if captures.contains(&local))
-                || called(node).is_some_and(|d| self.effects.needs(d))
+                || self.returns_pair(id)
             {
                 safe = false;
             }

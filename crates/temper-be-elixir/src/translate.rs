@@ -14,6 +14,8 @@ mod collections;
 mod expressions;
 #[path = "exunit.rs"]
 mod exunit;
+#[path = "list_builders.rs"]
+mod list_builders;
 #[path = "maps.rs"]
 mod maps;
 #[path = "protocols.rs"]
@@ -1125,6 +1127,7 @@ end"#
                 self.call_member(callee, None, args, lines)
             }
             This {} => Ok(self.receiver.into()),
+            New { args, .. } if self.effects.list_calls.contains(&id) && self.p.nodes.list(args).is_empty() => Ok(self.new_list_builder("[]")),
             New { ctor, args, .. } if self.qname(ctor) == "core.type StringBuilder.constructor()" => {
                 if !self.p.nodes.list(args).is_empty() {
                     return Err(self.unsupported(id, "StringBuilder constructor arity"));
@@ -1363,6 +1366,9 @@ end"#
                 {
                     return self.test_call(id, receiver, op, args, lines);
                 }
+                if self.effects.list_calls.contains(&id) {
+                    return self.list_method(id, &q, receiver, args, lines);
+                }
                 if let Some(method) = q.strip_prefix("core.type StringBuilder.") {
                     return self.builder_method(id, method, receiver, args, lines);
                 }
@@ -1448,6 +1454,13 @@ end"#
                             self.eval(receiver, lines)?,
                             self.eval(*index, lines)?
                         ))
+                    }
+                    ("core.type Listed.toList()" | "core.type List.toList()", []) => self.eval(receiver, lines),
+                    ("core.type Listed.getOr()" | "core.type List.getOr()", [index, fallback]) => {
+                        let items = self.eval(receiver, lines)?;
+                        let index = self.eval(*index, lines)?;
+                        let fallback = self.eval(*fallback, lines)?;
+                        Ok(self.list_get_or(&items, &index, &fallback))
                     }
                     ("core.type Listed.join()", [separator, callback]) => {
                         self.enumerate(receiver, *callback, "map_join", Some(*separator), lines)

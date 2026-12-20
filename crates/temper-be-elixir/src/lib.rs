@@ -91,7 +91,6 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
     // library functions it actually calls across the module boundary.
     let parts = temper_tmpl::analysis::test_parts(&p, module);
     from_classes.extend(&parts.used);
-    let effects = state::Effects::analyze(&p, module, &qnames);
     // Elixir closes over a value. A later rebinding or a forward reference
     // requires a shared cell or recursive lowering instead.
     let mut assigned = std::collections::HashSet::new();
@@ -110,12 +109,12 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
             }
         });
     }
-    let generator = translate::Generator {
+    let analysis = translate::Generator {
         unstable: &unstable,
         assigned: &assigned,
         bound: None,
-        effects: &effects,
-        layouts: &translate::updates::layouts(&p, module, &effects),
+        effects: &Default::default(),
+        layouts: &Default::default(),
         threaded: false,
         root: &alias,
         testing: None,
@@ -133,6 +132,13 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
         helpers: &Default::default(),
         loops: &Default::default(),
         needs_wrap: &std::cell::Cell::new(false),
+    };
+    // Reuse the exact private list patterns used by code generation.
+    let effects = state::Effects::analyze(&p, module, &analysis);
+    let generator = translate::Generator {
+        effects: &effects,
+        layouts: &translate::updates::layouts(&p, module, &effects),
+        ..analysis
     };
     let text = generator.module(module)?;
     let host = generator.bindings(module)?;
