@@ -44,6 +44,7 @@ nine [error pipeline checks](error_pipeline_cases.exs),
 six [lazy stream checks](stream_pipeline_cases.exs),
 three [body relay checks](relay_pipeline_cases.exs),
 two [session load checks](session_load_cases.exs),
+three [session commit checks](session_commit_cases.exs),
 six [cart workflows](cart_pipeline_cases.exs), three [Cowboy checks](cowboy_cases.exs), five [router checks](router_cases.exs), two [MIME checks](mime_cases.exs),
 two [multipart budget checks](multipart_budget_cases.exs),
 three [multipart body checks](multipart_body_cases.exs),
@@ -62,10 +63,10 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 134 tests include the same two request pipeline checks,
+status overrides for 418 and 998. Its 137 tests include the same two request pipeline checks,
 six custom parser checks,
 seven multipart pipeline checks,
-four route pipeline checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three body relay checks, two session load checks, six cart workflows, three Cowboy checks, five router checks,
+four route pipeline checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three body relay checks, two session load checks, three session commit checks, six cart workflows, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, twenty-two Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
@@ -1507,6 +1508,26 @@ store identifier, data passed to the store, cookie headers and delivery
 notification. Four more cases cover a raised exception, a thrown term,
 a malformed tuple and invalid session data. Each retries the original
 connection with a working cookie.
+
+### Session commit failures
+
+A client can miss a response after the store has changed. The
+[commit tests](session_commit_cases.exs) run 20 scenarios against Plug
+and generated Elixir in each consumer. Each uses a private ETS table
+and a response adapter that records the status, headers and body. The
+test captures callback order, exceptions and delivery notifications,
+then makes a fresh request with the last cookie the client received.
+
+| Failure | What the next request sees |
+| --- | --- |
+| Callback before persistence or failed deletion | The original count of 1. |
+| Failed write | The original count of 1 for a normal write. A renewal already deleted the original, so the session is empty. |
+| Callback after persistence or failed delivery | An ordinary write exposes the new count of 2 through the original cookie. A drop or renewal leaves that cookie pointing to no record. |
+| Oversized cookie or newline in the cookie | The write has already succeeded. A renewed record exists under a new identifier the client never received. |
+
+Successful sends establish the baseline for all three actions. The
+adapter simulates a delivery exception before it returns success. These
+cases do not model a network disconnect after partial transmission.
 
 ### Shopping cart sessions
 

@@ -4310,6 +4310,16 @@
       "to_change_id": "9dae8428-c2eb-48f9-8e3c-ddd12705ace8",
       "weight": 1.0
     },
+    "7fdfe192c05341a4e697": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:46:26.152383177+00:00",
+      "edge_id": "7fdfe192c05341a4e697",
+      "edge_type": "leads_to",
+      "from_change_id": "a47754b3-e5bc-4b57-a696-0c0575c5a578",
+      "rationale": "Compare callback order, residual ETS records, cookie delivery and follow-up fetches.",
+      "to_change_id": "c10ac890-c053-47fa-bf42-ae81d229740c",
+      "weight": 1.0
+    },
     "8051595fde296893a30d": {
       "author": "Codex",
       "created_at": "2026-12-20T17:27:39.043664212+00:00",
@@ -7430,6 +7440,16 @@
       "to_change_id": "9dc88811-0e00-4358-8950-bf42c5e89be5",
       "weight": 1.0
     },
+    "e470be7bb902c68663da": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:46:27.535783556+00:00",
+      "edge_id": "e470be7bb902c68663da",
+      "edge_type": "leads_to",
+      "from_change_id": "c10ac890-c053-47fa-bf42-ae81d229740c",
+      "rationale": "Independent callers may already hold snapshots when a write or renewal finishes.",
+      "to_change_id": "2caca980-6983-4502-8801-88c219fb48be",
+      "weight": 1.0
+    },
     "e4915168fae1a8085acb": {
       "author": "Codex",
       "created_at": "2026-12-20T06:55:56.955036417+00:00",
@@ -7808,6 +7828,16 @@
       "from_change_id": "780d6da6-3865-4d8b-8539-004ba15e14f3",
       "rationale": "The consumer verifies the table and worker lifetimes separately",
       "to_change_id": "b7f59792-32e1-4797-9075-8d35e538ccec",
+      "weight": 1.0
+    },
+    "ecbdd7b2932b988f1e55": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:45:24.226236883+00:00",
+      "edge_id": "ecbdd7b2932b988f1e55",
+      "edge_type": "leads_to",
+      "from_change_id": "22d3f9e4-28e9-499b-9fae-ca541f04b7f6",
+      "rationale": "Check partial effects at each failure site.",
+      "to_change_id": "a47754b3-e5bc-4b57-a696-0c0575c5a578",
       "weight": 1.0
     },
     "ed76bc9ac2df866ef4d7": {
@@ -9846,9 +9876,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Verify session persistence failures across the delivery boundary",
-      "updated_at": "2026-12-20T20:43:14.033812687+00:00"
+      "updated_at": "2026-12-20T20:46:26.551944107+00:00"
     },
     "22e708da-242e-472a-8bbb-cb325e3b72e2": {
       "author": "Codex",
@@ -10255,6 +10285,19 @@
       "status": "completed",
       "title": "Support StringBuilder identity, byte offsets and failure-safe mutations",
       "updated_at": "2026-12-20T04:58:36.585439696+00:00"
+    },
+    "2caca980-6983-4502-8801-88c219fb48be": {
+      "author": "Codex",
+      "change_id": "2caca980-6983-4502-8801-88c219fb48be",
+      "created_at": "2026-12-20T20:46:27.225793883+00:00",
+      "description": "Fetch two requests before either commits, vary the order of writes, drops, renewals and ignored changes, and check follow-up reads using the last delivered cookies. Normalize fresh identifiers by their relationships and compare records without random values or timestamps.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Compare overlapping session requests using both actual ETS stores",
+      "updated_at": "2026-12-20T20:46:27.225793883+00:00"
     },
     "2d49009e-0e48-476b-bbfe-78f789c4d37e": {
       "author": "Codex",
@@ -15817,6 +15860,19 @@
       "title": "Use Enum.map_reduce for stateful inline map callbacks",
       "updated_at": "2026-12-20T06:03:07.229690743+00:00"
     },
+    "a47754b3-e5bc-4b57-a696-0c0575c5a578": {
+      "author": "Codex",
+      "change_id": "a47754b3-e5bc-4b57-a696-0c0575c5a578",
+      "created_at": "2026-12-20T20:45:23.839582770+00:00",
+      "description": "Run the same requests against upstream and generated Plug with an isolated ETS store and an instrumented response adapter. Capture delivery notifications before starting the next request because Plug.Test clears them. Compare the remaining records and what a client with its last successfully delivered cookie can still load. Keep the existing Temper commit ordering unless these observations differ.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Compare session persistence and client visibility independently",
+      "updated_at": "2026-12-20T20:45:23.839582770+00:00"
+    },
     "a48624b9-ad1a-4a3f-b405-bd85d5e53b0d": {
       "author": "Codex",
       "change_id": "a48624b9-ad1a-4a3f-b405-bd85d5e53b0d",
@@ -16984,6 +17040,20 @@
       "status": "completed",
       "title": "Bind a guarded immutable list head in its nonempty pattern",
       "updated_at": "2026-12-20T03:37:22.058679315+00:00"
+    },
+    "c10ac890-c053-47fa-bf42-ae81d229740c": {
+      "author": "Codex",
+      "change_id": "c10ac890-c053-47fa-bf42-ae81d229740c",
+      "created_at": "2026-12-20T20:46:25.755718625+00:00",
+      "description": "304 host and 137 native tests passed. Callback, deletion, persistence, cookie validation and adapter failures all matched upstream. A write can become visible after delivery fails while renewal leaves a record unreachable with the old cookie. The adapter simulates failure before successful return. Existing Temper ordering needed no change.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "03a04c561165af981f84618bde2a82e8cf5f644c"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Match 20 commit and follow-up scenarios per consumer with Plug",
+      "updated_at": "2026-12-20T20:46:26.884159155+00:00"
     },
     "c1209834-1ce5-40e7-bbe1-b3b8c416ea39": {
       "author": "Codex",
