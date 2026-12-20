@@ -380,20 +380,43 @@ impl Generator<'_> {
             if op == "reduce"
                 && let ([acc, item], [stmt]) = (nodes.list(params), nodes.kids(body))
                 && let Node::Param { decl: state } = nodes.get(*acc)
-                && let Node::Param { decl: function } = nodes.get(*item)
+                && let Node::Param { decl: element } = nodes.get(*item)
                 && let Node::Return { value: Some(call) } = nodes.get(*stmt)
-                && let Node::CallValue {
-                    callee,
-                    args,
-                    may_bubble: false,
-                } = nodes.get(call)
-                && matches!(nodes.get(callee), Node::Local {local} if local == function)
-                && matches!(nodes.list(args), [a] if matches!(nodes.get(*a), Node::Local {local} if local == state))
             {
-                return Ok(format!(
-                    "{}Enum.reduce({list}, {initial}, & &1.(&2))",
-                    self.module_prefix("Enum")
-                ));
+                let local = |id, expected| matches!(nodes.get(id), Node::Local {local} if local == expected);
+                let capture = match nodes.get(call) {
+                    Node::CallValue {
+                        callee,
+                        args,
+                        may_bubble: false,
+                    } if local(callee, element)
+                        && matches!(nodes.list(args), [a] if local(*a, state)) =>
+                    {
+                        Some("& &1.(&2)".to_owned())
+                    }
+                    Node::CallFunction { callee, args, .. }
+                        if self.p.modules[0].all_items().any(
+                            |n| matches!(nodes.get(n), Node::Function{decl,..} if decl == callee),
+                        ) =>
+                    {
+                        match nodes.list(args) {
+                            [a, b] if local(*a, state) && local(*b, element) => {
+                                Some(format!("&{}(&2, &1)", self.root_name(callee)))
+                            }
+                            [a, b] if local(*a, element) && local(*b, state) => {
+                                Some(format!("&{}/2", self.root_name(callee)))
+                            }
+                            _ => None,
+                        }
+                    }
+                    _ => None,
+                };
+                if let Some(capture) = capture {
+                    return Ok(format!(
+                        "{}Enum.reduce({list}, {initial}, {capture})",
+                        self.module_prefix("Enum")
+                    ));
+                }
             }
             format!("{list}, {initial}")
         } else {

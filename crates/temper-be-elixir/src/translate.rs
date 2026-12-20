@@ -805,6 +805,11 @@ impl Generator<'_> {
                 let [entries] = self.p.nodes.list(args) else {
                     return Err(self.unsupported(id, "Map constructor arity"));
                 };
+                if let ListLit { items } = self.p.nodes.get(*entries)
+                    && self.p.nodes.list(items).is_empty()
+                {
+                    return Ok("%{}".into());
+                }
                 Ok(format!(
                     "{}Map.new({})",
                     self.module_prefix("Map"),

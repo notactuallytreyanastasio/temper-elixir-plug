@@ -3020,6 +3020,8 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(adapters.contains("Temper.Plug.Conn.Cookies.encode(key, options)"));
         assert!(!adapters.contains("= Plug.Conn.Cookies.encode("));
         assert!(adapters.contains("Temper.A.cookie_expiry("));
+        assert!(text.contains("initial = %{}"), "{text}");
+        assert!(text.contains("&cookie_segment(&2, &1)"), "{text}");
         assert!(adapters.contains("Temper.A.encode_cookie("));
         assert!(
             adapters.contains(
@@ -3250,7 +3252,16 @@ export let digits(items: List<Int>, seed: Int, base: Int): Int {
     total * base + digit
   }
 }
+let subtract(a: Int, b: Int): Int { a - b }
+export let reversed(items: List<Int>): Int {
+  items.reduceFrom(10) { (acc: Int, i: Int): Int => subtract(i, acc) }
+}
+export let repeated(items: List<Int>): Int {
+  items.reduceFrom(10) { (acc: Int, i: Int): Int => subtract(acc, acc) }
+}
 test("fold from the seed in list order") {
+  assert(reversed([2, 3]) == 11);
+  assert(repeated([2, 3]) == 0);
   assert(digits([1, -1, 2], 3, 10) == 312);
   let empty: List<Int> = [];
   assert(digits(empty, 4, 10) == 4);
@@ -3262,7 +3273,9 @@ test("fold from the seed in list order") {
         let text =
             fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
         assert!(
-            text.contains("Enum.reduce(items, seed, fn digit, total ->"),
+            text.contains("Enum.reduce(items, 10, &subtract/2)")
+                && text.contains("subtract(acc, acc)")
+                && text.contains("Enum.reduce(items, seed, fn digit, total ->"),
             "{text}"
         );
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
