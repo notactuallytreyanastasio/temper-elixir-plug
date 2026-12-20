@@ -2590,6 +2590,16 @@
       "to_change_id": "61ffdef7-67de-485d-aa75-e79482af57d3",
       "weight": 1.0
     },
+    "586996580e70b761f6fb": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:02:08.614112251+00:00",
+      "edge_id": "586996580e70b761f6fb",
+      "edge_type": "leads_to",
+      "from_change_id": "8e84a7ca-1244-4952-9539-23df18204504",
+      "rationale": "Cover failure while delivering an error page",
+      "to_change_id": "9740790c-66bb-4ded-8a67-313b85f2d5bb",
+      "weight": 1.0
+    },
     "58753b6327fa248f1b9f": {
       "author": "Codex",
       "created_at": "2026-12-20T04:49:35.960490342+00:00",
@@ -4260,6 +4270,16 @@
       "to_change_id": "b0a87dd9-1d2d-493c-8d13-617d04af4ae8",
       "weight": 1.0
     },
+    "8b1bdeb065cb4052e15e": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:03:00.920398313+00:00",
+      "edge_id": "8b1bdeb065cb4052e15e",
+      "edge_type": "leads_to",
+      "from_change_id": "834e10b6-fec4-42de-977c-2c4896fb5f50",
+      "rationale": "Extend observable side effects beyond response delivery",
+      "to_change_id": "60fe0596-1fdc-4d78-b781-aa578ace92b8",
+      "weight": 1.0
+    },
     "8b5cec0f0aeb97b8aadd": {
       "author": "Codex",
       "created_at": "2026-12-20T14:46:15.419825619+00:00",
@@ -5508,6 +5528,16 @@
       "from_change_id": "cae21336-1667-4c90-9390-78d364e6487e",
       "rationale": "An isolated consumer exercises optional metadata, compile-time expansion, startup and real dispatch.",
       "to_change_id": "863bff34-e68e-4868-8034-70414f89060b",
+      "weight": 1.0
+    },
+    "bb377207fe186b4ed1a4": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:03:00.290133362+00:00",
+      "edge_id": "bb377207fe186b4ed1a4",
+      "edge_type": "leads_to",
+      "from_change_id": "9740790c-66bb-4ded-8a67-313b85f2d5bb",
+      "rationale": "Check sent messages, callback order and response headers",
+      "to_change_id": "834e10b6-fec4-42de-977c-2c4896fb5f50",
       "weight": 1.0
     },
     "bb43b77edd5f8a89a5c6": {
@@ -11439,6 +11469,19 @@
       "title": "Remove integer division checks only for proven nonzero literal operands",
       "updated_at": "2026-12-20T03:55:28.119773397+00:00"
     },
+    "60fe0596-1fdc-4d78-b781-aa578ace92b8": {
+      "author": "Codex",
+      "change_id": "60fe0596-1fdc-4d78-b781-aa578ace92b8",
+      "created_at": "2026-12-20T19:03:00.686529540+00:00",
+      "description": "Parse real multipart uploads, transfer one file to a background worker and check which files survive request exit and when cleanup occurs after worker exit.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Compare multipart ownership handoff across request and background workers",
+      "updated_at": "2026-12-20T19:03:00.686529540+00:00"
+    },
     "612777f9-78ef-4c08-ac0c-e30b51642156": {
       "author": "Codex",
       "change_id": "612777f9-78ef-4c08-ac0c-e30b51642156",
@@ -12831,6 +12874,20 @@
       "title": "Imported defaults agree across the interpreter, generated Mix and native Elixir callers",
       "updated_at": "2026-12-20T17:22:38.654983684+00:00"
     },
+    "834e10b6-fec4-42de-977c-2c4896fb5f50": {
+      "author": "Codex",
+      "change_id": "834e10b6-fec4-42de-977c-2c4896fb5f50",
+      "created_at": "2026-12-20T19:03:00.133105354+00:00",
+      "description": "Two successful 429 responses and two interrupted callbacks per Mix profile, with HTML and Markdown. 267 host and 105 native tests passed, including all sixteen prior endpoint cases.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "0a30290388f6eac1fd748aaf18af7257bde64cfd"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Wrapped connection updates survive debugger rendering and callback errors prevent delivery",
+      "updated_at": "2026-12-20T19:03:00.467062201+00:00"
+    },
     "837b023b-044a-4765-9951-3946209ef906": {
       "author": "Codex",
       "change_id": "837b023b-044a-4765-9951-3946209ef906",
@@ -13773,6 +13830,19 @@
       "status": "completed",
       "title": "Resolve native Plug remote types and audit BEAM declarations in isolated Mix",
       "updated_at": "2026-12-20T14:34:13.937069408+00:00"
+    },
+    "9740790c-66bb-4ded-8a67-313b85f2d5bb": {
+      "author": "Codex",
+      "change_id": "9740790c-66bb-4ded-8a67-313b85f2d5bb",
+      "created_at": "2026-12-20T19:02:08.196942279+00:00",
+      "description": "Change Accept and a response header after endpoint entry. Test both successful callback delivery and a callback raising before the response can reach the adapter.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Compare wrapped debugger failures with pending before-send callbacks",
+      "updated_at": "2026-12-20T19:02:08.196942279+00:00"
     },
     "974b507d-41ba-43c3-b1e8-17398e07dd4e": {
       "author": "Codex",
