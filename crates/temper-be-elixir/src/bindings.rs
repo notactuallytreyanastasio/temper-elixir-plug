@@ -4378,22 +4378,41 @@ end"
                     .ok_or("expected an exported query path (String): List<String>")?;
                 let (fold, _, _, group) = exported(groups)?;
                 let types = &self.p.types;
-                if !matches!((self.p.decls.type_params(fold),group.params),
-                    ([t],[TypeId::STRING,segments,state,bytes,link])
-                    if opaque(*state,*t)
-                    && self.core_type(*segments, "core.type List")
-                    && types.args(*segments) == [TypeId::STRING]
-                    && self.matches_callback(*bytes, &[TypeId::STRING], TypeId::INT64)
-                    && self.core_type(group.result,"core.type Pair")
-                    && matches!(types.args(group.result), [result,field]
-                        if *result == *state && types.nullable_of(TypeId::STRING) == Some(*field)
-                        && self.matches_callback(*link, &[*state,TypeId::INT64,*field], *state)))
-                {
-                    return Err("expected a generic query group fold with Int64 byte offsets and nullable field names".into());
-                }
+                let segments =
+                    |ty| self.core_type(ty, "core.type List") && types.args(ty) == [TypeId::STRING];
+                let insert = match (self.p.decls.type_params(fold), group.params) {
+                    // Original manifests delegate the parent-link decision to Elixir.
+                    ([t], [TypeId::STRING, parts, state, bytes, link])
+                        if opaque(*state, *t)
+                            && segments(*parts)
+                            && self.matches_callback(*bytes, &[TypeId::STRING], TypeId::INT64)
+                            && self.core_type(group.result, "core.type Pair")
+                            && matches!(types.args(group.result), [result, field]
+                                if *result == *state && types.nullable_of(TypeId::STRING) == Some(*field)
+                                && self.matches_callback(*link, &[*state, TypeId::INT64, *field], *state)) =>
+                        include_str!("query_link_legacy.ex"),
+                    // Keep the decoder, group identifier and stored value distinct.
+                    ([d, g, v], [TypeId::STRING, parts, cursor, value, bytes, prefix, exists, open, pointer, record])
+                        if segments(*parts)
+                            && opaque(*value, *v)
+                            && self.core_type(*cursor, "core.type Pair")
+                            && self.matches_callback(*bytes, &[TypeId::STRING], TypeId::INT64)
+                            && matches!(types.args(*cursor), [state, key]
+                                if opaque(*state, *d) && opaque(*key, *g)
+                                && group.result == *state
+                                && self.matches_callback(*prefix, &[TypeId::INT64], *key)
+                                && self.matches_callback(*exists, &[*state, *key], TypeId::BOOLEAN)
+                                && self.matches_callback(*open, &[*state, *key], *state)
+                                && self.matches_callback(*pointer, &[*key], *value)
+                                && types.nullable_of(TypeId::STRING).is_some_and(|field|
+                                    self.matches_callback(*record, &[*state, *key, field, *value], *state))) =>
+                        include_str!("query_insert.ex"),
+                    _ => return Err("expected a generic query group fold or insertion with Int64 byte offsets and nullable field names".into()),
+                };
                 let mut code = profile
                     .template(include_str!("query_decoder.ex"))
                     .trim_end()
+                    .replace("  # INSERT_FIELD", insert.trim_end())
                     .replace("Temper.Portable.query_pairs", &target)
                     .replace(
                         "Temper.Portable.query_groups",

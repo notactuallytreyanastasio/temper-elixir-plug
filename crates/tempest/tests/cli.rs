@@ -11565,9 +11565,20 @@ fn elixir_query_bindings_check_decoder_ownership_and_opaque_types() {
             ),
             "expected a generic query finalizer",
         );
-        for (manifest, private) in [
-            (decoder.to_owned(), true),
-            (format!("{finished},{validator}"), false),
+        let inserted = finished.replace("queryGroups", "queryInsert");
+        reject(
+            &source.replace(
+                "exists: fn (D, G): Boolean, open: fn (D, G): D",
+                "open: fn (D, G): D, exists: fn (D, G): Boolean",
+            ),
+            &format!("{inserted},{validator}"),
+            "expected a generic query group fold",
+        );
+        fs::write(Path::new(dir).join("query.temper"), source).unwrap();
+        for (manifest, private, insert) in [
+            (decoder.to_owned(), true, false),
+            (format!("{finished},{validator}"), false, false),
+            (format!("{inserted},{validator}"), false, true),
         ] {
             fs::write(
                 Path::new(dir).join("elixir.bindings.json"),
@@ -11578,6 +11589,7 @@ fn elixir_query_bindings_check_decoder_ownership_and_opaque_types() {
             assert_eq!(status, 0, "{out}{err}");
             let lib = Path::new(dir).join("temper.out/elixir/a/lib");
             let code = fs::read_to_string(lib.join("bindings.ex")).unwrap();
+            assert_eq!(code.contains("Temper.A.query_insert("), insert);
             assert_eq!(code.contains("Temper.A.query_finish("), !private);
             assert_eq!(code.contains("defp validate_utf8!"), private);
             assert!(!code.contains("Temper.Query.validate_utf8!"));

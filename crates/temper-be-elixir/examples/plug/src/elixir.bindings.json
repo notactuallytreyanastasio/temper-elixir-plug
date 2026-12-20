@@ -179,7 +179,7 @@
   },
   {
     "validator": "Temper.Plug.Conn.Utils",
-    "kind": "query_decoder", "module": "Temper.Plug.Conn.Query", "function": "queryPairs", "path": "queryPath", "groups": "queryGroups",
+    "kind": "query_decoder", "module": "Temper.Plug.Conn.Query", "function": "queryPairs", "path": "queryPath", "groups": "queryInsert",
     "finish": "queryFinish"
   },
   {
