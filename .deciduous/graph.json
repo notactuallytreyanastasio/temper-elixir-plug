@@ -520,6 +520,16 @@
       "to_change_id": "73781628-3c8c-4960-b279-1a161880be89",
       "weight": 1.0
     },
+    "0eee84bee13d3fa74b2c": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:48:08.019517517+00:00",
+      "edge_id": "0eee84bee13d3fa74b2c",
+      "edge_type": "leads_to",
+      "from_change_id": "59576603-43d5-4028-b3f2-49e91d074c21",
+      "rationale": "Check application outputs across parser, encoder and fetch_query_params",
+      "to_change_id": "86617888-b772-4f56-9f31-cac45a4dedab",
+      "weight": 1.0
+    },
     "0f1c4191d9b0418f5684": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:06.427785262+00:00",
@@ -4180,6 +4190,16 @@
       "to_change_id": "ccbbc1fc-bc5c-4f4b-9416-25baaac83b1d",
       "weight": 1.0
     },
+    "8b113c3b1484cd21c6fd": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:49:12.443755847+00:00",
+      "edge_id": "8b113c3b1484cd21c6fd",
+      "edge_type": "leads_to",
+      "from_change_id": "86617888-b772-4f56-9f31-cac45a4dedab",
+      "rationale": "Establish public output before changing decoder",
+      "to_change_id": "b0a87dd9-1d2d-493c-8d13-617d04af4ae8",
+      "weight": 1.0
+    },
     "8b5cec0f0aeb97b8aadd": {
       "author": "Codex",
       "created_at": "2026-12-20T14:46:15.419825619+00:00",
@@ -4540,6 +4560,16 @@
       "to_change_id": "962ac1ce-73a6-4b08-98f4-2e75e3c7d08d",
       "weight": 1.0
     },
+    "9768be0b0dfd3888db3f": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:52:45.020405249+00:00",
+      "edge_id": "9768be0b0dfd3888db3f",
+      "edge_type": "leads_to",
+      "from_change_id": "d300ce67-ee7a-4823-bc7c-341911b913d9",
+      "rationale": "Verify nested names, raw bytes, mixed decoder state and public request outcomes",
+      "to_change_id": "6fe01b13-f76a-4056-a4ba-97fd2c921553",
+      "weight": 1.0
+    },
     "97ad6d06b95cb28a847c": {
       "author": "Codex",
       "created_at": "2026-12-20T10:14:55.431692597+00:00",
@@ -4688,6 +4718,16 @@
       "from_change_id": "c9708de9-66d7-48c8-b9e4-96a373e13821",
       "rationale": "Observe stream consumption, callback count, raw bytes, exceptions, states and BEAM import targets",
       "to_change_id": "b7956b74-cb7e-4632-9400-707df9f4c469",
+      "weight": 1.0
+    },
+    "9f3db679b319d6e9e260": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:49:13.171952848+00:00",
+      "edge_id": "9f3db679b319d6e9e260",
+      "edge_type": "leads_to",
+      "from_change_id": "b0a87dd9-1d2d-493c-8d13-617d04af4ae8",
+      "rationale": "Cover changed behavior with saved search round trips",
+      "to_change_id": "d300ce67-ee7a-4823-bc7c-341911b913d9",
       "weight": 1.0
     },
     "a0b27d4e86bc3e837f4f": {
@@ -7238,6 +7278,16 @@
       "from_change_id": "7c5e6ac1-72b6-412e-b747-aef879d8e2e9",
       "rationale": "Exercise the renderer without relaxing existing escaping",
       "to_change_id": "61ab140c-7122-4f84-85ed-1f8568280100",
+      "weight": 1.0
+    },
+    "fa3b3257c9496e5ef869": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:52:45.702513497+00:00",
+      "edge_id": "fa3b3257c9496e5ef869",
+      "edge_type": "leads_to",
+      "from_change_id": "6fe01b13-f76a-4056-a4ba-97fd2c921553",
+      "rationale": "Return to the outstanding multi-connection behavior in the Plug roadmap",
+      "to_change_id": "6a94e970-dded-4948-8969-a3171f470cf1",
       "weight": 1.0
     },
     "fa3fcd39a8a9de0e196a": {
@@ -11001,9 +11051,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Exercise saved search forms and query round trips through a real Plug pipeline",
-      "updated_at": "2026-12-20T18:47:59.289017313+00:00"
+      "updated_at": "2026-12-20T18:49:12.775220741+00:00"
     },
     "596bc238-52bb-41ac-845f-205037ceaa13": {
       "author": "Codex",
@@ -11694,6 +11744,19 @@
       "title": "Canonical Plug identities worked with precompiled Cowboy in a temporary source experiment",
       "updated_at": "2026-12-20T14:33:07.247092824+00:00"
     },
+    "6a94e970-dded-4948-8969-a3171f470cf1": {
+      "author": "Codex",
+      "change_id": "6a94e970-dded-4948-8969-a3171f470cf1",
+      "created_at": "2026-12-20T18:52:45.499272764+00:00",
+      "description": "Keep two uploads active on distinct connections. Observe graceful close on each, complete one while the other remains open, verify both response tails and independent worker exits on cleartext and TLS. Then address the grace timeout separately.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Verify listener shutdown with concurrent HTTP/2 connections",
+      "updated_at": "2026-12-20T18:52:45.499272764+00:00"
+    },
     "6aac68c4-3a8a-4490-b61c-a325a8c28cac": {
       "author": "Codex",
       "change_id": "6aac68c4-3a8a-4490-b61c-a325a8c28cac",
@@ -11952,6 +12015,20 @@
       "status": "completed",
       "title": "Verify generated halt in both upstream pipeline runners",
       "updated_at": "2026-12-19T23:46:06.575426206+00:00"
+    },
+    "6fe01b13-f76a-4056-a4ba-97fd2c921553": {
+      "author": "Codex",
+      "change_id": "6fe01b13-f76a-4056-a4ba-97fd2c921553",
+      "created_at": "2026-12-20T18:52:44.789219848+00:00",
+      "description": "155/155 interpreter and Elixir tests each. 264 host and 102 native Mix checks, 870 scenarios per consumer. 208 differential checks, 3 CLI contracts, all 362 replacement exports and 565 upstream tests plus 76 doctests on each generated host and replacement profile. Existing query_decoder manifests need the groups export.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "0658c2c31f8f156cbab5e5993af3ae5832919d79"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Portable query grouping preserves bookmarks and streaming decoder interoperability",
+      "updated_at": "2026-12-20T18:52:45.236533601+00:00"
     },
     "6ff6b600-605d-4798-bfa2-37cb00177ec6": {
       "author": "Codex",
@@ -12715,6 +12792,19 @@
       "status": "completed",
       "title": "Make Plug optional for native Mix consumers and guard host exception lookup",
       "updated_at": "2026-12-20T14:25:38.621888541+00:00"
+    },
+    "86617888-b772-4f56-9f31-cac45a4dedab": {
+      "author": "Codex",
+      "change_id": "86617888-b772-4f56-9f31-cac45a4dedab",
+      "created_at": "2026-12-20T18:48:07.734116505+00:00",
+      "description": "Parse form inputs, generate a URL via Query.encode, follow Location with a fresh client request and compare the full adapter response and reconstructed nested values. Include invalid bodies and query length failures.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Compare submitted search filters with the shareable URL and its follow-up response",
+      "updated_at": "2026-12-20T18:48:08.203952412+00:00"
     },
     "868a1118-66aa-4c16-9eb9-7f90988bcff8": {
       "author": "Codex",
@@ -14390,6 +14480,20 @@
       "title": "Compare debugger editor links and missing-source responses",
       "updated_at": "2026-12-20T18:32:56.657898832+00:00"
     },
+    "b0a87dd9-1d2d-493c-8d13-617d04af4ae8": {
+      "author": "Codex",
+      "change_id": "b0a87dd9-1d2d-493c-8d13-617d04af4ae8",
+      "created_at": "2026-12-20T18:49:12.295974420+00:00",
+      "description": "10 filter sets via 2 input encodings and redirect follow-ups plus 8 validation and length cases. Both host and native consumers match pinned Plug before moving group handling.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "6787b553438f91edfe7cceb5aa9dd4c6b62d6d31"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "48 saved search exchanges agree in both focused consumer runs",
+      "updated_at": "2026-12-20T18:49:12.646371617+00:00"
+    },
     "b0abadbb-5d25-44b3-aa42-4411cb2f8a35": {
       "author": "Codex",
       "change_id": "b0abadbb-5d25-44b3-aa42-4411cb2f8a35",
@@ -15781,6 +15885,19 @@
       "status": "completed",
       "title": "Return typed snapshots from the blocks probes",
       "updated_at": "2026-12-19T18:50:34.507822998+00:00"
+    },
+    "d300ce67-ee7a-4823-bc7c-341911b913d9": {
+      "author": "Codex",
+      "change_id": "d300ce67-ee7a-4823-bc7c-341911b913d9",
+      "created_at": "2026-12-20T18:49:12.967505696+00:00",
+      "description": "Use a generic accumulator and host byte-size and group-link callbacks. Keep prefix slices and opaque map layout in Elixir. Track offsets in Int64 for raw non-ASCII fields and leave the empty root distinct from anonymous list slots.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Fold streaming query group offsets and anonymous keys in Temper",
+      "updated_at": "2026-12-20T18:49:13.404133965+00:00"
     },
     "d3032951-4601-4a99-81db-1bff5b0f7aa9": {
       "author": "Codex",
