@@ -1,5 +1,9 @@
 [
   {
+    "kind": "request_id", "module": "Temper.Plug.RequestId",
+    "function": "requestId", "connection": "Temper.Plug.Conn"
+  },
+  {
     "kind": "plug_parsers", "module": "Temper.Plug.Parsers",
     "function": "parserParams", "connection": "Temper.Plug.Conn",
     "json": "Temper.Plug.Parsers.JSON",

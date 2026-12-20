@@ -5771,6 +5771,89 @@ fn elixir_body_reader_requires_one_call_and_fresh_state() {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_request_id_checks_callback_and_connection_ownership() {
+    let middleware = include_str!("../../temper-be-elixir/examples/plug/src/middleware.temper");
+    let headers = include_str!("../../temper-be-elixir/examples/plug/src/headers.temper");
+    let maps = include_str!("../../temper-be-elixir/examples/plug/src/maps.temper");
+    let request = r#"{"kind":"request_id","module":"Temper.Trace","function":"requestId","connection":"Temper.Conn"}"#;
+    let get = r#"{"kind":"conn","module":"Temper.Conn","function":"getHeader","name":"get_req_header","inputs":["req_headers","arg"]}"#;
+    let assign =
+        r#"{"kind":"conn_map","module":"Temper.Conn","function":"setEntry","field":"assigns"}"#;
+    let put = r#"{"kind":"put_header","module":"Temper.Conn","function":"putHeader","field":"resp_headers"}"#;
+    with_library(
+        "elixir-request-id",
+        &[
+            ("middleware.temper", middleware),
+            ("headers.temper", headers),
+            ("maps.temper", maps),
+        ],
+        |dir| {
+            let root = Path::new(dir);
+            let build = |manifest: &str| {
+                fs::write(root.join("elixir.bindings.json"), format!("[{manifest}]")).unwrap();
+                tempest(&["build", "-w", dir, "-b", "elixir"])
+            };
+            let manifest = format!("{request},{get},{assign},{put}");
+            let (status, out, err) = build(&manifest);
+            assert_eq!(status, 0, "{out}{err}");
+            let lib = root.join("temper.out/elixir/a/lib");
+            let text = fs::read_to_string(lib.join("main.ex")).unwrap();
+            let selector = text
+                .split_once("def request_id(")
+                .unwrap()
+                .1
+                .split_once("\n  end")
+                .unwrap()
+                .0;
+            assert!(
+                selector.contains("[first | _] ->") && !selector.contains("length(values)"),
+                "{selector}"
+            );
+            let bindings = fs::read_to_string(lib.join("bindings.ex")).unwrap();
+            assert!(
+                bindings.contains(
+                    "Temper.A.request_id(candidates, &byte_size/1, &generate_request_id/0)"
+                )
+            );
+            for (invalid, reason) in [
+                (
+                    manifest.replace("requestId", "head"),
+                    "expected request ID selector",
+                ),
+                (
+                    manifest.replace("Temper.Conn", "bad"),
+                    "invalid request ID connection",
+                ),
+                (
+                    manifest.replace(get, &get.replace("req_headers", "resp_headers")),
+                    "request header lookup",
+                ),
+                (
+                    manifest.replace(get, &get.replace("Temper.Conn", "Temper.Other")),
+                    "requires get_req_header/2",
+                ),
+                (
+                    manifest.replace(assign, &assign.replace("assigns", "private")),
+                    "requires assign/3",
+                ),
+                (
+                    manifest.replace(put, &put.replace("resp_headers", "req_headers")),
+                    "requires put_resp_header/3",
+                ),
+                (format!("{manifest},{request}"), "duplicate definition"),
+            ] {
+                let (status, out, err) = build(&invalid);
+                assert!(
+                    status != 0 && format!("{out}{err}").contains(reason),
+                    "{reason}: {out}{err}"
+                );
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_session_bindings_check_metadata_callback_and_cookie_dependency() {
     let sessions = include_str!("../../temper-be-elixir/examples/plug/src/sessions.temper");
     let maps = include_str!("../../temper-be-elixir/examples/plug/src/maps.temper");

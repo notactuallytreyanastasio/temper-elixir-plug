@@ -164,6 +164,11 @@ enum Binding {
         module: String,
         function: String,
     },
+    RequestId {
+        module: String,
+        function: String,
+        connection: String,
+    },
     PlugSession {
         module: String,
         function: String,
@@ -335,6 +340,9 @@ impl Generator<'_> {
                     module, function, ..
                 }
                 | Binding::ResponseCookie { module, function }
+                | Binding::RequestId {
+                    module, function, ..
+                }
                 | Binding::PlugSession {
                     module, function, ..
                 }
@@ -672,6 +680,7 @@ impl Generator<'_> {
                     ("cookie_age", 1),
                     ("write_cookie", 5),
                 ],
+                Binding::RequestId { .. } => &[("init", 1), ("generate_request_id", 0)],
                 Binding::PlugSession { .. } => {
                     &[("init", 1), ("load_session", 2), ("commit_session", 3)]
                 }
@@ -803,6 +812,52 @@ impl Generator<'_> {
             functions.push(body);
         }
         for binding in &bindings {
+            if let Binding::RequestId { connection, .. } = binding {
+                let owner = |name: &str, arity| {
+                    definitions
+                        .get(&(connection, name.to_owned(), arity))
+                        .copied()
+                };
+                let Some(Binding::Conn {
+                    function,
+                    inputs,
+                    update: None,
+                    ..
+                }) = owner("get_req_header", 2)
+                else {
+                    return Err(format!(
+                        "{FILE}: request_id requires get_req_header/2 in {connection}"
+                    ));
+                };
+                if inputs != &["req_headers", "arg"]
+                    || !m.items.iter().any(|&id| {
+                        let Node::Function { decl, .. } = self.p.nodes.get(id) else {
+                            return false;
+                        };
+                        self.p.name(decl) == function
+                            && self.p.signature(decl).is_some_and(|sig| {
+                                self.core_type(sig.result, "core.type List")
+                                    && self.p.types.args(sig.result) == [TypeId::STRING]
+                            })
+                    })
+                {
+                    return Err(format!(
+                        "{FILE}: request_id requires a request header lookup returning List<String> in {connection}"
+                    ));
+                }
+                if !matches!(owner("assign", 3), Some(Binding::ConnMap { field, .. }) if field == "assigns")
+                {
+                    return Err(format!(
+                        "{FILE}: request_id requires assign/3 in {connection}"
+                    ));
+                }
+                if !matches!(owner("put_resp_header", 3), Some(Binding::PutHeader { field, .. }) if field == "resp_headers")
+                {
+                    return Err(format!(
+                        "{FILE}: request_id requires put_resp_header/3 in {connection}"
+                    ));
+                }
+            }
             if let Binding::PlugSession { connection, .. } = binding {
                 for (name, arity) in [
                     ("put_private", 3),
@@ -1957,6 +2012,25 @@ end"
                     .trim_end()
                     .replace("Temper.Portable.cookie_options", &target);
                 return Ok(("put_resp_cookie".into(), 4, code));
+            }
+            Binding::RequestId { connection, .. } => {
+                if !module_name(connection) {
+                    return Err("invalid request ID connection module".into());
+                }
+                if !matches!(sig.params, [values, size, generate]
+                    if self.core_type(*values, "core.type List")
+                    && self.p.types.args(*values) == [TypeId::STRING]
+                    && self.matches_callback(*size, &[TypeId::STRING], TypeId::INT32)
+                    && self.matches_callback(*generate, &[], TypeId::STRING)
+                    && sig.result == TypeId::STRING)
+                {
+                    return Err("expected request ID selector (List<String>, fn (String): Int, fn (): String): String".into());
+                }
+                let code = include_str!("request_id.ex")
+                    .trim_end()
+                    .replace("Temper.Portable.request_id", &target)
+                    .replace("Temper.Connection", connection);
+                return Ok(("call".into(), 2, code));
             }
             Binding::PlugSession { connection, .. } => {
                 let boolean = TypeId::BOOLEAN;
