@@ -1451,6 +1451,15 @@ impl Generator<'_> {
                         ));
                     }
                     client_functions.push(self.test_cookie_helpers(m, helpers, response)?);
+                    client_functions.push(format!(
+                        r#"@deprecated "Please use `import {client}` and `import {connection}` directly instead."
+defmacro __using__(_) do
+  quote do
+    import {client}
+    import {connection}
+  end
+end"#
+                    ));
                 }
                 modules.insert(client, client_functions);
             }

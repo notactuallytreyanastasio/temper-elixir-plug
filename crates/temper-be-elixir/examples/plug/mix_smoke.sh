@@ -79,6 +79,30 @@ end
 defmodule ConsumerTest do
   use ExUnit.Case
 
+  test "legacy test clients import both generated APIs and warn about migration" do
+    {_, diagnostics} = Code.with_diagnostics(fn ->
+      Code.compile_string("""
+      defmodule Consumer.LegacyClient do
+        use Temper.Plug.Test
+
+        def imports, do: __ENV__.functions
+        def run do
+          conn(:get, "/legacy") |> send_resp(200, "legacy") |> sent_resp()
+        end
+      end
+      """)
+    end)
+
+    assert [%{severity: :warning, message: message}] = diagnostics
+    assert message =~ "is deprecated"
+    assert message =~ "import Temper.Plug.Test"
+    assert message =~ "import Temper.Plug.Conn"
+    imports = apply(Consumer.LegacyClient, :imports, [])
+    assert {:conn, 2} in imports[Temper.Plug.Test]
+    assert {:send_resp, 3} in imports[Temper.Plug.Conn]
+    assert {200, _, "legacy"} = apply(Consumer.LegacyClient, :run, [])
+  end
+
   test "static byte ranges halt the generated pipeline before its fallback" do
     File.write!(Path.join(__DIR__, "sample.bin"), <<0, 255, 127, 128>>)
     conn = Temper.Plug.Test.conn(:get, "/assets/sample.bin")

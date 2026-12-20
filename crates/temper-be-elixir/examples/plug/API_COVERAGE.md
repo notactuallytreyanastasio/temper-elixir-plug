@@ -1,7 +1,7 @@
 # Plug 1.18.1 export coverage
 
-29 matching modules, 4 partial, 27 absent.
-Generated peers expose 223 of 362 upstream exports across 60 modules.
+30 matching modules, 3 partial, 27 absent.
+Generated peers expose 224 of 362 upstream exports across 60 modules.
 
 Each match requires the same function or macro kind, name and arity.
 Counts include deprecated exports and struct constructors. They do not measure
@@ -65,7 +65,7 @@ Only peers in the generated Mix application count, even when Plug is loaded.
 | `Plug.Static` | Match | 2/2 | — | — |
 | `Plug.Static.InvalidPathError` | Absent | 0/4 | Entire module | — |
 | `Plug.Telemetry` | Match | 2/2 | — | — |
-| `Plug.Test` | Partial | 14/15 | `macro __using__/1` | — |
+| `Plug.Test` | Match | 15/15 | — | — |
 | `Plug.TimeoutError` | Absent | 0/4 | Entire module | — |
 | `Plug.Upload` | Partial | 12/14 | `__struct__/0`, `__struct__/1` | — |
 | `Plug.UploadError` | Absent | 0/4 | Entire module | — |
