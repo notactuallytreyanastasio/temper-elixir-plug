@@ -805,10 +805,46 @@ The compiler generates host-facing callback modules from an optional
   public field implementations of properties. See the protocol example below.
 - Static-only interfaces generate ordinary modules. Interfaces that mix
   static and instance members, optional interface arguments, nonconstant
-  static initializers, shared mutable module state,
+  static initializers, exported mutable module state,
   cross-module imports, most core and
   standard library APIs, generators and async functions
   remain open. Unsupported reachable nodes produce translation errors. Check the source location when available.
+
+## Private module state
+
+Each invocation of `temper_main/0` owns its state map. Private module
+variables initialized with scalar literals can live in that map when
+the compiler can trace every use back to initialization. For example,
+
+```temper
+var ticks = 0;
+let tick(): Int { ticks += 1; ticks }
+console.log("${ticks + tick()} ${tick() + ticks}");
+```
+
+The generated helper returns the new count and the updated map.
+
+```elixir
+defp tick(state) do
+  ticks_2 = state.ticks
+  state = %{state | ticks: temper_wrap((ticks_2 + 1), 32)}
+  {state.ticks, state}
+end
+```
+
+The first expression reads zero before the call increments the count.
+The second calls `tick` first, then reads two. Both targets print `1 4`.
+A caught failure keeps earlier writes. Each new run starts from zero.
+
+The compiler checks callers transitively, including recursive calls.
+Calls before initialization, escaping functions and exported helpers
+prevent this lowering. A module variable used only in the initializer
+can still become an ordinary local.
+
+Immutable module lists of scalar literals can become zero-argument
+functions such as `defp extras(), do: [1, 2]`. This requires no state
+argument. Computed elements could repeat effects on each read and are
+excluded from this optimization.
 
 ## Static properties
 

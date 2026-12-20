@@ -21,11 +21,12 @@ for each architectural decision.
 1. Trace the differing Code and literal tables for Plug.Conn.Unfetched
    back to generated helpers and bindings. Keep portable semantics and public types covered while replacing templates.
    Extend streaming checks to larger transfers and client disconnects.
-2. The shared `libraries` program passes [static factory lowering](README.md#static-properties)
-   and [synchronous callback folds](README.md#reducing-a-captured-local).
-   It now stops at the private module variable `ticks`. Thread its value
-   through private helpers, preserve lazy evaluation and test repeated
-   initialization. Track exported mutable state separately.
+2. The shared `libraries` program passes [static factory lowering](README.md#static-properties),
+   [synchronous callback folds](README.md#reducing-a-captured-local),
+   [private module state and scalar lists](README.md#private-module-state).
+   It now stops at `e is Plain<T>` in `effectsOf`. Check interpreter
+   semantics for generic classes and casts before erasing type arguments.
+   Exported mutable state remains a separate gap.
 3. Expand to arbitrary binaries, iodata and request-body parsers.
    Track remaining native dependencies in multipart and adapters explicitly.
    Measure [body scanner reductions](examples/plug/README.md#multipart-body-benchmark)
