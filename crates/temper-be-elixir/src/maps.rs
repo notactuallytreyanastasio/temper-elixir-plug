@@ -13,6 +13,28 @@ pub(crate) enum MapUpdate {
     Overlay,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Projection {
+    Keys,
+    Values,
+    Entries,
+    Collect,
+    Each,
+}
+
+impl Projection {
+    pub(super) fn of(method: &str) -> Option<Self> {
+        match method {
+            "core.type Mapped.keys()" => Some(Self::Keys),
+            "core.type Mapped.values()" => Some(Self::Values),
+            "core.type Mapped.toList()" => Some(Self::Entries),
+            "core.type Mapped.toListWith()" => Some(Self::Collect),
+            "core.type Mapped.forEach()" => Some(Self::Each),
+            _ => None,
+        }
+    }
+}
+
 impl Generator<'_> {
     fn uncast(&self, id: NodeId) -> NodeId {
         match self.p.nodes.get(id) {
@@ -58,12 +80,7 @@ impl Generator<'_> {
                 Node::CallMethod {
                     receiver, method, ..
                 } if let Some(local) = self.map_local(receiver)
-                    && matches!(
-                        self.qname(method).as_str(),
-                        "core.type Mapped.toList()"
-                            | "core.type Mapped.keys()"
-                            | "core.type Mapped.values()"
-                    ) =>
+                    && Projection::of(&self.qname(method)).is_some() =>
                 {
                     projected.insert(local);
                 }
@@ -109,11 +126,13 @@ impl Generator<'_> {
         id: NodeId,
         receiver: NodeId,
         method: &str,
+        projection: Projection,
+        args: &[NodeId],
         lines: &mut Vec<String>,
     ) -> Code {
         let prefix = self.module_prefix("Enum");
         let ordered = if let Some(pairs) = self.map_pairs(receiver) {
-            if method == "core.type Mapped.keys()" {
+            if projection == Projection::Keys {
                 let input = self.eval(pairs, lines)?;
                 return Ok(format!(
                     "{prefix}Enum.uniq({prefix}Enum.map({input}, &elem(&1, 0)))"
@@ -127,17 +146,24 @@ impl Generator<'_> {
         } else {
             return Err(self.unsupported(id, method));
         };
-        if method == "core.type Mapped.keys()" {
-            return Ok(format!("elem({ordered}, 0)"));
-        }
+        let transform = match (projection, args) {
+            (Projection::Keys, []) => return Ok(format!("elem({ordered}, 0)")),
+            (Projection::Values, []) => "fn _, value -> value end".to_owned(),
+            (Projection::Entries, []) => "&{&1, &2}".to_owned(),
+            (Projection::Collect, [callback]) => self.eval(*callback, lines)?,
+            (Projection::Each, [callback]) => {
+                let visit = self.eval(*callback, lines)?;
+                self.helpers
+                    .borrow_mut()
+                    .insert(include_str!("map_each.ex").trim_end());
+                return Ok(format!("temper_map_each({ordered}, {visit})"));
+            }
+            _ => return Err(self.unsupported(id, method)),
+        };
         self.helpers
             .borrow_mut()
-            .insert(include_str!("map_entries.ex").trim_end());
-        let entries = format!("temper_map_entries({ordered})");
-        if method == "core.type Mapped.values()" {
-            return Ok(format!("{prefix}Enum.map({entries}, &elem(&1, 1))"));
-        }
-        Ok(entries)
+            .insert(include_str!("map_collect.ex").trim_end());
+        Ok(format!("temper_map_collect({ordered}, {transform})"))
     }
 
     pub(super) fn map_operand(&self, id: NodeId) -> bool {

@@ -1415,8 +1415,8 @@ end"#
                         self.helpers.borrow_mut().insert("defp temper_narrow(n) when n in -2147483648..2147483647, do: n\ndefp temper_narrow(_), do: throw(:temper_bubble)");
                         Ok(format!("temper_narrow({})", self.eval(receiver, lines)?))
                     }
-                    ("core.type Mapped.toList()" | "core.type Mapped.keys()" | "core.type Mapped.values()", [])
-                        => self.map_projection(id, receiver, &q, lines),
+                    (name, args) if let Some(projection) = maps::Projection::of(name) =>
+                        self.map_projection(id, receiver, name, projection, args, lines),
                     ("core.type Mapped.get length()", []) => {
                         Ok(format!("map_size({})", self.eval(receiver, lines)?))
                     }

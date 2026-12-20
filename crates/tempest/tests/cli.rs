@@ -5908,6 +5908,41 @@ test("first position and final value survive duplicate keys") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_map_callbacks_visit_once_in_first_insertion_order() {
+    let source = r#"
+let load(): List<Pair<String, Int>> {
+  console.log("load");
+  [new Pair("z", 1), new Pair("a", 2), new Pair("z", 3)]
+}
+let render(key: String, value: Int): String { "${key}=${value}" }
+let lookup = new Map(load());
+let values = lookup.toListWith { (key, value): String =>
+  if (key == "z") { return "first"; }
+  render(key, value)
+};
+console.log(values.join(",") { s => s });
+lookup.forEach { key, value => console.log(render(key, value)); }
+let direct = new Map(load()).toListWith(render);
+console.log(direct.join(",") { s => s });
+new Map<String, Int>([]).forEach { k, v => console.log("unexpected"); }
+"#;
+    with_library("elixir-map-callbacks", &[("order.temper", source)], |dir| {
+        for backend in ["interp", "elixir"] {
+            if backend == "elixir" && temper_be_testkit::tool("ELIXIR", "elixir").is_none() {
+                continue;
+            }
+            let (code, out, err) = tempest(&["run", "-w", dir, "--library", "a", "-b", backend]);
+            assert_eq!(code, 0, "{backend}: {out}{err}");
+            assert_eq!(
+                out, "load\nfirst,a=2\nz=3\na=2\nload\nz=3,a=2\n",
+                "{backend}: {err}"
+            );
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_map_queries() {
     with_library(
         "elixir-map-queries",

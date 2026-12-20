@@ -150,8 +150,8 @@ impl Generator<'_> {
         };
         self.core_type(n.ty(value), "core.type List")
             || matches!(n.get(value), Node::CallMethod {method, ..}
-            if matches!(self.qname(method).as_str(), "core.type Mapped.keys()" | "core.type Mapped.values()")
-            )
+                if matches!(super::maps::Projection::of(&self.qname(method)),
+                    Some(super::maps::Projection::Keys | super::maps::Projection::Values)))
             || matches!(n.get(value), Node::Local{local} if self.effects.immutable_params.contains(&local))
     }
 
