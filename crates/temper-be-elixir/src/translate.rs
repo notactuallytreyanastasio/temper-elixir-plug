@@ -731,6 +731,11 @@ end"#
                 } = nodes.get(id)
                 && local == bound
             {
+                // A captured map needs a statement boundary for its second output.
+                if let Some(binding) = self.bind_accumulating_map(bound, rhs, Some(rest), lines) {
+                    lines.push(binding?);
+                    return self.returned(ret, lines).map(Some);
+                }
                 return self.returned(Some(rhs), lines).map(Some);
             }
             if !matches!(nodes.get(value), VoidLit {}) {
@@ -933,7 +938,9 @@ end"#
                 local,
                 init: Some(value),
             }
-            | Assign { local, value } => self.bind_local(local, value, &mut lines),
+            | Assign { local, value } => self
+                .bind_accumulating_map(local, value, rest, &mut lines)
+                .unwrap_or_else(|| self.bind_local(local, value, &mut lines)),
             Let { local, init: None } => Ok(format!("{} = nil", self.names.get(local))),
             Block { stmts } => {
                 let children = self.p.nodes.list(stmts);

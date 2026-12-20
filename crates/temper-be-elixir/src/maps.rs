@@ -6,7 +6,7 @@ use temper_tmpl::{Module, analysis::walk};
 
 #[derive(Default)]
 pub(crate) struct MapOrder {
-    locals: HashSet<DeclId>,
+    pub(super) locals: HashSet<DeclId>,
     pub inputs: HashMap<DeclId, Vec<usize>>,
 }
 

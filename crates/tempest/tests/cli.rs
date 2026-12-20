@@ -4343,6 +4343,100 @@ export let sum(items: List<Int>): Int {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_map_captured_accumulator() {
+    let source = r#"
+export let sums(xs: List<Int>, initial: Int): Int {
+  var sum = initial;
+  let before = sum;
+  let out = xs.map { (n: Int): Int => sum += n; sum * 2 };
+  if (out.length == 0) { return sum; }
+  before * 10000 + out[0] * 1000 + out[1] * 100 + out[2] * 10 + sum
+}
+export let repeated(xs: Listed<Int>, count: Int): Int {
+  var sum = 0;
+  var i = 0;
+  var score = 0;
+  while (i < count) {
+    if (i != 1) {
+      let out = xs.map { (n: Int): Int => sum += n; sum };
+      score += out[0];
+    }
+    i += 1;
+  }
+  score * 100 + sum
+}
+export let last(xs: List<Int>): Int {
+  var state = 5;
+  let out = xs.map { (n: Int): Int => state = n; n };
+  state + out.length
+}
+test("carry one local") {
+  assert(sums([1, 2, 3], 2) == 27168);
+  assert(sums([], 7) == 7);
+  assert(repeated([1, 2, 3], 3) == 812);
+  assert(repeated([1, 2, 3], 0) == 0);
+  assert(last([1, 2, 3]) == 6);
+  assert(last([]) == 5);
+}
+export let prefixes(xs: Listed<Int>): List<Int> {
+  var sum = 0;
+  let out = xs.map { (n: Int): Int => sum += n; sum };
+  out
+}
+test("running totals wrap") {
+  let wrapped = prefixes([2147483647, 1]);
+  assert(wrapped[1] == -2147483647 - 1);
+  let builder = new ListBuilder<Int>();
+  builder.add(4);
+  builder.add(7);
+  let totals = prefixes(builder);
+  assert(totals[1] == 11);
+  assert(builder[1] == 7);
+}
+"#;
+    with_library("elixir-map-capture", &[("map.temper", source)], |dir| {
+        let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_eq!(code, 0, "{out}{err}");
+        let text =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        for expected in [
+            "{out, sum} = Enum.map_reduce(xs, sum, fn n, sum ->",
+            "{out, sum} = Enum.map_reduce(temper_items(state, xs), sum, fn n, sum ->",
+            "{out, state} = Enum.map_reduce(xs, state, fn n, _ ->",
+            "{out, _} = Enum.map_reduce(temper_items(state, xs), sum, fn n, sum ->",
+        ] {
+            assert!(text.contains(expected), "{text}");
+        }
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (status, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(status, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 4 of 4\n"), "{out}{err}");
+        }
+
+        // A second captured write cannot be represented by the single seed.
+        fs::write(
+            Path::new(dir).join("map.temper"),
+            r#"
+export let multiple(xs: List<Int>): Int {
+  var sum = 0;
+  var count = 0;
+  let out = xs.map { (n: Int): Int => sum += n; count += 1; sum };
+  sum + count + out.length
+}
+"#,
+        )
+        .unwrap();
+        let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_ne!(code, 0);
+        assert!(
+            format!("{out}{err}").contains("collection callback requiring mutable state"),
+            "{out}{err}"
+        );
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_callbacks_preserve_effects_and_reject_stateful_captures() {
     let source = r#"
 export let invoke(f: fn (Int): Int, x: Int): Int { f(x) }

@@ -1,5 +1,5 @@
-//! Immutable lists use ordinary BEAM lists. Invoke callbacks synchronously
-//! only when they don't need to pass a heap or write an outer binding.
+//! Immutable lists use ordinary BEAM lists. Immediate maps may thread
+//! either a heap or a captured accumulator through Enum.map_reduce.
 use super::{Code, Generator, indent};
 use std::cell::RefCell;
 use temper_tmpl::{DeclId, Node, NodeId, analysis::walk};
@@ -645,6 +645,108 @@ impl Generator<'_> {
         };
         self.check_callback(callback, decl, body, false)?;
         self.literal(callback, false)
+    }
+
+    // An immediate map over a snapshot visits every element once in order.
+    // Keep the rebinding at a statement boundary so later operands cannot
+    // accidentally see a new value before earlier operands have run.
+    pub(super) fn bind_accumulating_map(
+        &self,
+        output: DeclId,
+        value: NodeId,
+        rest: Option<&[NodeId]>,
+        lines: &mut Vec<String>,
+    ) -> Option<Code> {
+        use Node::*;
+        let n = &self.p.nodes;
+        let CallMethod {
+            method,
+            receiver,
+            args,
+            ..
+        } = n.get(value)
+        else {
+            return None;
+        };
+        let [callback] = self.method_args(args) else {
+            return None;
+        };
+        let FunctionLiteral { decl, params, body } = n.get(*callback) else {
+            return None;
+        };
+        let [param] = n.list(params) else { return None };
+        let Param { decl: element } = n.get(*param) else {
+            return None;
+        };
+        let [step, ret] = n.kids(body) else {
+            return None;
+        };
+        let Assign {
+            local: acc,
+            value: next,
+        } = n.get(*step)
+        else {
+            return None;
+        };
+        let Return {
+            value: Some(mapped),
+        } = n.get(*ret)
+        else {
+            return None;
+        };
+        if self.qname(method) != "core.type Listed.map()"
+            || output == acc
+            || !self.p.decls.captures(decl).contains(&acc)
+            || self.effects.needs(decl)
+            || self.ordered_maps.locals.contains(&acc)
+            || !crate::cse::total(self.p, next)
+            || !crate::cse::total(self.p, mapped)
+        {
+            return None;
+        }
+        let uses = |id, target, include_capture| {
+            let mut found = false;
+            walk(self.p, id, &mut |site| {
+                found |= matches!(n.get(site), Local { local } if local == target)
+                    || (include_capture
+                        && matches!(n.get(site), FunctionLiteral { decl, .. }
+                        if self.p.decls.captures(decl).contains(&target)));
+            });
+            found
+        };
+        let live = |target| {
+            if rest.is_none_or(|tail| tail.iter().any(|&id| uses(id, target, true))) {
+                self.names.get(target)
+            } else {
+                "_"
+            }
+        };
+        let seed = self.names.get(acc);
+        let item = if uses(body, element, false) {
+            self.names.get(element)
+        } else {
+            "_"
+        };
+        let previous = if uses(next, acc, false) { seed } else { "_" };
+        Some((|| {
+            let items = self.list_snapshot(receiver, self.eval(receiver, lines)?);
+            let locals = RefCell::default();
+            let cse = RefCell::default();
+            let scope = Generator { cse: &cse, ..*self };
+            let f = scope.function(decl, *callback, &locals);
+            let mut inner = vec![];
+            let update = f.bind_local(acc, next, &mut inner)?;
+            inner.push(update);
+            let result = f.eval(mapped, &mut inner)?;
+            inner.push(format!("{{{result}, {seed}}}"));
+            Ok(format!(
+                "{{{}, {}}} = {}Enum.map_reduce({items}, {seed}, fn {item}, {previous} ->\n{}\nend)",
+                live(output),
+                live(acc),
+                self.module_prefix("Enum"),
+                indent(&inner.join("\n"))
+            ))
+        })())
     }
 
     pub(super) fn stateful_map(
