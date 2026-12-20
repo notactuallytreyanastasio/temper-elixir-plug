@@ -13,8 +13,8 @@ classes-inherited-getter	pass
 classes-object-literals-extra-class	pass
 classes-private-method	pass
 classes-setters	pass
-classes-static-properties	StaticField
-classes-static-properties-scope	StaticField
+classes-static-properties	static property without a single immutable scalar initializer
+classes-static-properties-scope	pass
 classes-write-back-through-field	pass
 imports-types	Elixir currently requires one module per library
 interfaces-empty	pass
@@ -72,7 +72,7 @@ types-date	another library's name: std/temporal.type Date, without std's names
 types-json-syntax-tree	another library's name: std/json.type JsonTextProducer, without std's names
 types-netresponse	another library's name: std/net.type NetRequest, without std's names
 types-netresponse-not-found	another library's name: std/net.type NetResponse, without std's names
-classes	StaticField
+classes	static property without a single immutable scalar initializer
 nullables	pass
 generics	New
 functions	function literal capturing a reassigned or recursive binding

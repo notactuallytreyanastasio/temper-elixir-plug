@@ -1807,6 +1807,61 @@ fn elixir_reports_unsupported_declarations() {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_class_constants_keep_visibility_and_scope() {
+    let source = r#"
+export class Limits {
+  public static defaultPort = 80;
+  private static tlsPort = 443;
+  public static port(secure: Boolean): Int {
+    if (secure) { Limits.tlsPort } else { Limits.defaultPort }
+  }
+}
+export let readPort(): Int { Limits.defaultPort }
+test("static constants") {
+  assert(readPort() == 80);
+  assert(Limits.defaultPort == 80);
+  assert(Limits.port(true) == 443);
+}
+class LocalOnly { public static message = "ok"; }
+test("test-only static field") { assert(LocalOnly.message == "ok"); }
+"#;
+    with_library(
+        "elixir-class-constants",
+        &[("main.temper", source)],
+        |dir| {
+            let (status, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(status, 0, "{out}{err}");
+            let root = Path::new(dir).join("temper.out/elixir/a");
+            let code = fs::read_to_string(root.join("lib/main.ex")).unwrap();
+            for snippet in [
+                "defstruct []",
+                "def default_port(), do: 80",
+                "defp tls_port(), do: 443",
+                "Limits.default_port()",
+            ] {
+                assert!(code.contains(snippet), "{code}");
+            }
+            assert!(
+                !code.contains("LocalOnly") && !code.contains("temper_id"),
+                "{code}"
+            );
+            let tests = fs::read_to_string(root.join("test/main_test.exs")).unwrap();
+            assert!(
+                tests.contains("defmodule LocalOnly") && tests.contains("LocalOnly.message()"),
+                "{tests}"
+            );
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let (status, out, err) =
+                    tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                assert_eq!(status, 0, "{out}{err}");
+                assert!(out.ends_with("Tests passed: 4 of 4\n"), "{out}{err}");
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_classes_preserve_aliases_and_dispatch() {
     let source = r#"
 let twice(n: Int): Int { n * 2 }

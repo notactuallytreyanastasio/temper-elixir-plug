@@ -211,6 +211,20 @@ end"#
         for &member in members {
             match self.p.nodes.get(member) {
                 Node::Field { .. } => continue,
+                Node::StaticField { decl } => {
+                    let value = self.static_initializer(decl).ok_or_else(|| {
+                        self.unsupported(
+                            member,
+                            "static property without a single immutable scalar initializer",
+                        )
+                    })?;
+                    defs.push(format!(
+                        "{} {}(), do: {}",
+                        self.member_visibility(decl),
+                        self.names.get(decl),
+                        class.render(value, &mut vec![])?
+                    ));
+                }
                 Node::Function { decl, params, body } | Node::Method { decl, params, body } => {
                     let receiver = self.receiver_name(name, member);
                     let locals = std::cell::RefCell::default();

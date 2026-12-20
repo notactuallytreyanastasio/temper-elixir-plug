@@ -113,6 +113,25 @@ impl Generator<'_> {
             })
     }
 
+    // A static initializer belongs to its declaring class, even when
+    // partitioning moves it and its class into the ExUnit module.
+    fn static_initializer(&self, decl: DeclId) -> Option<NodeId> {
+        let nodes = &self.p.nodes;
+        let module = &self.p.modules[0];
+        let mut values = std::iter::once(module.init)
+            .chain(module.test_init)
+            .flat_map(|id| nodes.kids(id))
+            .filter_map(|&id| match nodes.get(id) {
+                Node::InitStatic { target, value } if target == decl => Some(value),
+                _ => None,
+            });
+        let value = values.next()?;
+        (values.next().is_none()
+            && !self.p.decls.get(decl).facts.contains(Facts::VAR)
+            && self.scalar_literal(value))
+        .then_some(value)
+    }
+
     fn console(&self, decl: DeclId) -> bool {
         let nodes = &self.p.nodes;
         let Some(Node::CallFunction { callee, args, .. }) =
@@ -510,6 +529,12 @@ end"#
             if let Node::Return { value } = self.p.nodes.get(id) {
                 tail = self.returned(value, &mut lines)?;
                 break;
+            }
+            if main
+                && let Node::InitStatic { target, value } = self.p.nodes.get(id)
+                && self.static_initializer(target) == Some(value)
+            {
+                continue;
             }
             if let Node::InitLet { target, value } = self.p.nodes.get(id) {
                 if self.main_local(target) {
@@ -1016,6 +1041,9 @@ end"#
                     "(case {} do temper_result when is_struct(temper_result, {class}) -> temper_result; _ -> throw(:temper_bubble) end)",
                     self.eval(value, lines)?
                 ))
+            }
+            GetStatic { target } if self.local_member(target) => {
+                Ok(format!("{}()", self.member_name(target)))
             }
             GetStatic { target } if self.qname(target) == "core.type StringIndex.none" => {
                 Ok("(-1)".into())
