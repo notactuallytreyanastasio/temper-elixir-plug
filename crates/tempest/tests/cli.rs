@@ -3694,6 +3694,10 @@ fn elixir_plug_string_and_branch_semantics() {
         ));
         assert!(text.contains("[callback | callbacks]"));
         assert!(text.contains("Enum.reduce(callbacks, initial, & &1.(&2))"));
+        assert!(
+            text.contains(r#":binary.replace(realm, "\"", "", [:global])"#),
+            "{text}"
+        );
         let ssl = text
             .split_once("def secure_request(")
             .unwrap()
@@ -5230,6 +5234,75 @@ test("field overrides") {
             }
         },
     );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_split_join_fuses_only_unshared_literal_identity_transforms() {
+    let source = r#"
+export let replacePairs(text: String, sep: String): String {
+  text.split("aa").join(sep) { (part: String): String => part }
+}
+export let dynamic(text: String, pattern: String): String {
+  text.split(pattern).join("-") { (part: String): String => part }
+}
+export let scalars(text: String): String {
+  text.split("").join("-") { (part: String): String => part }
+}
+export let captured(text: String): String {
+  text.split("/").join("-") { (part: String): String => text }
+}
+export let observed(text: String, visit: fn (String): Void): String {
+  text.split("/").join("-") { (part: String): String =>
+    visit(part);
+    part
+  }
+}
+export let shared(text: String): String {
+  let parts = text.split("/");
+  let joined = parts.join("-") { (part: String): String => part };
+  "${joined}:${parts.length}"
+}
+export let mark(log: StringBuilder, word: String): String {
+  log.append(word);
+  word
+}
+export let ordered(log: StringBuilder): String {
+  mark(log, "πaπ").split("π").join(mark(log, "!")) { (part: String): String => part }
+}
+test("replacement preserves empty segments, nonoverlap and source order") {
+  assert(replacePairs("aaaaa", "π") == "ππa");
+  assert(replacePairs("aaxaaaa", "-") == "-x--");
+  assert(replacePairs("", "x") == "");
+  assert(dynamic("x/y", "/") == "x-y");
+  assert(dynamic("🐙π", "") == "🐙-π");
+  assert(scalars("é") == "e-́");
+  assert(captured("x/y") == "x/y-x/y");
+  assert(shared("/x/") == "-x-:3");
+  let log = new StringBuilder();
+  let result = ordered(log);
+  assert(result == "!a!");
+  assert(log.toString() == "πaπ!");
+}
+"#;
+    with_library("elixir-replacement", &[("replace.temper", source)], |dir| {
+        let (status, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_eq!(status, 0, "{out}{err}");
+        let text =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        assert_eq!(text.matches(":binary.replace(").count(), 2, "{text}");
+        assert!(
+            text.contains(r#":binary.replace(text, "aa", sep, [:global])"#),
+            "{text}"
+        );
+        assert_eq!(text.matches("Enum.map_join(").count(), 5, "{text}");
+        assert!(text.contains("visit.(part)"), "{text}");
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (status, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(status, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+        }
+    });
 }
 
 #[cfg(feature = "elixir")]

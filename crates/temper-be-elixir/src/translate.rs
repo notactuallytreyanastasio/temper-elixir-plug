@@ -1499,6 +1499,12 @@ end"#
                         Ok(format!("temper_sorted({}, {})", self.eval(receiver, lines)?, self.eval(*compare, lines)?))
                     }
                     ("core.type Listed.join()", [separator, callback]) => {
+                        if let Some((text, pattern)) = self.replacement_split(receiver, *callback) {
+                            let text = self.eval(text, lines)?;
+                            let pattern = self.eval(pattern, lines)?;
+                            let replacement = self.eval(*separator, lines)?;
+                            return Ok(format!(":binary.replace({text}, {pattern}, {replacement}, [:global])"));
+                        }
                         self.enumerate(receiver, *callback, "map_join", Some(*separator), lines)
                     }
                     ("core.type List.slice()" | "core.type Listed.slice()", [begin, end]) => {

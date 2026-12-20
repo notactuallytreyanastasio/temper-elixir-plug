@@ -84,14 +84,7 @@ impl Generator<'_> {
         ))
     }
 
-    // :trim_all drops exactly the empty segments. A split on the empty
-    // string already returns only nonempty code points. Any other filter
-    // body must run normally, including extra statements before the test.
-    pub(super) fn nonempty_split(
-        &self,
-        split: NodeId,
-        callback: NodeId,
-    ) -> Option<(NodeId, NodeId)> {
+    fn unshared_split(&self, split: NodeId) -> Option<(NodeId, NodeId)> {
         use Node::*;
         let n = &self.p.nodes;
         let CallMethod {
@@ -103,12 +96,53 @@ impl Generator<'_> {
         else {
             return None;
         };
-        if self.qname(method) != "core.type String.split()" || self.cse.borrow().shared(split) {
+        if self.qname(method) != "core.type String.split()"
+            || self.cse.borrow().shared(split)
+            || self.cse.borrow().lookup(split).is_some()
+        {
             return None;
         }
         let [separator] = n.list(args) else {
             return None;
         };
+        Some((receiver, *separator))
+    }
+
+    // Global binary replacement visits the same non-overlapping matches
+    // as split, including leading, adjacent and trailing delimiters.
+    // Empty delimiters have scalar semantics and cannot be binary patterns.
+    pub(super) fn replacement_split(
+        &self,
+        split: NodeId,
+        callback: NodeId,
+    ) -> Option<(NodeId, NodeId)> {
+        use Node::*;
+        let n = &self.p.nodes;
+        let (text, separator) = self.unshared_split(split)?;
+        let StringLit { value } = n.get(separator) else {
+            return None;
+        };
+        if self.p.strings.get(value).is_empty() {
+            return None;
+        }
+        let (param, stmt) = self.unary_body(callback)?;
+        let Return { value: Some(expr) } = n.get(stmt) else {
+            return None;
+        };
+        matches!(n.get(expr), Local { local } if local == param).then_some((text, separator))
+    }
+
+    // :trim_all drops exactly the empty segments. A split on the empty
+    // string already returns only nonempty code points. Any other filter
+    // body must run normally, including extra statements before the test.
+    pub(super) fn nonempty_split(
+        &self,
+        split: NodeId,
+        callback: NodeId,
+    ) -> Option<(NodeId, NodeId)> {
+        use Node::*;
+        let n = &self.p.nodes;
+        let (receiver, separator) = self.unshared_split(split)?;
         let (item, stmt) = self.unary_body(callback)?;
         let Return { value: Some(test) } = n.get(stmt) else {
             return None;
@@ -130,7 +164,7 @@ impl Generator<'_> {
             && self.qname(method) == "core.type String.get isEmpty()"
             && n.list(args).is_empty()
             && matches!(n.get(part), Local { local } if local == item))
-        .then_some((receiver, *separator))
+        .then_some((receiver, separator))
     }
 
     fn unary_body(&self, callback: NodeId) -> Option<(DeclId, NodeId)> {
