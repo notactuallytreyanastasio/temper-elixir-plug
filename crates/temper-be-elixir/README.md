@@ -70,7 +70,7 @@ consumer. Elixir 1.18 and OTP 27 are the tested baseline.
 
 ## Function imports
 
-A library can import exported scalar functions from directory modules.
+A library can import scalar functions and immutable scalar values from directory modules.
 The compiler emits the dependencies before the root in `lib/main.ex`.
 Only the root has `temper_main/0`. A private helper stays private to its
 defining module. Calls and captures use the exporting module's name, so
@@ -106,9 +106,40 @@ so the capture reverses the arguments. The state argument belongs to
 `Listed`, which can refer to a mutable builder. The remote function takes
 only its two floats.
 
-Directory dependencies currently require functions only, no initialization
-work, and no tests of their own. Root tests can call imported functions.
-Exports must be non-generic, non-bubbling, state-free functions with
+### Imported constants
+
+The [value fixture](../temper-funtests/cases/imports/values/exporter/) uses
+a private helper and a temporary variable to initialize an export.
+
+```temper
+let foo(): List<Int> {
+  return [21 + 21, 42];
+}
+var a = foo()[0];
+a = a;
+export let magicNumber = a;
+```
+
+The generated dependency has one public getter.
+
+```elixir
+defmodule Temper.Demo.Exporter do
+  def magic_number(), do: 42
+end
+```
+
+The compiler follows the frontend’s initialization order, which can differ
+from the textual order of declarations. Each binding keeps its
+value even if the temporary changes later. The evaluator accepts scalar
+literals, earlier local bindings, wrapping Int32 addition, subtraction
+and multiplication, and in-bounds reads of immutable list literals.
+A local zero-argument helper must have a single return statement.
+Every list element must pass the same checks. Evaluation stops at 64
+nested expressions or 4096 expression visits per module.
+
+Dependencies that need runtime initialization, shared mutable storage
+or tests of their own remain unsupported. Root tests can use imported
+symbols. Exported functions must be non-generic, non-bubbling and state-free with
 required scalar parameters and a scalar or void result. Supported scalar
 types are Boolean, Int32, Int64, Float64 and String. Paths that collapse
 to the same Elixir name are rejected.
