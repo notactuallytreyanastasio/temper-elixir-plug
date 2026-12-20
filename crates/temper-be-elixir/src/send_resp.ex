@@ -38,3 +38,7 @@ def send_resp(%Plug.Conn{state: :set, adapter: {adapter, payload}, owner: owner}
 end
 
 def send_resp(%Plug.Conn{}), do: raise(Plug.Conn.AlreadySentError)
+
+def send_resp(%Plug.Conn{} = conn, status, body) do
+  conn |> Plug.Conn.resp(status, body) |> send_resp()
+end

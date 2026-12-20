@@ -101,13 +101,17 @@ impl Generator<'_> {
             let (name, arity, body) = self
                 .binding(m, function, binding)
                 .map_err(|e| format!("{context}: {e}"))?;
-            if !seen.insert((module, name.clone(), arity))
-                || (matches!(binding, Binding::Plug { .. })
-                    && !seen.insert((module, "init".into(), 1)))
-            {
-                return Err(format!(
-                    "{context}: duplicate definition in {module} for {name}/{arity} or init/1"
-                ));
+            let additional = match binding {
+                Binding::Plug { .. } => Some(("init".to_owned(), 1)),
+                Binding::SendResp { .. } => Some(("send_resp".to_owned(), 3)),
+                _ => None,
+            };
+            for (name, arity) in [(name, arity)].into_iter().chain(additional) {
+                if !seen.insert((module, name.clone(), arity)) {
+                    return Err(format!(
+                        "{context}: duplicate definition in {module} for {name}/{arity}"
+                    ));
+                }
             }
             modules.entry(module).or_default().push(body);
         }

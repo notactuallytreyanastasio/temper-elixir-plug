@@ -1,7 +1,6 @@
 #!/bin/sh
 # Build the example first with temper test -w . -b interp -b elixir.
 set -eu
-cd "$(dirname "$0")"
 if [ "$#" -eq 0 ]; then
     work=$(mktemp -d)
     trap 'rm -rf "$work"' EXIT
@@ -15,5 +14,5 @@ else
     source_dir="$1"
 fi
 for variant in reference generated; do
-    elixir upstream.exs "$source_dir" "$variant"
+    elixir "$(dirname "$0")/upstream.exs" "$source_dir" "$variant"
 done

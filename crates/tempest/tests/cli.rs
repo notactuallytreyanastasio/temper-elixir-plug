@@ -2978,6 +2978,7 @@ fn elixir_plug_string_and_branch_semantics() {
             "Temper.A.send_response(conn.private[:before_send] || [], conn, deliver, notify)"
         ));
         assert!(!adapters.contains("Plug.Conn.send_resp("));
+        assert!(adapters.contains("def send_resp(%Plug.Conn{} = conn, status, body)"));
         assert!(
             adapters.contains("adapter.send_resp(payload, ready.status, headers, ready.resp_body)")
         );
@@ -3263,7 +3264,7 @@ fn elixir_before_send_requires_an_opaque_unary_callback() {
             let send = config
                 .replace("before_send", "send_resp")
                 .replace("registerBeforeSend", "sendResponse");
-            fs::write(Path::new(dir).join("elixir.bindings.json"), send).unwrap();
+            fs::write(Path::new(dir).join("elixir.bindings.json"), &send).unwrap();
             fs::write(
                 Path::new(dir).join("callbacks.temper"),
                 source.replace("notify: fn (): Void", "notify: fn (): Int"),
@@ -3272,6 +3273,17 @@ fn elixir_before_send_requires_an_opaque_unary_callback() {
             let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
             assert_ne!(code, 0);
             assert!(format!("{out}{err}").contains("fn (): Void"), "{out}{err}");
+            let duplicate = r#"{"kind":"conn","module":"Temper.Example.Conn","function":"other","name":"send_resp","inputs":["arg","arg"]}"#;
+            let conflict = format!("[{duplicate},{}]", &send[1..send.len() - 1]);
+            fs::write(Path::new(dir).join("elixir.bindings.json"), conflict).unwrap();
+            fs::write(
+                Path::new(dir).join("callbacks.temper"),
+                format!("{source}\nexport let other(a: String, b: String): String {{ a }}"),
+            )
+            .unwrap();
+            let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+            assert_ne!(code, 0);
+            assert!(format!("{out}{err}").contains("send_resp/3"), "{out}{err}");
             fs::write(Path::new(dir).join("elixir.bindings.json"), config).unwrap();
             let source = source.split_once("export let runCallbacks").unwrap().0;
             for invalid in [

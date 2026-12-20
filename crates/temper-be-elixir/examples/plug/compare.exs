@@ -10,7 +10,7 @@ defmodule Pipeline do
   plug(:finish)
 
   defp finish(conn, _opts),
-    do: conn |> Plug.Conn.resp(200, conn.method) |> Temper.Plug.Conn.send_resp()
+    do: Temper.Plug.Conn.send_resp(conn, 200, conn.method)
 end
 
 defmodule ReferencePipeline do
