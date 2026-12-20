@@ -800,6 +800,16 @@
       "to_change_id": "f88d76bd-50d4-47c5-9888-8a378a8e0e2f",
       "weight": 1.0
     },
+    "4457d0f40715809d37a7": {
+      "author": "Codex",
+      "created_at": "2026-12-20T05:49:21.591945601+00:00",
+      "edge_id": "4457d0f40715809d37a7",
+      "edge_type": "leads_to",
+      "from_change_id": "6b80eacd-3194-441b-93b0-13be1b8d8e66",
+      "rationale": "Replace observed indexed traversal with a general compiler optimization",
+      "to_change_id": "a06afb2f-8e17-427e-983c-f9beab9e30b9",
+      "weight": 1.0
+    },
     "4548a45b99cfb681764c": {
       "author": "Codex",
       "created_at": "2026-12-20T01:15:51.434745775+00:00",
@@ -880,6 +890,16 @@
       "to_change_id": "04bd7a76-1454-4620-b047-be26b24ea172",
       "weight": 1.0
     },
+    "4ef7d11cb9c90c3decc4": {
+      "author": "Codex",
+      "created_at": "2026-12-20T05:49:21.422482622+00:00",
+      "edge_id": "4ef7d11cb9c90c3decc4",
+      "edge_type": "leads_to",
+      "from_change_id": "dd6a1f12-657b-4c3f-9883-f62971de63ea",
+      "rationale": "Compare byte spans, filtering, callbacks, compression and conditional delivery",
+      "to_change_id": "6b80eacd-3194-441b-93b0-13be1b8d8e66",
+      "weight": 1.0
+    },
     "4fd6775c94792058b9ec": {
       "author": "Codex",
       "created_at": "2026-12-20T04:02:37.192681301+00:00",
@@ -908,6 +928,16 @@
       "from_change_id": "009073d2-d55a-452e-bbbd-24f5dd19b050",
       "rationale": "Run a variable number of adapter reads without building an input collection.",
       "to_change_id": "e578c1b1-ce74-495c-bd2d-0481ce1eca69",
+      "weight": 1.0
+    },
+    "511734e81f3d5d894161": {
+      "author": "Codex",
+      "created_at": "2026-12-20T05:49:21.214934392+00:00",
+      "edge_id": "511734e81f3d5d894161",
+      "edge_type": "leads_to",
+      "from_change_id": "5e50bdab-42d6-459f-9f2b-dc4803cc675a",
+      "rationale": "Retain host binary and file semantics while expressing selection and cache policy in Temper",
+      "to_change_id": "dd6a1f12-657b-4c3f-9883-f62971de63ea",
       "weight": 1.0
     },
     "51403c58c10ee09164af": {
@@ -5056,9 +5086,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Port Plug.Static path, range and cache policies and verify the generated pipeline",
-      "updated_at": "2026-12-20T05:42:20.595357473+00:00"
+      "updated_at": "2026-12-20T05:49:20.897830789+00:00"
     },
     "5e5375c7-1cc4-4ecc-b9af-af9e00dc6f4d": {
       "author": "Codex",
@@ -5405,6 +5435,20 @@
       "status": "completed",
       "title": "Use immutable declaration bounds to elide signed offset wrapping",
       "updated_at": "2026-12-20T04:23:35.563245947+00:00"
+    },
+    "6b80eacd-3194-441b-93b0-13be1b8d8e66": {
+      "author": "Codex",
+      "change_id": "6b80eacd-3194-441b-93b0-13be1b8d8e66",
+      "created_at": "2026-12-20T05:49:21.294326911+00:00",
+      "description": "437 upstream tests and 76 doctests per VM, 171 local comparisons, 107 Mix tests, 95 portable per target, 133 CLI and 45 shared matches without network deferrals. Verified BEAM imports and isolated the application directory fixture. Clippy clean.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "a9491c60087a2707241f6da55f1904a36a2a345c"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "All 45 pinned Static cases pass with generated file delivery and a binary Mix pipeline",
+      "updated_at": "2026-12-20T05:49:21.355072038+00:00"
     },
     "6b86ac62-776f-4835-8154-c25622154f05": {
       "author": "Robert  Grayson",
@@ -6246,6 +6290,19 @@
       "status": "completed",
       "title": "Use Enum.map_join and Enum.reduce for synchronous literal callbacks",
       "updated_at": "2026-12-20T00:23:41.316031288+00:00"
+    },
+    "a06afb2f-8e17-427e-983c-f9beab9e30b9": {
+      "author": "Codex",
+      "change_id": "a06afb2f-8e17-427e-983c-f9beab9e30b9",
+      "created_at": "2026-12-20T05:49:21.515161229+00:00",
+      "description": "The static allowlist currently indexes a linked list repeatedly. Reuse existing prefix recognition under safe local reads. Verify first-match semantics and effect boundaries, and retain regression checks for generated and interpreter output.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Lower pure prefix search loops in Plug.Static and other programs to Enum.any?",
+      "updated_at": "2026-12-20T05:49:21.515161229+00:00"
     },
     "a2035c39-fdc8-4a5c-8eed-ab9ac723de63": {
       "author": "Robert  Grayson",
@@ -7364,6 +7421,20 @@
       "status": "completed",
       "title": "Two counters independently reached 5 and 11",
       "updated_at": "2026-12-19T17:59:05.391791477+00:00"
+    },
+    "dd6a1f12-657b-4c3f-9883-f62971de63ea": {
+      "author": "Codex",
+      "change_id": "dd6a1f12-657b-4c3f-9883-f62971de63ea",
+      "created_at": "2026-12-20T05:49:21.042483656+00:00",
+      "description": "Filter raw segments before decoding, verify reserved component and delimiter predicates at compile time, and pass inclusive range endpoints to the generated sender. Use host MIME, metadata, callbacks and the native invalid path exception.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "a512d2ae460d40914c52aa4f2cda35c0aebff0cd"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Check static path predicates and leave filesystem operations at the Elixir boundary",
+      "updated_at": "2026-12-20T05:49:21.139492497+00:00"
     },
     "ddce8f54-7da3-4d7d-9584-05150bffb512": {
       "author": "Codex",
