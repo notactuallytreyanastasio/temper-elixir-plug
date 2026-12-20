@@ -820,6 +820,16 @@
       "to_change_id": "685ee4e5-2c52-42a0-801c-bb8b6f269928",
       "weight": 1.0
     },
+    "57d5a160377d42eaa60d": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:19:48.638371743+00:00",
+      "edge_id": "57d5a160377d42eaa60d",
+      "edge_type": "leads_to",
+      "from_change_id": "3fa7c1b6-52ab-4697-a52a-c8888a2b00b6",
+      "rationale": "Connect both policies to the real runtime",
+      "to_change_id": "58af64a6-0a6b-4250-bf87-283feec4c155",
+      "weight": 1.0
+    },
     "58e50e931233f3e4f21b": {
       "author": "Codex",
       "created_at": "2026-12-20T01:15:51.311424620+00:00",
@@ -938,6 +948,16 @@
       "from_change_id": "2e171207-3b44-4ff9-958b-ab0a37099baa",
       "rationale": "Merge independently decoded header lines in request order",
       "to_change_id": "fe50e16c-c23c-4e47-85cf-a537f370f181",
+      "weight": 1.0
+    },
+    "667f431eef5dd13aefcf": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:19:48.320642634+00:00",
+      "edge_id": "667f431eef5dd13aefcf",
+      "edge_type": "leads_to",
+      "from_change_id": "b1076209-daf4-46b6-8e1c-238ee1e186dc",
+      "rationale": "Separate portable policy from OTP calls",
+      "to_change_id": "3fa7c1b6-52ab-4697-a52a-c8888a2b00b6",
       "weight": 1.0
     },
     "66d27f59a4e8a0bdd35f": {
@@ -2150,6 +2170,16 @@
       "to_change_id": "ea4f8aa8-fbfc-41eb-8b07-674cf3750b7d",
       "weight": 1.0
     },
+    "c4d9cc64ee760cd0f198": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:20:42.360369412+00:00",
+      "edge_id": "c4d9cc64ee760cd0f198",
+      "edge_type": "leads_to",
+      "from_change_id": "58af64a6-0a6b-4250-bf87-283feec4c155",
+      "rationale": "Verify native binding across compilation and execution",
+      "to_change_id": "68c1c79a-49c3-4167-b785-216823d6eb77",
+      "weight": 1.0
+    },
     "c5e6158f611d4085c7f5": {
       "author": "Codex",
       "created_at": "2026-12-20T02:44:54.207795728+00:00",
@@ -2688,6 +2718,16 @@
       "from_change_id": "a26e87dd-284f-4aa5-984a-b57290e33d76",
       "rationale": "Compile application suffix selection and map wrapping with host-term fidelity.",
       "to_change_id": "b796d1bc-b85e-4a59-9393-c4572e0199da",
+      "weight": 1.0
+    },
+    "f6efae008271330af531": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:20:42.468466823+00:00",
+      "edge_id": "f6efae008271330af531",
+      "edge_type": "leads_to",
+      "from_change_id": "68c1c79a-49c3-4167-b785-216823d6eb77",
+      "rationale": "Use generated counter to improve general lowering",
+      "to_change_id": "974b507d-41ba-43c3-b1e8-17398e07dd4e",
       "weight": 1.0
     },
     "f6fbebb9a948f1de3669": {
@@ -3767,6 +3807,20 @@
       "title": "Pass all 16 upstream JSON cases and compiled JSON pipeline checks",
       "updated_at": "2026-12-20T03:05:08.017956980+00:00"
     },
+    "3fa7c1b6-52ab-4697-a52a-c8888a2b00b6": {
+      "author": "Codex",
+      "change_id": "3fa7c1b6-52ab-4697-a52a-c8888a2b00b6",
+      "created_at": "2026-12-20T04:19:41.638591869+00:00",
+      "description": "The candidate, atomic claim and exhaustion callbacks separate a 100-attempt policy from ETS. Lookup returns the observed record after a touch and skips the callback on misses. Both backends run the same four new tests.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "48287abcb49ed027c38219155260fb5f961d0499"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Keep collision limits and conditional touches portable across record stores",
+      "updated_at": "2026-12-20T04:19:48.190758849+00:00"
+    },
     "42890873-bbf8-41a2-8fde-c14a814c21b6": {
       "author": "Codex",
       "change_id": "42890873-bbf8-41a2-8fde-c14a814c21b6",
@@ -4166,6 +4220,20 @@
       "title": "Split complete nested Boolean decisions into disjoint clauses",
       "updated_at": "2026-12-20T04:08:21.276218593+00:00"
     },
+    "58af64a6-0a6b-4250-bf87-283feec4c155": {
+      "author": "Codex",
+      "change_id": "58af64a6-0a6b-4250-bf87-283feec4c155",
+      "created_at": "2026-12-20T04:19:48.429496194+00:00",
+      "description": "Require both callback signatures and the selected generated module before emission. Leave explicit modules and other stores to Plug resolution. Only store consumers need the OTP crypto application for random bytes. ETS and clocks stay native.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "9259abb06694eea386faa99b5b793692573ef104"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Resolve :ets through a checked optional generated store binding",
+      "updated_at": "2026-12-20T04:19:48.524569878+00:00"
+    },
     "59513279-5fc8-484c-96d6-b6e31a5a8ebf": {
       "author": "Codex",
       "change_id": "59513279-5fc8-484c-96d6-b6e31a5a8ebf",
@@ -4443,6 +4511,20 @@
       "status": "completed",
       "title": "Share the start and before-send callback across telemetry and logging",
       "updated_at": "2026-12-20T03:55:28.294245802+00:00"
+    },
+    "68c1c79a-49c3-4167-b785-216823d6eb77": {
+      "author": "Codex",
+      "change_id": "68c1c79a-49c3-4167-b785-216823d6eb77",
+      "created_at": "2026-12-20T04:20:42.254699158+00:00",
+      "description": "Both upstream runs passed 287 tests and 64 doctests. All 138 comparisons, 78 consumer tests, 71 strict tests per backend, 121 CLI tests and Clippy passed. The network-enabled inventory has 40 matches, 1 IR-only and 53 gaps. BEAM imports and consumer configuration confirm generated store use. Still reliant on OTP, Plug behaviours and default resolver for other stores.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "749d6a8a6a3fb8fb19064647956313f7099de397"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Generated ETS passes upstream, Mix, contention and bounded-retry checks",
+      "updated_at": "2026-12-20T04:20:42.309904965+00:00"
     },
     "697d9120-fcfc-458d-94f9-7fe6778b6a4d": {
       "author": "Codex",
@@ -5057,6 +5139,19 @@
       "title": "Return Plug media tuples via a typed Temper success callback",
       "updated_at": "2026-12-20T02:44:54.058096716+00:00"
     },
+    "974b507d-41ba-43c3-b1e8-17398e07dd4e": {
+      "author": "Codex",
+      "change_id": "974b507d-41ba-43c3-b1e8-17398e07dd4e",
+      "created_at": "2026-12-20T04:20:42.417284762+00:00",
+      "description": "The generated try_reserve decrements a positive counter with a redundant wrap. Prove safe signed addition or subtraction from dominating comparisons on immutable locals, retain wraps after mutation, at joins and on dynamic offsets. Then cover Plug.Session.Store resolution and doctests.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Remove redundant integer wrapping under immutable branch bounds",
+      "updated_at": "2026-12-20T04:20:42.417284762+00:00"
+    },
     "9aa63f18-dbcc-4889-98b9-1d528946b6ce": {
       "author": "Codex",
       "change_id": "9aa63f18-dbcc-4889-98b9-1d528946b6ce",
@@ -5445,9 +5540,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Port Plug.Session.ETS with bounded atomic insertions and read timestamps",
-      "updated_at": "2026-12-20T04:14:57.208603198+00:00"
+      "updated_at": "2026-12-20T04:19:41.539168862+00:00"
     },
     "b128dd23-b8ff-4b9f-9052-c5ee0b695f4b": {
       "author": "Codex",

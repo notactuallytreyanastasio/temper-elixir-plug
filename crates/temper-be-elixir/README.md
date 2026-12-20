@@ -58,6 +58,7 @@ To consume the library from another Mix project, add
 `{:temper_counter, path: "path/to/temper.out/elixir/counter"}` to its
 dependencies. Keep custom project files outside the generated directory.
 Host bindings that call Plug declare `{:plug, "~> 1.18.1"}`.
+The ETS store adds the OTP `:crypto` application for random session IDs.
 The telemetry binding also declares `{:telemetry, "~> 1.0"}`. The
 [Plug smoke test](examples/plug/mix_smoke.sh) exercises a separate
 consumer. Elixir 1.18 and OTP 27 are the tested baseline.

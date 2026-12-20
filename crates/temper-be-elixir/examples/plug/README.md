@@ -25,7 +25,7 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 67 generated tests
+loads the compiled middleware application and runs its 71 generated tests
 plus seven integration tests covering error delivery, pipeline dispatch, JSON, buffered multipart
 reads, streamed uploads, form decoding with path precedence and an ETS
 session round trip through creation, renewal and deletion. The reference VM sees only dependency BEAMs.
@@ -65,6 +65,7 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | conn_test.exs | 126 | Top-level tests with a supported call and all five nested signed and encrypted cookie tests |
 | parsers/json_test.exs | 16 | All JSON decoder, reader, nesting and error tests |
 | parsers_test.exs | 32 | All dispatcher tests, including fallthrough, pass rules and multipart uploads with the generated parser |
+| session/ets_test.exs | 4 | All store tests |
 | session_test.exs | 13 | All middleware tests, excluding the separate Plug.Session.Store doctests |
 | conn/cookies_test.exs | 16 | All 13 tests and three doctests |
 | conn/utils_test.exs | 41 | All doctests for media types, content types, parameters, tokens and lists |
@@ -72,11 +73,11 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | conn/wrapper_error_test.exs | 2 | All tests including throw and exit |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 283 tests and 64 doctests are separate from the 134 local comparisons.
+These 287 tests and 64 doctests are separate from the 138 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
 `Plug.Conn.Query.decode_pair/2` directly. The selection omits nine connection tests,
-doctests outside HTML, cookies, query and utilities, and 13 other
+doctests outside HTML, cookies, query and utilities, and 12 other
 test files. The remaining connection tests cover six test-adapter and field
 checks, dynamic access to unfetched fields and two inspection cases. A mixed test can still use upstream operations for setup or
 assertions. Passing these tests establishes no BEAM byte parity.
@@ -99,6 +100,7 @@ assertions. Passing these tests establishes no BEAM byte parity.
 | Plug.Conn.run_before_send (callback phase) | runCallbacks | Reduce over the connection and check the final state |
 | Plug.Conn.put_resp_cookie/3,4 and delete_resp_cookie/2,3 | cookieOptions | Check state, sign or encrypt via Plug.Crypto and update the connection |
 | Plug.Conn session operations | storeSession, sessionAction | Normalize keys, fetch once, check connection state and retain opaque values |
+| Plug.Session.ETS | reserveRecord, loadRecord | Native ETS, timestamps and random session IDs |
 | Plug.Session.init/1 and call/2 | commitSession | Resolve the store, load its data, register a callback and persist at send time |
 | Plug.Conn.fetch_cookies/1,2 and get_cookies/1, get_resp_cookies/1 | requestCookies, responseCookies | Project headers and response metadata, check fetch state and call Plug.Crypto |
 | Plug.Conn.Cookies.decode/1 | decodeCookies | Accept a binary and return a native map |
@@ -832,13 +834,21 @@ before passing opaque host values into generated code.
   clearing a fetched session has no separate sent-state guard.
 
 * `plug_session` implements the Plug behaviour. Its
-  [host binding](../../src/plug_session.ex) delegates to Plug.Session.Store
-  and the chosen store implementation. It merges loaded data with existing
+  [host binding](../../src/plug_session.ex) selects the configured generated
+  store for `:ets`. Explicit modules and other names still use Plug.Session.Store. It merges loaded data with existing
   connection values and registers a before-send callback. Temper decides
   when to remove the old record, expire the cookie or save the session.
   The tests check that a failed removal prevents the new write. The
   upstream runner checks BEAM imports for generated middleware and
-  connection calls. Store implementations and Plug.Test remain dependencies.
+  connection calls. Other stores and Plug.Test remain dependencies.
+
+* `ets_store` implements Plug.Session.Store. The [Temper code](src/ets.temper)
+  limits reservation to 100 attempts and refreshes the read timestamp only
+  for a hit. The [binding](../../src/ets_store.ex) uses OTP random bytes,
+  Base64 and atomic `:ets.insert_new/2` for new records. The caller owns
+  the table. Local tests force collisions, check the exact retry limit and
+  exercise 32 concurrent writes. The upstream runner checks BEAM imports
+  for both portable functions and excludes calls to Plug.Session.ETS.
 
 * `fetch_cookies` checks both [portable functions](src/cookies.temper).
   Each header decodes independently. Later header lines override earlier

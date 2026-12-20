@@ -9,7 +9,7 @@ for each architectural decision.
 | Area | Current evidence | Remaining release criterion |
 | --- | --- | --- |
 | Language semantics | [94 shared cases](tests/conformance.tsv) with 40 interpreter and Elixir matches including all seven mandatory cases, one IR-only match and 53 translation gaps | Resolve or justify each gap, then check coverage beyond this testkit inventory. |
-| Plug interop | Twenty generated host modules, 69 portable functions, 134 local comparisons, 283 upstream tests and 64 doctests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
+| Plug interop | 21 generated host modules, 71 portable functions, 138 local comparisons, 287 upstream tests and 64 doctests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
 | Types and control flow | Sealed struct clauses, protocols with inherited properties and default methods, native functional interfaces, shared checks for nested host callbacks | Cover optional and bubbling callbacks, general dispatch, typed cross-module imports, stateful callbacks and errors. Test warnings on supported Elixir releases. |
 | OTP | Opt-in local actor demo with registry and lifecycle tests | Map supported semantics to RFC 665 and test lifecycle and failure cases under concurrency. |
 | Code generation | Local value replacement, explicit shared state, native ExUnit | Verify aliasing and exceptional paths against the interpreter. Compare generated code with idiomatic Elixir. |
@@ -18,10 +18,10 @@ for each architectural decision.
 
 ## Next Plug work
 
-1. Port `Plug.Session.ETS` and use the generated store for `:ets` in
-   the Mix consumer. Exercise all four upstream store tests. Preserve
-   atomic insertion, read timestamps and the bounded retry policy.
-   Keep random bytes and table operations in established host libraries.
+1. Use the ETS retry loop to test signed arithmetic simplification in
+   branches with proven bounds. Preserve wrapping for unproven expressions.
+   Port store resolution and run the two Plug.Session.Store doctests.
+   Keep module selection separate from untrusted request data.
 2. Move more connection transitions out of Elixir templates. Support
    shared mutable captures and outer assignments in block expressions
    beyond the private accumulator cases.
