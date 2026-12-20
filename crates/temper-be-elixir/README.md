@@ -414,10 +414,53 @@ The compiler generates host-facing callback modules from an optional
   checks against local, non-generic classes.
 - Interfaces support inheritance, generic dispatch, default methods and
   public field implementations of properties. See the protocol example below.
-- Optional interface arguments, static fields, shared mutable module state,
+- Static-only interfaces generate ordinary modules. Interfaces that mix
+  static and instance members, optional interface arguments, nonconstant
+  static initializers, shared mutable module state,
   cross-module imports, most core and
   standard library APIs, generators and async functions
   remain open. Unsupported reachable nodes produce translation errors. Check the source location when available.
+
+## Static properties
+
+A scalar static property becomes a zero-argument function on the class
+module. Private properties use `defp`. Static properties never add keys
+to each instance. For example, this constant describes a local endpoint.
+
+```temper
+export class Endpoint(public host: String, public port: Int) {
+  public static local = new Endpoint("localhost", 4000);
+  public static defaultPort = Endpoint.local.port;
+}
+```
+
+The compiler emits this nested Elixir module.
+
+```elixir
+defmodule Endpoint do
+  defstruct [:host, :port]
+
+  def new(host, port) do
+    %__MODULE__{host: host, port: port}
+  end
+
+  def local(), do: %__MODULE__{host: "localhost", port: 4000}
+
+  def default_port(), do: 4000
+end
+```
+
+The compiler checks that the constructor copies its parameters directly
+into fields, all arguments are scalar literals and no code can observe
+instance identity. A field projection can reuse the literal only from an
+earlier initializer in the same class. Mutable objects, calls with potential
+side effects and observable identities require shared initialization semantics
+and still produce a translation diagnostic.
+
+An interface containing only static members needs no dispatch receiver.
+Its functions use an ordinary module, including private local calls. If a
+function changes a mutable argument, it receives the state map first and
+returns the updated state alongside its result.
 
 ## Functional interfaces
 

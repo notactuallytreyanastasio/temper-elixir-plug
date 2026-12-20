@@ -680,6 +680,16 @@
       "to_change_id": "9262efe1-a0a4-40e5-9c41-250fa0e0eaae",
       "weight": 1.0
     },
+    "4fd6775c94792058b9ec": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:02:37.192681301+00:00",
+      "edge_id": "4fd6775c94792058b9ec",
+      "edge_type": "leads_to",
+      "from_change_id": "0282bc5e-f988-408c-999b-526fbd342fe0",
+      "rationale": "Resume the Plug benchmark with native exception interop for error handling.",
+      "to_change_id": "6d18dffe-1251-4789-8e9f-f84e32af4497",
+      "weight": 1.0
+    },
     "502bf2ae4d2b1f97455d": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T23:27:53.033903704+00:00",
@@ -1070,6 +1080,16 @@
       "to_change_id": "1e9c479d-18a6-4298-889b-d7e0d2f4d161",
       "weight": 1.0
     },
+    "760ce2ea33b1ebe6430d": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:01:06.710964693+00:00",
+      "edge_id": "760ce2ea33b1ebe6430d",
+      "edge_type": "leads_to",
+      "from_change_id": "9087168d-c65d-496e-8547-83fc48868bdb",
+      "rationale": "The second shared case uses a self-typed singleton followed by a field read.",
+      "to_change_id": "112e2956-6185-4e9b-bcf7-1d6d94fb101e",
+      "weight": 1.0
+    },
     "771105544c01089adeb9": {
       "author": "Codex",
       "created_at": "2026-12-20T01:32:09.373478041+00:00",
@@ -1208,6 +1228,16 @@
       "from_change_id": "ae2defea-a254-4fbd-a603-b3dddc978d76",
       "rationale": "Registration is portable but execution currently belongs to Plug",
       "to_change_id": "e1eb0baf-74cd-4b60-94f3-52ae7139d0bf",
+      "weight": 1.0
+    },
+    "7dc56728c015c7b94273": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:01:06.994945965+00:00",
+      "edge_id": "7dc56728c015c7b94273",
+      "edge_type": "leads_to",
+      "from_change_id": "112e2956-6185-4e9b-bcf7-1d6d94fb101e",
+      "rationale": "A static interface method is the final operation in the shared static-properties case.",
+      "to_change_id": "4a7b8b17-f893-428c-a9e8-0f227531d62c",
       "weight": 1.0
     },
     "7e2f93a03cb4ed291927": {
@@ -1430,6 +1460,16 @@
       "to_change_id": "8fd7ead5-307f-4410-bf3a-e07580b1d907",
       "weight": 1.0
     },
+    "8e393bcf20517c89eb60": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:02:22.563350688+00:00",
+      "edge_id": "8e393bcf20517c89eb60",
+      "edge_type": "leads_to",
+      "from_change_id": "112e2956-6185-4e9b-bcf7-1d6d94fb101e",
+      "rationale": "Rect.unit now compiles and exposes the next unsupported constructor.",
+      "to_change_id": "caca495e-7f34-4e7f-b3d1-69dbc3679e1e",
+      "weight": 1.0
+    },
     "8e91e63d512e12584a54": {
       "author": "Codex",
       "created_at": "2026-12-20T02:53:53.653058916+00:00",
@@ -1598,6 +1638,16 @@
       "from_change_id": "21668cdb-b4ce-45d6-a6e2-e323ec7cd140",
       "rationale": "Validate callback execution directly and under the upstream sender",
       "to_change_id": "8f6502b0-7676-4516-b4eb-2ff68ad88dad",
+      "weight": 1.0
+    },
+    "a154782d7b393f0588b7": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:01:06.432510590+00:00",
+      "edge_id": "a154782d7b393f0588b7",
+      "edge_type": "leads_to",
+      "from_change_id": "edeb81f7-2fa4-4fd2-834b-751541d4d7c9",
+      "rationale": "A static declaration should add no per-instance fields or runtime store.",
+      "to_change_id": "9087168d-c65d-496e-8547-83fc48868bdb",
       "weight": 1.0
     },
     "a209b41ad45fc64960fc": {
@@ -2390,6 +2440,16 @@
       "to_change_id": "0e8d9f7d-98bf-43b0-8dca-7971fbd98efb",
       "weight": 1.0
     },
+    "eadc37bb709bf35d5d03": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:02:37.016994501+00:00",
+      "edge_id": "eadc37bb709bf35d5d03",
+      "edge_type": "leads_to",
+      "from_change_id": "4a7b8b17-f893-428c-a9e8-0f227531d62c",
+      "rationale": "Verified static-only dispatch with a state-changing callback and both shared cases.",
+      "to_change_id": "0282bc5e-f988-408c-999b-526fbd342fe0",
+      "weight": 1.0
+    },
     "eb1176a8b845eb638a00": {
       "author": "Codex",
       "created_at": "2026-12-20T02:04:54.459965373+00:00",
@@ -2669,6 +2729,20 @@
       "title": "Generate session accessors on top of generated cookie preparation",
       "updated_at": "2026-12-20T01:53:24.808224169+00:00"
     },
+    "0282bc5e-f988-408c-999b-526fbd342fe0": {
+      "author": "Codex",
+      "change_id": "0282bc5e-f988-408c-999b-526fbd342fe0",
+      "created_at": "2026-12-20T04:02:36.870715508+00:00",
+      "description": "117 CLI tests passed after replacing the obsolete negative scalar test with a list initializer. Backend Clippy passed. Shared inventory has 40 interpreter matches, one IR-only pass, 53 gaps and zero deferred. Plug passed 63 strict tests on each backend, 69 consumer tests, 128 comparisons and 276 selected upstream tests plus 64 doctests on each variant.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "179fe0908468a0ae290cbb2b9081dd7ac5e846ee"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify 40 interpreter matches including both static property fixtures",
+      "updated_at": "2026-12-20T04:02:36.928344999+00:00"
+    },
     "06cdd01a-4c04-4b63-94ef-aba9a64e3692": {
       "author": "Codex",
       "change_id": "06cdd01a-4c04-4b63-94ef-aba9a64e3692",
@@ -2818,6 +2892,20 @@
       "status": "completed",
       "title": "Verify all five Plug.Logger tests and generated response delivery",
       "updated_at": "2026-12-20T03:55:37.958755420+00:00"
+    },
+    "112e2956-6185-4e9b-bcf7-1d6d94fb101e": {
+      "author": "Codex",
+      "change_id": "112e2956-6185-4e9b-bcf7-1d6d94fb101e",
+      "created_at": "2026-12-20T04:01:06.532275980+00:00",
+      "description": "Require scalar arguments, a direct field-copy constructor, the owning class and unobservable identity. Only project fields from an earlier constant in the same class. Reject identity, mutation and arbitrary initializer calls.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "9ae771b99a7e66cafd267527c498ed70211244e7"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Reuse constructor layout proofs before emitting literal static structs",
+      "updated_at": "2026-12-20T04:01:06.624449337+00:00"
     },
     "138180a6-6970-4cc3-9140-b598e78861e9": {
       "author": "Codex",
@@ -3649,6 +3737,20 @@
       "title": "Exercise pinned upstream Plug tests on generated APIs",
       "updated_at": "2026-12-20T00:02:00.304901025+00:00"
     },
+    "4a7b8b17-f893-428c-a9e8-0f227531d62c": {
+      "author": "Codex",
+      "change_id": "4a7b8b17-f893-428c-a9e8-0f227531d62c",
+      "created_at": "2026-12-20T04:01:06.812222479+00:00",
+      "description": "Static functions need neither receiver dispatch nor protocol consolidation. Keep local private helpers callable and put the heap first for functions changing a mutable argument. Mixed interfaces remain unsupported.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "ecc40e6c871b99f785791c32a945b0bc3f7f4ef8"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Use plain modules for interfaces that have only static members",
+      "updated_at": "2026-12-20T04:01:06.905606642+00:00"
+    },
     "4a9078d0-15b5-4993-a2cd-f631a96b0f40": {
       "author": "Codex",
       "change_id": "4a9078d0-15b5-4993-a2cd-f631a96b0f40",
@@ -4253,6 +4355,19 @@
       "title": "Keep multipart field policy in Temper and stream through two generic cursor loops",
       "updated_at": "2026-12-20T02:59:13.334499178+00:00"
     },
+    "6d18dffe-1251-4789-8e9f-f84e32af4497": {
+      "author": "Codex",
+      "change_id": "6d18dffe-1251-4789-8e9f-f84e32af4497",
+      "created_at": "2026-12-20T04:02:37.074112910+00:00",
+      "description": "Prototype /tmp/g260/wrapper.temper and wrapper.test.temper pass two tests per backend. /tmp/g260/host.exs exercised native exception messages and stack preservation. Validate separate opaque reason and stack types, lazy callbacks and Pair result. Keep standalone generated exception modules free of Plug dependencies. Check two pinned upstream tests plus local tests of reraise/1, repeated errors, throws and exits.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Port Plug.Conn.WrapperError and preserve the original stack on rethrow",
+      "updated_at": "2026-12-20T04:02:37.137735689+00:00"
+    },
     "6de3fb3b-16cf-49d5-b101-f6d1595deac6": {
       "author": "Robert  Grayson",
       "change_id": "6de3fb3b-16cf-49d5-b101-f6d1595deac6",
@@ -4580,6 +4695,20 @@
       "status": "pending",
       "title": "Define the contract for actor generation",
       "updated_at": "2026-12-19T17:59:05.865467377+00:00"
+    },
+    "9087168d-c65d-496e-8547-83fc48868bdb": {
+      "author": "Codex",
+      "change_id": "9087168d-c65d-496e-8547-83fc48868bdb",
+      "created_at": "2026-12-20T04:01:06.240905603+00:00",
+      "description": "Use zero-argument functions and private visibility for scalar constants. Search library and test initializers by declaration and reject missing or repeated initializers. Verify generated aliases for reads from tests.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "4b22ad179617ca9ca1648cc3bd79565c27dd9f6f"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Keep static literals on their owning module, including ExUnit-only classes",
+      "updated_at": "2026-12-20T04:01:06.344142377+00:00"
     },
     "918b391b-35a6-4b63-8e2e-685c74e6d724": {
       "author": "Codex",
@@ -5492,6 +5621,19 @@
       "title": "Replace Plug UTF-8 validation and nested assembly in generated query decoding",
       "updated_at": "2026-12-20T02:24:44.373093455+00:00"
     },
+    "caca495e-7f34-4e7f-b3d1-69dbc3679e1e": {
+      "author": "Codex",
+      "change_id": "caca495e-7f34-4e7f-b3d1-69dbc3679e1e",
+      "created_at": "2026-12-20T04:02:22.137469543+00:00",
+      "description": "The classes IR fixture now reaches New for ListBuilder in compared and in Sql.parts. Compare local reverse accumulators with explicit state for builders shared through fields. Include alias mutation and ordered snapshots before promoting the case.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Support private and aliased ListBuilder instances in class workloads",
+      "updated_at": "2026-12-20T04:02:22.358112446+00:00"
+    },
     "cb4b48af-2385-4d89-accb-216468ef116c": {
       "author": "Robert  Grayson",
       "change_id": "cb4b48af-2385-4d89-accb-216468ef116c",
@@ -6095,9 +6237,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Compile immutable scalar static class properties without runtime state",
-      "updated_at": "2026-12-20T03:55:38.117400044+00:00"
+      "updated_at": "2026-12-20T04:02:22.006920383+00:00"
     },
     "ee889b59-65ec-4c75-ae7b-f96df0e9e143": {
       "author": "Codex",
