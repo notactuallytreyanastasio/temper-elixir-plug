@@ -30,9 +30,10 @@ compiler path supplied in `TEMPER`.
 It checks SHA-256 digests of nine Hex archives and the upstream source
 archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
-loads the compiled middleware application and runs its 154 generated tests
+loads the compiled middleware application and runs its 155 generated tests
 plus two [request pipeline checks](request_pipeline_cases.exs),
 four [route pipeline checks](route_pipeline_cases.exs),
+two [saved search checks](search_pipeline_cases.exs),
 two [mounted application checks](mounted_pipeline_cases.exs),
 six [static file checks](static_pipeline_cases.exs),
 two [request correlation checks](correlation_pipeline_cases.exs),
@@ -56,8 +57,8 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 100 tests include the same two request pipeline checks,
-four route pipeline checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, four error pipeline checks, six cart workflows, three Cowboy checks, five router checks,
+status overrides for 418 and 998. Its 102 tests include the same two request pipeline checks,
+four route pipeline checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, four error pipeline checks, six cart workflows, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, nineteen Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
@@ -997,6 +998,22 @@ pipeline. The cookie sequences use each library's test client to recycle
 cookies. They exercise the server response and client helper, without
 simulating a browser's cookie policy.
 
+### Saved search redirects
+
+The [search application](search_pipeline_cases.exs) accepts a URL-encoded
+form or JSON, merges it with query defaults and returns a 303 with a
+bookmark. A fresh GET follows that Location, parses the query and sends
+the filters as JSON. Ten input sets cover ordered tags, nested prices,
+Unicode keys, escaped delimiters, blank fields, repeated values, literal
+brackets and a 40-entry map. Both submission formats must yield the same
+Location and reconstructed values.
+
+Those 40 exchanges and eight error or boundary cases give 48 comparisons
+per consumer. Malformed inputs return 400 and unsupported media returns
+415. The byte limit applies before decoding. The query `q=%CF%80` needs
+eight bytes, so a limit of seven returns 414. An empty query fits a zero
+limit. The comparisons include the full header sequence and body.
+
 ### Mounted applications and public URLs
 
 The [mounted application](mounted_pipeline_cases.exs) forwards through a
@@ -1580,7 +1597,7 @@ default to `true` when Plug's configuration is absent.
 | Plug.Conn.Query.encode/1,2 | queryFields | Build field paths in Temper and convert nested iodata to a binary at the boundary |
 | Plug.Conn.Query.decode/1,2,3,4 | queryPairs | Split raw pairs before form decoding and validate UTF-8 with native binary patterns |
 | Plug.Conn.Query.decode_pair/2 | decodePair | Supply opaque map operations, list construction and runtime type predicates |
-| Plug.Conn.Query.decode_init/0, decode_each/2, decode_done/1,2 | queryPath | Assemble nested maps and lists from a streaming decoder compatible with Plug 1.18.1 |
+| Plug.Conn.Query.decode_init/0, decode_each/2, decode_done/1,2 | queryPath, queryGroups | Assemble nested maps and lists from a streaming decoder compatible with Plug 1.18.1 |
 | Plug.Conn.fetch_query_params/1,2 | queryParams | Check raw byte limits on first fetch, cache the query and retain existing parameters |
 | Plug.Adapters.Test.Conn callbacks | readSegment, responsePayload | Split binary bodies, suppress HEAD work and deliver messages to the owner |
 | Plug.Adapters.Test.Conn.conn/4 | testParams, splitPath | Build the payload and normalize nested inputs with the generated query codec |
@@ -2889,10 +2906,16 @@ before passing opaque host values into generated code.
 * `query_decoder` checks the [Temper fold](src/query.temper) against
   `<D>(String, D, fn (D, String, String): D): D`. The fold skips empty
   segments and splits each field at the first literal equals sign.
-  Existing manifests must add a `path` field naming an exported
-  `(String): List<String>` function. The example uses `"path": "queryPath"`.
-  Temper splits bracketed keys into a root and components. Empty components
-  after the root indicate list entries.
+  The binding requires `"path": "queryPath"` and `"groups": "queryGroups"`
+  when using the example exports. Older manifests with only `path` must
+  add the group fold and name it in `groups`.
+
+  Temper separates the root from bracketed components, then folds those
+  components with an opaque accumulator. The binding supplies byte sizes
+  and links each group to its parent on first use. Offsets are Int64 and
+  count both brackets. For `π[🐙][][leaf]`, the group prefixes end at
+  byte offsets 2, 8 and 10. An empty root stays a string. An empty
+  component after the root becomes a list entry.
 
   The [decoder binding](../../src/query_decoder.ex) uses
   `URI.decode_www_form/1`. Its optional `validator` must name a generated
