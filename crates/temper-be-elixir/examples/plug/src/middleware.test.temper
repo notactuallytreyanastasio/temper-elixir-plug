@@ -451,3 +451,23 @@ test("body methods and MIME pass policy match Plug") {
   assert(acceptsMedia("text", "plain", ["image/png", "text/plain"]));
   assert(!acceptsMedia("text", "plain", ["text/html"]));
 }
+
+test("media parameters keep the first valid value and quoted semicolons") {
+  let parsed = params("FoO=; bad key=v; foo=\"one;two\"; FOO=three; ÉA=VALUE; empty=\"\"");
+  assert(parsed.length == 3);
+  assert(parsed["foo"] == "one;two");
+  assert(parsed["Éa"] == "VALUE");
+  assert(parsed["empty"] == "");
+}
+
+test("media ranges allow wildcards while content types reject them") {
+  let show: fn (String, String, Map<String, String>): String = fn (major: String, minor: String, fields: Map<String, String>): String {
+    "${major}/${minor}:${fields.length}"
+  };
+  assert(mediaType<String>("\r\n APPLICATION/Vnd.A+B_C ; q=1", false, "bad", show) == "application/vnd.a+b_c:1");
+  assert(mediaType<String>("*/*", true, "bad", show) == "*/*:0");
+  assert(mediaType<String>("text/*", false, "bad", show) == "bad");
+  assert(mediaType<String>("*/html", true, "bad", show) == "bad");
+  assert(mediaType<String>("text/", false, "bad", show) == "text/:0");
+  assert(mediaType<String>("a/b c", true, "bad", show) == "bad");
+}

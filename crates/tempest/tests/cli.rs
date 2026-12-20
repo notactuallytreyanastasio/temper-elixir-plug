@@ -2978,6 +2978,10 @@ fn elixir_plug_string_and_branch_semantics() {
             include_str!("../../temper-be-elixir/examples/plug/src/headers.temper"),
         ),
         (
+            "media.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/media.temper"),
+        ),
+        (
             "token.temper",
             include_str!("../../temper-be-elixir/examples/plug/src/token.temper"),
         ),
@@ -3194,7 +3198,7 @@ fn elixir_plug_string_and_branch_semantics() {
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 92 of 92\n"), "{out}{err}");
+            assert!(out.ends_with("Tests passed: 96 of 96\n"), "{out}{err}");
         }
         for (name, wrong, error) in [
             ("parserParams", "overlayMap", "expected four maps"),

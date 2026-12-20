@@ -1,0 +1,90 @@
+// Only ASCII letters change case. Preserve every other byte in a key.
+let lowerAscii(text: String): String {
+  var start = String.begin;
+  var i = start;
+  var result = "";
+  while (text.hasIndex(i)) {
+    let c = text[i];
+    let after = text.next(i);
+    if (c >= 65 && c <= 90) {
+      let lower = String.fromCodePoint(c + 32) orelse panic();
+      result = "${result}${text.slice(start, i)}${lower}";
+      start = after;
+    }
+    i = after;
+  }
+  "${result}${text.slice(start, text.end)}"
+}
+
+let addParam(fields: Map<String, String>, raw: String): Map<String, String> {
+  let part = stripSpaces(raw);
+  var i = String.begin;
+  while (part.hasIndex(i) && part[i] != 61) {
+    let c = part[i];
+    if (special(c) || c == 32) { return fields; }
+    i = part.next(i);
+  }
+  if (!part.hasIndex(i)) { return fields; }
+  let key = lowerAscii(part.slice(String.begin, i));
+  if (key.isEmpty || fields.has(key)) { return fields; }
+  let value = token(part.slice(part.next(i), part.end));
+  if (value == null) { return fields; }
+  setEntry<String, String>(fields, key, value)
+}
+
+// Plug splits on unquoted semicolons before interpreting token escapes.
+export let params(text: String): Map<String, String> {
+  var fields = new Map<String, String>([]);
+  var start = String.begin;
+  var i = start;
+  var quoted = false;
+  while (text.hasIndex(i)) {
+    let c = text[i];
+    let after = text.next(i);
+    if (c == 34) {
+      quoted = !quoted;
+    } else if (c == 59 && !quoted) {
+      fields = addParam(fields, text.slice(start, i));
+      start = after;
+    }
+    i = after;
+  }
+  addParam(fields, text.slice(start, text.end))
+}
+
+let mediaChar(c: Int): Boolean {
+  (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c == 45
+}
+
+export let mediaType<T>(
+  raw: String, wildcards: Boolean, invalid: T,
+  accept: fn (String, String, Map<String, String>): T,
+): T {
+  let text = stripSpaces(raw);
+  var i = String.begin;
+  if (text.hasIndex(i) && text[i] == 42) {
+    i = text.next(i);
+  } else {
+    while (text.hasIndex(i) && mediaChar(text[i])) { i = text.next(i); }
+  }
+  let major = text.slice(String.begin, i);
+  if (major.isEmpty || !text.hasIndex(i) || text[i] != 47) { return invalid; }
+  i = text.next(i);
+  let start = i;
+  if (text.hasIndex(i) && text[i] == 42) {
+    if (!wildcards) { return invalid; }
+    i = text.next(i);
+  } else {
+    if (major == "*") { return invalid; }
+    while (text.hasIndex(i)) {
+      let c = text[i];
+      if (!(mediaChar(c) || c == 46 || c == 43 || c == 95)) { break; }
+      i = text.next(i);
+    }
+  }
+  let minor = text.slice(start, i);
+  let tail = stripSpaces(text.slice(i, text.end));
+  if (!tail.isEmpty && tail[String.begin] != 59) { return invalid; }
+  let rest = if (tail.isEmpty) { "" } else { tail.slice(tail.next(String.begin), tail.end) };
+  accept(lowerAscii(major), lowerAscii(minor), params(rest))
+}
