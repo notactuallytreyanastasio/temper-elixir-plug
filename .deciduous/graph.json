@@ -140,6 +140,16 @@
       "to_change_id": "c85c7cf3-d38b-487f-b8dd-d94d6ca8fa15",
       "weight": 1.0
     },
+    "04bb7dad39e5ecc043cf": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:27:57.878695169+00:00",
+      "edge_id": "04bb7dad39e5ecc043cf",
+      "edge_type": "leads_to",
+      "from_change_id": "87f9e94b-a8e5-40e2-acff-e0ba5959c449",
+      "rationale": "Trace complete submit, reject and redirect journeys",
+      "to_change_id": "674ff26a-bcf4-4c77-bee5-18280a3a6fff",
+      "weight": 1.0
+    },
     "04be92e97727b10903c7": {
       "author": "Codex",
       "created_at": "2026-12-20T00:31:04.636422600+00:00",
@@ -2468,6 +2478,16 @@
       "from_change_id": "33f3202e-5ebd-4abe-87a0-6eb66bbb0065",
       "rationale": "Replacing adapters requires host type and callback support beyond the current UTF-8 subset.",
       "to_change_id": "3da04d05-f911-47ee-86f8-6a7386c05d9b",
+      "weight": 1.0
+    },
+    "594d11177e1ba1e1fb75": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:29:55.266862200+00:00",
+      "edge_id": "594d11177e1ba1e1fb75",
+      "edge_type": "leads_to",
+      "from_change_id": "e1c41ee5-b556-4943-a004-4720705c4032",
+      "rationale": "Cover developer-facing diagnostic responses",
+      "to_change_id": "b0431ff5-e441-40be-9b49-960c97f60a51",
       "weight": 1.0
     },
     "598e9111c0224cc4e813": {
@@ -6038,6 +6058,16 @@
       "from_change_id": "5783aa5f-a496-4384-a918-1bd44b41aac0",
       "rationale": "Verify lifecycle, API behavior and dependency direction separately",
       "to_change_id": "dacdc650-1c77-4637-8d9b-31f273b92a14",
+      "weight": 1.0
+    },
+    "d9ffeb918c10db619d68": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:29:54.425736763+00:00",
+      "edge_id": "d9ffeb918c10db619d68",
+      "edge_type": "leads_to",
+      "from_change_id": "674ff26a-bcf4-4c77-bee5-18280a3a6fff",
+      "rationale": "Exercise persisted state in fresh request processes",
+      "to_change_id": "e1c41ee5-b556-4943-a004-4720705c4032",
       "weight": 1.0
     },
     "daddb2bd1d9b28ebc268": {
@@ -11173,6 +11203,19 @@
       "title": "Aliases and independent snapshots both work",
       "updated_at": "2026-12-19T17:59:08.889488579+00:00"
     },
+    "674ff26a-bcf4-4c77-bee5-18280a3a6fff": {
+      "author": "Codex",
+      "change_id": "674ff26a-bcf4-4c77-bee5-18280a3a6fff",
+      "created_at": "2026-12-20T18:27:57.620620748+00:00",
+      "description": "Use a synthetic profile application, real URL-encoded bodies, sessions and CSRF middleware. Follow returned Location and compare persisted state. Treat random token and cookie bytes as opaque and compare their effects.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Drive each form request in a fresh process with only public Plug client state",
+      "updated_at": "2026-12-20T18:27:58.067196744+00:00"
+    },
     "67a9a9d8-833e-4548-a802-e6763ff21a56": {
       "author": "Codex",
       "change_id": "67a9a9d8-833e-4548-a802-e6763ff21a56",
@@ -12425,9 +12468,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Compare form submission and redirect workflows through a complete application pipeline",
-      "updated_at": "2026-12-20T18:26:40.169368151+00:00"
+      "updated_at": "2026-12-20T18:29:54.929006227+00:00"
     },
     "8841100b-033e-4c54-8676-2671e875ef00": {
       "author": "Codex",
@@ -13952,6 +13995,19 @@
       "status": "completed",
       "title": "Generate session store name resolution and optimize literal prefix checks",
       "updated_at": "2026-12-20T04:27:24.635180786+00:00"
+    },
+    "b0431ff5-e441-40be-9b49-960c97f60a51": {
+      "author": "Codex",
+      "change_id": "b0431ff5-e441-40be-9b49-960c97f60a51",
+      "created_at": "2026-12-20T18:29:55.086175129+00:00",
+      "description": "Verify rendered pages with present, missing and relative source paths across both consumers.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Compare debugger editor links and missing-source responses",
+      "updated_at": "2026-12-20T18:29:55.086175129+00:00"
     },
     "b0abadbb-5d25-44b3-aa42-4411cb2f8a35": {
       "author": "Codex",
@@ -15875,6 +15931,20 @@
       "status": "completed",
       "title": "Compare observable static asset delivery across generated and upstream Plug",
       "updated_at": "2026-12-20T18:05:41.240375513+00:00"
+    },
+    "e1c41ee5-b556-4943-a004-4720705c4032": {
+      "author": "Codex",
+      "change_id": "e1c41ee5-b556-4943-a004-4720705c4032",
+      "created_at": "2026-12-20T18:29:54.069458563+00:00",
+      "description": "255 host and 94 native Mix checks passed. 666 scenarios per consumer including persisted profile after 403 and 422, plus POST, PATCH and DELETE redirects. Test adapter only.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "a07e0aa18b4ec3096eae0132d19edfd5a18377cf"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "39 form exchanges match upstream across three session stores",
+      "updated_at": "2026-12-20T18:29:54.769218735+00:00"
     },
     "e1d3f0c7-597a-4029-a9c5-9b8634a8f478": {
       "author": "Codex",
