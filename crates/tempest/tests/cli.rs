@@ -3024,7 +3024,7 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(adapters.contains("Temper.A.parses_body(conn.method)"));
         assert!(adapters.contains("Temper.A.accepts_media(type, subtype, pass)"));
         assert!(!adapters.contains("Plug.Parsers.call("));
-        assert_eq!(adapters.matches("@behaviour Plug.Parsers").count(), 1);
+        assert_eq!(adapters.matches("@behaviour Plug.Parsers").count(), 2);
         assert!(adapters.contains("Keyword.pop(:body_reader, {Temper.Plug.Conn, :read_body, []})"));
         assert!(adapters.contains(
             "Temper.Plug.Conn.Query.decode(raw, %{}, Plug.Parsers.BadEncodingError, validation)"
@@ -3054,7 +3054,7 @@ fn elixir_plug_string_and_branch_semantics() {
             adapters
                 .matches("Temper.Plug.Conn.Utils.validate_utf8!(")
                 .count(),
-            2
+            5
         );
         assert!(!adapters.contains(" Plug.Conn.Utils.validate_utf8!"));
         assert!(!adapters.contains("defp validate_utf8!"));
@@ -3079,7 +3079,12 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(adapters.contains("{tag, data, %{conn | adapter: {adapter, next}}}"));
         assert!(adapters.contains("Temper.A.read_while("));
         assert!(adapters.contains("def read_part_body(%Plug.Conn{} = conn, opts)"));
-        assert!(!adapters.contains("Plug.Conn.read_part_"));
+        assert!(!adapters.contains(" Plug.Conn.read_part_"));
+        assert!(adapters.contains("Temper.A.multipart_field("));
+        assert!(adapters.contains("Temper.A.accepts_multipart(type, subtype)"));
+        assert!(adapters.contains("Temper.Plug.Conn.read_part_body(current, opts)"));
+        assert!(adapters.contains("Temper.Plug.Conn.Query.decode_each({name, body}, acc)"));
+        assert!(!adapters.contains(":temper_multipart"));
         assert!(!adapters.contains("Temper.A.read_body("));
         assert!(!adapters.contains("Plug.Conn.read_body("));
         let project =
@@ -3224,6 +3229,26 @@ fn elixir_plug_string_and_branch_semantics() {
             assert_eq!(code, 0, "{out}{err}");
             assert!(out.ends_with("Tests passed: 104 of 104\n"), "{out}{err}");
         }
+        let (file, manifest) = files[0];
+        let path = Path::new(dir).join(file);
+        fs::write(&path, manifest.replace("readWhile", "runSteps")).unwrap();
+        let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+        assert_ne!(code, 0);
+        assert!(
+            format!("{out}{err}").contains("expected an opaque reader loop"),
+            "{out}{err}"
+        );
+        let legacy = manifest
+            .lines()
+            .filter(|line| !line.contains(r#""multipart":"#))
+            .collect::<Vec<_>>()
+            .join("\n");
+        fs::write(&path, legacy).unwrap();
+        let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+        assert_eq!(code, 0, "{out}{err}");
+        let legacy =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
+        assert!(legacy.contains(r#""MULTIPART" -> Plug.Parsers.MULTIPART"#));
         for (name, wrong, error) in [
             (
                 "Temper.Plug.Conn.Utils",
@@ -3236,7 +3261,31 @@ fn elixir_plug_string_and_branch_semantics() {
                 r#""function": "params""#,
                 "expected (String): List<String>",
             ),
-            ("readWhile", "runSteps", "expected an opaque reader loop"),
+            (
+                "readWhile",
+                "runSteps",
+                "requires matching multipart_reader",
+            ),
+            (
+                r#""function": "readWhile""#,
+                r#""function": "runSteps""#,
+                "requires matching multipart_reader",
+            ),
+            (
+                "multipartField",
+                "parseForm",
+                "expected a multipart disposition",
+            ),
+            (
+                "acceptsMultipart",
+                "parsesBody",
+                "expected multipart predicate",
+            ),
+            (
+                "Temper.Plug.Parsers.MULTIPART",
+                "Missing.Multipart",
+                "multipart must name a multipart_parser",
+            ),
             ("parserParams", "overlayMap", "expected four maps"),
             ("runSteps", "runPipeline", "expected generic parser steps"),
             ("parsesBody", "parserParams", "expected methods"),
@@ -3248,8 +3297,7 @@ fn elixir_plug_string_and_branch_semantics() {
             ),
             ("Temper.Plug.Conn", "Missing.Conn", "requires fetch_query"),
         ] {
-            let (file, manifest) = files[0];
-            fs::write(Path::new(dir).join(file), manifest.replacen(name, wrong, 1)).unwrap();
+            fs::write(&path, manifest.replacen(name, wrong, 1)).unwrap();
             let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
             assert_ne!(code, 0, "{wrong}");
             assert!(format!("{out}{err}").contains(error), "{wrong}: {out}{err}");

@@ -2,8 +2,15 @@
   {
     "kind": "plug_parsers", "module": "Temper.Plug.Parsers",
     "function": "parserParams", "connection": "Temper.Plug.Conn",
+    "multipart": "Temper.Plug.Parsers.MULTIPART",
     "form_parser": "Temper.Plug.Parsers.URLENCODED", "steps": "runSteps",
     "media": "Temper.Plug.Conn.Utils", "methods": "parsesBody", "accepts": "acceptsMedia"
+  },
+  {
+    "kind": "multipart_parser", "module": "Temper.Plug.Parsers.MULTIPART",
+    "function": "multipartField", "accepts": "acceptsMultipart", "reader": "readWhile",
+    "connection": "Temper.Plug.Conn", "query_module": "Temper.Plug.Conn.Query",
+    "utils": "Temper.Plug.Conn.Utils"
   },
   {
     "kind": "form_parser", "module": "Temper.Plug.Parsers.URLENCODED",

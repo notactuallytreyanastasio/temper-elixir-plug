@@ -76,10 +76,20 @@ enum Binding {
         function: String,
         connection: String,
         form_parser: String,
+        multipart: Option<String>,
         media: String,
         steps: String,
         methods: String,
         accepts: String,
+    },
+    MultipartParser {
+        module: String,
+        function: String,
+        accepts: String,
+        reader: String,
+        connection: String,
+        query_module: String,
+        utils: String,
     },
     FormParser {
         module: String,
@@ -351,6 +361,9 @@ impl Generator<'_> {
                 | Binding::PlugParsers {
                     module, function, ..
                 }
+                | Binding::MultipartParser {
+                    module, function, ..
+                }
                 | Binding::FormParser {
                     module, function, ..
                 }
@@ -421,6 +434,7 @@ impl Generator<'_> {
                     connection,
                     media,
                     form_parser,
+                    multipart,
                     ..
                 } => {
                     if !bindings
@@ -447,6 +461,16 @@ impl Generator<'_> {
                     if !bindings.iter().any(|b| matches!(b, Binding::FormParser { module, connection: owner, query_module, .. } if module == form_parser && owner == connection && query_module == query)) {
                         return Err(format!("{context}: plug_parsers requires a form_parser using {connection} and {query}"));
                     }
+                    if let Some(parser) = multipart {
+                        if !bindings.iter().any(|b| matches!(b, Binding::MultipartParser {module,connection: owner,query_module,utils,..}
+                            if module == parser && owner == connection && query_module == query && utils == media)) {
+                            return Err(format!("{context}: multipart must name a multipart_parser sharing the connection, query and media modules"));
+                        }
+                    }
+                    body = body.replace(
+                        ":temper_multipart",
+                        multipart.as_deref().unwrap_or("Plug.Parsers.MULTIPART"),
+                    );
                     &[
                         ("init", 1),
                         ("parser_module", 1),
@@ -455,6 +479,37 @@ impl Generator<'_> {
                         ("finish", 3),
                         ("merge_params", 3),
                         ("fetched", 1),
+                    ]
+                }
+                Binding::MultipartParser {
+                    connection,
+                    reader,
+                    utils,
+                    query_module,
+                    ..
+                } => {
+                    if !bindings.iter().any(|b| matches!(b, Binding::MultipartReader {module, function,media} if module == connection && function == reader && media == utils)) {
+                        return Err(format!("{context}: multipart_parser requires matching multipart_reader in {connection}"));
+                    }
+                    if !bindings.iter().any(|b| matches!(b, Binding::QueryDecoder {module,..} if module == query_module)) {
+                        return Err(format!("{context}: multipart_parser requires query_decoder in {query_module}"));
+                    }
+                    if !bindings
+                        .iter()
+                        .any(|b| matches!(b, Binding::Utf8Validator {module,..} if module == utils))
+                    {
+                        return Err(format!(
+                            "{context}: multipart_parser requires utf8_validator in {utils}"
+                        ));
+                    }
+                    &[
+                        ("init", 1),
+                        ("multipart_to_params", 3),
+                        ("parse_parts", 2),
+                        ("read_field", 5),
+                        ("consume", 5),
+                        ("header", 2),
+                        ("write_chunk", 2),
                     ]
                 }
                 Binding::FormParser {
@@ -1236,6 +1291,7 @@ impl Generator<'_> {
                 | Binding::AdapterQuery { .. }
                 | Binding::MediaType { .. }
                 | Binding::PlugParsers { .. }
+                | Binding::MultipartParser { .. }
                 | Binding::FormParser { .. }
                 | Binding::QueryEncoder { .. }
                 | Binding::QueryDecoder { .. }
@@ -1518,6 +1574,56 @@ end"
                         &format!("{}.{}", self.root, self.names.get(accept)),
                     );
                 return Ok(("call".into(), 2, format!("{code}\n\n{traversal}")));
+            }
+            Binding::MultipartParser {
+                connection,
+                utils,
+                query_module,
+                accepts,
+                reader,
+                ..
+            } => {
+                let types = &self.p.types;
+                let callback = |ty, args: &[TypeId]| {
+                    types.signature(ty).is_some_and(|f| {
+                        !f.bubbles
+                            && !f.optional.iter().any(|&opt| opt)
+                            && f.params == args
+                            && f.result == sig.result
+                    })
+                };
+                if !matches!((self.p.decls.type_params(decl),sig.params),
+                    ([param],[raw,field,skip,file]) if self.p.decls.supers(*param).is_empty()
+                    && matches!(types.get(*skip),temper_tmpl::TypeData::TypeParam{decl} if decl == *param)
+                    && *skip == sig.result && types.nullable_of(TypeId::STRING) == Some(*raw)
+                    && callback(*field,&[*raw]) && callback(*file,&[TypeId::STRING,TypeId::STRING,TypeId::BOOLEAN]))
+                {
+                    return Err("expected a multipart disposition with nullable field name, opaque skip and file callback".into());
+                }
+                let (accept, _, _, predicate) = exported(accepts)?;
+                if !self.p.decls.type_params(accept).is_empty()
+                    || predicate.params != [TypeId::STRING; 2]
+                    || predicate.result != TypeId::BOOLEAN
+                {
+                    return Err("expected multipart predicate (String, String): Boolean".into());
+                }
+                // The matching multipart_reader checks the full loop signature and body.
+                let (read, _, _, _) = exported(reader)?;
+                let code = include_str!("multipart_parser.ex")
+                    .trim_end()
+                    .replace("Temper.Portable.multipart_field", &target)
+                    .replace(
+                        "Temper.Portable.accepts_multipart",
+                        &format!("{}.{}", self.root, self.names.get(accept)),
+                    )
+                    .replace(
+                        "Temper.Portable.read_while",
+                        &format!("{}.{}", self.root, self.names.get(read)),
+                    )
+                    .replace("Temper.Connection.", &format!("{connection}."))
+                    .replace("Temper.Decoder.", &format!("{query_module}."))
+                    .replace("Temper.Utils.", &format!("{utils}."));
+                return Ok(("parse".into(), 5, code));
             }
             Binding::FormParser {
                 connection,
