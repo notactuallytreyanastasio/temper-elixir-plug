@@ -128,14 +128,13 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
     };
     let text = generator.module(module)?;
     let host = generator.bindings(module)?;
-    let needs_plug = host.as_ref().is_some_and(|h| h.needs_plug);
     let mut files = vec![
         OutFile {
             path: format!("{name}/mix.exs"),
             text: mix::project(
                 &alias,
                 &p.library.version,
-                needs_plug,
+                host.as_ref(),
                 generator.extends_protocol_in_tests(),
             ),
         },

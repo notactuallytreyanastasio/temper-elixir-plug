@@ -1,5 +1,9 @@
 [
   {
+    "kind": "telemetry", "module": "Temper.Plug.Telemetry",
+    "function": "instrument", "connection": "Temper.Plug.Conn"
+  },
+  {
     "kind": "rewrite_on", "module": "Temper.Plug.RewriteOn",
     "function": "rewriteOn", "connection": "Temper.Plug.Conn",
     "header": "rewriteHeader", "scheme": "rewriteScheme"

@@ -5,7 +5,12 @@ use temper_tmpl::{
     version::{self, Spelling},
 };
 
-pub fn project(alias: &str, version: &str, needs_plug: bool, late_protocols: bool) -> String {
+pub fn project(
+    alias: &str,
+    version: &str,
+    host: Option<&crate::bindings::HostModule>,
+    late_protocols: bool,
+) -> String {
     // The validated module alias is ASCII. Prefix applications to avoid
     // shadowing host applications such as :plug, :mix or :logger.
     let library = alias.strip_prefix("Temper.").unwrap();
@@ -14,7 +19,9 @@ pub fn project(alias: &str, version: &str, needs_plug: bool, late_protocols: boo
         if version.is_empty() { "0.0.0" } else { version },
         Spelling::SemVer,
     ));
-    let deps = if needs_plug {
+    let deps = if host.is_some_and(|h| h.needs_telemetry) {
+        r#"[{:plug, "~> 1.18.1"}, {:telemetry, "~> 1.0"}]"#
+    } else if host.is_some_and(|h| h.needs_plug) {
         r#"[{:plug, "~> 1.18.1"}]"#
     } else {
         "[]"

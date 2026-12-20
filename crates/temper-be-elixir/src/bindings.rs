@@ -164,6 +164,11 @@ enum Binding {
         module: String,
         function: String,
     },
+    Telemetry {
+        module: String,
+        function: String,
+        connection: String,
+    },
     RewriteOn {
         module: String,
         function: String,
@@ -289,6 +294,7 @@ fn module_name(name: &str) -> bool {
 pub(crate) struct HostModule {
     pub text: String,
     pub needs_plug: bool,
+    pub needs_telemetry: bool,
 }
 
 // Manifests without portable checks retain the native byte tests.
@@ -347,6 +353,9 @@ impl Generator<'_> {
                     module, function, ..
                 }
                 | Binding::ResponseCookie { module, function }
+                | Binding::Telemetry {
+                    module, function, ..
+                }
                 | Binding::RewriteOn {
                     module, function, ..
                 }
@@ -690,6 +699,7 @@ impl Generator<'_> {
                     ("cookie_age", 1),
                     ("write_cookie", 5),
                 ],
+                Binding::Telemetry { .. } => &[("init", 1)],
                 Binding::RewriteOn { .. } => &[("init", 1), ("apply_rule", 2), ("rewrite", 3)],
                 Binding::RequestId { .. } => &[("init", 1), ("generate_request_id", 0)],
                 Binding::PlugSession { .. } => {
@@ -879,6 +889,16 @@ impl Generator<'_> {
                     ));
                 }
             }
+            if let Binding::Telemetry { connection, .. } = binding
+                && !matches!(
+                    definitions.get(&(connection, "register_before_send".to_owned(), 2)),
+                    Some(Binding::BeforeSend { .. })
+                )
+            {
+                return Err(format!(
+                    "{FILE}: telemetry requires register_before_send/2 in {connection}"
+                ));
+            }
             if let Binding::PlugSession { connection, .. } = binding {
                 for (name, arity) in [
                     ("put_private", 3),
@@ -909,6 +929,9 @@ impl Generator<'_> {
                 }
             }
         }
+        let needs_telemetry = bindings
+            .iter()
+            .any(|b| matches!(b, Binding::Telemetry { .. }));
         let needs_plug = bindings.iter().any(|b| {
             !matches!(
                 b,
@@ -937,7 +960,11 @@ impl Generator<'_> {
             })
             .collect::<Vec<_>>()
             .join("\n");
-        Ok(Some(HostModule { text, needs_plug }))
+        Ok(Some(HostModule {
+            text,
+            needs_plug,
+            needs_telemetry,
+        }))
     }
 
     // The host may supply arbitrary bytes. Check the entire predicate
@@ -1413,6 +1440,7 @@ impl Generator<'_> {
                 | Binding::UpgradeAdapter { .. }
                 | Binding::MultipartReader { .. }
                 | Binding::ReadBody { .. }
+                | Binding::Telemetry { .. }
                 | Binding::RewriteOn { .. }
                 | Binding::PlugSession { .. }
                 | Binding::ConnMap { .. }
@@ -1424,6 +1452,10 @@ impl Generator<'_> {
         }
         let name = self.names.get(decl);
         let target = format!("{}.{name}", self.root);
+        let opaque = |ty, param| {
+            self.p.decls.supers(param).is_empty()
+                && matches!(self.p.types.get(ty), temper_tmpl::TypeData::TypeParam { decl } if decl == param)
+        };
         let (inputs, update) = match binding {
             Binding::ResponseHeader {
                 name,
@@ -2035,6 +2067,26 @@ end"
                     .replace("Temper.Portable.cookie_options", &target);
                 return Ok(("put_resp_cookie".into(), 4, code));
             }
+            Binding::Telemetry { connection, .. } => {
+                if !module_name(connection) {
+                    return Err("invalid telemetry connection module".into());
+                }
+                if !matches!((self.p.decls.type_params(decl), sig.params),
+                    ([c, t], [conn, start, stop, register]) if opaque(*conn, *c) && sig.result == *conn
+                    && self.host_callback(*start).is_some_and(|f| f.params == [*conn] && opaque(f.result, *t)
+                        && self.matches_callback(*stop, &[*conn, f.result], TypeId::VOID))
+                    && self.host_callback(*register).is_some_and(|f| f.result == *conn
+                        && matches!(f.params, [input, finish] if input == conn
+                            && self.matches_callback(*finish, &[*conn], *conn))))
+                {
+                    return Err("expected opaque telemetry connection and token with start, stop and before-send registration callbacks".into());
+                }
+                let code = include_str!("telemetry.ex")
+                    .trim_end()
+                    .replace("Temper.Portable.instrument", &target)
+                    .replace("Temper.Connection", connection);
+                return Ok(("call".into(), 2, code));
+            }
             Binding::RewriteOn {
                 connection,
                 header,
@@ -2044,10 +2096,6 @@ end"
                 if !module_name(connection) {
                     return Err("invalid rewrite connection module".into());
                 }
-                let opaque = |ty, param| {
-                    self.p.decls.supers(param).is_empty()
-                        && matches!(self.p.types.get(ty), temper_tmpl::TypeData::TypeParam { decl } if decl == param)
-                };
                 if !matches!((self.p.decls.type_params(decl), sig.params),
                     ([c, r], [conn, rules, invoke]) if opaque(*conn, *c) && sig.result == *conn
                     && self.core_type(*rules, "core.type List")

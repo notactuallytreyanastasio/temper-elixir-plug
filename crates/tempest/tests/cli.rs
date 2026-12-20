@@ -3040,7 +3040,7 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(text.contains("Enum.any?(pass, fn pattern ->"));
         let adapters =
             fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
-        assert_eq!(adapters.matches("@behaviour Plug\n").count(), 6);
+        assert_eq!(adapters.matches("@behaviour Plug\n").count(), 7);
         assert!(adapters.contains("defp try_parsers(current, [step | steps], media)"));
         assert!(
             adapters.contains("Temper.A.parser_params(conn.query_params, existing, body, path)")
@@ -3117,6 +3117,7 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(!adapters.contains("Plug.Conn.read_body("));
         let project =
             fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/mix.exs")).unwrap();
+        assert!(project.contains(r#"{:telemetry, "~> 1.0"}"#), "{project}");
         assert!(project.contains(r#"{:plug, "~> 1.18.1"}"#), "{project}");
         assert!(adapters.contains("defp run_steps(current, [step | steps], level)"));
         assert!(!adapters.contains("Temper.A.run_steps("));
@@ -5800,6 +5801,58 @@ fn elixir_body_reader_requires_one_call_and_fresh_state() {
             );
         }
     });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_telemetry_checks_nested_callbacks_and_dependencies() {
+    let source = include_str!("../../temper-be-elixir/examples/plug/src/telemetry.temper");
+    let callbacks = include_str!("../../temper-be-elixir/examples/plug/src/callbacks.temper");
+    let telemetry = r#"{"kind":"telemetry","module":"Temper.Events","function":"instrument","connection":"Temper.Conn"}"#;
+    let register =
+        r#"{"kind":"before_send","module":"Temper.Conn","function":"registerBeforeSend"}"#;
+    with_library(
+        "elixir-telemetry",
+        &[("events.temper", source), ("callbacks.temper", callbacks)],
+        |dir| {
+            let root = Path::new(dir);
+            let build = |manifest: &str| {
+                fs::write(root.join("elixir.bindings.json"), format!("[{manifest}]")).unwrap();
+                tempest(&["build", "-w", dir, "-b", "elixir"])
+            };
+            let mix = || fs::read_to_string(root.join("temper.out/elixir/a/mix.exs")).unwrap();
+            let (status, out, err) = build(register);
+            assert_eq!(status, 0, "{out}{err}");
+            assert!(!mix().contains(":telemetry"));
+            let manifest = format!("{register},{telemetry}");
+            let (status, out, err) = build(&manifest);
+            assert_eq!(status, 0, "{out}{err}");
+            assert!(mix().contains(":telemetry"));
+            let (status, out, err) = build(telemetry);
+            assert!(
+                status != 0 && format!("{out}{err}").contains("requires register_before_send/2"),
+                "{out}{err}"
+            );
+            let signature = source.split_once("): C {").unwrap().0;
+            for invalid in [
+                signature.replace("callback: fn (C): C", "callback: fn (C): T"),
+                signature.replace("callback: fn (C): C", "callback: fn (T): C"),
+                signature.replace("stop: fn (C, T)", "stop: fn (C, C)"),
+                signature.replace("start: fn (C): T", "start: fn (C): Int"),
+            ] {
+                fs::write(
+                    root.join("events.temper"),
+                    format!("{invalid}): C {{ conn }}"),
+                )
+                .unwrap();
+                let (status, out, err) = build(&manifest);
+                assert!(
+                    status != 0 && format!("{out}{err}").contains("expected opaque telemetry"),
+                    "{invalid}: {out}{err}"
+                );
+            }
+        },
+    );
 }
 
 #[cfg(feature = "elixir")]
