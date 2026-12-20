@@ -1,5 +1,15 @@
 {
   "edges": {
+    "005d07ab4035f69682be": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:42:50.059396038+00:00",
+      "edge_id": "005d07ab4035f69682be",
+      "edge_type": "leads_to",
+      "from_change_id": "70dad177-b625-4810-9bb2-c640871e9ca0",
+      "rationale": "Create payloads without a Plug.Test dependency",
+      "to_change_id": "1719be4e-98a6-40cf-9ea7-d0edb23e698b",
+      "weight": 1.0
+    },
     "022116c728aee7d7f3b9": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T21:32:21.475833715+00:00",
@@ -68,6 +78,16 @@
       "from_change_id": "088e6be4-e222-43b1-9b2d-57139d5883a9",
       "rationale": "Make query decoding independent of reference helpers",
       "to_change_id": "c9c4277c-fc2e-4196-ac3f-733b419b3ee7",
+      "weight": 1.0
+    },
+    "06ac6c7cf40ec92d439a": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:42:49.700753922+00:00",
+      "edge_id": "06ac6c7cf40ec92d439a",
+      "edge_type": "leads_to",
+      "from_change_id": "6681620a-f9a6-4b11-b72f-27ecb7263d57",
+      "rationale": "Exercise the portable policies through Plug.Conn.Adapter",
+      "to_change_id": "70dad177-b625-4810-9bb2-c640871e9ca0",
       "weight": 1.0
     },
     "07f7ccd27a5d3f1442d3": {
@@ -598,6 +618,16 @@
       "from_change_id": "e5571764-d7b5-4bf9-a1de-193a326dd12c",
       "rationale": "Observe callback order and configuration priority",
       "to_change_id": "37835876-c29b-4fa8-898c-4af2e7717313",
+      "weight": 1.0
+    },
+    "3a05e9ee94757fb77f29": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:42:50.612499523+00:00",
+      "edge_id": "3a05e9ee94757fb77f29",
+      "edge_type": "leads_to",
+      "from_change_id": "1719be4e-98a6-40cf-9ea7-d0edb23e698b",
+      "rationale": "Connect portable merge semantics to generated native test clients",
+      "to_change_id": "10e02da3-2a98-4ed6-bf8e-79f1696c2ae5",
       "weight": 1.0
     },
     "3afa2b1e89ad50bc2c2d": {
@@ -1710,6 +1740,16 @@
       "to_change_id": "fbe05716-0aee-4a38-adb7-ac92c0974001",
       "weight": 1.0
     },
+    "9353d884de00d304ab7d": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:43:40.767343481+00:00",
+      "edge_id": "9353d884de00d304ab7d",
+      "edge_type": "leads_to",
+      "from_change_id": "f19a6573-3619-40dc-a2a9-0aea7d7bcfa0",
+      "rationale": "Replace remaining Plug.Test helpers",
+      "to_change_id": "3b0fcf83-a7a6-44a7-856c-c5c0d01fd081",
+      "weight": 1.0
+    },
     "945ae881f8626964c09f": {
       "author": "Codex",
       "created_at": "2026-12-20T04:23:35.720788581+00:00",
@@ -2480,6 +2520,16 @@
       "to_change_id": "a26e87dd-284f-4aa5-984a-b57290e33d76",
       "weight": 1.0
     },
+    "d781934da45481483649": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:42:49.153365710+00:00",
+      "edge_id": "d781934da45481483649",
+      "edge_type": "leads_to",
+      "from_change_id": "618f4db0-fba3-4132-94ae-644aa985510e",
+      "rationale": "Separate decision logic from BEAM binary operations",
+      "to_change_id": "6681620a-f9a6-4b11-b72f-27ecb7263d57",
+      "weight": 1.0
+    },
     "d828935d3cb9d97cb1b6": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T23:28:28.894491611+00:00",
@@ -2678,6 +2728,16 @@
       "from_change_id": "107155a2-b3ed-437b-863e-731704640417",
       "rationale": "Middleware policy constants should be expressible in classes. Close a shared conformance gap.",
       "to_change_id": "edeb81f7-2fa4-4fd2-834b-751541d4d7c9",
+      "weight": 1.0
+    },
+    "e992c7b69693dc3f08de": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:43:40.646886241+00:00",
+      "edge_id": "e992c7b69693dc3f08de",
+      "edge_type": "leads_to",
+      "from_change_id": "10e02da3-2a98-4ed6-bf8e-79f1696c2ae5",
+      "rationale": "Verify generated requests through complete suites and a Mix pipeline",
+      "to_change_id": "f19a6573-3619-40dc-a2a9-0aea7d7bcfa0",
       "weight": 1.0
     },
     "e9f77c101619c5b27765": {
@@ -3187,6 +3247,20 @@
       "title": "Verify all five Plug.Logger tests and generated response delivery",
       "updated_at": "2026-12-20T03:55:37.958755420+00:00"
     },
+    "10e02da3-2a98-4ed6-bf8e-79f1696c2ae5": {
+      "author": "Codex",
+      "change_id": "10e02da3-2a98-4ed6-bf8e-79f1696c2ae5",
+      "created_at": "2026-12-20T04:42:50.226939164+00:00",
+      "description": "Require query decoding and encoding in the same generated module, a matching test transport, a String path splitter and a distinct client module. Retain Plug.Test compatible lookup and drain semantics for generated payloads.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "aa8f9cdeabb9d8bab2617b340b824cd339fb2546"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Generate a test connection constructor and reference-scoped mailbox helpers",
+      "updated_at": "2026-12-20T04:42:50.421139397+00:00"
+    },
     "112e2956-6185-4e9b-bcf7-1d6d94fb101e": {
       "author": "Codex",
       "change_id": "112e2956-6185-4e9b-bcf7-1d6d94fb101e",
@@ -3332,6 +3406,20 @@
       "status": "completed",
       "title": "Represent multipart reads as an explicit cursor passed through Temper readWhile",
       "updated_at": "2026-12-20T02:52:44.956494232+00:00"
+    },
+    "1719be4e-98a6-40cf-9ea7-d0edb23e698b": {
+      "author": "Codex",
+      "change_id": "1719be4e-98a6-40cf-9ea7-d0edb23e698b",
+      "created_at": "2026-12-20T04:42:49.850441341+00:00",
+      "description": "GET and HEAD normalize leaf values to strings and re-encode with URL precedence while the merged params retain explicit overrides. Other methods preserve typed body values and the original query.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "36fe32b176801d5d4737fbb00ecbf9592cc4efb0"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Distinguish wire and parameter map precedence for test requests",
+      "updated_at": "2026-12-20T04:42:49.934589940+00:00"
     },
     "173c08c2-5d95-458f-aab4-93c44748fe2a": {
       "author": "Codex",
@@ -3914,6 +4002,19 @@
       "status": "completed",
       "title": "Run the shared backend functional baseline in Elixir",
       "updated_at": "2026-12-19T23:34:57.730080927+00:00"
+    },
+    "3b0fcf83-a7a6-44a7-856c-c5c0d01fd081": {
+      "author": "Codex",
+      "change_id": "3b0fcf83-a7a6-44a7-856c-c5c0d01fd081",
+      "created_at": "2026-12-20T04:43:40.705284635+00:00",
+      "description": "Prototype /tmp/g294_direct/test_cookies.temper and test_cookies.test.temper passed both strict targets. Compare indexOf(prefix) with String.begin directly and consider general String.starts_with? lowering. Reuse responseCookies and generated connection operations. Inspect /tmp/g287plug lines 230 onward. Replace remaining imports in the connection suite and exercise ETS round trips with generated clients. Keep state and callback checks portable.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Complete generated Plug.Test request cookies, recycling and test session setup",
+      "updated_at": "2026-12-20T04:43:40.705284635+00:00"
     },
     "3c78ead2-604c-4c8e-ad6b-fc67f5f80366": {
       "author": "Codex",
@@ -4571,9 +4672,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Implement native Plug.Conn.Adapter behaviour for the generated test transport",
-      "updated_at": "2026-12-20T04:34:36.099082069+00:00"
+      "updated_at": "2026-12-20T04:42:48.816376475+00:00"
     },
     "63b7fb00-7fe0-4649-9108-980be48b4072": {
       "author": "Robert  Grayson",
@@ -4671,6 +4772,20 @@
       "status": "completed",
       "title": "Derive native iodata scanning from finite Temper ASCII rules",
       "updated_at": "2026-12-20T00:13:02.405212048+00:00"
+    },
+    "6681620a-f9a6-4b11-b72f-27ecb7263d57": {
+      "author": "Codex",
+      "change_id": "6681620a-f9a6-4b11-b72f-27ecb7263d57",
+      "created_at": "2026-12-20T04:42:48.907636459+00:00",
+      "description": "HEAD must never open files or evaluate iodata. Int64 byte counts decide exact fits, partial reads and zero limits independently of text encodings. Native code retains the opaque bytes.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "fee1bc0645708e13aaf5b300b0ac0cb5a0899034"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Use portable byte selection and lazy response callbacks for Plug test transport",
+      "updated_at": "2026-12-20T04:42:49.030522070+00:00"
     },
     "668dd8a9-89bd-4b21-bea5-36b9adc37742": {
       "author": "Robert  Grayson",
@@ -4891,6 +5006,20 @@
       "status": "completed",
       "title": "Verify generated halt in both upstream pipeline runners",
       "updated_at": "2026-12-19T23:46:06.575426206+00:00"
+    },
+    "70dad177-b625-4810-9bb2-c640871e9ca0": {
+      "author": "Codex",
+      "change_id": "70dad177-b625-4810-9bb2-c640871e9ca0",
+      "created_at": "2026-12-20T04:42:49.302403956+00:00",
+      "description": "The binding checks the opaque payload and read callbacks. Responses and events retain the caller PID and reference. Header validation recognizes both the reference transport and every generated test transport.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "e6dc6b0580d87495d798174df156f09e063626f5"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Emit the twelve native test transport callbacks and extend header validation",
+      "updated_at": "2026-12-20T04:42:49.487848845+00:00"
     },
     "73781628-3c8c-4960-b279-1a161880be89": {
       "author": "Codex",
@@ -6962,6 +7091,20 @@
       "status": "completed",
       "title": "Specialize proven callback folds at the Plug boundary",
       "updated_at": "2026-12-20T00:48:32.453044622+00:00"
+    },
+    "f19a6573-3619-40dc-a2a9-0aea7d7bcfa0": {
+      "author": "Codex",
+      "change_id": "f19a6573-3619-40dc-a2a9-0aea7d7bcfa0",
+      "created_at": "2026-12-20T04:43:40.511965298+00:00",
+      "description": "Both VMs passed 315 tests and 66 doctests including all 18 test adapter and 135 conn tests. BEAM checks verify construction, helpers and callbacks. Mix passed 88, local comparisons 152, portable 79 per backend, CLI 126, Clippy clean. Inventory unchanged at 40 interpreter matches, one IR-only and 53 gaps. Upstream inspection, unfetched fields, struct, cookie and session helpers remain dependencies. No new byte parity claim.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "461e72c9489639f163448f877350b21f11a1acd6"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Generated test transport passes all adapter and connection cases",
+      "updated_at": "2026-12-20T04:43:40.569800184+00:00"
     },
     "f2e47d9a-f558-4ee2-8634-5331dcb6130a": {
       "author": "Robert  Grayson",

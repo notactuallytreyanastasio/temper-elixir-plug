@@ -25,8 +25,8 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 76 generated tests
-plus eight integration tests covering adapter construction and JSON delivery,
+loads the compiled middleware application and runs its 79 generated tests
+plus nine integration tests covering both generated and reference transports,
 error handling, pipeline dispatch, structured JSON, buffered multipart
 reads, streamed uploads, form decoding with path precedence and an ETS
 session round trip through creation, renewal and deletion. The reference VM sees only dependency BEAMs.
@@ -63,7 +63,8 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | error_handler_test.exs | 5 | All tests including the invalid callback warning |
 | logger_test.exs | 5 | All tests including the Builder halt case |
 | html_test.exs | 8 | Both tests and all six doctests |
-| conn_test.exs | 126 | Top-level tests with a supported call and all five nested signed and encrypted cookie tests |
+| conn_test.exs | 135 | All cases, including inspection and unfetched fields on generated test connections |
+| adapters/test/conn_test.exs | 18 | All test adapter cases, including setup, metadata and mailbox assertions |
 | parsers/json_test.exs | 16 | All JSON decoder, reader, nesting and error tests |
 | parsers_test.exs | 32 | All dispatcher tests, including fallthrough, pass rules and multipart uploads with the generated parser |
 | session/ets_test.exs | 4 | All store tests |
@@ -75,14 +76,15 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | conn/wrapper_error_test.exs | 2 | All tests including throw and exit |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 288 tests and 66 doctests are separate from the 143 local comparisons.
+These 315 tests and 66 doctests are separate from the 152 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
-`Plug.Conn.Query.decode_pair/2` directly. The selection omits nine connection tests,
-doctests outside HTML, cookies, query, session store and utilities, and 11 other
-test files. The remaining connection tests cover six test-adapter and field
-checks, dynamic access to unfetched fields and two inspection cases. A mixed test can still use upstream operations for setup or
-assertions. Passing these tests establishes no BEAM byte parity.
+`Plug.Conn.Query.decode_pair/2` directly. The selection omits ten test files and
+doctests outside HTML, cookies, query, session store and utilities. The
+connection suite redirects the adapter module name in inspection and
+upgrade error expectations. Plug still provides the connection struct,
+its Inspect implementation, unfetched fields and some test helpers.
+Passing these tests establishes no BEAM byte parity.
 
 ## API coverage
 
@@ -122,6 +124,9 @@ assertions. Passing these tests establishes no BEAM byte parity.
 | Plug.Conn.Query.decode_pair/2 | decodePair | Supply opaque map operations, list construction and runtime type predicates |
 | Plug.Conn.Query.decode_init/0, decode_each/2, decode_done/1,2 | queryPath | Assemble nested maps and lists from a streaming decoder compatible with Plug 1.18.1 |
 | Plug.Conn.fetch_query_params/1,2 | queryParams | Check raw byte limits on first fetch, cache the query and retain existing parameters |
+| Plug.Adapters.Test.Conn callbacks | readSegment, responsePayload | Split binary bodies, suppress HEAD work and deliver messages to the owner |
+| Plug.Adapters.Test.Conn.conn/4 | testParams, splitPath | Build the payload and normalize nested inputs with the generated query codec |
+| Plug.Test request, metadata and mailbox helpers | testParams via conn/4 | Capture the calling process and isolate replies by reference |
 | Plug.Conn.Adapter.conn/5 | splitPath, buildRequest | Project the URI, retain the adapter payload and construct a native connection owned by the caller |
 | Plug.Conn.get_peer_data, get_http_protocol | queryAdapter | Pass the adapter payload directly to a required callback |
 | Plug.Conn.get_sock_data, get_ssl_data | queryAdapter | Check the optional callback before dispatch and preserve errors from its implementation |
@@ -370,7 +375,31 @@ trusted scheme because `String.to_atom/1` creates an atom for each new name.
 The comparisons cover 80 combinations of paths, queries, server addresses
 and schemes. The Mix consumer reads a JSON body through a Plug test payload
 and sends the response back through that same adapter. Plug still provides
-the connection struct, adapter behaviour and test transport.
+the connection struct and adapter behaviour.
+
+## Generated test transport
+
+The [transport](../../src/test_transport.ex) implements all twelve callbacks
+of Plug.Conn.Adapter. The [Temper policies](src/transport.temper) choose
+the byte count and completion flag for each read. The host splits binaries
+at byte offsets, even inside UTF-8 sequences. HEAD requests skip the body
+callback, including file access and iodata conversion. Messages carry
+a request reference so one owner can handle several requests.
+
+The [test connection constructor](../../src/test_connection.ex) uses
+[portable parameter handling](src/test_params.temper). For GET and HEAD,
+supplied values override the URL in `conn.params`, while URL values
+win on the wire. For other methods the original query stays unchanged.
+The compiler checks both query bindings and the transport before emitting
+the [test helpers](../../src/test_client.ex). Test URLs must use trusted
+schemes. The generated header checks recognize both test transports.
+
+The second JSON pipeline uses `Temper.Plug.Test.conn/3` to build the
+payload and `Temper.Plug.Test.sent_resp/1` to verify delivery. A single
+response remains available for repeated checks. Notification helpers
+drain only the requested kind and reference. Local comparisons include
+48 request configurations and cross-process sends. Plug.Test cookie
+and session helpers remain dependencies.
 
 ## Adapter callbacks
 
@@ -867,7 +896,7 @@ before passing opaque host values into generated code.
   when to remove the old record, expire the cookie or save the session.
   The tests check that a failed removal prevents the new write. The
   upstream runner checks BEAM imports for generated middleware and
-  connection calls. Other stores and Plug.Test remain dependencies.
+  connection calls. Other stores and the Plug.Test cookie helpers remain dependencies.
 
 * `module_resolver` generates `get/1` for a validated namespace. The
   [Temper policy](src/store.temper) returns explicit module atoms unchanged.
