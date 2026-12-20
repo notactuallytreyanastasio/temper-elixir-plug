@@ -310,6 +310,16 @@
       "to_change_id": "42890873-bbf8-41a2-8fde-c14a814c21b6",
       "weight": 1.0
     },
+    "09168be7c9688eb3210e": {
+      "author": "Codex",
+      "created_at": "2026-12-20T17:54:37.761208608+00:00",
+      "edge_id": "09168be7c9688eb3210e",
+      "edge_type": "leads_to",
+      "from_change_id": "f48b603b-7714-40ee-9fb0-638213004999",
+      "rationale": "Avoid wrapping proven offsets and expose callbacks to the BEAM optimizer",
+      "to_change_id": "ee0a5a27-89b0-45b4-bfe8-eef07b03aba3",
+      "weight": 1.0
+    },
     "09427caa430010683dcb": {
       "author": "Codex",
       "created_at": "2026-12-20T04:08:21.526444861+00:00",
@@ -1348,6 +1358,16 @@
       "from_change_id": "ef5d8702-fe72-4c87-8577-9be223bfb49a",
       "rationale": "Move a remaining runtime dependency out of request streaming",
       "to_change_id": "c0079cc6-f386-4189-ba74-01ec399e524d",
+      "weight": 1.0
+    },
+    "34e0170626ee355103a1": {
+      "author": "Codex",
+      "created_at": "2026-12-20T17:57:54.789779100+00:00",
+      "edge_id": "34e0170626ee355103a1",
+      "edge_type": "leads_to",
+      "from_change_id": "b489a2b8-032e-4302-93bf-414f223b6ee4",
+      "rationale": "Start with the same request through upstream and generated middleware",
+      "to_change_id": "612777f9-78ef-4c08-ac0c-e30b51642156",
       "weight": 1.0
     },
     "34f0c3c8b86c47efcc4f": {
@@ -3100,6 +3120,16 @@
       "to_change_id": "33fb11a8-156c-44f0-a743-d21cf7fa7b7b",
       "weight": 1.0
     },
+    "757efd4f46ef56c67e2d": {
+      "author": "Codex",
+      "created_at": "2026-12-20T17:57:45.281536162+00:00",
+      "edge_id": "757efd4f46ef56c67e2d",
+      "edge_type": "leads_to",
+      "from_change_id": "ee0a5a27-89b0-45b4-bfe8-eef07b03aba3",
+      "rationale": "Verify valid and changed policies",
+      "to_change_id": "28169421-8d0b-4cda-a2ac-7c179b6bc538",
+      "weight": 1.0
+    },
     "759ddb24bd63d7cfb778": {
       "author": "Codex",
       "created_at": "2026-12-20T06:20:32.224181786+00:00",
@@ -4090,6 +4120,16 @@
       "to_change_id": "3b0fcf83-a7a6-44a7-856c-c5c0d01fd081",
       "weight": 1.0
     },
+    "936340afa882865bf593": {
+      "author": "Codex",
+      "created_at": "2026-12-20T17:57:55.576984959+00:00",
+      "edge_id": "936340afa882865bf593",
+      "edge_type": "leads_to",
+      "from_change_id": "612777f9-78ef-4c08-ac0c-e30b51642156",
+      "rationale": "Extend the request matrix beyond parser behavior",
+      "to_change_id": "025092df-6ff4-4b2d-bbe3-11db92597f9c",
+      "weight": 1.0
+    },
     "94050ee803e949fd3404": {
       "author": "Codex",
       "created_at": "2026-12-20T05:56:02.807094891+00:00",
@@ -4968,6 +5008,16 @@
       "from_change_id": "06cdd01a-4c04-4b63-94ef-aba9a64e3692",
       "rationale": "Reuse checked readers and avoid materializing uploaded files as strings.",
       "to_change_id": "6c3c700c-ef07-497b-a5be-4eb10c9cff86",
+      "weight": 1.0
+    },
+    "b580301e665df484e74a": {
+      "author": "Codex",
+      "created_at": "2026-12-20T17:57:45.905739857+00:00",
+      "edge_id": "b580301e665df484e74a",
+      "edge_type": "leads_to",
+      "from_change_id": "28169421-8d0b-4cda-a2ac-7c179b6bc538",
+      "rationale": "Shift from scanner internals to real request coverage",
+      "to_change_id": "b489a2b8-032e-4302-93bf-414f223b6ee4",
       "weight": 1.0
     },
     "b5e57ccd3d59b18d805c": {
@@ -6933,6 +6983,19 @@
       "title": "Generate session accessors on top of generated cookie preparation",
       "updated_at": "2026-12-20T01:53:24.808224169+00:00"
     },
+    "025092df-6ff4-4b2d-bbe3-11db92597f9c": {
+      "author": "Codex",
+      "change_id": "025092df-6ff4-4b2d-bbe3-11db92597f9c",
+      "created_at": "2026-12-20T17:57:55.385378238+00:00",
+      "description": "Use matched upstream and generated router pipelines with encoded segments, method mismatches, query conflicts, unmatched routes, redirects and cookie effects. Assert caller-facing responses in both Mix profiles. Fix uncovered behavior before optimizing internals.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Expand black-box Plug coverage through routing, redirects and response cookies",
+      "updated_at": "2026-12-20T17:57:55.385378238+00:00"
+    },
     "0282bc5e-f988-408c-999b-526fbd342fe0": {
       "author": "Codex",
       "change_id": "0282bc5e-f988-408c-999b-526fbd342fe0",
@@ -8321,6 +8384,20 @@
       "status": "completed",
       "title": "Lower immutable list operations to native Elixir callbacks",
       "updated_at": "2026-12-19T23:27:53.737783159+00:00"
+    },
+    "28169421-8d0b-4cda-a2ac-7c179b6bc538": {
+      "author": "Codex",
+      "change_id": "28169421-8d0b-4cda-a2ac-7c179b6bc538",
+      "created_at": "2026-12-20T17:57:45.088788230+00:00",
+      "description": "Scanner CLI mutations and fallbacks, 153 tests on each backend, 208 local comparisons, 8 backend units, Clippy, five transport tests, 565 upstream tests and 76 doctests each on generated, native and replacement builds. 256-byte reads measured 20137 reductions and 31840 traced heap words.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "536a838e5a11bb23bad61ba8e8498d2a2c476d5f"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Body scanner preserves results and public Int64 wrapping",
+      "updated_at": "2026-12-20T17:57:45.419868203+00:00"
     },
     "289de32e-8881-4f42-8e5d-e15c0dfe9edf": {
       "author": "Robert  Grayson",
@@ -10470,6 +10547,20 @@
       "status": "completed",
       "title": "Remove integer division checks only for proven nonzero literal operands",
       "updated_at": "2026-12-20T03:55:28.119773397+00:00"
+    },
+    "612777f9-78ef-4c08-ac0c-e30b51642156": {
+      "author": "Codex",
+      "change_id": "612777f9-78ef-4c08-ac0c-e30b51642156",
+      "created_at": "2026-12-20T17:57:54.533935890+00:00",
+      "description": "Seven methods by twelve media/body combinations plus 17 pass, byte limit and nesting inputs. Compare method, query, merged params, status, headers, response body, exception status and message against Plug. Explicit assertions for overrides, HEAD, params, 400, 413, 415. Host 231 and native 71 ExUnit tests passed.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "1af70a9239f02973f8c02e603f2fcdc8297637b2"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "101 request and response comparisons pass in each Mix consumer",
+      "updated_at": "2026-12-20T17:57:55.183170197+00:00"
     },
     "618f4db0-fba3-4132-94ae-644aa985510e": {
       "author": "Codex",
@@ -13515,6 +13606,19 @@
       "title": "Port Plug.Conn.upgrade_adapter with explicit payload replacement and state checks",
       "updated_at": "2026-12-20T02:10:45.273332867+00:00"
     },
+    "b489a2b8-032e-4302-93bf-414f223b6ee4": {
+      "author": "Codex",
+      "change_id": "b489a2b8-032e-4302-93bf-414f223b6ee4",
+      "created_at": "2026-12-20T17:57:45.739408046+00:00",
+      "description": "User changed the emphasis to behavioral breadth. Preserve prior BEAM diagnostics but do not require exact matches or chase internal differences. Compare externally visible behavior in both consumers and use explicit assertions for important outcomes.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Prioritize Plug input and output coverage over internal structure and byte parity",
+      "updated_at": "2026-12-20T17:57:46.075469758+00:00"
+    },
     "b4b443a2-414d-4402-8494-772e14fb4805": {
       "author": "Codex",
       "change_id": "b4b443a2-414d-4402-8494-772e14fb4805",
@@ -15590,6 +15694,19 @@
       "title": "Compile immutable scalar static class properties without runtime state",
       "updated_at": "2026-12-20T04:02:22.006920383+00:00"
     },
+    "ee0a5a27-89b0-45b4-bfe8-eef07b03aba3": {
+      "author": "Codex",
+      "change_id": "ee0a5a27-89b0-45b4-bfe8-eef07b03aba3",
+      "created_at": "2026-12-20T17:54:37.294054914+00:00",
+      "description": "Use existing definition lowering in an isolated scope. Only arguments supplied by byte_size get the interval from zero to u64::MAX / 8. Prove each intermediate signed add or subtract fits, with depth bounded. Leave the public function intact and decline specialization on outside dependencies, helper requirements or unresolved overflow. The body scanner passes its size and width positions. This preserves source edits and callback ordering without a duplicate handwritten scanner.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Re-emit closed Temper policies privately under binary length bounds for BEAM inlining",
+      "updated_at": "2026-12-20T17:54:38.088023118+00:00"
+    },
     "ee889b59-65ec-4c75-ae7b-f96df0e9e143": {
       "author": "Codex",
       "change_id": "ee889b59-65ec-4c75-ae7b-f96df0e9e143",
@@ -15877,9 +15994,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Reduce per-chunk costs of generated multipart body search callbacks",
-      "updated_at": "2026-12-20T17:50:13.191382133+00:00"
+      "updated_at": "2026-12-20T17:57:45.567868080+00:00"
     },
     "f4afc6cb-3cee-4a5c-9078-ac1a2fa9c235": {
       "author": "Codex",
