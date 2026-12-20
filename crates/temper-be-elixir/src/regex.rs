@@ -131,9 +131,10 @@ impl Generator<'_> {
                 "(:re.run({text}, ({regex}).pattern, [{{:capture, :none}}]) == :match)"
             )),
             ("find()", [] | [_]) => {
-                self.helpers
-                    .borrow_mut()
-                    .insert(include_str!("regex_match.ex").trim_end());
+                self.helpers.borrow_mut().extend([
+                    include_str!("regex_match.ex").trim_end(),
+                    include_str!("ordered_map.ex").trim_end(),
+                ]);
                 let offset = match rest.first() {
                     Some(&n) => self.eval(n, lines)?,
                     None => "0".into(),
@@ -146,6 +147,7 @@ impl Generator<'_> {
                 self.helpers.borrow_mut().extend([
                     include_str!("regex_match.ex").trim_end(),
                     include_str!("regex_scan.ex").trim_end(),
+                    include_str!("ordered_map.ex").trim_end(),
                 ]);
                 let callback = match rest.first() {
                     Some(&n) => self.eval(n, lines)?,

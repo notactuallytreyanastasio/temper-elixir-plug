@@ -2856,6 +2856,42 @@ console.log(/a(?full=b)/.find("ab").groups["full"].value);
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_regex_orders_nested_optional_and_repeated_capture_names() {
+    if temper_be_testkit::tool("ELIXIR", "elixir").is_none() {
+        return temper_be_testkit::missing("elixir");
+    }
+    let source = r#"
+let { ... } = import("std/regex");
+for (let text of ["abc", "abcd", "ac"]) {
+  let hit = /(?z=(?m=a)(?a=b)?)(?m=c)(?tail=d)?(?empty=x*)/.find(text);
+  let groups = hit.groups;
+  console.log(groups.keys().join("|") { name => name });
+  console.log(groups.values().join("|") { g => g.value });
+  console.log(groups["m"].value);
+  console.log(hit.groups.toListWith { k, v => "${k}:${v.value}" }.join("/") { s => s });
+}
+"#;
+    with_library(
+        "elixir-regex-order",
+        &[("patterns.temper", source)],
+        |dir| {
+            let run = |backend| {
+                let (code, out, err) =
+                    tempest(&["run", "-w", dir, "--library", "a", "-b", backend]);
+                assert_eq!(code, 0, "{out}{err}");
+                assert!(!err.contains("warning:"), "{err}");
+                out
+            };
+            let expected = run("interp");
+            assert!(expected.starts_with("z|m|a|empty\nab|c|b|\nc\nz:ab/m:c/a:b/empty:\n"));
+            assert!(expected.ends_with("z:a/m:c/empty:\n"));
+            assert_eq!(run("elixir"), expected);
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_dates_match_temper_at_calendar_and_integer_boundaries() {
     if temper_be_testkit::tool("ELIXIR", "elixir").is_none() {
         return temper_be_testkit::missing("elixir");

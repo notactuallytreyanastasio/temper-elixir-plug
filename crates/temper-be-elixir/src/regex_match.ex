@@ -3,12 +3,12 @@ defp temper_re_match(regex, text, offset) do
   case :re.run(text, regex.pattern, [{:offset, offset}, {:capture, :all, :index}]) do
     :nomatch -> nil
     {:match, [span | captures]} ->
-      groups = Elixir.Enum.zip(regex.names, captures)
-        |> Elixir.Enum.reduce(%{}, fn
-          {_, {-1, _}}, acc -> acc
-          {name, range}, acc -> Elixir.Map.put(acc, name, temper_re_group(text, name, range))
-        end)
-      %{full: temper_re_group(text, "full", span), groups: groups}
+      # Retain only participating names. A repeated name keeps its first
+      # position and takes its last participating value.
+      pairs = for {name, {first, _} = range} <- Elixir.Enum.zip(regex.names, captures),
+                  first >= 0, do: {name, temper_re_group(text, name, range)}
+      {keys, groups} = temper_ordered_map(pairs)
+      %{full: temper_re_group(text, "full", span), groups: groups, group_keys: keys}
   end
 end
 

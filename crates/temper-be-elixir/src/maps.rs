@@ -118,8 +118,21 @@ impl Generator<'_> {
         }
     }
 
+    fn capture_source(&self, value: NodeId) -> Option<NodeId> {
+        if let Node::GetField { field, object } = self.p.nodes.get(self.uncast(value))
+            && self.p.name(field) == "groups"
+            && self.qname(field).starts_with("std/regex.type ")
+        {
+            Some(object)
+        } else {
+            None
+        }
+    }
+
     fn map_origin(&self, value: NodeId) -> bool {
-        self.map_pairs(value).is_some() || self.snapshot_source(value).is_some()
+        self.map_pairs(value).is_some()
+            || self.snapshot_source(value).is_some()
+            || self.capture_source(value).is_some()
     }
 
     pub(super) fn ordered_receiver(
@@ -144,6 +157,12 @@ impl Generator<'_> {
             && let Some((keys, _)) = self.initializer(target).and_then(|v| self.constant_map(v))
         {
             Ok(format!("{{{keys}, {}()}}", self.root_name(target)))
+        } else if let Some(source) = self.capture_source(value) {
+            // A find expression can bubble or have effects. Evaluate it once.
+            let hit = self.eval(source, lines)?;
+            Ok(format!(
+                "(case {hit} do %{{group_keys: keys, groups: groups}} -> {{keys, groups}} end)"
+            ))
         } else if let Some(source) = self.snapshot_source(value) {
             self.ordered_receiver(id, source, method, lines)
         } else {
