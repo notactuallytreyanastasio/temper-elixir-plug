@@ -390,6 +390,16 @@
       "to_change_id": "19872d6d-56c5-492e-8df5-89a86ca5ba9e",
       "weight": 1.0
     },
+    "2b0a9873fa5442395b57": {
+      "author": "Codex",
+      "created_at": "2026-12-20T03:15:15.604229229+00:00",
+      "edge_id": "2b0a9873fa5442395b57",
+      "edge_type": "leads_to",
+      "from_change_id": "e027889e-6047-4f8a-9d04-80fe698dbfb3",
+      "rationale": "Default methods still prevent translating inherited getter and conflicting body cases.",
+      "to_change_id": "8c4177b7-8e78-4279-b6c4-3e56de0a7c71",
+      "weight": 1.0
+    },
     "2bdca32a7c14d0c500db": {
       "author": "Codex",
       "created_at": "2026-12-20T00:39:00.503638965+00:00",
@@ -910,6 +920,16 @@
       "to_change_id": "ee889b59-65ec-4c75-ae7b-f96df0e9e143",
       "weight": 1.0
     },
+    "70fbe362789e6e91b367": {
+      "author": "Codex",
+      "created_at": "2026-12-20T03:15:15.474443345+00:00",
+      "edge_id": "70fbe362789e6e91b367",
+      "edge_type": "leads_to",
+      "from_change_id": "2b5b2faa-d8d2-48d5-9bc4-eb214ebbb1f0",
+      "rationale": "Covered by the CLI diamond fixture and inherited ExUnit protocol double.",
+      "to_change_id": "e027889e-6047-4f8a-9d04-80fe698dbfb3",
+      "weight": 1.0
+    },
     "72414eeb57b657a26628": {
       "author": "Codex",
       "created_at": "2026-12-20T00:54:42.600246893+00:00",
@@ -958,6 +978,16 @@
       "from_change_id": "14b298b9-7d03-4ab6-a1f0-d2a719fb8455",
       "rationale": "Check that returning snapshots preserves local scalar replacement and exposes identity for direct assertions.",
       "to_change_id": "d18efa04-4304-47e7-97aa-67b3aa0f20e3",
+      "weight": 1.0
+    },
+    "77715b3c8a93928d34f9": {
+      "author": "Codex",
+      "created_at": "2026-12-20T03:15:15.190769817+00:00",
+      "edge_id": "77715b3c8a93928d34f9",
+      "edge_type": "leads_to",
+      "from_change_id": "697d9120-fcfc-458d-94f9-7fe6778b6a4d",
+      "rationale": "The compiler already supplies ordered, distinct ancestors.",
+      "to_change_id": "2b5b2faa-d8d2-48d5-9bc4-eb214ebbb1f0",
       "weight": 1.0
     },
     "79d5c26fee020c95d142": {
@@ -2840,6 +2870,20 @@
       "title": "Verify public UTF-8 validation and private fallback against malformed binary inputs",
       "updated_at": "2026-12-20T02:49:02.074428088+00:00"
     },
+    "2b5b2faa-d8d2-48d5-9bc4-eb214ebbb1f0": {
+      "author": "Codex",
+      "change_id": "2b5b2faa-d8d2-48d5-9bc4-eb214ebbb1f0",
+      "created_at": "2026-12-20T03:15:15.037236475+00:00",
+      "description": "Use temper_tmpl analysis ancestors once per traversal to deduplicate diamond paths. Keep protocols on the declaring interface. Check each direct edge for local nominal support. Apply the same traversal to field effects, identity, sealed variants and Mix test implementations.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "71b8a889ef4875418674dce4a5fdaec99317558c"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Resolve inherited dispatch and effects with the same compiler ancestor traversal",
+      "updated_at": "2026-12-20T03:15:15.110847333+00:00"
+    },
     "2d49009e-0e48-476b-bbfe-78f789c4d37e": {
       "author": "Codex",
       "change_id": "2d49009e-0e48-476b-bbfe-78f789c4d37e",
@@ -3663,9 +3707,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Use the shared ancestor traversal for inherited abstract protocols",
-      "updated_at": "2026-12-20T03:13:27.374961135+00:00"
+      "updated_at": "2026-12-20T03:15:14.961011396+00:00"
     },
     "6a012755-3ab4-438c-8d53-91fda03c0090": {
       "author": "Codex",
@@ -3940,6 +3984,19 @@
       "status": "completed",
       "title": "Run 116 selected connection tests with generated adapter queries",
       "updated_at": "2026-12-20T02:07:41.115028353+00:00"
+    },
+    "8c4177b7-8e78-4279-b6c4-3e56de0a7c71": {
+      "author": "Codex",
+      "change_id": "8c4177b7-8e78-4279-b6c4-3e56de0a7c71",
+      "created_at": "2026-12-20T03:15:15.536955901+00:00",
+      "description": "Use first concrete provider in breadth-first order following interp::find_member. Check classes-inherited-getter and classes-call-override-from-subtype, plus dispatch from a stateful default body.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Resolve interface default methods in interpreter order",
+      "updated_at": "2026-12-20T03:15:15.536955901+00:00"
     },
     "8d0ddd8d-f016-4c06-aae2-a56b87c35588": {
       "author": "Codex",
@@ -5153,6 +5210,20 @@
       "status": "completed",
       "title": "Validate raw Plug headers before passing them to proven native concatenation",
       "updated_at": "2026-12-20T00:58:12.759476904+00:00"
+    },
+    "e027889e-6047-4f8a-9d04-80fe698dbfb3": {
+      "author": "Codex",
+      "change_id": "e027889e-6047-4f8a-9d04-80fe698dbfb3",
+      "created_at": "2026-12-20T03:15:15.297036937+00:00",
+      "description": "One Reader implementation is emitted for Box through both parents. Interpreter and Elixir agree on inherited mutations, reads and nullable comparison of separate Frozen instances. Shared coverage remains 34 matches. Plug portable, Mix consumer, comparisons and selected upstream checks pass.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "71b8a889ef4875418674dce4a5fdaec99317558c"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Generic diamond dispatch preserves state and observable identity",
+      "updated_at": "2026-12-20T03:15:15.401930216+00:00"
     },
     "e1d3f0c7-597a-4029-a9c5-9b8634a8f478": {
       "author": "Codex",

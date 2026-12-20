@@ -151,7 +151,7 @@ For an ordinary class without an equality operator, this Tempest frontend
 rejects a direct non-nullable `a == b`. With nullable operands it can emit a
 reference comparison after the null checks. The backend looks for those
 `Identical` instructions in the compiled module. It keeps a fresh `temper_id`
-for compared classes, implementations of compared marker interfaces, and
+for compared classes, implementations of compared interfaces, and
 all mutable handles. Unresolved operand types conservatively retain IDs.
 
 Other immutable structs have no reference field. Two independently constructed
@@ -403,9 +403,9 @@ The compiler generates host-facing callback modules from an optional
   arguments, instance and static methods, fields, getters and setters.
   Empty marker interfaces support message variants with `is` and `as`
   checks against local, non-generic classes.
-- Direct abstract interfaces support generic method dispatch and public
+- Abstract interfaces support inheritance, generic dispatch and public
   field implementations of properties. See the protocol example below.
-- Interface inheritance, default method bodies, static fields, shared mutable module state,
+- Default method bodies, static fields, shared mutable module state,
   cross-module imports, most core and
   standard library APIs, generators and async functions
   remain open. Unsupported reachable nodes produce translation errors. Check the source location when available.
@@ -432,6 +432,11 @@ defimpl Step, for: Offset do
   def apply_to(receiver, state, arg1), do: {Offset.apply_to(receiver, arg1), state}
 end
 ```
+
+Inherited methods dispatch through their declaring interface. A class
+that reaches the same interface through both sides of a diamond gets one
+implementation. A comparison through any ancestor preserves the concrete
+object identity when Temper requires it.
 
 An interface getter can read a public immutable field directly. Calls through
 a setter invalidate cached reads of the affected mutable field, including
