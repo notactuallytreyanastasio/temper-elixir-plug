@@ -55,6 +55,20 @@ defmodule IsolatedTest do
     assert {201, _, "42/Jane Doe/3"} = Test.sent_resp(sent)
   end
 
+  defmodule OverrideParams do
+    defstruct []
+    def fetch(_, "_method"), do: {:ok, "patch"}
+  end
+
+  test "native method overrides read Access structs and skip unfetched bodies" do
+    request = Test.conn(:post, "/")
+    assert %Conn.Unfetched{} = request.body_params
+    assert Temper.Plug.MethodOverride.call(request, []) === request
+    parsed = %{request | body_params: %OverrideParams{}}
+    assert Temper.Plug.MethodOverride.call(parsed, []) === %{parsed | method: "PATCH"}
+    assert_raise FunctionClauseError, fn -> apply(Temper.Plug.MethodOverride, :call, [%{}, []]) end
+  end
+
   test "header validation defaults to Plug's setting without plug.app" do
     conn = Test.conn(:get, "/")
     assert_raise Conn.InvalidHeaderError, fn -> Conn.put_req_header(conn, "X-Bad", "test") end
