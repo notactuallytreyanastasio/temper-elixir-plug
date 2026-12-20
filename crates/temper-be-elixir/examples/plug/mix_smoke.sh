@@ -30,6 +30,7 @@ cp "$fixture/static_pipeline_cases.exs" test/static_pipeline_test.exs
 cp "$fixture/cart_pipeline_cases.exs" test/cart_pipeline_test.exs
 cp "$fixture/error_pipeline_cases.exs" test/error_pipeline_test.exs
 cp "$fixture/stream_pipeline_cases.exs" test/stream_pipeline_test.exs
+cp "$fixture/relay_pipeline_cases.exs" test/relay_pipeline_test.exs
 cp "$fixture/form_pipeline_cases.exs" test/form_pipeline_test.exs
 cp "$fixture/correlation_pipeline_cases.exs" test/correlation_pipeline_test.exs
 cp "$fixture/mime_cases.exs" test/mime_test.exs
