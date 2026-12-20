@@ -949,6 +949,29 @@ validator. Its two-byte UTF-8 body must arrive intact after HEAD. Across
 three builds, HTTP/1.1 and HTTP/2, TCP and TLS, these 276 additional
 responses comprise 132 successes, 120 bodyless 304s and 24 rejections.
 
+### Competing writes over Cowboy
+
+Two clients use separate persistent sockets to update one binary item.
+The [wire test](cowboy_http.exs) pauses the second client after Cowboy
+responds with `100 Continue`. The first client then commits a change
+and reads it back. This puts the change between the second client's
+headers and body without a sleep or a server-side test hook.
+
+| Step | Observable result |
+| --- | --- |
+| Read the initial item and try missing and weak preconditions | The first client gets 428 and 412. Its next GET returns the original four bytes and tag. |
+| Read on the second socket and start a conditional PUT | The second client sees the same tag, sends headers and waits after 100. |
+| Replace the item on the first socket | A bodyless 204 returns a new tag. GET returns the UTF-8 bytes for `茶`. |
+| Finish the pending PUT | The second client sends 20,480 bytes, gets 412 and reads back `茶` with the new tag. |
+| Retry with both the old and fresh validators in separate fields | The retry returns 204. Both clients read the same new tag and all 20,480 bytes, including NUL and invalid UTF-8. |
+
+Each pair completes seven GETs and five PUTs. Across HTTP/1.1 and HTTP/2,
+cleartext and verified TLS, upstream Plug and both replacement builds,
+24 sockets carry 144 final responses and 12 interim responses. The
+client checks that 204 carries neither a body nor a Content-Length field.
+The [adapter races](#competing-catalog-updates) separately force a
+conflict after both requests have passed validation.
+
 ### Static files over Cowboy
 
 Each connection requests a full 18,432-byte binary, then HEAD, then a
@@ -1687,7 +1710,7 @@ races with Plug. Both writers pause after checking the same version. The
 test chooses which commits first, then repeats with the other writer.
 The losing writer gets 412, fetches the winner's bytes and ETag, retries
 and verifies its own bytes with a final GET. These 25 exchanges use the
-test adapters. The wire tests above cover conditional reads.
+test adapters. [Cowboy tests](#competing-writes-over-cowboy) cover writes during an outstanding request.
 
 ### Saved search redirects
 

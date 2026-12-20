@@ -3070,6 +3070,16 @@
       "to_change_id": "242cb39d-1b30-41ba-8bd4-53054143c246",
       "weight": 1.0
     },
+    "56d3520879fed7d9fdf3": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:55:29.145365435+00:00",
+      "edge_id": "56d3520879fed7d9fdf3",
+      "edge_type": "leads_to",
+      "from_change_id": "4c4bacc6-a6dd-4b80-afad-17a91e937d44",
+      "rationale": "Ensure another writer commits during an outstanding valid request.",
+      "to_change_id": "af87c226-3e34-4a5c-9a66-73a3a5ca9dd7",
+      "weight": 1.0
+    },
     "56f2e90481eb098667dd": {
       "author": "Codex",
       "created_at": "2026-12-20T20:34:49.012977981+00:00",
@@ -6030,6 +6040,16 @@
       "to_change_id": "5f73032f-eb3c-43e8-9ffe-fbab9a760ac9",
       "weight": 1.0
     },
+    "a7f7110f0069a0650675": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:55:29.422088601+00:00",
+      "edge_id": "a7f7110f0069a0650675",
+      "edge_type": "leads_to",
+      "from_change_id": "af87c226-3e34-4a5c-9a66-73a3a5ca9dd7",
+      "rationale": "204 framing and recovery from 412 and 428 verified by subsequent reads.",
+      "to_change_id": "2bd5a592-645e-4396-9c60-7b6bfa148c4b",
+      "weight": 1.0
+    },
     "a804fa0baf9790d0af3a": {
       "author": "Codex",
       "created_at": "2026-12-20T19:04:55.612886892+00:00",
@@ -8930,6 +8950,16 @@
       "to_change_id": "e6f43f61-079c-4411-82ad-c73c2305acc5",
       "weight": 1.0
     },
+    "f92adea03f043a8d0edc": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:55:30.174819711+00:00",
+      "edge_id": "f92adea03f043a8d0edc",
+      "edge_type": "leads_to",
+      "from_change_id": "2bd5a592-645e-4396-9c60-7b6bfa148c4b",
+      "rationale": "A stale complete body and an interrupted body exercise different paths.",
+      "to_change_id": "79922c30-696f-451e-9431-61c50f502c66",
+      "weight": 1.0
+    },
     "f93d1a80e7d5db9a5e6c": {
       "author": "Codex",
       "created_at": "2026-12-20T22:42:09.616899801+00:00",
@@ -11183,6 +11213,20 @@
       "title": "Support StringBuilder identity, byte offsets and failure-safe mutations",
       "updated_at": "2026-12-20T04:58:36.585439696+00:00"
     },
+    "2bd5a592-645e-4396-9c60-7b6bfa148c4b": {
+      "author": "Codex",
+      "change_id": "2bd5a592-645e-4396-9c60-7b6bfa148c4b",
+      "created_at": "2026-12-20T22:55:29.276821986+00:00",
+      "description": "f92e271 covers HTTP/1.1 and HTTP/2 over cleartext and verified TLS on upstream and both replacement builds. Missing and weak preconditions preserve the original bytes, the late 20480-byte PUT is rejected, and both clients read the full retry. All 362 exports match and 565 replacement tests and 76 doctests pass.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "f92e271165f4be810ac7e91b7300f66c129a94e5"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "All 144 final responses and 12 interim responses agree on 24 sockets",
+      "updated_at": "2026-12-20T22:55:29.854730267+00:00"
+    },
     "2caca980-6983-4502-8801-88c219fb48be": {
       "author": "Codex",
       "change_id": "2caca980-6983-4502-8801-88c219fb48be",
@@ -12768,9 +12812,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Run conditional PUT and conflict recovery over independent Cowboy sockets",
-      "updated_at": "2026-12-20T22:52:44.818248919+00:00"
+      "updated_at": "2026-12-20T22:55:29.553683678+00:00"
     },
     "4c60ab64-7129-4269-b45c-6ff973926457": {
       "author": "Robert  Grayson",
@@ -15059,6 +15103,19 @@
       "status": "completed",
       "title": "Use Elixir Access for checked body parameter projections",
       "updated_at": "2026-12-20T14:57:27.190697677+00:00"
+    },
+    "79922c30-696f-451e-9431-61c50f502c66": {
+      "author": "Codex",
+      "change_id": "79922c30-696f-451e-9431-61c50f502c66",
+      "created_at": "2026-12-20T22:55:30.017685171+00:00",
+      "description": "Cover interrupted conditional uploads, unchanged bytes and validators observed by a separate reader, HTTP/2 stream recovery and a successful follow-up PUT.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Verify aborted and oversized updates never publish partial item bytes",
+      "updated_at": "2026-12-20T22:55:30.017685171+00:00"
     },
     "79de6d60-a4d6-4a48-bc40-47fb9133fbea": {
       "author": "Codex",
@@ -17854,6 +17911,19 @@
       "status": "pending",
       "title": "Relay one read at a time through the latest Plug connection",
       "updated_at": "2026-12-20T20:34:16.753135161+00:00"
+    },
+    "af87c226-3e34-4a5c-9a66-73a3a5ca9dd7": {
+      "author": "Codex",
+      "change_id": "af87c226-3e34-4a5c-9a66-73a3a5ca9dd7",
+      "created_at": "2026-12-20T22:55:28.971316263+00:00",
+      "description": "Use two independent persistent clients and hold back the second body while the first commits and reads its update. Reuse the profile exchange clients and keep the race observable from HTTP without sleeps or a server hook.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Pause the second conditional PUT on the 100 Continue response",
+      "updated_at": "2026-12-20T22:55:28.971316263+00:00"
     },
     "b0431ff5-e441-40be-9b49-960c97f60a51": {
       "author": "Codex",
