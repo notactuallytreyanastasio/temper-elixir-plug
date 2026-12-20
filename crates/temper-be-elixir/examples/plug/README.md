@@ -22,6 +22,9 @@ that has already loaded and configured Plug 1.18.1.
 ## Mix and pinned integration checks
 
 Run `./verify.sh` after building to reproduce the Linux CI checks.
+The script builds a second [parser profile](#parser-exception-selection)
+in a temporary directory. It uses `temper` on the path or the absolute
+compiler path supplied in `TEMPER`.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
@@ -508,6 +511,42 @@ decoding and UTF-8 validation can take a generated exception module.
 Form and JSON parser defaults still raise the upstream types so existing
 callers can rescue them. The export matrix counts the new modules
 independently of which paths raise them.
+
+### Parser exception selection
+
+The default configuration keeps upstream exception identities. To opt in,
+add this field to either the `form_parser` or `json_parser` binding, or both.
+
+```json
+{
+  "read_errors": {
+    "bad_request": "Temper.Plug.BadRequestError",
+    "timeout": "Temper.Plug.TimeoutError"
+  }
+}
+```
+
+Both names must resolve to generated `exception` bindings. The compiler
+checks that their Temper defaults declare status 400 and 408 respectively.
+The generated JSON parser then contains these clauses.
+
+```elixir
+defp decode({:error, :timeout}, _, _), do: raise(Temper.Plug.TimeoutError)
+defp decode({:error, _}, _, _), do: raise(Temper.Plug.BadRequestError)
+```
+
+The outer `plug_parsers` binding independently accepts
+`"too_large": "Temper.Plug.Parsers.RequestTooLargeError"` for status 413.
+It owns this choice because individual parsers return
+`{:error, :too_large, conn}`. Switching exception modules changes what
+callers must rescue. JSON decoder failures still use `Plug.Parsers.ParseError`.
+
+[The profile builder](native_parser_profile.exs) copies the default source
+and enables these settings. [Five pipeline tests](parser_errors.exs) run
+against each build in a fresh VM. They check exact exception identity,
+response status, one body read, one response, successful decoding and
+preservation of the decoder error. These ten runs are separate from the
+Mix, local comparison and upstream totals.
 
 ### Exception dispatch
 

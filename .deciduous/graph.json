@@ -1820,6 +1820,16 @@
       "to_change_id": "77b479a4-df1e-42cb-bdb7-0b2bae6d71e3",
       "weight": 1.0
     },
+    "6bb1345687aef29e495e": {
+      "author": "Codex",
+      "created_at": "2026-12-20T09:53:14.489632211+00:00",
+      "edge_id": "6bb1345687aef29e495e",
+      "edge_type": "leads_to",
+      "from_change_id": "d3032951-4601-4a99-81db-1bff5b0f7aa9",
+      "rationale": "Exercise one read and one response with exact rescue identity and decoder cause",
+      "to_change_id": "23382c63-089d-4264-a539-a892f16ef891",
+      "weight": 1.0
+    },
     "6bcbac8a34e2c6ce0d0c": {
       "author": "Codex",
       "created_at": "2026-12-20T03:55:38.012433191+00:00",
@@ -2888,6 +2898,16 @@
       "from_change_id": "4341df24-4e6e-42ae-a6b2-ef289fe8555c",
       "rationale": "Cover the 13 previously omitted path and SSL option tests without editing assertions",
       "to_change_id": "91f85377-3a13-40c4-9888-380b1d6e8bde",
+      "weight": 1.0
+    },
+    "98c9fbfb729e4875ab22": {
+      "author": "Codex",
+      "created_at": "2026-12-20T09:51:55.962308154+00:00",
+      "edge_id": "98c9fbfb729e4875ab22",
+      "edge_type": "leads_to",
+      "from_change_id": "2e1b8bfe-5136-4411-b69c-ff4ea5e18f80",
+      "rationale": "Only a validated generated exception can replace the default rescue target",
+      "to_change_id": "d3032951-4601-4a99-81db-1bff5b0f7aa9",
       "weight": 1.0
     },
     "98d4024e5c2f039dbe42": {
@@ -4028,6 +4048,16 @@
       "from_change_id": "50f8b806-7cc8-4141-83c4-a2a0ea234923",
       "rationale": "Test integration with upstream store fixtures and a compiled consumer",
       "to_change_id": "37835876-c29b-4fa8-898c-4af2e7717313",
+      "weight": 1.0
+    },
+    "deb440f2e51e9565af7c": {
+      "author": "Codex",
+      "created_at": "2026-12-20T09:53:14.847685996+00:00",
+      "edge_id": "deb440f2e51e9565af7c",
+      "edge_type": "leads_to",
+      "from_change_id": "23382c63-089d-4264-a539-a892f16ef891",
+      "rationale": "Two missing exception types rely on a nil default and caller-supplied messages",
+      "to_change_id": "bc240738-c842-4166-ac98-147949213106",
       "weight": 1.0
     },
     "defa1fa59c4ee95c8030": {
@@ -5489,6 +5519,20 @@
       "title": "Pass state only through affected calls",
       "updated_at": "2026-12-19T17:59:07.972012407+00:00"
     },
+    "23382c63-089d-4264-a539-a892f16ef891": {
+      "author": "Codex",
+      "change_id": "23382c63-089d-4264-a539-a892f16ef891",
+      "created_at": "2026-12-20T09:53:14.124800161+00:00",
+      "description": "Five checks per isolated build passed with exactly five changed raise sites. Verify 118 portable tests per backend, 133 Mix, 192 local, both 502 test and 76 doctest upstream runs, full Plug CLI regression, Clippy and five deterministic BEAM matches. API unchanged at 276 of 362 exports.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "2151c6301896951c53708820332f386dd3f1bcdf"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Exercise 400, 408 and 413 through generated pipelines under both exception profiles",
+      "updated_at": "2026-12-20T09:53:14.333165810+00:00"
+    },
     "236a861d-822c-401f-8326-1a6f1ea25248": {
       "author": "Codex",
       "change_id": "236a861d-822c-401f-8326-1a6f1ea25248",
@@ -5757,9 +5801,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Opt into generated parser failures while keeping legacy rescue behavior",
-      "updated_at": "2026-12-20T09:46:45.152436524+00:00"
+      "updated_at": "2026-12-20T09:51:55.477441325+00:00"
     },
     "2e9f7c16-9441-4e9f-899b-c4778dfd1c40": {
       "author": "Codex",
@@ -9402,6 +9446,19 @@
       "title": "Verify curated upstream Plug tests in isolated reference and generated runs",
       "updated_at": "2026-12-20T00:02:00.401819783+00:00"
     },
+    "bc240738-c842-4166-ac98-147949213106": {
+      "author": "Codex",
+      "change_id": "bc240738-c842-4166-ac98-147949213106",
+      "created_at": "2026-12-20T09:53:14.621598163+00:00",
+      "description": "A scratch interpreter and Elixir probe confirmed String? and Pair<Int, String?> map to nil and {400,nil}. Extend literal extraction without widening the status table. Test raised message overrides, both protocols and controlled UploadError BEAM comparison. Continue to computed parser error messages.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Preserve nullable exception messages for uploads and malformed request encoding",
+      "updated_at": "2026-12-20T09:53:14.621598163+00:00"
+    },
     "bcefe59f-1dfc-4af4-8d9f-a31a2cb9f0cf": {
       "author": "Codex",
       "change_id": "bcefe59f-1dfc-4af4-8d9f-a31a2cb9f0cf",
@@ -10013,6 +10070,20 @@
       "status": "completed",
       "title": "Return typed snapshots from the blocks probes",
       "updated_at": "2026-12-19T18:50:34.507822998+00:00"
+    },
+    "d3032951-4601-4a99-81db-1bff5b0f7aa9": {
+      "author": "Codex",
+      "change_id": "d3032951-4601-4a99-81db-1bff5b0f7aa9",
+      "created_at": "2026-12-20T09:51:55.689697956+00:00",
+      "description": "Form and JSON bindings opt into 400 and 408 errors together. The parser dispatcher separately chooses 413. Resolve exception bindings after collecting declarations and reject missing, wrong-kind, message-only or misclassified defaults. Keep default emitted bindings byte identical.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "9ee6a9bcd8ba5859c977f7e7f18a3fc1747f15c7"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Validate parser exceptions by ownership and literal HTTP status",
+      "updated_at": "2026-12-20T09:51:55.817624405+00:00"
     },
     "d3342f02-b33f-4d39-8db4-0afb6b8ac300": {
       "author": "Robert  Grayson",
