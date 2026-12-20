@@ -30,7 +30,7 @@ compiler path supplied in `TEMPER`.
 It checks SHA-256 digests of nine Hex archives and the upstream source
 archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
-loads the compiled middleware application and runs its 178 generated tests
+loads the compiled middleware application and runs its 180 generated tests
 plus two [request pipeline checks](request_pipeline_cases.exs),
 six [custom parser checks](parser_chain_cases.exs),
 seven [multipart pipeline checks](upload_pipeline_cases.exs),
@@ -793,7 +793,7 @@ socket cannot reliably deliver a response, so these are in-process checks.
 
 ### Deployment tags over Cowboy
 
-The last eight requests POST JSON to `/releases?tag=other`. Only the
+The next eight requests POST JSON to `/releases?tag=other`. Only the
 body supplies the deployment tag. The [Temper parser](src/release.temper)
 returns ordered pairs so clients can observe field order directly.
 For example, `{"tag":"web@1.2.3+004"}` returns 200 with this payload.
@@ -810,24 +810,62 @@ a channel after a build and a null tag return 422. A fully populated tag
 then succeeds on the same connection. The reference derives these pairs
 from positional captures in Elixir.
 
+### URL-encoded forms over Cowboy
+
+Each connection ends with 24 POST requests to `/forms/a%2Fb`. The
+router returns the effective HTTP method and four separate maps for
+the query, body, path and merged parameters. The checks cover the full
+response, including the fields that lose a conflict in the merged map.
+
+For example, send `user%5Bname%5D=Ada+Lovelace` with the query
+`id=query&value=default&user%5Bkeep%5D=yes&_method=DELETE`.
+The response contains these fields.
+
+```json
+{
+  "method": "POST",
+  "query": {"id":"query","value":"default","user":{"keep":"yes"},"_method":"DELETE"},
+  "body": {"user":{"name":"Ada Lovelace"}},
+  "path": {"id":"a/b"},
+  "merged": {"id":"a/b","value":"default","user":{"name":"Ada Lovelace"},"_method":"DELETE"}
+}
+```
+
+The merge replaces the whole nested user map. The route ID wins even
+when the body supplies another ID. Only a string in the body can override
+POST. Tests include mixed case, duplicate methods and a list-valued method.
+
+| Input | Plug 1.18.1 outcome |
+| --- | --- |
+| `tags[]=x&tags[]=y&tags[]=x` | Ordered list with both occurrences of x |
+| `lines[][sku]=a&lines[][qty]=1&lines[][sku]=b&lines[][qty]=2` | One map with sku b and qty 2 in a list |
+| `a=b&a[c]=d` and the reverse | Last shape wins |
+| `a%26b=a%3Db%26c` | Key `a&b` with value `a=b&c` |
+| `v=%&p=%GG&short=%A` | Literal percent sequences survive |
+| Invalid UTF-8 in a key, value or query | 400 |
+| Query strings of 128 and 129 bytes | 200 and 414 with this route's 128-byte limit |
+
+A final valid form returns π and 🌍 after the rejected inputs. The 432
+form exchanges include fixed-length and chunked requests and HTTP/2 streams.
+
 ### Parser exchange totals
 
-The 68 requests run on each of three connections over cleartext and
+The 92 requests run on each of three connections over cleartext and
 verified TLS. HTTP/1.1 uses one connection with content lengths and
 another with chunked requests. HTTP/2 uses successive streams and retains
 header compression state. The large upload spans multiple request and
 response DATA frames.
 
 Plug 1.18.1 and both replacement builds (precompiled and Mix-built
-plug_cowboy) each run 408 exchanges. Across all builds this gives 162 initial
+plug_cowboy) each run 552 exchanges. Across all builds this gives 162 initial
 JSON and error cases, 216 subscription cases, 216 calendar cases, 108 multipart
-cases, 18 follow-ups, 360 upload windows and 144 deployment tags.
-Of these 1,224 requests, 816 use HTTP/1.1 and 408 use HTTP/2. The in-process matrix and
+cases, 18 follow-ups, 360 upload windows, 144 deployment tags and 432 forms.
+Of these 1,656 requests, 1,104 use HTTP/1.1 and 552 use HTTP/2. The in-process matrix and
 streaming scenarios below are counted separately.
 
 ### Request IDs over Cowboy
 
-The 1,224 parser exchanges above also check request correlation. Each
+The 1,656 parser exchanges above also check request correlation. Each
 40-request connection cycles through no ID, a client ID, a short ID and
 a 200-byte client ID. TLS shifts that cycle by one place so every input,
 including each 400, 415 and 422, runs with a supplied and a generated ID.
@@ -837,8 +875,8 @@ The router runs RequestId and Telemetry before parsing. For every response
 the test compares the single wire header with the connection assign and
 Logger metadata captured by the request process at both start and stop.
 Both events must name the same process and path. The stop status must
-match the wire status. Across all three builds this checks 612 supplied IDs,
-612 generated IDs and 2,448 telemetry events without adding any requests.
+match the wire status. Across all three builds this checks 828 supplied IDs,
+828 generated IDs and 3,312 telemetry events without adding any requests.
 
 ### Cancelling multipart uploads over Cowboy
 
@@ -859,7 +897,7 @@ The worker must exit with `:shutdown` without a response stop event.
 The test waits for both paths to disappear before the follow-up. Across
 cleartext and verified TLS on upstream Plug and the two replacement
 builds, this covers 12 HTTP/1.1 disconnects, six HTTP/2 resets and 36
-file removals. These interrupted requests are separate from the 1,224
+file removals. These interrupted requests are separate from the 1,656
 completed parser exchanges.
 
 ### Static files over Cowboy
@@ -2286,7 +2324,7 @@ default to `true` when Plug's configuration is absent.
 | Plug.Conn.Query.encode/1,2 | queryFields | Build field paths in Temper and convert nested iodata to a binary at the boundary |
 | Plug.Conn.Query.decode/1,2,3,4 | queryPairs | Split raw pairs before form decoding and validate UTF-8 with native binary patterns |
 | Plug.Conn.Query.decode_pair/2 | decodePair | Supply opaque map operations, list construction and runtime type predicates |
-| Plug.Conn.Query.decode_init/0, decode_each/2, decode_done/1,2 | queryPath, queryGroups | Assemble nested maps and lists from a streaming decoder compatible with Plug 1.18.1 |
+| Plug.Conn.Query.decode_init/0, decode_each/2, decode_done/1,2 | queryPath, queryGroups, queryFinish | Assemble nested maps and lists from a streaming decoder compatible with Plug 1.18.1 |
 | Plug.Conn.fetch_query_params/1,2 | queryParams | Check raw byte limits on first fetch, cache the query and retain existing parameters |
 | Plug.Adapters.Test.Conn callbacks | readSegment, responsePayload | Split binary bodies, suppress HEAD work and deliver messages to the owner |
 | Plug.Adapters.Test.Conn.conn/4 | testParams, splitPath | Build the payload and normalize nested inputs with the generated query codec |
@@ -3646,9 +3684,14 @@ before passing opaque host values into generated code.
   `URI.decode_www_form/1`. Its optional `validator` must name a generated
   `utf8_validator` module. Omitting it emits private validation clauses
   for standalone use. A false validation option bypasses both paths.
-  Elixir still handles the heterogeneous decoder state and
-  final map or list construction. Each level keeps newest entries first.
-  Its latest key selects the container type. When a map follows an
+  The example selects `"finish": "queryFinish"`. Temper folds each group
+  from newest to oldest, decides which fields belong to it and calls
+  Elixir to follow a link, insert a missing key or prepend an item.
+  The compiler checks that the entries are `List<Pair<String?, T>>`
+  and all values and callbacks use the same opaque type `T`. Omitting
+  `finish` retains the earlier Elixir implementation for existing manifests.
+  The root always becomes a map. Each nested group's latest key selects
+  the container type. When a map follows an
   anonymous nested group, the group survives under the nil key. Tests
   compare 512 three-field combinations and cross-check intermediate
   decoder states and final values with Plug 1.18.1. The upstream runner

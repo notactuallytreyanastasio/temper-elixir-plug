@@ -1180,6 +1180,16 @@
       "to_change_id": "9967d119-85b7-4f1b-b5a4-66664d225d99",
       "weight": 1.0
     },
+    "22564614315430398391": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:32:04.466273344+00:00",
+      "edge_id": "22564614315430398391",
+      "edge_type": "leads_to",
+      "from_change_id": "51876b58-950d-415d-b120-056ce160b01c",
+      "rationale": "Group finalization moved to Temper, link creation remains in the generated adapter",
+      "to_change_id": "84edc4d0-d35e-4307-a2e4-1097f7d3e61b",
+      "weight": 1.0
+    },
     "228fba006020f15bc461": {
       "author": "Codex",
       "created_at": "2026-12-20T19:13:23.620189486+00:00",
@@ -3148,6 +3158,16 @@
       "from_change_id": "23de53d0-a024-4717-88af-93ff0ead5c94",
       "rationale": "Partial body consumption must be observable at the socket",
       "to_change_id": "eae39867-0558-4915-b021-0607acd0f339",
+      "weight": 1.0
+    },
+    "59d5a6c50e7633545078": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:32:03.952177562+00:00",
+      "edge_id": "59d5a6c50e7633545078",
+      "edge_type": "leads_to",
+      "from_change_id": "3201d83c-3d14-48d3-b14a-1577952d428e",
+      "rationale": "Repeated the new HTTP cases after switching the decoder to Temper",
+      "to_change_id": "51876b58-950d-415d-b120-056ce160b01c",
       "weight": 1.0
     },
     "5b3ceabd4126ccb5d9de": {
@@ -5728,6 +5748,16 @@
       "from_change_id": "e1eb0baf-74cd-4b60-94f3-52ae7139d0bf",
       "rationale": "Use a generic Temper fold for delayed function execution",
       "to_change_id": "21668cdb-b4ce-45d6-a6e2-e323ec7cd140",
+      "weight": 1.0
+    },
+    "a2663406e9a209f122a2": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:31:41.219841796+00:00",
+      "edge_id": "a2663406e9a209f122a2",
+      "edge_type": "leads_to",
+      "from_change_id": "ff0ba7c5-92df-4840-ab11-d95bdf3aff13",
+      "rationale": "Port a decision previously made in the Elixir adapter after capturing reference responses",
+      "to_change_id": "3201d83c-3d14-48d3-b14a-1577952d428e",
       "weight": 1.0
     },
     "a28ba4474570b54f711a": {
@@ -11195,6 +11225,19 @@
       "title": "Verify early responses against Cowboy transport-specific cleanup behavior",
       "updated_at": "2026-12-20T19:26:40.257712110+00:00"
     },
+    "3201d83c-3d14-48d3-b14a-1577952d428e": {
+      "author": "Codex",
+      "change_id": "3201d83c-3d14-48d3-b14a-1577952d428e",
+      "created_at": "2026-12-20T22:31:40.949070393+00:00",
+      "description": "Each group arrives newest first. The root is a map. For nested groups the latest key chooses a list or map. Temper selects anonymous entries, linked children, and insertion order. Elixir supplies opaque values, link resolution, Map.put_new and list cons. The optional finish binding preserves existing manifests. Compare all parameter sources and the effective method on every successful form request.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Move query group finalization to a typed Temper fold",
+      "updated_at": "2026-12-20T22:31:40.949070393+00:00"
+    },
     "32323ef0-d514-431b-ab28-dd06c9b32df0": {
       "author": "Codex",
       "change_id": "32323ef0-d514-431b-ab28-dd06c9b32df0",
@@ -12698,6 +12741,20 @@
       "status": "completed",
       "title": "Port Plug.Conn.put_resp_cookie and delete_resp_cookie",
       "updated_at": "2026-12-20T01:45:12.087235381+00:00"
+    },
+    "51876b58-950d-415d-b120-056ce160b01c": {
+      "author": "Codex",
+      "change_id": "51876b58-950d-415d-b120-056ce160b01c",
+      "created_at": "2026-12-20T22:32:03.825165438+00:00",
+      "description": "fb96a4d, 9f57936, 65c9ea9. 24 inputs per connection, 1656 total parser responses and 3312 telemetry events. Raw malformed percent escapes survive, malformed UTF-8 returns 400, query length 128 passes and 129 returns 414. Recovery, method override, path precedence, lists and anonymous maps checked. 180 tests per backend, 208 local comparisons, 333 host and 146 native Mix checks. All 362 exports. Cowboy 4/6/6. Generated, native and replacement each passed 565 upstream tests and 76 doctests. CLI tested finalizer signature rejection and legacy behavior.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "65c9ea9c6cafe0277e52f136dd0c052a2a76da28"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "432 form submissions agree across Plug and both replacement builds",
+      "updated_at": "2026-12-20T22:32:04.202721788+00:00"
     },
     "51e55ee0-5431-4530-a4b4-971604e5139a": {
       "author": "Codex",
@@ -15242,6 +15299,19 @@
       "status": "pending",
       "title": "Expose infallible leading local writes to statement recovery",
       "updated_at": "2026-12-20T19:39:12.634188062+00:00"
+    },
+    "84edc4d0-d35e-4307-a2e4-1097f7d3e61b": {
+      "author": "Codex",
+      "change_id": "84edc4d0-d35e-4307-a2e4-1097f7d3e61b",
+      "created_at": "2026-12-20T22:32:04.328365365+00:00",
+      "description": "Exercise decoder snapshots, cross-feeding entries between Plug and the replacement, overridden scalars, anonymous nested lists and duplicate field links. Move the first-use link policy from query_decoder.ex into Temper while retaining native binary offsets and opaque values. Preserve 14 shared translation gaps and production roadmap work.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Verify incremental form decoding and move parent-link decisions to Temper",
+      "updated_at": "2026-12-20T22:32:04.328365365+00:00"
     },
     "85118627-f4ce-4dd5-9eff-a7bdb3e06b63": {
       "author": "Codex",
@@ -20955,9 +21025,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Exercise nested URL-encoded forms and malformed input over persistent Cowboy connections",
-      "updated_at": "2026-12-20T22:25:39.030658888+00:00"
+      "updated_at": "2026-12-20T22:32:04.079317983+00:00"
     },
     "ff1085a6-dbb8-4f18-86c2-f7d204359016": {
       "author": "Codex",
