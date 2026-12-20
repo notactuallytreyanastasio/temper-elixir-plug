@@ -1,7 +1,7 @@
 # Plug 1.18.1 export coverage with native connections
 
-52 matching modules, 1 partial, 7 absent.
-Generated peers expose 316 of 362 upstream exports across 60 modules.
+53 matching modules, 1 partial, 6 absent.
+Generated peers expose 320 of 362 upstream exports across 60 modules.
 
 Each match requires the same function or macro kind, name and arity.
 Counts include deprecated exports and struct constructors. They do not measure
@@ -41,7 +41,7 @@ Only peers in the generated Mix application count, even when Plug is loaded.
 | `Plug.HTML` | Match | 2/2 | — | — |
 | `Plug.Head` | Match | 2/2 | — | — |
 | `Plug.Logger` | Match | 2/2 | — | — |
-| `Plug.MIME` | Absent | 0/4 | Entire module | — |
+| `Plug.MIME` | Match | 4/4 | — | — |
 | `Plug.MethodOverride` | Match | 2/2 | — | — |
 | `Plug.Parsers` | Match | 2/2 | — | — |
 | `Plug.Parsers.BadEncodingError` | Match | 4/4 | — | — |

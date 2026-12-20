@@ -39,6 +39,7 @@ for app in plug mime plug_crypto telemetry; do
     ln -s "$work/build/lib/$app" "$work/deps/$app"
 done
 export ERL_LIBS="$work/deps"
+elixir mime_config.exs "$work/plug/lib/plug/mime.ex" temper.out/elixir/middleware/lib
 # These profiles share module names. Each consumer must load just one build.
 elixir native_parser_profile.exs "$work/native"
 "${TEMPER:-temper}" build -w "$work/native" -b elixir
