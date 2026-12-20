@@ -1520,6 +1520,16 @@
       "to_change_id": "5f98e7b5-5a00-496d-9eb3-54a7bbe66d0d",
       "weight": 1.0
     },
+    "4262fd9173747045f7d8": {
+      "author": "Codex",
+      "created_at": "2026-12-20T15:47:28.664333039+00:00",
+      "edge_id": "4262fd9173747045f7d8",
+      "edge_type": "leads_to",
+      "from_change_id": "e7370430-d01c-47b8-ac37-49220fde0eb3",
+      "rationale": "Next reachable diagnostic in libraries",
+      "to_change_id": "97cce158-bbdd-4f6f-88dc-b3b3bde4677a",
+      "weight": 1.0
+    },
     "4346518308d1d42417d3": {
       "author": "Codex",
       "created_at": "2026-12-20T02:20:17.009920299+00:00",
@@ -2570,6 +2580,16 @@
       "to_change_id": "5783aa5f-a496-4384-a918-1bd44b41aac0",
       "weight": 1.0
     },
+    "717dd5126deafe53ac58": {
+      "author": "Codex",
+      "created_at": "2026-12-20T15:43:56.311764437+00:00",
+      "edge_id": "717dd5126deafe53ac58",
+      "edge_type": "leads_to",
+      "from_change_id": "6489989a-c788-4cd6-8707-862aac9bc2f0",
+      "rationale": "Passing ticks exposed extras in the same fixture",
+      "to_change_id": "c5856432-8216-4994-806c-493de0ba9a4c",
+      "weight": 1.0
+    },
     "71c514e8a5991d3ebdc6": {
       "author": "Codex",
       "created_at": "2026-12-20T08:59:30.005936317+00:00",
@@ -2818,6 +2838,16 @@
       "from_change_id": "697d9120-fcfc-458d-94f9-7fe6778b6a4d",
       "rationale": "The compiler already supplies ordered, distinct ancestors.",
       "to_change_id": "2b5b2faa-d8d2-48d5-9bc4-eb214ebbb1f0",
+      "weight": 1.0
+    },
+    "7797aa74ae2c976adbb6": {
+      "author": "Codex",
+      "created_at": "2026-12-20T15:43:07.850381493+00:00",
+      "edge_id": "7797aa74ae2c976adbb6",
+      "edge_type": "leads_to",
+      "from_change_id": "4189bf16-9f1f-4d26-b90c-b9020558fe92",
+      "rationale": "Prove the lifetime before threading the value",
+      "to_change_id": "6489989a-c788-4cd6-8707-862aac9bc2f0",
       "weight": 1.0
     },
     "77af95c1c02ce3424206": {
@@ -5308,6 +5338,16 @@
       "from_change_id": "aaf13f8f-ee48-4593-a853-93a7090ce681",
       "rationale": "Avoid raising and catching for every bare key",
       "to_change_id": "32c054f1-b026-48ca-b11c-774bdf9dcc67",
+      "weight": 1.0
+    },
+    "de6605e10f24120d29c7": {
+      "author": "Codex",
+      "created_at": "2026-12-20T15:47:25.660080693+00:00",
+      "edge_id": "de6605e10f24120d29c7",
+      "edge_type": "leads_to",
+      "from_change_id": "c5856432-8216-4994-806c-493de0ba9a4c",
+      "rationale": "Combined conformance and integration results",
+      "to_change_id": "e7370430-d01c-47b8-ac37-49220fde0eb3",
       "weight": 1.0
     },
     "de6a87633bee56d71ebe": {
@@ -8299,9 +8339,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Thread private module variables through a closed initialization call graph",
-      "updated_at": "2026-12-20T15:39:09.074189736+00:00"
+      "updated_at": "2026-12-20T15:47:27.150892338+00:00"
     },
     "41c6e050-bf87-4898-b995-269d5aefa80b": {
       "author": "Codex",
@@ -9552,6 +9592,20 @@
       "status": "completed",
       "title": "Compile first-match replacement and append to List.keystore only after whole-body proof",
       "updated_at": "2026-12-20T01:04:42.196631968+00:00"
+    },
+    "6489989a-c788-4cd6-8707-862aac9bc2f0": {
+      "author": "Codex",
+      "change_id": "6489989a-c788-4cd6-8707-862aac9bc2f0",
+      "created_at": "2026-12-20T15:43:02.529726841+00:00",
+      "description": "Reuse module input analysis to reject public, captured, test-visible and early paths. Store each eligible variable in the current initializer state. Sequence reads before later operands and propagate reads and writes through the call graph for CSE. Reinitialize each run. Exported mutable state remains separate.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "de0ba15ee6d9433e11af34475ab889151d6f8be8"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Use the existing state map for private scalar module variables with a closed set of callers",
+      "updated_at": "2026-12-20T15:43:08.101326796+00:00"
     },
     "65374218-c0e1-49db-a87b-b72f47160720": {
       "author": "Codex",
@@ -11182,6 +11236,19 @@
       "title": "Remove redundant integer wrapping under immutable branch bounds",
       "updated_at": "2026-12-20T04:23:35.213146013+00:00"
     },
+    "97cce158-bbdd-4f6f-88dc-b3b3bde4677a": {
+      "author": "Codex",
+      "change_id": "97cce158-bbdd-4f6f-88dc-b3b3bde4677a",
+      "created_at": "2026-12-20T15:47:27.961046956+00:00",
+      "description": "libraries now stops at e is Plain<T> in effectsOf. Interpreter extends compares class nodes recursively. A CLI probe on Effect<T> yielded hello * hello unknown for Plain and Happened with is and as. Frontend rejects introducing Plain<String> from AnyValue. Preserve that restriction, test positive and negative casts with bubbles, and avoid assuming interfaces are structs. Continue Plug template removal and track core.empty() separately.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Lower frontend-validated local generic class checks and casts to Elixir struct checks",
+      "updated_at": "2026-12-20T15:47:27.961046956+00:00"
+    },
     "9825273a-2794-4a94-8b25-95d589431c17": {
       "author": "Codex",
       "change_id": "9825273a-2794-4a94-8b25-95d589431c17",
@@ -12704,6 +12771,20 @@
       "title": "Keep cookie wire formatting in Temper and calendar arithmetic in the host",
       "updated_at": "2026-12-20T01:25:47.434456478+00:00"
     },
+    "c5856432-8216-4994-806c-493de0ba9a4c": {
+      "author": "Codex",
+      "change_id": "c5856432-8216-4994-806c-493de0ba9a4c",
+      "created_at": "2026-12-20T15:43:56.104723468+00:00",
+      "description": "An immutable List literal can compile to a zero-argument function even when read by exported generic functions. Allow an outer upcast and reject computed elements that could repeat effects. The tests cover two type instantiations and a logging element.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "e28391bfb5f082f575537692f0b4b734a5df121b"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Limit constant module lists to literal scalar elements",
+      "updated_at": "2026-12-20T15:43:56.628662319+00:00"
+    },
     "c5d85d61-b0ed-440d-bc5e-edbfe50a4e58": {
       "author": "Codex",
       "change_id": "c5d85d61-b0ed-440d-bc5e-edbfe50a4e58",
@@ -13778,6 +13859,20 @@
       "status": "completed",
       "title": "Emit a Mix project for each library and verify from a separate consumer",
       "updated_at": "2026-12-20T00:48:32.881181527+00:00"
+    },
+    "e7370430-d01c-47b8-ac37-49220fde0eb3": {
+      "author": "Codex",
+      "change_id": "e7370430-d01c-47b8-ac37-49220fde0eb3",
+      "created_at": "2026-12-20T15:47:25.137680174+00:00",
+      "description": "Eight focused CLI regressions plus expanded multiple-slot rerun passed. Verified order, loops, recursion, short circuit, caught failure, repeat initialization and escaping calls. Plug 150 per target and unchanged library files. Backend matrix 56 runtime, one IR-only, 37 gaps, zero network cases deferred. libraries now stops at generic type check, functions-named-args at core.empty(). Formatting and Clippy clean.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "f50bb1b28dde0874aa410c61f0c1b9c74022930f"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Private state and literal lists advance two shared fixtures without changing Plug output",
+      "updated_at": "2026-12-20T15:47:26.336029253+00:00"
     },
     "e8becf24-e8e9-4d68-a667-b0245d2a238f": {
       "author": "Robert  Grayson",
