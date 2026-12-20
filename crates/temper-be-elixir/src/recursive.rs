@@ -1,7 +1,7 @@
 //! Lift direct local recursion before reachability and effect analysis.
 //! The private function takes stable free values as explicit parameters.
 //! Mutable objects keep their handles and the usual heap calling convention.
-use std::collections::HashSet;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use temper_tmpl::{
     Builder, DeclId, DeclKind, Facts,
     Node::*,
@@ -31,85 +31,127 @@ pub fn lower(p: &Program) -> Option<Program> {
     builder.map(Builder::finish)
 }
 
-struct Plan {
+struct Member {
     literal: DeclId,
     params: Vec<NodeId>,
     body: NodeId,
-    calls: Vec<NodeId>,
-    reads: Vec<(NodeId, usize)>,
-    recursive: HashSet<NodeId>,
+    reads: Vec<(NodeId, DeclId)>,
+    captures: BTreeSet<DeclId>,
+}
+
+struct Call {
+    site: NodeId,
+    caller: Option<usize>,
+    callee: usize,
+}
+
+struct Plan {
+    members: Vec<Member>,
+    calls: Vec<Call>,
 }
 
 fn plan(p: &Program, owner: DeclId, root: NodeId, group: &FunctionGroup) -> Option<Plan> {
-    let [local] = group.members.as_slice() else {
-        return None;
-    };
     let n = &p.nodes;
-    let Let {
-        init: Some(init), ..
-    } = n.get(group.lets[0])
-    else {
-        return None;
-    };
-    let FunctionLiteral { decl, params, body } = n.get(init) else {
-        return None;
-    };
-    let d = p.decls.get(decl);
-    let sig = p.types.signature(d.ty)?;
-    if d.facts.contains(Facts::GENERATOR)
-        || sig.bubbles
-        || sig.optional.contains(&true)
-        || group.captures.iter().any(|&c| {
-            let capture = p.decls.get(c);
-            capture.owner != owner
-                || capture.facts.contains(Facts::VAR)
-                || !matches!(capture.kind, DeclKind::Local | DeclKind::Param)
-        })
-    {
+    if group.captures.iter().any(|&c| {
+        let capture = p.decls.get(c);
+        capture.owner != owner
+            || capture.facts.contains(Facts::VAR)
+            || !matches!(capture.kind, DeclKind::Local | DeclKind::Param)
+    }) {
         return None;
     }
-    // Every use of the function must be the callee of a direct invocation.
-    // A nested closure would also need its capture list and ownership rebuilt.
+
+    let mut members = vec![];
+    let mut callers = HashMap::new();
+    let mut safe = true;
+    for (index, &stmt) in group.lets.iter().enumerate() {
+        let Let {
+            init: Some(init), ..
+        } = n.get(stmt)
+        else {
+            return None;
+        };
+        let FunctionLiteral { decl, params, body } = n.get(init) else {
+            return None;
+        };
+        let d = p.decls.get(decl);
+        let sig = p.types.signature(d.ty)?;
+        if d.facts.contains(Facts::GENERATOR) || sig.bubbles || sig.optional.contains(&true) {
+            return None;
+        }
+        let mut reads = vec![];
+        walk(p, body, &mut |id| match n.get(id) {
+            FunctionLiteral { .. } | This {} => safe = false,
+            CallValue { .. } => {
+                callers.insert(id, index);
+            }
+            Local { local } if group.captures.contains(&local) => reads.push((id, local)),
+            _ => {}
+        });
+        members.push(Member {
+            literal: decl,
+            params: n.list(params).to_vec(),
+            body,
+            captures: reads.iter().map(|&(_, c)| c).collect(),
+            reads,
+        });
+    }
+    // A single escaping reference or indirect capture invalidates the group.
+    // Do not rewrite any binding until all call sites pass this check.
     let mut calls = vec![];
     let mut uses = 0;
-    let mut safe = true;
     walk(p, root, &mut |id| match n.get(id) {
-        Local { local: target } if target == *local => uses += 1,
-        CallValue { callee, args, .. } if matches!(n.get(callee), Local { local: target } if target == *local) =>
-        {
-            safe &= n.list(args).len() == sig.params.len();
-            calls.push(id);
+        Local { local } if group.members.contains(&local) => uses += 1,
+        CallValue { callee, args, .. } => {
+            if let Local { local } = n.get(callee)
+                && let Some(callee) = group.members.iter().position(|&c| c == local)
+            {
+                safe &= n.list(args).len() == members[callee].params.len();
+                calls.push(Call {
+                    site: id,
+                    caller: callers.get(&id).copied(),
+                    callee,
+                });
+            }
         }
         Assign { local, .. } if group.captures.contains(&local) => safe = false,
-        FunctionLiteral { decl: other, .. }
-            if other != decl && p.decls.captures(other).contains(local) =>
+        FunctionLiteral { decl, .. }
+            if !members.iter().any(|m| m.literal == decl)
+                && p.decls
+                    .captures(decl)
+                    .iter()
+                    .any(|c| group.members.contains(c)) =>
         {
             safe = false
         }
         _ => {}
     });
-    let mut recursive = HashSet::new();
-    let mut reads = vec![];
-    walk(p, body, &mut |id| match n.get(id) {
-        FunctionLiteral { .. } | This {} => safe = false,
-        CallValue { .. } => {
-            recursive.insert(id);
+    if !safe || uses != calls.len() {
+        return None;
+    }
+
+    // A caller must forward values read only by its callees. Groups may
+    // include one-way edges, so a shared union can add unused parameters.
+    let mut incoming = vec![BTreeSet::new(); members.len()];
+    for call in &calls {
+        if let Some(caller) = call.caller
+            && caller != call.callee
+        {
+            incoming[call.callee].insert(caller);
         }
-        Local { local } => {
-            if let Some(index) = group.captures.iter().position(|&c| c == local) {
-                reads.push((id, index));
+    }
+    let mut pending = vec![];
+    for (index, member) in members.iter().enumerate() {
+        pending.extend(member.captures.iter().map(|&capture| (index, capture)));
+    }
+    while let Some((callee, capture)) = pending.pop() {
+        for &caller in &incoming[callee] {
+            if members[caller].captures.insert(capture) {
+                pending.push((caller, capture));
             }
         }
-        _ => {}
-    });
-    (safe && uses == calls.len()).then(|| Plan {
-        literal: decl,
-        params: n.list(params).to_vec(),
-        body,
-        calls,
-        reads,
-        recursive,
-    })
+    }
+    Some(Plan { members, calls })
 }
 
 impl Plan {
@@ -121,47 +163,61 @@ impl Plan {
         owner: DeclId,
         group: &FunctionGroup,
     ) {
-        let sig = p.types.signature(p.decls.get(self.literal).ty).unwrap();
-        let mut types = sig.params.to_vec();
-        types.extend(group.captures.iter().map(|&c| p.decls.get(c).ty));
-        let ty = b.function_type(&types, sig.result, false);
-        let name = format!("{}_{}", p.name(owner), p.name(group.members[0]));
-        let target = b.declare(DeclKind::Function, &name, module, ty);
-        let mut params = self.params;
-        let mut captures = vec![];
-        for &c in &group.captures {
-            let arg = b.declare(DeclKind::Param, p.name(c), target, p.decls.get(c).ty);
-            captures.push(arg);
-            params.push(b.param(arg));
+        // Declare every target first, including forward references.
+        let mut targets = vec![];
+        let mut bindings = vec![];
+        for (member, &local) in self.members.iter().zip(&group.members) {
+            let sig = p.types.signature(p.decls.get(member.literal).ty).unwrap();
+            let mut types = sig.params.to_vec();
+            types.extend(member.captures.iter().map(|&c| p.decls.get(c).ty));
+            let ty = b.function_type(&types, sig.result, false);
+            let name = format!("{}_{}", p.name(owner), p.name(local));
+            let target = b.declare(DeclKind::Function, &name, module, ty);
+            targets.push(target);
+            let mut captures = BTreeMap::new();
+            for &c in &member.captures {
+                captures.insert(
+                    c,
+                    b.declare(DeclKind::Param, p.name(c), target, p.decls.get(c).ty),
+                );
+            }
+            bindings.push(captures);
         }
-        for id in p
-            .decls
-            .ids()
-            .filter(|&id| p.decls.get(id).owner == self.literal)
+        for Call {
+            site,
+            caller,
+            callee,
+        } in self.calls
         {
-            b.set_owner(id, target);
-        }
-        for (read, index) in self.reads {
-            let value = b.local(captures[index]);
-            b.replace_with(read, value);
-        }
-        for call in self.calls {
-            let CallValue { args, .. } = p.nodes.get(call) else {
+            let CallValue { args, .. } = p.nodes.get(site) else {
                 unreachable!()
             };
             let mut args = p.nodes.list(args).to_vec();
-            let extra = if self.recursive.contains(&call) {
-                &captures
-            } else {
-                &group.captures
-            };
-            args.extend(extra.iter().map(|&c| b.local(c)));
-            let direct = b.call(target, &args);
-            b.replace_with(call, direct);
+            for &c in bindings[callee].keys() {
+                args.push(b.local(caller.map_or(c, |i| bindings[i][&c])));
+            }
+            let direct = b.call(targets[callee], &args);
+            b.replace_with(site, direct);
         }
-        let function = b.function(target, &params, self.body);
-        b.add_item(module, function);
-        let empty = b.block(&[]);
-        b.replace_with(group.lets[0], empty);
+        for (index, member) in self.members.into_iter().enumerate() {
+            let target = targets[index];
+            for id in p
+                .decls
+                .ids()
+                .filter(|&id| p.decls.get(id).owner == member.literal)
+            {
+                b.set_owner(id, target);
+            }
+            for (read, capture) in member.reads {
+                let value = b.local(bindings[index][&capture]);
+                b.replace_with(read, value);
+            }
+            let mut params = member.params;
+            params.extend(bindings[index].values().map(|&arg| b.param(arg)));
+            let function = b.function(target, &params, member.body);
+            b.add_item(module, function);
+            let empty = b.block(&[]);
+            b.replace_with(group.lets[index], empty);
+        }
     }
 }

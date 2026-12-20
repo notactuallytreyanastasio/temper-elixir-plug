@@ -4343,6 +4343,76 @@ export let sum(items: List<Int>): Int {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_mutual_recursion_forwards_only_required_captures() {
+    let source = r#"
+export let alternate(n: Int, seed: Int, delta: Int): Int {
+  let left(i: Int): Int {
+    if (i <= 0) { seed } else { right(i - 1, 2) }
+  }
+  let right(i: Int, weight: Int): Int {
+    weight * delta + left(i)
+  }
+  left(n) + right(0, 3)
+}
+test("each side forwards the other side's captures") {
+  assert(alternate(0, 3, 5) == 21);
+  assert(alternate(2, 3, 5) == 41);
+}
+export let forward(base: Int, delta: Int): Int {
+  let first(x: Int): Int { second(x + base) }
+  let second(x: Int): Int { x + delta }
+  first(1)
+}
+test("forward reference needs only downstream captures") {
+  assert(forward(5, 7) == 13);
+}
+"#;
+    with_library(
+        "elixir-mutual-recursion",
+        &[("pair.temper", source)],
+        |dir| {
+            let build = || tempest(&["build", "-w", dir, "-b", "elixir"]);
+            let (code, out, err) = build();
+            assert_eq!(code, 0, "{out}{err}");
+            let text =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+            for expected in [
+                "defp alternate_left(i, seed, delta)",
+                "defp alternate_right(i, weight, seed, delta)",
+                "defp forward_first(x, base, delta)",
+                "defp forward_second(x, delta)",
+            ] {
+                assert!(text.contains(expected), "{text}");
+            }
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let (code, out, err) =
+                    tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                assert_eq!(code, 0, "{out}{err}");
+                assert!(out.ends_with("Tests passed: 4 of 4\n"), "{out}{err}");
+            }
+            fs::write(
+                Path::new(dir).join("pair.temper"),
+                r#"
+export let escape(): fn (Int): Int {
+  let left(i: Int): Int { if (i <= 0) { 1 } else { right(i - 1) } }
+  let right(i: Int): Int { left(i) }
+  right
+}
+"#,
+            )
+            .unwrap();
+            let (code, out, err) = build();
+            assert_ne!(code, 0);
+            assert!(
+                format!("{out}{err}").contains("reassigned or recursive binding"),
+                "{out}{err}"
+            );
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_direct_recursion_requires_stable_captures_and_no_escape() {
     let source = r#"
 export let count_step(x: Int): Int { x + 1 }
@@ -4438,9 +4508,9 @@ test("callback return does not exit the caller") {
 #[cfg(feature = "elixir")]
 #[test]
 fn elixir_nested_maps_require_an_exactly_once_wrapper() {
-    // Use the shared examples through the nested recursive local declaration.
+    // Use the shared examples through the mutually recursive local declarations.
     let (prefix, _) = include_str!("../../temper-funtests/cases/functions/locals/locals.temper.md")
-        .split_once("Mutually recursive local functions")
+        .split_once("### Capture scope in a loop")
         .unwrap();
     with_library(
         "elixir-nested-map",
@@ -4458,6 +4528,13 @@ fn elixir_nested_maps_require_an_exactly_once_wrapper() {
             );
             assert!(!text.contains("nest_block("), "{text}");
             assert!(!text.contains("nest_block_void("), "{text}");
+            for expected in [
+                "defp mutual_recursion_walker(state, i, out, x)",
+                "defp mutual_recursion_putter(state, i, out, x)",
+                "mutual_recursion_walker(state, temper_wrap((i + 1), 32), out, x)",
+            ] {
+                assert!(text.contains(expected), "{text}");
+            }
             assert!(
                 text.contains("defp self_recursion_nested_mapper(state, i, out, x)"),
                 "{text}"
@@ -4488,6 +4565,10 @@ fn elixir_nested_maps_require_an_exactly_once_wrapper() {
                 );
                 assert!(
                     reference.contains("selfRecursionNested = [2, 4, 6]"),
+                    "{reference}"
+                );
+                assert!(
+                    reference.contains("mutualRecursion = [2, 4, 6]"),
                     "{reference}"
                 );
                 assert_eq!(reference, run("elixir"));
