@@ -1008,7 +1008,7 @@ end"
                 let (args, guard) = match operation {
                     MapUpdate::Put => ("key, value", " when is_atom(key)"),
                     MapUpdate::Merge => ("entries", ""),
-                    MapUpdate::Delete | MapUpdate::Overlay => {
+                    MapUpdate::PutNew | MapUpdate::Delete | MapUpdate::Overlay => {
                         return Err("unsupported connection map update".into());
                     }
                 };

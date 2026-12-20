@@ -5,6 +5,7 @@ use super::{DeclId, Generator, Kids, Node, NodeId};
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum MapUpdate {
     Put,
+    PutNew,
     Delete,
     Merge,
     Overlay,
@@ -40,6 +41,43 @@ impl Generator<'_> {
             (self.qname(method) == expected).then_some((receiver, n.list(args)))
         };
         match (n.list(params), n.kids(body)) {
+            ([source, key, value], [branch]) => {
+                let If {
+                    cond,
+                    then,
+                    els: Some(other),
+                } = n.get(*branch)
+                else {
+                    return None;
+                };
+                let (map, [lookup]) = method(cond, "core.type Mapped.has()")? else {
+                    return None;
+                };
+                let returned = |block| match n.kids(block) {
+                    [stmt] => match n.get(*stmt) {
+                        Return { value } => value,
+                        _ => None,
+                    },
+                    _ => None,
+                };
+                let CallFunction { callee, args, .. } = n.get(returned(other)?) else {
+                    return None;
+                };
+                let [dest, k, v] = n.list(args) else {
+                    return None;
+                };
+                let source = param(*source)?;
+                let key = param(*key)?;
+                (self.core_type(n.ty(map), "core.type Map")
+                    && read(map)? == source
+                    && read(*lookup)? == key
+                    && read(returned(then)?)? == source
+                    && read(*dest)? == source
+                    && read(*k)? == key
+                    && read(*v)? == param(*value)?
+                    && self.is_put(callee))
+                .then_some(MapUpdate::PutNew)
+            }
             ([source, key, rest @ ..], [init, write, finish]) => {
                 let Let {
                     local,
@@ -167,6 +205,9 @@ impl Generator<'_> {
         self.p.modules[0].all_items().any(|id| {
             matches!(self.p.nodes.get(id), Node::Function {decl,params,body}
                 if decl == callee && self.p.nodes.list(params).len() == 3
+                    // Only inspect direct builder writes. A conditional
+                    // helper may call itself or another conditional helper.
+                    && self.p.nodes.kids(body).len() == 3
                     && self.map_update(params, body) == Some(MapUpdate::Put))
         })
     }

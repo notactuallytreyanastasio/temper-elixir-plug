@@ -3038,6 +3038,12 @@ fn elixir_plug_string_and_branch_semantics() {
             text.contains("def overlay_map(source, updates), do: Map.merge(source, updates)"),
             "{text}"
         );
+        assert!(
+            text.contains(
+                "def set_default(source, key, value), do: Map.put_new(source, key, value)"
+            ),
+            "{text}"
+        );
         assert!(text.contains("initial = %{}"), "{text}");
         assert!(text.contains("&cookie_segment(&2, &1)"), "{text}");
         assert!(adapters.contains("Temper.A.encode_cookie("));
@@ -4205,6 +4211,43 @@ fn elixir_map_bindings_require_proven_operations() {
             },
         );
     }
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_map_default_requires_matching_lookup_and_insertion() {
+    let maps = include_str!("../../temper-be-elixir/examples/plug/src/maps.temper");
+    let source = r#"
+export let other(source: Map<String, String>, key: String, value: String): Map<String, String> {
+  if (source.has(value)) { source } else { setEntry<String, String>(source, key, value) }
+}
+export let recursive(source: Map<String, String>, key: String, value: String): Map<String, String> {
+  if (source.has(key)) { source } else { recursive(source, key, value) }
+}
+test("different guard keys preserve the update") {
+  let initial = new Map([new Pair("a", "old")]);
+  assert(other(initial, "a", "new")["a"] == "new");
+  assert(!other(initial, "b", "a").has("b"));
+}
+"#;
+    with_library(
+        "elixir-map-default",
+        &[("maps.temper", maps), ("other.temper", source)],
+        |dir| {
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            let text =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+            assert_eq!(text.matches("Map.put_new(").count(), 1, "{text}");
+            assert!(text.contains("Map.has_key?(source, value)"), "{text}");
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let (code, out, err) =
+                    tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                assert_eq!(code, 0, "{out}{err}");
+                assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+            }
+        },
+    );
 }
 
 #[cfg(feature = "elixir")]

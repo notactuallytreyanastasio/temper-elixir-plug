@@ -313,6 +313,11 @@ impl Generator<'_> {
                             MapUpdate::Put => {
                                 format!("{}Map.put({})", self.module_prefix("Map"), args.join(", "))
                             }
+                            MapUpdate::PutNew => format!(
+                                "{}Map.put_new({})",
+                                self.module_prefix("Map"),
+                                args.join(", ")
+                            ),
                             MapUpdate::Delete => format!(
                                 "{}Map.delete({})",
                                 self.module_prefix("Map"),
