@@ -277,6 +277,12 @@ defp temper_string_operand(value), do: to_string(value)"#,
                 .ordered_receiver(id, value, "Map to Mapped", lines)
                 .map(Value::Inline);
         }
+        if let CallFunction { callee, args, .. } = nodes.get(id)
+            && self.qname(callee) == "std/json.parseJsonToProducer()"
+            && let [source, target] = nodes.list(args)
+        {
+            return self.json_read(id, *source, *target, lines);
+        }
         // A collection read uses the current heap, but only a write or a
         // stateful callback returns a pair. Let the lowering that selects
         // the operation choose its result convention as well.
@@ -295,6 +301,11 @@ defp temper_string_operand(value), do: to_string(value)"#,
             }
             if self.effects.list_calls.contains(&id) {
                 return self.list_method(id, &q, receiver, args, lines);
+            }
+            if let Some(method) = q.strip_prefix("std/json.type JsonSyntaxTreeProducer.")
+                && args.is_empty()
+            {
+                return self.json_tree_method(id, method, receiver, lines);
             }
             if let Some(method) = q.strip_prefix("std/json.type JsonTextProducer.") {
                 return self.json_method(id, method, receiver, args, lines);

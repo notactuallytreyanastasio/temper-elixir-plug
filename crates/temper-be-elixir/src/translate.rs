@@ -1590,6 +1590,12 @@ end"#
                 Ok(self.new_list_builder("[]"))
             }
             New { ctor, args, .. }
+                if self.qname(ctor) == "std/json.type JsonSyntaxTreeProducer.constructor()"
+                    && self.method_args(args).is_empty() =>
+            {
+                Ok(self.new_json_tree())
+            }
+            New { ctor, args, .. }
                 if self.qname(ctor) == "std/json.type JsonTextProducer.constructor()"
                     && self.method_args(args).is_empty() =>
             {

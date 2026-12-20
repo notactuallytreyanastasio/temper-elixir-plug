@@ -142,3 +142,75 @@ impl Generator<'_> {
         }
     }
 }
+
+const TREE_NEW: &str = r#"defp temper_json_tree_new(state) do
+  key = {:temper_json_tree, make_ref()}
+  {key, Elixir.Map.put(state, key, {nil, nil})}
+end"#;
+
+const TREE_FINISH: &str = r#"defp temper_json_tree_finish(state, key) do
+  case Elixir.Map.fetch!(state, key) do
+    {tree, nil} when is_tuple(tree) -> tree
+    _ -> throw({:temper_bubble, state})
+  end
+end"#;
+
+impl Generator<'_> {
+    pub(super) fn new_json_tree(&self) -> String {
+        self.helpers.borrow_mut().insert(TREE_NEW);
+        format!("temper_json_tree_new({})", self.heap)
+    }
+
+    pub(super) fn json_tree_method(
+        &self,
+        id: NodeId,
+        method: &str,
+        receiver: NodeId,
+        lines: &mut Vec<String>,
+    ) -> Result<Value, String> {
+        let key = self.eval(receiver, lines)?;
+        let state = self.heap;
+        match method {
+            "toJsonSyntaxTree()" => {
+                self.helpers.borrow_mut().insert(TREE_FINISH);
+                Ok(Value::Ordered(format!(
+                    "temper_json_tree_finish({state}, {key})"
+                )))
+            }
+            "get jsonError()" => Ok(Value::Ordered(format!(
+                "elem(Elixir.Map.fetch!({state}, {key}), 1)"
+            ))),
+            _ => Err(self.unsupported(id, method)),
+        }
+    }
+
+    pub(super) fn json_read(
+        &self,
+        id: NodeId,
+        source: NodeId,
+        target: NodeId,
+        lines: &mut Vec<String>,
+    ) -> Result<Value, String> {
+        let receiver = match self.p.nodes.get(target) {
+            super::Node::Upcast { value } => value,
+            _ => target,
+        };
+        if !self.core_type(
+            self.p.nodes.ty(receiver),
+            "std/json.type JsonSyntaxTreeProducer",
+        ) {
+            return Err(self.unsupported(id, "parseJsonToProducer target"));
+        }
+        let text = self.eval(source, lines)?;
+        let key = self.eval(receiver, lines)?;
+        self.helpers.borrow_mut().extend([
+            include_str!("json_parse.ex").trim_end(),
+            include_str!("json_diagnostic.ex").trim_end(),
+            include_str!("json_tree.ex").trim_end(),
+        ]);
+        Ok(Value::State(format!(
+            "temper_json_read({}, {text}, {key})",
+            self.heap
+        )))
+    }
+}

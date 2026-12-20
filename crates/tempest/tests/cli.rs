@@ -2785,6 +2785,62 @@ test("observed operations keep order and aliasing") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_json_diagnostics_match_interpreter() {
+    if temper_be_testkit::tool("ELIXIR", "elixir").is_none() {
+        return temper_be_testkit::missing("elixir");
+    }
+    let source = r#"
+let {JsonSyntaxTreeProducer, parseJsonToProducer} = import("std/json");
+export let report(source: String): String {
+  let p = new JsonSyntaxTreeProducer();
+  parseJsonToProducer(source, p);
+  let tree = p.toJsonSyntaxTree() orelse null;
+  let msg = p.jsonError ?? "none";
+  "${tree == null} ${msg}"
+}
+for (let s of [
+  '[', ']', '[,]', '[]]', '[1,]', '[1,,2]', '{}', '{',
+   '{"a":1,}', '{"a"}', '{"a":}', '0a', '', 'falsee', 'tru', 'n', 'true false',
+  '-','1.', '2e','2e+','"abc','"a\\q"','"\\u12g4"', '[]']) {
+  console.log("${s}: ${report(s)}");
+}
+
+export let failed(source: String): Boolean {
+  let p = new JsonSyntaxTreeProducer();
+  var bubbled = false;
+  let alias = p;
+  parseJsonToProducer(source, p);
+  alias.toJsonSyntaxTree() orelse do { bubbled = true; }
+  bubbled
+}
+console.log(failed("true").toString());
+console.log(failed("[]]").toString());
+
+let reused = new JsonSyntaxTreeProducer();
+parseJsonToProducer("true", reused);
+parseJsonToProducer("null", reused);
+console.log(((reused.toJsonSyntaxTree() orelse null) == null).toString());
+"#;
+    with_library(
+        "elixir-json-diagnostics",
+        &[("errors.temper", source)],
+        |dir| {
+            let run = |backend| {
+                let (code, out, err) =
+                    tempest(&["run", "-w", dir, "--library", "a", "-b", backend]);
+                assert_eq!(code, 0, "{out}{err}");
+                out
+            };
+            let expected = run("interp");
+            assert_eq!(expected.lines().count(), 28);
+            assert!(expected.ends_with("false\ntrue\ntrue\n"));
+            assert_eq!(run("elixir"), expected);
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_json_numbers_keep_type_precision_and_exponent_spelling() {
     if temper_be_testkit::tool("ELIXIR", "elixir").is_none() {
         return temper_be_testkit::missing("elixir");

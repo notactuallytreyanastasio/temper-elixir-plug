@@ -337,18 +337,20 @@ impl Effects {
         // Builder operations read or write an entry in the caller's heap.
         // As external calls they also prevent reuse across mutations.
         work.extend(callers.keys().copied().filter(|&target| {
-            generator
-                .qnames
-                .get(p.decls.get(target).owner)
-                .is_some_and(|name| {
-                    matches!(
-                        name.to_string().as_str(),
-                        "std/json.type JsonTextProducer"
-                            | "core.type StringBuilder"
-                            | "core.type Deque"
-                            | "core.type DenseBitVector"
-                    )
-                })
+            generator.qname(target) == "std/json.parseJsonToProducer()"
+                || generator
+                    .qnames
+                    .get(p.decls.get(target).owner)
+                    .is_some_and(|name| {
+                        matches!(
+                            name.to_string().as_str(),
+                            "std/json.type JsonTextProducer"
+                                | "std/json.type JsonSyntaxTreeProducer"
+                                | "core.type StringBuilder"
+                                | "core.type Deque"
+                                | "core.type DenseBitVector"
+                        )
+                    })
         }));
         work.extend(collection_users);
         // Mutable handles always need a key. An identity check

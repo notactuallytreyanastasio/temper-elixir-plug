@@ -176,8 +176,8 @@ fn generator_values() {
     });
 }
 
-// Run the original parse/cast/array checks even while the full program
-// needs the diagnostic producer and nullable adapters later in the file.
+// Run the array and error checks even while the full program
+// needs explicit contexts and nullable adapters later in the file.
 #[test]
 fn json_array_reads() {
     kit::with_stack(|| {
@@ -197,8 +197,8 @@ fn json_array_reads() {
             .iter_mut()
             .find(|(_, text)| text.contains("## Empty list"))
             .unwrap();
-        source.truncate(source.find("## Malformed").unwrap());
-        case.expected.truncate(5);
+        source.truncate(source.find("## String encoding").unwrap());
+        case.expected.truncate(11);
         assert_eq!(evaluate(&case, &elixir), "pass");
     });
 }
