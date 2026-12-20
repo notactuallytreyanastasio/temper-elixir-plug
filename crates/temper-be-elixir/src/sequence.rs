@@ -281,6 +281,48 @@ fn recovered_assignment(b: &mut Builder, stmt: NodeId, previous: NodeId) -> Opti
     Some(b.let_stmt(local, Some(recovered)))
 }
 
+// A discarded recovery may set a flag in its fallback. Return the
+// current binding on success and the RHS on failure, then rebind once.
+// Restrict this to initialized locals with no intervening write inside
+// the protected expression. The RHS must stay lazy.
+fn fallback_assignment(b: &mut Builder, stmt: NodeId, earlier: &[NodeId]) -> Option<NodeId> {
+    use Node::*;
+    let n = &b.program().nodes;
+    let ExprStatement { expr } = n.get(stmt) else {
+        return None;
+    };
+    let OrElse { body, fallback } = n.get(expr) else {
+        return None;
+    };
+    let BlockValue { stmts, value } = n.get(fallback) else {
+        return None;
+    };
+    let [write] = n.list(stmts) else { return None };
+    let Assign { local, value: rhs } = n.get(*write) else {
+        return None;
+    };
+    if !matches!(n.get(value), VoidLit {})
+        || !earlier
+            .iter()
+            .any(|&s| matches!(n.get(s), Let {local:d,init:Some(_)} if d==local))
+    {
+        return None;
+    }
+    let mut writes = false;
+    walk(b.program(), body, &mut |id| {
+        writes |= matches!(n.get(id), Assign { local: d, .. } if d == local);
+    });
+    if writes {
+        return None;
+    }
+    let ty = b.program().decls.get(local).ty;
+    let discard = b.expr_statement(body);
+    let keep = b.local(local);
+    let success = b.block_value(ty, &[discard], keep);
+    let recovered = b.or_else(ty, success, rhs);
+    Some(b.assign(local, recovered))
+}
+
 // An orelse expression always enters its body. Move only leading local
 // assignments that cannot bubble out of the try, so the fallback and
 // subsequent statements see the new bindings even if a later call fails.
@@ -372,6 +414,10 @@ pub fn lower(p: Program) -> (Program, HashSet<DeclId>) {
                 continue;
             }
             recovery_prefix(&mut b, stmt, &mut out);
+            if let Some(write) = fallback_assignment(&mut b, stmt, &out) {
+                b.replace_with(stmt, write);
+                changed = true;
+            }
             match b.program().nodes.get(stmt) {
                 Node::While { cond, .. } | Node::DoWhile { cond, .. } => {
                     // A condition runs on every test, including the final miss.
