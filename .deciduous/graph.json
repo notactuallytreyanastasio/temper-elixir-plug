@@ -100,6 +100,16 @@
       "to_change_id": "42890873-bbf8-41a2-8fde-c14a814c21b6",
       "weight": 1.0
     },
+    "09427caa430010683dcb": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:08:21.526444861+00:00",
+      "edge_id": "09427caa430010683dcb",
+      "edge_type": "leads_to",
+      "from_change_id": "470055f3-155b-4124-8235-5b7c579dd716",
+      "rationale": "The wrapper selector can match three outcomes while evaluating only the chosen callback.",
+      "to_change_id": "57b6848f-bb8c-45c0-9808-b166996b2e48",
+      "weight": 1.0
+    },
     "09b8136a49c9dc511d34": {
       "author": "Codex",
       "created_at": "2026-12-20T03:13:27.429808004+00:00",
@@ -488,6 +498,16 @@
       "from_change_id": "2dfead4e-6ae3-47c0-a108-e4e669235ac5",
       "rationale": "Use the same generic prepend with an opaque host connection",
       "to_change_id": "ae2defea-a254-4fbd-a603-b3dddc978d76",
+      "weight": 1.0
+    },
+    "31b241832188ecc3dbab": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:08:55.906837298+00:00",
+      "edge_id": "31b241832188ecc3dbab",
+      "edge_type": "leads_to",
+      "from_change_id": "57b6848f-bb8c-45c0-9808-b166996b2e48",
+      "rationale": "Repeat full suites after clause selection.",
+      "to_change_id": "c3e727c2-f8b0-4948-9408-bdd623eee58a",
       "weight": 1.0
     },
     "335225765717be710c55": {
@@ -1068,6 +1088,16 @@
       "from_change_id": "c881e7d2-6c0f-4ac3-933d-75a525b0ef28",
       "rationale": "Functional interfaces are the remaining Interface diagnostics in the shared inventory.",
       "to_change_id": "d0bcc2cd-1d64-4b42-b6d9-71071009db79",
+      "weight": 1.0
+    },
+    "73db16878aadd3282045": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:08:20.916575350+00:00",
+      "edge_id": "73db16878aadd3282045",
+      "edge_type": "leads_to",
+      "from_change_id": "6d18dffe-1251-4789-8e9f-f84e32af4497",
+      "rationale": "The host controls stack terms while Temper chooses which to propagate.",
+      "to_change_id": "470055f3-155b-4124-8235-5b7c579dd716",
       "weight": 1.0
     },
     "75b46410a276cf48f049": {
@@ -1920,6 +1950,16 @@
       "to_change_id": "63f3a650-c62c-42d9-99fb-3b0feae24053",
       "weight": 1.0
     },
+    "b4a85e1d617b408cd246": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:08:22.159092719+00:00",
+      "edge_id": "b4a85e1d617b408cd246",
+      "edge_type": "leads_to",
+      "from_change_id": "470055f3-155b-4124-8235-5b7c579dd716",
+      "rationale": "Check actual exception behavior at the BEAM boundary.",
+      "to_change_id": "9aa63f18-dbcc-4889-98b9-1d528946b6ce",
+      "weight": 1.0
+    },
     "b4ae63b8d096e4eaf4aa": {
       "author": "Codex",
       "created_at": "2026-12-20T01:20:19.835394402+00:00",
@@ -2088,6 +2128,16 @@
       "from_change_id": "da1adc65-b354-4701-8d50-f92ed64e0352",
       "rationale": "Reuses the same short-circuiting Temper loop for unary functions and module descriptors.",
       "to_change_id": "9de6e39d-45a6-436d-98b4-c25181d954ee",
+      "weight": 1.0
+    },
+    "c7ff99000412c5d04d35": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:08:55.969010363+00:00",
+      "edge_id": "c7ff99000412c5d04d35",
+      "edge_type": "leads_to",
+      "from_change_id": "9aa63f18-dbcc-4889-98b9-1d528946b6ce",
+      "rationale": "Standalone callers check actual caught stack values.",
+      "to_change_id": "c3e727c2-f8b0-4948-9408-bdd623eee58a",
       "weight": 1.0
     },
     "c851e731018f7d32da62": {
@@ -2608,6 +2658,16 @@
       "from_change_id": "ea4f8aa8-fbfc-41eb-8b07-674cf3750b7d",
       "rationale": "Use the singleton pattern in the portable policy.",
       "to_change_id": "45b9c5dc-0f27-4037-9821-549912ee6e7b",
+      "weight": 1.0
+    },
+    "f8c2fb349e628c884a02": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:08:56.162956066+00:00",
+      "edge_id": "f8c2fb349e628c884a02",
+      "edge_type": "leads_to",
+      "from_change_id": "c3e727c2-f8b0-4948-9408-bdd623eee58a",
+      "rationale": "Use the wrapper in an actual error-handling pipeline.",
+      "to_change_id": "63cafb30-26e7-4078-8352-3e67b44d36c5",
       "weight": 1.0
     },
     "f951fcea98bc14ba4218": {
@@ -3711,6 +3771,20 @@
       "title": "Preserve ordered repeated request headers across Plug bindings",
       "updated_at": "2026-12-19T23:39:55.951320731+00:00"
     },
+    "470055f3-155b-4124-8235-5b7c579dd716": {
+      "author": "Codex",
+      "change_id": "470055f3-155b-4124-8235-5b7c579dd716",
+      "created_at": "2026-12-20T04:08:20.648462816+00:00",
+      "description": "Temper chooses between passing terms through, keeping an existing wrapper with its original stack and wrapping a new error. Validate two opaque types, callback signatures and result order. The native exception defines the banner and uses :erlang.raise/3. Standalone projects require no Plug dependency.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "d167fd1dafb81f6543a792cadddf24557e59ae03"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Select opaque reason and stack pairs before reraising native exceptions",
+      "updated_at": "2026-12-20T04:08:20.762157329+00:00"
+    },
     "49caab82-7997-4b2d-baad-186c46084537": {
       "author": "Codex",
       "change_id": "49caab82-7997-4b2d-baad-186c46084537",
@@ -4014,6 +4088,20 @@
       "title": "Saved x stayed 3 and both aliases read 4",
       "updated_at": "2026-12-19T17:59:09.992799901+00:00"
     },
+    "57b6848f-bb8c-45c0-9808-b166996b2e48": {
+      "author": "Codex",
+      "change_id": "57b6848f-bb8c-45c0-9808-b166996b2e48",
+      "created_at": "2026-12-20T04:08:21.056219129+00:00",
+      "description": "Require distinct tested parameters on each path, no optional inputs, receiver or heap, and direct returns. Preserve the binding for any tested parameter used in the result. Avoid splitting conditions that call application code and retain ordinary control flow for partial decisions.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "1f9fb7be10c878cf447a3de7ae9e9c8f3afa38c2"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Split complete nested Boolean decisions into disjoint clauses",
+      "updated_at": "2026-12-20T04:08:21.276218593+00:00"
+    },
     "59513279-5fc8-484c-96d6-b6e31a5a8ebf": {
       "author": "Codex",
       "change_id": "59513279-5fc8-484c-96d6-b6e31a5a8ebf",
@@ -4159,6 +4247,19 @@
       "status": "completed",
       "title": "Reconstruct the backend decisions",
       "updated_at": "2026-12-19T18:04:07.855222446+00:00"
+    },
+    "63cafb30-26e7-4078-8352-3e67b44d36c5": {
+      "author": "Codex",
+      "change_id": "63cafb30-26e7-4078-8352-3e67b44d36c5",
+      "created_at": "2026-12-20T04:08:56.050779345+00:00",
+      "description": "Portable /tmp/g265/handler.temper and handler.test.temper pass two strict tests per backend. Preserve the sent notification by requeueing it and skip normalization on that path. Generate before-compile hooks, validate generated connection ownership and accept both the generated WrapperError and native Plug.Router wrapper while migrating. Redirect the nested behaviour name in the pinned test string and its expected diagnostic. Check all five upstream cases plus custom callbacks, throw, exit and rethrow stacks.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Port Plug.ErrorHandler macros and native callback behaviour",
+      "updated_at": "2026-12-20T04:08:56.105816640+00:00"
     },
     "63f3a650-c62c-42d9-99fb-3b0feae24053": {
       "author": "Codex",
@@ -4364,9 +4465,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Port Plug.Conn.WrapperError and preserve the original stack on rethrow",
-      "updated_at": "2026-12-20T04:02:37.137735689+00:00"
+      "updated_at": "2026-12-20T04:08:55.730046721+00:00"
     },
     "6de3fb3b-16cf-49d5-b101-f6d1595deac6": {
       "author": "Robert  Grayson",
@@ -4863,6 +4964,20 @@
       "status": "completed",
       "title": "Return Plug media tuples via a typed Temper success callback",
       "updated_at": "2026-12-20T02:44:54.058096716+00:00"
+    },
+    "9aa63f18-dbcc-4889-98b9-1d528946b6ce": {
+      "author": "Codex",
+      "change_id": "9aa63f18-dbcc-4889-98b9-1d528946b6ce",
+      "created_at": "2026-12-20T04:08:21.750182143+00:00",
+      "description": "The Elixir command evaluator replaced a synthetic stack with its own frame. Compile the standalone caller into a module and inspect both the exception field and caught stack. Upstream tests alone only inspect the stored value.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "fd4f296834686240a11fcf5a80ed4a14eb10e8d0"
+      },
+      "node_type": "observation",
+      "status": "completed",
+      "title": "Check stack preservation in compiled callers",
+      "updated_at": "2026-12-20T04:08:21.949423661+00:00"
     },
     "9b95b7e7-610e-4bae-91b5-548e224efe63": {
       "author": "Robert  Grayson",
@@ -5517,6 +5632,20 @@
       "status": "completed",
       "title": "Let Temper choose the informational action before adapter dispatch",
       "updated_at": "2026-12-20T02:15:22.841313953+00:00"
+    },
+    "c3e727c2-f8b0-4948-9408-bdd623eee58a": {
+      "author": "Codex",
+      "change_id": "c3e727c2-f8b0-4948-9408-bdd623eee58a",
+      "created_at": "2026-12-20T04:08:55.792128887+00:00",
+      "description": "119 CLI tests and backend Clippy passed. Plug 1.18.1 passed 278 selected tests and 64 doctests on each variant, 131 local comparisons, 71 Mix consumer tests and 65 strict tests per backend. Shared inventory has 40 interpreter matches and no deferred cases.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "1f9fb7be10c878cf447a3de7ae9e9c8f3afa38c2"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify WrapperError in a standalone project and the pinned Plug suite",
+      "updated_at": "2026-12-20T04:08:55.846614557+00:00"
     },
     "c5769a0e-6dea-40c7-a2a2-91aa422b687e": {
       "author": "Codex",

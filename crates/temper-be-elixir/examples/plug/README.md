@@ -25,7 +25,7 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 63 generated tests
+loads the compiled middleware application and runs its 65 generated tests
 plus six integration tests covering pipeline dispatch, JSON, buffered multipart
 reads, streamed uploads, form decoding with path precedence and an ETS
 session round trip through creation, renewal and deletion. The reference VM sees only dependency BEAMs.
@@ -68,13 +68,14 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | conn/cookies_test.exs | 16 | All 13 tests and three doctests |
 | conn/utils_test.exs | 41 | All doctests for media types, content types, parameters, tokens and lists |
 | conn/query_test.exs | 29 | All 15 tests and 14 doctests |
+| conn/wrapper_error_test.exs | 2 | All tests including throw and exit |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 276 tests and 64 doctests are separate from the 128 local comparisons.
+These 278 tests and 64 doctests are separate from the 131 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
 `Plug.Conn.Query.decode_pair/2` directly. The selection omits nine connection tests,
-doctests outside HTML, cookies, query and utilities, and 15 other
+doctests outside HTML, cookies, query and utilities, and 14 other
 test files. The remaining connection tests cover six test-adapter and field
 checks, dynamic access to unfetched fields and two inspection cases. A mixed test can still use upstream operations for setup or
 assertions. Passing these tests establishes no BEAM byte parity.
@@ -88,6 +89,7 @@ assertions. Passing these tests establishes no BEAM byte parity.
 | Plug.RequestId | requestId | Measure wire bytes, generate missing IDs, log metadata and update the connection |
 | Plug.RewriteOn | rewriteOn, rewriteHeader, rewriteScheme | Resolve rule options, read headers, parse addresses and ports, and update native fields |
 | Plug.Telemetry | instrument | Validate event names, read native clocks and execute telemetry events |
+| Plug.Conn.WrapperError | exceptionForReraise | Define a native exception, format the banner and raise with the selected stack |
 | Plug.Logger | instrument, logResponse, logDuration | Log the original path, time delivery and format the status inside the lazy callback |
 | Plug.Head | head | Preserve every connection field except method |
 | Plug.MethodOverride | methodOverride | Extract a binary _method from fetched body parameters |
@@ -155,6 +157,40 @@ response header setters before delivery through Temper.Plug.Conn.send_resp/3.
 The reference uses Plug.Conn.send_resp/3. HEAD reaches that step as GET, while the adapter suppresses
 the response body. Tests compare full connections separately from response
 tuples, which contain request-specific adapter state.
+
+## Preserving exceptions
+
+A second error handler should see the connection and stack from the original
+failure. The [Temper selector](src/wrapper.temper) accepts independent reason
+and stack types. It returns a pair, which the compiler emits as a tuple.
+The generated function has one clause per outcome.
+
+```elixir
+def exception_for_reraise(reason, stack, false, _, _, _) do
+  {reason, stack}
+end
+
+def exception_for_reraise(reason, _, true, true, original_stack, _) do
+  {reason, original_stack.(reason)}
+end
+
+def exception_for_reraise(reason, stack, true, false, _, wrap) do
+  {wrap.(reason, stack), stack}
+end
+```
+
+The first clause preserves throws and exits, even if the reason is itself
+a wrapper. Only a newly wrapped error captures the current connection.
+A second raise uses the stack inside the existing wrapper. The
+[exception binding](../../src/exception_wrapper.ex) defines a native
+`defexception`, uses `Exception.format_banner/3` for its message and
+passes the selected terms to `:erlang.raise/3`. A project with only
+this binding needs no Plug dependency.
+
+Local tests check both the stored stack and the stack observed by the
+catching caller. They cover repeated raises, `reraise/1`, the deprecated
+three-argument entry point and non-exception reasons. The upstream runner
+verifies that the generated wrapper calls the Temper selector.
 
 ## Request logging
 

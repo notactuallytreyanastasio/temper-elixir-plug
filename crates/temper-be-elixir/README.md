@@ -283,7 +283,8 @@ writes or untracked effects are never merged.
 
 The [Plug example](examples/plug) runs generated Temper code in real
 Plug.Builder pipelines and compares it with Plug 1.18.1. It includes
-HEAD handling, request IDs, trusted proxy rewrites, request logging and telemetry,
+HEAD handling, request IDs, trusted proxy rewrites, request logging, telemetry,
+[exception wrapping](examples/plug/README.md#preserving-exceptions),
 method overrides, request URLs, binary and iodata HTML escaping, header
 tokens and lists, ordered header lookup and deletion, module and function
 dispatch with halt logging, forwarded path scoping,
@@ -326,6 +327,12 @@ The compiler generates host-facing callback modules from an optional
   chains use one sequence of `<>` operators for trailing literals and
   local reads. Shared prefixes and effectful operands keep their evaluation
   boundaries.
+- Nested decisions on required Boolean parameters compile to function
+  clauses when the whole function consists of tests and direct returns.
+  Each path must test distinct parameters. Negation changes which literal
+  matches. A callback in a return expression runs only in the selected
+  clause. Tests with side effects, optional arguments, receivers and
+  stateful calls retain ordinary control flow.
 - Immutable lists support length, indexing,
   and synchronous map and filter literals that need no mutable heap or
   writes to captured bindings. A filter with a private flag that drops
