@@ -2921,6 +2921,36 @@ defmodule PlugParityTest do
     end
   end
 
+  test "cookie limits count encoded bytes before checking controls or calling the adapter" do
+    opts = %{value: "", path: "/é", secure: true, same_site: "Lax"}
+    space = 4096 - byte_size(Plug.Conn.Cookies.encode("key", opts))
+
+    for prefix <- ["🍪", <<255, 254>>],
+        suffix <- ["", "x", "\n"],
+        api <- [Plug.Conn, Temper.Plug.Conn] do
+      value = prefix <> :binary.copy("a", space - byte_size(prefix)) <> suffix
+      cookie = %{opts | value: value}
+      encoded = Plug.Conn.Cookies.encode("key", cookie)
+      assert byte_size(encoded) == 4096 + byte_size(suffix)
+      ref = make_ref()
+      base = conn(:get, "/") |> Plug.Conn.resp(200, "ok")
+      input = %{base | adapter: {DeliveryProbe, ref}, resp_cookies: %{"key" => cookie}}
+
+      if suffix == "" do
+        assert %{state: :sent} = api.send_resp(input)
+        assert_received {^ref, 200, [{"set-cookie", ^encoded} | _], "ok"}
+        assert_received {:plug_conn, :sent}
+      else
+        assert_raise Plug.Conn.CookieOverflowError,
+                     ~s(cookie named "key" exceeds maximum size of 4096 bytes),
+                     fn -> api.send_resp(input) end
+      end
+
+      refute_received {^ref, _, _, _}
+      refute_received {:plug_conn, :sent}
+    end
+  end
+
   test "invalid cookie bytes and overflow fail before adapter delivery" do
     for {value, error} <- [
           {"a\rb", Plug.Conn.InvalidHeaderError},

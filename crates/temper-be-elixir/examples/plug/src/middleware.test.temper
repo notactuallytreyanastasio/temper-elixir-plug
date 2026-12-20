@@ -617,3 +617,10 @@ test("callbacks run only for prepared response modes") {
     assert(!isPrepared(state));
   }
 }
+
+test("encoded cookie length includes the last allowed byte") {
+  assert(!cookieOverflow(0i64));
+  assert(!cookieOverflow(4096i64));
+  assert(cookieOverflow(4097i64));
+  assert(cookieOverflow(4294967296i64));
+}

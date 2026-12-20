@@ -244,6 +244,7 @@
   },
   {
     "kind": "send_resp", "module": "Temper.Plug.Conn",
+    "cookie_overflow": "cookieOverflow",
     "function": "sendResponse", "action": "sendAction", "unsent": "isUnsent",
     "status_module": "Temper.Plug.Conn.Status", "cookie_module": "Temper.Plug.Conn.Cookies"
   },

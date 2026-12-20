@@ -1,3 +1,8 @@
+// Count the entire Set-Cookie value on the wire, including attributes.
+export let cookieOverflow(encodedBytes: Int64): Boolean {
+  encodedBytes > 4096i64
+}
+
 // Calendar arithmetic stays with the host. The wire format and ordering
 // of cookie attributes belong to the portable encoder.
 let twoDigits(number: Int): String {
