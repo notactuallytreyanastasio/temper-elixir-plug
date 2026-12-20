@@ -396,6 +396,24 @@ test("existing parameters override query values without changing the query") {
   assert(query["a"] == 1);
 }
 
+test("query paths keep snapshots when a nested key is reused") {
+  let key = new StringBuilder();
+  key.append("user[π]");
+  let prefix = key.end;
+  key.append("[name]");
+  let saved = key.toString();
+  key.clear();
+  key.appendBetween(saved, String.begin, prefix);
+  key.append("[]");
+  let named = queryPath(saved);
+  let appended = queryPath(key.toString());
+  assert(named.length == 3);
+  assert(named[2] == "name");
+  assert(appended.length == 3);
+  assert(appended[1] == "π");
+  assert(appended[2] == "");
+}
+
 test("query paths retain empty list segments and malformed field names") {
   let path = queryPath("user[π][][name]");
   assert(path.length == 4);

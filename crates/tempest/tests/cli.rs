@@ -3558,7 +3558,7 @@ fn elixir_plug_string_and_branch_semantics() {
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 162 of 162\n"), "{out}{err}");
+            assert!(out.ends_with("Tests passed: 164 of 164\n"), "{out}{err}");
         }
         let (file, manifest) = files[0];
         let path = Path::new(dir).join(file);
