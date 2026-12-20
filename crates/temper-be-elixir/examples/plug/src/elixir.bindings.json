@@ -73,6 +73,12 @@
     "function": "basicAccess", "connection": "Temper.Plug.Conn", "challenge": "basicChallenge"
   },
   {
+    "kind": "debugger", "module": "Temper.Plug.Debugger", "function": "debuggerCatch",
+    "html": "debuggerHtml", "markdown": "debuggerMarkdown",
+    "connection": "Temper.Plug.Conn", "wrapper": "Temper.Plug.Conn.WrapperError",
+    "protocol": "Temper.Plug.Exception", "escape": "Temper.Plug.HTML"
+  },
+  {
     "kind": "error_handler", "module": "Temper.Plug.ErrorHandler",
     "protocol": {"module": "Temper.Plug.Exception", "function": "exceptionStatus", "status": "Temper.Plug.Conn.Status"},
     "function": "errorResponse", "connection": "Temper.Plug.Conn",

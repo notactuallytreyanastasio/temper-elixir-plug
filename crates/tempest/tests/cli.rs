@@ -3291,6 +3291,14 @@ fn elixir_plug_string_and_branch_semantics() {
             include_str!("../../temper-be-elixir/examples/plug/src/ets.test.temper"),
         ),
         (
+            "debugger.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/debugger.temper"),
+        ),
+        (
+            "debugger.test.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/debugger.test.temper"),
+        ),
+        (
             "csrf_protection.temper",
             include_str!("../../temper-be-elixir/examples/plug/src/csrf_protection.temper"),
         ),
@@ -3538,6 +3546,10 @@ fn elixir_plug_string_and_branch_semantics() {
         // Count module declarations separately from Builder's quoted declaration.
         assert_eq!(adapters.matches("\n  @behaviour Plug\n").count(), 11);
         assert_eq!(adapters.matches("\n      @behaviour Plug\n").count(), 1);
+        assert!(adapters.contains("Temper.A.debugger_catch("));
+        assert!(adapters.contains("Temper.A.debugger_html("));
+        assert!(adapters.contains("Temper.A.debugger_markdown("));
+        assert!(!adapters.contains("Plug.Debugger.render("));
         assert!(adapters.contains("Temper.A.csrf_request("));
         assert!(adapters.contains("Temper.A.csrf_response("));
         assert!(!adapters.contains("Plug.CSRFProtection.call("));
@@ -4139,6 +4151,31 @@ fn elixir_plug_string_and_branch_semantics() {
                 r#""headers_module": "Temper.Plug.Multipart""#,
                 r#""headers_module": "Temper.Plug.Conn.Utils""#,
                 "multipart_reader requires multipart_headers",
+            ),
+            (
+                "debuggerCatch",
+                "debuggerHtml",
+                "expected debugger dispatch policy",
+            ),
+            (
+                "debuggerHtml",
+                "debuggerMarkdown",
+                "expected debugger HTML selector",
+            ),
+            (
+                "debuggerMarkdown",
+                "debuggerCatch",
+                "expected debugger Markdown renderer",
+            ),
+            (
+                r#""escape": "Temper.Plug.HTML""#,
+                r#""escape": "Temper.Missing""#,
+                "debugger requires html_escape/1",
+            ),
+            (
+                r#""protocol": "Temper.Plug.Exception""#,
+                r#""protocol": "Temper.Missing""#,
+                "debugger requires matching error_handler",
             ),
             (
                 "csrfRequest",
