@@ -53,6 +53,14 @@ profile =
         %{
           "kind" => "connection_struct",
           "module" => "Temper.Plug.Conn",
+          "errors" => %{
+            "Plug.Conn.AlreadySentError" => "Temper.Plug.Conn.AlreadySentError",
+            "Plug.Conn.CookieOverflowError" => "Temper.Plug.Conn.CookieOverflowError",
+            "Plug.Conn.InvalidHeaderError" => "Temper.Plug.Conn.InvalidHeaderError",
+            "Plug.Conn.InvalidQueryError" => "Temper.Plug.Conn.InvalidQueryError",
+            "Plug.Router.InvalidSpecError" => "Temper.Plug.Router.InvalidSpecError",
+            "Plug.Static.InvalidPathError" => "Temper.Plug.Static.InvalidPathError"
+          },
           "unfetched" => "Temper.Plug.Conn.Unfetched"
         }
         | native

@@ -589,7 +589,11 @@ defmodule Upstream do
     {:ok, {^module, [imports: imports]}} = :beam_lib.chunks(beam, [:imports])
 
     for {target, name, arity} <- imports,
-        target in [Plug.Conn, Plug.Test, Plug.Router, Plug.Builder, Plug.Parsers, Plug.Upload, Plug.Session] do
+        target in [
+          Plug.Conn, Plug.Test, Plug.Router, Plug.Builder, Plug.Parsers, Plug.Upload, Plug.Session,
+          Plug.Conn.AlreadySentError, Plug.Conn.CookieOverflowError, Plug.Conn.InvalidHeaderError,
+          Plug.Conn.InvalidQueryError, Plug.Router.InvalidSpecError, Plug.Static.InvalidPathError
+        ] do
       raise "#{inspect(module)} calls host #{inspect(target)}.#{name}/#{arity}"
     end
   end
@@ -603,6 +607,12 @@ defmodule Upstream do
         {:{}, meta, [Plug.Conn, :unknown, 1, location]}
 
       {:__aliases__, meta, parts} when parts in [
+        [:Plug, :Conn, :AlreadySentError],
+        [:Plug, :Conn, :CookieOverflowError],
+        [:Plug, :Conn, :InvalidHeaderError],
+        [:Plug, :Conn, :InvalidQueryError],
+        [:Plug, :Router, :InvalidSpecError],
+        [:Plug, :Static, :InvalidPathError],
         [:Plug, :Conn], [:Plug, :Conn, :Unfetched], [:Plug, :Test], [:Plug, :Parsers],
         [:Plug, :Router], [:Plug, :Conn, :WrapperError], [:Plug, :Upload],
         [:Plug, :Parsers, :BadEncodingError], [:Plug, :Parsers, :ParseError],

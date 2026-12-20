@@ -129,10 +129,13 @@ defmodule ApiCoverage do
         "| `#{inspect(module)}` | #{cells.(imports)} | #{cells.(behaviours)} |"
       end
 
+    count = Enum.sum(for {_, imports, _} <- rows, do: length(imports))
+    noun = if count == 1, do: "import", else: "imports"
+
     """
     ## Upstream Plug references
 
-    #{Enum.sum(for {_, imports, _} <- rows, do: length(imports))} direct imports and #{Enum.sum(for {_, _, behaviours} <- rows, do: length(behaviours))} behaviour declarations refer to upstream Plug.
+    #{count} direct #{noun} and #{Enum.sum(for {_, _, behaviours} <- rows, do: length(behaviours))} behaviour declarations refer to upstream Plug.
     Counts use the import and attribute tables of each generated BEAM.
     They exclude dynamic dispatch, quoted macros, type references and struct tags.
 

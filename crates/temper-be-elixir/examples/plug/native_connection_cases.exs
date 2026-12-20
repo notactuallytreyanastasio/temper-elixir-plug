@@ -74,12 +74,36 @@ defmodule NativeConnectionTest do
     assert {"x-item", "17"} in headers
   end
 
+  test "native exceptions prefer generated protocols and retain host extensions" do
+    alias Temper.Plug.Exception, as: Generated
+    assert Protocol.consolidated?(Generated)
+    assert Protocol.consolidated?(Plug.Exception)
+    legacy = %Consumer.LegacyError{}
+    custom = %Consumer.CustomError{}
+    assert Generated.status(legacy) == 409
+    assert Generated.actions(legacy) == Plug.Exception.actions(legacy)
+    assert Plug.Exception.status(custom) == 409
+    assert Generated.status(custom) == 422
+    assert Generated.actions(custom) == []
+  end
+
+  test "query errors preserve the default, length override and caller's exception" do
+    error = assert_raise Conn.InvalidQueryError, fn -> Conn.Query.decode("x=%FF") end
+    assert Temper.Plug.Exception.status(error) == 400
+    assert_raise ArgumentError, fn -> Conn.Query.decode("x=%FF", [], ArgumentError) end
+
+    conn = Test.conn(:get, "/?x=1")
+    too_long =
+      assert_raise Conn.InvalidQueryError, fn -> Conn.fetch_query_params(conn, length: 2) end
+    assert Temper.Plug.Exception.status(too_long) == 414
+  end
+
   test "router, lazy fetches, callbacks and test transport share the native struct" do
     initial = Test.conn(:get, "/items/42?page=3") |> Test.put_req_cookie("user", "sam")
     assert %Conn{state: :unset} = initial
     assert %Conn{state: :sent, assigns: %{item: "42"}} = sent = NativeRoutes.call(initial, [])
     assert {200, headers, "42/3/sam"} = Test.sent_resp(sent)
     assert {"x-item", "42"} in headers
-    assert_raise Plug.Conn.AlreadySentError, fn -> Conn.send_resp(sent) end
+    assert_raise Conn.AlreadySentError, fn -> Conn.send_resp(sent) end
   end
 end
