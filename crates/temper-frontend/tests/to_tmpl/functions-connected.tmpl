@@ -29,7 +29,7 @@ module connected#0 {
     return %Int32.add(sumOf3#9(i#19, j#20, bonus#22), 1000);
   }
 
-  connected("cpp", "csharp", "java", "js", "lua", "py", "rust") export fn length#11(string#23?: String?): Int32 {
+  connected("cpp", "csharp", "elixir", "java", "js", "lua", "py", "rust") export fn length#11(string#23?: String?): Int32 {
     let string#24: String? = (coalesce(string#23, (null): String?)): String?;
     if (isNull(string#24)) {
       return 999;
@@ -38,7 +38,7 @@ module connected#0 {
     }
   }
 
-  connected("cpp", "csharp", "java", "js", "py", "rust") export fn twice#12(i#37: Int32): Int32 {
+  connected("cpp", "csharp", "elixir", "java", "js", "py", "rust") export fn twice#12(i#37: Int32): Int32 {
     return %Int32.add(%Int32.mul(i#37, 2), 1000);
   }
 
