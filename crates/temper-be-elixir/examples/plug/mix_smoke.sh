@@ -27,6 +27,7 @@ cp "$fixture/multipart_builder_cases.exs" test/multipart_builder_test.exs
 cp "$fixture/multipart_content_cases.exs" test/multipart_content_test.exs
 cp "$fixture/csrf_exception_cases.exs" test/csrf_exception_test.exs
 cp "$fixture/csrf_state_cases.exs" test/csrf_state_test.exs
+cp "$fixture/csrf_token_cases.exs" test/csrf_token_test.exs
 # Compile these before consolidation, as a downstream application would.
 cat >lib/exceptions.ex <<'EXCEPTIONS'
 defmodule Consumer.LegacyError do

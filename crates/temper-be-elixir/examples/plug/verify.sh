@@ -74,6 +74,29 @@ fetch plug-1.18.1.tar.gz https://codeload.github.com/elixir-plug/plug/tar.gz/ref
 tar -xzf "$work/plug-1.18.1.tar.gz" -C "$work"
 HEX_OFFLINE=1 MIX_BUILD_PATH="$work/build" ./mix_smoke.sh "$work"
 ERL_LIBS="$work/build/lib" elixir api_coverage.exs
+# The token extension needs plug_crypto but must also work without Plug.
+mkdir -p "$work/token/src"
+cp src/csrf.temper "$work/token/src/"
+echo '    export let name = "token";' > "$work/token/src/config.temper.md"
+cat > "$work/token/src/elixir.bindings.json" <<'JSON'
+[
+  {"kind":"csrf_state","module":"Temper.State","function":"csrfState",
+   "session_key":"csrfSessionKey","session_size":"csrfSessionSize","token":"csrfToken"}
+]
+JSON
+"${TEMPER:-temper}" build -w "$work/token" -b elixir
+(
+    unset ERL_LIBS
+    cd "$work/token/temper.out/elixir/token"
+    elixir -pa "$work/build/lib/plug_crypto/ebin" -r lib/main.ex -r lib/bindings.ex -e '
+      false = Code.ensure_loaded?(Plug.CSRFProtection)
+      :ok = Temper.State.load_state("fixture", nil)
+      token = Temper.State.get_csrf_token()
+      true = Temper.State.valid_state_and_csrf_token?(Temper.State.dump_state(), token)
+      ^token = Temper.State.delete_csrf_token()
+      IO.puts("Standalone CSRF token round trip passed")
+    '
+)
 # Only expose dependencies so the reference VM cannot load generated code.
 mkdir "$work/deps"
 for app in plug mime plug_crypto telemetry; do
