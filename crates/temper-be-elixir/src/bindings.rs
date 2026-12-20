@@ -328,6 +328,7 @@ enum Binding {
         function: String,
         action: Option<String>,
         delivery: Option<String>,
+        cookie_headers: Option<String>,
         unsent: Option<String>,
         status_module: Option<String>,
         cookie_module: Option<String>,
@@ -1898,6 +1899,45 @@ impl Generator<'_> {
 
     // The host supplies an opaque connection type for T. No concrete
     // Temper type can safely stand in for an arbitrary Plug.Conn.
+    // Enum.reduce accepts native maps directly. Materializing a list first
+    // can change their traversal order. Never expose the map to list operations
+    // or to a callback that captures the original parameter.
+    fn direct_entry_fold(&self, params: temper_tmpl::Kids, body: temper_tmpl::NodeId) -> bool {
+        let n = &self.p.nodes;
+        let ([source, seed, _], [stmt]) = (n.list(params), n.kids(body)) else {
+            return false;
+        };
+        let Node::Return { value: Some(call) } = n.get(*stmt) else {
+            return false;
+        };
+        let Node::CallMethod {
+            receiver,
+            method,
+            args,
+            ..
+        } = n.get(call)
+        else {
+            return false;
+        };
+        let [initial, step] = n.list(args) else {
+            return false;
+        };
+        let Node::Param { decl } = n.get(*source) else {
+            return false;
+        };
+        if self.qname(method) != "core.type Listed.reduceFrom()"
+            || !matches!(n.get(receiver), Node::Local { local } if local == decl)
+            || !matches!((n.get(*seed), n.get(*initial)), (Node::Param { decl }, Node::Local { local }) if decl == local)
+        {
+            return false;
+        }
+        let mut captured = false;
+        temper_tmpl::analysis::walk(self.p, *step, &mut |id| {
+            captured |= matches!(n.get(id), Node::Local { local } if local == decl);
+        });
+        !captured
+    }
+
     fn callback_list(
         &self,
         params: &[temper_tmpl::DeclId],
@@ -3686,6 +3726,7 @@ end"#
             Binding::SendResp {
                 action,
                 delivery,
+                cookie_headers,
                 cookie_overflow,
                 status_module,
                 cookie_module,
@@ -3751,7 +3792,47 @@ end"#
                 } else {
                     4096
                 };
+                let headers = if let Some(name) = cookie_headers {
+                    let (fold, params, body, signature) = exported(name)?;
+                    let pair_value = |list| {
+                        let types = &self.p.types;
+                        let [pair] = types.args(list) else {
+                            return None;
+                        };
+                        let [TypeId::STRING, value] = types.args(*pair) else {
+                            return None;
+                        };
+                        (self.core_type(list, "core.type List")
+                            && self.core_type(*pair, "core.type Pair"))
+                        .then_some(*value)
+                    };
+                    if !matches!((self.p.decls.type_params(fold), signature.params),
+                        ([v], [entries, headers, encode])
+                        if pair_value(*entries).is_some_and(|value| opaque(value, *v)
+                            && self.matches_callback(*encode, &[TypeId::STRING, value], TypeId::STRING))
+                        && pair_value(*headers) == Some(TypeId::STRING) && *headers == signature.result)
+                    {
+                        return Err("expected generic cookie entries, string headers and a matching cookie encoder".into());
+                    }
+                    if !self.direct_entry_fold(params, body) {
+                        return Err(
+                            "expected a direct cookie fold with no other reads of the entries"
+                                .into(),
+                        );
+                    }
+                    format!(
+                        "{}.{}(ready.resp_cookies, ready.resp_headers, &encode_cookie!/2)",
+                        self.root,
+                        self.names.get(fold)
+                    )
+                } else {
+                    // Compatibility with manifests that predate the portable fold.
+                    r#"Enum.reduce(ready.resp_cookies, ready.resp_headers, fn {key, options}, headers ->
+        [{"set-cookie", encode_cookie!(key, options)} | headers]
+      end)"#.to_owned()
+                };
                 let body = include_str!("send_resp.ex")
+                    .replace("COOKIE_HEADERS", &headers)
                     .trim_end()
                     .replace("DELIVERY_CLAUSES", &dispatch)
                     .replace("COOKIE_BYTE_LIMIT", &limit.to_string())

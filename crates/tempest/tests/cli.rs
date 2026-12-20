@@ -8256,6 +8256,50 @@ test("string choice keeps order and fallback") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_cookie_headers_require_an_enumerable_only_fold() {
+    let source = include_str!("../../temper-be-elixir/examples/plug/src/callbacks.temper");
+    let binding = r#"[{"kind":"send_resp","module":"Temper.Example","function":"sendResponse","cookie_headers":"cookieHeaders"}]"#;
+    with_library("elixir-cookie-fold", &[], |dir| {
+        let root = Path::new(dir);
+        let build = |source: &str, binding: &str| {
+            fs::write(root.join("callbacks.temper"), source).unwrap();
+            fs::write(root.join("elixir.bindings.json"), binding).unwrap();
+            tempest(&["build", "-w", dir, "-b", "elixir"])
+        };
+        let emitted =
+            || fs::read_to_string(root.join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
+        let (code, out, err) = build(source, binding);
+        assert_eq!(code, 0, "{out}{err}");
+        assert!(emitted().contains(
+            ".cookie_headers(ready.resp_cookies, ready.resp_headers, &encode_cookie!/2)"
+        ));
+        let legacy = binding.replace(r#","cookie_headers":"cookieHeaders""#, "");
+        let (code, out, err) = build(source, &legacy);
+        assert_eq!(code, 0, "{out}{err}");
+        assert!(emitted().contains("Enum.reduce(ready.resp_cookies,"));
+        let (code, out, err) = build(source, &binding.replace("cookieHeaders", "sendAction"));
+        assert!(
+            code != 0 && format!("{out}{err}").contains("expected generic cookie entries"),
+            "{out}{err}"
+        );
+        for invalid in [
+            source.replace("encode(entry.key", "encode(cookies[0].key"),
+            source.replace(
+                "cookies.reduceFrom(headers)",
+                "cookies.reduceFrom([new Pair(\"x\", \"y\")])",
+            ),
+        ] {
+            let (code, out, err) = build(&invalid, binding);
+            assert!(
+                code != 0 && format!("{out}{err}").contains("expected a direct cookie fold"),
+                "{out}{err}"
+            );
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_compiles_delivery_modes_only_for_matching_adapter_contracts() {
     let source = include_str!("../../temper-be-elixir/examples/plug/src/callbacks.temper");
     let binding = r#"[{"kind":"send_resp","module":"Temper.Example","function":"sendResponse","delivery":"deliveryMode"}]"#;

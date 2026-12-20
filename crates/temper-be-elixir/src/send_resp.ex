@@ -26,13 +26,7 @@ defp deliver_response(
     end
 
     headers =
-      Enum.reduce(ready.resp_cookies, ready.resp_headers, fn {key, options}, headers ->
-        cookie = Plug.Conn.Cookies.encode(key, options)
-
-        verify_cookie!(cookie, key)
-
-        [{"set-cookie", cookie} | headers]
-      end)
+      COOKIE_HEADERS
 
     {state, result} =
       case expected do
@@ -49,6 +43,12 @@ defp deliver_response(
   end
 
   Temper.Portable.send_response(conn.private[:before_send] || [], conn, deliver, notify)
+end
+
+defp encode_cookie!(key, options) do
+  cookie = Plug.Conn.Cookies.encode(key, options)
+  verify_cookie!(cookie, key)
+  cookie
 end
 
 defp verify_cookie!(cookie, key) when byte_size(cookie) > COOKIE_BYTE_LIMIT do
