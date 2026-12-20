@@ -50,16 +50,16 @@ four [CSRF state checks](csrf_state_cases.exs),
 four [CSRF token checks](csrf_token_cases.exs),
 four [CSRF host checks](csrf_host_cases.exs),
 three [CSRF middleware checks](csrf_middleware_cases.exs),
-twenty-one [Debugger checks](debugger_cases.exs)
+twenty-two [Debugger checks](debugger_cases.exs)
 and sixteen integration tests covering consolidated protocols, legacy imports, task assignment and server push, generated and reference transports,
 error handling, binary file ranges, nested routing, pipeline dispatch, structured JSON, buffered multipart
 reads, streamed uploads, worker and application restarts, form decoding with path precedence and an ETS
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 104 tests include the same two request pipeline checks,
+status overrides for 418 and 998. Its 105 tests include the same two request pipeline checks,
 four route pipeline checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, four error pipeline checks, six cart workflows, three Cowboy checks, five router checks,
-two MIME checks, sixteen multipart checks, seventeen CSRF checks, twenty-one Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
+two MIME checks, sixteen multipart checks, seventeen CSRF checks, twenty-two Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
 `Code.with_diagnostics/1`, checks the warning and checks that execution
@@ -1842,6 +1842,13 @@ the same failure kind, normalized reason and original stack. The test
 checks one delivery notification and compares the full response with
 Plug. Once the endpoint sends `202 queued`, that response must survive
 the failure unchanged.
+
+Four wrapped failures change the Accept field, add a response header
+and register two callbacks after entering the endpoint. In HTML and
+Markdown the debugger must use that updated connection. Successful
+callbacks run newest first and add a final header to the 429 response.
+If the newest callback raises, the caller receives that exception,
+the earlier callback never runs and the adapter receives no response.
 
 Twelve more HTML comparisons cover four source locations with editor links
 disabled, absolute paths and relative paths. They check escaping for Unicode,

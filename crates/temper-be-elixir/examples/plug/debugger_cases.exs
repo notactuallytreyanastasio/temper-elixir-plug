@@ -128,6 +128,7 @@ defmodule Consumer.DebuggerTest do
     defexception message: "queue <full>", plug_status: :too_many_requests
   end
 
+  @tag :capture_log
   test "endpoint selects status, delivers once and propagates the normalized failure" do
     stack = [{Map, :fetch!, [%{}, :job], file: ~c"jobs.ex", line: 8}]
     failure = %QueueError{}
@@ -171,6 +172,63 @@ defmodule Consumer.DebuggerTest do
         assert {^status, _, _} = expected
       end
 
+      assert run.(Test, Conn, GeneratedEndpoint) == expected
+    end
+  end
+
+  @tag :capture_log
+  test "wrapped errors render from the updated connection and respect callback failures" do
+    stack = [{Map, :fetch!, [%{}, :job], file: ~c"jobs.ex", line: 8}]
+
+    for accept <- ["text/html", "text/plain"], interrupt <- [false, true] do
+      run = fn test, api, endpoint ->
+        input = test.conn(:get, "/jobs")
+        wrapper = Module.concat(api, WrapperError)
+
+        fail = fn ->
+          updated =
+            input
+            |> api.put_req_header("accept", accept)
+            |> api.put_resp_header("x-stage", "wrapped")
+            |> api.register_before_send(fn conn ->
+              send(self(), {:before, :first, conn.status})
+              api.put_resp_header(conn, "x-final", "yes")
+            end)
+            |> api.register_before_send(fn conn ->
+              send(self(), {:before, :second, conn.status})
+              if interrupt, do: raise("delivery interrupted")
+              conn
+            end)
+
+          wrapper.reraise(updated, :error, %QueueError{}, stack)
+        end
+
+        if interrupt do
+          assert_raise RuntimeError, "delivery interrupted", fn -> endpoint.call(input, fail) end
+          assert_received {:before, :second, 429}
+          refute_received {:before, _, _}
+          refute_received {:plug_conn, :sent}
+          assert_raise RuntimeError, ~r/no sent response/, fn -> test.sent_resp(input) end
+          :interrupted
+        else
+          assert_raise QueueError, fn -> endpoint.call(input, fail) end
+
+          for expected <- [:second, :first] do
+            assert_received {:before, actual, 429}
+            assert actual == expected
+          end
+
+          refute_received {:before, _, _}
+          assert_received {:plug_conn, :sent}
+          refute_received {:plug_conn, :sent}
+          {429, headers, _} = response = test.sent_resp(input)
+          assert {"x-stage", "wrapped"} in headers
+          assert {"x-final", "yes"} in headers
+          response
+        end
+      end
+
+      expected = run.(Plug.Test, Plug.Conn, ReferenceEndpoint)
       assert run.(Test, Conn, GeneratedEndpoint) == expected
     end
   end
@@ -378,10 +436,12 @@ defmodule Consumer.DebuggerTest do
   test "full HTML includes styles, session, source and clause diagnostics", %{tmp_dir: dir} do
     source = Path.join(dir, "sample.ex")
     File.write!(source, "  first\n  <second> & third\n")
+
     stack = [
       {String, :upcase, [42], file: source, line: 2},
       {Consumer.DebuggerClauses, :choose, [3, 0], file: source, line: 1}
     ]
+
     url = "https://example.org:444/jobs?q=%3Ctest%3E"
     reason = RuntimeError.exception("Expected `Plug.Conn.send_resp/3` and <text>")
 
