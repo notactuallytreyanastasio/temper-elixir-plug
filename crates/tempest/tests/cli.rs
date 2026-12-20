@@ -3012,6 +3012,13 @@ fn elixir_plug_string_and_branch_semantics() {
         ));
         assert!(!adapters.contains("Plug.Conn.send_resp("));
         assert!(!adapters.contains("Plug.Conn.send_chunked("));
+        assert!(!adapters.contains("Plug.Conn.send_file("));
+        assert!(adapters.contains("if Temper.A.invalid_file_path(path) do"));
+        assert!(
+            adapters.contains(
+                "adapter.send_file(payload, ready.status, headers, path, offset, length)"
+            )
+        );
         assert!(!adapters.contains("Plug.Conn.chunk("));
         assert!(adapters.contains("adapter.send_chunked(payload, ready.status, headers)"));
         assert!(adapters.contains("adapter.chunk(payload, data)"));
@@ -3463,6 +3470,7 @@ fn elixir_before_send_requires_an_opaque_unary_callback() {
                 ("send_chunked", r#""arg""#, 2),
                 ("chunk", r#""arg""#, 2),
                 ("deliver_response", "", 1),
+                ("deliver_response", r#""arg""#, 2),
             ] {
                 let duplicate = format!(
                     r#"{{"kind":"conn","module":"Temper.Example.Conn","function":"other","name":"{name}","inputs":[{inputs}]}}"#
@@ -4311,6 +4319,62 @@ fn elixir_literal_search_requires_nonempty_needle_and_default_start() {
             assert!(
                 code != 0 && format!("{out}{err}").contains("external or generic type check"),
                 "{out}{err}"
+            );
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_file_delivery_requires_a_proven_nul_check_and_matching_sender() {
+    let source = include_str!("../../temper-be-elixir/examples/plug/src/callbacks.temper");
+    let file = r#"{"kind":"send_file","module":"Temper.Example","function":"invalidFilePath"}"#;
+    let send = r#"{"kind":"send_resp","module":"Temper.Example","function":"sendResponse"}"#;
+    with_library("elixir-file-contract", &[], |dir| {
+        let build = |code: &str, bindings: &str, diagnostic: &str| {
+            fs::write(Path::new(dir).join("callbacks.temper"), code).unwrap();
+            fs::write(
+                Path::new(dir).join("elixir.bindings.json"),
+                format!("[{bindings}]"),
+            )
+            .unwrap();
+            let (status, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert!(
+                status != 0 && format!("{out}{err}").contains(diagnostic),
+                "{out}{err}"
+            );
+        };
+        build(source, file, "send_file requires send_resp");
+        build(
+            source,
+            &format!("{file},{}", send.replace("Temper.Example", "Temper.Other")),
+            "send_file requires send_resp",
+        );
+        let bindings = format!("{file},{send}");
+        build(
+            &source.replace(r"\u{0}", "x"),
+            &bindings,
+            "direct NUL search",
+        );
+        build(
+            &source.replace("path.indexOf", r#""constant".indexOf"#),
+            &bindings,
+            "direct NUL search",
+        );
+        for arity in 3..=5 {
+            let inputs = vec![r#""arg""#; arity - 1].join(",");
+            let params = (1..arity)
+                .map(|i| format!("a{i}: String"))
+                .collect::<Vec<_>>()
+                .join(", ");
+            let code = format!("{source}\nexport let other({params}): String {{ a1 }}");
+            let extra = format!(
+                r#"{{"kind":"conn","module":"Temper.Example","function":"other","name":"send_file","inputs":[{inputs}]}}"#
+            );
+            build(
+                &code,
+                &format!("{bindings},{extra}"),
+                &format!("send_file/{arity}"),
             );
         }
     });

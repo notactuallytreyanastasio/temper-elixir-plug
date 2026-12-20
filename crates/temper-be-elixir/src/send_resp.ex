@@ -25,7 +25,8 @@ def send_chunked(%Plug.Conn{} = conn, status) do
 end
 
 defp deliver_response(
-       %Plug.Conn{adapter: {adapter, payload}, owner: owner, state: expected} = conn
+       %Plug.Conn{adapter: {adapter, payload}, owner: owner, state: expected} = conn,
+       file_range \\ nil
      ) do
   deliver = fn ready ->
     if ready.state != expected do
@@ -51,8 +52,15 @@ defp deliver_response(
 
     {state, result} =
       case expected do
-        :set -> {:sent, adapter.send_resp(payload, ready.status, headers, ready.resp_body)}
-        :set_chunked -> {:chunked, adapter.send_chunked(payload, ready.status, headers)}
+        :set ->
+          {:sent, adapter.send_resp(payload, ready.status, headers, ready.resp_body)}
+
+        :set_chunked ->
+          {:chunked, adapter.send_chunked(payload, ready.status, headers)}
+
+        :set_file ->
+          {path, offset, length} = file_range
+          {:file, adapter.send_file(payload, ready.status, headers, path, offset, length)}
       end
 
     {:ok, body, next} = result

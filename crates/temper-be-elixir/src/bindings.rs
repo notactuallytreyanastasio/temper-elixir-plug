@@ -67,6 +67,10 @@ enum Binding {
         module: String,
         function: String,
     },
+    SendFile {
+        module: String,
+        function: String,
+    },
     SendResp {
         module: String,
         function: String,
@@ -170,6 +174,7 @@ impl Generator<'_> {
                 | Binding::ConnMap {
                     module, function, ..
                 }
+                | Binding::SendFile { module, function }
                 | Binding::PlugForward { module, function }
                 | Binding::PlugRun { module, function }
                 | Binding::Status { module, function }
@@ -186,7 +191,7 @@ impl Generator<'_> {
                     "{context}: invalid, conflicting or duplicate module {module:?}"
                 ));
             }
-            let (name, arity, body) = self
+            let (name, arity, mut body) = self
                 .binding(m, function, binding)
                 .map_err(|e| format!("{context}: {e}"))?;
             let iodata;
@@ -220,6 +225,25 @@ impl Generator<'_> {
                     ("check_plug_result", 3),
                 ],
                 Binding::Status { .. } => &[("reason_atom", 1), ("reason_phrase", 1)],
+                Binding::SendFile { .. } => {
+                    let status = bindings
+                        .iter()
+                        .find_map(|b| match b {
+                            Binding::SendResp {
+                                module: sender,
+                                status_module,
+                                ..
+                            } if sender == module => {
+                                Some(status_module.as_deref().unwrap_or("Plug.Conn.Status"))
+                            }
+                            _ => None,
+                        })
+                        .ok_or_else(|| {
+                            format!("{context}: send_file requires send_resp in {module}")
+                        })?;
+                    body = body.replace("Plug.Conn.Status", status);
+                    &[("send_file", 3), ("send_file", 4)]
+                }
                 Binding::SendResp {
                     unsent,
                     status_module,
@@ -246,6 +270,7 @@ impl Generator<'_> {
                         ("put_status", 2),
                         ("send_chunked", 2),
                         ("deliver_response", 1),
+                        ("deliver_response", 2),
                         ("chunk", 2),
                     ]
                 }
@@ -894,6 +919,23 @@ end"
                     .trim_end()
                     .replace(":temper_status_table", &table);
                 return Ok(("code".into(), 1, code));
+            }
+            Binding::SendFile { .. } => {
+                let n = &self.p.nodes;
+                // The host may pass arbitrary bytes. Require the complete
+                // predicate to be a direct NUL search on the path argument.
+                let valid = matches!((n.list(params), n.kids(body)), ([arg], [ret])
+                    if matches!(n.get(*ret), Node::Return {value: Some(test)}
+                        if self.literal_search(test).is_some_and(|(receiver, needle)|
+                            needle == "\0" && matches!((n.get(*arg), n.get(receiver)),
+                                (Node::Param {decl}, Node::Local {local}) if decl == local))));
+                if sig.params != [TypeId::STRING] || sig.result != TypeId::BOOLEAN || !valid {
+                    return Err("expected a direct NUL search on the file path".into());
+                }
+                let body = include_str!("send_file.ex")
+                    .trim_end()
+                    .replace("Temper.Portable.invalid_file_path", &target);
+                return Ok(("send_file".into(), 5, body));
             }
             Binding::SendResp { status_module, .. } => {
                 if !self.callback_list(self.p.decls.type_params(decl), &sig, binding) {

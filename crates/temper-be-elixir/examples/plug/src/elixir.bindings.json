@@ -1,5 +1,8 @@
 [
   {
+    "kind": "send_file", "module": "Temper.Plug.Conn", "function": "invalidFilePath"
+  },
+  {
     "kind": "response_header", "module": "Temper.Plug.Conn", "function": "contentType",
     "name": "put_resp_content_type", "header": "content-type", "default": "utf-8"
   },
