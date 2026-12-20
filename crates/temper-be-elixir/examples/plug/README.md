@@ -25,7 +25,7 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 102 generated tests
+loads the compiled middleware application and runs its 105 generated tests
 plus twelve integration tests covering both generated and reference transports,
 error handling, binary file ranges, nested routing, pipeline dispatch, structured JSON, buffered multipart
 reads, streamed uploads, supervised shutdown, form decoding with path precedence and an ETS
@@ -64,7 +64,7 @@ still run concurrently.
 | request_id_test.exs | 7 | All tests |
 | rewrite_on_test.exs | 13 | All tests |
 | basic_auth_test.exs | 10 | All parsing, encoding, authentication and challenge tests |
-| ssl_test.exs | 22 | HSTS, forwarded headers and redirects |
+| ssl_test.exs | 35 | Configuration, HSTS, forwarded headers and redirects |
 | telemetry_test.exs | 5 | All tests including the crashing pipeline |
 | error_handler_test.exs | 5 | All tests including the invalid callback warning |
 | logger_test.exs | 5 | All tests including the Builder halt case |
@@ -87,10 +87,10 @@ still run concurrently.
 | conn/wrapper_error_test.exs | 2 | All tests including throw and exit |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 469 tests and 76 doctests are separate from the 178 local comparisons.
+These 482 tests and 76 doctests are separate from the 180 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
-`Plug.Conn.Query.decode_pair/2` directly. The selection omits three test files, the 13 SSL configuration tests and
+`Plug.Conn.Query.decode_pair/2` directly. The selection omits three test files and
 doctests outside HTML, cookies, query, session store and utilities. The
 connection suite redirects the adapter module name in inspection and
 upgrade error expectations. Plug still provides the connection struct,
@@ -326,7 +326,7 @@ end
 | Plug.forward/4 | forwardPath | Scope the path and script fields, dispatch to a module or named function, then restore both fields |
 | Plug.RequestId | requestId | Measure wire bytes, generate missing IDs, log metadata and update the connection |
 | Plug.BasicAuth | basicAccess, basicChallenge | Read options, encode and decode binaries, call Plug.Crypto and update the connection |
-| Plug.SSL | secureRequest, hstsHeader, redirectLocation | Resolve options, invoke providers, log and send responses through the generated connection module |
+| Plug.SSL | secureRequest, hstsHeader, redirectLocation, sslMissingOption, sslSessionDefaults, sslCiphers | Resolve options, invoke providers, log and send responses through the generated connection module |
 | Plug.RewriteOn | rewriteOn, rewriteHeader, rewriteScheme | Resolve rule options, read headers, parse addresses and ports, and update native fields |
 | Plug.Telemetry | instrument | Validate event names, read native clocks and execute telemetry events |
 | Plug.ErrorHandler | errorResponse | Install an overridable handler, preserve sent notifications, normalize exceptions and reraise |
@@ -583,9 +583,31 @@ Configure forwarded headers only behind a trusted proxy that replaces
 untrusted values. Configure a fixed redirect host when request hosts
 are not independently validated.
 
-The runner checks imports in the generated BEAM and executes the same
-22 middleware tests against both modules. `Plug.SSL.configure/1` and
-its 13 TLS option tests remain outside this port.
+### SSL option handling
+
+The optional `configure` object on `plug_ssl` adds `configure/1` and
+declares `:ssl` in the generated Mix application. It names three exported
+Temper functions. The compiler checks their argument and return types.
+
+| Manifest field | Temper function | Responsibility |
+| --- | --- | --- |
+| `missing` | `sslMissingOption` | Check key and certificate presence, including SNI and certificate pairs |
+| `sessions` | `sslSessionDefaults` | Decide whether the supplied versions support session reuse and secure renegotiation options |
+| `ciphers` | `sslCiphers` | Supply the ordered cipher names for an explicitly selected Plug profile |
+
+The [Elixir option adapter](../../src/ssl_options.ex) preserves bare socket
+flags and explicit overrides. It resolves files relative to the supplied
+OTP application, handles charlists and reads supported versions from OTP.
+The profiles reproduce Plug 1.18.1 behavior. The compatible profile includes
+legacy TLS versions. Choose deployment settings according to current
+security requirements.
+
+The runner checks the BEAM import of `configure/1` and runs all 35 SSL
+tests against both modules. A temporary Mix application tree for each VM
+keeps relative fixture paths and `Application.app_dir(:plug)` in agreement.
+Local comparisons cover 448 combinations of credentials, profiles, versions
+and overrides, plus absolute paths and ordered certificate pairs. These
+tests compare configuration results. They do not establish TLS connections.
 
 ## Trusted proxy rewrites
 
@@ -1430,5 +1452,5 @@ result type before writing files.
 The [production roadmap](../../ROADMAP.md) tracks outstanding compiler
 and integration work. The port still depends on Plug's connection struct,
 several host adapters and specialized templates. The upstream harness
-excludes CSRFProtection, Debugger, Session.COOKIE and SSL configuration.
+excludes CSRFProtection, Debugger and Session.COOKIE.
 Keep signing and encryption in established host libraries.

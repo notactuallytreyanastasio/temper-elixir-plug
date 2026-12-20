@@ -850,6 +850,16 @@
       "to_change_id": "37835876-c29b-4fa8-898c-4af2e7717313",
       "weight": 1.0
     },
+    "389649f6e015db462d0a": {
+      "author": "Codex",
+      "created_at": "2026-12-20T07:37:20.058057425+00:00",
+      "edge_id": "389649f6e015db462d0a",
+      "edge_type": "leads_to",
+      "from_change_id": "9dae8428-c2eb-48f9-8e3c-ddd12705ace8",
+      "rationale": "SSL option checks exposed avoidable exceptions in generated code",
+      "to_change_id": "f75ee79b-752e-40f7-a3a8-6bacd3ca1c2a",
+      "weight": 1.0
+    },
     "3a05e9ee94757fb77f29": {
       "author": "Codex",
       "created_at": "2026-12-20T04:42:50.612499523+00:00",
@@ -2050,6 +2060,16 @@
       "to_change_id": "5f2c11c6-7c2b-4ad4-b7a2-86244948a477",
       "weight": 1.0
     },
+    "7fd1f7470e75b1c1faaa": {
+      "author": "Codex",
+      "created_at": "2026-12-20T07:37:19.913037559+00:00",
+      "edge_id": "7fd1f7470e75b1c1faaa",
+      "edge_type": "leads_to",
+      "from_change_id": "91f85377-3a13-40c4-9888-380b1d6e8bde",
+      "rationale": "Verified imports, upstream results and portable policy tests",
+      "to_change_id": "9dae8428-c2eb-48f9-8e3c-ddd12705ace8",
+      "weight": 1.0
+    },
     "8074916f102a4c0d832d": {
       "author": "Codex",
       "created_at": "2026-12-20T02:29:18.229374394+00:00",
@@ -2498,6 +2518,16 @@
       "from_change_id": "63b7fb00-7fe0-4649-9108-980be48b4072",
       "rationale": "The graph is versioned and should only contain relevant project evidence.",
       "to_change_id": "962ac1ce-73a6-4b08-98f4-2e75e3c7d08d",
+      "weight": 1.0
+    },
+    "988a501b17719c18ba0e": {
+      "author": "Codex",
+      "created_at": "2026-12-20T07:35:59.031629001+00:00",
+      "edge_id": "988a501b17719c18ba0e",
+      "edge_type": "leads_to",
+      "from_change_id": "4341df24-4e6e-42ae-a6b2-ef289fe8555c",
+      "rationale": "Cover the 13 previously omitted path and SSL option tests without editing assertions",
+      "to_change_id": "91f85377-3a13-40c4-9888-380b1d6e8bde",
       "weight": 1.0
     },
     "98d4024e5c2f039dbe42": {
@@ -3858,6 +3888,16 @@
       "from_change_id": "f0fb8284-5fae-4540-a142-231e8d1f798e",
       "rationale": "Independent upstream behavior checks remained green.",
       "to_change_id": "a81d8c81-8f0f-44f4-869a-4970a409d185",
+      "weight": 1.0
+    },
+    "f25b18c57cfb8bd16fa0": {
+      "author": "Codex",
+      "created_at": "2026-12-20T07:34:56.044574858+00:00",
+      "edge_id": "f25b18c57cfb8bd16fa0",
+      "edge_type": "leads_to",
+      "from_change_id": "4fd2f1f1-a1ef-419f-b4a1-f0235ac5b58b",
+      "rationale": "Separate portable validation from host option and filesystem types",
+      "to_change_id": "4341df24-4e6e-42ae-a6b2-ef289fe8555c",
       "weight": 1.0
     },
     "f2662758a6d5deadabd6": {
@@ -5433,6 +5473,20 @@
       "title": "Verify Mix consumption, full local CLI and pinned upstream suites",
       "updated_at": "2026-12-20T00:48:33.063998897+00:00"
     },
+    "4341df24-4e6e-42ae-a6b2-ef289fe8555c": {
+      "author": "Codex",
+      "change_id": "4341df24-4e6e-42ae-a6b2-ef289fe8555c",
+      "created_at": "2026-12-20T07:34:55.902978614+00:00",
+      "description": "Check signatures of optional credential, session and cipher hooks. Preserve ordered options and bare socket flags. Use OTP for supported versions, application paths and native charlists. Declare :ssl only in Mix projects that opt into configure. Compatibility profiles mirror Plug 1.18.1 and do not choose a production TLS configuration.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "a706e126c66463b5cdc6f1acad971cf73fa7f0bf"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Keep Plug TLS option policy in Temper and native OTP integration in Elixir",
+      "updated_at": "2026-12-20T07:34:56.193305370+00:00"
+    },
     "447d6883-a591-4073-828c-0ca53dd499dc": {
       "author": "Codex",
       "change_id": "447d6883-a591-4073-828c-0ca53dd499dc",
@@ -5695,9 +5749,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Port Plug.SSL.configure/1 and enable the 13 excluded configuration tests",
-      "updated_at": "2026-12-20T07:31:16.032420888+00:00"
+      "updated_at": "2026-12-20T07:37:19.614716886+00:00"
     },
     "5062317a-389d-41b3-9378-2605646e63db": {
       "author": "Codex",
@@ -7190,6 +7244,20 @@
       "title": "Port Plug.RequestId using generated connection helpers and a lazy ID generator",
       "updated_at": "2026-12-20T03:37:21.270435825+00:00"
     },
+    "91f85377-3a13-40c4-9888-380b1d6e8bde": {
+      "author": "Codex",
+      "change_id": "91f85377-3a13-40c4-9888-380b1d6e8bde",
+      "created_at": "2026-12-20T07:35:58.813891659+00:00",
+      "description": "Make the fixture app directory coincide with the relative paths used by upstream tests. Retain the installed dependency BEAMs and isolate test files from the repository and between implementations. Keep the whole configure group and require direct test imports and generated policy imports.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "b18976422dc1ada0c561ed39c0f29c983462ea4d"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Run upstream SSL and static tests in a private Mix layout per VM",
+      "updated_at": "2026-12-20T07:35:58.917842714+00:00"
+    },
     "9262efe1-a0a4-40e5-9c41-250fa0e0eaae": {
       "author": "Codex",
       "change_id": "9262efe1-a0a4-40e5-9c41-250fa0e0eaae",
@@ -7447,6 +7515,20 @@
       "status": "completed",
       "title": "Carry sealed interface facts into template IR",
       "updated_at": "2026-12-19T21:51:21.747231019+00:00"
+    },
+    "9dae8428-c2eb-48f9-8e3c-ddd12705ace8": {
+      "author": "Codex",
+      "change_id": "9dae8428-c2eb-48f9-8e3c-ddd12705ace8",
+      "created_at": "2026-12-20T07:37:19.725788404+00:00",
+      "description": "Both variants passed 482 tests and 76 doctests. 180 local comparisons include 448 option combinations plus nested paths. 117 Mix tests, 210 portable checks, 154 CLI tests with missing unrelated tools skipped. Clippy clean. Inventory 49 interpreter matches, one IR-only and 44 gaps. Only Plug.Head has exact stripped-profile bytes. No live TLS handshake was tested.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "b18976422dc1ada0c561ed39c0f29c983462ea4d"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "All 35 upstream SSL tests pass with configure enabled",
+      "updated_at": "2026-12-20T07:37:19.822200847+00:00"
     },
     "9de6e39d-45a6-436d-98b4-c25181d954ee": {
       "author": "Codex",
@@ -9473,6 +9555,19 @@
       "status": "completed",
       "title": "Port four Deciduous hooks to Codex",
       "updated_at": "2026-12-19T18:04:08.331329395+00:00"
+    },
+    "f75ee79b-752e-40f7-a3a8-6bacd3ca1c2a": {
+      "author": "Codex",
+      "change_id": "f75ee79b-752e-40f7-a3a8-6bacd3ca1c2a",
+      "created_at": "2026-12-20T07:37:19.986706878+00:00",
+      "description": "Inspect predicate_chain in src/clauses.rs. sslMissingOption still emits throw and catch for AsNullable literals. Extend only proven simple returns with no observable work, retain lazy fallthrough, and verify with the interpreter and generated Plug code.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Lower nullable scalar and local guard returns without throw or catch",
+      "updated_at": "2026-12-20T07:37:19.986706878+00:00"
     },
     "f837a062-25ea-4afe-a161-2b7a29f41602": {
       "author": "Codex",
