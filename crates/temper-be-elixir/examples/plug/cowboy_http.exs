@@ -97,7 +97,11 @@ defmodule CowboyHTTPTest do
           assert post(transport, client, port, "/echo/42", "_method=pAtCh&message=edited") ==
                    {"HTTP/1.1 200 OK", "PATCH:42:edited"}
 
-          for framing <- [:fixed, :chunked], do: stream(transport, client, port, framing)
+          # Every byte value, spanning multiple TLS records and request chunks.
+          large = :binary.copy(:erlang.list_to_binary(Enum.to_list(0..255)), 512)
+          for framing <- [:fixed, :chunked], payload <- [<<0, 13, 10, 128>>, large] do
+            stream(transport, client, port, framing, payload)
+          end
 
           assert post(transport, client, port, "/bad-query") ==
                    {"HTTP/1.1 400 Bad Request", "bad query"}
@@ -108,15 +112,14 @@ defmodule CowboyHTTPTest do
     end
   end
 
-  defp stream(transport, client, port, framing) do
+  defp stream(transport, client, port, framing, payload) do
     {header, head, tail} =
       case framing do
         :fixed ->
-          {"content-length: 6", <<255, 1>>, <<0, 13, 10, 128>>}
+          {"content-length: #{2 + byte_size(payload)}", <<255, 1>>, payload}
 
         :chunked ->
-          {"transfer-encoding: chunked", <<"2\r\n", 255, 1, "\r\n">>,
-           <<"4\r\n", 0, 13, 10, 128, "\r\n0\r\n\r\n">>}
+          {"transfer-encoding: chunked", <<"2\r\n", 255, 1, "\r\n">>, request_chunks(payload)}
       end
 
     {:ok, socket} = transport.connect(@localhost, port, [:binary, active: false] ++ client, 5000)
@@ -139,10 +142,20 @@ defmodule CowboyHTTPTest do
       first = <<"2\r\n", 255, 1, "\r\n">>
       assert read_prefix(transport, socket, prefix, byte_size(first)) == first
       :ok = transport.send(socket, tail)
-      assert read(transport, socket, "") == <<"6\r\n", 0, 13, 10, 128, 0, 255, "\r\n0\r\n\r\n">>
+      size = Integer.to_string(byte_size(payload) + 2, 16)
+      assert read(transport, socket, "") ==
+               <<size::binary, "\r\n", payload::binary, 0, 255, "\r\n0\r\n\r\n">>
     after
       transport.close(socket)
     end
+  end
+
+  defp request_chunks(""), do: "0\r\n\r\n"
+
+  defp request_chunks(data) do
+    size = min(16_384, byte_size(data))
+    <<chunk::binary-size(size), rest::binary>> = data
+    [Integer.to_string(size, 16), "\r\n", chunk, "\r\n" | request_chunks(rest)]
   end
 
   defp read_headers(transport, socket, data) do

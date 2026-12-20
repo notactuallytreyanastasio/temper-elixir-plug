@@ -542,23 +542,27 @@ down after the requests.
 
 The [wire tests](cowboy_http.exs) run the same `/stream` route against
 upstream Plug 1.18.1 and both builds of the replacement. Each listener
-receives one request with a content length and one using chunked transfer
-encoding. HTTP and verified HTTPS exercise all four combinations per build.
+receives both payload sizes with a content length and with chunked
+transfer encoding. HTTP and verified HTTPS exercise eight combinations
+per build, for 24 exchanges in total.
 
-The client sends two bytes, then waits for their echo before sending the
-remaining four. This forces `read_body/2` to return `:more` and proves
+The client sends two bytes, then waits for their echo before sending
+the rest of the request. This forces `read_body/2` to return `:more` and proves
 that the server can send a response while the request is still arriving.
 The router threads the returned connection through `send_chunked/2`,
 `chunk/2` and the final read. It checks that empty nested iodata leaves
 the connection unchanged, then appends two bytes to the final payload.
 
 The client checks the status, content type, chunked transfer encoding,
-absence of content length, and the exact two-byte and six-byte frames
-followed by one terminating zero chunk. The data includes NUL, CRLF and
-invalid UTF-8. Socket reads may split or combine the frames. The test
-uses the first complete frame to coordinate the exchange without sleeps.
-It covers HTTP/1.1 and small binary bodies. Large transfers, disconnects
-and HTTP/2 flow control remain open.
+absence of content length, and the exact contents of both response
+frames followed by one terminating zero chunk. The small case sends four
+more bytes including NUL, CRLF and invalid UTF-8. The large case sends
+128 KiB containing every byte value repeated 512 times. With chunked
+requests the client splits that tail into eight 16 KiB chunks. The server
+appends two bytes, so the expected final data frame contains 6 or 131,074
+bytes. Socket reads may split or combine the frames. The first complete
+frame coordinates the exchange without sleeps. Client disconnects and
+HTTP/2 flow control remain open.
 
 ### Downstream Mix dependency
 
