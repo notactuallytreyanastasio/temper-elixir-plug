@@ -490,6 +490,16 @@
       "to_change_id": "6de3fb3b-16cf-49d5-b101-f6d1595deac6",
       "weight": 1.0
     },
+    "0fd5d9184ecc6edf57cc": {
+      "author": "Codex",
+      "created_at": "2026-12-20T17:27:57.538757844+00:00",
+      "edge_id": "0fd5d9184ecc6edf57cc",
+      "edge_type": "leads_to",
+      "from_change_id": "d497e2ea-737c-4231-b8bb-d57eee43abe1",
+      "rationale": "Check listener-driven draining in addition to peer shutdown",
+      "to_change_id": "d586e865-daec-449f-97f3-711a91963e75",
+      "weight": 1.0
+    },
     "1088ee0b7a4120985fe6": {
       "author": "Codex",
       "created_at": "2026-12-20T11:05:04.053740253+00:00",
@@ -1970,6 +1980,16 @@
       "to_change_id": "0ee662e9-857a-4958-81ec-7e0f31c10b4e",
       "weight": 1.0
     },
+    "4e4783d56315c05c441c": {
+      "author": "Codex",
+      "created_at": "2026-12-20T17:28:08.569453797+00:00",
+      "edge_id": "4e4783d56315c05c441c",
+      "edge_type": "leads_to",
+      "from_change_id": "ca3a115f-14a6-4559-9640-6817ba7980d3",
+      "rationale": "Advance the Plug port from transport checks to remaining renderer behavior",
+      "to_change_id": "1455ad7d-1e16-4c6e-8273-26e515428426",
+      "weight": 1.0
+    },
     "4e8cc3a9258bdba3d933": {
       "author": "Codex",
       "created_at": "2026-12-20T05:16:24.090295316+00:00",
@@ -3448,6 +3468,16 @@
       "from_change_id": "91f85377-3a13-40c4-9888-380b1d6e8bde",
       "rationale": "Verified imports, upstream results and portable policy tests",
       "to_change_id": "9dae8428-c2eb-48f9-8e3c-ddd12705ace8",
+      "weight": 1.0
+    },
+    "8051595fde296893a30d": {
+      "author": "Codex",
+      "created_at": "2026-12-20T17:27:39.043664212+00:00",
+      "edge_id": "8051595fde296893a30d",
+      "edge_type": "leads_to",
+      "from_change_id": "09f6ee86-2f38-4a81-a7ed-4f24489ed894",
+      "rationale": "Force an observable connection stall with sufficient stream credit",
+      "to_change_id": "d497e2ea-737c-4231-b8bb-d57eee43abe1",
       "weight": 1.0
     },
     "8074916f102a4c0d832d": {
@@ -5680,6 +5710,16 @@
       "to_change_id": "8952cd30-c864-404e-96eb-9544f287b476",
       "weight": 1.0
     },
+    "daee7d6ae4da9b86a4c7": {
+      "author": "Codex",
+      "created_at": "2026-12-20T17:28:07.811809548+00:00",
+      "edge_id": "daee7d6ae4da9b86a4c7",
+      "edge_type": "leads_to",
+      "from_change_id": "d586e865-daec-449f-97f3-711a91963e75",
+      "rationale": "Validate both shutdown directions in the pinned transport matrix",
+      "to_change_id": "ca3a115f-14a6-4559-9640-6817ba7980d3",
+      "weight": 1.0
+    },
     "db15f895bff966a7de78": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T21:46:25.340660586+00:00",
@@ -7010,9 +7050,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Verify Plug HTTP/2 connection-level response credit and graceful shutdown",
-      "updated_at": "2026-12-20T17:22:39.038063835+00:00"
+      "updated_at": "2026-12-20T17:28:08.296907616+00:00"
     },
     "0a163b91-e002-4baa-b3c6-b0f179f004e7": {
       "author": "Codex",
@@ -7294,6 +7334,19 @@
       "status": "completed",
       "title": "Match 800 preparation cases and pass 64 selected upstream tests on both targets",
       "updated_at": "2026-12-20T00:05:12.830671009+00:00"
+    },
+    "1455ad7d-1e16-4c6e-8273-26e515428426": {
+      "author": "Codex",
+      "change_id": "1455ad7d-1e16-4c6e-8273-26e515428426",
+      "created_at": "2026-12-20T17:28:08.436667616+00:00",
+      "description": "Use the pinned Plug 1.18.1 renderer to compare deterministic full pages in addition to existing Markdown and copy controls. Track dynamic fragments explicitly, classify gaps and move rendering behavior into Temper where practical. Verify both host and native consumers, preserve escaping and keep upstream tests green.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Measure and reduce Plug.Debugger full HTML differences",
+      "updated_at": "2026-12-20T17:28:08.436667616+00:00"
     },
     "14b298b9-7d03-4ab6-a1f0-d2a719fb8455": {
       "author": "Robert  Grayson",
@@ -14135,6 +14188,20 @@
       "title": "Recover a single fallible assignment as a nullable binding and keep loop jumps explicit",
       "updated_at": "2026-12-20T15:58:16.527112609+00:00"
     },
+    "ca3a115f-14a6-4559-9640-6817ba7980d3": {
+      "author": "Codex",
+      "change_id": "ca3a115f-14a6-4559-9640-6817ba7980d3",
+      "created_at": "2026-12-20T17:28:07.636389275+00:00",
+      "description": "18 connections and 36 request streams across upstream Plug and two replacement builds. Reference and host passed 3 tests each, both replacements passed 5 each. Isolated replacement matched all 362 exports in 60 modules and passed 565 upstream tests and 76 doctests. No production code or BEAM parity changes. Multi-connection drain and grace timeout remain untested.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "57d218335b48addd858f3f0cf60026b2a5134292"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Plug and generated replacement drain HTTP/2 streams over cleartext and verified TLS",
+      "updated_at": "2026-12-20T17:28:07.955166675+00:00"
+    },
     "cac0751e-475f-4ef5-96ba-b487b95b588c": {
       "author": "Codex",
       "change_id": "cac0751e-475f-4ef5-96ba-b487b95b588c",
@@ -14474,6 +14541,20 @@
       "title": "Verify request and response prepend operations across adapters and states",
       "updated_at": "2026-12-20T00:59:39.179535956+00:00"
     },
+    "d497e2ea-737c-4231-b8bb-d57eee43abe1": {
+      "author": "Codex",
+      "change_id": "d497e2ea-737c-4231-b8bb-d57eee43abe1",
+      "created_at": "2026-12-20T17:27:38.668165144+00:00",
+      "description": "Exhaustion at exactly 65535 bytes on the first upload stalled its empty terminal DATA frame in the pinned Cowboy build. Leave one byte after 65534, observe the first byte of stream 3, then synchronize stream-only credit on a PING before a one-byte connection grant. Verify client GOAWAY lets the accepted upload finish.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "5d14f6f23a2b7382b26b85b10b3a386f543c291c"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Distinguish HTTP/2 connection credit from per-stream windows by splitting a two-byte echo",
+      "updated_at": "2026-12-20T17:27:39.332105848+00:00"
+    },
     "d49f4c38-32e9-4739-b459-c9f2f2f9a742": {
       "author": "Codex",
       "change_id": "d49f4c38-32e9-4739-b459-c9f2f2f9a742",
@@ -14487,6 +14568,20 @@
       "status": "completed",
       "title": "Both Debugger Markdown forms match the pinned renderer across 16 request variants",
       "updated_at": "2026-12-20T12:46:08.471893826+00:00"
+    },
+    "d586e865-daec-449f-97f3-711a91963e75": {
+      "author": "Codex",
+      "change_id": "d586e865-daec-449f-97f3-711a91963e75",
+      "created_at": "2026-12-20T17:27:57.204931591+00:00",
+      "description": "Call the adapter shutdown API in a separate task after the first binary echo. Observe GOAWAY for the maximum stream ID and then stream 1. Only then finish the request and verify the full response, normal worker exit, socket close and task result. Keep pinned Cowboy semantics distinct from general HTTP/2 guarantees.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "e20d7df4bd8e06f75a9aef286fab69d07170837d"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Observe both phases of listener shutdown while a Plug request is active",
+      "updated_at": "2026-12-20T17:27:57.699164441+00:00"
     },
     "d5e78ecf-46d3-497b-9644-07627fbe5dd7": {
       "author": "Robert  Grayson",
