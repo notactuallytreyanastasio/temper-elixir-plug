@@ -262,7 +262,7 @@ defmodule Consumer.DebuggerTest do
     assert body =~ ":original"
   end
 
-  test "Markdown body and HTML copy match Plug.Debugger byte for byte" do
+  test "Markdown and complete HTML match Plug.Debugger byte for byte" do
     for accept <- [
           [],
           ["text/plain"],
@@ -285,13 +285,40 @@ defmodule Consumer.DebuggerTest do
       {500, actual_fields, actual_body} = Test.sent_resp(conn)
       assert actual_fields == fields
 
-      if {"content-type", "text/html; charset=utf-8"} in fields do
-        [_, copy] = Regex.run(~r/role="copy-contents">(.*?)<\/textarea>/s, body)
-        assert [_, ^copy] = Regex.run(~r/role="copy-contents">(.*?)<\/textarea>/s, actual_body)
-      else
-        assert {"content-type", "text/markdown; charset=utf-8"} in fields
-        assert actual_body == body
+      assert actual_body == body
+    end
+  end
+
+  @tag :tmp_dir
+  test "full HTML includes styles, session, source and clause diagnostics", %{tmp_dir: dir} do
+    source = Path.join(dir, "sample.ex")
+    File.write!(source, "  first\n  <second> & third\n")
+    stack = [{String, :upcase, [42], file: source, line: 2}]
+    url = "https://example.org:444/jobs?q=%3Ctest%3E"
+    reason = RuntimeError.exception("Expected `Plug.Conn.send_resp/3` and <text>")
+
+    for style <- [[], [primary: "#c0ffee", logo: nil], [dark: [primary: "#ffeedd"]]] do
+      opts = [style: style, otp_app: :elixir, banner: {Endpoint, :banner, []}]
+
+      render = fn test, debugger ->
+        conn =
+          test.conn(:get, url)
+          |> Map.put(:req_headers, [{"accept", "text/html"}, {"x-note", "<value>"}])
+          |> test.init_test_session(%{"s" => "<session>"})
+
+        debugger.render(conn, 500, :error, reason, stack, opts)
+        test.sent_resp(conn)
       end
+
+      {500, fields, body} = render.(Plug.Test, Plug.Debugger)
+      {500, actual_fields, actual_body} = render.(Test, Debugger)
+      assert actual_fields == fields
+      assert actual_body == body
+      assert actual_body =~ "Attempted function clauses"
+      assert actual_body =~ "Called with 1 arguments"
+      assert actual_body =~ "&lt;second&gt; &amp; third"
+      assert actual_body =~ "&lt;session&gt;"
+      assert actual_body =~ "&lt;value&gt;"
     end
   end
 
