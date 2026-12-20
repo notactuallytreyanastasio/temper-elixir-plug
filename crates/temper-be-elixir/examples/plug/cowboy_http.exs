@@ -105,14 +105,14 @@ defmodule CowboyHTTPTest do
           end
 
           for framing <- [:fixed, :chunked] do
-            json_http1(transport, client, port, framing)
+            parser_http1(transport, client, port, framing)
             disconnect(transport, client, port, framing)
 
             assert post(transport, client, port, "/echo/42") ==
                      {"HTTP/1.1 201 Created", "42:hello world"}
           end
 
-          http2_connection(scheme, transport, client, port, &json_http2/2)
+          http2_connection(scheme, transport, client, port, &parser_http2/2)
           http2_connection(scheme, transport, client, port, &http2_reset/2)
           http2_connection(scheme, transport, client, port, &http2_drain/2)
 
@@ -152,22 +152,74 @@ defmodule CowboyHTTPTest do
     ]
   end
 
-  defp check_json(fields, bytes, status, data) do
+  defp field(name, data) do
+    "--temper\r\nContent-Disposition: form-data; name=\"#{name}\"\r\n\r\n" <> data <> "\r\n"
+  end
+
+  defp file_part(disposition, bytes) do
+    "--temper\r\nContent-Disposition: form-data; name=\"file\"; " <>
+      disposition <>
+      "\r\nContent-Type: application/octet-stream\r\n\r\n" <> bytes <> "\r\n"
+  end
+
+  defp upload_cases do
+    # Include a partial delimiter and all 256 byte values. The large request
+    # and its Base64 response both exceed the default HTTP/2 frame size.
+    small = <<0, 255, 13, 10, 128>> <> "\r\n--tempeX"
+    large = :binary.copy(:erlang.list_to_binary(Enum.to_list(0..255)), 96)
+    tags = field("tags[]", "first") <> field("tags[]", "π")
+    expected_tags = %{"tags" => ["first", "π"]}
+
+    upload = fn name, bytes ->
+      %{"name" => name, "type" => "application/octet-stream", "data" => Base.encode64(bytes)}
+    end
+
+    for {parts, status, result} <- [
+          {tags <> field("id", "body"), 200, expected_tags},
+          {field("tags[]", "first") <>
+             file_part(~s(filename="data.bin"), small) <> field("tags[]", "π"), 200,
+           Map.put(expected_tags, "file", upload.("data.bin", small))},
+          {file_part(~s(filename="empty.bin"), ""), 200, %{"file" => upload.("empty.bin", "")}},
+          {field("text", <<255>>), 400, %{"error" => 400}},
+          {file_part("filename*=utf-8''%CF%80.bin", large) <> tags, 200,
+           Map.put(expected_tags, "file", upload.("π.bin", large))},
+          {file_part(~s(filename=""), "") <> field("caption", "none"), 200,
+           %{"caption" => "none"}}
+        ] do
+      expected =
+        if status == 200, do: Map.merge(%{"id" => "42", "keep" => "yes"}, result), else: result
+
+      {"/upload/42?id=query&keep=yes", "multipart/form-data; boundary=temper",
+       parts <> "--temper--\r\n", status, expected}
+    end
+  end
+
+  defp parser_cases do
+    json =
+      for {type, body, status, data} <- json_cases() do
+        expected =
+          if status == 200,
+            do: Map.merge(%{"id" => "a/b", "value" => "default"}, data),
+            else: data
+
+        {@json_path, type, body, status, expected}
+      end
+
+    json ++ upload_cases() ++ [{"/json/after", "application/json", "{}", 200, %{"id" => "after"}}]
+  end
+
+  defp check_json(fields, bytes, expected) do
     assert {"content-type", "application/json; charset=utf-8"} in fields
     assert {"content-length", Integer.to_string(byte_size(bytes))} in fields
-
-    expected =
-      if status == 200, do: Map.merge(%{"id" => "a/b", "value" => "default"}, data), else: data
-
     assert JSON.decode!(bytes) === expected
   end
 
   # Keep the connection open through parser errors and read exactly one response.
-  defp json_http1(transport, client, port, framing) do
+  defp parser_http1(transport, client, port, framing) do
     {:ok, socket} = transport.connect(@localhost, port, [:binary, active: false] ++ client, 5000)
 
     try do
-      for {type, body, status, expected} <- json_cases() do
+      for {path, type, body, status, expected} <- parser_cases() do
         payload =
           case framing do
             :fixed -> ["content-length: #{byte_size(body)}\r\n\r\n", body]
@@ -176,7 +228,7 @@ defmodule CowboyHTTPTest do
 
         :ok =
           transport.send(socket, [
-            "POST #{@json_path} HTTP/1.1\r\nhost: localhost\r\ncontent-type: #{type}\r\n",
+            "POST #{path} HTTP/1.1\r\nhost: localhost\r\ncontent-type: #{type}\r\n",
             payload
           ])
 
@@ -192,36 +244,50 @@ defmodule CowboyHTTPTest do
 
         {"content-length", length} = List.keyfind(fields, "content-length", 0)
         bytes = read_prefix(transport, socket, prefix, String.to_integer(length))
-        check_json(fields, bytes, status, expected)
+        check_json(fields, bytes, expected)
       end
     after
       transport.close(socket)
     end
   end
 
-  defp json_http2({transport, socket} = conn, headers) do
+  defp parser_http2({transport, socket} = conn, headers) do
     :ok = transport.send(socket, ["PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n", :cow_http2.settings(%{})])
 
-    Enum.reduce(json_cases(), {1, :cow_hpack.init(), :cow_hpack.init()}, fn
-      {type, body, status, expected}, {id, encoder, decoder} ->
+    Enum.reduce(parser_cases(), {1, :cow_hpack.init(), :cow_hpack.init()}, fn
+      {path, type, body, status, expected}, {id, encoder, decoder} ->
         {request, encoder} =
-          :cow_hpack.encode(headers ++ [{":path", @json_path}, {"content-type", type}], encoder)
+          :cow_hpack.encode(headers ++ [{":path", path}, {"content-type", type}], encoder)
 
         frames =
           if body == "" do
             :cow_http2.headers(id, :fin, request)
           else
-            [:cow_http2.headers(id, :nofin, request), :cow_http2.data(id, :fin, body)]
+            [:cow_http2.headers(id, :nofin, request), data_frames(id, body)]
           end
 
         :ok = transport.send(socket, frames)
         assert {:headers, ^id, :nofin, :head_fin, block} = next_frame(conn)
         {fields, decoder} = :cow_hpack.decode(block, decoder)
         assert {":status", Integer.to_string(status)} in fields
-        assert {:data, ^id, :fin, bytes} = next_frame(conn)
-        check_json(fields, bytes, status, expected)
+        bytes = response_data(conn, id, "")
+        check_json(fields, bytes, expected)
         {id + 2, encoder, decoder}
     end)
+  end
+
+  defp data_frames(id, <<chunk::binary-size(16384), rest::binary>>) when rest != "",
+    do: [:cow_http2.data(id, :nofin, chunk) | data_frames(id, rest)]
+
+  defp data_frames(id, last), do: [:cow_http2.data(id, :fin, last)]
+
+  defp response_data(conn, id, acc) do
+    assert {:data, ^id, fin, bytes} = next_frame(conn)
+
+    case fin do
+      :fin -> acc <> bytes
+      :nofin -> response_data(conn, id, acc <> bytes)
+    end
   end
 
   defp stream(transport, client, port, framing, payload) do

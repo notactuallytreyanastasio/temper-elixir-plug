@@ -2,7 +2,7 @@ defmodule EchoRouter do
   use Plug.Router
 
   @parsers Plug.Parsers.init(
-             parsers: [:urlencoded, :json],
+             parsers: [:urlencoded, :json, :multipart],
              json_decoder: JSON,
              pass: ["application/octet-stream"]
            )
@@ -14,7 +14,11 @@ defmodule EchoRouter do
   defp parse_request(conn, _) do
     Plug.Parsers.call(conn, @parsers)
   rescue
-    error in [Plug.Parsers.ParseError, Plug.Parsers.UnsupportedMediaTypeError] ->
+    error in [
+      Plug.Parsers.BadEncodingError,
+      Plug.Parsers.ParseError,
+      Plug.Parsers.UnsupportedMediaTypeError
+    ] ->
       status = Plug.Exception.status(error)
       conn |> json_response(status, %{"error" => status}) |> Plug.Conn.halt()
   end
@@ -27,6 +31,24 @@ defmodule EchoRouter do
 
   post "/json/:id" do
     json_response(conn, 200, conn.params)
+  end
+
+  post "/upload/:id" do
+    data =
+      Map.new(conn.params, fn
+        {key, %Plug.Upload{} = file} ->
+          {key,
+           %{
+             "name" => file.filename,
+             "type" => file.content_type,
+             "data" => Base.encode64(File.read!(file.path))
+           }}
+
+        field ->
+          field
+      end)
+
+    json_response(conn, 200, data)
   end
 
   post "/echo/:id" do
