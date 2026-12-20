@@ -1,7 +1,8 @@
 # Temper to Elixir
 
-This experimental backend translates a single Temper module to an Elixir
-module. It is included in the default CLI build. Select it explicitly with
+This experimental backend translates Temper libraries to Elixir modules.
+It supports [function imports](#function-imports) within a library.
+The default CLI build includes the backend. Select it explicitly with
 `-b elixir`. The existing default output targets stay the same.
 
 [Production roadmap](ROADMAP.md) · [From game state to Plug (SVG)](progress.svg) · [Combined illustrated guide](walkthrough.svg) · [Quick overview](backend.svg) · [Connection example and BEAM comparison](examples/connections/README.md)
@@ -46,7 +47,7 @@ requires a matrix update. Runtime mismatches always fail the test.
 
 ## Mix projects
 
-Each single-module library has a generated `mix.exs` alongside `run.exs`.
+Each supported library has a generated `mix.exs` alongside `run.exs`.
 The Mix application uses the snake case library name prefixed with
 `temper_`. The counter example can run with no Hex dependencies.
 
@@ -66,6 +67,51 @@ keep their existing startup behavior.
 The telemetry binding also declares `{:telemetry, "~> 1.0"}`. The
 [Plug smoke test](examples/plug/mix_smoke.sh) exercises a separate
 consumer. Elixir 1.18 and OTP 27 are the tested baseline.
+
+## Function imports
+
+A library can import exported scalar functions from directory modules.
+The compiler emits the dependencies before the root in `lib/main.ex`.
+Only the root has `temper_main/0`. A private helper stays private to its
+defining module. Calls and captures use the exporting module's name, so
+two modules can export the same function name.
+
+The [shared fixture](../temper-funtests/cases/imports/functions/functions.temper.md)
+uses the same function as a direct call and a reducer.
+
+```temper
+let { normSquared } = import("./exporter/");
+export let norm(x: Float64, y: Float64): Float64 {
+  normSquared(x, y).sqrt()
+}
+export let something(vals: Listed<Float64>): Float64 {
+  vals.reduceFrom(0.0, normSquared)
+}
+```
+
+For a library named `demo`, the compiler emits these functions.
+
+```elixir
+def norm(x, y) do
+  temper_math(:sqrt, Temper.Demo.Exporter.norm_squared(x, y))
+end
+
+def something(state, vals) do
+  {Enum.reduce(temper_items(state, vals), 0.0, &Temper.Demo.Exporter.norm_squared(&2, &1)), state}
+end
+```
+
+Temper passes the accumulator first. Elixir passes the element first,
+so the capture reverses the arguments. The state argument belongs to
+`Listed`, which can refer to a mutable builder. The remote function takes
+only its two floats.
+
+Directory dependencies currently require functions only, no initialization
+work, and no tests of their own. Root tests can call imported functions.
+Exports must be non-generic, non-bubbling, state-free functions with
+required scalar parameters and a scalar or void result. Supported scalar
+types are Boolean, Int32, Int64, Float64 and String. Paths that collapse
+to the same Elixir name are rejected.
 
 ## Running generated tests
 
@@ -977,7 +1023,7 @@ The compiler generates host-facing callback modules from an optional
 - Static-only interfaces generate ordinary modules. Interfaces that mix
   static and instance members, optional interface arguments, nonconstant
   static initializers, exported mutable module state,
-  cross-module imports, most core and
+  imported classes and module values, most core and
   standard library APIs, generators and async functions
   remain open. Unsupported reachable nodes produce translation errors. Check the source location when available.
 

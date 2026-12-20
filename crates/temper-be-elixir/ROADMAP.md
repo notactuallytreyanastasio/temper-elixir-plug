@@ -8,7 +8,7 @@ for each architectural decision.
 
 | Area | Current evidence | Remaining release criterion |
 | --- | --- | --- |
-| Language semantics | [94 shared cases](tests/conformance.tsv) with 60 interpreter and Elixir matches including all seven mandatory cases and both Float64 fixtures, one IR-only match and 33 translation gaps | Resolve or justify each gap, then check coverage beyond this testkit inventory. |
+| Language semantics | [94 shared cases](tests/conformance.tsv) with 61 interpreter and Elixir matches including all seven mandatory cases and both Float64 fixtures, one IR-only match and 32 translation gaps | Resolve or justify each gap, then check coverage beyond this testkit inventory. |
 | Plug interop | [358/362 host exports](examples/plug/API_COVERAGE.md) and [362/362 native exports across 60 matching modules](examples/plug/NATIVE_API_COVERAGE.md), [101 matching native function specs](examples/plug/NATIVE_API_COVERAGE.md#function-specs), 23 callback signatures, 40 public types, [31 remote types resolved without Plug](examples/plug/README.md#remote-type-resolution), 153 portable functions, 207 local comparisons, fourteen pipeline tests in each of three profiles, [222 host, 65 native and ten isolated Mix checks](examples/plug/README.md#mix-and-pinned-integration-checks), [362 replacement exports under 60 original module names](examples/plug/README.md#replacement-package), [five HTTP and HTTPS checks each with precompiled and Mix-built plug_cowboy](examples/plug/README.md#downstream-mix-dependency), [24 completed and 12 interrupted streaming exchanges](examples/plug/README.md#streaming-http-bodies), 565 upstream tests and 76 doctests across all 31 files per target on four profiles of Plug 1.18.1 | Expand application coverage beyond a path override and separately built Erlang dependencies. |
 | Types and control flow | Sealed struct clauses, protocols with inherited properties and default methods, native functional interfaces, shared checks for nested host callbacks | Cover optional and bubbling callbacks, general dispatch, typed cross-module imports, stateful callbacks and errors. Test warnings on supported Elixir releases. |
 | OTP | Opt-in local actor demo and a generated Plug application with distinct upload worker and cookie cache lifetimes | Map supported semantics to RFC 665 and test lifecycle and failure cases under concurrency. |
@@ -38,9 +38,10 @@ for each architectural decision.
    Optional defaults in `functions-defaulting` match all 20 lines, including
    side effects on computed null. [Runtime interface checks](README.md#runtime-interface-checks)
    and widened constants cover all seven lines in `casts-as-expr`.
-   Start cross-module imports with `imports-functions`, including a captured
-   function reference and a direct call. Exported mutable state remains
-   a separate gap.
+   [Function imports](README.md#function-imports) now cover `imports-functions`,
+   including a direct call and reducer capture. Extend this to values with
+   initialization order and one-time evaluation in `imports-values`.
+   Exported mutable state remains a separate gap.
 3. Expand to arbitrary binaries, iodata and request-body parsers.
    Track remaining native dependencies in multipart and adapters explicitly.
    Measure [body scanner reductions](examples/plug/README.md#multipart-body-benchmark)
