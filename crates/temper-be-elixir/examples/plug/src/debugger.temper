@@ -33,3 +33,14 @@ export let debuggerMarkdown(
   } else { "" };
   "# ${title} at ${method} ${path}\n\nException:\n\n    ${exception}\n\n## Connection details\n\n### Params\n\n    ${params}\n\n### Request info\n\n  * URI: ${origin}${path}\n  * Query string: ${query}\n\n${fields}### Session\n\n    ${session}\n"
 }
+
+// The host resolves existing atoms and parses the full BEAM integer range.
+export let debuggerReference<T>(
+  capture: String, invalid: T, resolve: fn (List<String>, String, String): T,
+): T {
+  let parts = capture.split("/");
+  if (parts.length != 2) { return invalid; }
+  let path = parts[0].split(".");
+  let last = path.length - 1;
+  resolve(path.slice(0, last), path[last], parts[1])
+}

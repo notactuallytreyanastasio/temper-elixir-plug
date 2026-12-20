@@ -24,3 +24,21 @@ test("debugger Markdown indents exception lines and omits headers in the embedde
   let full = debuggerMarkdown("Error", "GET", "/", "one", "%{}", "http://host:80", "", headers, "nil", true);
   assert(full.indexOf("### Headers\n  \n  * accept: text/html\n\n### Session") is StringIndex);
 }
+
+test("debugger separates nested names and leaves arity text for the host") {
+  let resolve: fn (List<String>, String, String): String =
+    fn (names: List<String>, member: String, arity: String): String {
+      let path = names.join(":") { (part: String): String => part };
+      "${path}|${member}|${arity}"
+    };
+  assert(debuggerReference<String>("Plug.Conn.send_resp/3", "bad", resolve) == "Plug:Conn|send_resp|3");
+  assert(debuggerReference<String>("ok?/0", "bad", resolve) == "|ok?|0");
+  assert(debuggerReference<String>("List.first/+1", "bad", resolve) == "List|first|+1");
+}
+
+test("debugger rejects extra and missing arity separators before resolving names") {
+  let never: fn (List<String>, String, String): Int =
+    fn (names: List<String>, member: String, arity: String): Int { panic() };
+  assert(debuggerReference<Int>("Plug.Conn.send_resp", -1, never) == -1);
+  assert(debuggerReference<Int>("Plug.Conn.send_resp/3/", -1, never) == -1);
+}
