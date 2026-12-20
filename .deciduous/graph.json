@@ -430,6 +430,16 @@
       "to_change_id": "862259e2-940d-41d1-a6cd-ca7215f1d4f3",
       "weight": 1.0
     },
+    "18b950c314efa4102782": {
+      "author": "Codex",
+      "created_at": "2026-12-20T07:05:37.173328468+00:00",
+      "edge_id": "18b950c314efa4102782",
+      "edge_type": "leads_to",
+      "from_change_id": "1f00d8e6-942a-4820-b56d-21d41b83270d",
+      "rationale": "Keep existing assignment and control-flow semantics while removing unused initial bindings",
+      "to_change_id": "9054d6d9-7908-4d55-9280-e5978614eab8",
+      "weight": 1.0
+    },
     "1a5e602bf3267ec657b2": {
       "author": "Codex",
       "created_at": "2026-12-20T00:48:33.256840568+00:00",
@@ -558,6 +568,16 @@
       "from_change_id": "ec2ae2a2-b66b-4548-8108-e0b1a87eac1b",
       "rationale": "Use the checked dispatch to generate parse/5 clauses",
       "to_change_id": "eef56497-16e1-4a08-84a9-1961aeb9d461",
+      "weight": 1.0
+    },
+    "277d6bc51f258757b31a": {
+      "author": "Codex",
+      "created_at": "2026-12-20T07:07:15.339086648+00:00",
+      "edge_id": "277d6bc51f258757b31a",
+      "edge_type": "leads_to",
+      "from_change_id": "7a983d3a-66f0-4743-98d3-94d52d924f35",
+      "rationale": "Discarded assignment support leaves value-producing blocks to lower",
+      "to_change_id": "693aa1c1-deab-4854-8007-d9d4e4bc11c4",
       "weight": 1.0
     },
     "27a1e92e9da39eb0c837": {
@@ -2398,6 +2418,16 @@
       "from_change_id": "6b86ac62-776f-4835-8154-c25622154f05",
       "rationale": "Comma-separated headers require splitting, trimming and filtering without reordering.",
       "to_change_id": "26f1f66f-43e6-4946-b647-9be9f9452082",
+      "weight": 1.0
+    },
+    "97045841df8ba3d8a526": {
+      "author": "Codex",
+      "created_at": "2026-12-20T07:07:15.188207702+00:00",
+      "edge_id": "97045841df8ba3d8a526",
+      "edge_type": "leads_to",
+      "from_change_id": "9054d6d9-7908-4d55-9280-e5978614eab8",
+      "rationale": "Verify conditional assignment, enclosing reads and state threading",
+      "to_change_id": "7a983d3a-66f0-4743-98d3-94d52d924f35",
       "weight": 1.0
     },
     "9753d6d3fe4c84d0c718": {
@@ -4535,9 +4565,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Recover assignment statements from discarded Void block values",
-      "updated_at": "2026-12-20T07:03:56.171200973+00:00"
+      "updated_at": "2026-12-20T07:05:36.552758015+00:00"
     },
     "1f9f688e-01da-4d48-bed7-db4630a0ce4b": {
       "author": "Codex",
@@ -6162,6 +6192,19 @@
       "title": "Generated ETS passes upstream, Mix, contention and bounded-retry checks",
       "updated_at": "2026-12-20T04:20:42.309904965+00:00"
     },
+    "693aa1c1-deab-4854-8007-d9d4e4bc11c4": {
+      "author": "Codex",
+      "change_id": "693aa1c1-deab-4854-8007-d9d4e4bc11c4",
+      "created_at": "2026-12-20T07:07:15.269054957+00:00",
+      "description": "Next control-flow-loops uses postfix increment inside string concatenation. Preserve earlier operand reads and effects, old values and updates on label jumps. Keep work in its original branch and reject unproven lazy cases. Test interpreter parity and warnings.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Sequence value-producing local updates in eager expressions",
+      "updated_at": "2026-12-20T07:07:15.269054957+00:00"
+    },
     "697d9120-fcfc-458d-94f9-7fe6778b6a4d": {
       "author": "Codex",
       "change_id": "697d9120-fcfc-458d-94f9-7fe6778b6a4d",
@@ -6525,6 +6568,20 @@
       "status": "completed",
       "title": "Thread snapshots through generated Elixir",
       "updated_at": "2026-12-19T17:59:08.461178497+00:00"
+    },
+    "7a983d3a-66f0-4743-98d3-94d52d924f35": {
+      "author": "Codex",
+      "change_id": "7a983d3a-66f0-4743-98d3-94d52d924f35",
+      "created_at": "2026-12-20T07:07:15.036349241+00:00",
+      "description": "48 interpreter matches of 94, one IR-only, 45 translation gaps, no deferred cases. elixirc --warnings-as-errors clean for constness. 149 CLI tests and Clippy clean. 99 portable tests per backend, 111 Mix, 176 local, 469 upstream and 76 doctests per implementation. Both Plug.Head profiles retained.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "77f281f104b98e4708154500954c30972f99aad5"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Constness now matches all 16 output lines with zero compiler warnings",
+      "updated_at": "2026-12-20T07:07:15.108363455+00:00"
     },
     "7a9945ca-3a66-46a5-affa-459efd9afa7f": {
       "author": "Codex",
@@ -6895,6 +6952,20 @@
       "status": "pending",
       "title": "Define the contract for actor generation",
       "updated_at": "2026-12-19T17:59:05.865467377+00:00"
+    },
+    "9054d6d9-7908-4d55-9280-e5978614eab8": {
+      "author": "Codex",
+      "change_id": "9054d6d9-7908-4d55-9280-e5978614eab8",
+      "created_at": "2026-12-20T07:05:36.741777100+00:00",
+      "description": "Unwrap only an expression statement consisting of a single assignment with Void terminal. Combine an adjacent first write with an uncaptured declaration only when its RHS never touches the binding. For nested statement blocks include enclosing reads in loop outputs and retain conservative behavior on implicit loop back edges.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "77f281f104b98e4708154500954c30972f99aad5"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Remove discarded assignment wrappers before copy propagation and preserve enclosing reads",
+      "updated_at": "2026-12-20T07:05:37.024819351+00:00"
     },
     "9087168d-c65d-496e-8547-83fc48868bdb": {
       "author": "Codex",

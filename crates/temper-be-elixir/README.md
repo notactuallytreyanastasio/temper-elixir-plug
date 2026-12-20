@@ -308,7 +308,12 @@ The compiler generates host-facing callback modules from an optional
 - Local assignments, conditionals, early returns, `while` and `do … while`
   are supported. Tail-recursive loops carry updated bindings. Labelled
   jumps preserve the target loop’s state. A `continue` in a post-tested
-  loop still evaluates the condition.
+  loop still evaluates the condition. A discarded block expression
+  containing just an assignment and a final Void literal becomes the
+  assignment at the same position. An uninitialized declaration followed
+  immediately by a write can use the right-hand side as its initializer
+  when the binding is uncaptured and the expression never references it.
+  Nested blocks keep loop outputs read later in the block or after it.
 - The backend handles strings, interpolation, console logging, booleans,
   some nullable operations and basic numeric operations. String traversal
   uses UTF-8 byte offsets and moves by code point. Borrowed offsets inside
