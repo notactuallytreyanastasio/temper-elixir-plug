@@ -6,6 +6,7 @@ mod immediate;
 mod init;
 mod mix;
 mod names;
+mod recursive;
 #[cfg(any(unix, windows))]
 mod runner;
 mod scalar;
@@ -48,7 +49,9 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
     let lowered = temper_tmpl::switches::to_if_chains(p);
     let p = lowered.as_ref().unwrap_or(p);
     let immediate = immediate::lower(p);
-    let p = temper_tmpl::reach::partition(immediate.as_ref().unwrap_or(p), |_| false);
+    let p = immediate.as_ref().unwrap_or(p);
+    let recursive = recursive::lower(p);
+    let p = temper_tmpl::reach::partition(recursive.as_ref().unwrap_or(p), |_| false);
     // Never silently substitute the reference body of a declaration
     // that requires host code on this backend.
     for item in p.modules.iter().flat_map(|m| m.all_items()) {

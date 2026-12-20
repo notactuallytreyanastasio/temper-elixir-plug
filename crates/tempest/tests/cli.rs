@@ -4343,10 +4343,74 @@ export let sum(items: List<Int>): Int {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_direct_recursion_requires_stable_captures_and_no_escape() {
+    let source = r#"
+export let count_step(x: Int): Int { x + 1 }
+export let count(seed: Int, delta: Int, n: Int): Int {
+  let start = seed + 1;
+  let step(i: Int, acc: Int): Int {
+    if (i <= 0) { return start + acc; }
+    step(i - 1, acc + delta)
+  }
+  step(n, 0) + step(0, 1)
+}
+test("capture stable inputs") {
+  assert(count(1, 3, 4) == 17);
+  assert(count(1, 3, 0) == 5);
+  assert(count_step(2) == 3);
+}
+"#;
+    with_library(
+        "elixir-local-recursion",
+        &[("local.temper", source)],
+        |dir| {
+            let build = || tempest(&["build", "-w", dir, "-b", "elixir"]);
+            let (code, out, err) = build();
+            assert_eq!(code, 0, "{out}{err}");
+            let text =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+            assert!(
+                text.contains("def count_step(x)")
+                    && text.contains("defp count_step2(i, acc, delta, start)"),
+                "{text}"
+            );
+            assert!(!text.contains("state"), "{text}");
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let (code, out, err) =
+                    tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                assert_eq!(code, 0, "{out}{err}");
+                assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+            }
+            for src in [
+                r#"export let escape(): fn (Int): Int {
+              let step(n: Int): Int { if (n <= 0) { 0 } else { step(n - 1) } }
+              step
+            }"#,
+                r#"export let changing(): Int {
+              var seed = 0;
+              let step(n: Int): Int { if (n <= 0) { seed } else { step(n - 1) } }
+              seed = 5;
+              step(2)
+            }"#,
+            ] {
+                fs::write(Path::new(dir).join("local.temper"), src).unwrap();
+                let (code, out, err) = build();
+                assert_ne!(code, 0, "{src}");
+                assert!(
+                    format!("{out}{err}").contains("reassigned or recursive binding"),
+                    "{out}{err}"
+                );
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_nested_maps_require_an_exactly_once_wrapper() {
-    // Use the shared examples up to the first recursive local declaration.
+    // Use the shared examples through the direct recursive local declaration.
     let (prefix, _) = include_str!("../../temper-funtests/cases/functions/locals/locals.temper.md")
-        .split_once("Self recursive functions")
+        .split_once("    let selfRecursionNested(")
         .unwrap();
     with_library(
         "elixir-nested-map",
@@ -4363,6 +4427,14 @@ fn elixir_nested_maps_require_an_exactly_once_wrapper() {
                 "{text}"
             );
             assert!(!text.contains("nest_block("), "{text}");
+            assert!(
+                text.contains("defp self_recursion_mapper(state, i, out, x)"),
+                "{text}"
+            );
+            assert!(
+                text.contains("self_recursion_mapper(state, temper_wrap((i + 1), 32), out, x)"),
+                "{text}"
+            );
             if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
                 let run = |backend| {
                     let (code, out, err) =
@@ -4373,6 +4445,10 @@ fn elixir_nested_maps_require_an_exactly_once_wrapper() {
                 let reference = run("interp");
                 assert!(
                     reference.contains("mutableCaptureNested = [1, 3, 6]; sum=6"),
+                    "{reference}"
+                );
+                assert!(
+                    reference.contains("selfRecursion = [2, 4, 6]"),
                     "{reference}"
                 );
                 assert_eq!(reference, run("elixir"));
