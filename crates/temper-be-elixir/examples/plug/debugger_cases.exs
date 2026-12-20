@@ -3,6 +3,72 @@ defmodule Consumer.DebuggerTest do
   alias Temper.Middleware
   alias Temper.Plug.{Conn, Debugger, Test}
 
+  test "MFA resolution matches Plug for existing atoms, large arities and malformed references" do
+    captures =
+      for module <- [
+            "Plug.Conn",
+            "Elixir.List",
+            "MissingDebuggerModule",
+            "",
+            "List.",
+            "Kernel",
+            ".String",
+            "String",
+            "String..Nested"
+          ],
+          member <- [
+            "send_resp",
+            "first",
+            "upcase",
+            "",
+            "is_nil",
+            "unknown_member",
+            "inspect",
+            "=="
+          ],
+          arity <- ["0", "", "1", "+3", "-8", "99999999999999999999", "2x", "2/", " 1", "１"] do
+        "#{module}.#{member}/#{arity}"
+      end
+
+    for capture <- [
+          "Elixir.Plug.Conn.send_resp/3",
+          "send_resp/1",
+          "List.first",
+          "",
+          nil,
+          42 | captures
+        ] do
+      assert Debugger.get_mfa(capture) == Plug.Debugger.get_mfa(capture), inspect(capture)
+    end
+  end
+
+  test "neither unknown module nor unknown function names create atoms" do
+    suffix = Integer.to_string(System.unique_integer([:positive]))
+    module = "MissingDebuggerModule" <> suffix
+    function = "missing_debugger_member_" <> suffix
+    assert :error = Debugger.get_mfa(module <> ".send_resp/3")
+    assert :error = Debugger.get_mfa("Plug.Conn." <> function <> "/3")
+    assert_raise ArgumentError, fn -> String.to_existing_atom("Elixir." <> module) end
+    assert_raise ArgumentError, fn -> String.to_existing_atom(function) end
+  end
+
+  test "only documented references are linked and surrounding text stays escaped" do
+    conn = Test.conn(:get, "/") |> Conn.put_req_header("accept", "text/html")
+
+    reason =
+      RuntimeError.exception(
+        "<before> `Plug.Conn.send_resp/3` & `Plug.Conn.send_resp/99` <after>"
+      )
+
+    rendered = Debugger.render(conn, 500, :error, reason, [], [])
+
+    assert rendered.resp_body =~
+             ~r|&lt;before&gt; <a href="https://hexdocs.pm/plug/[^"]+/Plug.Conn.html#send_resp/3" target="_blank">`Plug.Conn.send_resp/3`</a> &amp; `Plug.Conn.send_resp/99` &lt;after&gt;|
+
+    refute rendered.resp_body =~ "<before>"
+    refute rendered.resp_body =~ "#send_resp/99"
+  end
+
   defmodule Endpoint do
     use Temper.Plug.Debugger, style: [primary: "#c0ffee"], banner: {__MODULE__, :banner, []}
 

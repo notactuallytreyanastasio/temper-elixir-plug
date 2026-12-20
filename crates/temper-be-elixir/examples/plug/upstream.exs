@@ -2,6 +2,13 @@
 # Keep upstream assertions intact. Redirect imports and aliases.
 unless Code.ensure_loaded?(Plug.Conn), do: Mix.install([{:plug, "1.18.1"}])
 {:ok, _} = Application.ensure_all_started(:telemetry)
+# ERL_LIBS makes the BEAMs available without loading the application metadata.
+# Debugger documentation links use the owning application and its version.
+case Application.load(:plug) do
+  :ok -> :ok
+  {:error, {:already_loaded, :plug}} -> :ok
+end
+:plug = Application.get_application(Plug.Conn)
 Application.put_env(:plug, :validate_header_keys_during_test, true)
 
 defmodule Upstream do
@@ -898,7 +905,7 @@ defmodule Upstream do
 
       {_, debugger} = List.keyfind(modules, Temper.Plug.Debugger, 0)
       {:ok, {_, [imports: debug_calls]}} = :beam_lib.chunks(debugger, [:imports])
-      for {name, arity} <- [debugger_catch: 5, debugger_html: 1, debugger_markdown: 10] do
+      for {name, arity} <- [debugger_catch: 5, debugger_html: 1, debugger_markdown: 10, debugger_reference: 3] do
         true = {Temper.Middleware, name, arity} in debug_calls
       end
       true = {Temper.Plug.Conn, :send_resp, 3} in debug_calls
@@ -1097,11 +1104,11 @@ defmodule Upstream do
           end
 
         # The pinned file also covers editors, stack frames and actions.
-        # Select only response lifecycle, rendering, primary color and banner cases.
+        # Select only response lifecycle, rendering, primary color, banner and documentation cases.
         forms =
           if name == "debugger" do
             Enum.reject(forms, fn
-              {:test, meta, _} -> meta[:line] in [348, 360] or meta[:line] >= 408
+              {:test, meta, _} -> meta[:line] in [348, 360] or meta[:line] in 408..592
               {:defp, _, [{:stack, _, _}, _]} -> true
               _ -> false
             end)
@@ -1252,7 +1259,7 @@ defmodule Upstream do
         count
       end
 
-    [3, 8, 7, 13, 10, 35, 5, 5, 5, 8, 135, 15, 27, 18, 4, 20, 4, 25, 51, 7, 45, 18, 1, 2, 12, 16, 29, 41, 32, 16, 6] = counts
+    [3, 8, 7, 13, 10, 35, 5, 5, 5, 8, 135, 15, 27, 20, 4, 20, 4, 25, 51, 7, 45, 18, 1, 2, 12, 16, 29, 41, 32, 16, 6] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = File.cd!(sandbox, fn -> ExUnit.run() end)
     true = total == Enum.sum(counts)
   end
