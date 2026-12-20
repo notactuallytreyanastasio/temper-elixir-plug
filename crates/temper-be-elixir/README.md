@@ -44,6 +44,23 @@ Without loopback access, omit `TEMPER_ELIXIR_NET` to defer the two
 unsupported network fixtures. A changed diagnostic or newly passing case
 requires a matrix update. Runtime mismatches always fail the test.
 
+## Mix projects
+
+Each single-module library has a generated `mix.exs` alongside `run.exs`.
+The Mix application uses the snake case library name prefixed with
+`temper_`. The counter example can run with no Hex dependencies.
+
+```sh
+(cd "$example/temper.out/elixir/counter" && mix test --warnings-as-errors)
+```
+
+To consume the library from another Mix project, add
+`{:temper_counter, path: "path/to/temper.out/elixir/counter"}` to its
+dependencies. Keep custom project files outside the generated directory.
+Host bindings that call Plug declare `{:plug, "~> 1.18.1"}`. The
+[Plug smoke test](examples/plug/mix_smoke.sh) exercises a separate
+consumer. Elixir 1.18 and OTP 27 are the tested baseline.
+
 ## Running generated tests
 
 Temper `test("…")` declarations compile to a separate ExUnit suite. From
@@ -305,6 +322,9 @@ The compiler generates host-facing callback modules from an optional
   Lazy branches and `orelse` keep effects in the selected arm. A list fold
   with an immediate break before its update can use `Enum.reduce_while/3`
   when the compiler proves the index and length are unobservable.
+  Direct stop and step callbacks can instead use tail-recursive clauses.
+  The Plug binding specializes these clauses only after matching the
+  complete traversal and both callback argument lists.
 - Integer arithmetic wraps to signed 32 or 64 bits. Division and remainder
   by zero signal a Temper bubble that `orelse` can catch. Bitwise shifts
   mask the distance to the operand width. Three-way comparison supports

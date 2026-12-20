@@ -9,18 +9,18 @@ for each architectural decision.
 | Area | Current evidence | Remaining release criterion |
 | --- | --- | --- |
 | Language semantics | [94 shared cases](tests/conformance.tsv) with 28 interpreter and Elixir matches including all seven mandatory cases, one IR-only match and 65 translation gaps | Resolve or justify each gap, then check coverage beyond this testkit inventory. |
-| Plug interop | Seven generated host modules, eighteen portable functions, 31 local comparisons, 83 upstream tests and six doctests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
+| Plug interop | Seven generated host modules, eighteen portable functions, 32 local comparisons, 83 upstream tests and six doctests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
 | Types and control flow | Sealed struct clauses, checked host arguments and results, callback diagnostics | Cover protocols, general dispatch, typed cross-module imports, stateful callbacks and errors. Test warnings on supported Elixir releases. |
 | OTP | Opt-in local actor demo with registry and lifecycle tests | Map supported semantics to RFC 665 and test lifecycle and failure cases under concurrency. |
 | Code generation | Local value replacement, explicit shared state, native ExUnit | Verify aliasing and exceptional paths against the interpreter. Compare generated code with idiomatic Elixir. |
 | BEAM parity | Two small connection modules compared byte for byte under controlled conditions | Keep a reproducible comparison with pinned toolchains and report debug metadata separately from functional differences. |
-| Delivery | CLI builds and standalone Elixir scripts | Reproducible Mix package, CI version matrix, performance baselines, migration notes and a tested release checklist. |
+| Delivery | Standalone scripts, generated Mix projects, path dependency test, pinned Linux CI and [dispatch benchmarks](examples/plug/README.md#pipeline-benchmark) | Verify Hex registry consumption, expand the CI version matrix, document migrations and test the release checklist. |
 
 ## Next Plug work
 
-1. Measure and reduce pipeline dispatch overhead. The [baseline](examples/plug/README.md#pipeline-benchmark)
-   shows 112 reductions for eight unary steps against 34 upstream.
-   Keep upstream behavior checks independent of timing.
+1. Expand the port beyond Plug.run and forward. Inventory remaining
+   connection operations and replace another upstream dependency with
+   portable Temper. Keep runtime and BEAM comparisons separate.
 2. Support shared mutable captures and outer assignments in block
    expressions. Inspect the remaining cases before promoting them.
    Cookie encoding, file delivery and chunked delivery still use Plug.
@@ -38,9 +38,10 @@ TEMPER_REQUIRE_CHECKERS=1 TEMPER_ELIXIR_NET=1 cargo test -p temper-be-elixir -- 
 cargo clippy -p temper-be-elixir --all-targets --no-deps -- -D warnings
 examples=crates/temper-be-elixir/examples
 TEMPER_STRICT_WARNINGS=1 target/debug/temper test -w "$examples/plug" -b interp -b elixir
-elixir "$examples/plug/compare.exs"
+target/debug/temper build -w "$examples/counter" -b elixir
+(cd "$examples/counter/temper.out/elixir/counter" && mix test --warnings-as-errors)
+"$examples/plug/verify.sh"
 ERL_FLAGS='+S 2:2' elixir "$examples/plug/benchmark.exs"
-"$examples/plug/upstream.sh"
 target/debug/temper build -w "$examples/connections" -b elixir
 elixir "$examples/connections/compare.exs"
 deciduous audit

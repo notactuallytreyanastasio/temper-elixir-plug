@@ -17,6 +17,21 @@ portable library in `lib/main.ex` runs independently. Only `lib/bindings.ex`
 requires Plug. The script also works in a project
 that has already loaded and configured Plug 1.18.1.
 
+## Mix and pinned integration checks
+
+Run `./verify.sh` after building to reproduce the Linux CI checks.
+It checks SHA-256 digests of four Hex archives and the upstream source
+archive, compiles a temporary Mix consumer with local path dependencies,
+then runs local comparisons and both upstream variants. The consumer
+loads the compiled middleware application and runs its 18 generated tests
+plus one integration test. The reference VM sees only dependency BEAMs.
+
+For offline runs pass an archive directory to `./verify.sh` containing
+`plug-1.18.1.tar`, `mime-2.0.6.tar`, `plug_crypto-2.1.1.tar`,
+`telemetry-1.3.0.tar` and `plug-1.18.1.tar.gz`. Mix and Hex must
+already be installed. To exercise normal Hex resolution in a fresh
+consumer, use `./mix_smoke.sh` without arguments.
+
 ## Upstream tests
 
 The third command downloads Plug v1.18.1 from GitHub with curl and
@@ -41,7 +56,7 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | conn_test.exs | 52 | Top-level tests with direct calls to a supported imported name and arity |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 83 tests and six doctests are separate from the 31 local comparisons. The selection
+These 83 tests and six doctests are separate from the 32 local comparisons. The selection
 omits 83 connection tests, non-HTML doctests and 25 other
 test files. A mixed test can still use upstream operations for setup or
 assertions. Passing these tests establishes no BEAM byte parity.
@@ -89,12 +104,22 @@ steps, a stop predicate and an invocation callback. The compiler recognizes
 the list traversal and generates a single pass.
 
 ```elixir
-def run_steps(initial, steps, halted, invoke) do
-  Enum.reduce_while(steps, initial, fn step, current ->
-    if halted.(current), do: {:halt, current}, else: {:cont, invoke.(current, step)}
-  end)
+def run_steps(current, [], _, _), do: current
+
+def run_steps(current, [step | steps], halted, invoke) do
+  if halted.(current) do
+    current
+  else
+    run_steps(invoke.(current, step), steps, halted, invoke)
+  end
 end
 ```
+
+The empty clause avoids one extra predicate call. At the host boundary,
+the same traversal can use a private three-argument loop with the two
+callbacks inlined. A changed predicate or argument order fails the shape
+check and the host calls the original Temper function. The upstream
+harness checks for the specialized local loop in the generated BEAM.
 
 `Temper.Plug.run/3` accepts unary functions and module/options pairs.
 The host binding resolves each pair on demand. A step skipped after a halt
@@ -119,11 +144,16 @@ Both module scenarios use the same upstream Plug.Head implementation.
 
 | Scenario | Plug ns/run | Generated ns/run | Plug reductions | Generated reductions |
 | --- | ---: | ---: | ---: | ---: |
-| One unary step | 64 | 196 | 13 | 35 |
-| Eight unary steps | 266 | 641 | 34 | 112 |
-| 64 unary steps | 1741 | 4136 | 202 | 728 |
-| Eight modules | 819 | 1326 | 50 | 128 |
-| Halt at first step | 111 | 233 | 12 | 40 |
+| One unary step | 55 | 68 | 13 | 13 |
+| Eight unary steps | 235 | 325 | 34 | 34 |
+| 64 unary steps | 1572 | 2326 | 202 | 202 |
+| Eight modules | 758 | 861 | 50 | 50 |
+| Halt at first step | 119 | 147 | 12 | 13 |
+
+For eight unary steps the original `Enum.reduce_while/3` version used
+112 reductions, direct tail recursion used 82 and the specialized loop
+used 34. The specialized version still takes longer than Plug in this
+run. Equal reduction counts do not imply equal timings or bytecode.
 
 The comparison exercises all ASCII pairs for escaping and both quoted and
 unquoted tokens, mixed Unicode, raw URL queries and 1,000 header lists.
