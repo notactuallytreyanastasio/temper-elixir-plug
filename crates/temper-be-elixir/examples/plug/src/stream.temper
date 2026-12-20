@@ -1,0 +1,26 @@
+let chunkSource<T>(make: fn (): SafeGenerator<T>): SafeGenerator<T> {
+  make()
+}
+
+// Request one chunk at a time. Only the consumer knows what constitutes
+// a successful write and how to pass its new connection to the next one.
+export let streamResponse<T, R>(
+  count: Int, produce: fn (Int): T, initial: R,
+  write: fn (R, T): R, accepted: fn (R): Boolean,
+): R {
+  let source: SafeGenerator<T> = chunkSource { (): GeneratorResult<T> extends GeneratorFn =>
+    for (var i = 0; i < count; i += 1) {
+      yield(produce(i));
+    }
+  };
+  var current = initial;
+  while (accepted(current)) {
+    let step = source.nextSafe();
+    if (step is ValueResult<T>) {
+      current = write(current, step.value);
+    } else {
+      break;
+    }
+  }
+  current
+}

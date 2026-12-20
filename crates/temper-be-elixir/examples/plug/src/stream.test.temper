@@ -1,0 +1,9 @@
+test("stream chunks in order and stop on the first rejected write") {
+  let produce(n: Int): String { "[${n}]" }
+  let write(body: String, data: String): String { "${body}${data}" }
+  let accept(body: String): Boolean { body != "closed" && body != "[0][1]" }
+  assert(streamResponse<String, String>(0, produce, "", write, accept) == "");
+  assert(streamResponse<String, String>(3, produce, "closed", write, accept) == "closed");
+  assert(streamResponse<String, String>(1, produce, "", write, accept) == "[0]");
+  assert(streamResponse<String, String>(4, produce, "", write, accept) == "[0][1]");
+}
