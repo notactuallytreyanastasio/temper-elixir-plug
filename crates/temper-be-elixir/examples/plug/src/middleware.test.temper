@@ -182,6 +182,27 @@ test("map updates preserve the original and replace duplicate keys") {
   assert((merged["unknown"] orelse 9) == 9);
 }
 
+test("stable header sorting keeps the order of duplicate keys") {
+  let headers = [
+    new Pair("x-tag", "first"),
+    new Pair("accept", "json"),
+    new Pair("x-tag", "second"),
+    new Pair("accept", "html"),
+    new Pair("x-tag", "third"),
+  ].toListBuilder();
+  let snapshot = headers.sorted { a, b => a.key <=> b.key };
+  assert(headers[0].value == "first");
+  assert(snapshot[0].value == "json");
+  assert(snapshot[1].value == "html");
+  headers.sort { a, b => a.key <=> b.key };
+  let values = getHeader(headers.toList(), "x-tag");
+  assert(headers[0].key == "accept");
+  assert(values[0] == "first");
+  assert(values[1] == "second");
+  assert(values[2] == "third");
+  assert(snapshot[4].value == "third");
+}
+
 test("duplicate header snapshots preserve wire order after further writes") {
   let pending = [new Pair("x", "last")].toListBuilder();
   let saved = pending.toList();
