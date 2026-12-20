@@ -56,6 +56,7 @@ pub struct Generator<'a> {
     pub ordered_maps: &'a maps::MapOrder,
     pub assigned: &'a HashSet<DeclId>,
     pub bound: Option<bounds::Bound>,
+    pub binary_sizes: &'a [DeclId],
     pub joins: &'a HashSet<DeclId>,
     pub unstable: &'a HashSet<DeclId>,
     pub effects: &'a crate::state::Effects,

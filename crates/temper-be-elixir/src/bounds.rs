@@ -90,6 +90,12 @@ impl Generator<'_> {
     }
 
     pub(super) fn bounded_offset(&self, name: &str, args: Kids) -> Option<&'static str> {
+        if !self.binary_sizes.is_empty()
+            && matches!(name, "Int64.add" | "Int64.sub")
+            && self.size_interval(name, args, 8).is_some()
+        {
+            return Some(if name == "Int64.add" { "+" } else { "-" });
+        }
         let bound = self.bound?;
         let (width, op) = name.split_once('.')?;
         if width != bound.width || !matches!(op, "add" | "sub") {
@@ -113,5 +119,117 @@ impl Generator<'_> {
             offset >= 0 && bound.limit + offset < sign_bit
         };
         safe.then_some(if op == "add" { "+" } else { "-" })
+    }
+
+    // A BEAM binary has a bit length representable by an unsigned word.
+    // Check each intermediate in a wider domain, bounding proof depth
+    // independently of the input tree.
+    fn size_interval(&self, name: &str, args: Kids, depth: u8) -> Option<(i128, i128)> {
+        let depth = depth.checked_sub(1)?;
+        let nodes = &self.p.nodes;
+        let [a, b] = nodes.list(args) else {
+            return None;
+        };
+        let interval = |id| match nodes.get(id) {
+            Node::Local { local } if self.binary_sizes.contains(&local) => {
+                Some((0, i128::from(u64::MAX / 8)))
+            }
+            Node::Int64Lit { value } => Some((i128::from(value), i128::from(value))),
+            Node::Op { op, args, .. } => self.size_interval(op.info()?.name, args, depth),
+            _ => None,
+        };
+        let (lo, hi) = interval(*a)?;
+        let (min, max) = interval(*b)?;
+        let (lo, hi) = match name {
+            "Int64.add" => (lo + min, hi + max),
+            "Int64.sub" => (lo - max, hi - min),
+            _ => return None,
+        };
+        (i64::try_from(lo).is_ok() && i64::try_from(hi).is_ok()).then_some((lo, hi))
+    }
+}
+
+// Emit a private copy only when all dependencies are supplied by the
+// binding. The public function keeps its original signed arithmetic.
+impl Generator<'_> {
+    pub(crate) fn inline_size_policy(
+        &self,
+        decl: DeclId,
+        params: Kids,
+        body: NodeId,
+        sizes: &[usize],
+        name: &str,
+    ) -> Option<String> {
+        use super::{RefCell, walk};
+        use Node::*;
+        let n = &self.p.nodes;
+        let binary_sizes = sizes
+            .iter()
+            .map(|&index| match n.get(*n.list(params).get(index)?) {
+                Param { decl } if self.p.decls.get(decl).ty == temper_tmpl::TypeId::INT64 => {
+                    Some(decl)
+                }
+                _ => None,
+            })
+            .collect::<Option<Vec<_>>>()?;
+        let mut closed = true;
+        walk(self.p, body, &mut |id| {
+            closed &= match n.get(id) {
+                Block { .. }
+                | BlockValue { .. }
+                | If { .. }
+                | IfValue { .. }
+                | Let { init: Some(_), .. }
+                | Local { .. }
+                | Return { .. }
+                | IsNull { .. }
+                | NonNull { .. }
+                | AsNullable { .. }
+                | Upcast { .. }
+                | BoolLit { .. }
+                | Int64Lit { .. }
+                | Null {}
+                | CallValue {
+                    may_bubble: false, ..
+                } => true,
+                Op { op, .. } => op.info().is_some_and(|info| {
+                    matches!(
+                        info.name,
+                        "Boolean.not"
+                            | "Int64.add"
+                            | "Int64.sub"
+                            | "Int64.lt"
+                            | "Int64.gt"
+                            | "Int64.le"
+                            | "Int64.ge"
+                            | "Int64.eq"
+                    )
+                }),
+                _ => false,
+            };
+        });
+        if !closed {
+            return None;
+        }
+        let scope = Generator {
+            cse: &Default::default(),
+            helpers: &Default::default(),
+            needs_wrap: &Default::default(),
+            binary_sizes: &binary_sizes,
+            ..*self
+        };
+        let locals = RefCell::default();
+        let function = scope.function(decl, body, &locals);
+        let args = function.parameters(params, false).ok()?;
+        let code = function
+            .definition(&format!("defp {name}"), params, &args, body)
+            .ok()?;
+        if function.needs_wrap.get() || !function.helpers.borrow().is_empty() {
+            return None;
+        }
+        Some(format!(
+            "@compile {{:inline, {name}: {}}}\n{code}",
+            args.len()
+        ))
     }
 }

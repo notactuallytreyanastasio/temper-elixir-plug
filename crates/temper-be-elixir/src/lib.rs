@@ -150,6 +150,7 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
             ordered_maps: &Default::default(),
             assigned: &assigned,
             bound: None,
+            binary_sizes: &[],
             effects: &Default::default(),
             layouts: &Default::default(),
             threaded: false,
