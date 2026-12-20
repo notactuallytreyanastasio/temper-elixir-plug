@@ -18,3 +18,23 @@ let parseWindow(header: String, size: Int): UploadWindow throws Bubble {
   if (total != null && total <= last) { bubble() }
   new UploadWindow(first, last, total)
 }
+
+// Keep the latest adapter cursor even after the size exceeds the limit.
+// Subtract before adding so a long stream cannot wrap an Int back into range.
+export class UploadMeasure<T>(public cursor: T, public size: Int, public tooLarge: Boolean) {}
+
+export let measureUpload<T>(
+  initial: T, limit: Int, pending: fn (T): Boolean,
+  advance: fn (T): T, chunkSize: fn (T): Int,
+): UploadMeasure<T> {
+  let start = new UploadMeasure<T>(initial, 0, false);
+  let more: fn (UploadMeasure<T>): Boolean = fn (m: UploadMeasure<T>): Boolean { pending(m.cursor) };
+  let step: fn (UploadMeasure<T>): UploadMeasure<T> = fn (m: UploadMeasure<T>): UploadMeasure<T> {
+    let next = advance(m.cursor);
+    let length = chunkSize(next);
+    let overflow = m.tooLarge || length < 0 || length > limit - m.size;
+    let size = if (overflow) { m.size } else { m.size + length };
+    new UploadMeasure<T>(next, size, overflow)
+  };
+  readWhile<UploadMeasure<T>>(start, more, step)
+}

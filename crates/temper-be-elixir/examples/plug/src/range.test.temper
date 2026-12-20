@@ -19,3 +19,28 @@ test("upload windows reject malformed bounds, overflow and body mismatches") {
   }
   assert(uploadWindow("bytes 0-0/1", 0) == null);
 }
+
+test("upload reads include the terminal chunk and drain after overflow") {
+  let pending: fn (Int): Boolean = fn (n: Int): Boolean { n < 3 };
+  let advance: fn (Int): Int = fn (n: Int): Int { n + 1 };
+  let length: fn (Int): Int = fn (n: Int): Int { if (n == 2) { 0 } else { n } };
+  let exact = measureUpload<Int>(0, 4, pending, advance, length);
+  assert(exact.cursor == 3);
+  assert(exact.size == 4);
+  assert(!exact.tooLarge);
+  let big: fn (Int): Int = fn (n: Int): Int { if (n == 1) { 2147483647 } else { 1 } };
+  let over = measureUpload<Int>(0, 2147483647, pending, advance, big);
+  assert(over.tooLarge);
+  assert(over.cursor == 3);
+  assert(over.size == 2147483647);
+}
+
+test("a completed upload never asks the adapter for another read") {
+  let done: fn (String): Boolean = fn (cursor: String): Boolean { false };
+  let unexpected: fn (String): String = fn (cursor: String): String { panic() };
+  let length: fn (String): Int = fn (cursor: String): Int { panic() };
+  let empty = measureUpload<String>("done", 0, done, unexpected, length);
+  assert(empty.cursor == "done");
+  assert(empty.size == 0);
+  assert(!empty.tooLarge);
+}
