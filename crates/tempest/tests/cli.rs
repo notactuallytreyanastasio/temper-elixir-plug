@@ -3439,6 +3439,11 @@ fn elixir_plug_string_and_branch_semantics() {
         ));
         assert!(text.contains("def parse_form(_, _, _, unhandled), do: unhandled"));
         assert!(text.contains("Enum.any?(pass, fn pattern ->"));
+        assert!(
+            text.contains(
+                "Enum.any?(prefixes, fn prefix -> String.starts_with?(first, prefix) end)"
+            )
+        );
         let adapters =
             fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
         // Count module declarations separately from Builder's quoted declaration.
@@ -6000,6 +6005,113 @@ test("empty and multibyte prefixes") {
             let (status, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(status, 0, "{out}{err}");
             assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_prefix_loops_require_pure_default_searches_and_immediate_returns() {
+    let source = r#"
+export let accepts(text: String, prefixes: List<String>): Boolean {
+  for (let prefix of prefixes) {
+    if (text.indexOf(prefix) == String.begin) { return true; }
+  }
+  false
+}
+
+export let either(parts: List<String>, prefix: String): Boolean {
+  for (let part of parts) {
+    if (part == "all" || String.begin == part.indexOf(prefix)) { return true; }
+  }
+  false
+}
+
+export let literal(parts: List<String>): Boolean {
+  for (let part of parts) {
+    if (part != "π" && part.indexOf("π") == String.begin) { return true; }
+  }
+  false
+}
+
+export let explicit(text: String, prefixes: List<String>): Boolean {
+  for (let prefix of prefixes) {
+    if (text.indexOf(prefix, text.end) == String.begin) { return true; }
+  }
+  false
+}
+
+export let inspected(text: String, prefixes: List<String>, visit: fn (String): String): Boolean {
+  for (let prefix of prefixes) {
+    if (text.indexOf(visit(prefix)) == String.begin) { return true; }
+  }
+  false
+}
+
+export let changed(text: String, prefixes: List<String>): Boolean {
+  var current = text;
+  for (let prefix of prefixes) {
+    current = "x${current}";
+    if (current.indexOf(prefix) == String.begin) { return true; }
+  }
+  false
+}
+
+test("prefix scans preserve empty, Unicode, reversed and offset semantics") {
+  let none: List<String> = [];
+  assert(!accepts("π", none));
+  assert(accepts("", [""]));
+  assert(accepts("π🐙", ["🐙", "π"]));
+  assert(!accepts("xπ", ["π", "π🐙"]));
+  assert(either(["a", "π🐙"], "π"));
+  assert(either(["all"], "π"));
+  assert(!literal(["π", "xπ"]));
+  assert(literal(["π", "π🐙"]));
+  assert(!explicit("π", ["π", ""]));
+}
+
+test("prefix scans stop at the first match and preserve mutations") {
+  let observe: fn (String): String = fn (part: String): String {
+    if (part == "b") { panic(); }
+    part
+  };
+  assert(inspected("abc", ["z", "a", "b"], observe));
+  assert(!inspected("abc", ["z"], observe));
+  assert(changed("a", ["a", "xxa"]));
+}
+"#;
+    with_library("elixir-prefix-loop", &[("prefix.temper", source)], |dir| {
+        let (status, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_eq!(status, 0, "{out}{err}");
+        let text =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        let body = |name: &str| {
+            text.split_once(&format!("def {name}("))
+                .unwrap()
+                .1
+                .split_once("\n  end")
+                .unwrap()
+                .0
+        };
+        for name in ["accepts", "either", "literal"] {
+            let code = body(name);
+            assert!(
+                code.contains("Enum.any?(") && code.contains("String.starts_with?("),
+                "{code}"
+            );
+            assert!(
+                !code.contains("temper_at(") && !code.contains("throw("),
+                "{code}"
+            );
+        }
+        for name in ["explicit", "inspected", "changed"] {
+            let code = body(name);
+            assert!(!code.contains("Enum.any?("), "{code}");
+        }
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (status, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(status, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 4 of 4\n"), "{out}{err}");
         }
     });
 }

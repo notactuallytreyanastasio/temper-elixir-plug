@@ -487,6 +487,32 @@ impl Generator<'_> {
         Some(format!("cond do\n{}\nend", indent(&clauses.join("\n"))))
     }
 
+    // Match only the equality forms rendered by strict_equality. A prefix
+    // test can read either operand from the loop, but neither may run code.
+    fn local_prefix_test(&self, id: NodeId) -> bool {
+        use Node::*;
+        let n = &self.p.nodes;
+        let (left, right) = match n.get(id) {
+            Identical { left, right } | EqNullable { left, right, .. } => (left, right),
+            CallMethod {
+                method,
+                receiver,
+                args,
+                ..
+            } if self.qname(method) == "core.type StringIndexOption.eq()" => {
+                let [other] = n.list(args) else { return false };
+                (receiver, *other)
+            }
+            _ => return false,
+        };
+        let Some((text, needle)) = self.prefix_search(left, right) else {
+            return false;
+        };
+        [text, needle]
+            .iter()
+            .all(|&value| matches!(n.get(value), Local { .. } | StringLit { .. }))
+    }
+
     pub(super) fn simple_condition(&self, id: NodeId) -> bool {
         use Node::*;
         let n = &self.p.nodes;
@@ -496,7 +522,7 @@ impl Generator<'_> {
                 self.simple_condition(left) && self.simple_condition(right)
             }
             Op { args, .. } => n.list(args).iter().all(|&arg| self.simple_condition(arg)),
-            _ => self.scalar_literal(id),
+            _ => self.scalar_literal(id) || self.local_prefix_test(id),
         }
     }
 
