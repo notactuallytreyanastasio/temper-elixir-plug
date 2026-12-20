@@ -2870,6 +2870,12 @@ for (let text of ["abc", "abcd", "ac"]) {
   console.log(groups["m"].value);
   console.log(hit.groups.toListWith { k, v => "${k}:${v.value}" }.join("/") { s => s });
 }
+let read(): String {
+  console.log("read");
+  "bc"
+}
+console.log(/(?z=a)?(?m=b)(?z=c)/.find(read()).groups.keys().join("|") { name => name });
+console.log(/(?z=b)(?m=c)(?z=a)?/.find("bc").groups["z"].value);
 "#;
     with_library(
         "elixir-regex-order",
@@ -2884,7 +2890,7 @@ for (let text of ["abc", "abcd", "ac"]) {
             };
             let expected = run("interp");
             assert!(expected.starts_with("z|m|a|empty\nab|c|b|\nc\nz:ab/m:c/a:b/empty:\n"));
-            assert!(expected.ends_with("z:a/m:c/empty:\n"));
+            assert!(expected.ends_with("z:a/m:c/empty:\nread\nm|z\nb\n"));
             assert_eq!(run("elixir"), expected);
         },
     );
