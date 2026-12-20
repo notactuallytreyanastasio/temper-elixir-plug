@@ -1,0 +1,26 @@
+// Render only the operations requested by the decoder. No map or list
+// representation is imposed on the portable function.
+let tracePair(key: String, initial: String, nilValue: Boolean): String {
+  let missing: fn (String): Boolean = fn (x: String): Boolean { x == "missing" };
+  let nonempty: fn (String): Boolean = fn (x: String): Boolean { x == "items" };
+  let container: fn (String): Boolean = fn (x: String): Boolean { x == "items" || x == "map" };
+  let lookup: fn (String, String): Pair<Boolean, String> = fn (x: String, name: String): Pair<Boolean, String> {
+    new Pair(x == "occupied", "scalar")
+  };
+  let put: fn (String, String, String): String = fn (x: String, name: String, item: String): String { "${name}=${item}" };
+  let prepend: fn (String, String): String = fn (item: String, tail: String): String { "[${item}|${tail}]" };
+  decodePair<String>(key, "v", initial, "missing", "empty", nilValue,
+    missing, nonempty, container, lookup, put, prepend)
+}
+
+test("legacy query paths preserve scalar conflicts and build lists in reverse") {
+  assert(tracePair("x[a][]", "map", false) == "x=a=[v|empty]");
+  assert(tracePair("x[][a]", "map", false) == "x=[a=v|empty]");
+  assert(tracePair("x[]", "map", true) == "x=empty");
+  assert(tracePair("x[]", "occupied", false) == "occupied");
+  assert(tracePair("x", "occupied", false) == "occupied");
+  assert(tracePair("x]", "map", false) == "x=v");
+  assert(tracePair("", "map", false) == "=v");
+  assert(tracePair("[a]", "items", false) == "[a=v|items]");
+  assert(tracePair("[a]", "map", false) == "map");
+}

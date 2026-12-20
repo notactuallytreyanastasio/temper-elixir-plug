@@ -1,0 +1,66 @@
+// The deprecated decoder consumes pairs in reverse order. Its accumulator
+// is the result itself, so a previously stored scalar wins every conflict.
+export let decodePair<T>(
+  key: String, value: T, initial: T, missing: T, emptyList: T, nilValue: Boolean,
+  isMissing: fn (T): Boolean, nonempty: fn (T): Boolean, container: fn (T): Boolean,
+  lookup: fn (T, String): Pair<Boolean, T>, put: fn (T, String, T): T,
+  prepend: fn (T, T): T,
+): T {
+  let decoder = new PairDecoder<T>(
+    value, missing, emptyList, nilValue, isMissing, nonempty, container, lookup, put, prepend,
+  );
+  if (key == "" || key.slice(key.prev(key.end), key.end) != "]") {
+    decoder.leaf(key, initial)
+  } else {
+    decoder.assign(key.slice(String.begin, key.prev(key.end)), true, initial)
+  }
+}
+
+class PairDecoder<T>(
+  private value: T, private missing: T, private emptyList: T, private nilValue: Boolean,
+  private isMissing: fn (T): Boolean, private nonempty: fn (T): Boolean,
+  private container: fn (T): Boolean, private lookup: fn (T, String): Pair<Boolean, T>,
+  private put: fn (T, String, T): T, private prepend: fn (T, T): T,
+) {
+  public leaf(name: String, acc: T): T {
+    if (lookup(acc, name).key) { acc } else { put(acc, name, value) }
+  }
+
+  // The first separator is a single opening bracket. Later separators
+  // must be adjacent closing and opening brackets.
+  public assign(path: String, root: Boolean, acc: T): T {
+    let split = if (root) {
+      path.indexOf("[") as StringIndex orelse path.end
+    } else {
+      path.indexOf("][") as StringIndex orelse path.end
+    };
+    let last = split == path.end;
+    let name = path.slice(String.begin, split);
+    let next = if (last) { path.end } else if (root) {
+      path.next(split)
+    } else {
+      path.next(path.next(split))
+    };
+    let rest = path.slice(next, path.end);
+    if (last && name != "") {
+      leaf(name, acc)
+    } else if (name == "") {
+      if (last && nilValue) {
+        if (nonempty(acc)) { acc } else { emptyList }
+      } else if (nonempty(acc) || isMissing(acc)) {
+        let item = if (last) { value } else { assign(rest, false, missing) };
+        prepend(item, if (isMissing(acc)) { emptyList } else { acc })
+      } else {
+        acc
+      }
+    } else {
+      let entry = lookup(acc, name);
+      if (entry.key && !container(entry.value)) {
+        acc
+      } else {
+        let child = if (entry.key) { entry.value } else { missing };
+        put(acc, name, assign(rest, false, child))
+      }
+    }
+  }
+}
