@@ -137,6 +137,10 @@ defmodule CowboyHTTPTest do
           apply(adapter, :shutdown, [ref])
           :erlang.raise(kind, reason, __STACKTRACE__)
       end
+
+      if @canonical do
+        shutdown_timeout(adapter, scheme, server, transport, client, router_opts)
+      end
     end
   end
 
@@ -706,6 +710,43 @@ defmodule CowboyHTTPTest do
     assert Task.yield(shutdown, 0) == nil
     finish_upload(second, upload_b, "second")
     assert :ok = Task.await(shutdown, 5000)
+  end
+
+  # Use a separate listener so the short grace period never affects a
+  # successful drain. Leave the upload open after the second GOAWAY.
+  defp shutdown_timeout(adapter, scheme, server, transport, client, router_opts) do
+    listener = make_ref()
+    grace = 250
+
+    opts = [
+      ref: listener,
+      ip: @localhost,
+      port: 0,
+      transport_options: [num_acceptors: 1],
+      protocol_options: [goaway_initial_timeout: 50, goaway_complete_timeout: grace]
+    ]
+
+    {:ok, _} = apply(adapter, scheme, [EchoRouter, router_opts, opts ++ server])
+
+    try do
+      http2_connection(scheme, transport, client, :ranch.get_port(listener), fn
+        {_, socket} = conn, headers ->
+          {worker, monitor} = pending_upload(conn, headers)
+          started = System.monotonic_time(:millisecond)
+          shutdown = Task.async(fn -> apply(adapter, :shutdown, [listener]) end)
+          expect_shutdown(conn)
+          # Allow scheduler slack while still detecting Cowboy's default
+          # three-second completion timeout if the option is lost.
+          assert_receive {:DOWN, ^monitor, :process, ^worker, :shutdown}, 2000
+          assert System.monotonic_time(:millisecond) - started >= grace
+          assert {:error, :closed} = transport.recv(socket, 1, 5000)
+          assert :ok = Task.await(shutdown, 5000)
+      end)
+    catch
+      kind, reason ->
+        apply(adapter, :shutdown, [listener])
+        :erlang.raise(kind, reason, __STACKTRACE__)
+    end
   end
 
   # Cowboy may end the response with a separate empty DATA frame.
