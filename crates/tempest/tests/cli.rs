@@ -2708,6 +2708,34 @@ fn elixir_imports_reject_unhandled_semantics_and_module_collisions() {
             .into(),
             "unsupported Elixir import signature",
         ),
+        // A generic argument alone does not make a dependency heap-free.
+        (
+            root.to_string(),
+            r#"export let scale<T>(x: T): T {
+  let items = new ListBuilder<T>();
+  items.add(x);
+  items[0]
+}"#
+            .into(),
+            "unsupported Elixir import signature",
+        ),
+        (
+            r#"let { scale, Order } = import("./math");
+export let applyScale(): Order { scale(new Order()) }"#
+                .into(),
+            r#"export interface Item {}
+export class Order extends Item {}
+export let scale<T extends Item>(x: T): T { x }"#
+                .into(),
+            "unsupported Elixir import signature",
+        ),
+        (
+            r#"let { scale } = import("./math");
+export let applyScale(x: Int): List<Int> { scale(x) }"#
+                .into(),
+            "export let scale<T>(x: T): List<T> { [x] }".into(),
+            "unsupported Elixir import signature",
+        ),
         (
             format!("{root}\nexport class Math {{}}"),
             function.to_string(),
