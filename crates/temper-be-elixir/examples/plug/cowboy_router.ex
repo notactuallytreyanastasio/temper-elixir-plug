@@ -1,9 +1,33 @@
 defmodule EchoRouter do
   use Plug.Router
-  plug(Plug.Parsers, parsers: [:urlencoded], pass: ["application/octet-stream"])
+
+  @parsers Plug.Parsers.init(
+             parsers: [:urlencoded, :json],
+             json_decoder: JSON,
+             pass: ["application/octet-stream"]
+           )
+  plug(:parse_request)
   plug(Plug.MethodOverride)
   plug(:match)
   plug(:dispatch)
+
+  defp parse_request(conn, _) do
+    Plug.Parsers.call(conn, @parsers)
+  rescue
+    error in [Plug.Parsers.ParseError, Plug.Parsers.UnsupportedMediaTypeError] ->
+      status = Plug.Exception.status(error)
+      conn |> json_response(status, %{"error" => status}) |> Plug.Conn.halt()
+  end
+
+  defp json_response(conn, status, data) do
+    conn
+    |> Plug.Conn.put_resp_content_type("application/json")
+    |> Plug.Conn.send_resp(status, JSON.encode!(data))
+  end
+
+  post "/json/:id" do
+    json_response(conn, 200, conn.params)
+  end
 
   post "/echo/:id" do
     %Plug.Conn{adapter: {Plug.Cowboy.Conn, _}} = conn

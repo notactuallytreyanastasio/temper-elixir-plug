@@ -105,12 +105,14 @@ defmodule CowboyHTTPTest do
           end
 
           for framing <- [:fixed, :chunked] do
+            json_http1(transport, client, port, framing)
             disconnect(transport, client, port, framing)
 
             assert post(transport, client, port, "/echo/42") ==
                      {"HTTP/1.1 201 Created", "42:hello world"}
           end
 
+          http2_connection(scheme, transport, client, port, &json_http2/2)
           http2_connection(scheme, transport, client, port, &http2_reset/2)
           http2_connection(scheme, transport, client, port, &http2_drain/2)
 
@@ -129,6 +131,97 @@ defmodule CowboyHTTPTest do
           :erlang.raise(kind, reason, __STACKTRACE__)
       end
     end
+  end
+
+  @json_path "/json/a%2Fb?id=query&value=default"
+  defp json_cases do
+    json = "application/json"
+    vendor = "application/vnd.order+json"
+
+    [
+      {json, ~s({"id":"body","value":"π","list":[true,null]}), 200,
+       %{"id" => "a/b", "value" => "π", "list" => [true, nil]}},
+      {vendor, "[1,null,false]", 200, %{"_json" => [1, nil, false]}},
+      {json, "{", 400, %{"error" => 400}},
+      {json <> "; charset=utf-8", ~s({"value":false}), 200, %{"value" => false}},
+      {vendor, <<34, 255, 34>>, 400, %{"error" => 400}},
+      {json, "null", 200, %{"_json" => nil}},
+      {"text/plain", "", 415, %{"error" => 415}},
+      {json, "", 200, %{}},
+      {vendor, ~s({"value":{"items":[1,2]}}), 200, %{"value" => %{"items" => [1, 2]}}}
+    ]
+  end
+
+  defp check_json(fields, bytes, status, data) do
+    assert {"content-type", "application/json; charset=utf-8"} in fields
+    assert {"content-length", Integer.to_string(byte_size(bytes))} in fields
+
+    expected =
+      if status == 200, do: Map.merge(%{"id" => "a/b", "value" => "default"}, data), else: data
+
+    assert JSON.decode!(bytes) === expected
+  end
+
+  # Keep the connection open through parser errors and read exactly one response.
+  defp json_http1(transport, client, port, framing) do
+    {:ok, socket} = transport.connect(@localhost, port, [:binary, active: false] ++ client, 5000)
+
+    try do
+      for {type, body, status, expected} <- json_cases() do
+        payload =
+          case framing do
+            :fixed -> ["content-length: #{byte_size(body)}\r\n\r\n", body]
+            :chunked -> ["transfer-encoding: chunked\r\n\r\n", request_chunks(body)]
+          end
+
+        :ok =
+          transport.send(socket, [
+            "POST #{@json_path} HTTP/1.1\r\nhost: localhost\r\ncontent-type: #{type}\r\n",
+            payload
+          ])
+
+        {headers, prefix} = read_headers(transport, socket, "")
+        [line | rest] = String.split(headers, "\r\n")
+        assert String.starts_with?(line, "HTTP/1.1 #{status} ")
+
+        fields =
+          for field <- rest do
+            [key, value] = String.split(field, ": ", parts: 2)
+            {String.downcase(key), value}
+          end
+
+        {"content-length", length} = List.keyfind(fields, "content-length", 0)
+        bytes = read_prefix(transport, socket, prefix, String.to_integer(length))
+        check_json(fields, bytes, status, expected)
+      end
+    after
+      transport.close(socket)
+    end
+  end
+
+  defp json_http2({transport, socket} = conn, headers) do
+    :ok = transport.send(socket, ["PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n", :cow_http2.settings(%{})])
+
+    Enum.reduce(json_cases(), {1, :cow_hpack.init(), :cow_hpack.init()}, fn
+      {type, body, status, expected}, {id, encoder, decoder} ->
+        {request, encoder} =
+          :cow_hpack.encode(headers ++ [{":path", @json_path}, {"content-type", type}], encoder)
+
+        frames =
+          if body == "" do
+            :cow_http2.headers(id, :fin, request)
+          else
+            [:cow_http2.headers(id, :nofin, request), :cow_http2.data(id, :fin, body)]
+          end
+
+        :ok = transport.send(socket, frames)
+        assert {:headers, ^id, :nofin, :head_fin, block} = next_frame(conn)
+        {fields, decoder} = :cow_hpack.decode(block, decoder)
+        assert {":status", Integer.to_string(status)} in fields
+        assert {:data, ^id, :fin, bytes} = next_frame(conn)
+        check_json(fields, bytes, status, expected)
+        {id + 2, encoder, decoder}
+    end)
   end
 
   defp stream(transport, client, port, framing, payload) do
