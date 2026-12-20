@@ -870,6 +870,16 @@
       "to_change_id": "0539bf70-2248-4271-b225-5fee01ccb7c4",
       "weight": 1.0
     },
+    "231b232f867a6a5c932e": {
+      "author": "Codex",
+      "created_at": "2026-12-20T16:46:17.802124709+00:00",
+      "edge_id": "231b232f867a6a5c932e",
+      "edge_type": "leads_to",
+      "from_change_id": "9c04be85-d128-4375-9959-a4779dd4b42f",
+      "rationale": "Begin multi-module support using the shared functions fixture",
+      "to_change_id": "6d39beec-6291-4387-af07-9a3d41f660ae",
+      "weight": 1.0
+    },
     "2325cc8aece96e000102": {
       "author": "Codex",
       "created_at": "2026-12-20T07:52:03.603337846+00:00",
@@ -1508,6 +1518,16 @@
       "from_change_id": "62a22512-b8ba-4224-b241-594afd18e865",
       "rationale": "Status and action dispatch now works but parser error types still depend on upstream Plug",
       "to_change_id": "f3641b22-8f09-42ed-840d-c69c195501c6",
+      "weight": 1.0
+    },
+    "3ea5216f971208b9ecdc": {
+      "author": "Codex",
+      "created_at": "2026-12-20T16:46:55.914594811+00:00",
+      "edge_id": "3ea5216f971208b9ecdc",
+      "edge_type": "leads_to",
+      "from_change_id": "6d39beec-6291-4387-af07-9a3d41f660ae",
+      "rationale": "Validate the transformed IR before changing module emission",
+      "to_change_id": "1f64ee8f-78f5-450b-99be-4644febc95e2",
       "weight": 1.0
     },
     "3ef812555f76f1960deb": {
@@ -3920,6 +3940,16 @@
       "to_change_id": "bcefe59f-1dfc-4af4-8d9f-a31a2cb9f0cf",
       "weight": 1.0
     },
+    "94b0f057d305e9669f04": {
+      "author": "Codex",
+      "created_at": "2026-12-20T16:42:46.989281167+00:00",
+      "edge_id": "94b0f057d305e9669f04",
+      "edge_type": "leads_to",
+      "from_change_id": "3db1b875-14b4-44fc-852d-917ab2cf0d88",
+      "rationale": "Separate branch rendering from operand grouping",
+      "to_change_id": "2251bebc-f080-4520-865d-2ca6a8f8545e",
+      "weight": 1.0
+    },
     "950c450b0ae4d56a21a6": {
       "author": "Codex",
       "created_at": "2026-12-20T08:42:01.725899332+00:00",
@@ -4540,6 +4570,16 @@
       "to_change_id": "fe63c45d-6d86-4d36-acef-7d7d337152bb",
       "weight": 1.0
     },
+    "af67f3efb48fa0c0fc5f": {
+      "author": "Codex",
+      "created_at": "2026-12-20T16:46:56.399859949+00:00",
+      "edge_id": "af67f3efb48fa0c0fc5f",
+      "edge_type": "leads_to",
+      "from_change_id": "1f64ee8f-78f5-450b-99be-4644febc95e2",
+      "rationale": "Advance beyond the single-module emitter",
+      "to_change_id": "f8b4c56f-6a9d-4db2-a8cb-59df1c22284a",
+      "weight": 1.0
+    },
     "aff45850977ba263e7be": {
       "author": "Codex",
       "created_at": "2026-12-20T10:01:36.965087783+00:00",
@@ -4908,6 +4948,16 @@
       "from_change_id": "0ee662e9-857a-4958-81ec-7e0f31c10b4e",
       "rationale": "Next shared translation gap at libraries line 365",
       "to_change_id": "68256259-0ac4-480b-97df-22878ea99cdf",
+      "weight": 1.0
+    },
+    "bfe14e84d3c3a74973c3": {
+      "author": "Codex",
+      "created_at": "2026-12-20T16:46:16.341239600+00:00",
+      "edge_id": "bfe14e84d3c3a74973c3",
+      "edge_type": "leads_to",
+      "from_change_id": "2251bebc-f080-4520-865d-2ca6a8f8545e",
+      "rationale": "Check guarded evaluation, nested expressions, branch temporaries and Plug",
+      "to_change_id": "9c04be85-d128-4375-9959-a4779dd4b42f",
       "weight": 1.0
     },
     "c04a8db7c9a2175b2fa3": {
@@ -7526,6 +7576,20 @@
       "title": "Recover assignment statements from discarded Void block values",
       "updated_at": "2026-12-20T07:05:36.552758015+00:00"
     },
+    "1f64ee8f-78f5-450b-99be-4644febc95e2": {
+      "author": "Codex",
+      "change_id": "1f64ee8f-78f5-450b-99be-4644febc95e2",
+      "created_at": "2026-12-20T16:46:55.697219131+00:00",
+      "description": "Seven backend unit tests, 60 interpreter and Elixir matches with zero deferred cases, one IR-only case and 33 translation gaps. Eleven CLI checks on conditional emission passed including Plug binding diagnostics. The import fixture runs under interp and under Elixir when combined into one module. Full imports remain blocked at the emitter.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "15af2d8bb307ee21b80bfacf033a1e589811ebf3"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Initializer lowering validates both root locals and the imported function",
+      "updated_at": "2026-12-20T16:46:56.077511818+00:00"
+    },
     "1f67ebd6-9a95-4e6e-be1b-6b5660af2afc": {
       "author": "Codex",
       "change_id": "1f67ebd6-9a95-4e6e-be1b-6b5660af2afc",
@@ -7654,6 +7718,20 @@
       "status": "completed",
       "title": "Use a struct pattern when a literal match rewrites one connection field",
       "updated_at": "2026-12-20T06:50:35.517537610+00:00"
+    },
+    "2251bebc-f080-4520-865d-2ca6a8f8545e": {
+      "author": "Codex",
+      "change_id": "2251bebc-f080-4520-865d-2ca6a8f8545e",
+      "created_at": "2026-12-20T16:42:46.709487615+00:00",
+      "description": "Use compact if calls up to 98 characters. Render each branch once with local evaluation lines. Value::Block adds parentheses only when a larger expression needs them, preserving evaluation order and tail position. Leave threaded state pairs unchanged.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "8601044795f2cd741027915f2910fd97fcc53f03"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Distinguish standalone conditional blocks from embedded operands",
+      "updated_at": "2026-12-20T16:42:47.410002278+00:00"
     },
     "22adbf7c-8cb5-4b69-90ff-54d7de54b02e": {
       "author": "Codex",
@@ -8650,9 +8728,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Render long nested conditional expressions as readable Elixir blocks",
-      "updated_at": "2026-12-20T16:36:51.094733379+00:00"
+      "updated_at": "2026-12-20T16:46:16.767947092+00:00"
     },
     "3db42502-3c93-414b-bb0e-c851fcfb9c5d": {
       "author": "Robert  Grayson",
@@ -10500,6 +10578,20 @@
       "title": "Port Plug.Conn.WrapperError and preserve the original stack on rethrow",
       "updated_at": "2026-12-20T04:08:55.730046721+00:00"
     },
+    "6d39beec-6291-4387-af07-9a3d41f660ae": {
+      "author": "Codex",
+      "change_id": "6d39beec-6291-4387-af07-9a3d41f660ae",
+      "created_at": "2026-12-20T16:46:17.475807592+00:00",
+      "description": "Dependency order may put exporter before the root. Scan other module roots for references before moving private variables into the root initializer. The imports/functions validation probe revealed missing source spans on both new locals. Copy declaration and name spans and validate the original normSquared import remains.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "15af2d8bb307ee21b80bfacf033a1e589811ebf3"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Select the entry module by path and preserve declaration locations when lowering locals",
+      "updated_at": "2026-12-20T16:46:17.991350551+00:00"
+    },
     "6d40b9d2-6399-421b-812f-1a7ed3153ead": {
       "author": "Codex",
       "change_id": "6d40b9d2-6399-421b-812f-1a7ed3153ead",
@@ -11961,6 +12053,20 @@
       "status": "completed",
       "title": "Pin mutation order with interpreter comparisons",
       "updated_at": "2026-12-19T17:59:59.309103+00:00"
+    },
+    "9c04be85-d128-4375-9959-a4779dd4b42f": {
+      "author": "Codex",
+      "change_id": "9c04be85-d128-4375-9959-a4779dd4b42f",
+      "created_at": "2026-12-20T16:46:16.057657292+00:00",
+      "description": "Compared prior and current main.ex for both host and replacement on deterministic lean builds. All seven modules matched per build, including 61052 bytes of Temper.Middleware. 302 portable test executions, 207 host comparisons, 362 matching exports, 565 upstream tests, 76 doctests and 5 transport tests. Six unit tests and 60 interpreter matches with zero network deferrals.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "72e62b0b1c14eeef22784e892cc90f76453524a1"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Long conditional blocks reproduce all seven lean middleware BEAM files",
+      "updated_at": "2026-12-20T16:46:16.567129780+00:00"
     },
     "9c23992c-884b-4237-9195-3ce3cb637ec1": {
       "author": "Codex",
@@ -15182,6 +15288,19 @@
       "status": "completed",
       "title": "Use portable bracket parsing and interoperable explicit query state",
       "updated_at": "2026-12-20T02:24:44.675064721+00:00"
+    },
+    "f8b4c56f-6a9d-4db2-a8cb-59df1c22284a": {
+      "author": "Codex",
+      "change_id": "f8b4c56f-6a9d-4db2-a8cb-59df1c22284a",
+      "created_at": "2026-12-20T16:46:56.274653049+00:00",
+      "description": "Use imports/functions as first integration case. Preserve module boundaries, exported visibility, dependency order, exact init execution and qualified captures. Reject unsafe stateful ABI, collisions and unsupported dependencies. The original source prints 3.0, 4.0, 5.0 triangle followed by 97.0. Check paths through Mix and standalone CLI, then tackle values, types and object literals.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Generate qualified remote calls and captures for stateless Temper imports",
+      "updated_at": "2026-12-20T16:46:56.274653049+00:00"
     },
     "f8b60c74-9087-48da-8429-6df44eb80f70": {
       "author": "Codex",
