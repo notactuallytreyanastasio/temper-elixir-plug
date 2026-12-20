@@ -110,6 +110,7 @@ defmodule CowboyHTTPTest do
           for framing <- [:fixed, :chunked] do
             parser_http1(transport, client, port, framing)
             prefix_http1(transport, client, port, framing)
+            consume_http1(transport, client, port, framing)
             disconnect(transport, client, port, framing)
 
             assert post(transport, client, port, "/echo/42") ==
@@ -282,7 +283,7 @@ defmodule CowboyHTTPTest do
       end
 
     body =
-      if method == "HEAD" or status == 304 do
+      if method == "HEAD" or status in [103, 304] do
         assert prefix == ""
         ""
       else
@@ -429,6 +430,85 @@ defmodule CowboyHTTPTest do
     assert JSON.decode!(bytes) === expected
   end
 
+  @hint {"link", "</job.css>; rel=preload; as=style"}
+  @suffix <<13, 10, 128, 0, 255>>
+
+  defp send_prefix_http1(transport, socket, framing, subtype, suffix) do
+    {header, first, tail} =
+      case framing do
+        :fixed ->
+          {"content-length: #{2 + byte_size(suffix)}", <<0, 255>>, suffix}
+
+        :chunked ->
+          {"transfer-encoding: chunked", <<"2\r\n", 0, 255, "\r\n">>, request_chunks(suffix)}
+      end
+
+    :ok =
+      transport.send(socket, [
+        "POST /prefix HTTP/1.1\r\nhost: localhost\r\ncontent-type: application/#{subtype}\r\n",
+        header,
+        "\r\n\r\n",
+        first
+      ])
+
+    tail
+  end
+
+  defp consume_http1(transport, client, port, framing) do
+    {:ok, socket} = transport.connect(@localhost, port, [:binary, active: false] ++ client, 5000)
+
+    try do
+      tail = send_prefix_http1(transport, socket, framing, "consume", @suffix)
+      {fields, ""} = http1_response(transport, socket, "POST", 103)
+      assert @hint in fields
+      :ok = transport.send(socket, tail)
+      {fields, bytes} = http1_response(transport, socket, "POST", 201)
+      assert bytes == <<0, 255>> <> @suffix
+      refute @hint in fields
+
+      :ok =
+        transport.send(socket, [
+          "POST /echo/next HTTP/1.1\r\nhost: localhost\r\ncontent-type: application/x-www-form-urlencoded\r\n",
+          "content-length: 10\r\n\r\nmessage=ok"
+        ])
+
+      assert {_, "next:ok"} = http1_response(transport, socket, "POST", 201)
+    after
+      transport.close(socket)
+    end
+  end
+
+  defp send_prefix_http2({transport, socket}, headers, id, encoder, subtype) do
+    {request, encoder} =
+      :cow_hpack.encode(
+        headers ++ [{":path", "/prefix"}, {"content-type", "application/#{subtype}"}],
+        encoder
+      )
+
+    :ok =
+      transport.send(socket, [
+        :cow_http2.headers(id, :nofin, request),
+        :cow_http2.data(id, :nofin, <<0, 255>>)
+      ])
+
+    encoder
+  end
+
+  defp consume_http2({transport, socket} = conn, headers, {id, encoder, decoder}) do
+    encoder = send_prefix_http2(conn, headers, id, encoder, "consume")
+    assert {:headers, ^id, :nofin, :head_fin, block} = next_frame(conn)
+    {fields, decoder} = :cow_hpack.decode(block, decoder)
+    assert {":status", "103"} in fields
+    assert @hint in fields
+    :ok = transport.send(socket, :cow_http2.data(id, :fin, @suffix))
+    assert {:headers, ^id, :nofin, :head_fin, block} = next_frame(conn)
+    {fields, decoder} = :cow_hpack.decode(block, decoder)
+    assert {":status", "201"} in fields
+    refute @hint in fields
+    expect_data(conn, id, <<0, 255>> <> @suffix)
+    http2_form(conn, headers, id + 2, {encoder, decoder})
+  end
+
   @prefix_cases [
     {"decline", 202, <<0, 255>>},
     {"reject", 413, ~s({"error":413})},
@@ -441,21 +521,14 @@ defmodule CowboyHTTPTest do
         transport.connect(@localhost, port, [:binary, active: false] ++ client, 5000)
 
       try do
-        rest = :binary.copy(<<13, 10, 255, 0>>, 1024)
-
-        {header, prefix} =
-          case framing do
-            :fixed -> {"content-length: #{byte_size(rest) + 2}", <<0, 255>>}
-            :chunked -> {"transfer-encoding: chunked", <<"2\r\n", 0, 255, "\r\n">>}
-          end
-
-        :ok =
-          transport.send(socket, [
-            "POST /prefix HTTP/1.1\r\nhost: localhost\r\ncontent-type: application/#{subtype}\r\n",
-            header,
-            "\r\n\r\n",
-            prefix
-          ])
+        rest =
+          send_prefix_http1(
+            transport,
+            socket,
+            framing,
+            subtype,
+            :binary.copy(<<13, 10, 255, 0>>, 1024)
+          )
 
         {fields, ^expected} = http1_response(transport, socket, "POST", status)
 
@@ -521,28 +594,20 @@ defmodule CowboyHTTPTest do
   defp prefix_http2({transport, socket} = conn, headers) do
     :ok = transport.send(socket, ["PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n", :cow_http2.settings(%{})])
 
-    Enum.reduce(@prefix_cases, {1, :cow_hpack.init(), :cow_hpack.init()}, fn
-      {subtype, status, expected}, {id, encoder, decoder} ->
-        {request, encoder} =
-          :cow_hpack.encode(
-            headers ++ [{":path", "/prefix"}, {"content-type", "application/#{subtype}"}],
-            encoder
-          )
+    tables =
+      Enum.reduce(@prefix_cases, {1, :cow_hpack.init(), :cow_hpack.init()}, fn
+        {subtype, status, expected}, {id, encoder, decoder} ->
+          encoder = send_prefix_http2(conn, headers, id, encoder, subtype)
+          assert {:headers, ^id, :nofin, :head_fin, block} = next_frame(conn)
+          {fields, decoder} = :cow_hpack.decode(block, decoder)
+          assert {":status", Integer.to_string(status)} in fields
+          expect_data(conn, id, expected)
+          assert {:rst_stream, ^id, :no_error} = next_frame(conn)
+          {encoder, decoder} = http2_form(conn, headers, id + 2, {encoder, decoder})
+          {id + 4, encoder, decoder}
+      end)
 
-        :ok =
-          transport.send(socket, [
-            :cow_http2.headers(id, :nofin, request),
-            :cow_http2.data(id, :nofin, <<0, 255>>)
-          ])
-
-        assert {:headers, ^id, :nofin, :head_fin, block} = next_frame(conn)
-        {fields, decoder} = :cow_hpack.decode(block, decoder)
-        assert {":status", Integer.to_string(status)} in fields
-        expect_data(conn, id, expected)
-        assert {:rst_stream, ^id, :no_error} = next_frame(conn)
-        {encoder, decoder} = http2_form(conn, headers, id + 2, {encoder, decoder})
-        {id + 4, encoder, decoder}
-    end)
+    consume_http2(conn, headers, tables)
   end
 
   defp parser_http2({transport, socket} = conn, headers) do

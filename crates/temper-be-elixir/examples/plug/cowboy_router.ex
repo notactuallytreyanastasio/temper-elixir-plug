@@ -10,6 +10,12 @@ defmodule EchoPrefixParser do
     {:next, Plug.Conn.assign(next, :prefix, prefix)}
   end
 
+  def parse(conn, _, "consume", _, :decide) do
+    conn = Plug.Conn.inform!(conn, 103, [{"link", "</job.css>; rel=preload; as=style"}])
+    {:ok, tail, next} = Plug.Conn.read_body(conn)
+    {:ok, %{"bytes" => conn.assigns.prefix <> tail}, next}
+  end
+
   def parse(%{assigns: %{prefix: <<0, 255>>}} = conn, _, "reject", _, :decide),
     do: {:error, :too_large, conn}
 
@@ -101,7 +107,10 @@ defmodule EchoRouter do
   end
 
   post "/prefix" do
-    Plug.Conn.send_resp(conn, 202, conn.assigns.prefix)
+    case conn.params do
+      %{"bytes" => bytes} -> Plug.Conn.send_resp(conn, 201, bytes)
+      _ -> Plug.Conn.send_resp(conn, 202, conn.assigns.prefix)
+    end
   end
 
   post "/stream" do
