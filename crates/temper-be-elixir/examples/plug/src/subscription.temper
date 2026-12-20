@@ -1,0 +1,19 @@
+let { JsonTextProducer, NullInterchangeContext, parseJson } = import("std/json");
+
+@json class Subscription(
+  public topics: List<String>,
+  public alerts: Boolean?,
+  public aliases: List<String?>,
+) {}
+
+// Malformed input bubbles to the HTTP parser. Valid JSON with a different
+// schema returns null so the request handler can report a validation error.
+export let subscriptionJson(text: String): String? throws Bubble {
+  let tree = parseJson(text);
+  let adapter = Subscription.jsonAdapter();
+  let request = adapter.decodeFromJson(tree, NullInterchangeContext.instance) orelse null;
+  if (request == null) { return null; }
+  let out = new JsonTextProducer();
+  adapter.encodeToJson(request, out);
+  out.toJsonString()
+}

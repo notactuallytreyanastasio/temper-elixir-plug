@@ -1,0 +1,18 @@
+test("subscription adapters preserve order, false and null list members") {
+  let input = '{"extra":true,"topics":["茶","x","茶"],"aliases":[null,"a"],"alerts":false}';
+  assert(subscriptionJson(input) == '{"topics":["茶","x","茶"],"alerts":false,"aliases":[null,"a"]}');
+  let empty = '{"topics":[],"alerts":null,"aliases":[]}';
+  assert(subscriptionJson(empty) == empty);
+  assert(subscriptionJson('{"topics":[],"alerts":false,"alerts":true,"aliases":[]}') ==
+    '{"topics":[],"alerts":true,"aliases":[]}');
+}
+
+test("subscription schema errors are distinct from invalid JSON") {
+  for (let text of ['null', '{}', '{"topics":[],"aliases":[]}',
+      '{"topics":["a",null],"alerts":true,"aliases":[]}',
+      '{"topics":[],"alerts":0,"aliases":[]}',
+      '{"topics":[],"alerts":true,"aliases":[null,false]}']) {
+    assert(subscriptionJson(text) == null);
+  }
+  assert((subscriptionJson("{") orelse "invalid") == "invalid");
+}
