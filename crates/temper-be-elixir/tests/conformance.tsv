@@ -41,8 +41,8 @@ types-dense-bit-vector	New
 types-deque	non-literal or mutable module binding
 types-float-ops	core.type Float64.near()
 types-string-build	New
-types-string-indices	GetStatic
-types-string-read	core.type String.countBetween()
+types-string-indices	New
+types-string-read	pass
 functions-connected	Elixir host implementation required for @connected sum
 functions-connected-no-connected	Elixir host implementation required for @connected prod
 types-connected	Elixir host implementation required for @connected Counter

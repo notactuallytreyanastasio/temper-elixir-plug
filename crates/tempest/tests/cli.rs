@@ -4514,15 +4514,22 @@ fn elixir_literal_search_requires_nonempty_needle_and_default_start() {
             text.contains(r#":binary.match(text, "東京") != :nomatch"#),
             "{text}"
         );
-        for changed in [
-            source.replace("東京", ""),
-            source.replace("東京\"", "東京\", text.end"),
+        for (changed, call) in [
+            (source.replace("東京", ""), r#"temper_search(text, "", 0)"#),
+            (
+                source.replace("東京\"", "東京\", text.end"),
+                r#"temper_search(text, "東京", byte_size(text))"#,
+            ),
         ] {
             fs::write(Path::new(dir).join("search.temper"), changed).unwrap();
             let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            let generated =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+            assert!(generated.contains(call), "{generated}");
             assert!(
-                code != 0 && format!("{out}{err}").contains("external or generic type check"),
-                "{out}{err}"
+                !generated.contains(r#":binary.match(text, "東京")"#),
+                "{generated}"
             );
         }
     });
@@ -4857,6 +4864,37 @@ export let codeAt(text: String, other: String): Int {
 }
 "#;
     let checks = r#"
+test("counts use scalar boundaries, not graphemes or bytes") {
+  let text = "a😀e\u{301}";
+  assert(text.countBetween(String.begin, text.end) == 4);
+  assert(text.countBetween("aa".end, "aaaa".end) == 0);
+  assert(text.countBetween(text.end, String.begin) == 0);
+  assert(text.hasAtLeast(String.begin, text.end, 4));
+  assert(!text.hasAtLeast(String.begin, text.end, 5));
+  assert(text.hasAtLeast(text.end, String.begin, -1));
+  assert(text.step(text.end, -1000000) == String.begin);
+  assert(text.step(String.begin, 1000000) == text.end);
+  assert(text.step("aa".end, 0) == "aa".end);
+}
+test("search rounds forward and preserves none distinctly from zero") {
+  let text = "a😀b";
+  assert(text.indexOf("a") == String.begin);
+  assert(text.indexOf("😀", "aa".end) == StringIndex.none);
+  assert(text.indexOf("b", "aa".end) == "12345".end);
+  assert(text.indexOf("", "aa".end) == "12345".end);
+  assert(text.indexOf("", "oversize".end) == "oversize".end);
+  assert(text.indexOf("b", "oversize".end) is NoStringIndex);
+  assert(text.indexOf("a", text.end) is NoStringIndex);
+  assert((text.indexOf("x") as StringIndex orelse text.end) == text.end);
+}
+test("invalid scalars and radices bubble") {
+  assert((String.fromCodePoint(-1) orelse "bad") == "bad");
+  assert((String.fromCodePoints([65, 0xD800]) orelse "bad") == "bad");
+  assert(String.fromCodePoints([65, 0x1f600]) == "A😀");
+  let number = -255;
+  assert(number.toString(16) == "-ff");
+  assert((number.toString(37) orelse "bad") == "bad");
+}
 test("indices from another string align and clamp") {
   let text = "a😀b";
   assert(fromOffset(text, "ab") == "😀b");

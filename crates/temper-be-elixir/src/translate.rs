@@ -781,6 +781,31 @@ impl Generator<'_> {
         .then_some((receiver, text))
     }
 
+    // StringIndexOption is represented by nonnegative byte offsets
+    // and -1. Do not mistake ordinary integers in AnyValue for indices.
+    fn index_guard(&self, value: NodeId, ty: temper_tmpl::TypeId) -> Option<&'static str> {
+        let source = self.p.types.non_null(self.p.nodes.ty(value));
+        if ![
+            "core.type StringIndexOption",
+            "core.type StringIndex",
+            "core.type NoStringIndex",
+        ]
+        .iter()
+        .any(|name| self.core_type(source, name))
+        {
+            return None;
+        }
+        if self.core_type(ty, "core.type StringIndex") {
+            Some(">= 0")
+        } else if self.core_type(ty, "core.type NoStringIndex") {
+            Some("== -1")
+        } else if self.core_type(ty, "core.type StringIndexOption") {
+            Some(">= -1")
+        } else {
+            None
+        }
+    }
+
     fn render(&self, id: NodeId, lines: &mut Vec<String>) -> Code {
         use Node::*;
         match self.p.nodes.get(id) {
@@ -806,15 +831,33 @@ impl Generator<'_> {
                         string(needle)
                     ));
                 }
+                if let Some(test) = self.index_guard(value, ty) {
+                    if self.p.types.non_null(self.p.nodes.ty(value)) == self.p.nodes.ty(value) {
+                        return Ok(format!("({} {test})", self.eval(value, lines)?));
+                    }
+                    return Ok(format!(
+                        "(case {} do temper_result when is_integer(temper_result) and temper_result {test} -> true; _ -> false end)",
+                        self.eval(value, lines)?
+                    ));
+                }
                 let class = self.class_type(id, ty)?;
                 Ok(format!("is_struct({}, {class})", self.eval(value, lines)?))
             }
             As { value, .. } => {
+                if let Some(test) = self.index_guard(value, self.p.nodes.ty(id)) {
+                    return Ok(format!(
+                        "(case {} do temper_result when is_integer(temper_result) and temper_result {test} -> temper_result; _ -> throw(:temper_bubble) end)",
+                        self.eval(value, lines)?
+                    ));
+                }
                 let class = self.class_type(id, self.p.nodes.ty(id))?;
                 Ok(format!(
                     "(case {} do temper_result when is_struct(temper_result, {class}) -> temper_result; _ -> throw(:temper_bubble) end)",
                     self.eval(value, lines)?
                 ))
+            }
+            GetStatic { target } if self.qname(target) == "core.type StringIndex.none" => {
+                Ok("(-1)".into())
             }
             GetStatic { target } if self.qname(target) == "core.type String.begin" => {
                 Ok("0".into())
@@ -996,6 +1039,28 @@ impl Generator<'_> {
                 }
                 Ok(format!("{}({})", self.root_name(callee), values.join(", ")))
             }
+            CallFunction { callee, args, .. }
+                if matches!(
+                    self.qname(callee).as_str(),
+                    "core.type String.fromCodePoint()" | "core.type String.fromCodePoints()"
+                ) =>
+            {
+                let [input] = self.p.nodes.list(args) else {
+                    return Err(self.unsupported(id, "code point constructor arity"));
+                };
+                self.helpers
+                    .borrow_mut()
+                    .insert(include_str!("string_scalar.ex").trim_end());
+                let value = self.eval(*input, lines)?;
+                if self.qname(callee).ends_with("fromCodePoint()") {
+                    Ok(format!("temper_scalar({value})"))
+                } else {
+                    Ok(format!(
+                        "{}Enum.map_join({value}, &temper_scalar/1)",
+                        self.module_prefix("Enum")
+                    ))
+                }
+            }
             CallFunction { callee, .. } => Err(self.unsupported(id, self.qname(callee))),
             CallMethod {
                 method,
@@ -1153,6 +1218,80 @@ impl Generator<'_> {
                             "temper_step({}, {}, {step})",
                             self.eval(receiver, lines)?,
                             self.eval(*index, lines)?
+                        ))
+                    }
+                    ("core.type StringIndexOption.compareTo()", [other]) => {
+                        self.helpers
+                            .borrow_mut()
+                            .insert(include_str!("compare.ex").trim_end());
+                        Ok(format!(
+                            "temper_compare({}, {})",
+                            self.eval(receiver, lines)?,
+                            self.eval(*other, lines)?
+                        ))
+                    }
+                    ("core.type StringIndexOption.eq()", [other]) => Ok(format!(
+                        "({} === {})",
+                        self.eval(receiver, lines)?,
+                        self.eval(*other, lines)?
+                    )),
+                    ("core.type String.indexOf()", [needle] | [needle, _]) => {
+                        self.string_helper(include_str!("string_step.ex"));
+                        self.helpers
+                            .borrow_mut()
+                            .insert(include_str!("string_search.ex").trim_end());
+                        let text = self.eval(receiver, lines)?;
+                        let needle = self.eval(*needle, lines)?;
+                        let offset = match args {
+                            [_, start] => self.eval(*start, lines)?,
+                            _ => "0".into(),
+                        };
+                        Ok(format!("temper_search({text}, {needle}, {offset})"))
+                    }
+                    ("core.type String.step()", [index, by]) => {
+                        self.string_helper(include_str!("string_step.ex"));
+                        self.helpers
+                            .borrow_mut()
+                            .insert(include_str!("string_move.ex").trim_end());
+                        Ok(format!(
+                            "temper_move({}, {}, {})",
+                            self.eval(receiver, lines)?,
+                            self.eval(*index, lines)?,
+                            self.eval(*by, lines)?
+                        ))
+                    }
+                    ("core.type String.countBetween()", [start, end])
+                    | ("core.type String.hasAtLeast()", [start, end, _]) => {
+                        self.string_helper(include_str!("string_slice.ex"));
+                        self.helpers
+                            .borrow_mut()
+                            .insert(include_str!("string_count.ex").trim_end());
+                        let slice = format!(
+                            "temper_slice({}, {}, {})",
+                            self.eval(receiver, lines)?,
+                            self.eval(*start, lines)?,
+                            self.eval(*end, lines)?
+                        );
+                        if let [_, _, minimum] = args {
+                            self.helpers
+                                .borrow_mut()
+                                .insert(include_str!("string_minimum.ex").trim_end());
+                            Ok(format!(
+                                "temper_at_least({slice}, {})",
+                                self.eval(*minimum, lines)?
+                            ))
+                        } else {
+                            Ok(format!("temper_count({slice}, 0, :all)"))
+                        }
+                    }
+                    ("core.type Int32.toString()" | "core.type Int64.toString()", [base]) => {
+                        self.helpers
+                            .borrow_mut()
+                            .insert(include_str!("integer_string.ex").trim_end());
+                        Ok(format!(
+                            "temper_integer_string({}, {})",
+                            self.eval(receiver, lines)?,
+                            self.eval(*base, lines)?
                         ))
                     }
                     ("core.type String.slice()", [start, end]) => {
