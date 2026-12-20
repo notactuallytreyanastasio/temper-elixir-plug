@@ -1841,6 +1841,19 @@ fn elixir_imports_reject_unhandled_semantics_and_module_collisions() {
             "export let scale(x: Int = 0): Int { x }".into(),
             "unsupported Elixir import signature",
         ),
+        // The surface signature is scalar, but the exported function
+        // would need an extra heap argument to access the mutable list.
+        (
+            root.to_string(),
+            r#"export let scale(x: Int): Int {
+  let items = new ListBuilder<Int>();
+  items.add(x);
+  items.add(x);
+  items[0] + items[1]
+}"#
+            .into(),
+            "unsupported Elixir import signature",
+        ),
         (
             format!("{root}\nexport class Math {{}}"),
             function.into(),
@@ -1857,6 +1870,28 @@ fn elixir_imports_reject_unhandled_semantics_and_module_collisions() {
             },
         );
     }
+    let aliases = r#"
+let { scale as left } = import("./math-lib");
+let { scale as right } = import("./math_lib");
+export let difference(x: Int): Int { left(x) - right(x) }
+"#;
+    with_library(
+        "elixir-import-paths",
+        &[
+            ("main.temper", aliases),
+            ("math-lib/main.temper", function),
+            ("math_lib/main.temper", function),
+        ],
+        |dir| {
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_ne!(code, 0);
+            assert!(
+                format!("{out}{err}")
+                    .contains("duplicate Elixir dependency module Temper.A.MathLib"),
+                "{out}{err}"
+            );
+        },
+    );
 }
 
 #[cfg(feature = "elixir")]
