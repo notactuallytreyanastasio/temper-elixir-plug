@@ -10,7 +10,10 @@ defmodule Pipeline do
   plug(:finish)
 
   defp finish(conn, _opts),
-    do: Temper.Plug.Conn.send_resp(conn, 200, conn.method)
+    do:
+      conn
+      |> Temper.Plug.Conn.put_resp_header("x-method", conn.method)
+      |> Temper.Plug.Conn.send_resp(200, conn.method)
 end
 
 defmodule ReferencePipeline do
@@ -20,7 +23,11 @@ defmodule ReferencePipeline do
   plug(Plug.MethodOverride)
   plug(:finish)
 
-  defp finish(conn, _opts), do: Plug.Conn.send_resp(conn, 200, conn.method)
+  defp finish(conn, _opts),
+    do:
+      conn
+      |> Plug.Conn.put_resp_header("x-method", conn.method)
+      |> Plug.Conn.send_resp(200, conn.method)
 end
 
 defmodule HaltPipeline do
@@ -688,17 +695,17 @@ defmodule PlugParityTest do
           {:get, "GET", "GET"},
           {:post, "PATCH", "PATCH"}
         ] do
-      run = fn pipeline ->
+      run = fn pipeline, implementation ->
         input =
           conn(method, "/", "_method=pAtCh")
-          |> Plug.Conn.put_req_header("content-type", "application/x-www-form-urlencoded")
+          |> implementation.put_req_header("content-type", "application/x-www-form-urlencoded")
 
         output = pipeline.call(input, pipeline.init([]))
         {output.method, output.state, sent_resp(output)}
       end
 
-      actual = run.(Pipeline)
-      assert actual === run.(ReferencePipeline)
+      actual = run.(Pipeline, Temper.Plug.Conn)
+      assert actual === run.(ReferencePipeline, Plug.Conn)
       assert {^expected, :sent, {200, _, ^body}} = actual
     end
   end
@@ -718,6 +725,91 @@ defmodule PlugParityTest do
     assert Temper.Plug.Conn.get_req_header(%{base | req_headers: []}, "x") == []
     assert Temper.Plug.Conn.get_resp_header(%{base | resp_headers: []}, "x") == []
     assert_raise FunctionClauseError, fn -> Temper.Plug.Conn.get_req_header(base, :host) end
+  end
+
+  test "put and merge replace only the first matching header in place" do
+    base = conn(:get, "/")
+    existing = [{"x", "keeping position"}, {"other", "opaque"}, {"x", "unchanged"}]
+
+    pairs = [
+      {"x", "first"},
+      {"x", "second"},
+      {"missing", ""},
+      {<<255>>, <<254>>},
+      {"host", "test"},
+      {"X", "upper"},
+      {"bad:", "value"},
+      {"key", "bad\n"}
+    ]
+
+    for {put, merge} <- [
+          {:put_req_header, :merge_req_headers},
+          {:put_resp_header, :merge_resp_headers}
+        ],
+        adapter <- [base.adapter, {__MODULE__, :opaque}],
+        state <- [:unset, :set, :set_chunked, :set_file, :file, :chunked, :sent, :upgraded] do
+      input = %{
+        base
+        | adapter: adapter,
+          state: state,
+          req_headers: existing,
+          resp_headers: existing
+      }
+
+      for {key, value} <- [{nil, "bad"}, {"x", 1} | pairs] do
+        args = [input, key, value]
+        assert prepare(Temper.Plug.Conn, put, args) === prepare(Plug.Conn, put, args)
+      end
+
+      for headers <- [
+            [],
+            %{},
+            %{"x" => "new", "missing" => "added"},
+            Enum.take(pairs, 4),
+            pairs,
+            Enum.reverse(pairs),
+            [{"bad:", "bad\n"}]
+          ] do
+        args = [input, headers]
+        assert prepare(Temper.Plug.Conn, merge, args) === prepare(Plug.Conn, merge, args)
+      end
+    end
+  end
+
+  test "merge stops pulling entries at the first invalid pair" do
+    base = conn(:get, "/")
+
+    for {operation, bad} <- [
+          {:merge_req_headers, {"host", "bad"}},
+          {:merge_resp_headers, {"x", "bad\r"}}
+        ],
+        module <- [Plug.Conn, Temper.Plug.Conn] do
+      marker = make_ref()
+
+      entries =
+        Stream.map([{"x", "ok"}, bad, {"y", "late"}], fn pair ->
+          send(self(), {marker, pair})
+          pair
+        end)
+
+      assert_raise Plug.Conn.AlreadySentError, fn ->
+        apply(module, operation, [%{base | state: :sent}, entries])
+      end
+
+      refute_received {^marker, _}
+
+      assert_raise Plug.Conn.InvalidHeaderError, fn ->
+        apply(module, operation, [base, entries])
+      end
+
+      assert_received {^marker, {"x", "ok"}}
+      assert_received {^marker, ^bad}
+      refute_received {^marker, _}
+
+      for item <- [:malformed, {"x", 2}, {nil, "bad"}] do
+        assert_raise FunctionClauseError, fn -> apply(module, operation, [base, [item]]) end
+      end
+    end
   end
 
   test "prepend validates pairs in sequence and preserves duplicates and opaque bytes" do
