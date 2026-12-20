@@ -148,9 +148,12 @@ impl Generator<'_> {
                     &[(&iodata, 1), (&iodata, 4)]
                 }
                 Binding::Plug { .. } => &[("init", 1)],
-                Binding::PlugRun { .. } => {
-                    &[("run", 2), ("invoke_plug", 3), ("check_plug_result", 3)]
-                }
+                Binding::PlugRun { .. } => &[
+                    ("run", 2),
+                    ("run_steps", 3),
+                    ("invoke_plug", 2),
+                    ("check_plug_result", 3),
+                ],
                 Binding::Status { .. } => &[("reason_atom", 1), ("reason_phrase", 1)],
                 Binding::SendResp {
                     unsent,
@@ -535,9 +538,27 @@ impl Generator<'_> {
                         "expected <T, S>(T, List<S>, fn (T): Boolean, fn (T, S): T): T".into(),
                     );
                 }
-                let body = include_str!("plug_run.ex")
-                    .trim_end()
-                    .replace("Temper.Portable.run_steps", &target);
+                let template = include_str!("plug_run.ex").trim_end();
+                let body = if let Some(fold) = self.callback_fold(params, body) {
+                    let traversal = fold.emit(
+                        "defp",
+                        "run_steps",
+                        &["level"],
+                        "current.halted === true",
+                        "check_plug_result(invoke_plug(current, step), step, level)",
+                    );
+                    let host =
+                        template.replace(":temper_traversal", "run_steps(conn, steps, level)");
+                    format!(
+                        "@compile {{:inline, [invoke_plug: 2, check_plug_result: 3]}}\n{host}\n\n{traversal}"
+                    )
+                } else {
+                    let invoke = "&check_plug_result(invoke_plug(&1, &2), &2, level)";
+                    template.replace(
+                        ":temper_traversal",
+                        &format!("{target}(conn, steps, &(&1.halted === true), {invoke})"),
+                    )
+                };
                 return Ok(("run".into(), 3, body));
             }
             Binding::ByteEscape { name, .. } => {

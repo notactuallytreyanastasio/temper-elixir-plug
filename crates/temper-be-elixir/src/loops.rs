@@ -77,6 +77,35 @@ impl Generator<'_> {
     }
 }
 
+// Only the matcher below constructs this proof. A boundary that knows the
+// two callbacks can substitute their bodies and pass only their environment.
+pub(crate) struct CallbackFold(());
+
+impl CallbackFold {
+    pub(crate) fn emit(
+        self,
+        visibility: &str,
+        name: &str,
+        env: &[&str],
+        stop: &str,
+        next: &str,
+    ) -> String {
+        let ignored = vec!["_"; env.len()].join(", ");
+        let env = env.join(", ");
+        format!(
+            r#"{visibility} {name}(current, [], {ignored}), do: current
+
+{visibility} {name}(current, [step | steps], {env}) do
+  if {stop} do
+    current
+  else
+    {name}({next}, steps, {env})
+  end
+end"#
+        )
+    }
+}
+
 struct Fold {
     initial: NodeId,
     acc: DeclId,
@@ -220,14 +249,12 @@ impl Generator<'_> {
     // The empty clause must precede the predicate. Temper never calls
     // either callback after the last item. Require direct parameter calls
     // so no capture, argument evaluation or extra work can move.
-    pub(crate) fn callback_fold(&self, params: Kids, body: NodeId) -> bool {
+    pub(crate) fn callback_fold(&self, params: Kids, body: NodeId) -> Option<CallbackFold> {
         use Node::*;
         let nodes = &self.p.nodes;
-        let Some(fold) = self.fold_shape(nodes.kids(body)) else {
-            return false;
-        };
+        let fold = self.fold_shape(nodes.kids(body))?;
         let [initial, list, stop, invoke] = nodes.list(params) else {
-            return false;
+            return None;
         };
         let param = |id| match nodes.get(id) {
             Param { decl }
@@ -261,10 +288,11 @@ impl Generator<'_> {
                     .zip(expected)
                     .all(|(&arg, &decl)| reads(arg, Some(decl)))
         };
-        reads(fold.initial, param(*initial))
+        (reads(fold.initial, param(*initial))
             && Some(fold.list) == param(*list)
             && calls(fold.test, *stop, &[fold.acc])
-            && calls(fold.next, *invoke, &[fold.acc, fold.element])
+            && calls(fold.next, *invoke, &[fold.acc, fold.element]))
+        .then_some(CallbackFold(()))
     }
 
     pub(super) fn stopping_fold(&self, stmts: &[NodeId]) -> Option<Code> {

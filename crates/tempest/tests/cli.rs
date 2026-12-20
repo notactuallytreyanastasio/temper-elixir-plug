@@ -2980,7 +2980,8 @@ fn elixir_plug_string_and_branch_semantics() {
         let adapters =
             fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
         assert_eq!(adapters.matches("@behaviour Plug").count(), 2);
-        assert!(adapters.contains("Temper.A.run_steps(conn, steps,"));
+        assert!(adapters.contains("defp run_steps(current, [step | steps], level)"));
+        assert!(!adapters.contains("Temper.A.run_steps("));
         assert!(adapters.contains("Temper.A.forward_path(path, script, requested)"));
         assert!(text.contains("(prefix ++ suffix)"));
         assert!(!adapters.contains("Plug.run("));
@@ -3866,4 +3867,58 @@ test("slice clamps both indices and a reversed range is empty") {
             "{out}{err}"
         );
     });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_pipeline_specialization_requires_the_exact_callback_order() {
+    let manifest = r#"[{"kind":"plug_run","module":"Temper.Example","function":"dispatch"}]"#;
+    let source = r#"
+export let dispatch<T, S>(start: T, items: List<S>, done: fn (T): Boolean, applyStep: fn (T, S): T): T {
+  var value = start;
+  for (let item of items) {
+    if (!done(value)) { break; }
+    value = applyStep(value, item);
+  }
+  value
+}
+"#;
+    with_library(
+        "elixir-custom-pipeline",
+        &[
+            ("elixir.bindings.json", manifest),
+            ("custom.temper", source),
+        ],
+        |dir| {
+            let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+            assert_eq!(code, 0, "{out}{err}");
+            let lib = Path::new(dir).join("temper.out/elixir/a/lib");
+            let host = fs::read_to_string(lib.join("bindings.ex")).unwrap();
+            assert!(host.contains("Temper.A.dispatch(conn, steps,"), "{host}");
+            assert!(!host.contains("defp run_steps("), "{host}");
+            if let Some(elixir) = temper_be_testkit::tool("ELIXIR", "elixir") {
+                let result = Command::new(elixir)
+                    .current_dir(lib)
+                    .args([
+                        "-e",
+                        r#"
+defmodule Plug.Conn do
+  defstruct halted: false
+end
+Code.require_file("main.ex")
+Code.require_file("bindings.ex")
+conn = struct(Plug.Conn)
+^conn = Temper.Example.run(conn, [fn _ -> raise "ignored inverted condition" end])
+"#,
+                    ])
+                    .output()
+                    .unwrap();
+                assert!(
+                    result.status.success(),
+                    "{}",
+                    String::from_utf8_lossy(&result.stderr)
+                );
+            }
+        },
+    );
 }

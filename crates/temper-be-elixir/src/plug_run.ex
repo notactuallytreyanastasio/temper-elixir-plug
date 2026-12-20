@@ -6,22 +6,24 @@ def run(%Plug.Conn{halted: true} = conn, _, _), do: conn
 
 def run(%Plug.Conn{} = conn, steps, opts) do
   level = Keyword.get(opts, :log_on_halt)
-  Temper.Portable.run_steps(conn, steps, &(&1.halted === true), &invoke_plug(&1, &2, level))
+  :temper_traversal
 end
 
-defp invoke_plug(conn, {module, opts}, level) when is_atom(module) do
-  check_plug_result(module.call(conn, module.init(opts)), module, level)
+defp invoke_plug(conn, {module, opts}) when is_atom(module) do
+  module.call(conn, module.init(opts))
 end
 
-defp invoke_plug(conn, fun, level) when is_function(fun, 1) do
-  check_plug_result(fun.(conn), fun, level)
+defp invoke_plug(conn, fun) when is_function(fun, 1) do
+  fun.(conn)
 end
 
 defp check_plug_result(%Plug.Conn{halted: true} = conn, plug, level)
      when level not in [false, nil] do
   Logger.log(level, fn ->
-    suffix = if is_atom(plug), do: ".call/2", else: ""
-    "Plug halted in #{inspect(plug)}#{suffix}"
+    case plug do
+      {mod, _} -> "Plug halted in #{inspect(mod)}.call/2"
+      fun -> "Plug halted in #{inspect(fun)}"
+    end
   end)
 
   conn
@@ -30,5 +32,6 @@ end
 defp check_plug_result(%Plug.Conn{} = conn, _, _), do: conn
 
 defp check_plug_result(other, plug, _) do
-  raise "expected #{inspect(plug)} to return Plug.Conn, got: #{inspect(other)}"
+  target = if is_tuple(plug), do: elem(plug, 0), else: plug
+  raise "expected #{inspect(target)} to return Plug.Conn, got: #{inspect(other)}"
 end

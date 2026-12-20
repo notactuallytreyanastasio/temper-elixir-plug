@@ -189,7 +189,11 @@ defmodule Upstream do
       modules = Code.require_file("temper.out/elixir/middleware/lib/bindings.ex", __DIR__)
       {_, runner} = List.keyfind(modules, Temper.Plug, 0)
       {:ok, {_, [imports: calls]}} = :beam_lib.chunks(runner, [:imports])
-      true = {Temper.Middleware, :run_steps, 4} in calls
+      # The callback fold is specialized inside the host module. Check the
+      # local recursive function as well as the absence of upstream calls.
+      {:ok, {_, [locals: locals]}} = :beam_lib.chunks(runner, [:locals])
+      true = {:run_steps, 3} in locals
+      false = {Temper.Middleware, :run_steps, 4} in calls
       true = {Temper.Middleware, :forward_path, 3} in calls
       false = Enum.any?(calls, &match?({Plug, name, _} when name in [:run, :forward], &1))
       {_, sender} = List.keyfind(modules, Temper.Plug.Conn, 0)
