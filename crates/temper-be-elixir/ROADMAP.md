@@ -9,7 +9,7 @@ for each architectural decision.
 | Area | Current evidence | Remaining release criterion |
 | --- | --- | --- |
 | Language semantics | [94 shared cases](tests/conformance.tsv) with 30 interpreter and Elixir matches including all seven mandatory cases, one IR-only match and 63 translation gaps | Resolve or justify each gap, then check coverage beyond this testkit inventory. |
-| Plug interop | Nine generated host modules, 40 portable functions, 66 local comparisons, 171 upstream tests and nine doctests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
+| Plug interop | Nine generated host modules, 41 portable functions, 69 local comparisons, 173 upstream tests and nine doctests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
 | Types and control flow | Sealed struct clauses, checked host arguments and results, callback diagnostics | Cover protocols, general dispatch, typed cross-module imports, stateful callbacks and errors. Test warnings on supported Elixir releases. |
 | OTP | Opt-in local actor demo with registry and lifecycle tests | Map supported semantics to RFC 665 and test lifecycle and failure cases under concurrency. |
 | Code generation | Local value replacement, explicit shared state, native ExUnit | Verify aliasing and exceptional paths against the interpreter. Compare generated code with idiomatic Elixir. |
@@ -18,8 +18,8 @@ for each architectural decision.
 
 ## Next Plug work
 
-1. Port connection metadata queries to checked adapter calls. Test
-   required and optional callbacks against the pinned Plug version.
+1. Port protocol upgrades with explicit adapter payload replacement.
+   Verify unsent states, unsupported protocols and errors after sending.
 2. Move more connection transitions out of Elixir templates. Support
    shared mutable captures and outer assignments in block expressions
    beyond the private accumulator cases.

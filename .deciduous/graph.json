@@ -210,6 +210,16 @@
       "to_change_id": "e6a9c0b1-3c3f-4901-bcd6-df5b83d02c65",
       "weight": 1.0
     },
+    "1883ce7dfac977755f15": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:07:41.316662840+00:00",
+      "edge_id": "1883ce7dfac977755f15",
+      "edge_type": "leads_to",
+      "from_change_id": "8952cd30-c864-404e-96eb-9544f287b476",
+      "rationale": "Extend adapter coverage from queries to a protocol transition",
+      "to_change_id": "b3709ac6-a3b9-4d44-8973-e97d1fe1e222",
+      "weight": 1.0
+    },
     "1a5e602bf3267ec657b2": {
       "author": "Codex",
       "created_at": "2026-12-20T00:48:33.256840568+00:00",
@@ -818,6 +828,16 @@
       "from_change_id": "ae2defea-a254-4fbd-a603-b3dddc978d76",
       "rationale": "Registration is portable but execution currently belongs to Plug",
       "to_change_id": "e1eb0baf-74cd-4b60-94f3-52ae7139d0bf",
+      "weight": 1.0
+    },
+    "7ed633e5a9e9ff3269c3": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:07:41.012714524+00:00",
+      "edge_id": "7ed633e5a9e9ff3269c3",
+      "edge_type": "leads_to",
+      "from_change_id": "138180a6-6970-4cc3-9140-b598e78861e9",
+      "rationale": "Preserve adapter capabilities without allocating state",
+      "to_change_id": "5ab73564-9f28-427f-ac80-1588c0ee1f74",
       "weight": 1.0
     },
     "7f310674aa89d83e451e": {
@@ -1470,6 +1490,16 @@
       "to_change_id": "17e88de0-5dc4-415a-86d9-1ceada224383",
       "weight": 1.0
     },
+    "daddb2bd1d9b28ebc268": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:07:41.164230533+00:00",
+      "edge_id": "daddb2bd1d9b28ebc268",
+      "edge_type": "leads_to",
+      "from_change_id": "5ab73564-9f28-427f-ac80-1588c0ee1f74",
+      "rationale": "Exercise required and optional dispatch against the pinned implementation",
+      "to_change_id": "8952cd30-c864-404e-96eb-9544f287b476",
+      "weight": 1.0
+    },
     "db15f895bff966a7de78": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T21:46:25.340660586+00:00",
@@ -1933,9 +1963,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Compile connection metadata queries with required and optional adapter callbacks",
-      "updated_at": "2026-12-20T02:04:54.949841691+00:00"
+      "updated_at": "2026-12-20T02:07:40.857931170+00:00"
     },
     "13a1a12a-831d-46d7-bb37-0fd207e7582b": {
       "author": "Codex",
@@ -2784,6 +2814,20 @@
       "title": "Combine tail searches of one local into a single binary match",
       "updated_at": "2026-12-20T01:45:13.284416064+00:00"
     },
+    "5ab73564-9f28-427f-ac80-1588c0ee1f74": {
+      "author": "Codex",
+      "change_id": "5ab73564-9f28-427f-ac80-1588c0ee1f74",
+      "created_at": "2026-12-20T02:07:40.914002863+00:00",
+      "description": "Bind only the four supported metadata callbacks. Verify the Temper function returns the result of calling the supplied query once on the unchanged payload. Use function_exported? only for SSL and socket callbacks so failures inside existing callbacks propagate.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "c2b12d29de058bad783694b8341b147a91b2bb1b"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Prove a single opaque query before specializing Plug metadata access",
+      "updated_at": "2026-12-20T02:07:40.963755666+00:00"
+    },
     "5d993daf-f076-4fb3-af5f-ec50c00a652d": {
       "author": "Robert  Grayson",
       "change_id": "5d993daf-f076-4fb3-af5f-ec50c00a652d",
@@ -3144,6 +3188,20 @@
       "status": "completed",
       "title": "Recognize private first-match replacement and append with List.keystore",
       "updated_at": "2026-12-20T01:04:42.015708299+00:00"
+    },
+    "8952cd30-c864-404e-96eb-9544f287b476": {
+      "author": "Codex",
+      "change_id": "8952cd30-c864-404e-96eb-9544f287b476",
+      "created_at": "2026-12-20T02:07:41.063200504+00:00",
+      "description": "95 CLI tests, 37 portable tests on each target with strict warnings, 39 Mix tests, 69 comparisons and 173 selected upstream tests plus nine doctests on each target passed. The import check excludes forwarding to Plug.Conn or the unspecialized query. Clippy passed with warnings denied.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "25598492ebb2e35f7bb330c8be2f177a123933b8"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Run 116 selected connection tests with generated adapter queries",
+      "updated_at": "2026-12-20T02:07:41.115028353+00:00"
     },
     "8d0ddd8d-f016-4c06-aae2-a56b87c35588": {
       "author": "Codex",
@@ -3675,6 +3733,18 @@
       "status": "completed",
       "title": "Distinguish omitted header options from explicit nil at the Elixir boundary",
       "updated_at": "2026-12-20T01:09:23.352659481+00:00"
+    },
+    "b3709ac6-a3b9-4d44-8973-e97d1fe1e222": {
+      "author": "Codex",
+      "change_id": "b3709ac6-a3b9-4d44-8973-e97d1fe1e222",
+      "created_at": "2026-12-20T02:07:41.215124758+00:00",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Port Plug.Conn.upgrade_adapter with explicit payload replacement and state checks",
+      "updated_at": "2026-12-20T02:07:41.215124758+00:00"
     },
     "b711138b-85c1-4847-b53e-c9eb5bf68383": {
       "author": "Codex",

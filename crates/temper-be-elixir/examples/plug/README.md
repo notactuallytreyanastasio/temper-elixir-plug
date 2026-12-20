@@ -23,7 +23,7 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 36 generated tests
+loads the compiled middleware application and runs its 37 generated tests
 plus two integration tests covering pipeline dispatch and an ETS session
 round trip through creation, renewal and deletion. The reference VM sees only dependency BEAMs.
 
@@ -54,13 +54,13 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | head_test.exs | 3 | All tests |
 | method_override_test.exs | 8 | All tests |
 | html_test.exs | 8 | Both tests and all six doctests |
-| conn_test.exs | 114 | Top-level tests with a supported call and all five nested signed and encrypted cookie tests |
+| conn_test.exs | 116 | Top-level tests with a supported call and all five nested signed and encrypted cookie tests |
 | session_test.exs | 13 | All middleware tests, excluding the separate Plug.Session.Store doctests |
 | conn/cookies_test.exs | 16 | All 13 tests and three doctests |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 171 tests and nine doctests are separate from the 66 local comparisons.
-The selection omits 21 connection tests, doctests outside HTML
+These 173 tests and nine doctests are separate from the 69 local comparisons.
+The selection omits 19 connection tests, doctests outside HTML
 and cookies, and 23 other test files. A mixed test can still use upstream operations for setup or
 assertions. Passing these tests establishes no BEAM byte parity.
 
@@ -85,6 +85,8 @@ assertions. Passing these tests establishes no BEAM byte parity.
 | Plug.Conn.Status.reason_phrase/1 | statuses | Return the configured phrase |
 | Plug.Conn.put_status/2 | isUnsent | Update status without changing response state |
 | Plug.Conn.resp/3 | isUnsent | Prepare the status, body and state together |
+| Plug.Conn.get_peer_data, get_http_protocol | queryAdapter | Pass the adapter payload directly to a required callback |
+| Plug.Conn.get_sock_data, get_ssl_data | queryAdapter | Check the optional callback before dispatch and preserve errors from its implementation |
 | Plug.Conn.read_body/1,2 | readBody | Forward options and replace the adapter state only for successful or partial reads |
 | Plug.Conn.send_resp/3 | sendResponse | Call generated resp/3 and send_resp/1 |
 | Plug.Conn.send_file/3,4,5 | invalidFilePath, sendResponse | Reject NUL paths and pass the unchanged range to the original adapter |
@@ -195,7 +197,7 @@ a module under `Temper.` outside the generated library namespace
 and one exported Temper function. Entries may share a module if their
 Elixir function names and arities do not collide. Functions must have required arguments,
 no bubbles and no explicitly threaded mutable heap. Only `before_send`,
-`run_before_send`, `conn_map`, `plug_run` `read_body` and `send_resp` accept generic functions.
+`run_before_send`, `conn_map`, `plug_run`, `adapter_query`, `read_body` and `send_resp` accept generic functions.
 
 * `plug_run` requires `<T, S>(T, List<S>, fn (T): Boolean, fn (T, S): T): T`.
   Separate unconstrained parameters keep connections and steps opaque.
@@ -358,6 +360,11 @@ no bubbles and no explicitly threaded mutable heap. Only `before_send`,
   The callback order comparison calls all three generated senders directly.
   It checks the state seen by each callback against the upstream sender.
 
+* `adapter_query` requires an exported `<S, R>(S, fn (S): R): R` function
+  that calls the query once with its original payload and returns the
+  result unchanged. The manifest selects one of the four metadata
+  callbacks above. The compiler emits a direct call and checks
+  `function_exported?/3` only for optional callbacks, matching Plug 1.18.1.
 * `read_body` specializes [readBody](src/body.temper) when the reader
   receives the original state, options and a continuation that updates
   the original connection with the next state. The compiler checks that
