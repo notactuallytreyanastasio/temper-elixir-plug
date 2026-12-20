@@ -568,6 +568,19 @@ fn translate_source(name: &str, source: &str) -> Program {
 }
 
 #[test]
+fn explicit_type_arguments_do_not_shift_list_literal_targets() {
+    translate_source(
+        "listtargets",
+        r#"
+    let choose<T>(headers: List<String>, current: T): T { current }
+    let two<A, B>(item: A, values: List<B>): A { item }
+    export let first(): Int { choose<Int>([], 1) }
+    export let second(n: Int): Int { two<Int, String>(n, []) }
+"#,
+    );
+}
+
+#[test]
 fn empty_equality_uses_presence_instead_of_object_identity() {
     let p = translate_source(
         "unitvalues",

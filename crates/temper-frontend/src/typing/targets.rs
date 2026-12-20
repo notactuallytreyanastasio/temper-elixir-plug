@@ -331,12 +331,11 @@ impl Settle {
 
     /// The parameters a call's arguments go to, as [`Settle::wanted_arg`]
     /// finds them, with how many arguments come before the first of them:
-    /// one for a constructor's class, else none. With `literal`, for a
+    /// one for a constructor's class, two per explicit type argument. For a
     /// function literal argument, a generic function's are solved from
     /// the call's other arguments and its place
     /// ([`Settle::wanted_literal_arg`]). `None` for a builtin's call, other
-    /// than a constructor's, and for a call with named arguments or type
-    /// arguments.
+    /// than a constructor's, and for a call with named arguments.
     fn arg_params(
         &mut self,
         call: NodeId,
@@ -346,6 +345,19 @@ impl Settle {
         let children = self.lib.tree.children(call).to_vec();
         let (callee, args) = (children[0], &children[1..]);
         if (args.iter()).any(|&a| matches!(self.lib.value(a), Some(Value::Symbol(_)))) {
+            // Explicit type arguments are (typeArg, type) pairs before the
+            // values. Only place value arguments against the solved signature.
+            if literal
+                && self.scopes.resolved_builtin(callee).is_none()
+                && let Some((types, values)) = self.split_type_args(args)
+                && !types.is_empty()
+                && args.ends_with(&values)
+            {
+                let skip = args.len() - values.len();
+                return Ok(self
+                    .wanted_literal_arg(call, forced)?
+                    .map(|params| (params, skip)));
+            }
             return Ok(None);
         }
         Ok(match self.scopes.resolved_builtin(callee) {

@@ -28,8 +28,7 @@ test("If-None-Match compares whole quoted tags for the selected representation")
 
 test("conditional replacement preserves the existing item unless a strong tag matches") {
   let tag = "\"item,1\"";
-  let absent: List<String> = [];
-  let missing = catalogReplace<Int>(absent, tag, 7, 8);
+  let missing = catalogReplace<Int>([], tag, 7, 8);
   assert(missing.key == 428 && missing.value == 7);
   for (let field of ["", "W/${tag}", "\"item,2\"", "W/${tag}, \"other\""]) {
     let stale = catalogReplace<Int>([field], tag, 7, 8);
