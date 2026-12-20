@@ -1,5 +1,5 @@
 @spec parse_headers(binary(), binary()) ::
-        :more | {:more | :done, binary()} | {:ok, [{binary(), binary()}], binary()}
+        :more | {:more, binary()} | {:ok, :temper_header_type, binary()} | {:done, binary()}
 def parse_headers(stream, boundary) do
   {prefixed, data} =
     case stream do

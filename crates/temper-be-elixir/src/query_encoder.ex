@@ -1,3 +1,4 @@
+@spec encode(Enumerable.t(), (term() -> binary())) :: binary()
 def encode(values, encoder \\ &to_string/1) do
   IO.iodata_to_binary(query_value("", values, encoder))
 end

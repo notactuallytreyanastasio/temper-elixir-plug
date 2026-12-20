@@ -989,6 +989,36 @@ impl Generator<'_> {
             let (name, arity, mut body) = self
                 .binding(m, function, binding, &marker_types, application, conn_type)
                 .map_err(|e| format!("{context}: {e}"))?;
+            // A binding can be used alone or share a module with its type provider.
+            match binding {
+                Binding::PlugForward { .. } => {
+                    let opts = if bindings.iter().any(
+                        |b| matches!(b, Binding::PlugRun { module: owner, .. } if owner == module),
+                    ) {
+                        "opts()"
+                    } else {
+                        "Plug.opts()"
+                    };
+                    body.insert_str(0, &format!("@spec forward({conn_type}.t(), [String.t()], atom(), {opts}) :: {conn_type}.t()\n"));
+                }
+                Binding::BinaryMap { .. } => {
+                    let result = if bindings.iter().any(|b| matches!(b, Binding::MediaType { module: owner, .. } if owner == module)) {
+                        "params()"
+                    } else {
+                        "%{optional(binary()) => binary()}"
+                    };
+                    body.insert_str(0, &format!("@spec {name}(binary()) :: {result}\n"));
+                }
+                Binding::MultipartContent { .. } | Binding::MultipartHeaders { .. } => {
+                    let headers = if bindings.iter().any(|b| matches!(b, Binding::MultipartBuilder { module: owner, .. } if owner == module)) {
+                        "headers()"
+                    } else {
+                        "[{binary(), binary()}]"
+                    };
+                    body = body.replace(":temper_header_type", headers);
+                }
+                _ => {}
+            }
             let iodata;
             let merge;
             let additional: &[(&str, usize)] = match binding {
@@ -5388,7 +5418,7 @@ end"#
                     return Err("expected a media parser with a generic fallback and a (String, String, Map<String, String>) callback".into());
                 }
                 let code = [("media_type",true),("content_type",false)].map(|(name,wildcards)| format!(
-                    "def {name}(text) when is_binary(text), do: {target}(text, {wildcards}, :error, &{{:ok, &1, &2, &3}})"
+                    "@spec {name}(binary()) :: {{:ok, type :: binary(), subtype :: binary(), params()}} | :error\ndef {name}(text) when is_binary(text), do: {target}(text, {wildcards}, :error, &{{:ok, &1, &2, &3}})"
                 )).join("\n\n");
                 let code = format!("@type params :: %{{optional(binary()) => binary()}}\n\n{code}");
                 return Ok(("media_type".into(), 1, code));
@@ -5403,7 +5433,9 @@ end"#
                 return Ok((
                     name.to_owned(),
                     1,
-                    format!("def {name}(text) when is_binary(text), do: {target}(text)"),
+                    format!(
+                        "@spec {name}(binary()) :: [binary()]\ndef {name}(text) when is_binary(text), do: {target}(text)"
+                    ),
                 ));
             }
             Binding::BinaryMap { name, .. } => {
@@ -5429,7 +5461,9 @@ end"#
                 return Ok((
                     name.to_owned(),
                     1,
-                    format!("def {name}(text) when is_binary(text), do: {target}(text) || false"),
+                    format!(
+                        "@spec {name}(binary()) :: binary() | false\ndef {name}(text) when is_binary(text), do: {target}(text) || false"
+                    ),
                 ));
             }
             Binding::Conn { inputs, .. } => (inputs, None),

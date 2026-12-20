@@ -5,6 +5,7 @@ defstruct [:path, :content_type, :filename]
 
 def start_link(_), do: GenServer.start_link(__MODULE__, :ok, name: __MODULE__)
 
+@spec random_file(binary()) :: {:ok, binary()} | {:too_many_attempts, binary(), pos_integer()} | {:no_tmp, [binary()]}
 def random_file(prefix) when is_binary(prefix) do
   if :binary.match(prefix, ["/", "\\", "\0"]) != :nomatch do
     raise ArgumentError, "upload prefix must be a filename component"
@@ -13,6 +14,7 @@ def random_file(prefix) when is_binary(prefix) do
   GenServer.call(__MODULE__, {:create, prefix})
 end
 
+@spec random_file!(binary()) :: binary() | no_return()
 def random_file!(prefix) do
   case random_file(prefix) do
     {:ok, path} ->
@@ -33,6 +35,7 @@ def random_file!(prefix) do
   end
 end
 
+@spec give_away(t() | binary(), pid(), pid()) :: :ok | {:error, :unknown_path}
 def give_away(upload, to, from \\ self())
 def give_away(%__MODULE__{path: path}, to, from), do: give_away(path, to, from)
 def give_away(%Plug.Upload{path: path}, to, from), do: give_away(path, to, from)

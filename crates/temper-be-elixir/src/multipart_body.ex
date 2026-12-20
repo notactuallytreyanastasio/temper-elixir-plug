@@ -1,5 +1,5 @@
 @spec parse_body(binary(), binary()) ::
-        :done | {:ok, binary()} | {:ok | :done, binary(), binary()}
+        {:ok, binary()} | {:ok, binary(), binary()} | :done | {:done, binary()} | {:done, binary(), binary()}
 def parse_body(stream, boundary) do
   width = byte_size(boundary)
   size = byte_size(stream)

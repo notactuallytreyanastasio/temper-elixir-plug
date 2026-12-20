@@ -45,6 +45,7 @@ defmacro __before_compile__(env) do
   end
 end
 
+@spec match_path(Plug.Conn.t()) :: String.t()
 def match_path(%Plug.Conn{private: private}), do: elem(Map.fetch!(private, :plug_route), 0)
 
 @doc false

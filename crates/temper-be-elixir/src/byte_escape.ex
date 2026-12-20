@@ -1,9 +1,9 @@
-@spec escape_bytes(binary()) :: binary()
+@spec escape_bytes(String.t()) :: String.t()
 def escape_bytes(data) when is_binary(data) do
   IO.iodata_to_binary(escape_bytes_to_iodata(data))
 end
 
-@spec escape_bytes_to_iodata(binary()) :: iodata()
+@spec escape_bytes_to_iodata(String.t()) :: iodata()
 def escape_bytes_to_iodata(<<>>), do: []
 
 def escape_bytes_to_iodata(data) when is_binary(data),

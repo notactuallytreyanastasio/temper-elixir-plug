@@ -3553,6 +3553,11 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(adapters.contains("@callback call(conn :: Plug.Conn.t(), opts())"));
         assert!(adapters.contains("@callback parse(conn :: Plug.Conn.t()"));
         assert!(adapters.contains("@callback get(conn :: Plug.Conn.t(), cookie()"));
+        assert!(adapters.contains("@spec assign(Plug.Conn.t(), atom(), term()) :: Plug.Conn.t()"));
+        assert!(adapters.contains("@spec get_req_header(Plug.Conn.t(), binary()) :: [binary()]"));
+        assert!(adapters.contains("@spec halt(Plug.Conn.t()) :: Plug.Conn.t()"));
+        assert!(adapters.contains("@spec forward(Plug.Conn.t(), [String.t()], atom(), opts())"));
+        assert!(adapters.contains("@spec form_data(headers())"));
         // Count module declarations separately from Builder's quoted declaration.
         assert_eq!(adapters.matches("\n  @behaviour Plug\n").count(), 11);
         assert_eq!(adapters.matches("\n      @behaviour Plug\n").count(), 1);

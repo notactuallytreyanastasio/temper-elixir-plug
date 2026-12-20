@@ -24,7 +24,7 @@ def recycle_cookies(next, previous) do
   |> Enum.reduce(next, fn {key, value}, conn -> put_req_cookie(conn, key, value) end)
 end
 
-@spec init_test_session(Plug.Conn.t(), map() | keyword()) :: Plug.Conn.t()
+@spec init_test_session(Plug.Conn.t(), %{optional(String.t() | atom()) => any()}) :: Plug.Conn.t()
 def init_test_session(conn, entries) do
   Temper.Portable.init_test_session(
     !!conn.private[:plug_session_fetch],

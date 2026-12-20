@@ -51,7 +51,7 @@ defp unescape("", acc), do: acc
 defp unescape(<<?\\, c, rest::binary>>, acc), do: unescape(rest, <<acc::binary, c>>)
 defp unescape(<<c, rest::binary>>, acc), do: unescape(rest, <<acc::binary, c>>)
 
-@spec form_data([{binary(), binary()}]) ::
+@spec form_data(:temper_header_type) ::
         {:data, binary()} | {:file, binary(), binary(), binary(), binary()}
 def form_data(headers) do
   {_, raw} = List.keyfind(headers, "content-disposition", 0, false)

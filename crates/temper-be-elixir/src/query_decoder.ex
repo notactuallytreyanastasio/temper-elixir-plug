@@ -1,5 +1,6 @@
 @opaque decoder() :: map()
 
+@spec decode(String.t(), keyword(), module(), boolean()) :: %{optional(String.t()) => term()}
 def decode(query, initial \\ [], exception \\ Plug.Conn.InvalidQueryError, validate \\ true)
 
 def decode("", initial, _, _), do: Map.new(initial)
@@ -34,8 +35,10 @@ end
 
 # Keep the decoder interchangeable with Plug's streaming API. Each group
 # stores newest entries first. Its parent links it only on first creation.
+@spec decode_init() :: decoder()
 def decode_init, do: %{root: []}
 
+@spec decode_each({term(), term()}, decoder()) :: decoder()
 def decode_each({key, value}, decoder) when is_binary(key) do
   [root | segments] = Temper.Portable.query_path(key)
 
@@ -62,6 +65,7 @@ defp record_field(decoder, level, field, value) do
   Map.update!(decoder, level, &[{field, value} | &1])
 end
 
+@spec decode_done(decoder(), Enumerable.t()) :: %{optional(String.t()) => term()}
 def decode_done(%{root: entries} = decoder, initial \\ []) do
   expand_map(entries, decoder, Map.new(Enum.to_list(initial)))
 end

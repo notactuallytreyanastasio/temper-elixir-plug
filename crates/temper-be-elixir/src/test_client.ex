@@ -1,3 +1,5 @@
+@typep params :: binary() | list() | map() | nil
+@spec conn(String.Chars.t(), binary(), params()) :: Plug.Conn.t()
 def conn(method, path, input \\ nil), do: Temper.Adapter.conn(%Plug.Conn{}, method, path, input)
 
 def sent_resp(%Plug.Conn{adapter: {Temper.Adapter, %{ref: ref}}}) do

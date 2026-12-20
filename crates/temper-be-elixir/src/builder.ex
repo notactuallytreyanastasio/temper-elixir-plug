@@ -93,7 +93,7 @@ end
 
 defp module_step?(name), do: String.starts_with?(Atom.to_string(name), "Elixir.")
 
-@spec compile(Macro.Env.t(), [{atom(), term(), Macro.t()}], keyword()) :: {Macro.t(), Macro.t()}
+@spec compile(Macro.Env.t(), [{plug(), Plug.opts(), Macro.t()}], Keyword.t()) :: {Macro.t(), Macro.t()}
 def compile(env, reversed, options) do
   mode = options[:init_mode] || :compile
 

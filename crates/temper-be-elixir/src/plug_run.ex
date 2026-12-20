@@ -4,6 +4,7 @@
 
 require Logger
 
+@spec run(Plug.Conn.t(), [{module(), opts()} | (Plug.Conn.t() -> Plug.Conn.t())], Keyword.t()) :: Plug.Conn.t()
 def run(conn, steps, opts \\ [])
 
 def run(%Plug.Conn{halted: true} = conn, _, _), do: conn

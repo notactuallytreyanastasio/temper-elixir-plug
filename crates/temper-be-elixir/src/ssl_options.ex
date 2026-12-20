@@ -1,4 +1,4 @@
-@spec configure(list()) :: {:ok, list()} | {:error, String.t()}
+@spec configure([:ssl.tls_server_option()]) :: {:ok, [:ssl.tls_server_option()]} | {:error, String.t()}
 def configure(options) do
   has = fn key -> List.keymember?(options, key, 0) end
 
