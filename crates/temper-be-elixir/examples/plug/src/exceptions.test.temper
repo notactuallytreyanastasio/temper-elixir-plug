@@ -33,3 +33,14 @@ test("malformed requests keep inspected causes verbatim") {
   assert(malformedRequest("Parser.Error", "\"bad\\nvalue\"") ==
     "malformed request, a Parser.Error exception was raised with message \"bad\\nvalue\"");
 }
+
+test("CSRF failures carry distinct messages and forbid the request") {
+  let token = invalidCsrfTokenErrorDefaults();
+  let origin = invalidCrossOriginRequestErrorDefaults();
+  assert(token.key == 403);
+  assert(origin.key == 403);
+  assert(token.value.indexOf("\n\n  * The session") != null);
+  assert(token.value.indexOf("'x-csrf-token'") != null);
+  assert(origin.value.indexOf("<script>") != null);
+  assert(origin.value != token.value);
+}

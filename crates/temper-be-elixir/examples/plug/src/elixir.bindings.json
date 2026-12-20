@@ -20,6 +20,14 @@
     "kind": "exception", "module": "Temper.Plug.Parsers.BadEncodingError", "function": "badEncodingErrorDefaults"
   },
   {
+    "kind": "exception", "module": "Temper.Plug.CSRFProtection.InvalidCSRFTokenError",
+    "function": "invalidCsrfTokenErrorDefaults"
+  },
+  {
+    "kind": "exception", "module": "Temper.Plug.CSRFProtection.InvalidCrossOriginRequestError",
+    "function": "invalidCrossOriginRequestErrorDefaults"
+  },
+  {
     "kind": "exception", "module": "Temper.Plug.BadRequestError", "function": "badRequestErrorDefaults"
   },
   {

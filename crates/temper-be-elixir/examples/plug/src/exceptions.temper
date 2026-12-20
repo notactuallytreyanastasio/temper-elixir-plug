@@ -56,3 +56,11 @@ export let unsupportedMedia(media: String): String {
 export let malformedRequest(kind: String, message: String): String {
   "malformed request, a ${kind} exception was raised with message ${message}"
 }
+
+export let invalidCsrfTokenErrorDefaults(): Pair<Int, String> {
+  new Pair(403, "invalid CSRF (Cross Site Request Forgery) token, please make sure that:\n\n  * The session cookie is being sent and session is loaded\n  * The request include a valid '_csrf_token' param or 'x-csrf-token' header")
+}
+
+export let invalidCrossOriginRequestErrorDefaults(): Pair<Int, String> {
+  new Pair(403, "security warning: an embedded <script> tag on another site requested protected JavaScript (if you know what you're doing, disable forgery protection for this route)")
+}
