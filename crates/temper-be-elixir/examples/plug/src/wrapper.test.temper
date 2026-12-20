@@ -1,0 +1,19 @@
+test("a new error receives the current connection and stack") {
+  let original: fn (String): Int = fn (reason: String): Int { panic() };
+  let wrap: fn (String, Int): String = fn (reason: String, stack: Int): String {
+    "conn:${reason}:${stack}"
+  };
+  let pair = exceptionForReraise<String, Int>("oops", 9, true, false, original, wrap);
+  assert(pair.key == "conn:oops:9");
+  assert(pair.value == 9);
+}
+test("an existing wrapper keeps its original stack only when raised as an error") {
+  let original: fn (String): Int = fn (reason: String): Int { 7 };
+  let wrap: fn (String, Int): String = fn (reason: String, stack: Int): String { panic() };
+  let error = exceptionForReraise<String, Int>("wrapped", 9, true, true, original, wrap);
+  assert(error.key == "wrapped");
+  assert(error.value == 7);
+  let exit = exceptionForReraise<String, Int>("wrapped", 9, false, true, original, wrap);
+  assert(exit.key == "wrapped");
+  assert(exit.value == 9);
+}

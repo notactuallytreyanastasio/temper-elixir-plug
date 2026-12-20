@@ -1,0 +1,14 @@
+// A second error handler must preserve the original failing connection
+// and stack. Throws and exits always carry the supplied terms unchanged.
+export let exceptionForReraise<R, S>(
+  reason: R, stack: S, error: Boolean, wrapped: Boolean,
+  originalStack: fn (R): S, wrap: fn (R, S): R,
+): Pair<R, S> {
+  if (!error) {
+    new Pair(reason, stack)
+  } else if (wrapped) {
+    new Pair(reason, originalStack(reason))
+  } else {
+    new Pair(wrap(reason, stack), stack)
+  }
+}
