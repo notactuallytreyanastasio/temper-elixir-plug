@@ -1,0 +1,35 @@
+// Only a single header value is authoritative. For a chain of forwarding
+// addresses, preserve the original spelling and let the host parse it.
+export let rewriteHeader<T>(
+  values: List<String>, initial: T, address: Boolean, applyValue: fn (String): T,
+): T {
+  if (values.length == 1) {
+    let value = values[0];
+    let stop = if (address) {
+      value.indexOf(",") as StringIndex orelse value.end
+    } else { value.end };
+    applyValue(value.slice(String.begin, stop))
+  } else {
+    initial
+  }
+}
+
+// A protocol switch changes the port only at the standard port for
+// the current scheme. Preserve custom ports and unknown schemes.
+export let rewriteScheme<T>(
+  scheme: String, port: Int, value: String, initial: T,
+  http: fn (Int): T, https: fn (Int): T,
+): T {
+  if (value == "https") {
+    https(if (scheme == "http" && port == 80) { 443 } else { port })
+  } else if (value == "http") {
+    http(if (scheme == "https" && port == 443) { 80 } else { port })
+  } else {
+    initial
+  }
+}
+
+// Each rule observes the previous result, including any change to the port.
+export let rewriteOn<C, R>(conn: C, rules: List<R>, applyRule: fn (C, R): C): C {
+  rules.reduceFrom(conn) { (current: C, rule: R): C => applyRule(current, rule) }
+}

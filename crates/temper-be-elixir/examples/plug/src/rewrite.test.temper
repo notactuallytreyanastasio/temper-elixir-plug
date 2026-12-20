@@ -1,0 +1,22 @@
+test("forwarded values select the first address only in single headers") {
+  let identity: fn (String): String = fn (x: String): String { x };
+  let never: fn (String): String = fn (x: String): String { panic() };
+  let empty: List<String> = [];
+  assert(rewriteHeader<String>(empty, "orig", false, never) == "orig");
+  assert(rewriteHeader<String>(["x", "y"], "orig", true, never) == "orig");
+  assert(rewriteHeader<String>(["::1,x"], "orig", true, identity) == "::1");
+  assert(rewriteHeader<String>(["a,b"], "orig", false, identity) == "a,b");
+}
+test("protocol switches preserve custom ports") {
+  let http: fn (Int): String = fn (n: Int): String { "http:${n}" };
+  let https: fn (Int): String = fn (n: Int): String { "https:${n}" };
+  assert(rewriteScheme<String>("http", 80, "https", "orig", http, https) == "https:443");
+  assert(rewriteScheme<String>("https", 443, "http", "orig", http, https) == "http:80");
+  assert(rewriteScheme<String>("http", 8080, "https", "orig", http, https) == "https:8080");
+  assert(rewriteScheme<String>("http", 80, "HTTPS", "orig", http, https) == "orig");
+}
+
+test("rewrite rules observe the preceding connection") {
+  let step: fn (Int, Int): Int = fn (state: Int, digit: Int): Int { state * 10 + digit };
+  assert(rewriteOn<Int, Int>(1, [2, 3], step) == 123);
+}
