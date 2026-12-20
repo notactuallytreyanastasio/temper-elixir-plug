@@ -161,12 +161,16 @@ defmodule Consumer.UploadPipelineTest do
   end
 
   defp lifecycle(profile, tail, limit, chunk, exit_mode) do
+    observe_files(exit_mode, fn -> parse_job(profile, tail, limit, chunk) end)
+  end
+
+  defp observe_files(exit_mode, run) do
     parent = self()
     previous = uploads()
 
     request =
       Task.async(fn ->
-        result = parse_job(profile, tail, limit, chunk)
+        result = run.()
         send(parent, {:parsed, self(), result})
 
         receive do
@@ -274,6 +278,121 @@ defmodule Consumer.UploadPipelineTest do
         subtype <- ["form-data", "mixed"] do
       expected = convert(@reference, fields, subtype)
       assert convert(@generated, fields, subtype) == expected
+    end
+  end
+
+  def convert_parts(parts, conn, api, action, marker) do
+    values = Enum.map(parts, fn {name, headers, body} -> {name, headers, normalize(body)} end)
+    send(self(), {:converted, marker, values})
+
+    case action do
+      :accept ->
+        updated = conn |> api.assign(:batch, marker) |> api.put_resp_header("x-batch", marker)
+        {:ok, %{"source" => "body", "count" => length(parts)}, updated}
+
+      :too_large ->
+        {:error, :too_large, conn}
+
+      :invalid ->
+        raise ArgumentError, "invalid batch"
+
+      :encoding ->
+        raise Plug.Parsers.BadEncodingError, message: "bad batch encoding"
+
+      :storage ->
+        raise Plug.UploadError, message: "storage unavailable"
+
+      :throw ->
+        throw({:retry, marker})
+
+      :exit ->
+        exit({:shutdown, marker})
+    end
+  end
+
+  defp custom({test, api, parsers, _, exception}, subtype, action) do
+    wire =
+      field("tag", "early") <>
+        field(nil, "unnamed") <>
+        field("file", {:file, @payload}) <>
+        "--xyz\r\nContent-Disposition: form-data; name=skip; filename=\"\"\r\n\r\n\r\n" <>
+        field("tag", "late") <> "--xyz--\r\n"
+
+    input =
+      test.conn(:post, "/jobs?source=query&keep=yes", wire)
+      |> api.put_req_header("content-type", "multipart/#{subtype}; boundary=xyz")
+
+    config =
+      parsers.init(
+        parsers: [:multipart],
+        multipart_to_params: {__MODULE__, :convert_parts, [api, action, "batch-7"]}
+      )
+
+    outcome =
+      try do
+        parsed = parsers.call(input, config)
+        assert parsed.assigns.batch == "batch-7"
+        assert parsed.params == %{"keep" => "yes", "source" => "body", "count" => 4}
+        sent = api.send_resp(parsed, 201, Integer.to_string(parsed.body_params["count"]))
+        {201, headers, "4"} = response = test.sent_resp(sent)
+        assert {"x-batch", "batch-7"} in headers
+        response
+      rescue
+        error ->
+          {exception.status(error), Module.split(error.__struct__) |> List.last(),
+           Exception.message(error), Map.get(error, :exception)}
+      catch
+        kind, reason -> {kind, reason}
+      end
+
+    if action != :accept do
+      assert_raise RuntimeError, ~r/no sent response/, fn -> test.sent_resp(input) end
+    end
+
+    assert_received {:converted, "batch-7", values}
+    refute_received {:converted, _, _}
+
+    assert [
+             {"tag", _, "late"},
+             {"file", _, {"job.bin", @payload}},
+             {nil, _, "unnamed"},
+             {"tag", _, "early"}
+           ] = values
+
+    {outcome, values}
+  end
+
+  test "custom converters see reverse order once and propagate results and failures" do
+    for action <- [:accept, :too_large, :invalid, :encoding, :storage, :throw, :exit],
+        subtype <- ["form-data", "mixed"],
+        mode <- [:normal, :kill] do
+      run = fn profile -> observe_files(mode, fn -> custom(profile, subtype, action) end) end
+      {{result, _}, []} = expected = run.(@reference)
+
+      case action do
+        :accept ->
+          assert {201, _, "4"} = result
+
+        :too_large ->
+          assert {413, "RequestTooLargeError", _, nil} = result
+
+        :invalid ->
+          assert {400, "ParseError", _, %ArgumentError{message: "invalid batch"}} = result
+
+        :encoding ->
+          assert {400, "BadEncodingError", "bad batch encoding", nil} = result
+
+        :storage ->
+          assert {500, "UploadError", "storage unavailable", nil} = result
+
+        :throw ->
+          assert {:throw, {:retry, "batch-7"}} = result
+
+        :exit ->
+          assert {:exit, {:shutdown, "batch-7"}} = result
+      end
+
+      assert run.(@generated) == expected
     end
   end
 end
