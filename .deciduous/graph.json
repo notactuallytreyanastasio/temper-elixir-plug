@@ -2570,6 +2570,16 @@
       "to_change_id": "91daa68b-f017-47f8-869a-aa65b1186b30",
       "weight": 1.0
     },
+    "4ad1e5120af22e73eaf0": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:37:31.784943394+00:00",
+      "edge_id": "4ad1e5120af22e73eaf0",
+      "edge_type": "leads_to",
+      "from_change_id": "22125965-6c7a-4dd9-892f-6b0c72b53345",
+      "rationale": "Cross-feed both decoder implementations and run full upstream suites.",
+      "to_change_id": "1d80b108-5988-43f4-abbc-31e31716b4e1",
+      "weight": 1.0
+    },
     "4b9109843deae461530e": {
       "author": "Codex",
       "created_at": "2026-12-20T21:43:51.398735477+00:00",
@@ -3218,6 +3228,16 @@
       "from_change_id": "21946df8-80f4-4fe2-832d-7c4891921221",
       "rationale": "Expand wire coverage beyond request parsing",
       "to_change_id": "ce543676-6947-4069-82ce-99619cbe2c4b",
+      "weight": 1.0
+    },
+    "5d595d3e40e4e7b67818": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:36:11.883047156+00:00",
+      "edge_id": "5d595d3e40e4e7b67818",
+      "edge_type": "leads_to",
+      "from_change_id": "84edc4d0-d35e-4307-a2e4-1097f7d3e61b",
+      "rationale": "Make native decoder interchange the acceptance check for moving group creation.",
+      "to_change_id": "22125965-6c7a-4dd9-892f-6b0c72b53345",
       "weight": 1.0
     },
     "5d9f822acdb1b6044f89": {
@@ -6770,6 +6790,16 @@
       "to_change_id": "fa34d787-775f-4230-9f15-829cbf9cc04e",
       "weight": 1.0
     },
+    "c291f6aca391306b2bb9": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:37:32.454827105+00:00",
+      "edge_id": "c291f6aca391306b2bb9",
+      "edge_type": "leads_to",
+      "from_change_id": "1d80b108-5988-43f4-abbc-31e31716b4e1",
+      "rationale": "A correct parameter map can hide leaked uploads.",
+      "to_change_id": "07463851-fd3e-4b6b-bba5-def649c1ea2f",
+      "weight": 1.0
+    },
     "c2c7b395e7952eafd193": {
       "author": "Codex",
       "created_at": "2026-12-20T19:39:18.718079221+00:00",
@@ -9264,6 +9294,19 @@
       "title": "Propagate local copies before Elixir emission",
       "updated_at": "2026-12-19T22:36:04.851949057+00:00"
     },
+    "07463851-fd3e-4b6b-bba5-def649c1ea2f": {
+      "author": "Codex",
+      "change_id": "07463851-fd3e-4b6b-bba5-def649c1ea2f",
+      "created_at": "2026-12-20T22:37:32.257053309+00:00",
+      "description": "Verify visible parameters, retained file contents and removal after normal exit or kill.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Check request ownership of multipart files hidden by later form values",
+      "updated_at": "2026-12-20T22:37:32.257053309+00:00"
+    },
     "074fffa9-f333-44fe-b32a-f6385d1f5b53": {
       "author": "Codex",
       "change_id": "074fffa9-f333-44fe-b32a-f6385d1f5b53",
@@ -10174,6 +10217,20 @@
       "title": "All 30 class output lines match and the full matrix reaches 66 interpreter matches",
       "updated_at": "2026-12-20T18:40:25.231944132+00:00"
     },
+    "1d80b108-5988-43f4-abbc-31e31716b4e1": {
+      "author": "Codex",
+      "change_id": "1d80b108-5988-43f4-abbc-31e31716b4e1",
+      "created_at": "2026-12-20T22:37:31.400792880+00:00",
+      "description": "98c68f3 covers branching saved states. fca65c5 and f89f06a move group linking into Temper. 181 tests per backend, 209 comparisons, 334 host and 146 native Mix tests, six Cowboy checks per build, all 362 exports, 565 tests plus 76 doctests per generated and connection profile pass. CLI verifies callback order and legacy manifests.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "f89f06a6e60f98e10f94eefc0ba59262233e833c"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Plug and generated decoders resume all 4096 saved prefixes in both directions combined",
+      "updated_at": "2026-12-20T22:37:32.063371132+00:00"
+    },
     "1e506739-457e-4f9f-85df-5b332cc9b2a4": {
       "author": "Codex",
       "change_id": "1e506739-457e-4f9f-85df-5b332cc9b2a4",
@@ -10462,6 +10519,19 @@
       "status": "completed",
       "title": "Use a struct pattern when a literal match rewrites one connection field",
       "updated_at": "2026-12-20T06:50:35.517537610+00:00"
+    },
+    "22125965-6c7a-4dd9-892f-6b0c72b53345": {
+      "author": "Codex",
+      "change_id": "22125965-6c7a-4dd9-892f-6b0c72b53345",
+      "created_at": "2026-12-20T22:36:11.380573370+00:00",
+      "description": "Use separate opaque types for decoder, group and value so native keys, references and file objects can cross callbacks untouched. Retain the five-argument group fold for existing manifests. Verify saved prefixes by resuming with Plug in both directions.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Keep incremental form group creation and parent linking in Temper",
+      "updated_at": "2026-12-20T22:36:11.380573370+00:00"
     },
     "2251bebc-f080-4520-865d-2ca6a8f8545e": {
       "author": "Codex",
@@ -15309,9 +15379,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Verify incremental form decoding and move parent-link decisions to Temper",
-      "updated_at": "2026-12-20T22:32:04.328365365+00:00"
+      "updated_at": "2026-12-20T22:37:31.929015907+00:00"
     },
     "85118627-f4ce-4dd5-9eff-a7bdb3e06b63": {
       "author": "Codex",

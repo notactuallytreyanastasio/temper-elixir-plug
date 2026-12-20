@@ -30,7 +30,7 @@ compiler path supplied in `TEMPER`.
 It checks SHA-256 digests of nine Hex archives and the upstream source
 archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
-loads the compiled middleware application and runs its 180 generated tests
+loads the compiled middleware application and runs its 181 generated tests
 plus two [request pipeline checks](request_pipeline_cases.exs),
 six [custom parser checks](parser_chain_cases.exs),
 seven [multipart pipeline checks](upload_pipeline_cases.exs),
@@ -168,7 +168,7 @@ still run concurrently.
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
 Each target runs the same 565 tests and 76 doctests. These are separate
-from the 208 local comparisons.
+from the 209 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
 `Plug.Conn.Query.decode_pair/2` directly. The
@@ -2324,7 +2324,7 @@ default to `true` when Plug's configuration is absent.
 | Plug.Conn.Query.encode/1,2 | queryFields | Build field paths in Temper and convert nested iodata to a binary at the boundary |
 | Plug.Conn.Query.decode/1,2,3,4 | queryPairs | Split raw pairs before form decoding and validate UTF-8 with native binary patterns |
 | Plug.Conn.Query.decode_pair/2 | decodePair | Supply opaque map operations, list construction and runtime type predicates |
-| Plug.Conn.Query.decode_init/0, decode_each/2, decode_done/1,2 | queryPath, queryGroups, queryFinish | Assemble nested maps and lists from a streaming decoder compatible with Plug 1.18.1 |
+| Plug.Conn.Query.decode_init/0, decode_each/2, decode_done/1,2 | queryPath, queryInsert, queryFinish | Assemble nested maps and lists from a streaming decoder compatible with Plug 1.18.1 |
 | Plug.Conn.fetch_query_params/1,2 | queryParams | Check raw byte limits on first fetch, cache the query and retain existing parameters |
 | Plug.Adapters.Test.Conn callbacks | readSegment, responsePayload | Split binary bodies, suppress HEAD work and deliver messages to the owner |
 | Plug.Adapters.Test.Conn.conn/4 | testParams, splitPath | Build the payload and normalize nested inputs with the generated query codec |
@@ -3669,13 +3669,15 @@ before passing opaque host values into generated code.
 * `query_decoder` checks the [Temper fold](src/query.temper) against
   `<D>(String, D, fn (D, String, String): D): D`. The fold skips empty
   segments and splits each field at the first literal equals sign.
-  The binding requires `"path": "queryPath"` and `"groups": "queryGroups"`
-  when using the example exports. Older manifests with only `path` must
-  add the group fold and name it in `groups`.
+  The example selects `"path": "queryPath"` and `"groups": "queryInsert"`.
+  Temper splits the key, links a new group to its parent only on first use
+  and records the leaf on every call. Elixir supplies byte sizes, prefix
+  slices, map operations and pointer construction. The compiler checks
+  callback signatures against three distinct type parameters for the
+  decoder, group identifier and stored value. Older manifests can still
+  select `"groups": "queryGroups"` to link groups in Elixir.
 
-  Temper separates the root from bracketed components, then folds those
-  components with an opaque accumulator. The binding supplies byte sizes
-  and links each group to its parent on first use. Offsets are Int64 and
+  Offsets are Int64 and
   count both brackets. For `π[🐙][][leaf]`, the group prefixes end at
   byte offsets 2, 8 and 10. An empty root stays a string. An empty
   component after the root becomes a list entry.
@@ -3694,8 +3696,11 @@ before passing opaque host values into generated code.
   the container type. When a map follows an
   anonymous nested group, the group survives under the nil key. Tests
   compare 512 three-field combinations and cross-check intermediate
-  decoder states and final values with Plug 1.18.1. The upstream runner
-  requires the generated validator call and rejects imports of
+  decoder states and final values with Plug 1.18.1. A separate test
+  hands off each of 512 sequences at four split points in both directions
+  (4,096 handoffs). It resumes a second branch from each saved prefix
+  to check that continuing one form leaves the other intact. The upstream
+  runner requires the generated insertion and validator calls and rejects imports of
   `Plug.Conn.Query` or `Plug.Conn.Utils.validate_utf8!/3`
   in the generated decoder. The host defaults to `Plug.Conn.InvalidQueryError`.
   The native fixture selects `Temper.Plug.Conn.InvalidQueryError`.
