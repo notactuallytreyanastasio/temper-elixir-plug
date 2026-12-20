@@ -349,6 +349,7 @@ impl Generator<'_> {
                     ("decode", 2),
                     ("decode", 3),
                     ("decode_field", 3),
+                    ("validate_field", 2),
                 ],
                 Binding::FetchQuery { query_module, .. } => {
                     if !bindings.iter().any(|b| matches!(b, Binding::QueryDecoder { module, .. } if module == query_module)) {

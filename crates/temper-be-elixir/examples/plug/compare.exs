@@ -765,6 +765,26 @@ defmodule PlugParityTest do
     end
   end
 
+  test "query validation reports the first malformed byte after an intact multibyte prefix" do
+    for invalid <- [
+          <<0x80>>,
+          <<0xC0, 0xAF>>,
+          <<0xE2, 0x82>>,
+          <<0xED, 0xA0, 0x80>>,
+          <<0xF4, 0x90, 0x80, 0x80>>,
+          <<0xF0, 0x9F, 0x41, 0x80>>,
+          <<0xFF>>
+        ],
+        field = URI.encode_www_form("π🐙" <> invalid <> <<0xFE>>),
+        raw <- [field <> "=x", "x=" <> field] do
+      reference = assert_raise Plug.Conn.InvalidQueryError, fn -> Plug.Conn.Query.decode(raw) end
+
+      assert_raise Plug.Conn.InvalidQueryError, reference.message, fn ->
+        Temper.Plug.Conn.Query.decode(raw)
+      end
+    end
+  end
+
   test "query errors preserve validation options and key-before-value order" do
     for raw <- ["%FF=%FE", "good=%FF", <<"key=", 139>>, "ok=1&x=%C0%80"],
         {exception, validation, expected} <- [

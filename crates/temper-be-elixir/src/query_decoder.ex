@@ -23,9 +23,16 @@ defp decode_field(raw, exception, validate) do
 
   case validate do
     false -> :ok
-    true -> Plug.Conn.Utils.validate_utf8!(decoded, exception, "urlencoded params")
-    module -> Plug.Conn.Utils.validate_utf8!(decoded, module, "urlencoded params")
+    true -> validate_field(decoded, exception)
+    module -> validate_field(decoded, module)
   end
 
   decoded
 end
+
+# Match Unicode scalars directly so an incomplete sequence reports its lead byte.
+defp validate_field(<<_::utf8, rest::binary>>, exception), do: validate_field(rest, exception)
+defp validate_field(<<>>, _), do: :ok
+
+defp validate_field(<<byte, _::binary>>, exception),
+  do: raise(exception, "invalid UTF-8 on urlencoded params, got byte #{byte}")

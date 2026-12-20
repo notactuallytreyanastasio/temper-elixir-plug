@@ -339,6 +339,7 @@ defmodule Upstream do
       {_, query} = List.keyfind(modules, Temper.Plug.Conn.Query, 0)
       {:ok, {_, [imports: query_calls]}} = :beam_lib.chunks(query, [:imports])
       true = {Temper.Middleware, :query_pairs, 3} in query_calls
+      false = {Plug.Conn.Utils, :validate_utf8!, 3} in query_calls
       false = Enum.any?(query_calls, &match?({Plug.Conn.Query, :decode, _}, &1))
       true = {Temper.Middleware, :inform_action, 7} in imports
       false = {Temper.Middleware, :upgrade_adapter, 6} in imports
