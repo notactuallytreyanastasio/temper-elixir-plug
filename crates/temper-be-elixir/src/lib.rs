@@ -89,7 +89,8 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
     // library functions it actually calls across the module boundary.
     let parts = temper_tmpl::analysis::test_parts(&p, module);
     from_classes.extend(&parts.used);
-    let effects = state::Effects::analyze(&p, module);
+    let qnames = QNames::derive(&p);
+    let effects = state::Effects::analyze(&p, module, &qnames);
     // Elixir closes over a value. A later rebinding or a forward reference
     // requires a shared cell or recursive lowering instead.
     let mut assigned = std::collections::HashSet::new();
@@ -127,7 +128,7 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
         from_functions: &from_functions,
         p: &p,
         names: &naming::assign_checked(&p, &names::RULES)?,
-        qnames: &QNames::derive(&p),
+        qnames: &qnames,
         helpers: &Default::default(),
         loops: &Default::default(),
         needs_wrap: &std::cell::Cell::new(false),

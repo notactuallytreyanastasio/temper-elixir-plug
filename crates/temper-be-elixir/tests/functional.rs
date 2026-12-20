@@ -58,7 +58,11 @@ fn evaluate(case: &Case, elixir: &str) -> String {
     }
     let (failure, logged) = kit::interpret(case);
     assert_eq!(failure.is_some(), case.fails, "{}: {failure:?}", case.key);
-    assert_eq!(logged, case.expected, "{} interpreter log", case.key);
+    // The interpreter records one string per console.log call. The fixture
+    // and check_case compare stdout lines. A trailing newline in a message
+    // creates a blank line before the newline added by console.log itself.
+    let lines: Vec<_> = logged.iter().flat_map(|entry| entry.split('\n')).collect();
+    assert_eq!(lines, case.expected, "{} interpreter log", case.key);
     "pass".into()
 }
 

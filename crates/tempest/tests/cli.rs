@@ -1956,6 +1956,76 @@ test("static interface methods") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_string_builder_aliases_identity_and_failures() {
+    let source = r#"
+export class Holder(public text: StringBuilder) {}
+export let write(target: StringBuilder, text: String): Void { target.append(text); }
+export let snapshot(target: StringBuilder): String { target.toString() }
+export let invalid(target: StringBuilder): Int { target.append("kept"); 0xD800 }
+test("snapshots survive aliased writes and clears") {
+  let b = new StringBuilder();
+  let other = new StringBuilder();
+  let holder = new Holder(b);
+  write(holder.text, "π");
+  let first = snapshot(b);
+  let stop = b.end;
+  b.append("ok");
+  let full = snapshot(holder.text);
+  holder.text.clear();
+  b.appendBetween(full, String.begin, stop);
+  assert(first == "π");
+  assert(full == "πok");
+  assert(b.toString() == "π");
+  assert(other.toString() == "");
+}
+test("failed scalar preserves argument effects") {
+  let b = new StringBuilder();
+  b.appendCodePoint(invalid(b)) orelse b.append("!");
+  b.appendCodePoint(0x110000) orelse b.append("?");
+  b.appendCodePoint(0x1F30D) orelse b.append("bad");
+  assert(b.toString() == "kept!?🌍");
+}
+test("builder identity") {
+  let b = new StringBuilder();
+  assert(b == new Holder(b).text);
+  assert(b != new StringBuilder());
+}
+export let isBuilder(x: AnyValue): Boolean { x is StringBuilder }
+export let recover(x: AnyValue, fallback: StringBuilder): StringBuilder {
+  x as StringBuilder orelse fallback
+}
+test("builder casts preserve identity") {
+  let b = new StringBuilder();
+  let other = new StringBuilder();
+  assert(isBuilder(b));
+  assert(!isBuilder("text"));
+  assert(recover(b, other) == b);
+  assert(recover("text", other) == other);
+}
+"#;
+    with_library(
+        "elixir-string-builder",
+        &[("builder.temper", source)],
+        |dir| {
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            let generated =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+            assert!(generated.contains("def write(state, target, text)"));
+            assert!(generated.contains("def is_builder(x)"));
+            assert!(generated.contains("Elixir.IO.iodata_to_binary(:lists.reverse(chunks))"));
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let (code, out, err) =
+                    tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                assert_eq!(code, 0, "{out}{err}");
+                assert!(out.ends_with("Tests passed: 8 of 8\n"), "{out}{err}");
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_classes_preserve_aliases_and_dispatch() {
     let source = r#"
 let twice(n: Int): Int { n * 2 }

@@ -338,6 +338,15 @@ The compiler generates host-facing callback modules from an optional
   chains use one sequence of `<>` operators for trailing literals and
   local reads. Shared prefixes and effectful operands keep their evaluation
   boundaries.
+- A `StringBuilder` has a tagged reference. Aliases, fields and function
+  arguments share its entry in the explicit state map. Equality and type
+  checks use the reference and tag alone. Each append prepends a binary
+  to a reversed chunk list and updates the UTF-8 byte offset for `end`.
+  `appendBetween` uses the same scalar boundaries as `String.slice`.
+  Invalid code points bubble with the state after argument evaluation.
+  `toString` flattens the current chunks into an immutable binary. Later
+  writes and `clear` leave earlier snapshots intact. The map retains
+  entries for the lifetime of the threaded state, even for local builders.
 - Nested decisions on required Boolean parameters compile to function
   clauses when the whole function consists of tests and direct returns.
   Each path must test distinct parameters. Negation changes which literal

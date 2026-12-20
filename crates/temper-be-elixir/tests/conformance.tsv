@@ -40,14 +40,14 @@ regression-minimal-repro	pass
 types-dense-bit-vector	New
 types-deque	non-literal or mutable module binding
 types-float-ops	core.type Float64.near()
-types-string-build	New
-types-string-indices	New
+types-string-build	pass
+types-string-indices	pass
 types-string-read	pass
 functions-connected	Elixir host implementation required for @connected sum
 functions-connected-no-connected	Elixir host implementation required for @connected prod
 types-connected	Elixir host implementation required for @connected Counter
 types-connected-no-connected	pass
-types-int-shifty	New
+types-int-shifty	pass
 types-list-reduce	pass
 types-map	core.type Mapped.toList()
 algos-myers-diff	New
@@ -89,6 +89,6 @@ async-turns	New
 libraries	core.type String.toFloat64()
 errors	Error
 triple	pass
-content-tags	New
+content-tags	pass
 json-adapters	another library's name: std/json.type JsonAdapter, without std's names
 reach	another library's name: std/testing.type Test, without std's names

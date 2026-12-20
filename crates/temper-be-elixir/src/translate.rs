@@ -2,6 +2,8 @@
 mod actors;
 #[path = "bounds.rs"]
 mod bounds;
+#[path = "builders.rs"]
+mod builders;
 #[path = "classes.rs"]
 mod classes;
 #[path = "clauses.rs"]
@@ -1069,6 +1071,14 @@ end"#
                 "(case {} do temper_result when is_binary(temper_result) -> temper_result; _ -> throw(:temper_bubble) end)",
                 self.eval(value, lines)?
             )),
+            Is { ty, value } if self.core_type(ty, "core.type StringBuilder") => Ok(format!(
+                "match?({{:temper_string_builder, ref}} when is_reference(ref), {})",
+                self.eval(value, lines)?
+            )),
+            As { value, .. } if self.core_type(self.p.nodes.ty(id), "core.type StringBuilder") => Ok(format!(
+                "(case {} do {{:temper_string_builder, ref}} = temper_result when is_reference(ref) -> temper_result; _ -> throw(:temper_bubble) end)",
+                self.eval(value, lines)?
+            )),
             Is { ty, value } => {
                 if let Some((receiver, needle)) = self.literal_search(id) {
                     return Ok(format!(
@@ -1115,6 +1125,12 @@ end"#
                 self.call_member(callee, None, args, lines)
             }
             This {} => Ok(self.receiver.into()),
+            New { ctor, args, .. } if self.qname(ctor) == "core.type StringBuilder.constructor()" => {
+                if !self.p.nodes.list(args).is_empty() {
+                    return Err(self.unsupported(id, "StringBuilder constructor arity"));
+                }
+                Ok(self.new_builder())
+            }
             New { ctor, args, .. } if self.qname(ctor) == "core.type Map.constructor()" => {
                 let [entries] = self.p.nodes.list(args) else {
                     return Err(self.unsupported(id, "Map constructor arity"));
@@ -1346,6 +1362,9 @@ end"#
                     && let Some(op) = crate::state::test_op(self.p, method)
                 {
                     return self.test_call(id, receiver, op, args, lines);
+                }
+                if let Some(method) = q.strip_prefix("core.type StringBuilder.") {
+                    return self.builder_method(id, method, receiver, args, lines);
                 }
                 match (q.as_str(), args) {
                     (

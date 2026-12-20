@@ -98,7 +98,7 @@ fn provider(p: &Program, members: temper_tmpl::Kids, method: DeclId) -> Option<D
 }
 
 impl Effects {
-    pub fn analyze(p: &Program, module: &Module) -> Self {
+    pub fn analyze(p: &Program, module: &Module, names: &temper_tmpl::QNames) -> Self {
         let mut callers: HashMap<DeclId, Vec<DeclId>> = HashMap::new();
         let mut work = vec![];
         let mut compared = HashSet::new();
@@ -227,6 +227,13 @@ impl Effects {
         work.extend(p.decls.ids().filter(|&id| {
             let d = p.decls.get(id);
             d.kind == DeclKind::Constructor && owners.contains(&d.owner)
+        }));
+        // Builder operations read or write an entry in the caller's heap.
+        // As external calls they also prevent reuse across mutations.
+        work.extend(callers.keys().copied().filter(|&target| {
+            names
+                .get(p.decls.get(target).owner)
+                .is_some_and(|name| name.to_string() == "core.type StringBuilder")
         }));
         // Mutable handles always need a key. An identity check
         // through any ancestor also observes the concrete instance.
