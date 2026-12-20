@@ -90,6 +90,16 @@
       "to_change_id": "7b358c51-e42f-4889-be41-7b3f7b36a543",
       "weight": 1.0
     },
+    "03accfcd83ad9f58c8e7": {
+      "author": "Codex",
+      "created_at": "2026-12-20T16:27:37.911643707+00:00",
+      "edge_id": "03accfcd83ad9f58c8e7",
+      "edge_type": "leads_to",
+      "from_change_id": "1f73b17f-8cf2-4168-86ae-429364d6ea0e",
+      "rationale": "Extend HTTP/1.1 disconnect tests to per-stream cancellation",
+      "to_change_id": "a001f084-3a56-43db-b4db-b1e65c45e398",
+      "weight": 1.0
+    },
     "0435907532e9d228e198": {
       "author": "Codex",
       "created_at": "2026-12-20T09:12:00.219723678+00:00",
@@ -588,6 +598,16 @@
       "from_change_id": "c0c25fe2-99b5-4191-b133-e5778147e0bc",
       "rationale": "Replace the reference store in an existing real response pipeline.",
       "to_change_id": "b1076209-daf4-46b6-8e1c-238ee1e186dc",
+      "weight": 1.0
+    },
+    "1843fda716b02f936083": {
+      "author": "Codex",
+      "created_at": "2026-12-20T16:27:36.953932581+00:00",
+      "edge_id": "1843fda716b02f936083",
+      "edge_type": "leads_to",
+      "from_change_id": "7c138501-8b9d-4c92-9193-bd7fd693f14b",
+      "rationale": "Check positive and negative dispatch and receiver effects",
+      "to_change_id": "4c2deac7-9db1-47e4-883e-3d50c6fc012f",
       "weight": 1.0
     },
     "184924e5d63f8edcb336": {
@@ -2058,6 +2078,16 @@
       "from_change_id": "a0d54b0a-f729-4f59-b88c-107a5328df3d",
       "rationale": "Callback and delivery policies tested together in generated code",
       "to_change_id": "a687f318-1151-4f62-8877-e89b476ab099",
+      "weight": 1.0
+    },
+    "562f98b1703417e6ac27": {
+      "author": "Codex",
+      "created_at": "2026-12-20T16:27:37.707681838+00:00",
+      "edge_id": "562f98b1703417e6ac27",
+      "edge_type": "leads_to",
+      "from_change_id": "4c2deac7-9db1-47e4-883e-3d50c6fc012f",
+      "rationale": "Return to the primary Plug benchmark",
+      "to_change_id": "a001f084-3a56-43db-b4db-b1e65c45e398",
       "weight": 1.0
     },
     "5668d8bda35d3aec8e82": {
@@ -4168,6 +4198,16 @@
       "from_change_id": "b711138b-85c1-4847-b53e-c9eb5bf68383",
       "rationale": "Exercise full byte range and redirected imports",
       "to_change_id": "4a9078d0-15b5-4993-a2cd-f631a96b0f40",
+      "weight": 1.0
+    },
+    "a33e10941c0468eef790": {
+      "author": "Codex",
+      "created_at": "2026-12-20T16:27:36.193852461+00:00",
+      "edge_id": "a33e10941c0468eef790",
+      "edge_type": "leads_to",
+      "from_change_id": "683c76a1-af2b-452a-88f0-8bade9515377",
+      "rationale": "Resolve remaining checked casts after scalar widening",
+      "to_change_id": "7c138501-8b9d-4c92-9193-bd7fd693f14b",
       "weight": 1.0
     },
     "a3844ffe72c5fc329def": {
@@ -9057,6 +9097,20 @@
       "title": "Measure upstream imports and declared behaviours from both packaged BEAM profiles",
       "updated_at": "2026-12-20T14:01:15.588259752+00:00"
     },
+    "4c2deac7-9db1-47e4-883e-3d50c6fc012f": {
+      "author": "Codex",
+      "change_id": "4c2deac7-9db1-47e4-883e-3d50c6fc012f",
+      "created_at": "2026-12-20T16:27:36.747812863+00:00",
+      "description": "Six unit tests, 60 interpreter and Elixir matches, one IR-only pass, 33 translation gaps, zero deferrals. Five protocol CLI tests including ExUnit-only implementations and effectful receivers passed. 150 Plug cases per target and no generated library source differences. Formatting and strict backend Clippy clean.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "ecfdf3d6cb6916a396b3239441c593090dc041ea"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Casts match seven lines and the network-enabled matrix reaches 60 matches",
+      "updated_at": "2026-12-20T16:27:37.150174765+00:00"
+    },
     "4c60ab64-7129-4269-b45c-6ff973926457": {
       "author": "Robert  Grayson",
       "change_id": "4c60ab64-7129-4269-b45c-6ff973926457",
@@ -10857,6 +10911,20 @@
       "title": "Port multipart content-header parsing and form-data extraction",
       "updated_at": "2026-12-20T12:00:32.586642251+00:00"
     },
+    "7c138501-8b9d-4c92-9193-bd7fd693f14b": {
+      "author": "Codex",
+      "change_id": "7c138501-8b9d-4c92-9193-bd7fd693f14b",
+      "created_at": "2026-12-20T16:27:36.001740717+00:00",
+      "description": "Use impl_for/1 on protocols that actually dispatch. Keep marker, static and fun interfaces out of this lowering. Bind computed receivers once, return the original term on success and bubble on misses. Support implementations loaded by test scripts.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "ff62d583de56a2b5cb483b50da09442abb18c7df"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Use native protocol lookup for local dispatch interface membership",
+      "updated_at": "2026-12-20T16:27:36.440454498+00:00"
+    },
     "7c7fa6cd-3ace-484b-993c-0181145ef687": {
       "author": "Codex",
       "change_id": "7c7fa6cd-3ace-484b-993c-0181145ef687",
@@ -11960,6 +12028,19 @@
       "status": "completed",
       "title": "Shared builders preserve aliases and Plug header snapshots with unchanged generated library",
       "updated_at": "2026-12-20T05:11:18.731032562+00:00"
+    },
+    "a001f084-3a56-43db-b4db-b1e65c45e398": {
+      "author": "Codex",
+      "change_id": "a001f084-3a56-43db-b4db-b1e65c45e398",
+      "created_at": "2026-12-20T16:27:37.416174786+00:00",
+      "description": "Upstream cleartext probe with pinned cowlib on /stream buffered a two-byte echo at initial_window_size 1, then sent both bytes after WINDOW_UPDATE(1, 1). Use a PING barrier instead of timeouts, monitor request death after RST_STREAM, then POST on a higher stream ID over the same connection. Exercise verified TLS with ALPN and cleartext against reference, prebuilt and Mix replacement. Probe only so far.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Verify HTTP/2 window credit, stream cancellation and same-connection reuse",
+      "updated_at": "2026-12-20T16:27:37.416174786+00:00"
     },
     "a0108e62-41a3-4c1a-bf2b-0bbf52e0ba73": {
       "author": "Codex",
