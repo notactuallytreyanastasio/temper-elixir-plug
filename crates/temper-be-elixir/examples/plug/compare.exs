@@ -203,6 +203,54 @@ defmodule PlugParityTest do
     :ok
   end
 
+  test "request IDs use the first header and count bytes at both boundaries" do
+    opts = [http_header: "x-trace", assign_as: :trace, logger_metadata_key: :trace_id]
+    assert Temper.Plug.RequestId.init(opts) === Plug.RequestId.init(opts)
+    second = String.duplicate("s", 25)
+
+    for first <- [String.duplicate("a", 19), String.duplicate("π", 10),
+                  String.duplicate("a", 200), String.duplicate("a", 201),
+                  :binary.copy(<<255>>, 21)] do
+      input = %{conn(:get, "/") | req_headers: [{"x-trace", first}, {"x-trace", second}]}
+
+      for mod <- [Plug.RequestId, Temper.Plug.RequestId] do
+        output = mod.call(input, mod.init(opts))
+        [id] = Plug.Conn.get_resp_header(output, "x-trace")
+        assert output.assigns.trace === id
+        assert Logger.metadata()[:trace_id] === id
+        assert output.req_headers === input.req_headers
+
+        if byte_size(first) in 20..200 do
+          assert id === first
+        else
+          refute id in [first, second]
+          assert <<_time::64, process::24, _counter::32>> = Base.url_decode64!(id)
+          assert process == :erlang.phash2({node(), self()}, 16_777_216)
+        end
+      end
+    end
+  end
+
+  test "request IDs propagate through the generated pipeline and log before a failed write" do
+    ids =
+      for _ <- 1..16 do
+        output = Temper.Plug.run(conn(:get, "/"), [{Temper.Plug.RequestId, [assign_as: :id]}])
+        assert output.assigns.id == Logger.metadata()[:request_id]
+        assert [output.assigns.id] == Plug.Conn.get_resp_header(output, "x-request-id")
+        output.assigns.id
+      end
+
+    assert length(Enum.uniq(ids)) == length(ids)
+
+    for mod <- [Plug.RequestId, Temper.Plug.RequestId] do
+      id = String.duplicate("z", 20)
+      input = %{conn(:get, "/") | state: :sent, req_headers: [{"x-request-id", id}]}
+      Logger.metadata(request_id: nil)
+      assert_raise Plug.Conn.AlreadySentError, fn -> mod.call(input, mod.init([])) end
+      assert Logger.metadata()[:request_id] === id
+    end
+  end
+
   test "connection maps retain arbitrary values and enforce atom keys on single writes" do
     base =
       conn(:get, "/")
