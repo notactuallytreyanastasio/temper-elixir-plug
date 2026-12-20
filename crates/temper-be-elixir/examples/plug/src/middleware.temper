@@ -72,3 +72,17 @@ export let requestUrl(
 
 // The binding writes this field even if the response has already been sent.
 export let halt(): Boolean { true }
+
+// Plug considers only the first request ID. The length is measured in
+// bytes on the wire and generating a new ID has an observable cost.
+export let requestId(
+  values: List<String>, byteLength: fn (String): Int, generate: fn (): String,
+): String {
+  if (values.length == 0) {
+    generate()
+  } else {
+    let first = values[0];
+    let size = byteLength(first);
+    if (size >= 20 && size <= 200) { first } else { generate() }
+  }
+}

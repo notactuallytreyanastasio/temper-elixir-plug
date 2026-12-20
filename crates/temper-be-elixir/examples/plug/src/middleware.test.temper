@@ -533,3 +533,15 @@ test("JSON scalars and nested objects are wrapped exactly once") {
   assert(jsonParams<Int>(7, false, false, nest) == 8);
   assert(jsonParams<Int>(7, false, true, nest) == 8);
 }
+
+test("request IDs accept both byte limits and generate only on a miss") {
+  let generate: fn (): String = fn (): String { "fresh" };
+  let unexpected: fn (): String = fn (): String { panic() };
+  let noHeader: fn (String): Int = fn (value: String): Int { panic() };
+  assert(requestId([], noHeader, generate) == "fresh");
+  let values = ["first", "second"];
+  assert(requestId(values, fn (value: String): Int { 19 }, generate) == "fresh");
+  assert(requestId(values, fn (value: String): Int { 20 }, unexpected) == "first");
+  assert(requestId(values, fn (value: String): Int { 200 }, unexpected) == "first");
+  assert(requestId(values, fn (value: String): Int { 201 }, generate) == "fresh");
+}
