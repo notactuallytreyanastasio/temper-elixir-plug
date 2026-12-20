@@ -34,6 +34,13 @@ cp "$fixture/csrf_middleware_cases.exs" test/csrf_middleware_test.exs
 cp "$fixture/debugger_cases.exs" test/debugger_test.exs
 # Compile these before consolidation, as a downstream application would.
 cat >lib/exceptions.ex <<'EXCEPTIONS'
+# Exception.blame_mfa/3 needs a compiled module with debug information.
+defmodule Consumer.DebuggerClauses do
+  for n <- 1..12 do
+    def choose(unquote(n), x) when is_integer(x) and (x > 0 or x < -5), do: x
+  end
+end
+
 defmodule Consumer.ActionError do
   defexception message: "test action"
 end

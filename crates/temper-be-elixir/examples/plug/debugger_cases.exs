@@ -293,7 +293,10 @@ defmodule Consumer.DebuggerTest do
   test "full HTML includes styles, session, source and clause diagnostics", %{tmp_dir: dir} do
     source = Path.join(dir, "sample.ex")
     File.write!(source, "  first\n  <second> & third\n")
-    stack = [{String, :upcase, [42], file: source, line: 2}]
+    stack = [
+      {String, :upcase, [42], file: source, line: 2},
+      {Consumer.DebuggerClauses, :choose, [3, 0], file: source, line: 1}
+    ]
     url = "https://example.org:444/jobs?q=%3Ctest%3E"
     reason = RuntimeError.exception("Expected `Plug.Conn.send_resp/3` and <text>")
 
@@ -314,7 +317,10 @@ defmodule Consumer.DebuggerTest do
       {500, actual_fields, actual_body} = render.(Test, Debugger)
       assert actual_fields == fields
       assert actual_body == body
-      assert actual_body =~ "Attempted function clauses"
+      assert actual_body =~ "Attempted function clauses (showing 10 out of 12)"
+      assert actual_body =~ ~s(<i class="green">3</i>)
+      assert actual_body =~ ~s(<i class="red">x &gt; 0</i>)
+      refute actual_body =~ ~s(<i class="red">11</i>)
       assert actual_body =~ "Called with 1 arguments"
       assert actual_body =~ "&lt;second&gt; &amp; third"
       assert actual_body =~ "&lt;session&gt;"
