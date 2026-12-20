@@ -701,6 +701,40 @@ defmodule PlugParityTest do
     end
   end
 
+  test "both comparisons run in order before rejection" do
+    check = fn expected, actual ->
+      send(self(), {:compared, expected, actual})
+      Plug.Crypto.secure_compare(expected, actual)
+    end
+    deny = fn -> send(self(), :rejected) end
+    assert :rejected == Temper.Middleware.basic_access(:ok, "a", "b", "x", "b", check, deny)
+    assert_received first
+    assert first == {:compared, "a", "x"}
+    assert_received second
+    assert second == {:compared, "b", "b"}
+    assert_received :rejected
+    refute_received {:compared, _, _}
+  end
+
+  test "basic auth preserves binary fields and rejects duplicate headers in a pipeline" do
+    for {user, password} <- [{"", ""}, {"abc", ":x:"}, {<<255>>, <<0, 254>>}] do
+      token = Plug.BasicAuth.encode_basic_auth(user, password)
+      assert Temper.Plug.BasicAuth.encode_basic_auth(user, password) == token
+      opts = [username: user, password: password, realm: ~s(a"b)]
+      for n <- 0..2 do
+        input = %{conn(:get, "/") | req_headers: List.duplicate({"authorization", token}, n)}
+        assert Temper.Plug.BasicAuth.parse_basic_auth(input) === Plug.BasicAuth.parse_basic_auth(input)
+        expected = Plug.BasicAuth.basic_auth(input, opts)
+        output = Temper.Plug.run(input, [
+          fn c -> Temper.Plug.BasicAuth.basic_auth(c, opts) end,
+          fn c -> %{c | assigns: %{continued: true}} end
+        ])
+        assert output === if(n == 1, do: %{expected | assigns: %{continued: true}}, else: expected)
+        assert Temper.Plug.BasicAuth.request_basic_auth(input, opts) === Plug.BasicAuth.request_basic_auth(input, opts)
+      end
+    end
+  end
+
   test "SSL rewrites precede host exclusions and lazy redirect host selection" do
     for host <- ["localhost", "secure.example"], proto <- ["http", "https"] do
       headers = [{"x-forwarded-host", host}, {"x-forwarded-proto", proto}]

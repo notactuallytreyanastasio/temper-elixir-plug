@@ -6,6 +6,7 @@ Application.put_env(:plug, :validate_header_keys_during_test, true)
 
 defmodule Upstream do
   @files %{
+    "plug/basic_auth_test" => "d94b9978f79fadec336c3620c06fb88bd07b3e2316c77e8eb77063be5519956d",
     "plug/static_test" => "2cc546aceffde58c9cfb66533d98d56027c5593503af4cbd6e33cccfd1f88fdf",
     "plug/builder_test" => "cbd0db8be6307729f9991c641b6ff2314caac542597334bb55c699e06a346354",
     "plug/router_test" => "ca975146c74fd6579741b6cee4757d49d5a298aa6edb66417e5510c14402c48f",
@@ -258,6 +259,9 @@ defmodule Upstream do
 
   defp redirect(form, suite) do
     Macro.prewalk(form, fn
+      {:__aliases__, meta, [:Plug, :BasicAuth]} when suite == "basic_auth" ->
+        {:__aliases__, meta, [:Temper, :Plug, :BasicAuth]}
+
       {:__aliases__, meta, [:Plug, :SSL]} when suite == "ssl" ->
         {:__aliases__, meta, [:Temper, :Plug, :SSL]}
 
@@ -366,6 +370,11 @@ defmodule Upstream do
 
         "instrumented_pipeline" ->
           {Plug.Telemetry, Temper.Plug.Telemetry, [call: 2]}
+
+        "basic_auth" ->
+          {Plug.BasicAuth, Temper.Plug.BasicAuth,
+           [basic_auth: 1, basic_auth: 2, parse_basic_auth: 1, encode_basic_auth: 2,
+            request_basic_auth: 1, request_basic_auth: 2]}
 
         "ssl" ->
           {Plug.SSL, Temper.Plug.SSL, [init: 1, call: 2]}
@@ -573,6 +582,17 @@ defmodule Upstream do
       true = {Temper.Middleware, :exception_for_reraise, 6} in wrapper_calls
       true = {:erlang, :raise, 3} in wrapper_calls
       false = Enum.any?(wrapper_calls, &match?({Plug.Conn.WrapperError, _, _}, &1))
+
+      {_, auth} = List.keyfind(modules, Temper.Plug.BasicAuth, 0)
+      {:ok, {_, [imports: auth_calls]}} = :beam_lib.chunks(auth, [:imports])
+      for {mod, functions} <- [
+            {Temper.Middleware, [basic_access: 7, basic_challenge: 1]},
+            {Plug.Crypto, [secure_compare: 2]},
+            {Temper.Plug.Conn, [get_req_header: 2, put_resp_header: 3, resp: 3, halt: 1]}
+          ], {fun, arity} <- functions do
+        true = {mod, fun, arity} in auth_calls
+      end
+      false = Enum.any?(auth_calls, fn {mod, _, _} -> mod in [Plug.BasicAuth, Plug.Conn] end)
 
       {_, ssl} = List.keyfind(modules, Temper.Plug.SSL, 0)
       {:ok, {_, [imports: ssl_calls]}} = :beam_lib.chunks(ssl, [:imports])
@@ -850,6 +870,7 @@ defmodule Upstream do
             "method_override",
             "request_id",
             "rewrite_on",
+            "basic_auth",
             "ssl",
             "telemetry",
             "logger",
@@ -1020,7 +1041,7 @@ defmodule Upstream do
         count
       end
 
-    [3, 8, 7, 13, 22, 5, 5, 5, 8, 135, 15, 4, 4, 25, 51, 7, 45, 18, 1, 2, 12, 16, 29, 41, 32, 16, 6] = counts
+    [3, 8, 7, 13, 10, 22, 5, 5, 5, 8, 135, 15, 4, 4, 25, 51, 7, 45, 18, 1, 2, 12, 16, 29, 41, 32, 16, 6] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = ExUnit.run()
     true = total == Enum.sum(counts)
   end
