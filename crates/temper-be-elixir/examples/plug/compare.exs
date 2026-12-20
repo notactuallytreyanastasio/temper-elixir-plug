@@ -1501,6 +1501,111 @@ defmodule PlugParityTest do
     %{input | adapter: {PartProbe, {chunks, []}}}
   end
 
+  @multipart_apis [Plug.Parsers.MULTIPART, Temper.Plug.Parsers.MULTIPART]
+
+  defp parse_multipart(api, input, opts) do
+    api.parse(input, "multipart", "form-data", %{}, api.init(opts))
+  end
+
+  defp wire_part(disposition, bytes) do
+    "--xyz\r\nContent-Disposition: form-data; " <>
+      disposition <>
+      "\r\nContent-Type: application/octet-stream\r\n\r\n" <> bytes <> "\r\n"
+  end
+
+  test "multipart limits count total body bytes with strict final equality" do
+    wire =
+      wire_part("name=\"items[]\"", "abc") <> wire_part("name=\"items[]\"", "π") <> "--xyz--\r\n"
+
+    for chunks <- [[wire], for(<<byte <- wire>>, do: <<byte>>)],
+        limit <- [-1, 0, 1, 3, 4, 5, 6],
+        chunk <- [1, 8] do
+      opts = [length: limit, read_length: chunk, headers: [read_timeout: 4]]
+      input = multipart_input(chunks)
+      expected = parse_multipart(Plug.Parsers.MULTIPART, input, opts)
+      actual = parse_multipart(Temper.Plug.Parsers.MULTIPART, input, opts)
+      assert actual === expected
+
+      if limit == 6 do
+        assert {:ok, %{"items" => ["abc", "π"]}, _} = actual
+      else
+        assert {:error, :too_large, _} = actual
+      end
+    end
+  end
+
+  test "multipart files keep binary bytes, filename precedence and content type" do
+    for {attrs, expected} <- [
+          {"filename=\"plain;a\"; filename*=utf-8''ignored", "plain;a"},
+          {"filename*=utf-8''%CF%80+test", "π+test"}
+        ],
+        api <- @multipart_apis do
+      bytes = <<0, 255, 13, 128, 1, 2, 3, 4>>
+      wire = wire_part("name=f; " <> attrs, bytes) <> "--xyz--\r\n"
+      input = multipart_input(for <<byte <- wire>>, do: <<byte>>)
+
+      assert {:ok,
+              %{
+                "f" =>
+                  %Plug.Upload{filename: ^expected, content_type: "application/octet-stream"} =
+                    upload
+              },
+              _} =
+               parse_multipart(api, input, read_length: 2)
+
+      assert File.read!(upload.path) === bytes
+      assert {:error, :too_large, _} = parse_multipart(api, input, length: byte_size(bytes))
+    end
+  end
+
+  def collect_parts(parts, conn, marker),
+    do: {:ok, parts, Plug.Conn.assign(conn, :marker, marker)}
+
+  test "multipart conversion retains unnamed fields, skips empty uploads and forwards extra arguments" do
+    wire =
+      wire_part("filename=ignored", "unnamed") <>
+        wire_part("name=a; filename=\"\"", "skip") <>
+        wire_part("name=b; filename*=UTF-8''ignored", "text") <> "--xyz--\r\n"
+
+    input = multipart_input([wire])
+    opts = [multipart_to_params: {__MODULE__, :collect_parts, [:seen]}]
+    expected = parse_multipart(Plug.Parsers.MULTIPART, input, opts)
+    assert {:ok, [{"b", _, "text"}, {nil, _, "unnamed"}], %{assigns: %{marker: :seen}}} = expected
+    assert parse_multipart(Temper.Plug.Parsers.MULTIPART, input, opts) === expected
+  end
+
+  test "multipart errors distinguish filename encoding, invalid bodies and early termination" do
+    for {wire, opts, type} <- [
+          {wire_part("name=f; filename*=utf-8''%FF", "x") <> "--xyz--\r\n",
+           [validate_utf8: false], Plug.Parsers.BadEncodingError},
+          {wire_part("name=f", <<255>>) <> "--xyz--\r\n", [], Plug.Parsers.BadEncodingError},
+          {wire_part("name=f", <<255>>) <> "--xyz--\r\n", [validate_utf8: ArgumentError],
+           Plug.Parsers.ParseError},
+          {"--xy", [], Plug.Parsers.ParseError},
+          {wire_part("name=f; filename=test", "truncated"), [], Plug.Parsers.ParseError}
+        ] do
+      input = multipart_input([wire])
+      ref = assert_raise type, fn -> parse_multipart(Plug.Parsers.MULTIPART, input, opts) end
+
+      assert_raise type, Exception.message(ref), fn ->
+        parse_multipart(Temper.Plug.Parsers.MULTIPART, input, opts)
+      end
+    end
+  end
+
+  test "multipart fallthrough leaves the adapter untouched and validates options at init" do
+    input = multipart_input([:timeout])
+
+    for api <- @multipart_apis do
+      assert_raise RuntimeError,
+                   ":length option for Plug.Parsers.MULTIPART must be an integer",
+                   fn -> api.init(length: :bad) end
+
+      assert {:next, ^input} = api.parse(input, "multipart", "alternative", %{}, api.init([]))
+      assert {:next, ^input} = api.parse(input, "text", "mixed", %{}, api.init([]))
+    end
+  end
+
   defp part_read(input, operation, opts) do
     expected = apply(Plug.Conn, operation, [input, opts])
     actual = apply(Temper.Plug.Conn, operation, [input, opts])

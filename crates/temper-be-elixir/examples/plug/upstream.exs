@@ -424,6 +424,35 @@ defmodule Upstream do
           dispatcher_module.init(parsers: [name])
       end
 
+      for name <- [:multipart, Plug.Parsers.MULTIPART] do
+        {[
+           {Temper.Plug.Parsers.MULTIPART,
+            {{Temper.Plug.Parsers.MULTIPART, :multipart_to_params, _}, _, _, _}}
+         ], [], 1_000_000,
+         true} =
+          dispatcher_module.init(parsers: [name])
+      end
+
+      {_, multipart} = List.keyfind(modules, Temper.Plug.Parsers.MULTIPART, 0)
+      {:ok, {_, [imports: multipart_calls]}} = :beam_lib.chunks(multipart, [:imports])
+
+      for call <- [
+            {Temper.Middleware, :multipart_field, 4},
+            {Temper.Middleware, :accepts_multipart, 2},
+            {Temper.Middleware, :read_while, 3},
+            {Temper.Plug.Conn, :read_part_headers, 2},
+            {Temper.Plug.Conn, :read_part_body, 2},
+            {Temper.Plug.Conn.Query, :decode_each, 2},
+            {Temper.Plug.Conn.Utils, :validate_utf8!, 3}
+          ] do
+        true = call in multipart_calls
+      end
+
+      false =
+        Enum.any?(multipart_calls, fn {mod, _, _} ->
+          mod in [Plug.Conn, Plug.Conn.Query, Plug.Conn.Utils, Plug.Parsers.MULTIPART]
+        end)
+
       {parser_module, parser} = List.keyfind(modules, Temper.Plug.Parsers.URLENCODED, 0)
       {:ok, {_, [imports: parser_calls]}} = :beam_lib.chunks(parser, [:imports])
       true = {Temper.Plug.Conn.Query, :decode, 4} in parser_calls

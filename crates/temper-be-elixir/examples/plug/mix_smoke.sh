@@ -83,6 +83,17 @@ defmodule ConsumerTest do
     assert {:done, _} = Temper.Plug.Conn.read_part_headers(conn)
   end
 
+  test "multipart dispatcher merges file bytes with query fields" do
+    wire = "--xyz\r\nContent-Disposition: form-data; name=pic; filename=photo.bin\r\n\r\n" <>
+           <<255, 0, 13>> <> "\r\n--xyz--\r\n"
+    input = Plug.Test.conn(:post, "/?keep=1", wire)
+            |> Plug.Conn.put_req_header("content-type", "multipart/form-data; boundary=xyz")
+    opts = Temper.Plug.Parsers.init(parsers: [:urlencoded, :multipart])
+    parsed = Temper.Plug.Parsers.call(input, opts)
+    assert %{"pic" => %Plug.Upload{path: path, filename: "photo.bin"}, "keep" => "1"} = parsed.params
+    assert File.read!(path) == <<255, 0, 13>>
+  end
+
   test "compiled dispatcher merges form, query and path fields" do
     conn = Plug.Test.conn(:post, "/?id=query&keep=1", "id=body&tags[]=one&tags[]=two")
            |> Plug.Conn.put_req_header("content-type", "application/x-www-form-urlencoded")
