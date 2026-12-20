@@ -74,6 +74,31 @@ fetch plug-1.18.1.tar.gz https://codeload.github.com/elixir-plug/plug/tar.gz/ref
 tar -xzf "$work/plug-1.18.1.tar.gz" -C "$work"
 HEX_OFFLINE=1 MIX_BUILD_PATH="$work/build" ./mix_smoke.sh "$work"
 ERL_LIBS="$work/build/lib" elixir api_coverage.exs
+# Isolate the optional transport from all missing-package and upstream checks.
+(
+    fixture=$PWD
+    host_lib="$work/build/lib"
+    work="$work/transport"
+    mkdir "$work"
+    package plug_cowboy 2.7.4 9b85632bd7012615bae0a5d70084deb1b25d2bcbb32cab82d1e9a1e023168aa3
+    package cowboy 2.12.0 8a7abe6d183372ceb21caa2709bec928ab2b72e18a3911aa1771639bef82651e
+    package cowboy_telemetry 0.4.0 7d98bac1ee4565d31b62d59f8823dfd8356a169e7fcbb83831b8a5397404c9de
+    package cowlib 2.13.0 e1e1284dc3fc030a64b1ad0d8382ae7e99da46c3246b815318a4b848873800a4
+    package ranch 1.8.0 49fbcfd3682fab1f5d109351b61257676da1a2fdbe295904176d5e521a2ddfe5
+    cd "$work"
+    export ERL_LIBS="$work:$host_lib"
+    mkdir -p cowboy_telemetry/ebin plug_cowboy/ebin
+    cp cowboy_telemetry/src/cowboy_telemetry.app.src cowboy_telemetry/ebin/cowboy_telemetry.app
+    # Make behaviour declarations available to implementations compiled earlier alphabetically.
+    erlc -I ranch/include -o ranch/ebin ranch/src/ranch_transport.erl
+    erlc -I cowboy/include -o cowboy/ebin cowboy/src/cowboy_stream.erl \
+        cowboy/src/cowboy_middleware.erl cowboy/src/cowboy_sub_protocol.erl
+    for app in cowlib ranch cowboy cowboy_telemetry; do
+        erlc -I "$app/include" -pa "$app/ebin" -o "$app/ebin" "$app"/src/*.erl
+    done
+    elixirc -o plug_cowboy/ebin plug_cowboy/lib/plug/cowboy.ex plug_cowboy/lib/plug/cowboy/*.ex
+    elixir "$fixture/cowboy_http.exs"
+)
 # The token extension needs plug_crypto but must also work without Plug.
 mkdir -p "$work/token/src"
 cp src/csrf.temper "$work/token/src/"
