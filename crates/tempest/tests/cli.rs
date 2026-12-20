@@ -5482,6 +5482,48 @@ test("private folds and first match") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_index_of_begin_recognizes_only_default_start_prefixes() {
+    let source = r#"
+export let starts(text: String, part: String): Boolean { text.indexOf(part) == String.begin }
+export let reversed(text: String, part: String): Boolean { String.begin == text.indexOf(part) }
+export let later(text: String, part: String): Boolean { text.indexOf(part, text.end) == String.begin }
+export let atEnd(text: String, part: String): Boolean { text.indexOf(part) == text.end }
+test("empty and multibyte prefixes") {
+  assert(starts("", ""));
+  assert(starts("π", ""));
+  assert(reversed("π🐙", "π"));
+  assert(!starts("xπ", "π"));
+  assert(!starts("π", "π🐙"));
+  assert(!later("π", "π"));
+  assert(!later("π", ""));
+  assert(!atEnd("π", "π"));
+}
+"#;
+    with_library("elixir-index-prefix", &[("prefix.temper", source)], |dir| {
+        let (status, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_eq!(status, 0, "{out}{err}");
+        let text =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        assert_eq!(
+            text.matches("String.starts_with?(text, part)").count(),
+            2,
+            "{text}"
+        );
+        assert!(
+            text.contains("temper_search(text, part, byte_size(text))"),
+            "{text}"
+        );
+        assert!(text.contains("temper_search(text, part, 0)"), "{text}");
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (status, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(status, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_literal_search_requires_nonempty_needle_and_default_start() {
     let source =
         r#"export let contains(text: String): Boolean { text.indexOf("東京") is StringIndex }"#;

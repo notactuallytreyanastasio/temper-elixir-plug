@@ -940,6 +940,59 @@ end"#
     }
 
     // A nonempty UTF-8 literal cannot begin inside a continuation byte.
+    fn strict_equality(&self, left: NodeId, right: NodeId, lines: &mut Vec<String>) -> Code {
+        if let Some((text, needle)) = self.prefix_search(left, right) {
+            return Ok(format!(
+                "{}String.starts_with?({}, {})",
+                self.module_prefix("String"),
+                self.eval(text, lines)?,
+                self.eval(needle, lines)?
+            ));
+        }
+        Ok(format!(
+            "({} === {})",
+            self.eval(left, lines)?,
+            self.eval(right, lines)?
+        ))
+    }
+
+    // A default-start search equals String.begin precisely for a prefix,
+    // including an empty needle. Explicit offsets have different semantics.
+    fn prefix_search(&self, left: NodeId, right: NodeId) -> Option<(NodeId, NodeId)> {
+        let n = &self.p.nodes;
+        let begin = |id| {
+            let value = match n.get(id) {
+                Node::Upcast { value } => value,
+                _ => id,
+            };
+            matches!(n.get(value), Node::GetStatic { target } if self.qname(target) == "core.type String.begin")
+        };
+        let search = if begin(right) {
+            left
+        } else if begin(left) {
+            right
+        } else {
+            return None;
+        };
+        let Node::CallMethod {
+            method,
+            receiver,
+            args,
+            ..
+        } = n.get(search)
+        else {
+            return None;
+        };
+        let [needle, start] = n.list(args) else {
+            return None;
+        };
+        (self.qname(method) == "core.type String.indexOf()"
+            && matches!(n.get(*start), Node::Omitted {})
+            && !self.cse.borrow().shared(search)
+            && self.cse.borrow().lookup(search).is_none())
+        .then_some((receiver, *needle))
+    }
+
     // Testing presence needs neither a StringIndex value nor a sentinel.
     pub(crate) fn literal_search(&self, id: NodeId) -> Option<(NodeId, &str)> {
         let n = &self.p.nodes;
@@ -1189,11 +1242,7 @@ end"#
             {
                 Err(self.unsupported(id, "map identity comparison"))
             }
-            Identical { left, right } | EqNullable { left, right, .. } => Ok(format!(
-                "({} === {})",
-                self.eval(left, lines)?,
-                self.eval(right, lines)?
-            )),
+            Identical { left, right } | EqNullable { left, right, .. } => self.strict_equality(left, right, lines),
             Or { left, right } => Ok(format!(
                 "({} or {})",
                 self.eval(left, lines)?,
@@ -1450,11 +1499,7 @@ end"#
                             self.eval(*other, lines)?
                         ))
                     }
-                    ("core.type StringIndexOption.eq()", [other]) => Ok(format!(
-                        "({} === {})",
-                        self.eval(receiver, lines)?,
-                        self.eval(*other, lines)?
-                    )),
+                    ("core.type StringIndexOption.eq()", [other]) => self.strict_equality(receiver, *other, lines),
                     ("core.type String.indexOf()", [needle] | [needle, _]) => {
                         self.string_helper(include_str!("string_step.ex"));
                         self.helpers
