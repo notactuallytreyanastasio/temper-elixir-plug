@@ -25,7 +25,7 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 113 generated tests
+loads the compiled middleware application and runs its 114 generated tests
 plus twelve integration tests covering both generated and reference transports,
 error handling, binary file ranges, nested routing, pipeline dispatch, structured JSON, buffered multipart
 reads, streamed uploads, supervised shutdown, form decoding with path precedence and an ETS
@@ -88,7 +88,7 @@ still run concurrently.
 | conn/wrapper_error_test.exs | 2 | All tests including throw and exit |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 502 tests and 76 doctests are separate from the 187 local comparisons.
+These 502 tests and 76 doctests are separate from the 188 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
 `Plug.Conn.Query.decode_pair/2` directly. The selection omits two test files and
@@ -375,7 +375,7 @@ end
 | Plug.Conn.send_resp/3 | sendResponse | Call generated resp/3 and send_resp/1 |
 | Plug.Conn.send_file/3,4,5 | invalidFilePath, deliveryMode, sendResponse | Reject NUL paths and pass the unchanged range to the original adapter |
 | Plug.Conn.send_chunked/2 | deliveryMode, sendResponse | Clear the initial body, run callbacks in `:set_chunked`, and open an adapter stream |
-| Plug.Conn.chunk/2 | emptyData, sendChunk | Skip empty iodata and propagate adapter replies without flattening the data |
+| Plug.Conn.chunk/2 | emptyData, sendChunk, chunkReply | Skip empty iodata and propagate adapter replies without flattening the data |
 | Plug.Conn.send_resp/1 | sendAction, deliveryMode, sendResponse | Deliver a prepared response and notify its original owner |
 | Plug.Conn.halt | halt | Set halted in any response state |
 | Plug.Conn.request_url | requestUrl | Project the scheme, host, port, path and query |
@@ -845,18 +845,19 @@ run. Equal reduction counts do not imply equal timings or bytecode.
 
 ### Chunk benchmark
 
-The pipeline benchmark uses a no-op adapter to compare Plug, the
-specialized generated binding and the two portable functions called
-through callbacks. It checks the same connection result on all three
-paths. These are median process reductions per call with the settings
-above. The portable version measures the successful write path only.
+Run `ERL_FLAGS='+S 2:2' elixir benchmark.exs --chunks-only` to isolate
+these cases. The no-op adapter returns `:ok`. The portable path uses
+the traversal and write callbacks, then supplies a `ChunkAccepted`
+struct to the sealed reply selector on each write. The harness checks
+that all three paths return the same connection. These are median
+process reductions per call with the settings above.
 
 | Input | Plug | Generated binding | Portable callbacks |
 | --- | ---: | ---: | ---: |
 | Empty list | 6.01 | 6.01 | 9.01 |
 | List of 64 empty lists nested over an empty binary tail | 201.01 | 201.01 | 464.01 |
-| Byte followed by 64 empty lists | 10.01 | 10.01 | 16.01 |
-| List of 64 empty lists nested over a nonempty binary tail | 203.01 | 203.01 | 467.01 |
+| Byte followed by 64 empty lists | 10.01 | 10.00 | 18.02 |
+| List of 64 empty lists nested over a nonempty binary tail | 203.01 | 203.01 | 469.02 |
 
 A byte at the head stops traversal immediately. With an empty head,
 the specialized clauses can tail-call the next step without invoking
@@ -1511,7 +1512,7 @@ before passing opaque host values into generated code.
   A failing callback prevents adapter dispatch and owner notification
   in all three modes.
 
-  The optional `chunk` object names two [Temper functions](src/transport.temper).
+  The optional `chunk` object names [Temper policies](src/transport.temper).
   Its `send` function receives opaque data, the emptiness result, an
   unchanged reply and a writer. The binding verifies that only nonempty
   data reaches the writer, exactly once and unmodified. Its `empty`
@@ -1532,9 +1533,58 @@ before passing opaque host values into generated code.
   Swapping the disjoint empty and cons tests in Temper swaps the
   corresponding clauses. Reversing the recursive calls or changing a
   callback fails the build. Older manifests omit `chunk` and retain the
-  default traversal. The adapter call and matching its native return
-  tuples remain in [send_resp.ex](../../src/send_resp.ex).
-  See the [chunk benchmark](#chunk-benchmark) for the traversal costs.
+  default traversal. See the [chunk benchmark](#chunk-benchmark) for
+  the traversal costs.
+
+  The optional `chunk.reply` mapping associates the three native results
+  with variants of the sealed `ChunkReply` interface. The portable
+  [Temper function](src/transport.temper) selects one lazy action.
+
+  ```temper
+  export let chunkReply<R>(
+    reply: ChunkReply, keep: fn (): R, advance: fn (): R, fail: fn (): R,
+  ): R {
+    if (reply is ChunkAccepted) {
+      keep()
+    } else if (reply is ChunkUpdated) {
+      advance()
+    } else { fail() }
+  }
+  ```
+
+  Standalone Elixir callers can pass a struct and three functions.
+
+  ```elixir
+  def chunk_reply(%ChunkAccepted{}, keep, _, _) do
+    keep.()
+  end
+
+  def chunk_reply(%ChunkUpdated{}, _, advance, _) do
+    advance.()
+  end
+
+  def chunk_reply(%ChunkFailed{}, _, _, fail) do
+    fail.()
+  end
+  ```
+
+  The binding uses the same sealed dispatch analysis to prove that each
+  variant invokes the action for its adapter contract exactly once.
+  Swapped actions, extra calls and additional variants fail the build.
+  The host provides the patterns and connection update. The resulting
+  `case` requires no intermediate struct or action closures.
+
+  ```elixir
+  case adapter.chunk(payload, data) do
+    :ok -> {:ok, conn}
+    {:ok, body, next} -> {:ok, %{conn | adapter: {adapter, next}, resp_body: body}}
+    {:error, _} = error -> error
+  end
+  ```
+
+  Malformed replies raise `CaseClauseError` with the offending term,
+  matching Plug. No second write or owner notification occurs. Omitting
+  `reply` preserves the original three adapter patterns and their order.
 
 * `conn_session` checks both [session functions](src/sessions.temper)
   and requires generated cookie fetching in the same module. The

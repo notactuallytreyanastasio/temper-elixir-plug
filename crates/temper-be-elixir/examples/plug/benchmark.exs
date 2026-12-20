@@ -52,7 +52,14 @@ defmodule PipelineBench do
 
     Temper.Middleware.send_chunk(data, empty, {:ok, conn}, fn chunk ->
       :ok = adapter.chunk(payload, chunk)
-      {:ok, conn}
+      never = fn -> raise "unselected chunk action" end
+
+      Temper.Middleware.chunk_reply(
+        %Temper.Middleware.ChunkAccepted{},
+        fn -> {:ok, conn} end,
+        never,
+        never
+      )
     end)
   end
 
@@ -84,6 +91,10 @@ defmodule PipelineBench do
     IO.puts("case,target,median_ns_per_run,median_reductions_per_run")
     conn = Plug.Test.conn(:head, "/")
     chunks(conn)
+    unless "--chunks-only" in System.argv(), do: pipeline(conn)
+  end
+
+  defp pipeline(conn) do
     identity = &Function.identity/1
     for n <- [1, 8, 64], do: scenario("unary_#{n}", conn, List.duplicate(identity, n))
     scenario("module_8", conn, List.duplicate({Plug.Head, []}, 8))
