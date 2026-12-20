@@ -901,6 +901,29 @@ builds, this covers 12 HTTP/1.1 disconnects, six HTTP/2 resets and 36
 file removals. These interrupted requests are separate from the 1,656
 completed parser exchanges.
 
+### Catalog negotiation over Cowboy
+
+The [Cowboy client](cowboy_http.exs) sends each of the [20 Accept
+inputs](catalog_cases.exs) as a HEAD followed by a GET to
+`/catalog/%CF%80`. It sends repeated Accept values as separate fields.
+The [reference scorer](reference_offers.exs) uses Plug's parsers and both
+replacement builds call [Temper](src/negotiate.temper). All three use the
+same [response selection and rendering](catalog.ex).
+
+Each connection carries all 40 requests. The client verifies status,
+`Vary`, content type and byte length. HEAD advertises the full GET length
+but carries no payload. The next response must begin with the expected
+HTTP/1.1 status line or HTTP/2 stream headers. The client checks the exact
+UTF-8 bytes for GET and continues after 406 responses.
+
+| Across three builds | Connections | HEAD | GET | Of which 406 |
+| --- | ---: | ---: | ---: | ---: |
+| HTTP/1.1 over TCP and TLS | 6 | 120 | 120 | 72 |
+| HTTP/2 over TCP and TLS | 6 | 120 | 120 | 72 |
+
+The 480 exchanges include 144 rejections. The last GET on each connection
+returns plain text, confirming successful delivery after earlier rejections.
+
 ### Static files over Cowboy
 
 Each connection requests a full 18,432-byte binary, then HEAD, then a

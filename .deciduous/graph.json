@@ -900,6 +900,16 @@
       "to_change_id": "4bd7b51e-2bc1-4d45-acdc-a0978aad14ac",
       "weight": 1.0
     },
+    "18269469ee9f5b038be0": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:44:28.423278995+00:00",
+      "edge_id": "18269469ee9f5b038be0",
+      "edge_type": "leads_to",
+      "from_change_id": "fb45bd77-49c5-4e76-a6a1-f3dd4fdff8fa",
+      "rationale": "Content negotiation must also preserve correct cache validation.",
+      "to_change_id": "f2a9ecc7-836f-4056-9c7d-e4895a4cf7a9",
+      "weight": 1.0
+    },
     "1843fda716b02f936083": {
       "author": "Codex",
       "created_at": "2026-12-20T16:27:36.953932581+00:00",
@@ -8720,6 +8730,16 @@
       "to_change_id": "b796d1bc-b85e-4a59-9393-c4572e0199da",
       "weight": 1.0
     },
+    "f65aedbd21bc87abbe27": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:44:27.419135630+00:00",
+      "edge_id": "f65aedbd21bc87abbe27",
+      "edge_type": "leads_to",
+      "from_change_id": "d86ade72-5a31-4670-9a24-f0209bc0d886",
+      "rationale": "Detect body leakage, header combination differences and recovery failures on the next response.",
+      "to_change_id": "c692f3db-6b86-41e5-a7b9-0659d42e9d1b",
+      "weight": 1.0
+    },
     "f6efae008271330af531": {
       "author": "Codex",
       "created_at": "2026-12-20T04:20:42.468466823+00:00",
@@ -8918,6 +8938,16 @@
       "from_change_id": "fe50e16c-c23c-4e47-85cf-a537f370f181",
       "rationale": "Keep header precedence in Temper",
       "to_change_id": "a888c851-ffb1-44ad-9d17-1b2219226fab",
+      "weight": 1.0
+    },
+    "fad68f2d5bc3c941c94c": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:44:27.839025480+00:00",
+      "edge_id": "fad68f2d5bc3c941c94c",
+      "edge_type": "leads_to",
+      "from_change_id": "c692f3db-6b86-41e5-a7b9-0659d42e9d1b",
+      "rationale": "Verified length, body, status, Vary, media type and connection reuse.",
+      "to_change_id": "fb45bd77-49c5-4e76-a6a1-f3dd4fdff8fa",
       "weight": 1.0
     },
     "fadb68c627e14247d841": {
@@ -18694,6 +18724,19 @@
       "title": "Use a generated Plug.Session.Store adapter with direct Plug.Crypto operations",
       "updated_at": "2026-12-20T07:49:37.988284407+00:00"
     },
+    "c692f3db-6b86-41e5-a7b9-0659d42e9d1b": {
+      "author": "Codex",
+      "change_id": "c692f3db-6b86-41e5-a7b9-0659d42e9d1b",
+      "created_at": "2026-12-20T22:44:27.108875457+00:00",
+      "description": "Run each HEAD immediately before GET on one persistent connection per protocol and transport. Send repeated fields separately, validate content length even on HEAD, and keep the Plug reference scorer independent of generated Temper.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Share catalog inputs and expected bytes across adapters and real Cowboy sockets",
+      "updated_at": "2026-12-20T22:44:27.108875457+00:00"
+    },
     "c6b855bd-a688-40ff-9797-6bcbfb445c9d": {
       "author": "Codex",
       "change_id": "c6b855bd-a688-40ff-9797-6bcbfb445c9d",
@@ -19542,9 +19585,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Verify negotiated responses and HEAD framing on persistent Cowboy connections",
-      "updated_at": "2026-12-20T22:42:09.399392957+00:00"
+      "updated_at": "2026-12-20T22:44:27.967308242+00:00"
     },
     "d961ff27-6f2e-462c-997b-b32c801d1eee": {
       "author": "Codex",
@@ -20788,6 +20831,19 @@
       "title": "Honor Access semantics and connection clauses on projected body parameters",
       "updated_at": "2026-12-20T15:04:43.417498118+00:00"
     },
+    "f2a9ecc7-836f-4056-9c7d-e4895a4cf7a9": {
+      "author": "Codex",
+      "change_id": "f2a9ecc7-836f-4056-9c7d-e4895a4cf7a9",
+      "created_at": "2026-12-20T22:44:28.239939610+00:00",
+      "description": "Use distinct validators for JSON and text. Check If-None-Match across repeated GET and HEAD, including bodyless 304 responses, changed Accept values and 406 recovery.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Validate conditional catalog requests across representation changes",
+      "updated_at": "2026-12-20T22:44:28.239939610+00:00"
+    },
     "f2c0d789-bfb2-499b-afad-0ac6507a7ae8": {
       "author": "Codex",
       "change_id": "f2c0d789-bfb2-499b-afad-0ac6507a7ae8",
@@ -21188,6 +21244,20 @@
       "status": "completed",
       "title": "Compare both credential fields before selecting a lazy rejection callback",
       "updated_at": "2026-12-20T06:40:32.540656361+00:00"
+    },
+    "fb45bd77-49c5-4e76-a6a1-f3dd4fdff8fa": {
+      "author": "Codex",
+      "change_id": "fb45bd77-49c5-4e76-a6a1-f3dd4fdff8fa",
+      "created_at": "2026-12-20T22:44:27.650936335+00:00",
+      "description": "0a180c5 and 6483519 share 20 inputs across GET and HEAD. Upstream and both replacement builds pass on TCP and TLS with HTTP/1.1 and HTTP/2. Includes 144 expected 406 responses and 240 HEAD responses. 339 host and 149 native Mix tests plus 565 replacement tests and 76 doctests pass.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "648351954c184bbfc0290ca47110c715a258b7fa"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "All 480 negotiated responses agree across 12 Cowboy connections",
+      "updated_at": "2026-12-20T22:44:28.097058930+00:00"
     },
     "fbe05716-0aee-4a38-adb7-ac92c0974001": {
       "author": "Codex",
