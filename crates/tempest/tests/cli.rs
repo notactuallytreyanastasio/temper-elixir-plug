@@ -5139,6 +5139,74 @@ export let observeMiss(value: String): String {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_post_tested_continue_preserves_labels_and_repeated_effects() {
+    let source = r#"
+export let postLoop(limit: Int): Int {
+  var tests = 0;
+  var entries = 0;
+  var total = 0;
+  do {
+    entries += 1;
+    if (entries == 4) { break; }
+    if (entries == 1 || entries == 3) { continue; }
+    total += entries;
+  } while (tests++ < limit);
+  entries * 100 + tests * 10 + total
+}
+export let jump(limit: Int): Int {
+  var i = 0;
+  var j = 0;
+  outer: do {
+    i += 1;
+    if (i > 4) { break; }
+    while (j < 4) {
+      j += 1;
+      continue outer;
+    }
+  } while (i < limit);
+  i * 10 + j
+}
+test("a continue runs the condition once and a break skips it") {
+  assert(postLoop(0) == 110);
+  assert(postLoop(1) == 222);
+  assert(postLoop(2) == 332);
+  assert(postLoop(10) == 432);
+  assert(jump(0) == 11);
+  assert(jump(2) == 22);
+}
+
+export let once(n: Int): Int {
+  var i = n;
+  while (i++ < 3) {
+    i += 2;
+    break;
+  }
+  i
+}
+test("a terminal loop evaluates its test and preserves state on both exits") {
+  assert(once(1) == 4);
+  assert(once(3) == 4);
+  assert(once(7) == 8);
+}
+"#;
+    with_library("elixir-continue", &[("jump.temper", source)], |dir| {
+        let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_eq!(code, 0, "{out}{err}");
+        let text =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        // Only the two outer loops can repeat. A jump out of the inner
+        // loop and an unconditional break need no recursive binding.
+        assert_eq!(text.matches("fn temper_recur,").count(), 2, "{text}");
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 4 of 4\n"), "{out}{err}");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_postfix_updates_run_at_each_loop_test() {
     let source = r#"
 export let count(limit: Int): Int {

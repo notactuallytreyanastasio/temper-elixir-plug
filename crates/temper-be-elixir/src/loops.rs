@@ -86,16 +86,39 @@ impl Generator<'_> {
             "if {test} do\n{}\nelse\n  {state}\nend",
             indent(&yes)
         ));
-        let mut call = format!("temper_loop.(temper_loop, {state})");
+        // branch() stops at an unconditional jump or return. Without a
+        // continue targeting this loop, there is then no back edge.
+        let once = !post
+            && !continues
+            && self.p.nodes.kids(body).iter().any(|&stmt| {
+                matches!(
+                    self.p.nodes.get(stmt),
+                    Node::Return { .. } | Node::Break { .. } | Node::Continue { .. }
+                )
+            });
+        let (prefix, mut call) = if once {
+            let expr = if lines.len() == 1 {
+                lines.pop().unwrap()
+            } else {
+                format!("(\n{}\n)", indent(&lines.join("\n")))
+            };
+            (String::new(), expr)
+        } else {
+            (
+                format!(
+                    "temper_loop = fn temper_recur, {state} ->\n{}\nend\n",
+                    indent(&lines.join("\n"))
+                ),
+                format!("temper_loop.(temper_loop, {state})"),
+            )
+        };
         if breaks {
             call = format!(
-                "try do\n  {call}\ncatch\n  {{:temper_break, {depth}, result}} -> result\nend"
+                "try do\n{}\ncatch\n  {{:temper_break, {depth}, result}} -> result\nend",
+                indent(&call)
             );
         }
-        Ok(format!(
-            "temper_loop = fn temper_recur, {state} ->\n{}\nend\n{output} = {call}",
-            indent(&lines.join("\n"))
-        ))
+        Ok(format!("{prefix}{output} = {call}"))
     }
 }
 
