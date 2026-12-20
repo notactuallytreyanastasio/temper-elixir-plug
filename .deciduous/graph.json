@@ -1810,6 +1810,16 @@
       "to_change_id": "76ed8304-49c3-4121-9482-59402307c642",
       "weight": 1.0
     },
+    "6d459b80cceda47eb799": {
+      "author": "Codex",
+      "created_at": "2026-12-20T09:32:51.715778010+00:00",
+      "edge_id": "6d459b80cceda47eb799",
+      "edge_type": "leads_to",
+      "from_change_id": "03ca98fa-6f20-4020-bcce-ebf7890660d0",
+      "rationale": "The matrix identified one missing macro in Plug.Test",
+      "to_change_id": "6f09af26-ca43-4ffe-bc76-7400ae69abbd",
+      "weight": 1.0
+    },
     "6dd52cc72e63f5116c89": {
       "author": "Codex",
       "created_at": "2026-12-20T02:41:15.864713225+00:00",
@@ -2028,6 +2038,16 @@
       "from_change_id": "9087168d-c65d-496e-8547-83fc48868bdb",
       "rationale": "The second shared case uses a self-typed singleton followed by a field read.",
       "to_change_id": "112e2956-6185-4e9b-bcf7-1d6d94fb101e",
+      "weight": 1.0
+    },
+    "761768898a385f550897": {
+      "author": "Codex",
+      "created_at": "2026-12-20T09:32:49.665049612+00:00",
+      "edge_id": "761768898a385f550897",
+      "edge_type": "leads_to",
+      "from_change_id": "f1cbad8f-0272-4d45-8b8d-903b99190691",
+      "rationale": "Observe single invocation, options and payload identity",
+      "to_change_id": "5ddcb1c2-3a1e-4698-bca9-35221a13807b",
       "weight": 1.0
     },
     "76e2b1c55d9dc4d6611c": {
@@ -3460,6 +3480,16 @@
       "to_change_id": "f8b60c74-9087-48da-8429-6df44eb80f70",
       "weight": 1.0
     },
+    "bf2594aa6aa3e1d9bd87": {
+      "author": "Codex",
+      "created_at": "2026-12-20T09:32:50.791496406+00:00",
+      "edge_id": "bf2594aa6aa3e1d9bd87",
+      "edge_type": "leads_to",
+      "from_change_id": "5ddcb1c2-3a1e-4698-bca9-35221a13807b",
+      "rationale": "Passing the selected suite leaves API gaps",
+      "to_change_id": "03ca98fa-6f20-4020-bcce-ebf7890660d0",
+      "weight": 1.0
+    },
     "bf8b7312c855cb2df1a0": {
       "author": "Codex",
       "created_at": "2026-12-20T00:21:36.053461681+00:00",
@@ -3558,6 +3588,16 @@
       "from_change_id": "58af64a6-0a6b-4250-bf87-283feec4c155",
       "rationale": "Verify native binding across compilation and execution",
       "to_change_id": "68c1c79a-49c3-4167-b785-216823d6eb77",
+      "weight": 1.0
+    },
+    "c5372eb5e7ea5cdcdc24": {
+      "author": "Codex",
+      "created_at": "2026-12-20T09:32:49.016207757+00:00",
+      "edge_id": "c5372eb5e7ea5cdcdc24",
+      "edge_type": "leads_to",
+      "from_change_id": "5fef495a-b4f5-499b-b2dd-a08a1f3fefd3",
+      "rationale": "Reuse the chunk proof for opaque payload transitions",
+      "to_change_id": "f1cbad8f-0272-4d45-8b8d-903b99190691",
       "weight": 1.0
     },
     "c5e6158f611d4085c7f5": {
@@ -4606,6 +4646,20 @@
       "status": "completed",
       "title": "Keep the continuation of terminating guards on the miss path",
       "updated_at": "2026-12-20T07:42:12.925087910+00:00"
+    },
+    "03ca98fa-6f20-4020-bcce-ebf7890660d0": {
+      "author": "Codex",
+      "change_id": "03ca98fa-6f20-4020-bcce-ebf7890660d0",
+      "created_at": "2026-12-20T09:32:50.114369043+00:00",
+      "description": "Compare compiled Mix manifests with distinct function and macro kinds. 223 of 362 exports match. Changing call/2 into a macro in a scratch BEAM correctly failed verification.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "31b6243f67182b41bceb51de30df12d491cec433"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Guard public exports independently from behavior and BEAM parity",
+      "updated_at": "2026-12-20T09:32:50.553687773+00:00"
     },
     "03f669de-578e-4fc4-a387-12c543de7119": {
       "author": "Codex",
@@ -6774,6 +6828,20 @@
       "title": "Legacy query decoding matches the pinned reference across binary keys and mixed updates",
       "updated_at": "2026-12-20T03:32:52.342367119+00:00"
     },
+    "5ddcb1c2-3a1e-4698-bca9-35221a13807b": {
+      "author": "Codex",
+      "change_id": "5ddcb1c2-3a1e-4698-bca9-35221a13807b",
+      "created_at": "2026-12-20T09:32:49.217393242+00:00",
+      "description": "116 portable tests per backend, 12 focused CLI cases, 50 shared matches, 190 comparisons, 128 Mix tests and both upstream runs with 502 tests and 76 doctests passed. Native bindings were byte identical before and after selector wiring.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "e51a364a82c6d58de6e88c8996c0e6484942ee6c"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify repeated reads and rejected upgrades",
+      "updated_at": "2026-12-20T09:32:49.443122681+00:00"
+    },
     "5e50bdab-42d6-459f-9f2b-dc4803cc675a": {
       "author": "Codex",
       "change_id": "5e50bdab-42d6-459f-9f2b-dc4803cc675a",
@@ -6864,9 +6932,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Reuse sealed native actions for body reader and adapter upgrade replies",
-      "updated_at": "2026-12-20T09:24:39.035502792+00:00"
+      "updated_at": "2026-12-20T09:32:34.807572116+00:00"
     },
     "6094cdf4-40b0-4c96-baf4-85f31c1c1ccb": {
       "author": "Codex",
@@ -7318,6 +7386,19 @@
       "status": "completed",
       "title": "Bind named results and forward matching state pairs",
       "updated_at": "2026-12-19T21:09:16.267595797+00:00"
+    },
+    "6f09af26-ca43-4ffe-bc76-7400ae69abbd": {
+      "author": "Codex",
+      "change_id": "6f09af26-ca43-4ffe-bc76-7400ae69abbd",
+      "created_at": "2026-12-20T09:32:51.224411679+00:00",
+      "description": "Support deprecated use with generated modules for both Test and Conn. Verify caller scope, deprecation and native response delivery.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Complete generated test client imports for existing Plug consumers",
+      "updated_at": "2026-12-20T09:32:51.224411679+00:00"
     },
     "6f43f14c-b769-4c89-b3be-f127dd26717a": {
       "author": "Codex",
@@ -10427,6 +10508,20 @@
       "status": "completed",
       "title": "Generated test transport passes all adapter and connection cases",
       "updated_at": "2026-12-20T04:43:40.569800184+00:00"
+    },
+    "f1cbad8f-0272-4d45-8b8d-903b99190691": {
+      "author": "Codex",
+      "change_id": "f1cbad8f-0272-4d45-8b8d-903b99190691",
+      "created_at": "2026-12-20T09:32:34.996948380+00:00",
+      "description": "Prove one lazy action per variant in Temper. Specialize to direct tuple matching for reads, upgrades and chunks so payload ownership remains native.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "9eb51207363a95471dd109fe96aae3dec0787d67"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Share sealed reply validation across adapter operations",
+      "updated_at": "2026-12-20T09:32:48.847291240+00:00"
     },
     "f28ea0b7-23e1-4bf7-a8f0-bf8346a226aa": {
       "author": "Codex",

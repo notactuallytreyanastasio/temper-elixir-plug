@@ -25,7 +25,7 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 114 generated tests
+loads the compiled middleware application and runs its 116 generated tests
 plus twelve integration tests covering both generated and reference transports,
 error handling, binary file ranges, nested routing, pipeline dispatch, structured JSON, buffered multipart
 reads, streamed uploads, supervised shutdown, form decoding with path precedence and an ETS
@@ -88,7 +88,7 @@ still run concurrently.
 | conn/wrapper_error_test.exs | 2 | All tests including throw and exit |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 502 tests and 76 doctests are separate from the 188 local comparisons.
+These 502 tests and 76 doctests are separate from the 190 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
 `Plug.Conn.Query.decode_pair/2` directly. The selection omits two test files and
@@ -317,6 +317,24 @@ end
 
 ## API coverage
 
+[The compiled export matrix](API_COVERAGE.md) inventories every module
+in the pinned Plug application, including the Erlang multipart parser.
+`verify.sh` compares the two Mix manifests in a separate VM and checks the
+matrix before running the reference suite. A method delegated to Plug still
+counts as an export. Use the table below to see where the work happens.
+
+To review an intentional change from this directory, keep a Mix build
+outside the temporary consumer, regenerate the report and inspect its diff.
+Use the same unpacked dependency sources as CI for an offline build.
+
+```sh
+build=$(mktemp -d)
+MIX_BUILD_PATH="$build" ./mix_smoke.sh /path/to/unpacked/dependencies
+ERL_LIBS="$build/lib" elixir api_coverage.exs --write
+git diff -- API_COVERAGE.md
+ERL_LIBS="$build/lib" elixir api_coverage.exs
+```
+
 | Plug reference | Temper code | Elixir boundary |
 | --- | --- | --- |
 | Plug.Static | staticPath, invalidStaticSegment, staticDelimiter, staticCache, staticRange | Select file variants, invoke callbacks, read metadata and deliver via generated connection functions |
@@ -369,9 +387,9 @@ end
 | Plug.Conn.get_peer_data, get_http_protocol | queryAdapter | Pass the adapter payload directly to a required callback |
 | Plug.Conn.get_sock_data, get_ssl_data | queryAdapter | Check the optional callback before dispatch and preserve errors from its implementation |
 | Plug.Conn.inform/2,3 and inform!/2,3 | informAction | Validate the status before checking the connection state and choose whether to raise for unsupported adapters |
-| Plug.Conn.upgrade_adapter/3 | upgradeAdapter | Forward protocol and arguments, install the new payload and set the connection state to `:upgraded` |
+| Plug.Conn.upgrade_adapter/3 | upgradeAdapter, adapterReply | Forward protocol and arguments, install the new payload and set the connection state to `:upgraded` |
 | Plug.Conn.read_part_headers/1,2 and read_part_body/2 | readWhile | Resume from the connection buffer and return the latest adapter state |
-| Plug.Conn.read_body/1,2 | readBody | Forward options and replace the adapter state only for successful or partial reads |
+| Plug.Conn.read_body/1,2 | readBody, adapterReply | Forward options and replace the adapter state only for successful or partial reads |
 | Plug.Conn.send_resp/3 | sendResponse | Call generated resp/3 and send_resp/1 |
 | Plug.Conn.send_file/3,4,5 | invalidFilePath, deliveryMode, sendResponse | Reject NUL paths and pass the unchanged range to the original adapter |
 | Plug.Conn.send_chunked/2 | deliveryMode, sendResponse | Clear the initial body, run callbacks in `:set_chunked`, and open an adapter stream |
@@ -756,6 +774,27 @@ end
 The generated Plug binding can then specialize this call to
 `adapter.read_req_body(state, opts)` and install the payload on
 `:ok` or `:more`. The error branch leaves the connection alone.
+
+Body reads and upgrades share a sealed [Temper selector](src/body.temper).
+Each binding can name its selector and variants with
+`"reply": {"function": "adapterReply", "advanced": "AdapterAdvanced", "rejected": "AdapterRejected"}`.
+The compiler verifies that each variant calls only its designated continuation
+once. The portable library contains these generated clauses.
+
+```elixir
+def adapter_reply(%AdapterAdvanced{}, commit, _) do
+  commit.()
+end
+
+def adapter_reply(%AdapterRejected{}, _, reject) do
+  reject.()
+end
+```
+
+At the host boundary the compiler emits the selected actions directly into
+the native tuple patterns. Reads return the original error tuple. A rejected
+upgrade raises for `{:error, :not_supported}`. Neither path retries the adapter.
+Bindings without a selector retain the same native behavior.
 
 ## Running middleware
 
