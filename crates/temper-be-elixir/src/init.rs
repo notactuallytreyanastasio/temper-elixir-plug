@@ -8,9 +8,22 @@ use temper_tmpl::{
 };
 
 pub fn lower(mut p: Program) -> Program {
-    let [m] = p.modules.as_slice() else { return p };
-    let mut shared: HashSet<_> = m
-        .roots()
+    // Dependency order can put an imported module before the entry point.
+    // Only localize storage in the entry point and check every other root.
+    let index = match p.modules.as_slice() {
+        [_] => 0,
+        modules => {
+            let Some(index) = modules.iter().position(|m| m.path.is_empty()) else {
+                return p;
+            };
+            index
+        }
+    };
+    let m = &p.modules[index];
+    let mut shared: HashSet<_> = p
+        .modules
+        .iter()
+        .flat_map(|module| module.roots())
         .filter(|&id| id != m.init)
         .flat_map(|id| module_refs(&p, id))
         .collect();
@@ -43,7 +56,7 @@ pub fn lower(mut p: Program) -> Program {
         return p;
     }
     let owner = m.decl;
-    p.modules[0]
+    p.modules[index]
         .items
         .retain(|id| !vars.iter().any(|(item, _)| id == item));
     let mut b = Builder::from_program(p);
@@ -56,6 +69,8 @@ pub fn lower(mut p: Program) -> Program {
             owner,
             b.program().decls.get(decl).ty,
         );
+        let original = b.program().decls.get(decl);
+        b.set_decl_spans(local, original.span, original.name_span);
         b.add_facts(local, Facts::VAR);
         locals.insert(decl, local);
     }
@@ -76,4 +91,39 @@ pub fn lower(mut p: Program) -> Program {
     }
     b.renumber();
     b.finish()
+}
+
+#[test]
+fn root_initializer_locals_preserve_imports() {
+    use temper_be_testkit as kit;
+    use temper_tmpl::{Profile, validate};
+    kit::with_stack(|| {
+        let cases = kit::functional_cases("elixir", &["imports/functions"]);
+        let case = cases.iter().find(|c| c.key == "imports-functions").unwrap();
+        let p = kit::program(case);
+        assert_eq!(p.modules.len(), 2);
+        let root = p.modules.iter().position(|m| m.path.is_empty()).unwrap();
+        let variables = |p: &Program| {
+            p.modules[root]
+                .items
+                .iter()
+                .filter(|&&id| {
+                    let Node::ModuleLet { decl } = p.nodes.get(id) else {
+                        return false;
+                    };
+                    p.decls.get(decl).facts.contains(Facts::VAR)
+                })
+                .count()
+        };
+        assert!(variables(&p) > 0);
+        let p = lower(p);
+        let problems = validate(&p, &Profile::full());
+        assert!(problems.is_empty(), "{problems:#?}");
+        assert_eq!(variables(&p), 0);
+        let m = &p.modules[root];
+        let roots = m.roots().collect::<Vec<_>>();
+        let imports = temper_tmpl::analysis::imports(&p, m.decl, &roots);
+        assert_eq!(imports.len(), 1);
+        assert_eq!(p.name(imports[0].decls[0]), "normSquared");
+    });
 }
