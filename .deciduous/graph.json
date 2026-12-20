@@ -800,6 +800,16 @@
       "to_change_id": "6ac24a8e-2336-492c-9f15-f80a14c4f793",
       "weight": 1.0
     },
+    "16f7d0f18694a0bf25e2": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:49:01.567974922+00:00",
+      "edge_id": "16f7d0f18694a0bf25e2",
+      "edge_type": "leads_to",
+      "from_change_id": "4d5f8668-3b97-4070-8eab-276cd0001725",
+      "rationale": "Verify fresh reads from the original cookie, both independent jars and a shared browser jar.",
+      "to_change_id": "7086d2aa-4183-456c-803b-dd70544e1c50",
+      "weight": 1.0
+    },
     "16f816b6a7752f61c9f2": {
       "author": "Codex",
       "created_at": "2026-12-20T04:14:57.265358689+00:00",
@@ -3378,6 +3388,16 @@
       "from_change_id": "1f73b17f-8cf2-4168-86ae-429364d6ea0e",
       "rationale": "Return to a documented conformance gap after exercising transport shutdown",
       "to_change_id": "12edd7a6-1674-4cd2-be48-97bf867cc99b",
+      "weight": 1.0
+    },
+    "69ed99fcc639243f5528": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:48:31.880513641+00:00",
+      "edge_id": "69ed99fcc639243f5528",
+      "edge_type": "leads_to",
+      "from_change_id": "2caca980-6983-4502-8801-88c219fb48be",
+      "rationale": "Deterministic interleavings give a reproducible oracle for observable client and store behavior.",
+      "to_change_id": "4d5f8668-3b97-4070-8eab-276cd0001725",
       "weight": 1.0
     },
     "69ef0fddba18bd047752": {
@@ -6880,6 +6900,16 @@
       "to_change_id": "96079901-b249-4d0a-8475-7563ffd28257",
       "weight": 1.0
     },
+    "d4baafda510e899a2ae6": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:49:02.319163080+00:00",
+      "edge_id": "d4baafda510e899a2ae6",
+      "edge_type": "leads_to",
+      "from_change_id": "7086d2aa-4183-456c-803b-dd70544e1c50",
+      "rationale": "Independent comparisons leave transitions between implementations unverified.",
+      "to_change_id": "6db725cc-5860-4ea2-8d26-9522479d8d9c",
+      "weight": 1.0
+    },
     "d4bbfa2e62daf9a6f1d4": {
       "author": "Codex",
       "created_at": "2026-12-20T02:59:45.962843379+00:00",
@@ -10295,9 +10325,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Compare overlapping session requests using both actual ETS stores",
-      "updated_at": "2026-12-20T20:46:27.225793883+00:00"
+      "updated_at": "2026-12-20T20:49:01.803293692+00:00"
     },
     "2d49009e-0e48-476b-bbfe-78f789c4d37e": {
       "author": "Codex",
@@ -11804,6 +11834,19 @@
       "status": "completed",
       "title": "Pass all 41 Conn.Utils doctests and 4016 MIME comparisons",
       "updated_at": "2026-12-20T02:45:20.488666483+00:00"
+    },
+    "4d5f8668-3b97-4070-8eab-276cd0001725": {
+      "author": "Codex",
+      "change_id": "4d5f8668-3b97-4070-8eab-276cd0001725",
+      "created_at": "2026-12-20T20:48:31.516504687+00:00",
+      "description": "Load two connections from the same cookie before either sends. Exercise all ordered pairs of read, write, ignore, renew and drop on ETS, signed and encrypted stores. Compare attributes and response bodies, preserve cookie equality relationships and replay each cookie independently and in a shared jar. Inspect actual ETS records without timestamps.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Compare overlapping snapshots with deterministic response ordering",
+      "updated_at": "2026-12-20T20:48:31.516504687+00:00"
     },
     "4d776e98-fe87-4dc3-a212-44ee35718075": {
       "author": "Codex",
@@ -13355,6 +13398,19 @@
       "title": "Handle native and generated wrapper exceptions during router migration",
       "updated_at": "2026-12-20T04:14:21.039041973+00:00"
     },
+    "6db725cc-5860-4ea2-8d26-9522479d8d9c": {
+      "author": "Codex",
+      "change_id": "6db725cc-5860-4ea2-8d26-9522479d8d9c",
+      "created_at": "2026-12-20T20:49:02.139474922+00:00",
+      "description": "Pass cookies between the real upstream and generated pipelines in both directions with shared test configuration and ETS, signed and encrypted stores. Confirm read, update, renewal, ignore, and drop survive handoffs. Test compatible custom serializers and follow-up cart reads.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Check rolling deployments with alternating upstream and generated session middleware",
+      "updated_at": "2026-12-20T20:49:02.139474922+00:00"
+    },
     "6de3fb3b-16cf-49d5-b101-f6d1595deac6": {
       "author": "Robert  Grayson",
       "change_id": "6de3fb3b-16cf-49d5-b101-f6d1595deac6",
@@ -13457,6 +13513,20 @@
       "status": "completed",
       "title": "Port both CSRFProtection exception structs and verify protocol behavior",
       "updated_at": "2026-12-20T12:09:18.279731314+00:00"
+    },
+    "7086d2aa-4183-456c-803b-dd70544e1c50": {
+      "author": "Codex",
+      "change_id": "7086d2aa-4183-456c-803b-dd70544e1c50",
+      "created_at": "2026-12-20T20:49:01.379972268+00:00",
+      "description": "307 host and 140 native tests passed. Overlapping ETS writes replace the entire cart snapshot and can recreate an old record after drop or renewal. Separate renewals retain independent carts. All cookie and ETS comparisons matched upstream under deterministic commit ordering.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "84be0c53627f5c7343c11d8910b8c54d7bb91229"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Match 75 overlapping request pairs in both Mix consumers",
+      "updated_at": "2026-12-20T20:49:01.985231605+00:00"
     },
     "70dad177-b625-4810-9bb2-c640871e9ca0": {
       "author": "Codex",

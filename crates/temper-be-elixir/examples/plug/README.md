@@ -45,6 +45,7 @@ six [lazy stream checks](stream_pipeline_cases.exs),
 three [body relay checks](relay_pipeline_cases.exs),
 two [session load checks](session_load_cases.exs),
 three [session commit checks](session_commit_cases.exs),
+three [overlapping session checks](session_overlap_cases.exs),
 six [cart workflows](cart_pipeline_cases.exs), three [Cowboy checks](cowboy_cases.exs), five [router checks](router_cases.exs), two [MIME checks](mime_cases.exs),
 two [multipart budget checks](multipart_budget_cases.exs),
 three [multipart body checks](multipart_body_cases.exs),
@@ -63,10 +64,10 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 137 tests include the same two request pipeline checks,
+status overrides for 418 and 998. Its 140 tests include the same two request pipeline checks,
 six custom parser checks,
 seven multipart pipeline checks,
-four route pipeline checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three body relay checks, two session load checks, three session commit checks, six cart workflows, three Cowboy checks, five router checks,
+four route pipeline checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three body relay checks, two session load checks, three session commit checks, three overlapping session checks, six cart workflows, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, twenty-two Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
@@ -1528,6 +1529,26 @@ then makes a fresh request with the last cookie the client received.
 Successful sends establish the baseline for all three actions. The
 adapter simulates a delivery exception before it returns success. These
 cases do not model a network disconnect after partial transmission.
+
+### Overlapping session requests
+
+Two tabs start with tea in the cart. Both fetch the session before
+either sends a response. One adds cake and the other adds jam. With
+ETS, the second write leaves tea and jam. Each request saved its own
+snapshot, so the cake disappears. With signed or encrypted cookies,
+each response carries its own cart. A browser applying both responses
+in order keeps the last cookie it received.
+
+The [overlap tests](session_overlap_cases.exs) cover all 25 ordered
+pairs of read, write, ignore, renew and drop for each of the three
+stores. They check the original cookie, both individual responses and
+a shared cookie jar through fresh requests. They also compare response
+bodies, cookie attributes, identifier reuse and remaining ETS records.
+
+A pending ETS write can recreate the original record after a drop or
+renewal. Two renewals create independent records. These observations
+match Plug for the tested order of operations. The tests control when
+each response commits and do not race individual ETS operations.
 
 ### Shopping cart sessions
 
