@@ -322,6 +322,9 @@ The compiler generates host-facing callback modules from an optional
   An equality such as `s.slice(s.step(s.end, -5), s.end) == "+json"`
   uses `String.ends_with?/2` when the indices all refer to the same
   local and the step matches the literal's Unicode scalar count.
+  The corresponding prefix check, for example
+  `s.slice(String.begin, s.step(String.begin, 2)) == "π🐙"`, uses
+  `String.starts_with?/2` under the same conditions.
   Search starts inside a scalar advance to the next boundary. An empty
   needle beyond the end preserves the requested offset. Counts and steps
   use Unicode scalars. Code point constructors bubble on invalid scalars.

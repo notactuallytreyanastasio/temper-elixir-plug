@@ -25,7 +25,7 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 71 generated tests
+loads the compiled middleware application and runs its 73 generated tests
 plus seven integration tests covering error delivery, pipeline dispatch, JSON, buffered multipart
 reads, streamed uploads, form decoding with path precedence and an ETS
 session round trip through creation, renewal and deletion. The reference VM sees only dependency BEAMs.
@@ -41,7 +41,7 @@ consumer, use `./mix_smoke.sh` without arguments.
 The third command downloads Plug v1.18.1 from GitHub with curl and
 checks the archive using sha256sum before extracting it with tar.
 For a local checkout, run `./upstream.sh /path/to/plug`. Both paths
-verify the source digest of every selected test file, the status, HTML, cookie, query and
+verify the source digest of every selected test file, the status, HTML, cookie, query, session store and
 utility modules and the ExUnit helper.
 The Hex package alone lacks these files.
 
@@ -66,18 +66,18 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | parsers/json_test.exs | 16 | All JSON decoder, reader, nesting and error tests |
 | parsers_test.exs | 32 | All dispatcher tests, including fallthrough, pass rules and multipart uploads with the generated parser |
 | session/ets_test.exs | 4 | All store tests |
-| session_test.exs | 13 | All middleware tests, excluding the separate Plug.Session.Store doctests |
+| session_test.exs | 15 | All 13 middleware tests and both Plug.Session.Store doctests |
 | conn/cookies_test.exs | 16 | All 13 tests and three doctests |
 | conn/utils_test.exs | 41 | All doctests for media types, content types, parameters, tokens and lists |
 | conn/query_test.exs | 29 | All 15 tests and 14 doctests |
 | conn/wrapper_error_test.exs | 2 | All tests including throw and exit |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 287 tests and 64 doctests are separate from the 138 local comparisons.
+These 287 tests and 66 doctests are separate from the 140 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
 `Plug.Conn.Query.decode_pair/2` directly. The selection omits nine connection tests,
-doctests outside HTML, cookies, query and utilities, and 12 other
+doctests outside HTML, cookies, query, session store and utilities, and 12 other
 test files. The remaining connection tests cover six test-adapter and field
 checks, dynamic access to unfetched fields and two inspection cases. A mixed test can still use upstream operations for setup or
 assertions. Passing these tests establishes no BEAM byte parity.
@@ -100,6 +100,7 @@ assertions. Passing these tests establishes no BEAM byte parity.
 | Plug.Conn.run_before_send (callback phase) | runCallbacks | Reduce over the connection and check the final state |
 | Plug.Conn.put_resp_cookie/3,4 and delete_resp_cookie/2,3 | cookieOptions | Check state, sign or encrypt via Plug.Crypto and update the connection |
 | Plug.Conn session operations | storeSession, sessionAction | Normalize keys, fetch once, check connection state and retain opaque values |
+| Plug.Session.Store.get/1 | resolveStore | Convert configuration atoms to names and expand shorthand under Plug.Session |
 | Plug.Session.ETS | reserveRecord, loadRecord | Native ETS, timestamps and random session IDs |
 | Plug.Session.init/1 and call/2 | commitSession | Resolve the store, load its data, register a callback and persist at send time |
 | Plug.Conn.fetch_cookies/1,2 and get_cookies/1, get_resp_cookies/1 | requestCookies, responseCookies | Project headers and response metadata, check fetch state and call Plug.Crypto |
@@ -835,12 +836,22 @@ before passing opaque host values into generated code.
 
 * `plug_session` implements the Plug behaviour. Its
   [host binding](../../src/plug_session.ex) selects the configured generated
-  store for `:ets`. Explicit modules and other names still use Plug.Session.Store. It merges loaded data with existing
+  store for `:ets` and calls the generated resolver for other names.
+  It merges loaded data with existing
   connection values and registers a before-send callback. Temper decides
   when to remove the old record, expire the cookie or save the session.
   The tests check that a failed removal prevents the new write. The
   upstream runner checks BEAM imports for generated middleware and
   connection calls. Other stores and Plug.Test remain dependencies.
+
+* `module_resolver` generates `get/1` for a validated namespace. The
+  [Temper policy](src/store.temper) returns explicit module atoms unchanged.
+  The compiler lowers the seven-scalar prefix test to
+  `String.starts_with?(name, "Elixir.")`. Only short names invoke the
+  callback that uppercases and expands them with `Module.concat/2`.
+  Use trusted configuration atoms here. Expanding arbitrary request data
+  could create unbounded atoms. A standalone resolver needs no Plug dependency.
+  Session manifests without a resolver retain Plug.Session.Store.get/1.
 
 * `ets_store` implements Plug.Session.Store. The [Temper code](src/ets.temper)
   limits reservation to 100 attempts and refreshes the read timestamp only
