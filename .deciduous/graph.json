@@ -60,6 +60,16 @@
       "to_change_id": "42890873-bbf8-41a2-8fde-c14a814c21b6",
       "weight": 1.0
     },
+    "0ae8257bb8bf55a56e29": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:25:47.569288770+00:00",
+      "edge_id": "0ae8257bb8bf55a56e29",
+      "edge_type": "leads_to",
+      "from_change_id": "df7d314c-8450-4b6c-a2f2-003a9fc03308",
+      "rationale": "Portable output covers ordinary, file and chunked delivery",
+      "to_change_id": "c5769a0e-6dea-40c7-a2a2-91aa422b687e",
+      "weight": 1.0
+    },
     "0bc0ee70c7c353c41e2e": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T18:55:18.160029267+00:00",
@@ -480,6 +490,16 @@
       "to_change_id": "964d6c31-7fe8-4c5f-b1a0-086c8901bc42",
       "weight": 1.0
     },
+    "6095f2cb95ad5db086a4": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:25:47.891524377+00:00",
+      "edge_id": "6095f2cb95ad5db086a4",
+      "edge_type": "leads_to",
+      "from_change_id": "c5769a0e-6dea-40c7-a2a2-91aa422b687e",
+      "rationale": "Connect the formatters without a dependency on the reference encoder in this Plug port",
+      "to_change_id": "52390559-00e9-4ed3-840b-45b00aecf038",
+      "weight": 1.0
+    },
     "63ce88e99573f6d76db8": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:07.618660172+00:00",
@@ -750,6 +770,16 @@
       "to_change_id": "07be3f18-d4b7-4de6-964e-d06aec32846c",
       "weight": 1.0
     },
+    "92b4ad315a7cc2b93263": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:26:05.376466414+00:00",
+      "edge_id": "92b4ad315a7cc2b93263",
+      "edge_type": "leads_to",
+      "from_change_id": "52390559-00e9-4ed3-840b-45b00aecf038",
+      "rationale": "Verify BEAM imports, upstream examples, errors and output bytes",
+      "to_change_id": "fbe05716-0aee-4a38-adb7-ac92c0974001",
+      "weight": 1.0
+    },
     "966ac0fd5e695d5c1cd2": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T23:27:53.871510672+00:00",
@@ -860,6 +890,16 @@
       "to_change_id": "13a1a12a-831d-46d7-bb37-0fd207e7582b",
       "weight": 1.0
     },
+    "ac5ffaecccbba6b1f964": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:25:48.148740677+00:00",
+      "edge_id": "ac5ffaecccbba6b1f964",
+      "edge_type": "leads_to",
+      "from_change_id": "c5769a0e-6dea-40c7-a2a2-91aa422b687e",
+      "rationale": "The cookie formatter provides a real multi-attribute string expression",
+      "to_change_id": "918b391b-35a6-4b63-8e2e-685c74e6d724",
+      "weight": 1.0
+    },
     "aca8f6edf5e3e109f812": {
       "author": "Codex",
       "created_at": "2026-12-20T00:09:08.523691244+00:00",
@@ -940,6 +980,16 @@
       "to_change_id": "289de32e-8881-4f42-8e5d-e15c0dfe9edf",
       "weight": 1.0
     },
+    "b32d94c8c51a23a47c77": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:26:05.604752865+00:00",
+      "edge_id": "b32d94c8c51a23a47c77",
+      "edge_type": "leads_to",
+      "from_change_id": "fbe05716-0aee-4a38-adb7-ac92c0974001",
+      "rationale": "The remaining Cookies dependency is the decoder",
+      "to_change_id": "ce01b60f-9b87-4628-9c26-2c6ba2cccdc2",
+      "weight": 1.0
+    },
     "b3a80b126b3a38faeca5": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T18:41:50.853758682+00:00",
@@ -1008,6 +1058,16 @@
       "from_change_id": "0a163b91-e002-4baa-b3c6-b0f179f004e7",
       "rationale": "Prepending must preserve malformed non-pairs while validating each actual pair in order",
       "to_change_id": "e00acb8e-83db-409e-811d-0a89f39916c2",
+      "weight": 1.0
+    },
+    "c125f4d5577b00f1f159": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:26:05.450074505+00:00",
+      "edge_id": "c125f4d5577b00f1f159",
+      "edge_type": "leads_to",
+      "from_change_id": "918b391b-35a6-4b63-8e2e-685c74e6d724",
+      "rationale": "Rerun parity checks after flattening interpolations",
+      "to_change_id": "fbe05716-0aee-4a38-adb7-ac92c0974001",
       "weight": 1.0
     },
     "c68250febb97670427ea": {
@@ -2109,6 +2169,23 @@
       "title": "Scalar examples match the interpreter",
       "updated_at": "2026-12-19T17:59:02.232778725+00:00"
     },
+    "52390559-00e9-4ed3-840b-45b00aecf038": {
+      "author": "Codex",
+      "change_id": "52390559-00e9-4ed3-840b-45b00aecf038",
+      "created_at": "2026-12-20T01:25:47.726920523+00:00",
+      "description": "Project host map options, string conversion, iodata and calendar values into the portable formatters. Require a matching cookie_encoder binding when cookie_module is configured. Preserve existing manifests by keeping the reference default when omitted.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "e6460d207c4ab7e39813e38a176ca69c7b05945d",
+        "files": [
+          "crates/temper-be-elixir/src/cookie_encoder.ex"
+        ]
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Check the cookie encoder and expiry signatures and bind the sender to the generated module",
+      "updated_at": "2026-12-20T01:25:47.805779697+00:00"
+    },
     "52a32205-f4db-42fd-a4c8-18261bbba6b1": {
       "author": "Codex",
       "change_id": "52a32205-f4db-42fd-a4c8-18261bbba6b1",
@@ -2547,6 +2624,23 @@
       "status": "pending",
       "title": "Define the contract for actor generation",
       "updated_at": "2026-12-19T17:59:05.865467377+00:00"
+    },
+    "918b391b-35a6-4b63-8e2e-685c74e6d724": {
+      "author": "Codex",
+      "change_id": "918b391b-35a6-4b63-8e2e-685c74e6d724",
+      "created_at": "2026-12-20T01:25:47.970274402+00:00",
+      "description": "The generated cookie encoder exposed nested binary concatenations. Stop at shared prefixes and work with effects. Verify prefix reuse, argument order and invocation count.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "ed08348cfa8a0229056bdb0d32bcb91000f6a5e2",
+        "files": [
+          "crates/temper-be-elixir/src/expressions.rs"
+        ]
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Flatten string concatenations over local reads and literals while preserving shared prefixes",
+      "updated_at": "2026-12-20T01:25:48.061708912+00:00"
     },
     "9262efe1-a0a4-40e5-9c41-250fa0e0eaae": {
       "author": "Codex",
@@ -3024,6 +3118,23 @@
       "title": "Only close over stable values when emitting native Elixir functions",
       "updated_at": "2026-12-20T00:30:49.230545469+00:00"
     },
+    "c5769a0e-6dea-40c7-a2a2-91aa422b687e": {
+      "author": "Codex",
+      "change_id": "c5769a0e-6dea-40c7-a2a2-91aa422b687e",
+      "created_at": "2026-12-20T01:25:47.290506662+00:00",
+      "description": "Format the attributes in order and the expiry in English. Accept calendar fields, decimal year and decimal max age to preserve arbitrary integer widths. Optional attributes distinguish missing values from empty binaries.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "b065aab48938b28dac6aeabadf9feb2f063a2abf",
+        "files": [
+          "crates/temper-be-elixir/examples/plug/src/cookies.temper"
+        ]
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Keep cookie wire formatting in Temper and calendar arithmetic in the host",
+      "updated_at": "2026-12-20T01:25:47.434456478+00:00"
+    },
     "c7b99c61-1cd0-4625-a556-61d29a211739": {
       "author": "Codex",
       "change_id": "c7b99c61-1cd0-4625-a556-61d29a211739",
@@ -3070,6 +3181,19 @@
       "status": "completed",
       "title": "Keep the design history in Git",
       "updated_at": "2026-12-19T18:04:07.537148064+00:00"
+    },
+    "ce01b60f-9b87-4628-9c26-2c6ba2cccdc2": {
+      "author": "Codex",
+      "change_id": "ce01b60f-9b87-4628-9c26-2c6ba2cccdc2",
+      "created_at": "2026-12-20T01:26:05.530853692+00:00",
+      "description": "Preserve first duplicate wins, leading tab and space rules, exact trailing space trim, embedded equals, invalid segments and arbitrary bytes. Run the complete pinned Cookies tests and doctests. Verify BEAM targets and exercise response round trips.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Port cookie decoding to Temper and remove upstream decode calls from the cookie suite",
+      "updated_at": "2026-12-20T01:26:05.530853692+00:00"
     },
     "d070ee1b-23be-42fc-8a5b-762d5c9b6ee0": {
       "author": "Robert  Grayson",
@@ -3275,9 +3399,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Port Plug.Conn.Cookies.encode and integrate generated cookie output in response delivery",
-      "updated_at": "2026-12-20T01:20:43.533769896+00:00"
+      "updated_at": "2026-12-20T01:26:05.204720800+00:00"
     },
     "e00acb8e-83db-409e-811d-0a89f39916c2": {
       "author": "Codex",
@@ -3454,6 +3578,20 @@
       "status": "completed",
       "title": "Port four Deciduous hooks to Codex",
       "updated_at": "2026-12-19T18:04:08.331329395+00:00"
+    },
+    "fbe05716-0aee-4a38-adb7-ac92c0974001": {
+      "author": "Codex",
+      "change_id": "fbe05716-0aee-4a38-adb7-ac92c0974001",
+      "created_at": "2026-12-20T01:26:05.274608839+00:00",
+      "description": "Both upstream variants passed 142 tests and eight doctests. The sender imports generated encode/2, and the encoder imports both portable functions with no Plug.Conn.Cookies imports. 48 comparisons cover 675 option combinations, 336 clock cases and 9 malformed options. 89 CLI, 52 portable and 27 Mix checks passed, as did strict Clippy and the full inventory with 29 matches, one IR-only and 64 gaps. The round trip still relies on upstream decode/1.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "2ca3882c0bc51c371d1aaf095a3eaa86f6910d8d"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify generated cookie encoding on fixed clocks, iodata and all three delivery paths",
+      "updated_at": "2026-12-20T01:26:05.323504898+00:00"
     },
     "fd2826ad-efab-4061-8404-526169a10b06": {
       "author": "Codex",

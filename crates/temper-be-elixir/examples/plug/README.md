@@ -23,7 +23,7 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 24 generated tests
+loads the compiled middleware application and runs its 26 generated tests
 plus one integration test. The reference VM sees only dependency BEAMs.
 
 For offline runs pass an archive directory to `./verify.sh` containing
@@ -37,8 +37,8 @@ consumer, use `./mix_smoke.sh` without arguments.
 The third command downloads Plug v1.18.1 from GitHub with curl and
 checks the archive using sha256sum before extracting it with tar.
 For a local checkout, run `./upstream.sh /path/to/plug`. Both paths
-verify the source digest of every selected test file, the status module
-and the ExUnit helper.
+verify the source digest of every selected test file, the status, HTML and
+cookie modules and the ExUnit helper.
 The Hex package alone lacks these files.
 
 The runner compiles the same selected assertions in separate Elixir
@@ -54,11 +54,12 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | method_override_test.exs | 8 | All tests |
 | html_test.exs | 8 | Both tests and all six doctests |
 | conn_test.exs | 99 | Top-level tests with a supported imported or qualified call and arity |
+| conn/cookies_test.exs | 14 | Twelve tests calling encode, including the round trip, plus two encoding doctests |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 130 tests and six doctests are separate from the 45 local comparisons. The selection
-omits 36 connection tests, non-HTML doctests and 25 other
-test files. A mixed test can still use upstream operations for setup or
+These 142 tests and eight doctests are separate from the 48 local comparisons.
+The selection omits 36 connection tests, the standalone cookie decoding test,
+doctests outside HTML and cookie encoding, and 24 other test files. A mixed test can still use upstream operations for setup or
 assertions. Passing these tests establishes no BEAM byte parity.
 
 ## API coverage
@@ -71,6 +72,7 @@ assertions. Passing these tests establishes no BEAM byte parity.
 | Plug.MethodOverride | methodOverride | Extract a binary _method from fetched body parameters |
 | Plug.Conn.register_before_send | registerBeforeSend | Prepend a unary callback to the private list |
 | Plug.Conn.run_before_send (callback phase) | runCallbacks | Reduce over the connection and check the final state |
+| Plug.Conn.Cookies.encode/1,2 | encodeCookie, cookieExpiry | Convert options, iodata and calendar time into formatter arguments |
 | Plug.Conn.Status.code/1 | statuses | Convert HTTP atoms or integer codes |
 | Plug.Conn.Status.reason_atom/1 | statuses | Return the configured name |
 | Plug.Conn.Status.reason_phrase/1 | statuses | Return the configured phrase |
@@ -372,7 +374,7 @@ no bubbles and no explicitly threaded mutable heap. Only `before_send`,
   Body validation accepts binaries and lists without flattening iodata.
 
   The compiler's [Elixir template](../../src/send_resp.ex) checks the
-  state, merges cookie headers using Plug.Conn.Cookies.encode/2, checks
+  state, merges cookies using the configured encoder, checks
   size and control bytes, and calls the original adapter. Its result
   replaces the body and adapter payload. A successful send notifies the
   original owner once. Tests cover callbacks changing the owner or adapter,
@@ -385,6 +387,24 @@ no bubbles and no explicitly threaded mutable heap. Only `before_send`,
   Tests cover `:ok`, updated payloads and `{:error, reason}` replies.
   Adapter dispatch, cookie handling and chunk processing still use
   Elixir templates and remain candidates for portable lowering.
+
+* `cookie_encoder` names two [portable formatters](src/cookies.temper).
+  `encodeCookie` writes the key, value and attributes in wire order.
+  `cookieExpiry` formats English weekday and month names and pads the
+  clock fields. The [host binding](../../src/cookie_encoder.ex) converts
+  options, including iodata for domain and extra, and adds the requested
+  seconds using the Erlang calendar. Year and age cross the boundary as
+  decimal strings to preserve Elixir's arbitrary integer range.
+
+  The example sets `cookie_module` on `send_resp` to
+  `Temper.Plug.Conn.Cookies`. All three delivery modes use that module.
+  Omitting the field retains the upstream encoder for existing manifests.
+  BEAM checks verify the sender calls the generated encoder and both
+  formatters are imported by that encoder. The round trip still uses
+  upstream `decode/1`.
+
+  Differential tests cover 675 option combinations, 336 fixed-clock
+  cases including leap days and negative ages, and nine malformed inputs.
 
 * `send_file` requires a `send_resp` binding in the same module. The
   compiler checks that the exported predicate directly searches the

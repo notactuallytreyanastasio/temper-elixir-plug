@@ -9,7 +9,7 @@ for each architectural decision.
 | Area | Current evidence | Remaining release criterion |
 | --- | --- | --- |
 | Language semantics | [94 shared cases](tests/conformance.tsv) with 29 interpreter and Elixir matches including all seven mandatory cases, one IR-only match and 64 translation gaps | Resolve or justify each gap, then check coverage beyond this testkit inventory. |
-| Plug interop | Seven generated host modules, twenty-five portable functions, 45 local comparisons, 130 upstream tests and six doctests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
+| Plug interop | Eight generated host modules, twenty-seven portable functions, 48 local comparisons, 142 upstream tests and eight doctests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
 | Types and control flow | Sealed struct clauses, checked host arguments and results, callback diagnostics | Cover protocols, general dispatch, typed cross-module imports, stateful callbacks and errors. Test warnings on supported Elixir releases. |
 | OTP | Opt-in local actor demo with registry and lifecycle tests | Map supported semantics to RFC 665 and test lifecycle and failure cases under concurrency. |
 | Code generation | Local value replacement, explicit shared state, native ExUnit | Verify aliasing and exceptional paths against the interpreter. Compare generated code with idiomatic Elixir. |
@@ -18,9 +18,9 @@ for each architectural decision.
 
 ## Next Plug work
 
-1. Port Plug.Conn.Cookies.encode and use it for ordinary, file and
-   chunked responses. Compare the generated module with upstream tests
-   including fixed-clock expiration, iodata and option defaults.
+1. Port Plug.Conn.Cookies.decode. Preserve the first duplicate key,
+   ignore invalid segments and trim only trailing ASCII spaces in values.
+   Verify arbitrary bytes and remove upstream decoding from the round trip.
 2. Move control-byte validation into Temper and preserve binary matching.
    Support shared mutable captures and outer assignments in block
    expressions beyond the private accumulator cases.
