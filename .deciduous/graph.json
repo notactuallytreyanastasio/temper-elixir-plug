@@ -1910,6 +1910,16 @@
       "to_change_id": "22d3f9e4-28e9-499b-9fae-ca541f04b7f6",
       "weight": 1.0
     },
+    "35c20b726c85892f9d63": {
+      "author": "Codex",
+      "created_at": "2026-12-20T23:18:56.001176357+00:00",
+      "edge_id": "35c20b726c85892f9d63",
+      "edge_type": "leads_to",
+      "from_change_id": "f702a508-fb9a-4f26-9a05-56b008a8516d",
+      "rationale": "Compare observable effects of the new commit implementation to Plug.",
+      "to_change_id": "4c6027e6-0751-4f35-b60a-5935ad957ea6",
+      "weight": 1.0
+    },
     "35ced647fb05b53a0be1": {
       "author": "Codex",
       "created_at": "2026-12-20T19:39:19.519519570+00:00",
@@ -2158,6 +2168,16 @@
       "from_change_id": "5e1b36ad-53e5-4464-801e-78f0e1cf00b9",
       "rationale": "The next shared libraries diagnostic points to the captured sum",
       "to_change_id": "7d7425e2-933d-48ce-89c1-9706d3662648",
+      "weight": 1.0
+    },
+    "3bcd665bb359be2d72ae": {
+      "author": "Codex",
+      "created_at": "2026-12-20T23:20:48.204887576+00:00",
+      "edge_id": "3bcd665bb359be2d72ae",
+      "edge_type": "leads_to",
+      "from_change_id": "4c6027e6-0751-4f35-b60a-5935ad957ea6",
+      "rationale": "Check callback arguments, store contents, headers and subsequent reads.",
+      "to_change_id": "6de8cfb0-e077-4af8-ae3d-f8da4f80b56d",
       "weight": 1.0
     },
     "3bfedecfc9f401c943f2": {
@@ -5140,6 +5160,16 @@
       "to_change_id": "18b7b973-4b30-43ff-9ca3-c46f5716fbfb",
       "weight": 1.0
     },
+    "8a471ca4a792465cfd4e": {
+      "author": "Codex",
+      "created_at": "2026-12-20T23:20:49.550272092+00:00",
+      "edge_id": "8a471ca4a792465cfd4e",
+      "edge_type": "leads_to",
+      "from_change_id": "6de8cfb0-e077-4af8-ae3d-f8da4f80b56d",
+      "rationale": "Broaden observable session changes before the commit boundary.",
+      "to_change_id": "0214f84b-9e41-4524-af37-b8c11ed853a0",
+      "weight": 1.0
+    },
     "8a72fa7e3872913d21da": {
       "author": "Codex",
       "created_at": "2026-12-20T12:16:00.978838313+00:00",
@@ -6648,6 +6678,16 @@
       "from_change_id": "ed3a1d7f-9847-479a-af37-0dc1b2070b7e",
       "rationale": "Test whether generated code matches upstream at the byte level",
       "to_change_id": "7ba584ac-dcbc-4c84-9cd8-c2ef478263af",
+      "weight": 1.0
+    },
+    "b4c4ab3e20858d795923": {
+      "author": "Codex",
+      "created_at": "2026-12-20T23:18:55.387161994+00:00",
+      "edge_id": "b4c4ab3e20858d795923",
+      "edge_type": "leads_to",
+      "from_change_id": "8c60f424-1ec9-476a-811a-d27031cc6152",
+      "rationale": "Share the same identifier between callbacks without interpreting it as a string.",
+      "to_change_id": "f702a508-fb9a-4f26-9a05-56b008a8516d",
       "weight": 1.0
     },
     "b504f21d4dfca388ba2f": {
@@ -9450,6 +9490,19 @@
       "status": "completed",
       "title": "Generated multipart conversion matches Plug on 18 new request cases in each consumer",
       "updated_at": "2026-12-20T19:14:22.268816885+00:00"
+    },
+    "0214f84b-9e41-4524-af37-b8c11ed853a0": {
+      "author": "Codex",
+      "change_id": "0214f84b-9e41-4524-af37-b8c11ed853a0",
+      "created_at": "2026-12-20T23:20:49.354864857+00:00",
+      "description": "Cover mixed atom and string keys, nil and false values, mutations across halted and already-sent paths and delivery callbacks. Reuse portable map operations where their contracts match and compare with Plug.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Exercise session key changes and private metadata through a compiled pipeline",
+      "updated_at": "2026-12-20T23:20:49.354864857+00:00"
     },
     "025092df-6ff4-4b2d-bbe3-11db92597f9c": {
       "author": "Codex",
@@ -13014,6 +13067,20 @@
       "title": "Run conditional PUT and conflict recovery over independent Cowboy sockets",
       "updated_at": "2026-12-20T22:55:29.553683678+00:00"
     },
+    "4c6027e6-0751-4f35-b60a-5935ad957ea6": {
+      "author": "Codex",
+      "change_id": "4c6027e6-0751-4f35-b60a-5935ad957ea6",
+      "created_at": "2026-12-20T23:18:55.634247605+00:00",
+      "description": "Verify callbacks, actual store records, cookies and the next request. A renewal can lose the original after deletion and before a failed write. An ignored edit leaves storage untouched.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "813701d848fc2239710514902ac75e2e1ffcb8cb"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Compare idle and ignored session effects even when delivery fails",
+      "updated_at": "2026-12-20T23:18:55.634247605+00:00"
+    },
     "4c60ab64-7129-4269-b45c-6ff973926457": {
       "author": "Robert  Grayson",
       "change_id": "4c60ab64-7129-4269-b45c-6ff973926457",
@@ -14842,6 +14909,20 @@
       "title": "Bind named results and forward matching state pairs",
       "updated_at": "2026-12-19T21:09:16.267595797+00:00"
     },
+    "6de8cfb0-e077-4af8-ae3d-f8da4f80b56d": {
+      "author": "Codex",
+      "change_id": "6de8cfb0-e077-4af8-ae3d-f8da4f80b56d",
+      "created_at": "2026-12-20T23:20:47.902287214+00:00",
+      "description": "38fe5bc moves commit policy to Temper. 813701d and 1827d7d cover 28 commit and 94 load scenarios on both Mix consumers and the previous binding. 372 compiler fixture results, 209 comparisons, 346 host and 153 native tests pass. All three generated profiles pass 565 upstream tests and 76 doctests each. Both Cowboy replacement builds pass six checks including protocol changes.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "1827d7d605eee8f040a49c7040a33f349ce2fd91"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Five session actions agree with Plug across opaque identifiers and failed deliveries",
+      "updated_at": "2026-12-20T23:20:49.162132598+00:00"
+    },
     "6def5238-25ab-4e2f-ac5a-a624c36b1bd1": {
       "author": "Codex",
       "change_id": "6def5238-25ab-4e2f-ac5a-a624c36b1bd1",
@@ -16419,9 +16500,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Move session commit action handling into Temper with store side-effect traces",
-      "updated_at": "2026-12-20T23:14:59.089374214+00:00"
+      "updated_at": "2026-12-20T23:20:48.407008648+00:00"
     },
     "8cfa6788-7cfb-46ba-aea6-1d09277f4694": {
       "author": "Codex",
@@ -21593,6 +21674,20 @@
       "status": "completed",
       "title": "Port four Deciduous hooks to Codex",
       "updated_at": "2026-12-19T18:04:08.331329395+00:00"
+    },
+    "f702a508-fb9a-4f26-9a05-56b008a8516d": {
+      "author": "Codex",
+      "change_id": "f702a508-fb9a-4f26-9a05-56b008a8516d",
+      "created_at": "2026-12-20T23:18:55.149115937+00:00",
+      "description": "Validate independent connection and identifier type parameters and the types of the delete and save callbacks. Map only the five valid Plug actions at the boundary so invalid atoms still raise. Keep the seven-argument adapter for existing libraries.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "da06a9dddc339e31bfc1744f7aa99563767d02d0"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Let Temper choose the store identifier or skip the commit",
+      "updated_at": "2026-12-20T23:18:55.149115937+00:00"
     },
     "f75ee79b-752e-40f7-a3a8-6bacd3ca1c2a": {
       "author": "Codex",

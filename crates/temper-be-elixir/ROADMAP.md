@@ -33,8 +33,8 @@ covers 101 parser inputs, [60 custom parser requests](examples/plug/README.md#cu
 [25 conditional update exchanges](examples/plug/README.md#competing-catalog-updates),
 [seven item size checks](examples/plug/README.md#interrupted-and-oversized-item-updates),
 [180 static file requests](examples/plug/README.md#static-file-request-matrix),
-[31 session loads and retries](examples/plug/README.md#loading-a-session),
-[20 session commits and subsequent reads](examples/plug/README.md#session-commit-failures),
+[94 session loads and retries](examples/plug/README.md#loading-a-session),
+[28 session commits and subsequent reads](examples/plug/README.md#session-commit-failures),
 [75 overlapping request pairs](examples/plug/README.md#overlapping-session-requests),
 [120 requests across session implementations](examples/plug/README.md#rolling-session-upgrades),
 [144 cart requests](examples/plug/README.md#shopping-cart-sessions),
@@ -46,7 +46,7 @@ covers 101 parser inputs, [60 custom parser requests](examples/plug/README.md#cu
 [44 lazy GET and HEAD deliveries](examples/plug/README.md#lazy-chunk-delivery),
 [58 incremental body relays](examples/plug/README.md#relaying-request-bodies)
 and [36 error scenarios](examples/plug/README.md#failures-before-and-after-sending)
-for 1,717 scenarios per Mix consumer. [Cowboy JSON requests](examples/plug/README.md#json-requests-over-cowboy),
+for 1,788 scenarios per Mix consumer. [Cowboy JSON requests](examples/plug/README.md#json-requests-over-cowboy),
 [typed subscriptions](examples/plug/README.md#typed-subscriptions-over-cowboy),
 [native calendar dates](examples/plug/README.md#calendar-dates-over-cowboy),
 [multipart uploads](examples/plug/README.md#multipart-uploads-over-cowboy),

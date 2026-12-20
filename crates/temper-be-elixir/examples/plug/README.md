@@ -1923,10 +1923,14 @@ end
 def overlay_map(source, updates), do: Map.merge(source, updates)
 ```
 
-[The Mix consumer](session_load_cases.exs) compares 27 combinations
-of missing, empty or populated cookies, three sets of private entries
-and read, write or renewal. It checks a second fetch on every request,
-including the number of registered callbacks. Each trace records the
+[The Mix consumer](session_load_cases.exs) compares 90 combinations
+of six cookie inputs, three sets of private entries and five actions
+(read, write, renew, ignore and drop). Missing cookies skip the store.
+Empty and populated cookies can resolve to tuple identifiers. Other
+inputs resolve to `0`, `false` or `nil`. A write preserves the exact
+identifier. A renewal or drop deletes a record for `0` but skips deletion
+for `false` and `nil`, following Elixir truthiness. Each request checks
+a second fetch and the number of registered callbacks. Each trace records the
 store identifier, data passed to the store, cookie headers and delivery
 notification. Four more cases cover a raised exception, a thrown term,
 a malformed tuple and invalid session data. Each retries the original
@@ -1935,7 +1939,7 @@ connection with a working cookie.
 ### Session commit failures
 
 A client can miss a response after the store has changed. The
-[commit tests](session_commit_cases.exs) run 20 scenarios against Plug
+[commit tests](session_commit_cases.exs) run 28 scenarios against Plug
 and generated Elixir in each consumer. Each uses a private ETS table
 and a response adapter that records the status, headers and body. The
 test captures callback order, exceptions and delivery notifications,
@@ -1948,7 +1952,10 @@ then makes a fresh request with the last cookie the client received.
 | Callback after persistence or failed delivery | An ordinary write exposes the new count of 2 through the original cookie. A drop or renewal leaves that cookie pointing to no record. |
 | Oversized cookie or newline in the cookie | The write has already succeeded. A renewed record exists under a new identifier the client never received. |
 
-Successful sends establish the baseline for all three actions. The
+Read-only requests and ignored edits leave the stored count at 1. The
+trace checks that neither calls the store's write or delete callback,
+even when delivery fails. A successful response sets no cookie in
+either case. Successful sends establish the baseline for all five actions. The
 adapter simulates a delivery exception before it returns success. These
 cases do not model a network disconnect after partial transmission.
 
@@ -4333,8 +4340,16 @@ before passing opaque host values into generated code.
   The compiler checks the lazy reader and the shared identifier and
   value types in `Pair<I, Map<String, V>>`. Older manifests without
   `load` retain the Elixir fallback. The binding registers a before-send
-  callback. Temper decides when to remove the old record, expire the
-  cookie or save the session.
+  callback. The [Elixir adapter](../../src/plug_session_commit.ex)
+  validates the action atom and supplies the store and cookie operations.
+  [Temper](src/sessions.temper) returns the original connection for idle
+  or ignored sessions. A write passes the original identifier to the store.
+  A renewal removes any old record before requesting a fresh identifier
+  with `nil`. A drop expires the cookie only if an identifier existed.
+  The compiler checks that both identifier arguments and the delete and
+  save callbacks agree on one opaque type distinct from the connection
+  type parameter. Existing seven-argument commit functions still select
+  the [legacy adapter](../../src/plug_session_legacy.ex).
   The tests check that a failed removal prevents the new write. The
   upstream runner checks BEAM imports for generated middleware and
   connection calls. Other stores remain dependencies.
