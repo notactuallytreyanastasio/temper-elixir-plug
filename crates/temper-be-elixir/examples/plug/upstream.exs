@@ -24,6 +24,7 @@ defmodule Upstream do
     "lib/plug/html.ex" => "46c4d3b8833c599cd2ebbdb80585ab4e8b0a332322719fb9258651a0e87e3c00",
     "lib/plug/conn/status.ex" =>
       "7ebed88099e92863f05d091f3e0e71af1362c3cc9ea6e322383456c9e022eef8",
+    "plug/conn/wrapper_error_test" => "c5d9a446bb0c2eda6733349da33498c91bc6acb5a5675ee00156ece63a3ce300",
     "plug/conn/status_test" => "80eb12c58da6630726de98bd9eaba952299a49597e0d38923014436c675bb81c",
     "test_helper" => "7046880f44549672b71b623e7858145ad238529d38b36d45a45fd9dfa60e38b5",
     "plug/head_test" => "b7baaecd4724eeed388c707da251244165ba26d5145abc3131c5778c81c1a5c1",
@@ -276,6 +277,9 @@ defmodule Upstream do
       {:__aliases__, meta, [:Plug, :Conn, :Query]} when suite in ["conn/query", "parsers"] ->
         {:__aliases__, meta, [:Temper, :Plug, :Conn, :Query]}
 
+      {:__aliases__, meta, [:Plug, :Conn, :WrapperError]} when suite == "conn/wrapper_error" ->
+        {:__aliases__, meta, [:Temper, :Plug, :Conn, :WrapperError]}
+
       {:__aliases__, meta, [:Plug, :Conn, :Status]} ->
         {:__aliases__, meta, [:Temper, :Plug, :Conn, :Status]}
 
@@ -373,6 +377,9 @@ defmodule Upstream do
              decode_done: 2
            ]}
 
+        "conn/wrapper_error" ->
+          {Plug.Conn.WrapperError, Temper.Plug.Conn.WrapperError, [reraise: 4]}
+
         "conn/status" ->
           {Plug.Conn.Status, Temper.Plug.Conn.Status, [code: 1, reason_atom: 1, reason_phrase: 1]}
       end
@@ -446,6 +453,12 @@ defmodule Upstream do
           true = {:telemetry, :execute, 3} in calls
         end
       end
+
+      {_, wrapper} = List.keyfind(modules, Temper.Plug.Conn.WrapperError, 0)
+      {:ok, {_, [imports: wrapper_calls]}} = :beam_lib.chunks(wrapper, [:imports])
+      true = {Temper.Middleware, :exception_for_reraise, 6} in wrapper_calls
+      true = {:erlang, :raise, 3} in wrapper_calls
+      false = Enum.any?(wrapper_calls, &match?({Plug.Conn.WrapperError, _, _}, &1))
 
       {_, rewrite} = List.keyfind(modules, Temper.Plug.RewriteOn, 0)
       {:ok, {_, [imports: rewrite_calls]}} = :beam_lib.chunks(rewrite, [:imports])
@@ -633,6 +646,7 @@ defmodule Upstream do
             "html",
             "conn",
             "session",
+            "conn/wrapper_error",
             "conn/status",
             "conn/cookies",
             "conn/query",
@@ -720,7 +734,7 @@ defmodule Upstream do
         count
       end
 
-    [3, 8, 7, 13, 5, 5, 8, 126, 13, 12, 16, 29, 41, 32, 16, 6] = counts
+    [3, 8, 7, 13, 5, 5, 8, 126, 13, 2, 12, 16, 29, 41, 32, 16, 6] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = ExUnit.run()
     true = total == Enum.sum(counts)
   end

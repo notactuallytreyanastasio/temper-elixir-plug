@@ -204,6 +204,46 @@ defmodule PlugParityTest do
     :ok
   end
 
+  defp caught(fun) do
+    fun.()
+    flunk("expected a nonlocal return")
+  catch
+    kind, reason -> {kind, reason, __STACKTRACE__}
+  end
+
+  test "wrapper errors keep the initial connection, reason, banner and real raise stack" do
+    original = conn(:get, "/first")
+    replacement = conn(:get, "/later")
+    later = [{Example, :handle, 2, []}]
+
+    for api <- [Plug.Conn.WrapperError, Temper.Plug.Conn.WrapperError],
+        reason <- [RuntimeError.exception("oops"), :badarg, {:unexpected, 42}] do
+      stack = [{Example, :send, 1, [file: ~c"example.ex", line: 9]}]
+      assert {:error, wrapper, ^stack} = caught(fn -> api.reraise(original, :error, reason, stack) end)
+      assert is_struct(wrapper, api)
+      assert %{conn: ^original, kind: :error, reason: ^reason, stack: ^stack} = wrapper
+      assert Exception.message(wrapper) == Exception.format_banner(:error, reason, stack)
+      assert {:error, ^wrapper, ^stack} = caught(fn -> api.reraise(wrapper) end)
+      assert {:error, ^wrapper, ^stack} =
+               caught(fn -> api.reraise(replacement, :error, wrapper, later) end)
+    end
+  end
+
+  test "throw and exit leave even a wrapped reason untouched" do
+    for api <- [Plug.Conn.WrapperError, Temper.Plug.Conn.WrapperError], kind <- [:exit, :throw] do
+      stack = [{Example, :terminate, 1, []}]
+      wrapper = struct!(api, kind: :error, reason: :old, stack: [])
+      assert {^kind, ^wrapper, ^stack} = caught(fn -> api.reraise(:unused, kind, wrapper, stack) end)
+    end
+  end
+
+  test "legacy wrapper entry point uses an empty stack" do
+    for api <- [Plug.Conn.WrapperError, Temper.Plug.Conn.WrapperError] do
+      assert {:error, wrapper, []} = caught(fn -> apply(api, :reraise, [:conn, :error, :badarg]) end)
+      assert %{conn: :conn, kind: :error, reason: :badarg, stack: []} = wrapper
+    end
+  end
+
   test "logger defers status formatting when its log level is disabled" do
     for middleware <- [Plug.Logger, Temper.Plug.Logger] do
       # A process filter runs after Logger has evaluated the message.
