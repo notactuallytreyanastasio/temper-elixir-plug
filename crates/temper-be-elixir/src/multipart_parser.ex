@@ -40,6 +40,13 @@ def multipart_to_params(parts, conn, _) do
   {:ok, Temper.Decoder.decode_done(decoder), conn}
 end
 
+# Keep exact BEAM integers for accounting. Only the predicate needs
+# a bounded Int64, including when callers configure very large limits.
+defp within_budget?(left, finishing) do
+  bounded = left |> max(-9_223_372_036_854_775_808) |> min(9_223_372_036_854_775_807)
+  Temper.Portable.multipart_budget(bounded, finishing)
+end
+
 defp parse_parts(conn, {convert, limit, headers, opts}) do
   limit =
     case limit do
@@ -52,7 +59,7 @@ defp parse_parts(conn, {convert, limit, headers, opts}) do
   {result, left, parts} =
     Temper.Portable.read_while(
       {first, limit, []},
-      fn {reply, left, _} -> left >= 0 and match?({:ok, _, _}, reply) end,
+      fn {reply, left, _} -> within_budget?(left, false) and match?({:ok, _, _}, reply) end,
       fn {{:ok, fields, conn}, left, parts} ->
         {conn, left, parts} = read_field(fields, conn, left, parts, opts)
         {Temper.Connection.read_part_headers(conn, headers), left, parts}
@@ -65,7 +72,7 @@ defp parse_parts(conn, {convert, limit, headers, opts}) do
       {:ok, _, conn} -> conn
     end
 
-  if left > 0 do
+  if within_budget?(left, true) do
     {mod, fun, args} = convert
     apply(mod, fun, [parts, conn | args])
   else
@@ -143,10 +150,10 @@ defp consume(conn, limit, opts, initial, append) do
         {status, bytes, next} = Temper.Connection.read_part_body(current, opts)
         remaining = left - byte_size(bytes)
 
-        if remaining < 0 do
-          {:ok, acc, remaining, next}
-        else
+        if within_budget?(remaining, false) do
           {status, append.(acc, bytes), remaining, next}
+        else
+          {:ok, acc, remaining, next}
         end
       end
     )

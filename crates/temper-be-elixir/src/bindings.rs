@@ -283,6 +283,7 @@ enum Binding {
         module: String,
         function: String,
         accepts: String,
+        budget: String,
         reader: String,
         connection: String,
         query_module: String,
@@ -4123,6 +4124,7 @@ end"
                 utils,
                 query_module,
                 accepts,
+                budget,
                 reader,
                 ..
             } => {
@@ -4136,6 +4138,15 @@ end"
                     return Err("expected a multipart disposition with nullable field name, opaque skip and file callback".into());
                 }
                 let predicate = media_predicate(accepts, "multipart")?;
+                let (budget, _, _, check) = exported(budget)?;
+                if !self.p.decls.type_params(budget).is_empty()
+                    || check.params != [TypeId::INT64, TypeId::BOOLEAN]
+                    || check.result != TypeId::BOOLEAN
+                {
+                    return Err(
+                        "expected multipart budget predicate (Int64, Boolean): Boolean".into(),
+                    );
+                }
                 // The matching multipart_reader checks the full loop signature and body.
                 let (read, _, _, _) = exported(reader)?;
                 let value = if *native_upload {
@@ -4157,6 +4168,10 @@ end"
                     .replace("%Plug.Upload{", &format!("%{value}{{"))
                     .replace("Temper.Portable.multipart_field", &target)
                     .replace("Temper.Portable.accepts_multipart", &predicate)
+                    .replace(
+                        "Temper.Portable.multipart_budget",
+                        &format!("{}.{}", self.root, self.names.get(budget)),
+                    )
                     .replace(
                         "Temper.Portable.read_while",
                         &format!("{}.{}", self.root, self.names.get(read)),

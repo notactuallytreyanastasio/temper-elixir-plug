@@ -691,3 +691,12 @@ test("only unsent pushes dispatch and only strict pushes require success") {
   assert(pushAction<Int>(true, true, reject, 1, 2, 3) == 2);
   assert(pushAction<Int>(true, true, accept, 1, 2, 3) == 3);
 }
+
+test("multipart accepts exact chunks but requires spare capacity to convert") {
+  assert(!multipartBudget(-1i64, false));
+  assert(!multipartBudget(-1i64, true));
+  assert(multipartBudget(0i64, false));
+  assert(!multipartBudget(0i64, true));
+  assert(multipartBudget(1i64, false));
+  assert(multipartBudget(1i64, true));
+}

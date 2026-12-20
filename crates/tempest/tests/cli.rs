@@ -5073,6 +5073,11 @@ fn elixir_plug_string_and_branch_semantics() {
                 "expected a multipart disposition",
             ),
             (
+                "multipartBudget",
+                "acceptsMultipart",
+                "expected multipart budget predicate",
+            ),
+            (
                 "acceptsMultipart",
                 "parsesBody",
                 "expected multipart predicate",

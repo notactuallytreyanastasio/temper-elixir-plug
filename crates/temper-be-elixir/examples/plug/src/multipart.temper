@@ -36,3 +36,9 @@ export let multipartField<T>(
   }
   field(name)
 }
+
+// An exact fit still appends the chunk and permits the next read.
+// Conversion requires spare capacity after the last part.
+export let multipartBudget(remaining: Int64, finishing: Boolean): Boolean {
+  if (finishing) { remaining > 0i64 } else { remaining >= 0i64 }
+}

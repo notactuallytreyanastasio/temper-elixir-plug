@@ -159,7 +159,7 @@
   {
     "upload": "Temper.Plug.Upload",
     "kind": "multipart_parser", "module": "Temper.Plug.Parsers.MULTIPART",
-    "function": "multipartField", "accepts": "acceptsMultipart", "reader": "readWhile",
+    "function": "multipartField", "accepts": "acceptsMultipart", "budget": "multipartBudget", "reader": "readWhile",
     "connection": "Temper.Plug.Conn", "query_module": "Temper.Plug.Conn.Query",
     "utils": "Temper.Plug.Conn.Utils"
   },
