@@ -49,6 +49,7 @@ defmodule EchoRouter do
   plug(:serve_asset)
   plug(:parse_request)
   plug(Plug.MethodOverride)
+  plug(:catalog_head)
   plug(:match)
   plug(:dispatch)
 
@@ -57,6 +58,9 @@ defmodule EchoRouter do
   end
 
   defp trace_parser(conn, _), do: conn
+
+  defp catalog_head(%{path_info: ["catalog", _]} = conn, _), do: Plug.Head.call(conn, [])
+  defp catalog_head(conn, _), do: conn
 
   defp serve_asset(conn, _) do
     Plug.Static.call(conn, Keyword.fetch!(conn.assigns.router_opts, :assets))
@@ -269,6 +273,15 @@ defmodule EchoRouter do
       %{"bytes" => bytes} -> Plug.Conn.send_resp(conn, 201, bytes)
       _ -> Plug.Conn.send_resp(conn, 202, conn.assigns.prefix)
     end
+  end
+
+  get "/catalog/:sku" do
+    {status, type, body} = Consumer.Catalog.select(EchoOffers, get_req_header(conn, "accept"), sku)
+
+    conn
+    |> put_resp_header("vary", "accept")
+    |> put_resp_content_type(type)
+    |> send_resp(status, body)
   end
 
   match "/bytes/:mode" do

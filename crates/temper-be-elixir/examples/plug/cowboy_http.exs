@@ -1,6 +1,8 @@
 # Keep the real transport in a separate VM from the missing-dependency tests.
 # Mix starts Plug before loading this script and sets its own private root.
 ExUnit.start()
+Code.require_file("catalog_cases.exs", __DIR__)
+unless Code.ensure_loaded?(Consumer.Catalog), do: Code.require_file("catalog.ex", __DIR__)
 
 unless Application.spec(:plug) do
   root =
@@ -25,6 +27,12 @@ case System.argv() do
     Code.require_file("cowboy_replacement.exs", __DIR__)
 
   ["reference"] ->
+    Code.require_file("reference_offers.exs", __DIR__)
+
+    defmodule EchoOffers do
+      defdelegate offer_quality(headers, major, minor), to: Consumer.ReferenceOffers
+    end
+
     defmodule EchoRelease do
       @tag ~r/\A([a-z]+)@([0-9]+\.[0-9]+\.[0-9]+)(?:-([a-z]+))?(?:\+([0-9]+))?\z/
       def release_fields(tag) do
@@ -296,7 +304,7 @@ defmodule CowboyHTTPTest do
           profiles_http1(scheme, transport, client, port)
           http2_connection(scheme, transport, client, port, &profiles_http2(&1, &2, scheme))
 
-          for cases <- [asset_cases(), byte_cases()] do
+          for cases <- [asset_cases(), byte_cases(), catalog_cases()] do
             downloads_http1(transport, client, port, cases)
             http2_connection(scheme, transport, client, port, &downloads_http2(&1, &2, cases))
           end
@@ -555,6 +563,21 @@ defmodule CowboyHTTPTest do
       bytes = if mode in ["empty", "silent"], do: "", else: payload
       {method, "/bytes/" <> mode, [], 200, bytes}
     end
+  end
+
+  defp catalog_cases do
+    for {method, values, status, type, bytes} <- Consumer.CatalogCases.requests() do
+      headers = Enum.map(values, &{"accept", &1})
+      {if(method == :head, do: "HEAD", else: "GET"), "/catalog/%CF%80", headers, status, {type, bytes}}
+    end
+  end
+
+  defp check_download({method, "/catalog/" <> _, _, _, {type, bytes}}, fields, body, tag) do
+    assert body == if(method == "HEAD", do: "", else: bytes)
+    assert {"vary", "accept"} in fields
+    assert {"content-type", type <> "; charset=utf-8"} in fields
+    assert {"content-length", Integer.to_string(byte_size(bytes))} in fields
+    tag
   end
 
   defp check_download({method, "/bytes/" <> mode, _, _, bytes}, fields, body, tag) do

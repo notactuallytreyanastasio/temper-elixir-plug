@@ -1,3 +1,7 @@
+defmodule EchoOffers do
+  defdelegate offer_quality(headers, major, minor), to: Temper.Middleware
+end
+
 # The downstream app supplies the request-specific reads and writes.
 # The generated Temper loop owns demand and stops on the first error.
 defmodule EchoStream do

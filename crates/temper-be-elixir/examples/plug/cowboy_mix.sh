@@ -20,7 +20,7 @@ for app in cowboy cowboy_telemetry; do
     cp -R "$transport/$app/ebin" "$app/"
 done
 mkdir plug_cowboy lib
-cp "$fixture/cowboy_router.ex" "$fixture/cowboy_stream.ex" lib/
+cp "$fixture/cowboy_router.ex" "$fixture/cowboy_stream.ex" "$fixture/catalog.ex" lib/
 cp -R "$transport/plug_cowboy/mix.exs" "$transport/plug_cowboy/lib" plug_cowboy/
 elixir -e 'false = Code.ensure_loaded?(Plug); false = Code.ensure_loaded?(Plug.Cowboy)'
 cat >mix.exs <<'MIX'
