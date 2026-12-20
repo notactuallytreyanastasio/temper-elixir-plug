@@ -22,6 +22,7 @@ mkdir test lib
 cp "$fixture/router_cases.exs" test/router_test.exs
 cp "$fixture/request_pipeline_cases.exs" test/request_pipeline_test.exs
 cp "$fixture/route_pipeline_cases.exs" test/route_pipeline_test.exs
+cp "$fixture/mounted_pipeline_cases.exs" test/mounted_pipeline_test.exs
 cp "$fixture/static_pipeline_cases.exs" test/static_pipeline_test.exs
 cp "$fixture/cart_pipeline_cases.exs" test/cart_pipeline_test.exs
 cp "$fixture/error_pipeline_cases.exs" test/error_pipeline_test.exs
