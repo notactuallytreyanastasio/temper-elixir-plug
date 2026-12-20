@@ -270,6 +270,16 @@
       "to_change_id": "212a527f-c779-4818-aed0-de7a29861a77",
       "weight": 1.0
     },
+    "07796fae7b46d4dd906e": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:04:56.531926106+00:00",
+      "edge_id": "07796fae7b46d4dd906e",
+      "edge_type": "leads_to",
+      "from_change_id": "69f5c34b-72bc-4204-8c1b-4a766f58cd92",
+      "rationale": "Detect cleanup incorrectly tied to the lifetime of the entire multipart request",
+      "to_change_id": "aeb83e80-dbe8-4e0e-9598-fcbe501500c0",
+      "weight": 1.0
+    },
     "07f52c2f93500115206b": {
       "author": "Codex",
       "created_at": "2026-12-20T18:11:31.025530491+00:00",
@@ -3360,6 +3370,16 @@
       "to_change_id": "e3b02656-39ff-4046-9d3d-59c87a54d8d3",
       "weight": 1.0
     },
+    "723b5d8f668222394848": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:05:36.514902902+00:00",
+      "edge_id": "723b5d8f668222394848",
+      "edge_type": "leads_to",
+      "from_change_id": "e7d9ae25-92b3-4eb4-bd6c-ebb39ffd699c",
+      "rationale": "Cover cleanup when no handoff is reached",
+      "to_change_id": "53eb4761-13f9-46d2-9a34-6b2636c1e6ef",
+      "weight": 1.0
+    },
     "723d4e3048f3a80e0d15": {
       "author": "Codex",
       "created_at": "2026-12-20T17:15:47.367729492+00:00",
@@ -3988,6 +4008,16 @@
       "from_change_id": "52eb4b41-9c1f-40f0-b0b6-5e0c1f54bceb",
       "rationale": "Exercise the upstream fixture, arbitrary terms and real JSON in a compiled consumer.",
       "to_change_id": "3efa764d-1d29-4fc5-8935-f566f6acbcb8",
+      "weight": 1.0
+    },
+    "84d85c7e3566e5c258a7": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:05:35.658407579+00:00",
+      "edge_id": "84d85c7e3566e5c258a7",
+      "edge_type": "leads_to",
+      "from_change_id": "aeb83e80-dbe8-4e0e-9598-fcbe501500c0",
+      "rationale": "Test both upload owners and both exit orders",
+      "to_change_id": "e7d9ae25-92b3-4eb4-bd6c-ebb39ffd699c",
       "weight": 1.0
     },
     "85044e4b4f619dacb926": {
@@ -5040,6 +5070,16 @@
       "to_change_id": "b8b3d40b-73fc-46e4-9ef2-1e972e689f82",
       "weight": 1.0
     },
+    "a804fa0baf9790d0af3a": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:04:55.612886892+00:00",
+      "edge_id": "a804fa0baf9790d0af3a",
+      "edge_type": "leads_to",
+      "from_change_id": "fc41a4cc-38de-4229-8f25-de5f1bdca57b",
+      "rationale": "Verify file bytes from the background process and eventual deletion",
+      "to_change_id": "69f5c34b-72bc-4204-8c1b-4a766f58cd92",
+      "weight": 1.0
+    },
     "a807c303e29ad6fb61fb": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T23:28:28.718461455+00:00",
@@ -5818,6 +5858,16 @@
       "from_change_id": "3418da0e-8233-44d9-a046-b2c72f8fa473",
       "rationale": "Eager operand snapshots alone would execute updates on skipped paths",
       "to_change_id": "3d7aa7fe-57d7-4d82-9c61-5cafc0292dcb",
+      "weight": 1.0
+    },
+    "c4a87f66bee11c682970": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:04:08.848774640+00:00",
+      "edge_id": "c4a87f66bee11c682970",
+      "edge_type": "leads_to",
+      "from_change_id": "60fe0596-1fdc-4d78-b781-aa578ace92b8",
+      "rationale": "Observe filesystem changes independently of upload service state",
+      "to_change_id": "fc41a4cc-38de-4229-8f25-de5f1bdca57b",
       "weight": 1.0
     },
     "c4d9cc64ee760cd0f198": {
@@ -10987,6 +11037,19 @@
       "title": "Both profiles now expose all 23 Plug.Router exports with no extras",
       "updated_at": "2026-12-20T11:19:35.875171920+00:00"
     },
+    "53eb4761-13f9-46d2-9a34-6b2636c1e6ef": {
+      "author": "Codex",
+      "change_id": "53eb4761-13f9-46d2-9a34-6b2636c1e6ef",
+      "created_at": "2026-12-20T19:05:36.323350340+00:00",
+      "description": "Exercise rejected requests after at least one file has been written. Verify errors, cleanup and a successful follow-up request using the public multipart reader and request lifecycle.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Compare upload cleanup after multipart parsing fails partway through a request",
+      "updated_at": "2026-12-20T19:05:36.323350340+00:00"
+    },
     "54925c6e-5de0-4885-b8b8-c7c7d8a6110e": {
       "author": "Codex",
       "change_id": "54925c6e-5de0-4885-b8b8-c7c7d8a6110e",
@@ -11478,9 +11541,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Compare multipart ownership handoff across request and background workers",
-      "updated_at": "2026-12-20T19:03:00.686529540+00:00"
+      "updated_at": "2026-12-20T19:05:36.104262508+00:00"
     },
     "612777f9-78ef-4c08-ac0c-e30b51642156": {
       "author": "Codex",
@@ -11876,6 +11939,20 @@
       "status": "completed",
       "title": "Use the shared ancestor traversal for inherited abstract protocols",
       "updated_at": "2026-12-20T03:15:14.961011396+00:00"
+    },
+    "69f5c34b-72bc-4204-8c1b-4a766f58cd92": {
+      "author": "Codex",
+      "change_id": "69f5c34b-72bc-4204-8c1b-4a766f58cd92",
+      "created_at": "2026-12-20T19:04:55.205889098+00:00",
+      "description": "All four request-first cases per build matched Plug 1.18.1. 268 host and 106 native checks passed.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "1e37b46be921d66834bbca2d4ae2c5bcf1a100a5"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Multipart files transferred as struct and path survive normal and abrupt request termination",
+      "updated_at": "2026-12-20T19:04:55.916380820+00:00"
     },
     "6a012755-3ab4-438c-8d53-91fda03c0090": {
       "author": "Codex",
@@ -14713,6 +14790,19 @@
       "title": "Register typed before-send callbacks on real Plug connections",
       "updated_at": "2026-12-19T23:50:50.611682205+00:00"
     },
+    "aeb83e80-dbe8-4e0e-9598-fcbe501500c0": {
+      "author": "Codex",
+      "change_id": "aeb83e80-dbe8-4e0e-9598-fcbe501500c0",
+      "created_at": "2026-12-20T19:04:56.290472185+00:00",
+      "description": "After both worker-owned files disappear, verify that the request still has its third file. Cross both orders with normal and abrupt exits for each task.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Reverse the order of request and worker termination",
+      "updated_at": "2026-12-20T19:04:56.290472185+00:00"
+    },
     "aeca8215-1ade-488a-95b2-3e5ad3066ead": {
       "author": "Codex",
       "change_id": "aeca8215-1ade-488a-95b2-3e5ad3066ead",
@@ -16993,6 +17083,20 @@
       "title": "Private state and literal lists advance two shared fixtures without changing Plug output",
       "updated_at": "2026-12-20T15:47:26.336029253+00:00"
     },
+    "e7d9ae25-92b3-4eb4-bd6c-ebb39ffd699c": {
+      "author": "Codex",
+      "change_id": "e7d9ae25-92b3-4eb4-bd6c-ebb39ffd699c",
+      "created_at": "2026-12-20T19:05:35.482445885+00:00",
+      "description": "Two termination orders times two request outcomes times two worker outcomes. File ownership, content, stale sender rejection and cleanup observed across 96 temporary files including upstream. 268 host and 106 native checks passed. Application matrix now covers 878 scenarios per consumer.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "244a56c9be5a93d5a49377fb6639ec2ea9d0b9f3"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "All eight multipart task lifecycles match Plug in both Mix consumers",
+      "updated_at": "2026-12-20T19:05:35.869777036+00:00"
+    },
     "e8becf24-e8e9-4d68-a667-b0245d2a238f": {
       "author": "Robert  Grayson",
       "change_id": "e8becf24-e8e9-4d68-a667-b0245d2a238f",
@@ -17782,6 +17886,19 @@
       "status": "completed",
       "title": "Verify generated cookie encoding on fixed clocks, iodata and all three delivery paths",
       "updated_at": "2026-12-20T01:26:05.323504898+00:00"
+    },
+    "fc41a4cc-38de-4229-8f25-de5f1bdca57b": {
+      "author": "Codex",
+      "change_id": "fc41a4cc-38de-4229-8f25-de5f1bdca57b",
+      "created_at": "2026-12-20T19:04:08.551248986+00:00",
+      "description": "Upload three files. Transfer one by struct and a second by path to the same task. Reject a stale sender, wait for removal of the untransferred file, read from the live worker, and verify final cleanup after normal exits and abrupt termination.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Test multipart ownership using files read after request termination",
+      "updated_at": "2026-12-20T19:04:08.551248986+00:00"
     },
     "fc77006d-ca3b-471f-9dd4-0ba11b07d858": {
       "author": "Codex",
