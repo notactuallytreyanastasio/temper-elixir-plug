@@ -600,6 +600,16 @@
       "to_change_id": "f2e47d9a-f558-4ee2-8634-5331dcb6130a",
       "weight": 1.0
     },
+    "520aa47b098ab7bdce36": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:45:20.628801777+00:00",
+      "edge_id": "520aa47b098ab7bdce36",
+      "edge_type": "leads_to",
+      "from_change_id": "966dbdc9-1469-4134-ab9b-5100a1fb2953",
+      "rationale": "Exercise both API shapes and malformed binary inputs.",
+      "to_change_id": "4cdac087-7069-4409-a1fe-0b84332160d9",
+      "weight": 1.0
+    },
     "529719e72077d7d3ff3e": {
       "author": "Codex",
       "created_at": "2026-12-20T01:38:18.692443532+00:00",
@@ -1610,6 +1620,16 @@
       "to_change_id": "fbe05716-0aee-4a38-adb7-ac92c0974001",
       "weight": 1.0
     },
+    "c5e6158f611d4085c7f5": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:44:54.207795728+00:00",
+      "edge_id": "c5e6158f611d4085c7f5",
+      "edge_type": "leads_to",
+      "from_change_id": "965bd0d8-e436-4877-bd6e-e626cd9e1c7f",
+      "rationale": "Keep the native atom and tuple representation at the Elixir boundary.",
+      "to_change_id": "966dbdc9-1469-4134-ab9b-5100a1fb2953",
+      "weight": 1.0
+    },
     "c68250febb97670427ea": {
       "author": "Codex",
       "created_at": "2026-12-20T00:37:44.172649220+00:00",
@@ -2058,6 +2078,16 @@
       "from_change_id": "57a3523c-f378-4aea-a0eb-38849af902d5",
       "rationale": "Independent snapshots had distinct references even when the Temper module never compared identities.",
       "to_change_id": "dcdf7f71-10a7-4fd6-9c17-6fc0541cea4b",
+      "weight": 1.0
+    },
+    "fc1f72c107868977dd88": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:45:20.864701265+00:00",
+      "edge_id": "fc1f72c107868977dd88",
+      "edge_type": "leads_to",
+      "from_change_id": "4cdac087-7069-4409-a1fe-0b84332160d9",
+      "rationale": "Multipart requires both generated parameter parsing and UTF-8 validation.",
+      "to_change_id": "80d43c73-5b63-4742-9a03-a2be8834c064",
       "weight": 1.0
     },
     "fdd838a727aa62efe435": {
@@ -2946,6 +2976,20 @@
       "title": "Reuse stable reads and repeated expressions in generated Elixir",
       "updated_at": "2026-12-19T21:20:17.683997096+00:00"
     },
+    "4cdac087-7069-4409-a1fe-0b84332160d9": {
+      "author": "Codex",
+      "change_id": "4cdac087-7069-4409-a1fe-0b84332160d9",
+      "created_at": "2026-12-20T02:45:20.267938379+00:00",
+      "description": "Both portable targets passed 48 tests. Offline consumer passed 51 tests. Local parity passed 103 tests. Pinned Plug runs each passed 230 tests and 64 doctests. BEAM imports verify generated content_type and media_type dispatch. Public UTF-8 validation remains a separate gap.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "46eec39612ac38c59577c6628cdcec394aea47c2"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Pass all 41 Conn.Utils doctests and 4016 MIME comparisons",
+      "updated_at": "2026-12-20T02:45:20.488666483+00:00"
+    },
     "4df9dff1-6eed-4333-b770-03dd8d18ba69": {
       "author": "Codex",
       "change_id": "4df9dff1-6eed-4333-b770-03dd8d18ba69",
@@ -3492,6 +3536,19 @@
       "title": "Port Plug.Conn session lifecycle and accessors to Temper",
       "updated_at": "2026-12-20T01:53:23.965803572+00:00"
     },
+    "80d43c73-5b63-4742-9a03-a2be8834c064": {
+      "author": "Codex",
+      "change_id": "80d43c73-5b63-4742-9a03-a2be8834c064",
+      "created_at": "2026-12-20T02:45:20.751262771+00:00",
+      "description": "Port validate_utf8!/3 with arbitrary context, configurable exceptions and first malformed byte reporting. Exercise incomplete, overlong and out-of-range encodings. Preserve standalone decoder use and prepare multipart field handling.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Share generated UTF-8 validation across Plug.Conn.Utils and query decoding",
+      "updated_at": "2026-12-20T02:45:20.751262771+00:00"
+    },
     "82bc926c-3e1c-40fd-bd2d-24eca2f70048": {
       "author": "Codex",
       "change_id": "82bc926c-3e1c-40fd-bd2d-24eca2f70048",
@@ -3790,9 +3847,23 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Port Plug.Conn.Utils media_type, content_type and params with upstream doctests",
-      "updated_at": "2026-12-20T02:41:15.794979363+00:00"
+      "updated_at": "2026-12-20T02:44:53.796555065+00:00"
+    },
+    "966dbdc9-1469-4134-ab9b-5100a1fb2953": {
+      "author": "Codex",
+      "change_id": "966dbdc9-1469-4134-ab9b-5100a1fb2953",
+      "created_at": "2026-12-20T02:44:53.933283014+00:00",
+      "description": "Implement parsing, ASCII lowercasing, wildcard policy and first valid parameter precedence in Temper (7dbf9bb). A single generic success callback and fallback support both media_type and content_type. Require a checked generated media binding for the dispatcher and expose the same list and parameter functions to consumers.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "713f11c523116398fb117cacfb4a396e4184ddfc"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Return Plug media tuples via a typed Temper success callback",
+      "updated_at": "2026-12-20T02:44:54.058096716+00:00"
     },
     "9b95b7e7-610e-4bae-91b5-548e224efe63": {
       "author": "Robert  Grayson",

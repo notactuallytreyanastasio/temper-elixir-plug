@@ -23,7 +23,7 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 46 generated tests
+loads the compiled middleware application and runs its 48 generated tests
 plus three integration tests covering pipeline dispatch, form decoding with
 path precedence and an ETS session
 round trip through creation, renewal and deletion. The reference VM sees only dependency BEAMs.
@@ -39,8 +39,8 @@ consumer, use `./mix_smoke.sh` without arguments.
 The third command downloads Plug v1.18.1 from GitHub with curl and
 checks the archive using sha256sum before extracting it with tar.
 For a local checkout, run `./upstream.sh /path/to/plug`. Both paths
-verify the source digest of every selected test file, the status, HTML and
-cookie modules and the ExUnit helper.
+verify the source digest of every selected test file, the status, HTML, cookie, query and
+utility modules and the ExUnit helper.
 The Hex package alone lacks these files.
 
 The runner compiles the same selected assertions in separate Elixir
@@ -59,14 +59,15 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | parsers_test.exs | 32 | All dispatcher tests, including fallthrough, pass rules and multipart with the upstream multipart parser |
 | session_test.exs | 13 | All middleware tests, excluding the separate Plug.Session.Store doctests |
 | conn/cookies_test.exs | 16 | All 13 tests and three doctests |
+| conn/utils_test.exs | 41 | All doctests for media types, content types, parameters, tokens and lists |
 | conn/query_test.exs | 29 | All 15 tests and 14 doctests |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 230 tests and 23 doctests are separate from the 100 local comparisons.
+These 230 tests and 64 doctests are separate from the 103 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. It does not cover the deprecated `Plug.Conn.Query.decode_pair/2`,
 which remains unimplemented. The selection omits nine connection tests,
-doctests outside HTML, cookies and query, and 21 other
+doctests outside HTML, cookies, query and utilities, and 20 other
 test files. The remaining connection tests cover six test-adapter and field
 checks, dynamic access to unfetched fields and two inspection cases. A mixed test can still use upstream operations for setup or
 assertions. Passing these tests establishes no BEAM byte parity.
@@ -124,6 +125,8 @@ assertions. Passing these tests establishes no BEAM byte parity.
 | Plug.Conn.delete_resp_header | deleteHeader | Remove the first match from response headers |
 | Plug.HTML.html_escape | htmlEntity | Return escaped bytes as one binary |
 | Plug.HTML.html_escape_to_iodata | htmlEntity | Preserve unescaped spans in native iodata |
+| Plug.Conn.Utils.media_type/1, content_type/1 | mediaType | Parse type, subtype and parameters with a separate wildcard policy for each API |
+| Plug.Conn.Utils.params/1 | params | Split unquoted semicolons and keep the first valid value per ASCII-normalized key |
 | Plug.Conn.Utils.token | token | Convert null to false and preserve empty strings |
 | Plug.Conn.Utils.list | list | Return an ordered list of strings |
 
@@ -385,8 +388,20 @@ before passing opaque host values into generated code.
   from query to existing values, body and finally path. The runner checks
   BEAM imports for dispatch and policy calls and checks both the shorthand
   and explicit URL-encoded module at initialization. Plug still supplies
-  content-type parsing, multipart handling, exceptions and connection structs.
+  multipart handling, exceptions and connection structs.
   Parser names come from trusted application configuration.
+
+* `media_type` accepts a generic fallback and a success callback taking
+  two strings and a string map. [The Temper parser](src/media.temper)
+  invokes the callback only after checking the entire media range.
+  The generated functions pass `:error` and `&{:ok, &1, &2, &3}` and
+  set the wildcard flag to true for `media_type/1` and false for
+  `content_type/1`. The dispatcher must name a generated media module.
+  `binary_map` exposes the parameter parser and `binary_list` exposes
+  the comma-separated list parser. Differential tests cover 1,024
+  parameter strings, 2,560 media calls with individual bytes and 432
+  combinations of wildcards, whitespace and parameter syntax.
+  The public `validate_utf8!/3` utility remains to be ported.
 
 * `form_parser` requires a `connection` with a `read_body` binding and a
   `query_module` with a `query_decoder` binding. The compiler checks that

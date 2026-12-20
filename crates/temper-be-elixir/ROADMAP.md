@@ -9,7 +9,7 @@ for each architectural decision.
 | Area | Current evidence | Remaining release criterion |
 | --- | --- | --- |
 | Language semantics | [94 shared cases](tests/conformance.tsv) with 30 interpreter and Elixir matches including all seven mandatory cases, one IR-only match and 63 translation gaps | Resolve or justify each gap, then check coverage beyond this testkit inventory. |
-| Plug interop | Twelve generated host modules, 51 portable functions, 100 local comparisons, 230 upstream tests and 23 doctests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
+| Plug interop | Twelve generated host modules, 53 portable functions, 103 local comparisons, 230 upstream tests and 64 doctests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
 | Types and control flow | Sealed struct clauses, checked host arguments and results, callback diagnostics | Cover protocols, general dispatch, typed cross-module imports, stateful callbacks and errors. Test warnings on supported Elixir releases. |
 | OTP | Opt-in local actor demo with registry and lifecycle tests | Map supported semantics to RFC 665 and test lifecycle and failure cases under concurrency. |
 | Code generation | Local value replacement, explicit shared state, native ExUnit | Verify aliasing and exceptional paths against the interpreter. Compare generated code with idiomatic Elixir. |
@@ -18,9 +18,9 @@ for each architectural decision.
 
 ## Next Plug work
 
-1. Replace the dispatcher's upstream `Plug.Conn.Utils.content_type/1` call.
-   Port media type and parameter parsing with upstream doctests and binary
-   edge cases. Track multipart handling separately.
+1. Share native UTF-8 validation between the query decoder and a generated
+   `Plug.Conn.Utils.validate_utf8!/3`. Exercise invalid byte reporting and
+   exception selection before porting multipart field handling.
    The deprecated query decode_pair/2 API remains a separate gap.
 2. Move more connection transitions out of Elixir templates. Support
    shared mutable captures and outer assignments in block expressions
