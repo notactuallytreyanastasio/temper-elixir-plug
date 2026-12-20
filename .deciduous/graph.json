@@ -1820,6 +1820,16 @@
       "to_change_id": "65475ce1-b11c-41cb-94b1-a396f476ee00",
       "weight": 1.0
     },
+    "4682f5399f8db86d5ac2": {
+      "author": "Codex",
+      "created_at": "2026-12-20T17:43:53.058033863+00:00",
+      "edge_id": "4682f5399f8db86d5ac2",
+      "edge_type": "leads_to",
+      "from_change_id": "d717f9f6-455b-4212-b04e-5d9225b1d44d",
+      "rationale": "Preserve exact fits and UTF-8 validation order without moving binaries to Temper",
+      "to_change_id": "f0231dbf-90de-4490-86d0-d78a687e930d",
+      "weight": 1.0
+    },
     "46b998d0098b12b348f7": {
       "author": "Codex",
       "created_at": "2026-12-20T11:33:26.557019220+00:00",
@@ -2210,6 +2220,16 @@
       "to_change_id": "f5f7b40b-f33f-493a-b31d-200926a6a60d",
       "weight": 1.0
     },
+    "552345b6262d0f7d6097": {
+      "author": "Codex",
+      "created_at": "2026-12-20T17:45:06.118452637+00:00",
+      "edge_id": "552345b6262d0f7d6097",
+      "edge_type": "leads_to",
+      "from_change_id": "569586ed-a162-491e-be99-d412c86b201c",
+      "rationale": "Separate adapter chunking cost from parser budget checks",
+      "to_change_id": "e28d9820-9d11-4b7b-9233-1aec34b1bce3",
+      "weight": 1.0
+    },
     "55e530586d116e154658": {
       "author": "Codex",
       "created_at": "2026-12-20T07:24:56.666451387+00:00",
@@ -2518,6 +2538,16 @@
       "from_change_id": "34afab09-0388-448c-8b18-096c1ff177e4",
       "rationale": "Preserve the semantics that the process dictionary had provided.",
       "to_change_id": "9bb6d942-7095-415b-b988-c7a6ca98f289",
+      "weight": 1.0
+    },
+    "64155e0be6045514d106": {
+      "author": "Codex",
+      "created_at": "2026-12-20T17:45:04.592383657+00:00",
+      "edge_id": "64155e0be6045514d106",
+      "edge_type": "leads_to",
+      "from_change_id": "f0231dbf-90de-4490-86d0-d78a687e930d",
+      "rationale": "Verify the required predicate with native and host pipelines",
+      "to_change_id": "569586ed-a162-491e-be99-d412c86b201c",
       "weight": 1.0
     },
     "644422275ffdc0a03300": {
@@ -10008,6 +10038,20 @@
       "title": "Lift stable module handles into validated private call signatures",
       "updated_at": "2026-12-20T10:48:25.259135821+00:00"
     },
+    "569586ed-a162-491e-be99-d412c86b201c": {
+      "author": "Codex",
+      "change_id": "569586ed-a162-491e-be99-d412c86b201c",
+      "created_at": "2026-12-20T17:45:04.355222433+00:00",
+      "description": "31 request comparisons per consumer including split reads, mixed text and binary files, invalid bodies and filenames, and limits through ±2^80. 153 tests per interpreter and Elixir, 207 local comparisons, host 229 and native 69 passed. Replacement matched 362 exports and passed 5 Cowboy checks, 565 upstream tests and 76 doctests. Backend units 8, formatting and Clippy passed. Direct compiler test rejected wrong predicate signature. Scanner unchanged.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "d8feae8b4ab47d4d2afdc58b6d8c27a22eda5b50"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Multipart budget and validation order match Plug across both consumers",
+      "updated_at": "2026-12-20T17:45:04.867124954+00:00"
+    },
     "569c5327-4307-459b-acf9-e6054df14115": {
       "author": "Codex",
       "change_id": "569c5327-4307-459b-acf9-e6054df14115",
@@ -14739,9 +14783,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Move multipart request-body policy into Temper and measure remaining host work",
-      "updated_at": "2026-12-20T17:40:49.054430024+00:00"
+      "updated_at": "2026-12-20T17:45:05.352606291+00:00"
     },
     "d724833d-b1d2-4a3d-8660-479f30502673": {
       "author": "Codex",
@@ -15133,6 +15177,19 @@
       "status": "completed",
       "title": "Port callback reduction and test before-send state changes",
       "updated_at": "2026-12-19T23:54:44.247631824+00:00"
+    },
+    "e28d9820-9d11-4b7b-9233-1aec34b1bce3": {
+      "author": "Codex",
+      "change_id": "e28d9820-9d11-4b7b-9233-1aec34b1bce3",
+      "created_at": "2026-12-20T17:45:05.835794853+00:00",
+      "description": "Inspect scan_part and refill_part in multipart_reader.ex. Compare reductions and allocations for contiguous and split binaries using real adapter reads. Preserve the reader limit, remainder and read ordering against Plug. Use evidence to choose between binary append and iodata and move portable reader decisions out of Elixir where useful.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Measure multipart reader buffering across fragmented request bodies",
+      "updated_at": "2026-12-20T17:45:05.835794853+00:00"
     },
     "e3571407-9153-470c-acca-10b52acb4f24": {
       "author": "Codex",
@@ -15559,6 +15616,19 @@
       "status": "completed",
       "title": "Compile two more native Plug exceptions and compare UploadError with metadata",
       "updated_at": "2026-12-20T09:59:22.754197466+00:00"
+    },
+    "f0231dbf-90de-4490-86d0-d78a687e930d": {
+      "author": "Codex",
+      "change_id": "f0231dbf-90de-4490-86d0-d78a687e930d",
+      "created_at": "2026-12-20T17:43:47.750094090+00:00",
+      "description": "Plug appends an exact-fit chunk and reads more headers at zero but must reject conversion without spare bytes. Share multipartBudget across both loops and final conversion. Keep arbitrary-precision accounting and opaque binary IO in Elixir, saturating only the predicate input to Int64. Require budget in multipart_parser and reject wrong signatures.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Use one Temper predicate for multipart reads and final conversion",
+      "updated_at": "2026-12-20T17:43:53.325161533+00:00"
     },
     "f0464cfd-352d-42eb-93cb-3efc1d7ccf51": {
       "author": "Codex",
