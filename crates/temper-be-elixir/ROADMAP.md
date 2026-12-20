@@ -54,7 +54,9 @@ for 1,717 scenarios per Mix consumer. [Cowboy JSON requests](examples/plug/READM
 [deployment tags](examples/plug/README.md#deployment-tags-over-cowboy),
 and [URL-encoded forms](examples/plug/README.md#url-encoded-forms-over-cowboy)
 cover parser errors and recovery on persistent HTTP/1.1 and HTTP/2
-connections. The range client pauses 108 uploads after the first 8 KiB and waits for a 103 response.
+connections. [Cart sessions](examples/plug/README.md#cart-sessions-across-cowboy-connections)
+cover 864 requests over 432 connections, switching protocols after cookie changes.
+The range client pauses 108 uploads after the first 8 KiB and waits for a 103 response.
 The same 1,656 requests check [request IDs and telemetry](examples/plug/README.md#request-ids-over-cowboy). [Static file delivery](examples/plug/README.md#static-files-over-cowboy)
 checks byte ranges, conditional requests and HEAD on both protocols.
 [Binary responses](examples/plug/README.md#binary-responses-over-cowboy)

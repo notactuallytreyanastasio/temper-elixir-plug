@@ -1996,7 +1996,7 @@ compatibility on test connections within one VM.
 
 ### Shopping cart sessions
 
-The [cart application](cart_pipeline_cases.exs) uses the public session
+The [cart application](cart.ex) uses the public session
 and connection APIs. Each Mix consumer runs the same 24 requests for
 two shoppers with ETS, signed cookies and encrypted cookies, over both
 HTTP and HTTPS test connections. That gives 144 comparisons per consumer.
@@ -2016,6 +2016,34 @@ expires or omits a cookie. Status, headers and JSON bytes are compared
 with upstream. The session cookie value is opaque. Its attributes,
 including the Secure flag on HTTPS, remain in the comparison. The test
 connections exercise scheme handling in-process without opening sockets.
+
+### Cart sessions across Cowboy connections
+
+The [socket client](cowboy_http.exs) runs the same [24 steps](cart.ex)
+through the [shop route](cowboy_router.ex). Two shoppers share a connection
+but have separate cookie jars. Every time a response sets or expires a cookie,
+the client closes the socket and switches between HTTP/1.1 and HTTP/2.
+Only the shopper's current cookie follows them to the new connection.
+For example, checkout leaves an empty cart and the French locale. Clearing
+the session restores English. A gift added during delivery first appears
+on the following request.
+
+Each run checks status 200, the decoded JSON cart and locale, and whether
+the server omitted, wrote or expired the cookie. Both writes and expirations
+check the name, path, HttpOnly, SameSite and scheme-dependent Secure flag.
+The client discards expired cookies. This models browser behavior and makes
+no claim about server-side revocation of a previously issued cookie.
+
+| Build | Requests | Connections |
+| --- | ---: | ---: |
+| Plug 1.18.1 | 288 | 144 |
+| Generated Plug with precompiled plug_cowboy | 288 | 144 |
+| Generated Plug with Mix-built plug_cowboy | 288 | 144 |
+
+Each build covers three stores, two schemes and two starting protocols.
+Each 24-request run opens 12 connections across ten writes, one expiry and
+the final reads. The cart handler is Elixir consumer code. The generated
+package supplies the Plug session, connection and router APIs it calls.
 
 ## Compiling pipelines
 

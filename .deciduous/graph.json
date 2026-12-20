@@ -2010,6 +2010,16 @@
       "to_change_id": "37835876-c29b-4fa8-898c-4af2e7717313",
       "weight": 1.0
     },
+    "3852a4dd55752659e761": {
+      "author": "Codex",
+      "created_at": "2026-12-20T23:14:59.254363062+00:00",
+      "edge_id": "3852a4dd55752659e761",
+      "edge_type": "leads_to",
+      "from_change_id": "a30f8963-7505-42c6-b6e5-33eb798b7950",
+      "rationale": "The wire checks now cover consequences of the session commit decisions.",
+      "to_change_id": "8c60f424-1ec9-476a-811a-d27031cc6152",
+      "weight": 1.0
+    },
     "38859772116e4ceb2779": {
       "author": "Codex",
       "created_at": "2026-12-20T14:19:57.902324536+00:00",
@@ -4638,6 +4648,16 @@
       "from_change_id": "112e2956-6185-4e9b-bcf7-1d6d94fb101e",
       "rationale": "A static interface method is the final operation in the shared static-properties case.",
       "to_change_id": "4a7b8b17-f893-428c-a9e8-0f227531d62c",
+      "weight": 1.0
+    },
+    "7de40bcb2903bb3f1ba7": {
+      "author": "Codex",
+      "created_at": "2026-12-20T23:14:16.383221630+00:00",
+      "edge_id": "7de40bcb2903bb3f1ba7",
+      "edge_type": "leads_to",
+      "from_change_id": "7158e6a7-cca0-4d67-9752-5075b4172e7c",
+      "rationale": "Check what persisted independently of the socket.",
+      "to_change_id": "27cc6e23-cd80-46a9-8bf6-31f5da9d61fc",
       "weight": 1.0
     },
     "7e19f630325abd41f5a9": {
@@ -7478,6 +7498,16 @@
       "from_change_id": "e00acb8e-83db-409e-811d-0a89f39916c2",
       "rationale": "Check actual BEAM imports and direct failure precedence",
       "to_change_id": "d33a8c6e-de33-4076-8cfe-2a0673300d72",
+      "weight": 1.0
+    },
+    "d0ff27c7e0057edf60f3": {
+      "author": "Codex",
+      "created_at": "2026-12-20T23:14:58.637532420+00:00",
+      "edge_id": "d0ff27c7e0057edf60f3",
+      "edge_type": "leads_to",
+      "from_change_id": "27cc6e23-cd80-46a9-8bf6-31f5da9d61fc",
+      "rationale": "Both starting protocols passed over HTTP and TLS with ETS, signed and encrypted stores.",
+      "to_change_id": "a30f8963-7505-42c6-b6e5-33eb798b7950",
       "weight": 1.0
     },
     "d109aa55d4637ee690df": {
@@ -11184,6 +11214,20 @@
       "status": "completed",
       "title": "Lower immutable list operations to native Elixir callbacks",
       "updated_at": "2026-12-19T23:27:53.737783159+00:00"
+    },
+    "27cc6e23-cd80-46a9-8bf6-31f5da9d61fc": {
+      "author": "Codex",
+      "change_id": "27cc6e23-cd80-46a9-8bf6-31f5da9d61fc",
+      "created_at": "2026-12-20T23:14:16.185152244+00:00",
+      "description": "Give each shopper its own cookie jar. Alternate HTTP/1.1 and HTTP/2 after each write or expiry with both starting protocols, HTTP and TLS. Assert status, JSON, cookie attributes and subsequent state without comparing opaque bytes.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "d4d03685e6dc4701c92860c75c1254c18c863266"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Reuse the two-shopper workflow across session stores and reconnect after every cookie change",
+      "updated_at": "2026-12-20T23:14:16.185152244+00:00"
     },
     "28169421-8d0b-4cda-a2ac-7c179b6bc538": {
       "author": "Codex",
@@ -14946,9 +14990,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Exercise Plug session persistence and clearing over Cowboy",
-      "updated_at": "2026-12-20T23:10:45.743421691+00:00"
+      "updated_at": "2026-12-20T23:14:58.791110972+00:00"
     },
     "73470337-5d07-4f2e-acdc-c5fb32fe9f85": {
       "author": "Codex",
@@ -16366,6 +16410,19 @@
       "title": "Resolve interface default methods in interpreter order",
       "updated_at": "2026-12-20T03:18:21.759295757+00:00"
     },
+    "8c60f424-1ec9-476a-811a-d27031cc6152": {
+      "author": "Codex",
+      "change_id": "8c60f424-1ec9-476a-811a-d27031cc6152",
+      "created_at": "2026-12-20T23:14:59.089374214+00:00",
+      "description": "Use the socket workflow as a regression. Verify read-only, ignored, renewed and dropped sessions against upstream, including failed writes and ordering of store callbacks. Preserve older binding manifests.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Move session commit action handling into Temper with store side-effect traces",
+      "updated_at": "2026-12-20T23:14:59.089374214+00:00"
+    },
     "8cfa6788-7cfb-46ba-aea6-1d09277f4694": {
       "author": "Codex",
       "change_id": "8cfa6788-7cfb-46ba-aea6-1d09277f4694",
@@ -17534,6 +17591,20 @@
       "status": "completed",
       "title": "Compile literal state selections returning opaque actions to struct clauses",
       "updated_at": "2026-12-20T07:20:57.620213150+00:00"
+    },
+    "a30f8963-7505-42c6-b6e5-33eb798b7950": {
+      "author": "Codex",
+      "change_id": "a30f8963-7505-42c6-b6e5-33eb798b7950",
+      "created_at": "2026-12-20T23:14:58.487527209+00:00",
+      "description": "acf9734 shares expected inputs and outputs. d4d0368 checks fresh sockets after ten writes and one expiry per 24 requests. Upstream, precompiled and Mix-built transports passed, as did 346 host and 153 native checks plus 565 upstream tests and 76 doctests on replacement. Cart is an Elixir consumer of the generated package.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "d4d03685e6dc4701c92860c75c1254c18c863266"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "864 cart requests across 432 Cowboy connections preserve both shoppers’ views",
+      "updated_at": "2026-12-20T23:14:58.939638668+00:00"
     },
     "a32b678c-cad6-4539-ab6f-391ab42202eb": {
       "author": "Codex",
