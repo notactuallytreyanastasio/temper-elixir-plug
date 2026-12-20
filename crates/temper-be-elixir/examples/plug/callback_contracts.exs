@@ -87,4 +87,57 @@ defmodule CallbackContractsTest do
 
     assert Enum.sum(counts) == if(@native, do: 40, else: 17)
   end
+
+  # A native connection owns its types. The host wrapper refers to Plug.Conn.
+  # Elixir records self references as local types, so only the host needs expansion.
+  defp expected_node({name, meta, []}, Plug.Conn, Plug.Conn)
+       when name in [:t, :body, :status, :headers] do
+    {{:., [], [Plug.Conn, name]}, meta, []}
+  end
+
+  defp expected_node(Plug.Conn, _, connection), do: connection
+  defp expected_node(Plug.Exception, _, _), do: Temper.Plug.Exception
+  defp expected_node(node, _, _), do: node
+
+  defp functions(module, normalize) do
+    {:ok, specs} = Code.Typespec.fetch_specs(module)
+    exports = module.module_info(:exports)
+
+    for {{name, _} = key, clauses} <- specs, key != {:__info__, 1}, key in exports, into: %{} do
+      signatures =
+        for clause <- clauses do
+          Code.Typespec.spec_to_quoted(name, clause)
+          |> Macro.prewalk(normalize)
+          |> Macro.to_string()
+        end
+
+      {key, Enum.sort(signatures)}
+    end
+  end
+
+  test "all upstream exported function specs preserve arguments, results and overloads" do
+    connection = if @native, do: Temper.Plug.Conn, else: Plug.Conn
+
+    counts =
+      for module <- Application.spec(:plug, :modules),
+          @native or module != Inspect.Plug.Conn do
+        peer =
+          case module do
+            Inspect.Plug.Conn -> Inspect.Temper.Plug.Conn
+            :plug_multipart -> Temper.Plug.Multipart
+            _ -> Module.concat(Temper, module)
+          end
+
+        expected = functions(module, &expected_node(&1, module, connection))
+        actual = functions(peer, &Function.identity/1)
+
+        for {key, signatures} <- expected do
+          assert {peer, key, actual[key]} == {peer, key, signatures}
+        end
+
+        map_size(expected)
+      end
+
+    assert Enum.sum(counts) == if(@native, do: 101, else: 100)
+  end
 end

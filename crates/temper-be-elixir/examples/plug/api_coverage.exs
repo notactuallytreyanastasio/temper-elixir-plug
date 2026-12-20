@@ -86,7 +86,7 @@ defmodule ApiCoverage do
 
           #{total.(0)} of #{total.(1)} upstream exports with specs have generated specs.
           This counts name and arity only, including Erlang multipart functions.
-          It does not compare argument or return types.
+          The separate contract tests compare all upstream clauses, arguments and results.
           """
       end
 
