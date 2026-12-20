@@ -344,6 +344,11 @@ enum Binding {
         function: String,
         reply: Option<AdapterReply>,
     },
+    MultipartBuilder {
+        module: String,
+        function: String,
+        boundary: String,
+    },
     MultipartHeaders {
         module: String,
         function: String,
@@ -881,6 +886,9 @@ impl Generator<'_> {
                 | Binding::UpgradeAdapter {
                     module, function, ..
                 }
+                | Binding::MultipartBuilder {
+                    module, function, ..
+                }
                 | Binding::MultipartHeaders { module, function }
                 | Binding::MultipartBody { module, function }
                 | Binding::MultipartReader {
@@ -1180,6 +1188,9 @@ impl Generator<'_> {
                         return Err(format!("{context}: query_module must name a query_decoder binding"));
                     }
                     &[("fetch_query_params", 1)]
+                }
+                Binding::MultipartBuilder { .. } => {
+                    &[("boundary", 0), ("part", 2), ("close", 1), ("frame", 4)]
                 }
                 Binding::MultipartHeaders { .. } => &[
                     ("header_block", 1),
@@ -2078,9 +2089,12 @@ end"#
             }
         }
         let needs_crypto = !children.is_empty()
-            || bindings
-                .iter()
-                .any(|b| matches!(b, Binding::EtsStore { .. }));
+            || bindings.iter().any(|b| {
+                matches!(
+                    b,
+                    Binding::EtsStore { .. } | Binding::MultipartBuilder { .. }
+                )
+            });
         let needs_telemetry = bindings
             .iter()
             .any(|b| matches!(b, Binding::Telemetry { .. } | Binding::Router { .. }));
@@ -2097,6 +2111,7 @@ end"#
                     | Binding::Utf8Validator { .. }
                     | Binding::BinaryList { .. }
                     | Binding::LegacyMime { .. }
+                    | Binding::MultipartBuilder { .. }
                     | Binding::MultipartHeaders { .. }
                     | Binding::MultipartBody { .. }
                     | Binding::MediaType { .. }
@@ -2909,6 +2924,7 @@ end"#
                 | Binding::TestTransport { .. }
                 | Binding::AdapterConn { .. }
                 | Binding::UpgradeAdapter { .. }
+                | Binding::MultipartBuilder { .. }
                 | Binding::MultipartHeaders { .. }
                 | Binding::MultipartBody { .. }
                 | Binding::MultipartReader { .. }
@@ -3773,6 +3789,40 @@ end"
                         conn_type,
                     ),
                 ));
+            }
+            Binding::MultipartBuilder { boundary, .. } => {
+                let (random, _, _, generator) = exported(boundary)?;
+                if !self.p.decls.type_params(random).is_empty()
+                    || generator.result != TypeId::STRING
+                    || !matches!(generator.params, [encode] if self.matches_callback(*encode, &[TypeId::INT32], TypeId::STRING))
+                {
+                    return Err(
+                        "expected multipart boundary policy (fn (Int): String): String".into(),
+                    );
+                }
+                let list_of = |list, item| {
+                    self.core_type(list, "core.type List") && self.p.types.args(list) == [item]
+                };
+                if !matches!((self.p.decls.type_params(decl), sig.params),
+                    ([t], [item, fields, TypeId::BOOLEAN, TypeId::BOOLEAN, literal, nest])
+                    if opaque(*item, *t) && list_of(sig.result, *item)
+                    && self.core_type(*fields, "core.type List")
+                    && matches!(self.p.types.args(*fields), [pair] if self.core_type(*pair, "core.type Pair")
+                        && self.p.types.args(*pair) == [*item, *item])
+                    && self.matches_callback(*literal, &[TypeId::STRING], *item)
+                    && self.host_callback(*nest).is_some_and(|cb| cb.result == *item
+                        && matches!(cb.params, [rows, tail] if *tail == *item && list_of(*rows, sig.result))))
+                {
+                    return Err("expected multipart frame policy with opaque header pairs, literal and nested row callbacks".into());
+                }
+                let code = include_str!("multipart_builder.ex")
+                    .trim_end()
+                    .replace("Temper.Portable.multipart_frame", &target)
+                    .replace(
+                        "Temper.Portable.multipart_boundary",
+                        &format!("{}.{}", self.root, self.names.get(random)),
+                    );
+                return Ok(("first_part".into(), 2, code));
             }
             Binding::MultipartHeaders { .. } => {
                 if !matches!((self.p.decls.type_params(decl), sig.params),
