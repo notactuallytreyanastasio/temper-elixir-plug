@@ -5,6 +5,7 @@ mod cse;
 mod immediate;
 mod init;
 mod mix;
+mod module_inputs;
 mod names;
 mod recursive;
 #[cfg(any(unix, windows))]
@@ -68,7 +69,7 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
             ));
         }
     }
-    let (p, joins) = sequence::lower(scalar::lower(init::lower(p)));
+    let (p, joins) = sequence::lower(scalar::lower(init::lower(module_inputs::lower(p))));
     let qnames = QNames::derive(&p);
     let p = copies::lower(p, &qnames);
     let [module] = p.modules.as_slice() else {

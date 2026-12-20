@@ -7582,6 +7582,87 @@ test("private calls preserve source order") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_module_inputs_forward_handles_across_recursive_calls() {
+    let source = r#"
+let counts = new MapBuilder<String, Int>();
+let log = new StringBuilder();
+let bump(key: String): Int throws Bubble {
+  log.append(key);
+  counts[key] += 1;
+  counts[key]
+}
+let forward(counts: String, n: Int): Int {
+  if (n == 0) { bump(counts) orelse -1 } else { forward(counts, n - 1) }
+}
+counts["k"] = 4;
+console.log("${forward("k", 2)} ${forward("z", 1)} ${forward("k", 0)}");
+console.log("${log.toString()} ${counts["k"] orelse -1}");
+"#;
+    with_library(
+        "elixir-module-inputs",
+        &[("capture.temper", source)],
+        |dir| {
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            let text =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+            assert!(
+                text.contains("defp bump(state, key, counts, log)"),
+                "{text}"
+            );
+            assert!(
+                text.contains("defp forward(state, counts, n, counts2, log)"),
+                "{text}"
+            );
+            assert!(text.contains("bump(state, counts, counts2, log)"), "{text}");
+            for backend in ["interp", "elixir"] {
+                if backend == "elixir" && temper_be_testkit::tool("ELIXIR", "elixir").is_none() {
+                    continue;
+                }
+                let (code, out, err) =
+                    tempest(&["run", "-w", dir, "--library", "a", "-b", backend]);
+                assert_eq!(code, 0, "{backend}: {out}{err}");
+                assert_eq!(out, "5 -1 6\nkzk 6\n", "{backend}: {err}");
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_module_inputs_require_a_closed_call_graph() {
+    let source = r#"
+let items = new ListBuilder<Int>();
+let size(): Int { items.length }
+let relay(): Int { size() }
+console.log("${relay()}");
+"#;
+    let indirect = r#"
+let items = new ListBuilder<Int>();
+let size(): Int { items.length }
+let use(f: fn (): Int): Int { f() }
+console.log("${use(size)}");
+"#;
+    with_library("elixir-input-escape", &[], |dir| {
+        for invalid in [
+            source.replace("let relay", "export let relay"),
+            source.replace("let items", "var items"),
+            indirect.to_owned(),
+            indirect.replace("use(size)", "use(fn (): Int { size() })"),
+        ] {
+            fs::write(Path::new(dir).join("capture.temper"), &invalid).unwrap();
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_ne!(code, 0, "{invalid}");
+            assert!(
+                format!("{out}{err}").contains("non-literal or mutable module binding"),
+                "{invalid}: {out}{err}"
+            );
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_module_map_constants_require_literal_entries() {
     let source = r#"
 let statuses = new Map([new Pair(404, "missing"), new Pair(200, "OK"), new Pair(404, "absent")]);
