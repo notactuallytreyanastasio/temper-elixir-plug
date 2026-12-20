@@ -135,6 +135,52 @@ Calls use the short names of nested modules. The generator adds explicit
 aliases for forward references and uses qualified names when a short
 name would shadow another module.
 
+## Generic class checks
+
+Temper can prove that the parameter `T` in `Effect<T>` is the same
+parameter used in the runtime check. The interpreter then compares class
+declarations. The Elixir backend checks the corresponding struct module.
+
+```temper
+export interface Effect<T> {}
+export class Plain<T>(public text: String) extends Effect<T> {}
+export class Happened<T>(public event: T) extends Effect<T> {}
+export let describe<T>(e: Effect<T>): String {
+  if (e is Plain<T>) { e.text } else { "*" }
+}
+export let read<T>(e: Effect<T>): String {
+  (e as Plain<T>).text orelse "unknown"
+}
+```
+
+The generated functions use the same `Plain` module for every type argument.
+
+```elixir
+def describe(e) do
+  if is_struct(e, Plain) do
+    e.text
+  else
+    "*"
+  end
+end
+
+def read(e) do
+  case e do
+    %Plain{text: text} -> text
+    _ -> "unknown"
+  end
+end
+```
+
+In `read`, only the cast can fail. The receiver is a local and the field
+is immutable. The fallback runs only on a miss. When a receiver expression
+can itself bubble, the handler covers the whole expression. A cast without
+a local handler still bubbles on a mismatch.
+
+The frontend rejects `value is Plain<String>` when all it knows is that
+`value` has type `AnyValue`. The Elixir struct tag alone cannot establish
+the type argument. Interface targets require separate dispatch logic.
+
 ## Sealed interface dispatch
 
 For a leading `is` test on a required, non-nullable sealed marker parameter,
@@ -800,7 +846,7 @@ The compiler generates host-facing callback modules from an optional
 - Classes support primary and explicit constructors with simple field-setting branches, default
   arguments, instance and static methods, fields, getters and setters.
   Empty marker interfaces support message variants with `is` and `as`
-  checks against local, non-generic classes.
+  checks against [local classes, including generic classes](#generic-class-checks).
 - Interfaces support inheritance, generic dispatch, default methods and
   public field implementations of properties. See the protocol example below.
 - Static-only interfaces generate ordinary modules. Interfaces that mix

@@ -23,9 +23,10 @@ for each architectural decision.
    Extend streaming checks to larger transfers and client disconnects.
 2. The shared `libraries` program passes [static factory lowering](README.md#static-properties),
    [synchronous callback folds](README.md#reducing-a-captured-local),
-   [private module state and scalar lists](README.md#private-module-state).
-   It now stops at `e is Plain<T>` in `effectsOf`. Check interpreter
-   semantics for generic classes and casts before erasing type arguments.
+   [private module state and scalar lists](README.md#private-module-state)
+   and [generic class checks](README.md#generic-class-checks).
+   It now stops at the assignment inside `orelse continue` in `sumParsed`.
+   Preserve the index increment on a failed parse and test both loop forms.
    Exported mutable state remains a separate gap.
 3. Expand to arbitrary binaries, iodata and request-body parsers.
    Track remaining native dependencies in multipart and adapters explicitly.
