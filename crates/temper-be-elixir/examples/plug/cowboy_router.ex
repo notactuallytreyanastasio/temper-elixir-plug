@@ -1,15 +1,20 @@
 defmodule EchoRouter do
-  use Plug.Router
+  use Plug.Router, copy_opts_to_assign: :router_opts
 
   @parsers Plug.Parsers.init(
              parsers: [:urlencoded, :json, :multipart],
              json_decoder: JSON,
              pass: ["application/octet-stream"]
            )
+  plug(:serve_asset)
   plug(:parse_request)
   plug(Plug.MethodOverride)
   plug(:match)
   plug(:dispatch)
+
+  defp serve_asset(conn, _) do
+    Plug.Static.call(conn, Keyword.fetch!(conn.assigns.router_opts, :assets))
+  end
 
   defp parse_request(conn, _) do
     Plug.Parsers.call(conn, @parsers)

@@ -83,7 +83,8 @@ defmodule CowboyHTTPTest do
     for adapter <- @adapters do
       ref = make_ref()
       opts = [ref: ref, ip: @localhost, port: 0, transport_options: [num_acceptors: 2]]
-      {:ok, _} = apply(adapter, scheme, [EchoRouter, [], opts ++ server])
+      router_opts = if @canonical, do: asset_options(), else: []
+      {:ok, _} = apply(adapter, scheme, [EchoRouter, router_opts, opts ++ server])
 
       try do
         port = :ranch.get_port(ref)
@@ -112,6 +113,8 @@ defmodule CowboyHTTPTest do
                      {"HTTP/1.1 201 Created", "42:hello world"}
           end
 
+          assets_http1(transport, client, port)
+          http2_connection(scheme, transport, client, port, &assets_http2/2)
           http2_connection(scheme, transport, client, port, &parser_http2/2)
           http2_connection(scheme, transport, client, port, &http2_reset/2)
           http2_connection(scheme, transport, client, port, &http2_drain/2)
@@ -131,6 +134,146 @@ defmodule CowboyHTTPTest do
           :erlang.raise(kind, reason, __STACKTRACE__)
       end
     end
+  end
+
+  @asset_path "/assets/sample.bin"
+  @asset :binary.copy(:erlang.list_to_binary(Enum.to_list(0..255)), 72)
+  @compressed :zlib.gzip(@asset)
+
+  defp asset_options do
+    dir =
+      Path.join(
+        System.tmp_dir!(),
+        "temper-assets-" <> Base.url_encode64(:crypto.strong_rand_bytes(12))
+      )
+
+    File.mkdir!(dir)
+    on_exit(fn -> File.rm_rf!(dir) end)
+    File.write!(Path.join(dir, "sample.bin"), @asset)
+    File.write!(Path.join(dir, "sample.bin.gz"), @compressed)
+    [assets: Plug.Static.init(at: "/assets", from: dir, gzip: true)]
+  end
+
+  defp asset_cases do
+    range = [{"range", "bytes=253-258"}]
+    gzip = [{"accept-encoding", "gzip"}]
+
+    [
+      {"GET", @asset_path, [], 200, @asset},
+      {"HEAD", @asset_path, [], 200, @asset},
+      {"GET", @asset_path, range ++ gzip, 206, binary_part(@asset, 253, 6)},
+      {"HEAD", @asset_path, range, 206, binary_part(@asset, 253, 6)},
+      {"GET", @asset_path, :conditional, 304, ""},
+      {"GET", @asset_path, [{"range", "bytes=-4"}], 206,
+       binary_part(@asset, byte_size(@asset) - 4, 4)},
+      {"GET", @asset_path, gzip, 200, @compressed},
+      {"GET", @asset_path <> "?vsn=2", :conditional, 200, @asset},
+      {"GET", "/assets/missing", [], 404, "missing"},
+      {"GET", @asset_path, [{"range", "bytes=0-0"}], 206, <<0>>}
+    ]
+  end
+
+  defp asset_headers(:conditional, tag) when is_binary(tag), do: [{"if-none-match", tag}]
+  defp asset_headers(headers, _), do: headers
+
+  defp check_asset({method, path, headers, status, expected}, fields, body, tag) do
+    assert body == if(method == "HEAD", do: "", else: expected)
+
+    if status != 304,
+      do: assert({"content-length", Integer.to_string(byte_size(expected))} in fields)
+
+    if status in [200, 206], do: assert({"accept-ranges", "bytes"} in fields)
+
+    if status == 206 do
+      span =
+        case List.keyfind(headers, "range", 0) do
+          {_, "bytes=253-258"} -> "253-258"
+          {_, "bytes=-4"} -> "18428-18431"
+          {_, "bytes=0-0"} -> "0-0"
+        end
+
+      assert {"content-range", "bytes #{span}/18432"} in fields
+    end
+
+    assert {"content-encoding", "gzip"} in fields == (expected == @compressed)
+
+    if path == @asset_path <> "?vsn=2" do
+      assert {"cache-control", "public, max-age=31536000, immutable"} in fields
+      refute List.keymember?(fields, "etag", 0)
+    end
+
+    if status == 304, do: assert({"etag", tag} in fields)
+
+    if tag do
+      tag
+    else
+      assert {"etag", value} = List.keyfind(fields, "etag", 0)
+      value
+    end
+  end
+
+  defp assets_http1(transport, client, port) do
+    {:ok, socket} = transport.connect(@localhost, port, [:binary, active: false] ++ client, 5000)
+
+    try do
+      Enum.reduce(asset_cases(), nil, fn {method, path, opts, status, _} = item, tag ->
+        extra = for {key, value} <- asset_headers(opts, tag), do: [key, ": ", value, "\r\n"]
+
+        :ok =
+          transport.send(socket, [
+            "#{method} #{path} HTTP/1.1\r\nhost: localhost\r\n",
+            extra,
+            "\r\n"
+          ])
+
+        {fields, body} = http1_response(transport, socket, method, status)
+        check_asset(item, fields, body, tag)
+      end)
+    after
+      transport.close(socket)
+    end
+  end
+
+  defp assets_http2({transport, socket} = conn, base) do
+    :ok = transport.send(socket, ["PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n", :cow_http2.settings(%{})])
+
+    Enum.reduce(asset_cases(), {1, :cow_hpack.init(), :cow_hpack.init(), nil}, fn
+      {method, path, opts, status, _} = item, {id, encoder, decoder, tag} ->
+        headers =
+          List.keyreplace(base, ":method", 0, {":method", method}) ++
+            [{":path", path} | asset_headers(opts, tag)]
+
+        {request, encoder} = :cow_hpack.encode(headers, encoder)
+        :ok = transport.send(socket, :cow_http2.headers(id, :fin, request))
+        assert {:headers, ^id, fin, :head_fin, block} = next_frame(conn)
+        {fields, decoder} = :cow_hpack.decode(block, decoder)
+        assert {":status", Integer.to_string(status)} in fields
+        body = if fin == :fin, do: "", else: response_data(conn, id, "")
+        {id + 2, encoder, decoder, check_asset(item, fields, body, tag)}
+    end)
+  end
+
+  defp http1_response(transport, socket, method, status) do
+    {headers, prefix} = read_headers(transport, socket, "")
+    [line | rest] = String.split(headers, "\r\n")
+    assert String.starts_with?(line, "HTTP/1.1 #{status} ")
+
+    fields =
+      for field <- rest do
+        [key, value] = String.split(field, ": ", parts: 2)
+        {String.downcase(key), value}
+      end
+
+    body =
+      if method == "HEAD" or status == 304 do
+        assert prefix == ""
+        ""
+      else
+        {"content-length", length} = List.keyfind(fields, "content-length", 0)
+        read_prefix(transport, socket, prefix, String.to_integer(length))
+      end
+
+    {fields, body}
   end
 
   @json_path "/json/a%2Fb?id=query&value=default"
@@ -232,18 +375,7 @@ defmodule CowboyHTTPTest do
             payload
           ])
 
-        {headers, prefix} = read_headers(transport, socket, "")
-        [line | rest] = String.split(headers, "\r\n")
-        assert String.starts_with?(line, "HTTP/1.1 #{status} ")
-
-        fields =
-          for field <- rest do
-            [key, value] = String.split(field, ": ", parts: 2)
-            {String.downcase(key), value}
-          end
-
-        {"content-length", length} = List.keyfind(fields, "content-length", 0)
-        bytes = read_prefix(transport, socket, prefix, String.to_integer(length))
+        {fields, bytes} = http1_response(transport, socket, "POST", status)
         check_json(fields, bytes, expected)
       end
     after
