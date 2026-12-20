@@ -13,6 +13,7 @@ defmodule Pipeline do
     do:
       conn
       |> Temper.Plug.Conn.put_resp_header("x-method", conn.method)
+      |> Temper.Plug.Conn.put_resp_content_type("text/plain")
       |> Temper.Plug.Conn.send_resp(200, conn.method)
 end
 
@@ -27,6 +28,7 @@ defmodule ReferencePipeline do
     do:
       conn
       |> Plug.Conn.put_resp_header("x-method", conn.method)
+      |> Plug.Conn.put_resp_content_type("text/plain")
       |> Plug.Conn.send_resp(200, conn.method)
 end
 
@@ -725,6 +727,21 @@ defmodule PlugParityTest do
     assert Temper.Plug.Conn.get_req_header(%{base | req_headers: []}, "x") == []
     assert Temper.Plug.Conn.get_resp_header(%{base | resp_headers: []}, "x") == []
     assert_raise FunctionClauseError, fn -> Temper.Plug.Conn.get_req_header(base, :host) end
+  end
+
+  test "response content types preserve bytes, defaults, explicit nil and validation order" do
+    base = conn(:get, "/")
+    existing = [{"content-type", "old"}, {"x", "other"}, {"content-type", "second"}]
+
+    for state <- [:unset, :set, :set_file, :set_chunked, :file, :chunked, :sent, :upgraded],
+        media <- ["text/html", "x/y; version=1", "", <<255>>, "bad\n", nil, :invalid],
+        option <- [[], [nil], [""], ["utf-8"], [<<254>>], ["bad\r"], ["bad\0"], [1]] do
+      args = [%{base | state: state, resp_headers: existing}, media | option]
+
+      assert prepare(Temper.Plug.Conn, :put_resp_content_type, args) ===
+               prepare(Plug.Conn, :put_resp_content_type, args),
+             inspect({state, media, option})
+    end
   end
 
   test "put and merge replace only the first matching header in place" do

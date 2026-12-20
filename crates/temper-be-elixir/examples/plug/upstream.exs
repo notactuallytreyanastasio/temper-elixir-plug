@@ -28,6 +28,8 @@ defmodule Upstream do
     update_resp_header: 4,
     put_req_header: 3,
     put_resp_header: 3,
+    put_resp_content_type: 2,
+    put_resp_content_type: 3,
     merge_req_headers: 2,
     merge_resp_headers: 2,
     prepend_req_headers: 2,
@@ -214,6 +216,7 @@ defmodule Upstream do
       true = {Temper.Middleware, :merge_entries, 2} in imports
       true = {Temper.Middleware, :prepend_headers, 2} in imports
       true = {Temper.Middleware, :put_header, 3} in imports
+      true = {Temper.Middleware, :content_type, 2} in imports
       true = {Temper.Middleware, :updated_header_value, 4} in imports
 
       false =
@@ -266,7 +269,7 @@ defmodule Upstream do
         count
       end
 
-    [3, 8, 8, 80, 12, 6] = counts
+    [3, 8, 8, 81, 12, 6] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = ExUnit.run()
     true = total == Enum.sum(counts)
   end
