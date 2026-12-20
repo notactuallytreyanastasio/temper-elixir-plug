@@ -322,6 +322,7 @@ enum Binding {
     },
     RunBeforeSend {
         module: String,
+        states: Option<String>,
         function: String,
     },
     MediaType {
@@ -613,7 +614,9 @@ impl Generator<'_> {
                 | Binding::PlugForward { module, function }
                 | Binding::PlugRun { module, function }
                 | Binding::Status { module, function }
-                | Binding::RunBeforeSend { module, function }
+                | Binding::RunBeforeSend {
+                    module, function, ..
+                }
                 | Binding::BeforeSend { module, function }
                 | Binding::BinaryMap {
                     module, function, ..
@@ -3566,12 +3569,18 @@ end"#
                     );
                 return Ok(("send_resp".to_owned(), 1, format!("{clauses}\n\n{body}")));
             }
-            Binding::RunBeforeSend { .. } => {
+            Binding::RunBeforeSend { states, .. } => {
                 if !self.callback_list(self.p.decls.type_params(decl), &sig, binding) {
                     return Err("expected <T>(List<fn (T): T>, T): T".into());
                 }
+                let allowed = match states {
+                    Some(name) => self.state_literals(m, name).ok_or(
+                        "states must name an exported String predicate comparing its argument to literal Plug states",
+                    )?,
+                    None => ":set, :set_file, :set_chunked".into(),
+                };
                 let body = format!(
-                    r#"def {name}(%Plug.Conn{{private: private}} = conn, state) when state in [:set, :set_file, :set_chunked] do
+                    r#"def {name}(%Plug.Conn{{private: private}} = conn, state) when state in [{allowed}] do
   result = {target}(private[:before_send] || [], %{{conn | state: state}})
 
   if result.state != state do

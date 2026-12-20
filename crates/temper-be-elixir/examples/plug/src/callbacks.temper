@@ -31,6 +31,11 @@ export let sendResponse<T>(
   sent
 }
 
+// Callbacks observe the selected delivery mode before the adapter runs.
+export let isPrepared(state: String): Boolean {
+  state == "set" || state == "set_file" || state == "set_chunked"
+}
+
 // Which Plug connection states still allow response preparation?
 export let isUnsent(state: String): Boolean {
   state == "unset" || state == "set" || state == "set_chunked" || state == "set_file"

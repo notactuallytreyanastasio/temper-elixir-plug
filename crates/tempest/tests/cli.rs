@@ -3727,7 +3727,19 @@ fn elixir_plug_string_and_branch_semantics() {
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 198 of 198\n"), "{out}{err}");
+            // Count the portable cases independently of the generated ExUnit runner.
+            let cases = files
+                .iter()
+                .flat_map(|(_, source)| source.lines())
+                .filter(|line| line.starts_with("test("))
+                .count();
+            assert!(cases >= 101, "missing Plug regressions: {cases}");
+            for backend in ["interp", "elixir"] {
+                assert!(
+                    out.contains(&format!("{backend}: Tests passed: {cases} of {cases}\n")),
+                    "{out}{err}"
+                );
+            }
         }
         // Recompile the real cookie encoder with a builder in place of its
         // interpolation. Require the same pure host ABI and exact Elixir.
@@ -7468,6 +7480,44 @@ fn elixir_query_bindings_check_decoder_ownership_and_opaque_types() {
             reject(source, &format!("{both},{repeat}"), "duplicate definition");
         }
     });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_callback_state_guard_uses_the_selected_temper_predicate() {
+    let source = include_str!("../../temper-be-elixir/examples/plug/src/callbacks.temper");
+    let config = r#"[{"kind":"run_before_send","module":"Temper.Example","function":"runCallbacks","states":"isPrepared"}]"#;
+    with_library(
+        "elixir-callback-states",
+        &[("elixir.bindings.json", config)],
+        |dir| {
+            let root = Path::new(dir);
+            let restricted =
+                source.replace(r#" || state == "set_file" || state == "set_chunked""#, "");
+            fs::write(root.join("callbacks.temper"), &restricted).unwrap();
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            let generated =
+                fs::read_to_string(root.join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
+            assert!(generated.contains("when state in [:set] do"), "{generated}");
+            for bad in [
+                r#"state == "other""#,
+                "isUnsent(state)",
+                "console.log(state); true",
+            ] {
+                let invalid = restricted.replace(
+                    "Boolean {\n  state == \"set\"\n}",
+                    &format!("Boolean {{\n  {bad}\n}}"),
+                );
+                fs::write(root.join("callbacks.temper"), invalid).unwrap();
+                let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+                assert!(
+                    code != 0 && format!("{out}{err}").contains("literal Plug states"),
+                    "{out}{err}"
+                );
+            }
+        },
+    );
 }
 
 #[cfg(feature = "elixir")]

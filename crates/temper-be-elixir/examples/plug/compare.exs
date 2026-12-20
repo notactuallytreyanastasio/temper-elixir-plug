@@ -2999,6 +2999,20 @@ defmodule PlugParityTest do
     end
   end
 
+  test "generated runner rejects unprepared states before invoking callbacks" do
+    input =
+      Temper.Plug.Conn.register_before_send(conn(:get, "/"), fn conn ->
+        send(self(), :unexpected_callback)
+        conn
+      end)
+
+    for state <- [:unset, :sent, :file, :chunked, :upgraded, :unknown, "set"] do
+      assert_raise FunctionClauseError, fn -> Temper.Plug.Conn.run_callbacks(input, state) end
+    end
+
+    refute_received :unexpected_callback
+  end
+
   test "generated runner enforces the final state independently of Plug delivery" do
     for state <- [:set, :set_file, :set_chunked] do
       input = conn(:get, "/") |> Plug.Conn.put_private(:opaque, make_ref())

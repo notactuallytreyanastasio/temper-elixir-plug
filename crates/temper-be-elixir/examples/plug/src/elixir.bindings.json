@@ -240,7 +240,7 @@
   },
   {
     "kind": "run_before_send", "module": "Temper.Plug.Conn",
-    "function": "runCallbacks"
+    "function": "runCallbacks", "states": "isPrepared"
   },
   {
     "kind": "send_resp", "module": "Temper.Plug.Conn",

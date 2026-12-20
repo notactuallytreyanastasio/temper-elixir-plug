@@ -607,3 +607,13 @@ test("only a prepared normal response selects delivery") {
     assert(sendAction<Int>(state, 1, 2, 3) == 3);
   }
 }
+
+test("callbacks run only for prepared response modes") {
+  for (let state of ["set", "set_file", "set_chunked"]) {
+    assert(isPrepared(state));
+    assert(isUnsent(state));
+  }
+  for (let state of ["unset", "file", "chunked", "sent", "upgraded", "other"]) {
+    assert(!isPrepared(state));
+  }
+}
