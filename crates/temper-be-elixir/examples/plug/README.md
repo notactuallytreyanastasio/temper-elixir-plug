@@ -55,12 +55,13 @@ a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 raises `FunctionClauseError`. The consumers treat other warnings as errors.
 
 A third [Mix consumer](isolated_mix.sh) builds the same native project
-without Plug on the code path. Its [eight tests](isolated_cases.exs) check
+without Plug on the code path. Its [nine tests](isolated_cases.exs) check
 application startup and uploads, a routed form POST, header validation,
 exception status and actions, missing adapter diagnostics and a two-request
 ETS session. They also run custom parser and store modules and check multipart
-file bytes and invalid UTF-8. This consumer runs separately from the upstream comparison VMs,
-which need the reference package to run their tests.
+file bytes and invalid UTF-8. The last test checks every remote type in
+the compiled library. This consumer runs separately from the upstream
+comparison VMs, which need the reference package to run their tests.
 
 For offline runs pass an archive directory to `./verify.sh` containing
 `plug-1.18.1.tar`, `mime-2.0.6.tar`, `plug_crypto-2.1.1.tar`,
@@ -794,6 +795,35 @@ Extra generated specs, such as `request_url/1`, are listed separately.
 These checks compare declarations. They do not prove that every value at
 runtime satisfies a declared type.
 
+### Remote type resolution
+
+The native fixture uses generated types in eleven declarations. A remote
+type can refer to a provider emitted later. The compiler selects a unique
+`plug_run` for `opts/0` and a unique `adapter_conn` for adapter results.
+Missing or ambiguous providers retain the host contract. Each parser
+already names its checked `media_type` provider, which owns `params/0`.
+The host build keeps upstream owners.
+
+| Generated consumer | Type provider |
+| --- | --- |
+| Builder, Parsers and Session.Store | `Temper.Plug.opts()` |
+| Parsers.parse/5 | `Temper.Plug.Conn.Utils.params()` |
+| Four connection metadata queries | `Temper.Plug.Conn.Adapter` |
+
+For example, the generated peer query carries this result type.
+
+```elixir
+@spec get_peer_data(Temper.Plug.Conn.t()) :: Temper.Plug.Conn.Adapter.peer_data()
+```
+
+The [isolated audit](isolated_cases.exs) reads BEAM abstract code for every
+module in the generated application. It follows remote references inside
+types, opaque types, specs and callbacks, including nested type arguments.
+Each owner must load and export the requested name and arity. The Elixir
+1.18.3 and OTP 27 build resolves 31 distinct remote types without Plug.
+This check needs debug information, so it runs before the separate stripped
+BEAM comparison.
+
 The [native reference inventory](NATIVE_API_COVERAGE.md#upstream-plug-references)
 tracks one direct import from Plug and zero upstream behaviour declarations.
 With `connection_struct`, the compiler selects a unique validated provider
@@ -856,8 +886,7 @@ directory and verifies that the VM cannot find `plug.app` or load Plug.
 The upload service accepts a host upload through its struct tag and path.
 Multipart errors use the exception tag to preserve host and native failures.
 Neither operation expands a host struct at compile time. Test header checks
-default to `true` when Plug's configuration is absent. This runtime check
-does not verify external typespec references or arbitrary parser plugins.
+default to `true` when Plug's configuration is absent.
 
 | Plug reference | Temper code | Elixir boundary |
 | --- | --- | --- |
