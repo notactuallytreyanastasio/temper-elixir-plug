@@ -780,6 +780,16 @@
       "to_change_id": "d753e975-0ecb-4e25-83fa-aa63e50a90f3",
       "weight": 1.0
     },
+    "27b9453f1a52f6e33454": {
+      "author": "Codex",
+      "created_at": "2026-12-20T13:17:21.147342431+00:00",
+      "edge_id": "27b9453f1a52f6e33454",
+      "edge_type": "leads_to",
+      "from_change_id": "2e992418-10fb-4ec4-a6f6-2111c012fd40",
+      "rationale": "Reuse the generated protocol and connection surface for signed actions",
+      "to_change_id": "aaaccb4b-f836-4b29-b50d-2a15125f9df6",
+      "weight": 1.0
+    },
     "27dd91bee7f1b47f4ab9": {
       "author": "Codex",
       "created_at": "2026-12-20T00:30:49.853976884+00:00",
@@ -1268,6 +1278,16 @@
       "from_change_id": "94792105-a7fb-4ddc-91c1-18f6eb60516e",
       "rationale": "Remove generated helper dispatch for Plug.Head when the policy proves safe",
       "to_change_id": "f28ea0b7-23e1-4bf7-a8f0-bf8346a226aa",
+      "weight": 1.0
+    },
+    "3ff3dca1510bf0ef6684": {
+      "author": "Codex",
+      "created_at": "2026-12-20T13:20:29.593955285+00:00",
+      "edge_id": "3ff3dca1510bf0ef6684",
+      "edge_type": "leads_to",
+      "from_change_id": "aaaccb4b-f836-4b29-b50d-2a15125f9df6",
+      "rationale": "Verify both signed form submission and rejection, the entire pinned suite and export inventories",
+      "to_change_id": "b6c376c3-bd94-48a4-9bdf-cd9b78c18de6",
       "weight": 1.0
     },
     "40aa3a014dafcc51bf46": {
@@ -4720,6 +4740,16 @@
       "to_change_id": "bc240738-c842-4166-ac98-147949213106",
       "weight": 1.0
     },
+    "ded43356c02a9540a1dc": {
+      "author": "Codex",
+      "created_at": "2026-12-20T13:20:30.360859448+00:00",
+      "edge_id": "ded43356c02a9540a1dc",
+      "edge_type": "leads_to",
+      "from_change_id": "b6c376c3-bd94-48a4-9bdf-cd9b78c18de6",
+      "rationale": "Cowboy is the only absent native module and accounts for all eight missing exports",
+      "to_change_id": "17b6a122-4b47-4a74-9481-714758f72fbb",
+      "weight": 1.0
+    },
     "defa1fa59c4ee95c8030": {
       "author": "Codex",
       "created_at": "2026-12-20T06:52:04.844675350+00:00",
@@ -6149,6 +6179,19 @@
       "title": "Pass all 12 upstream status tests and verify generated sender imports",
       "updated_at": "2026-12-20T00:09:08.662015286+00:00"
     },
+    "17b6a122-4b47-4a74-9481-714758f72fbb": {
+      "author": "Codex",
+      "change_id": "17b6a122-4b47-4a74-9481-714758f72fbb",
+      "created_at": "2026-12-20T13:20:30.138907225+00:00",
+      "description": "Prefer reusable compiler support for optional calls, defaults and deprecation metadata. Compare missing-dependency warnings and exit behavior, test forwarding when Plug.Cowboy is available and verify actual transport separately. Keep native struct compatibility, remaining host dependencies, conformance gaps and BEAM parity explicit.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Cover the eight legacy Plug.Adapters.Cowboy exports through optional host interop",
+      "updated_at": "2026-12-20T13:20:30.138907225+00:00"
+    },
     "17e88de0-5dc4-415a-86d9-1ceada224383": {
       "author": "Robert  Grayson",
       "change_id": "17e88de0-5dc4-415a-86d9-1ceada224383",
@@ -6829,9 +6872,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Complete the remaining ten Debugger action tests with generated connection and parser operations",
-      "updated_at": "2026-12-20T13:11:23.555713244+00:00"
+      "updated_at": "2026-12-20T13:20:29.747685792+00:00"
     },
     "2e9f7c16-9441-4e9f-899b-c4778dfd1c40": {
       "author": "Codex",
@@ -8752,9 +8795,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Port Plug.Debugger response selection and rendering for both connection profiles",
-      "updated_at": "2026-12-20T12:42:50.198432833+00:00"
+      "updated_at": "2026-12-20T13:20:29.933428515+00:00"
     },
     "6b53a502-ae7e-46a8-9ff3-5ee3573aa7c0": {
       "author": "Codex",
@@ -10525,6 +10568,20 @@
       "title": "Reuse pre-branch bindings on all continuing paths",
       "updated_at": "2026-12-19T21:32:21.234425002+00:00"
     },
+    "aaaccb4b-f836-4b29-b50d-2a15125f9df6": {
+      "author": "Codex",
+      "change_id": "aaaccb4b-f836-4b29-b50d-2a15125f9df6",
+      "created_at": "2026-12-20T13:16:46.132375157+00:00",
+      "description": "Temper orders and selects action encoding and return paths. Generated Elixir uses the exception protocol, escapes HTML, verifies the handler using Plug.Crypto before dispatch and halts after sending a 302. Require URL-encoded parsing and response helpers for the same connection. The return path remains a form field as in Plug. Keep Debugger strictly development-only.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "441b1810b647303694d6f7b0f0c8dac427e4b8a0"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Generate development-only Debugger action endpoints using Plug.Crypto and generated parsers",
+      "updated_at": "2026-12-20T13:17:20.928132858+00:00"
+    },
     "aadc2e6e-6d01-4af9-b8fc-f9d4f5c21e45": {
       "author": "Codex",
       "change_id": "aadc2e6e-6d01-4af9-b8fc-f9d4f5c21e45",
@@ -10868,6 +10925,20 @@
       "status": "completed",
       "title": "Share checked continuation forwarding between body reads and protocol upgrades",
       "updated_at": "2026-12-20T02:10:45.376613423+00:00"
+    },
+    "b6c376c3-bd94-48a4-9bdf-cd9b78c18de6": {
+      "author": "Codex",
+      "change_id": "b6c376c3-bd94-48a4-9bdf-cd9b78c18de6",
+      "created_at": "2026-12-20T13:20:29.213604746+00:00",
+      "description": "Full verify.sh passed. Reference, generated host and packaged native passed 565 tests plus 76 doctests each with no skips or exclusions, including all 36 Debugger tests. An unlisted fixture triggered the inventory guard. Mix 219 host and 60 native, 205 comparisons, three sets of 14 pipeline checks and 150 portable tests per target passed. CLI, Clippy and shared matrix passed with 54 interpreter matches and 39 known translation gaps. Host 350/362 and native 354/362 exports. Exact BEAM 2/13 with metadata, 8/13 without. HTML parity and removing host dependencies remain separate work.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "9b405e6f9d40f1577c778c9a940c810e962be685"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "All 31 Plug 1.18.1 test files and seven Debugger exports covered across three profiles",
+      "updated_at": "2026-12-20T13:20:29.443119974+00:00"
     },
     "b711138b-85c1-4847-b53e-c9eb5bf68383": {
       "author": "Codex",
