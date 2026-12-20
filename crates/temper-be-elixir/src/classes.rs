@@ -6,11 +6,7 @@ use temper_tmpl::{DeclId, DeclKind, Facts, Kids, Node, NodeId, analysis::walk};
 
 impl Generator<'_> {
     pub(super) fn implements(&self, class: DeclId, tag: DeclId) -> bool {
-        self.p
-            .decls
-            .supers(class)
-            .iter()
-            .any(|&t| temper_tmpl::analysis::nominal_decl(self.p, t) == Some(tag))
+        temper_tmpl::analysis::ancestors(self.p, class).contains(&tag)
     }
 
     pub(super) fn class_type(&self, id: NodeId, ty: temper_tmpl::TypeId) -> Code {

@@ -262,13 +262,12 @@ impl Generator<'_> {
         let mut defs = vec![];
         for &id in items {
             match self.p.nodes.get(id) {
-                // Empty interfaces are tags. Concrete structs carry the runtime tag.
-                Node::Interface { decl, members }
-                    if members.is_empty() && self.p.decls.supers(decl).is_empty() =>
-                {
-                    continue;
-                }
                 Node::Interface { decl, members } => {
+                    self.check_parents(id, decl)?;
+                    // Inherited methods dispatch through the declaring interface.
+                    if members.is_empty() {
+                        continue;
+                    }
                     self.modules.borrow_mut().defined.insert(decl);
                     defs.push(self.protocol(id, decl, members)?);
                 }

@@ -4,7 +4,7 @@
 use std::collections::{HashMap, HashSet};
 use temper_tmpl::{
     DeclId, DeclKind, Facts, Module, Node, Program,
-    analysis::{nominal_decl, walk},
+    analysis::{ancestors, nominal_decl, walk},
 };
 
 #[derive(Default)]
@@ -138,7 +138,7 @@ impl Effects {
                 _ => {}
             });
         }
-        // A virtual call may reach any direct implementation. Propagate
+        // A virtual call may reach any implementation. Propagate
         // reads, writes and the heap convention through the same call graph.
         for item in module.all_items() {
             let Node::Interface { decl, members } = p.nodes.get(item) else {
@@ -155,10 +155,7 @@ impl Effects {
                         decl: owner,
                         members,
                     } = p.nodes.get(class)
-                        && p.decls
-                            .supers(owner)
-                            .iter()
-                            .any(|&ty| nominal_decl(p, ty) == Some(decl))
+                        && ancestors(p, owner).contains(&decl)
                         && let Some(target) = implementation(p, members, method)
                     {
                         if p.decls.get(target).kind == DeclKind::Field {
@@ -211,8 +208,8 @@ impl Effects {
             let d = p.decls.get(id);
             d.kind == DeclKind::Constructor && owners.contains(&d.owner)
         }));
-        // Mutable handles always need a key. This backend admits only
-        // direct interfaces, so check those as well as concrete types.
+        // Mutable handles always need a key. An identity check
+        // through any ancestor also observes the concrete instance.
         let mut effects = Self {
             identity: owners,
             access,
@@ -222,10 +219,7 @@ impl Effects {
             if let Node::Class { decl, .. } = p.nodes.get(item)
                 && (unknown_identity
                     || compared.contains(&decl)
-                    || p.decls
-                        .supers(decl)
-                        .iter()
-                        .any(|&ty| nominal_decl(p, ty).is_none_or(|d| compared.contains(&d))))
+                    || ancestors(p, decl).iter().any(|d| compared.contains(d)))
             {
                 effects.identity.insert(decl);
             }

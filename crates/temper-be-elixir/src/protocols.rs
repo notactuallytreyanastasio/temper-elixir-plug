@@ -1,7 +1,10 @@
-//! Direct Temper interface implementations become Elixir protocols. The
+//! Temper interface implementations become Elixir protocols. The
 //! protocol receiver always comes first, even when a method threads state.
 use super::{Code, Generator, indent};
-use temper_tmpl::{DeclId, DeclKind, Facts, Kids, Node, NodeId, analysis::nominal_decl};
+use temper_tmpl::{
+    DeclId, DeclKind, Facts, Kids, Node, NodeId,
+    analysis::{ancestors, nominal_decl},
+};
 
 impl Generator<'_> {
     // Mix consolidates library protocols before loading test/*.exs. Only
@@ -10,20 +13,39 @@ impl Generator<'_> {
         let p = self.p;
         let module = &p.modules[0];
         module.test_items.iter().any(|&item| {
-            let Node::Class { decl, .. } = p.nodes.get(item) else { return false };
-            p.decls.supers(decl).iter().any(|&ty| {
-                let parent = nominal_decl(p, ty);
-                module.items.iter().any(|&id| matches!(p.nodes.get(id),
-                    Node::Interface { decl, members } if Some(decl) == parent && !members.is_empty()))
+            let Node::Class { decl, .. } = p.nodes.get(item) else {
+                return false;
+            };
+            ancestors(p, decl).into_iter().any(|parent| {
+                module.items.iter().any(|&id| {
+                    matches!(p.nodes.get(id),
+                    Node::Interface { decl, members } if decl == parent && !members.is_empty())
+                })
             })
         })
+    }
+
+    // ancestors skips non-nominal bounds. Validate each direct edge first
+    // so an unknown parent cannot silently disappear from dispatch.
+    pub(super) fn check_parents(&self, id: NodeId, decl: DeclId) -> Result<(), String> {
+        let p = self.p;
+        for &ty in p.decls.supers(decl) {
+            let parent = nominal_decl(p, ty);
+            if !p.modules[0].all_items().any(|item| {
+                matches!(p.nodes.get(item),
+                Node::Interface { decl, .. } if Some(decl) == parent)
+            }) {
+                return Err(self.unsupported(id, "class supertypes"));
+            }
+        }
+        Ok(())
     }
 
     pub(super) fn protocol(&self, id: NodeId, decl: DeclId, members: Kids) -> Code {
         let p = self.p;
         let name = self.names.get(decl);
         let mut methods = Vec::new();
-        if !p.decls.supers(decl).is_empty() || p.decls.get(decl).facts.contains(Facts::FUN) {
+        if p.decls.get(decl).facts.contains(Facts::FUN) {
             return Err(self.unsupported(id, "Interface"));
         }
         for &item in p.nodes.list(members) {
@@ -74,9 +96,8 @@ impl Generator<'_> {
         let p = self.p;
         let mut defs = Vec::new();
         let concrete = self.names.get(class);
-        for &ty in p.decls.supers(class) {
-            let parent =
-                nominal_decl(p, ty).ok_or_else(|| self.unsupported(id, "class supertypes"))?;
+        self.check_parents(id, class)?;
+        for parent in ancestors(p, class) {
             let abstract_members = p.modules[0]
                 .all_items()
                 .find_map(|item| match p.nodes.get(item) {

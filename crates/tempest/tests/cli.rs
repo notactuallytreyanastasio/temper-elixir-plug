@@ -4148,11 +4148,61 @@ test("captured binding observes later assignments") { assert(changed() == 6); }
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_protocols_inherit_effects_and_identity_once_per_ancestor() {
+    let source = r#"export interface Reader<T> { public get value(): T; }
+export interface Left extends Reader<Int> {}
+export interface Right extends Reader<Int> { public bump(): Void; }
+export interface Both extends Left & Right {}
+export class Box(public var value: Int) extends Both {
+  public bump(): Void { value = value + 1; }
+}
+export let advance(obj: Both): Int {
+  obj.bump();
+  obj.value
+}
+export class Frozen(public value: Int) extends Left {}
+export let same(a: Reader<Int>?, b: Reader<Int>?): Boolean { a == b }
+"#;
+    let tests = r#"test("diamond inheritance") {
+  let box = new Box(4);
+  assert(advance(box) == 5);
+  assert(box.value == 5);
+  let x = new Frozen(1);
+  assert(same(x, x));
+  assert(!same(x, new Frozen(1)));
+}
+"#;
+    with_library(
+        "elixir-protocol-diamond",
+        &[("main.temper", source), ("a.test.temper", tests)],
+        |dir| {
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            let text =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+            assert_eq!(text.matches("defimpl Reader, for: Box do").count(), 1);
+            assert!(!text.contains("defprotocol Both"));
+            assert!(text.contains("Right.bump(obj, state)"));
+            assert!(text.contains("Reader.value(obj, state)"));
+            assert!(text.contains("%__MODULE__{temper_id: make_ref(), value: value}"));
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let (code, out, err) =
+                    tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                assert_eq!(code, 0, "{out}{err}");
+                assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_protocols_allow_exunit_implementations() {
     let source = r#"export interface Formatter { public format(key: String): String; }
 export let render(value: Formatter): String { value.format("id") }
 "#;
-    let tests = r#"class Stub extends Formatter {
+    let tests = r#"interface TestFormatter extends Formatter {}
+class Stub extends TestFormatter {
   public format(key: String): String { "test:${key}" }
 }
 test("test double") { assert(render(new Stub()) == "test:id"); }
