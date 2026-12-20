@@ -10,6 +10,16 @@
       "to_change_id": "1719be4e-98a6-40cf-9ea7-d0edb23e698b",
       "weight": 1.0
     },
+    "0104d7ef7273a01536a4": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:03:06.843720475+00:00",
+      "edge_id": "0104d7ef7273a01536a4",
+      "edge_type": "leads_to",
+      "from_change_id": "41743089-6366-42ca-b6be-38a605a05603",
+      "rationale": "Required by the original list operations fixture",
+      "to_change_id": "8af692d9-4dba-4da5-b305-5ec9f4ec0f71",
+      "weight": 1.0
+    },
     "022116c728aee7d7f3b9": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T21:32:21.475833715+00:00",
@@ -108,6 +118,16 @@
       "from_change_id": "7879a32c-60d7-4302-9739-cfe5b9cbafce",
       "rationale": "Readers need to see the alternatives and evidence alongside the backend.",
       "to_change_id": "cb4b48af-2385-4d89-accb-216468ef116c",
+      "weight": 1.0
+    },
+    "08cfe9d304458ed495e6": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:05:30.370783477+00:00",
+      "edge_id": "08cfe9d304458ed495e6",
+      "edge_type": "leads_to",
+      "from_change_id": "4a6203d3-8237-4b88-9025-48ba630034f6",
+      "rationale": "Verified in shared or Plug regressions",
+      "to_change_id": "90d3c6f0-0c30-438c-82b7-d28e647bff4c",
       "weight": 1.0
     },
     "0911f1cc6557e8049a79": {
@@ -1600,6 +1620,16 @@
       "to_change_id": "eb3a6717-ed41-4d35-add3-dd2975544c62",
       "weight": 1.0
     },
+    "7cb3f9dcc94cce97d105": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:03:07.432242966+00:00",
+      "edge_id": "7cb3f9dcc94cce97d105",
+      "edge_type": "leads_to",
+      "from_change_id": "41743089-6366-42ca-b6be-38a605a05603",
+      "rationale": "Required by the original list operations fixture",
+      "to_change_id": "a4303bb2-874a-4bdc-8b16-65b3b9ae5f1b",
+      "weight": 1.0
+    },
     "7d316dc701b6161cc1c5": {
       "author": "Codex",
       "created_at": "2026-12-20T02:53:53.902763819+00:00",
@@ -2490,6 +2520,16 @@
       "to_change_id": "6c3c700c-ef07-497b-a5be-4eb10c9cff86",
       "weight": 1.0
     },
+    "b5e57ccd3d59b18d805c": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:03:07.090104065+00:00",
+      "edge_id": "b5e57ccd3d59b18d805c",
+      "edge_type": "leads_to",
+      "from_change_id": "41743089-6366-42ca-b6be-38a605a05603",
+      "rationale": "Required by the original list operations fixture",
+      "to_change_id": "4a6203d3-8237-4b88-9025-48ba630034f6",
+      "weight": 1.0
+    },
     "b6ecfd3708be7513a4a5": {
       "author": "Codex",
       "created_at": "2026-12-20T00:48:32.533154797+00:00",
@@ -2628,6 +2668,16 @@
       "from_change_id": "918b391b-35a6-4b63-8e2e-685c74e6d724",
       "rationale": "Rerun parity checks after flattening interpolations",
       "to_change_id": "fbe05716-0aee-4a38-adb7-ac92c0974001",
+      "weight": 1.0
+    },
+    "c1d3b0ab48881c547a92": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:05:30.431122267+00:00",
+      "edge_id": "c1d3b0ab48881c547a92",
+      "edge_type": "leads_to",
+      "from_change_id": "a4303bb2-874a-4bdc-8b16-65b3b9ae5f1b",
+      "rationale": "Verified in shared or Plug regressions",
+      "to_change_id": "90d3c6f0-0c30-438c-82b7-d28e647bff4c",
       "weight": 1.0
     },
     "c2ec963733c07c118aeb": {
@@ -2890,6 +2940,16 @@
       "to_change_id": "d5e78ecf-46d3-497b-9644-07627fbe5dd7",
       "weight": 1.0
     },
+    "db3569b007cbb8206e97": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:05:30.311025422+00:00",
+      "edge_id": "db3569b007cbb8206e97",
+      "edge_type": "leads_to",
+      "from_change_id": "8af692d9-4dba-4da5-b305-5ec9f4ec0f71",
+      "rationale": "Verified in shared or Plug regressions",
+      "to_change_id": "90d3c6f0-0c30-438c-82b7-d28e647bff4c",
+      "weight": 1.0
+    },
     "dc464b7010fe673070ca": {
       "author": "Codex",
       "created_at": "2026-12-20T00:05:12.983536906+00:00",
@@ -2978,6 +3038,16 @@
       "from_change_id": "78ef6923-dc4e-432f-bbc1-6d329f46e810",
       "rationale": "The old ownership restriction is removed, but retention needs a workload.",
       "to_change_id": "668dd8a9-89bd-4b21-bea5-36b9adc37742",
+      "weight": 1.0
+    },
+    "e3267d65d5726e600bfd": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:05:30.562008018+00:00",
+      "edge_id": "e3267d65d5726e600bfd",
+      "edge_type": "leads_to",
+      "from_change_id": "90d3c6f0-0c30-438c-82b7-d28e647bff4c",
+      "rationale": "Exercise RewriteOn in the redirect pipeline",
+      "to_change_id": "5f0460f2-1d21-4732-9666-8060a686607d",
       "weight": 1.0
     },
     "e370f2e14ddb018899f9": {
@@ -4585,9 +4655,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Support immutable Listed callback arguments and stateful mapping in types-list-operations",
-      "updated_at": "2026-12-20T05:56:03.327084171+00:00"
+      "updated_at": "2026-12-20T06:04:52.397739904+00:00"
     },
     "42890873-bbf8-41a2-8fde-c14a814c21b6": {
       "author": "Codex",
@@ -4710,6 +4780,20 @@
       "status": "completed",
       "title": "Port status conversion with built-in and custom statuses",
       "updated_at": "2026-12-20T00:09:08.359974914+00:00"
+    },
+    "4a6203d3-8237-4b88-9025-48ba630034f6": {
+      "author": "Codex",
+      "change_id": "4a6203d3-8237-4b88-9025-48ba630034f6",
+      "created_at": "2026-12-20T06:02:55.899446577+00:00",
+      "description": "Elixir Enum accepts first-class callbacks directly except that reducers need swapped arguments. Evaluate the function once and retain normal capture restrictions.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "3aa6f62e54316b11dc4e7546d3092ce550049dc4"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Use the ordinary function ABI for collection callback values",
+      "updated_at": "2026-12-20T06:03:06.965417620+00:00"
     },
     "4a712bf5-27cb-4785-9599-fdcfa63116d9": {
       "author": "Codex",
@@ -5169,6 +5253,19 @@
       "status": "completed",
       "title": "Verify RewriteOn against all 13 upstream cases and 480 ordered combinations",
       "updated_at": "2026-12-20T03:45:46.742614418+00:00"
+    },
+    "5f0460f2-1d21-4732-9666-8060a686607d": {
+      "author": "Codex",
+      "change_id": "5f0460f2-1d21-4732-9666-8060a686607d",
+      "created_at": "2026-12-20T06:05:30.497385453+00:00",
+      "description": "Five upstream test files remain outside the runner. Start with SSL middleware, pin the upstream test file and distinguish 22 request tests from 13 configure tests. Check raw path and query, laziness of host resolution, HSTS options, status, logging, send and halt. Keep host TLS configuration an explicit gap.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Port Plug.SSL request handling with generated RewriteOn and Conn",
+      "updated_at": "2026-12-20T06:05:30.497385453+00:00"
     },
     "5f2c11c6-7c2b-4ad4-b7a2-86244948a477": {
       "author": "Codex",
@@ -5912,6 +6009,20 @@
       "title": "Prefix selection at 2048 elements takes about 46 reductions for a first match and 8235 for a miss",
       "updated_at": "2026-12-20T05:56:03.188363041+00:00"
     },
+    "8af692d9-4dba-4da5-b305-5ec9f4ec0f71": {
+      "author": "Codex",
+      "change_id": "8af692d9-4dba-4da5-b305-5ec9f4ec0f71",
+      "created_at": "2026-12-20T06:02:55.648113012+00:00",
+      "description": "Listed permits ListBuilder. Narrow only when all reads are invocations supplying known lists, with no escaping alias, reused literal or reassignment. Test mixed inputs and aliasing.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "00f5259ed22ec4b8ab722a3c9e4bcf6ca838334e"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Prove immutable Listed callback inputs at every direct invocation",
+      "updated_at": "2026-12-20T06:03:06.743065586+00:00"
+    },
     "8c4177b7-8e78-4279-b6c4-3e56de0a7c71": {
       "author": "Codex",
       "change_id": "8c4177b7-8e78-4279-b6c4-3e56de0a7c71",
@@ -6041,6 +6152,20 @@
       "status": "completed",
       "title": "Keep static literals on their owning module, including ExUnit-only classes",
       "updated_at": "2026-12-20T04:01:06.344142377+00:00"
+    },
+    "90d3c6f0-0c30-438c-82b7-d28e647bff4c": {
+      "author": "Codex",
+      "change_id": "90d3c6f0-0c30-438c-82b7-d28e647bff4c",
+      "created_at": "2026-12-20T06:05:30.166254889+00:00",
+      "description": "46 interpreter matches, one IR-only match, 47 named gaps, zero network deferrals. Clippy clean, 136 CLI tests passed. Checked the updated rewrite port separately with targeted CLI regression, 95 tests per target, 107 Mix tests, 171 local comparisons and 437 tests plus 76 doctests in both upstream runs including all 13 RewriteOn tests. Build before starting Mix to avoid concurrent replacement of its dependency.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "becb3ce3f44707dc717f4e34a696eb8064ff7178"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "List operations match all 68 lines and Plug RewriteOn uses a direct reducer",
+      "updated_at": "2026-12-20T06:05:30.241349410+00:00"
     },
     "918b391b-35a6-4b63-8e2e-685c74e6d724": {
       "author": "Codex",
@@ -6429,6 +6554,20 @@
       "status": "completed",
       "title": "Use readable receiver names and lexical Elixir aliases",
       "updated_at": "2026-12-19T21:00:03.357054952+00:00"
+    },
+    "a4303bb2-874a-4bdc-8b16-65b3b9ae5f1b": {
+      "author": "Codex",
+      "change_id": "a4303bb2-874a-4bdc-8b16-65b3b9ae5f1b",
+      "created_at": "2026-12-20T06:02:56.106624968+00:00",
+      "description": "Determine the callback convention after transitive effects settle. Snapshot a mutable receiver and propagate state through each local return. Preserve Enum.map when the callback needs no state. Reject assignment to captured locals.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "daf17cdf00a1a127531aad5fdb5d1f4d2af9596b"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Use Enum.map_reduce for stateful inline map callbacks",
+      "updated_at": "2026-12-20T06:03:07.229690743+00:00"
     },
     "a48624b9-ad1a-4a3f-b405-bd85d5e53b0d": {
       "author": "Codex",
