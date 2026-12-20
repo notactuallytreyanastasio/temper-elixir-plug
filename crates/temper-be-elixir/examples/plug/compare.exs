@@ -740,6 +740,103 @@ defmodule PlugParityTest do
     refute_received :expired
   end
 
+  test "query decoding preserves escaped separators, duplicate fields and arbitrary bytes" do
+    for input <- [
+          "",
+          "&",
+          "&&=&&",
+          "a=1&a=2",
+          "a=b=c&bare&=v",
+          "a%26b=c%3Dd&+a=π+π",
+          "q[]=x&q[]=y&nested[a][b]=3",
+          "a=b&a[c]=d&a[]=e",
+          "empty=&π=🐙"
+        ],
+        initial <- [%{}, [{"a", "initial"}, {"x", false}]] do
+      assert Temper.Plug.Conn.Query.decode(input, initial) ===
+               Plug.Conn.Query.decode(input, initial)
+    end
+
+    for byte <- 0..255 do
+      raw = <<byte, ?=, byte, ?&, ?x, ?=, byte>>
+
+      assert Temper.Plug.Conn.Query.decode(raw, %{}, ArgumentError, false) ===
+               Plug.Conn.Query.decode(raw, %{}, ArgumentError, false)
+    end
+  end
+
+  test "query errors preserve validation options and key-before-value order" do
+    for raw <- ["%FF=%FE", "good=%FF", <<"key=", 139>>, "ok=1&x=%C0%80"],
+        {exception, validation, expected} <- [
+          {ArgumentError, true, ArgumentError},
+          {Plug.Conn.InvalidQueryError, true, Plug.Conn.InvalidQueryError},
+          {Plug.Conn.InvalidQueryError, RuntimeError, RuntimeError}
+        ] do
+      reference =
+        assert_raise expected, fn -> Plug.Conn.Query.decode(raw, [], exception, validation) end
+
+      actual =
+        assert_raise expected, fn ->
+          Temper.Plug.Conn.Query.decode(raw, [], exception, validation)
+        end
+
+      assert actual == reference
+    end
+  end
+
+  test "query size counts bytes before decoding and accepts the exact limit" do
+    for raw <- ["π=🐙", "x=%FF", "a=1&b=2", ""] do
+      base = %{conn(:get, "/") | query_string: raw}
+      size = byte_size(raw)
+
+      for api <- [Plug.Conn, Temper.Plug.Conn] do
+        error =
+          assert_raise Plug.Conn.InvalidQueryError, fn ->
+            api.fetch_query_params(base, length: size - 1, length: size)
+          end
+
+        assert error.plug_status == 414
+
+        assert error.message ==
+                 "maximum query string length is #{size - 1}, got a query with #{size} bytes"
+
+        opts = [length: size, validate_utf8: false]
+        assert api.fetch_query_params(base, opts) === Plug.Conn.fetch_query_params(base, opts)
+      end
+    end
+  end
+
+  test "query params preserve existing values and cached fetch ignores even invalid options" do
+    for existing <- [
+          %{},
+          %{"x" => nil, "q" => false, "extra" => self()},
+          %{"x" => %{"path" => 3}}
+        ] do
+      base = %{conn(:get, "/?x[a]=1&q[]=2") | params: existing}
+      actual = Temper.Plug.Conn.fetch_query_params(base)
+      assert actual === Plug.Conn.fetch_query_params(base)
+      assert actual.params == Map.merge(actual.query_params, existing)
+      cached = %{actual | query_string: <<255>>}
+      assert Temper.Plug.Conn.fetch_query_params(cached, :invalid) === cached
+      assert Plug.Conn.fetch_query_params(cached, :invalid) === cached
+    end
+  end
+
+  test "a query pipeline keeps route parameters and sends the merged value" do
+    for {runner, api} <- [{Plug, Plug.Conn}, {Temper.Plug, Temper.Plug.Conn}] do
+      input = %{conn(:get, "/?id=query&suffix=%21") | params: %{"id" => "route"}}
+
+      output =
+        runner.run(input, [
+          &api.fetch_query_params/1,
+          fn c -> api.send_resp(c, 200, c.params["id"] <> c.params["suffix"]) end
+        ])
+
+      assert output.query_params["id"] == "query"
+      assert {200, _, "route!"} = sent_resp(output)
+    end
+  end
+
   test "inform forwards headers once and replaces only an explicitly returned payload" do
     for state <- [:unset, :set, :set_chunked, :set_file],
         name <- [:inform, :inform!],

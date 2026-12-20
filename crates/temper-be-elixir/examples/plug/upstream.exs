@@ -7,6 +7,7 @@ Application.put_env(:plug, :validate_header_keys_during_test, true)
 
 defmodule Upstream do
   @files %{
+    "plug/conn/query_test" => "7cf8bdff3e4fc49a44d8d05d91b473eed3a5d1640740a653b05041946fa9718e",
     "plug/session_test" => "37d67da0a03702847979da2ffe29843e1e92fd956b77c2fd6fced200d16d146c",
     "lib/plug/conn/cookies.ex" =>
       "02d9b0307623738ad2a14217d9b1577e225e00dcfb14a4d964e51c22821f8987",
@@ -25,6 +26,8 @@ defmodule Upstream do
     "plug/html_test" => "6e0494afea4dfca41e5609c9d118f09e873a5600c67bb2bd39034a0ffe8f01b0"
   }
   @conn [
+    fetch_query_params: 1,
+    fetch_query_params: 2,
     inform: 3,
     inform!: 3,
     upgrade_adapter: 3,
@@ -124,6 +127,14 @@ defmodule Upstream do
   # exercise the upstream dependency rather than this middleware.
   defp body("session", forms), do: Enum.reject(forms, &match?({:doctest, _, _}, &1))
 
+  defp body("conn/query", forms) do
+    Enum.filter(forms, fn
+      {:describe, _, ["decode", _]} -> true
+      {kind, _, _} when kind in [:use, :import] -> true
+      _ -> false
+    end)
+  end
+
   defp body("conn", forms) do
     Enum.filter(forms, fn
       {:test, _, _} = test -> selected?(test)
@@ -165,6 +176,12 @@ defmodule Upstream do
     )
 
     path
+  end
+
+  defp redirect({:import, _, [{:__aliases__, _, [:Plug, :Conn, :Query]}, _]}, "conn/query") do
+    quote do
+      import Temper.Plug.Conn.Query, only: [decode: 1]
+    end
   end
 
   defp redirect({:import, _, [{:__aliases__, _, [:Plug, :Conn, :Cookies]}]}, "conn/cookies") do
@@ -248,6 +265,9 @@ defmodule Upstream do
         "conn/cookies" ->
           {Plug.Conn.Cookies, Temper.Plug.Conn.Cookies, [decode: 1, encode: 1, encode: 2]}
 
+        "conn/query" ->
+          {Plug.Conn.Query, Temper.Plug.Conn.Query, [decode: 1]}
+
         "conn/status" ->
           {Plug.Conn.Status, Temper.Plug.Conn.Status, [code: 1, reason_atom: 1, reason_phrase: 1]}
       end
@@ -313,6 +333,13 @@ defmodule Upstream do
       false = Enum.any?(session_calls, fn {mod, _, _} -> mod in [Plug.Conn, Plug.Session] end)
       {_, sender} = List.keyfind(modules, Temper.Plug.Conn, 0)
       {:ok, {_, [imports: imports]}} = :beam_lib.chunks(sender, [:imports])
+      true = {Temper.Middleware, :query_params, 2} in imports
+      true = {Temper.Plug.Conn.Query, :decode, 4} in imports
+      false = {Plug.Conn.Query, :decode, 4} in imports
+      {_, query} = List.keyfind(modules, Temper.Plug.Conn.Query, 0)
+      {:ok, {_, [imports: query_calls]}} = :beam_lib.chunks(query, [:imports])
+      true = {Temper.Middleware, :query_pairs, 3} in query_calls
+      false = Enum.any?(query_calls, &match?({Plug.Conn.Query, :decode, _}, &1))
       true = {Temper.Middleware, :inform_action, 7} in imports
       false = {Temper.Middleware, :upgrade_adapter, 6} in imports
       false = {Temper.Middleware, :query_adapter, 2} in imports
@@ -364,6 +391,7 @@ defmodule Upstream do
             "session",
             "conn/status",
             "conn/cookies",
+            "conn/query",
             "plug"
           ] do
         {path, {:defmodule, meta, [module, [do: {:__block__, block, forms}]]}} =
@@ -406,7 +434,7 @@ defmodule Upstream do
         count
       end
 
-    [3, 8, 8, 122, 13, 12, 16, 6] = counts
+    [3, 8, 8, 126, 13, 12, 16, 5, 6] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = ExUnit.run()
     true = total == Enum.sum(counts)
   end
