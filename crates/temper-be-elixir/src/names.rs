@@ -60,6 +60,7 @@ pub(super) const RESERVED: &[&str] = &[
     "is_binary",
     "temper_get",
     "temper_at",
+    "temper_list_slice",
     "temper_boundary",
     "temper_step",
     "temper_slice",

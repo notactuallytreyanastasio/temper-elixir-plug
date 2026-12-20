@@ -394,7 +394,7 @@ impl Generator<'_> {
         {
             return fold.map(|code| indent(&code));
         }
-        if !main && let Some(value) = self.pair_delete(stmts).or_else(|| self.prepend(stmts)) {
+        if !main && let Some(value) = self.pair_delete(stmts).or_else(|| self.concatenate(stmts)) {
             return Ok(indent(&self.result(&value)));
         }
         let mut lines = vec![];
@@ -937,6 +937,15 @@ impl Generator<'_> {
                     }
                     ("core.type Listed.join()", [separator, callback]) => {
                         self.enumerate(receiver, *callback, "map_join", Some(*separator), lines)
+                    }
+                    ("core.type List.slice()" | "core.type Listed.slice()", [begin, end]) => {
+                        self.helpers.borrow_mut().insert("defp temper_list_slice(xs, first, last) do\n  start = Elixir.Kernel.max(first, 0)\n  Elixir.Enum.slice(xs, start, Elixir.Kernel.max(last - start, 0))\nend");
+                        Ok(format!(
+                            "temper_list_slice({}, {}, {})",
+                            self.eval(receiver, lines)?,
+                            self.eval(*begin, lines)?,
+                            self.eval(*end, lines)?
+                        ))
                     }
                     ("core.type Listed.map()", [callback]) => {
                         self.enumerate(receiver, *callback, "map", None, lines)

@@ -123,10 +123,10 @@ impl Generator<'_> {
             .then_some((list, key))
     }
 
-    // A private singleton builder followed by one append-all and a
-    // snapshot is just a cons. Require local operands and no insertion
+    // An unobserved list builder with a single append-all and snapshot
+    // becomes concatenation or cons. Require local operands and no insertion
     // index, so neither side can observe the builder or reorder effects.
-    pub(super) fn prepend(&self, stmts: &[NodeId]) -> Option<String> {
+    pub(super) fn concatenate(&self, stmts: &[NodeId]) -> Option<String> {
         use Node::*;
         let n = &self.p.nodes;
         let [init, append, ret] = stmts else {
@@ -163,13 +163,6 @@ impl Generator<'_> {
         let (literal, []) = method(make, "core.type List.toListBuilder()")? else {
             return None;
         };
-        let ListLit { items } = n.get(literal) else {
-            return None;
-        };
-        let [head] = n.list(items) else { return None };
-        let Local { local: first } = n.get(*head) else {
-            return None;
-        };
         let (dest, [items, index]) = method(expr, "core.type ListBuilder.addAll()")? else {
             return None;
         };
@@ -183,12 +176,28 @@ impl Generator<'_> {
         let Local { local: rest } = n.get(tail) else {
             return None;
         };
-        (matches!(n.get(*index), Omitted {})
-            && self.core_type(n.ty(tail), "core.type List")
-            && [source, dest]
+        if !matches!(n.get(*index), Omitted {})
+            || !self.core_type(n.ty(tail), "core.type List")
+            || ![source, dest]
                 .iter()
-                .all(|&id| matches!(n.get(id), Local {local} if local == builder)))
-        .then(|| format!("[{} | {}]", self.names.get(first), self.names.get(rest)))
+                .all(|&id| matches!(n.get(id), Local {local} if local == builder))
+        {
+            return None;
+        }
+        let right = self.names.get(rest);
+        match n.get(literal) {
+            Local { local } if self.core_type(n.ty(literal), "core.type List") => {
+                Some(format!("({} ++ {right})", self.names.get(local)))
+            }
+            ListLit { items } => {
+                let [head] = n.list(items) else { return None };
+                let Local { local } = n.get(*head) else {
+                    return None;
+                };
+                Some(format!("[{} | {right}]", self.names.get(local)))
+            }
+            _ => None,
+        }
     }
 
     // Match the whole body. The false flag is private, becomes true only
