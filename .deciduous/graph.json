@@ -900,6 +900,16 @@
       "to_change_id": "236a861d-822c-401f-8326-1a6f1ea25248",
       "weight": 1.0
     },
+    "29f8e5743c9d2417e784": {
+      "author": "Codex",
+      "created_at": "2026-12-20T14:53:52.797269766+00:00",
+      "edge_id": "29f8e5743c9d2417e784",
+      "edge_type": "leads_to",
+      "from_change_id": "a75af787-cf6e-40c4-b837-1d2cf2242922",
+      "rationale": "Fresh replacement build reproduced the status improvement",
+      "to_change_id": "37a20b0e-86b0-4c5b-be44-4dd3d8c9337c",
+      "weight": 1.0
+    },
     "2b00720e4eee613d5688": {
       "author": "Codex",
       "created_at": "2026-12-20T01:53:36.801700315+00:00",
@@ -1408,6 +1418,16 @@
       "from_change_id": "c0ad38d5-7c7e-4dda-99d9-1b199a2f1d98",
       "rationale": "Pinned integration rerun and original failing seed both pass",
       "to_change_id": "94792105-a7fb-4ddc-91c1-18f6eb60516e",
+      "weight": 1.0
+    },
+    "416ee1b3aaba2ed5e996": {
+      "author": "Codex",
+      "created_at": "2026-12-20T14:51:56.665349640+00:00",
+      "edge_id": "416ee1b3aaba2ed5e996",
+      "edge_type": "leads_to",
+      "from_change_id": "bab22f0b-352e-4f56-8dbc-f52b1d244a37",
+      "rationale": "The matrix isolated a checker-only mismatch",
+      "to_change_id": "a75af787-cf6e-40c4-b837-1d2cf2242922",
       "weight": 1.0
     },
     "4199752138512e3e3be3": {
@@ -2550,6 +2570,16 @@
       "to_change_id": "105f12f0-5d35-4d97-86cf-878a56d20f90",
       "weight": 1.0
     },
+    "7563596b7f02b47abe2d": {
+      "author": "Codex",
+      "created_at": "2026-12-20T14:53:54.069837169+00:00",
+      "edge_id": "7563596b7f02b47abe2d",
+      "edge_type": "leads_to",
+      "from_change_id": "37a20b0e-86b0-4c5b-be44-4dd3d8c9337c",
+      "rationale": "Inspecting different Code chunks revealed observable fallback divergence",
+      "to_change_id": "f295b3a1-14ea-4352-b948-0a8d49af12c2",
+      "weight": 1.0
+    },
     "756471a5a0a3da44f071": {
       "author": "Codex",
       "created_at": "2026-12-20T11:12:54.688601817+00:00",
@@ -2738,6 +2768,16 @@
       "from_change_id": "6a5311a2-bae7-4364-bde5-fdbf78a10a08",
       "rationale": "Typed policy and binary matching passed both standalone and upstream checks",
       "to_change_id": "99d2c498-7f6f-4c11-b38b-bf8b2009fbef",
+      "weight": 1.0
+    },
+    "7b4e56481559feb568c6": {
+      "author": "Codex",
+      "created_at": "2026-12-20T14:51:56.518870425+00:00",
+      "edge_id": "7b4e56481559feb568c6",
+      "edge_type": "leads_to",
+      "from_change_id": "9967d119-85b7-4f1b-b5a4-66664d225d99",
+      "rationale": "Enforce repeatable evidence for all upstream modules",
+      "to_change_id": "bab22f0b-352e-4f56-8dbc-f52b1d244a37",
       "weight": 1.0
     },
     "7b6c2b9d5e8932026f7d": {
@@ -7772,6 +7812,20 @@
       "title": "Verify all 13 session middleware tests and a two-request renewal followed by deletion",
       "updated_at": "2026-12-20T01:53:36.441805089+00:00"
     },
+    "37a20b0e-86b0-4c5b-be44-4dd3d8c9337c": {
+      "author": "Codex",
+      "change_id": "37a20b0e-86b0-4c5b-be44-4dd3d8c9337c",
+      "created_at": "2026-12-20T14:53:52.541224836+00:00",
+      "description": "Pinned verify passed on Elixir 1.18.3 OTP 27.3.4.1. Four runs each passed 565 upstream tests and 76 doctests, 205 host comparisons, Mix 222/65/9, replacement Cowboy 5. All 362 exports agree. Full 0 exact and lean 19, 20 equal Code and 33 differing LitT in both. Focused 13 tests 2 and 8 exact. Negative tests rejected swapped repeat Plug.Head and stale matrix. Fresh CLI passed 150 tests per interpreter and Elixir, all default and custom aliases, Rust unit and status CLI checks and strict Clippy.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "04cae16496b2243c800c2e5dc0b57c7298984f4c"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verified the complete 60-module Plug matrix and behavior suites",
+      "updated_at": "2026-12-20T14:53:53.118790884+00:00"
+    },
     "394187d3-702f-4184-a4fe-07582f7e6471": {
       "author": "Codex",
       "change_id": "394187d3-702f-4184-a4fe-07582f7e6471",
@@ -10798,9 +10852,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Build a reproducible full-package BEAM parity matrix for the 60 original Plug modules",
-      "updated_at": "2026-12-20T14:46:15.862531101+00:00"
+      "updated_at": "2026-12-20T14:53:53.349801746+00:00"
     },
     "999fd3da-2d3f-4466-9afd-576bd9655576": {
       "author": "Codex",
@@ -11241,6 +11295,20 @@
       "status": "completed",
       "title": "Keep path segmentation and missing query policy in Temper",
       "updated_at": "2026-12-20T04:33:35.969917850+00:00"
+    },
+    "a75af787-cf6e-40c4-b837-1d2cf2242922": {
+      "author": "Codex",
+      "change_id": "a75af787-cf6e-40c4-b837-1d2cf2242922",
+      "created_at": "2026-12-20T14:51:51.966435853+00:00",
+      "description": "Decoded ExCk differed in inferred code/1 clause order. Enumerating the default and custom maps directly preserves both sets of aliases and increases exact lean matches from 18 to 19 with no change to the 20 equal Code chunks.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "4b948f8372d37dde7d992e88f84f76223ed970f0"
+      },
+      "node_type": "observation",
+      "status": "completed",
+      "title": "Map enumeration order affects the checker clause list for Plug.Conn.Status",
+      "updated_at": "2026-12-20T14:51:56.958886113+00:00"
     },
     "a81d8c81-8f0f-44f4-869a-4970a409d185": {
       "author": "Codex",
@@ -11863,6 +11931,20 @@
       "status": "completed",
       "title": "Verify curated upstream Plug tests in isolated reference and generated runs",
       "updated_at": "2026-12-20T00:02:00.401819783+00:00"
+    },
+    "bab22f0b-352e-4f56-8dbc-f52b1d244a37": {
+      "author": "Codex",
+      "change_id": "bab22f0b-352e-4f56-8dbc-f52b1d244a37",
+      "created_at": "2026-12-20T14:51:51.682849545+00:00",
+      "description": "Compile upstream and generated packages in isolation with deterministic settings and only supporting dependencies. Require repeatability, export parity and a reviewed module-by-module chunk matrix in CI. Keep raw bytes, stripped bytes and Code comparisons separate from functional tests and the thirteen-module benchmark.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "b277f42375d573e8bc5035d9d3ff2f619be5a520"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Compare whole Plug packages twice per metadata profile under original names",
+      "updated_at": "2026-12-20T14:51:56.820450390+00:00"
     },
     "bbb582ba-90bd-4971-9640-71c3b23bd342": {
       "author": "Codex",
@@ -13610,6 +13692,19 @@
       "status": "completed",
       "title": "Lower exact single-field Plug policies into struct pattern clauses",
       "updated_at": "2026-12-20T06:50:35.099738608+00:00"
+    },
+    "f295b3a1-14ea-4352-b948-0a8d49af12c2": {
+      "author": "Codex",
+      "change_id": "f295b3a1-14ea-4352-b948-0a8d49af12c2",
+      "created_at": "2026-12-20T14:53:53.638271818+00:00",
+      "description": "MethodOverride returns a plain map, POST list body or URI body unchanged while upstream raises FunctionClauseError, ArgumentError or UndefinedFunctionError respectively. Head intentionally accepts any fallback. Add differential cases including custom Access and generated unfetched markers. Keep Temper policy and safe field guard, check generated code, benchmarks and package matrix. Next examine Unfetched helper differences and test transitive Mix selection.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Honor Access semantics and connection clauses on projected body parameters",
+      "updated_at": "2026-12-20T14:53:53.638271818+00:00"
     },
     "f2c0d789-bfb2-499b-afad-0ac6507a7ae8": {
       "author": "Codex",
