@@ -114,6 +114,67 @@ defmodule Consumer.DebuggerTest do
     refute body =~ ~s(<span class="ln">)
   end
 
+  defmodule ReferenceEndpoint do
+    use Plug.Debugger
+    def call(_, fail), do: fail.()
+  end
+
+  defmodule GeneratedEndpoint do
+    use Temper.Plug.Debugger
+    def call(_, fail), do: fail.()
+  end
+
+  defmodule QueueError do
+    defexception message: "queue <full>", plug_status: :too_many_requests
+  end
+
+  test "endpoint selects status, delivers once and propagates the normalized failure" do
+    stack = [{Map, :fetch!, [%{}, :job], file: ~c"jobs.ex", line: 8}]
+    failure = %QueueError{}
+
+    for {kind, reason, status} <- [
+          {:error, failure, 429},
+          {:error, :badarg, 500},
+          {:throw, {:retry, failure}, 500},
+          {:exit, {:shutdown, {:failed_to_start_child, :jobs, {failure, stack}}}, 500}
+        ],
+        accept <- ["text/html", "text/plain"],
+        sent <- [false, true] do
+      normalized = Exception.normalize(kind, reason, stack)
+
+      run = fn test, conn_api, endpoint ->
+        conn = %{test.conn(:post, "/jobs") | req_headers: [{"accept", accept}]}
+
+        fail = fn ->
+          if sent, do: conn_api.send_resp(conn, 202, "queued")
+          # Give both endpoints identical frames, including the original arguments.
+          :erlang.raise(kind, reason, stack)
+        end
+
+        try do
+          endpoint.call(conn, fail)
+          flunk("endpoint swallowed the failure")
+        catch
+          ^kind, ^normalized -> assert __STACKTRACE__ == stack
+        end
+
+        assert_received {:plug_conn, :sent}
+        refute_received {:plug_conn, :sent}
+        test.sent_resp(conn)
+      end
+
+      expected = run.(Plug.Test, Plug.Conn, ReferenceEndpoint)
+
+      if sent do
+        assert {202, _, "queued"} = expected
+      else
+        assert {^status, _, _} = expected
+      end
+
+      assert run.(Test, Conn, GeneratedEndpoint) == expected
+    end
+  end
+
   defmodule Endpoint do
     use Temper.Plug.Debugger, style: [primary: "#c0ffee"], banner: {__MODULE__, :banner, []}
 
