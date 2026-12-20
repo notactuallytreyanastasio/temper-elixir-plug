@@ -34,9 +34,44 @@ for {name, handler, api} <- [
         |> call({:before_send, kind})
       end
 
+      def call(conn, {:stream, chunks, kind}) do
+        current = @api.send_chunked(conn, 200)
+        send(self(), {:event, {:started, current.status, current.state, current.resp_headers}})
+
+        # A per-request buffer must be released even when the producer fails.
+        source =
+          Stream.resource(
+            fn ->
+              buffer = :ets.new(:chunks, [:ordered_set, :private])
+              :ets.insert(buffer, Enum.with_index(chunks, fn chunk, i -> {i, chunk} end))
+              {buffer, 0}
+            end,
+            fn {buffer, i} ->
+              case :ets.take(buffer, i) do
+                [{_, data}] -> {[data], {buffer, i + 1}}
+                [] -> fail(kind)
+              end
+            end,
+            fn {buffer, _} ->
+              :ets.delete(buffer)
+              send(self(), {:event, {:cleanup, :ets.info(buffer)}})
+            end
+          )
+
+        Enum.reduce(source, current, fn data, acc ->
+          {:ok, next} = @api.chunk(acc, data)
+          send(self(), {:event, {:body, next.resp_body}})
+          next
+        end)
+      end
+
       def call(conn, {timing, kind}) do
         if timing == :after_send, do: @api.send_resp(conn, 202, "accepted")
 
+        fail(kind)
+      end
+
+      defp fail(kind) do
         case kind do
           :error -> raise Consumer.Rejected
           :exit -> exit(:stopped)
@@ -74,9 +109,9 @@ defmodule Consumer.ErrorPipelineTest do
     end
   end
 
-  defp run(test, api, pipeline, opts) do
+  defp run(test, api, pipeline, opts, method \\ :get) do
     input =
-      Enum.reduce([:first, :second], test.conn(:get, "/submit"), fn label, conn ->
+      Enum.reduce([:first, :second], test.conn(method, "/submit"), fn label, conn ->
         api.register_before_send(conn, fn current ->
           send(self(), {:event, {label, current.status}})
           api.put_resp_header(current, "x-callback", Atom.to_string(label))
@@ -96,7 +131,43 @@ defmodule Consumer.ErrorPipelineTest do
           {kind, reason}
       end
 
-    {caught, test.sent_resp(input), events([])}
+    response =
+      case opts do
+        {:stream, _, _} ->
+          assert_raise RuntimeError, ~r/no sent response available/, fn ->
+            test.sent_resp(input)
+          end
+
+          :streamed
+
+        _ ->
+          test.sent_resp(input)
+      end
+
+    {caught, response, events([])}
+  end
+
+  for {method, snapshots} <- [
+        {:get, [<<97, 0, 255>>, <<97, 0, 255>>, <<97, 0, 255, 98, 1>>]},
+        {:head, ["", "", ""]}
+      ] do
+    test "failed chunk producer on #{method} cleans up without sending another response" do
+      method = unquote(method)
+
+      for chunks <- [[], [["a", [0, 255]]], [["a", [0, 255]], [[], ""], ["b" | <<1>>]]],
+          {kind, reason} <- [error: %Consumer.Rejected{}, throw: :cancel, exit: :stopped] do
+        opts = {:stream, chunks, kind}
+        expected = run(Plug.Test, Plug.Conn, Consumer.ReferenceErrors, opts, method)
+        actual = run(Temper.Plug.Test, Temper.Plug.Conn, Consumer.GeneratedErrors, opts, method)
+        assert actual === expected
+        {{^kind, ^reason}, :streamed, trace} = actual
+        assert [{:second, 200}, {:first, 200}, {:started, 200, :chunked, headers} | rest] = trace
+        assert {"x-callback", "first"} in headers
+
+        bodies = Enum.take(unquote(snapshots), length(chunks))
+        assert rest == Enum.map(bodies, &{:body, &1}) ++ [{:cleanup, :undefined}, :sent]
+      end
+    end
   end
 
   defp recovery(failure) do
