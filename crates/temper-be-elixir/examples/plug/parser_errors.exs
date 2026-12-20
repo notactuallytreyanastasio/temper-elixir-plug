@@ -146,10 +146,13 @@ defmodule ParserErrorsTest do
               else: Plug.Parsers.BadEncodingError
   @upload if hd(System.argv()) == "native", do: Temper.Plug.UploadError, else: Plug.UploadError
 
-  defp multipart(disposition, bytes) do
+  @upload_value if hd(System.argv()) == "native", do: Temper.Plug.Upload, else: Plug.Upload
+
+  defp multipart(disposition, bytes, extra \\ "") do
     body =
       "--testboundary\r\nContent-Disposition: form-data; " <>
         disposition <>
+        extra <>
         "\r\n\r\n" <> bytes <> "\r\n--testboundary--\r\n"
 
     Temper.Plug.Test.conn(:post, "/", body)
@@ -157,6 +160,46 @@ defmodule ParserErrorsTest do
       "content-type",
       "multipart/form-data; boundary=testboundary"
     )
+  end
+
+  test "multipart files follow their new owner across request exit" do
+    start_supervised!(Temper.Plug.Upload)
+    parent = self()
+    bytes = <<0, 255, 1>>
+
+    for type <- [nil, "application/octet-stream"] do
+      request =
+        Task.async(fn ->
+          header = if type, do: "\r\nContent-Type: " <> type, else: ""
+          input = multipart("name=file; filename=image.bin", bytes, header)
+          upload = ParserPipeline.call(input, []).params["file"]
+          :ok = Temper.Plug.Upload.give_away(upload, parent)
+          upload
+        end)
+
+      upload = Task.await(request)
+      assert is_struct(upload, @upload_value)
+      assert upload.filename == "image.bin"
+      assert upload.content_type == type
+      assert File.read!(upload.path) == bytes
+      assert {:error, :unknown_path} = Temper.Plug.Upload.give_away(upload, parent, request.pid)
+
+      recipient =
+        Task.async(fn ->
+          receive do
+            :done -> :ok
+          end
+        end)
+
+      assert :ok = Temper.Plug.Upload.give_away(upload, recipient.pid)
+      send(recipient.pid, :done)
+      Task.await(recipient)
+
+      assert Enum.any?(1..100, fn _ ->
+               Process.sleep(10)
+               not File.exists?(upload.path)
+             end)
+    end
   end
 
   test "invalid form fields, multipart bodies and filenames preserve the selected encoding error" do

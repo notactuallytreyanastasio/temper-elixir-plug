@@ -351,6 +351,13 @@ defmodule PlugParityTest do
     end
   end
 
+  test "generated upload values have the upstream fields and defaults" do
+    for fields <- [[], [path: "/tmp/file", filename: "file", content_type: "text/plain"]] do
+      assert Map.from_struct(struct!(Temper.Plug.Upload, fields)) ==
+               Map.from_struct(struct!(Plug.Upload, fields))
+    end
+  end
+
   test "upload transfer rejects unknown paths and stale owners without deleting the file" do
     for api <- [Plug.Upload, Temper.Plug.Upload] do
       owner = self()

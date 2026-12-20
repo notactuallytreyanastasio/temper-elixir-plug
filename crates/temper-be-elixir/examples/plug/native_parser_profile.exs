@@ -22,6 +22,7 @@ native =
 
     %{"kind" => "multipart_parser"} = parser ->
       parser
+      |> Map.put("native_upload", true)
       |> Map.put("bad_encoding", "Temper.Plug.Parsers.BadEncodingError")
       |> Map.put("parse_error", "Temper.Plug.Parsers.ParseError")
 
