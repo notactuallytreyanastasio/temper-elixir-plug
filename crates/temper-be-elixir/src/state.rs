@@ -284,7 +284,12 @@ impl Effects {
             generator
                 .qnames
                 .get(p.decls.get(target).owner)
-                .is_some_and(|name| name.to_string() == "core.type StringBuilder")
+                .is_some_and(|name| {
+                    matches!(
+                        name.to_string().as_str(),
+                        "core.type StringBuilder" | "core.type Deque"
+                    )
+                })
         }));
         work.extend(collection_users);
         // Mutable handles always need a key. An identity check

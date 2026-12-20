@@ -38,7 +38,7 @@ functions-defaulting	non-literal or mutable module binding
 functions-named-args	non-literal or mutable module binding
 regression-minimal-repro	pass
 types-dense-bit-vector	New
-types-deque	core.type Deque.get isEmpty()
+types-deque	pass
 types-float-ops	core.type Float64.near()
 types-string-build	pass
 types-string-indices	pass

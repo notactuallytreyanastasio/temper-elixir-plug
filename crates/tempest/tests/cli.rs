@@ -7582,6 +7582,50 @@ test("private calls preserve source order") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_deque_preserves_shared_state_and_panics() {
+    let source = r#"
+let rotate(q: Deque<Int?>): Void { q.add(q.removeFirst()); }
+test("nullable FIFO elements, aliasing and independent handles") {
+  let q = new Deque<Int?>();
+  let other = new Deque<Int?>();
+  let alias = q;
+  q.add(7);
+  alias.add(null);
+  q.add(3);
+  rotate(alias);
+  assert(alias.removeFirst() == null);
+  assert(q.removeFirst() == 3);
+  assert(!alias.isEmpty);
+  assert(other.isEmpty);
+  assert(alias.removeFirst() == 7);
+  assert(q.isEmpty);
+}
+"#;
+    with_library("elixir-deque", &[("main.temper", source)], |dir| {
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_none() {
+            return;
+        }
+        let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+        assert_eq!(code, 0, "{out}{err}");
+        assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+        fs::write(
+            Path::new(dir).join("main.temper"),
+            r#"let q = new Deque<Int>(); console.log("${q.removeFirst()}");"#,
+        )
+        .unwrap();
+        for backend in ["interp", "elixir"] {
+            let (code, out, err) = tempest(&["run", "-w", dir, "--library", "a", "-b", backend]);
+            assert_ne!(code, 0, "{backend}: {out}{err}");
+            assert!(
+                format!("{out}{err}").contains("removeFirst on an empty Deque"),
+                "{backend}: {out}{err}"
+            );
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_module_inputs_forward_handles_across_recursive_calls() {
     let source = r#"
 let counts = new MapBuilder<String, Int>();

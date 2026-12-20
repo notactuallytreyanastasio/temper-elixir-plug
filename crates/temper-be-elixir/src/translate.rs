@@ -12,6 +12,8 @@ mod classes;
 mod clauses;
 #[path = "collections.rs"]
 mod collections;
+#[path = "deque.rs"]
+mod deque;
 #[path = "expressions.rs"]
 mod expressions;
 #[path = "exunit.rs"]
@@ -1327,6 +1329,7 @@ end"#
             This {} => Ok(self.receiver.into()),
             New { args, .. } if self.effects.map_calls.contains(&id) && self.p.nodes.list(args).is_empty() => Ok(self.new_map_builder("{[], %{}}")),
             New { args, .. } if self.effects.list_calls.contains(&id) && self.p.nodes.list(args).is_empty() => Ok(self.new_list_builder("[]")),
+            New { ctor, args, .. } if self.qname(ctor) == "core.type Deque.constructor()" && self.p.nodes.list(args).is_empty() => Ok(self.new_deque()),
             New { ctor, args, .. } if self.qname(ctor) == "core.type StringBuilder.constructor()" => {
                 if !self.p.nodes.list(args).is_empty() {
                     return Err(self.unsupported(id, "StringBuilder constructor arity"));
