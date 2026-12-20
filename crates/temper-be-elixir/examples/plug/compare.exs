@@ -254,6 +254,91 @@ defmodule PlugParityTest do
     assert [{:available, :new}] == :ets.lookup(table, :available)
   end
 
+  @transports [Plug.Adapters.Test.Conn, Temper.Plug.Adapters.Test.Conn]
+
+  defp transport_state(method) do
+    %{method: method, owner: self(), ref: make_ref(), chunks: nil, req_body: <<255, 0, 207, 128>>}
+  end
+
+  test "test transport reads byte boundaries and keeps the unconsumed suffix" do
+    for adapter <- @transports do
+      state = transport_state("POST")
+      assert {:more, "", ^state} = adapter.read_req_body(state, length: 0)
+      assert {:more, <<255, 0, 207>>, tail} = adapter.read_req_body(state, length: 3)
+      assert tail == %{state | req_body: <<128>>}
+      assert {:ok, <<128>>, done} = adapter.read_req_body(tail, length: 1)
+      assert {:ok, "", ^done} = adapter.read_req_body(done)
+      assert {:ok, <<255, 0, 207, 128>>, ^done} = adapter.read_req_body(state, length: 8)
+      assert_raise ArgumentError, fn -> adapter.read_req_body(state, length: -1) end
+    end
+  end
+
+  test "HEAD suppresses file access, body conversion and chunk writes" do
+    for adapter <- @transports do
+      %{ref: ref} = state = transport_state("HEAD")
+      assert {:ok, "", ^state} = adapter.send_resp(state, 200, [], :invalid_iodata)
+      assert_receive {^ref, {200, [], ""}}
+      assert {:ok, "", ^state} = adapter.send_file(state, 204, [], :invalid_path, 0, :all)
+      assert_receive {^ref, {204, [], ""}}
+      assert {:ok, "", ^state} = adapter.chunk(state, :invalid_iodata)
+      refute_received {^ref, _}
+    end
+  end
+
+  @tag :tmp_dir
+  test "test transport delivers whole files and exact byte ranges", %{tmp_dir: dir} do
+    path = Path.join(dir, "payload")
+    bytes = <<255, 0, 1, 128>>
+    File.write!(path, bytes)
+    on_exit(fn -> File.rm!(path) end)
+    for adapter <- @transports, {offset, count, expected} <- [{0, :all, bytes}, {1, 2, <<0, 1>>}, {2, :all, <<1, 128>>}] do
+      %{ref: ref} = state = transport_state("GET")
+      assert {:ok, ^expected, ^state} = adapter.send_file(state, 206, [], path, offset, count)
+      assert_receive {^ref, {206, [], ^expected}}
+    end
+  end
+
+  test "nested response iodata is delivered to the owner and chunks accumulate" do
+    for adapter <- @transports do
+      %{ref: ref} = state = transport_state("GET")
+      task = Task.async(fn -> adapter.send_resp(state, 200, [], [0, [<<255>>, "x"]]) end)
+      assert {:ok, <<0, 255, 120>>, ^state} = Task.await(task)
+      assert_receive {^ref, {200, [], <<0, 255, 120>>}}
+      assert {:ok, "", open} = adapter.send_chunked(state, 200, [])
+      assert {:ok, "ab", next} = adapter.chunk(open, ["a", [98]])
+      assert {:ok, "abc", final} = adapter.chunk(next, "c")
+      assert final == %{state | chunks: "abc"}
+      refute_received {^ref, _}
+    end
+  end
+
+  test "test transport notifications keep order and report refused upgrades" do
+    for adapter <- @transports do
+      %{ref: ref} = state = transport_state("GET")
+      assert :ok = adapter.inform(state, 103, [])
+      assert :ok = adapter.push(state, "/a", [])
+      assert {:ok, ^state} = adapter.upgrade(state, :supported, [1])
+      assert {:error, :not_supported} = adapter.upgrade(state, :not_supported, [2])
+      events = for _ <- 1..4 do
+        assert_receive {^ref, kind, event}
+        {kind, event}
+      end
+      assert events == [inform: {103, []}, push: {"/a", []}, upgrade: {:supported, [1]}, upgrade: {:not_supported, [2]}]
+    end
+  end
+
+  test "generated test payload supports metadata queries and test header validation" do
+    input = conn(:get, "/")
+    {_, state} = input.adapter
+    request = %{input | adapter: {Temper.Plug.Adapters.Test.Conn, state}}
+    for callback <- [:get_peer_data, :get_sock_data, :get_ssl_data, :get_http_protocol] do
+      assert apply(Temper.Plug.Conn, callback, [request]) == apply(Plug.Conn, callback, [input])
+    end
+    assert_raise Plug.Conn.InvalidHeaderError, fn ->
+      Temper.Plug.Conn.put_req_header(request, "Mixed-Case", "value")
+    end
+  end
+
   test "adapter construction preserves the entire connection including raw path bytes" do
     adapter = {__MODULE__, %{ref: make_ref()}}
     headers = [{"x-example", "first"}, {"x-example", "second"}]
