@@ -472,6 +472,27 @@ defmodule Consumer.UploadPipelineTest do
     end
   end
 
+  test "overwritten multipart files remain request-owned until exit" do
+    first = {:file, @payload}
+    last = {:file, "replacement"}
+
+    for {fields, visible} <- [
+          {[{"job[file]", first}, {"job[file]", last}],
+           %{"job" => %{"file" => {"job.bin", "replacement"}}}},
+          {[{"job[files][]", first}, {"job[files][]", last}, {"job", "cancelled"}],
+           %{"job" => "cancelled"}},
+          {[{"job", first}, {"job[file]", last}, {"job[file]", "cancelled"}],
+           %{"job" => %{"file" => "cancelled"}}}
+        ],
+        subtype <- ["form-data", "mixed"],
+        mode <- [:normal, :kill],
+        profile <- [@reference, @generated] do
+      {params, contents} = observe_all_files(mode, fn -> convert(profile, fields, subtype) end)
+      assert params == {visible, Map.put(visible, "source", "query")}
+      assert Enum.sort(contents) == Enum.sort([@payload, "replacement"])
+    end
+  end
+
   def convert_parts(parts, conn, api, action, marker) do
     values = Enum.map(parts, fn {name, headers, body} -> {name, headers, normalize(body)} end)
     send(self(), {:converted, marker, values})
