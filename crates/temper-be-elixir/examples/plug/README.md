@@ -631,6 +631,40 @@ verified HTTPS tests also send a form POST with `_method=pAtCh`. The
 and returns `PATCH:42:edited` from the PATCH route. Both listeners shut
 down after the requests.
 
+### JSON requests over Cowboy
+
+The [test application](cowboy_router.ex) accepts JSON and form bodies.
+Its parser error handler uses `Plug.Exception.status/1` to choose a status,
+returns that number in a JSON error object and halts. The response format
+is an application choice. The [client](cowboy_http.exs) checks status,
+content type, byte length and decoded JSON on every response.
+
+Each connection sends the following nine POST requests to
+`/json/a%2Fb?id=query&value=default` in order. Successful responses show
+the decoded route ID `a/b` and retain the query default unless the body
+overrides it.
+
+| Input | Expected outcome |
+| --- | --- |
+| JSON object with conflicting ID, Unicode and a mixed list | 200 with route ID, body value and list |
+| Vendor JSON array | 200 with the array under `_json` |
+| Truncated object | 400 |
+| JSON with charset parameter | 200 with a boolean false overriding the query |
+| Invalid UTF-8 in a vendor JSON string | 400 |
+| JSON null | 200 with null under `_json` |
+| Empty text/plain request | 415 |
+| Empty application/json request | 200 with only route and query values |
+| Nested vendor JSON object | 200 with the nested value intact |
+
+Each error is followed by a successful request on the same socket.
+HTTP/1.1 uses one connection with content lengths and another with chunked
+requests. HTTP/2 uses nine successive streams and retains the header
+compression state. All three run over cleartext and verified TLS against
+Plug 1.18.1 and the replacement with both precompiled and Mix-built
+plug_cowboy. This gives 54 responses per build and 162 overall, including
+108 HTTP/1.1 requests and 54 HTTP/2 streams. These counts are separate
+from the in-process request matrix and the streaming scenarios below.
+
 ### Streaming HTTP bodies
 
 The [wire tests](cowboy_http.exs) run the same `/stream` route against
@@ -668,8 +702,9 @@ form POST to the same port must return 201 with the expected body.
 ### HTTP/2 flow control and cancellation
 
 The same three builds accept cleartext HTTP/2 with prior knowledge and
-verified TLS with `h2` negotiated via ALPN. Each build runs three scenarios
-over each transport, for 18 connections and 36 request streams in total.
+verified TLS with `h2` negotiated via ALPN. Each build runs three flow-control scenarios
+over each transport, for 18 connections and 36 request streams in this
+group. The JSON connections are counted separately.
 The [wire client](cowboy_http.exs) uses the pinned Cowlib frame and header
 codecs. It keeps both HPACK tables across streams on the same socket and
 reads frame lengths independently of TCP and TLS boundaries.
