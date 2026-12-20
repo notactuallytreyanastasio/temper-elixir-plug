@@ -281,6 +281,10 @@ enum Binding {
         connection: String,
         wrapper: String,
     },
+    Exception {
+        module: String,
+        function: String,
+    },
     ExceptionWrapper {
         module: String,
         function: String,
@@ -598,6 +602,7 @@ impl Generator<'_> {
                 | Binding::ErrorHandler {
                     module, function, ..
                 }
+                | Binding::Exception { module, function }
                 | Binding::ExceptionWrapper { module, function }
                 | Binding::ResponseCookie { module, function }
                 | Binding::Logger {
@@ -1052,6 +1057,9 @@ impl Generator<'_> {
                     ("__before_compile__", 1),
                     ("behaviour_info", 1),
                 ],
+                Binding::Exception { .. } => {
+                    &[("message", 1), ("__struct__", 0), ("__struct__", 1)]
+                }
                 Binding::ExceptionWrapper { .. } => &[
                     ("reraise", 1),
                     ("reraise", 3),
@@ -1671,6 +1679,7 @@ end"#
                 b,
                 Binding::ModuleResolver { .. }
                     | Binding::ByteEscape { .. }
+                    | Binding::Exception { .. }
                     | Binding::ExceptionWrapper { .. }
                     | Binding::QueryPair { .. }
                     | Binding::QueryEncoder { .. }
@@ -1933,6 +1942,54 @@ end"#
     }
 
     // Extract data without executing user code during Elixir compilation.
+    // The declaration must be safe to embed at module compile time.
+    fn literal_status(&self, item: temper_tmpl::NodeId) -> Option<(i32, &str)> {
+        let n = &self.p.nodes;
+        let Node::New { args, .. } = n.get(item) else {
+            return None;
+        };
+        if !self.core_type(n.ty(item), "core.type Pair") {
+            return None;
+        }
+        let [key, text] = n.list(args) else {
+            return None;
+        };
+        let Node::Int32Lit { value: code } = n.get(*key) else {
+            return None;
+        };
+        let Node::StringLit { value } = n.get(*text) else {
+            return None;
+        };
+        (100..=999)
+            .contains(&code)
+            .then(|| (code, self.p.strings.get(value)))
+    }
+
+    fn exception_defaults(&self, body: temper_tmpl::NodeId, result: TypeId) -> Option<String> {
+        let n = &self.p.nodes;
+        let [stmt] = n.kids(body) else { return None };
+        let Node::Return { value: Some(item) } = n.get(*stmt) else {
+            return None;
+        };
+        if result == TypeId::STRING {
+            let Node::StringLit { value } = n.get(item) else {
+                return None;
+            };
+            let message = crate::translate::string(self.p.strings.get(value));
+            return Some(format!("defexception message: {message}"));
+        }
+        if !self.core_type(result, "core.type Pair")
+            || self.p.types.args(result) != [TypeId::INT32, TypeId::STRING]
+        {
+            return None;
+        }
+        let (status, message) = self.literal_status(item)?;
+        let message = crate::translate::string(message);
+        Some(format!(
+            "defexception message: {message}, plug_status: {status}"
+        ))
+    }
+
     fn status_table(&self, body: temper_tmpl::NodeId) -> Option<String> {
         let n = &self.p.nodes;
         let [stmt] = n.kids(body) else { return None };
@@ -1944,33 +2001,14 @@ end"#
         };
         let mut table = BTreeMap::new();
         for &item in n.list(items) {
-            let Node::New { args, .. } = n.get(item) else {
-                return None;
-            };
-            if !self.core_type(n.ty(item), "core.type Pair") {
-                return None;
-            }
-            let [key, text] = n.list(args) else {
-                return None;
-            };
-            let Node::Int32Lit { value: code } = n.get(*key) else {
-                return None;
-            };
-            let Node::StringLit { value } = n.get(*text) else {
-                return None;
-            };
-            if !(100..=999).contains(&code) || table.insert(code, value).is_some() {
+            let (code, value) = self.literal_status(item)?;
+            if table.insert(code, value).is_some() {
                 return None;
             }
         }
         let rows = table
             .into_iter()
-            .map(|(code, value)| {
-                format!(
-                    "  {code} => {}",
-                    crate::translate::string(self.p.strings.get(value))
-                )
-            })
+            .map(|(code, value)| format!("  {code} => {}", crate::translate::string(value)))
             .collect::<Vec<_>>();
         Some(format!("%{{\n{}\n}}", rows.join(",\n")))
     }
@@ -3253,6 +3291,14 @@ end"
                     .replace("escape_bytes", name)
                     .replace(":byte_replacements", &table);
                 return Ok((name.clone(), 1, body));
+            }
+            Binding::Exception { .. } => {
+                let error = "expected a nullary literal String or Pair<Int, String> with status in 100..999";
+                if !sig.params.is_empty() {
+                    return Err(error.into());
+                }
+                let code = self.exception_defaults(body, sig.result).ok_or(error)?;
+                return Ok(("exception".into(), 1, code));
             }
             Binding::Status { .. } => {
                 let error = "expected a literal List<Pair<Int, String>> with unique status codes in 100..999";
