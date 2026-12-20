@@ -1511,10 +1511,15 @@ impl Translator<'_> {
             let decl = self
                 .b
                 .declare(DeclKind::Function, &name, self.module, TypeId::NONE);
-            let Some(&t) = self.s.typing.decls.get(&node) else {
-                return self.not_yet(node, "an expression of unknown type");
+            let sig = if let Some(f) = init {
+                self.declare_type_params(f, decl)?;
+                self.signature(f)?
+            } else {
+                let Some(&t) = self.s.typing.decls.get(&node) else {
+                    return self.not_yet(node, "an expression of unknown type");
+                };
+                self.signature_of(t, node)?
             };
-            let sig = self.signature_of(t, node)?;
             self.b.set_decl_type(decl, sig);
             self.b.add_facts(decl, Facts::CONNECTED);
             if self.is_exported(node) {
@@ -1594,6 +1599,11 @@ impl Translator<'_> {
     /// A bodiless `@connected` function: its parameters, named as written,
     /// typed by its signature.
     fn bodiless_function(&mut self, node: FNode, decl: DeclId) -> Tx<NodeId> {
+        if let Some(f) = core::let_parts(&self.s.library.tree, node).2 {
+            let params = self.bodiless_params(f, decl)?;
+            let function = self.b.bodiless_function(decl, &params);
+            return Ok(self.own(function, node));
+        }
         let names = (self.s.library.connected.get(&node))
             .map(|c| c.params.clone())
             .unwrap_or_default();

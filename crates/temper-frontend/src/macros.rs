@@ -1184,6 +1184,22 @@ impl Settle {
                     let message = Message::ConnectedBackendsNeedBody;
                     self.lib.report(Level::Error, message, span);
                 }
+                // A plain function type cannot bind type parameters. Keep
+                // their scope on a bodiless function, as for abstract methods.
+                if !sig.type_params.is_empty() {
+                    let span = self.lib.tree.span(call);
+                    let Some(f) = self.make_bodiless_fn(&sig, span, call) else {
+                        self.error(call, Message::MalformedFunction);
+                        return true;
+                    };
+                    self.rewrite(
+                        call,
+                        NodeKind::Let,
+                        LET_INIT | MEMBER_CONNECTED,
+                        &[*name, f],
+                    );
+                    return true;
+                }
                 // Implemented outside Temper: its type, `fn (A): B`.
                 let lowered = self.lower_params(&sig.params);
                 // Its parameters' names, for backends' wrappers of host code.

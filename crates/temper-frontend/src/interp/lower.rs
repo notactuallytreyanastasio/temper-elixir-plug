@@ -843,10 +843,10 @@ impl Lowering {
                 let (name, _, init) = core::let_parts(tree, node);
                 let connected = tree.data(node) & MEMBER_CONNECTED != 0;
                 match init {
-                    Some(init) => self.store(s, name, false, |me| me.expr(s, init, true)),
-                    None if connected => self.store(s, name, false, |me| {
+                    _ if connected => self.store(s, name, false, |me| {
                         _ = me.emit(Op::Const(Val::Connected(node)))
                     }),
+                    Some(init) => self.store(s, name, false, |me| me.expr(s, init, true)),
                     None => self.store(s, name, false, |me| _ = me.emit(Op::Const(Val::Uninit))),
                 }
                 if keep {

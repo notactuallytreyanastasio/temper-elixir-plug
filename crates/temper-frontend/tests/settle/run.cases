@@ -3449,3 +3449,47 @@ console.log(ys.length.toString());
   #void)
 log 2
 log 1
+
+=== a generic host call keeps its type parameter and needs an interpreter implementation
+@connected
+let preserve<T>(value: T): T;
+console.log("before");
+console.log(preserve<String>("after"));
+--- settled
+(Block
+  (Let connected
+    ^preserve:0
+    (Signature (TypeParam ^T:1) (Let ^value:2 T:1) T:1))
+  (Call (Call . console \log) "before")
+  (Call (Call . console \log) (Call preserve:0 \typeArg String "after"))
+  #void)
+log before
+Failed: No connected implementation of preserve
+
+=== explicit type arguments on a host call are checked even with literal arguments
+@connected
+let preserve<T>(value: T): T;
+let text: String = preserve<String>(42);
+--- settled
+(Block
+  (Let connected
+    ^preserve:0
+    (Signature (TypeParam ^T:2) (Let ^value:3 T:2) T:2))
+  (Let ^text:1 String (Call preserve:0 \typeArg String 42))
+  #void)
+error 77..79: Actual arguments do not match signature: <T extends AnyValue>(T) -> T expected [String], but got [Int32]
+Failed: Actual arguments do not match signature: <T extends AnyValue>(T) -> T expected [String], but got [Int32]
+
+=== the inferred host result keeps the argument type
+@connected
+let preserve<T>(value: T): T;
+let number: Int = preserve("text");
+--- settled
+(Block
+  (Let connected
+    ^preserve:0
+    (Signature (TypeParam ^T:2) (Let ^value:3 T:2) T:2))
+  (Let ^number:1 Int (Call preserve:0 "text"))
+  #void)
+error 59..75: Cannot assign to Int32 from String
+Failed: No connected implementation of preserve

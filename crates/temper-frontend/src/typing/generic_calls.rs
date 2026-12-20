@@ -79,7 +79,8 @@ impl Settle {
                     self.own_formals(f),
                     type_args,
                     args,
-                    true,
+                    // A host implementation cannot be folded by Temper.
+                    self.lib.tree.data(f) & core::FN_NO_BODY == 0,
                 )
             }
             None if self.scopes.resolved_builtin(callee).is_none() => {

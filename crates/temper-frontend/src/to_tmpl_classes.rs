@@ -580,7 +580,7 @@ impl Translator<'_> {
     }
 
     /// A bodiless method's parameters, declared.
-    fn bodiless_params(&mut self, f: FNode, decl: DeclId) -> Tx<Vec<NodeId>> {
+    pub(super) fn bodiless_params(&mut self, f: FNode, decl: DeclId) -> Tx<Vec<NodeId>> {
         let params = core::fn_parts(&self.s.library.tree, f).0;
         let types: Vec<TypeId> =
             (self.b.program().signature(decl)).map_or_else(Vec::new, |s| s.params.to_vec());
