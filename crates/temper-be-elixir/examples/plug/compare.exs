@@ -740,6 +740,74 @@ defmodule PlugParityTest do
     refute_received :expired
   end
 
+  test "the two streaming decoders can alternate and finish each other's pending fields" do
+    pairs = [
+      {"x[y][]", 1},
+      {"x[y][]", false},
+      {"x[z]", nil},
+      {"π[🐙][a]", self()},
+      {"π[🐙][b]", <<255>>},
+      {"a[][]", "nested"},
+      {"a[][]", "second"},
+      {"plain", :override},
+      {"", "empty"},
+      {"[a]", "literal"}
+    ]
+
+    reference = Plug.Conn.Query
+    generated = Temper.Plug.Conn.Query
+    ref_state = reference.decode_init()
+    assert generated.decode_init() === ref_state
+
+    state =
+      Enum.reduce(pairs, ref_state, fn pair, current ->
+        expected = reference.decode_each(pair, current)
+        actual = generated.decode_each(pair, current)
+        assert actual === expected
+        assert generated.decode_done(expected) === reference.decode_done(actual)
+        actual
+      end)
+
+    for initial <- [
+          %{},
+          [{"x", :first}, {"x", :last}],
+          %{"plain" => false, "extra" => make_ref()}
+        ] do
+      assert generated.decode_done(state, initial) === reference.decode_done(state, initial)
+    end
+  end
+
+  test "mixed scalar, map and list entries agree across all three-field orders" do
+    keys = ["x", "x[]", "x[a]", "x[a][]", "x[][a]", "x[][]", "x[b]", "x[a][b]"]
+
+    for a <- keys, b <- keys, c <- keys do
+      query = "#{a}=1&#{b}=2&#{c}=3"
+      assert Temper.Plug.Conn.Query.decode(query) === Plug.Conn.Query.decode(query), query
+    end
+  end
+
+  test "bracket parsing preserves malformed names, encoded delimiters and binary keys" do
+    for key <- [
+          "",
+          "[a]",
+          "a[",
+          "]",
+          "a[b]z",
+          "a[[b]",
+          "a]b[c]",
+          "a[]x[]",
+          "a[b]c][d]",
+          "a[π][🐙][]",
+          <<"a[", 255, "][", 139, "]">>,
+          "a" <> String.duplicate("[b]", 128)
+        ] do
+      raw = URI.encode_www_form(key) <> "=v"
+
+      assert Temper.Plug.Conn.Query.decode(raw, [], ArgumentError, false) ===
+               Plug.Conn.Query.decode(raw, [], ArgumentError, false)
+    end
+  end
+
   test "query decoding preserves escaped separators, duplicate fields and arbitrary bytes" do
     for input <- [
           "",

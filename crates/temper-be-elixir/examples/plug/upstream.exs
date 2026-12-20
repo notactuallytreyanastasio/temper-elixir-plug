@@ -7,6 +7,8 @@ Application.put_env(:plug, :validate_header_keys_during_test, true)
 
 defmodule Upstream do
   @files %{
+    "lib/plug/conn/query.ex" =>
+      "02c1e1ae7bc556f4002289e80d3eeadd88272eb83b9590d95b6d0b6491f85115",
     "plug/conn/query_test" => "7cf8bdff3e4fc49a44d8d05d91b473eed3a5d1640740a653b05041946fa9718e",
     "plug/session_test" => "37d67da0a03702847979da2ffe29843e1e92fd956b77c2fd6fced200d16d146c",
     "lib/plug/conn/cookies.ex" =>
@@ -128,10 +130,16 @@ defmodule Upstream do
   defp body("session", forms), do: Enum.reject(forms, &match?({:doctest, _, _}, &1))
 
   defp body("conn/query", forms) do
-    Enum.filter(forms, fn
+    forms
+    |> Enum.filter(fn
       {:describe, _, ["decode", _]} -> true
+      {:doctest, _, _} -> true
       {kind, _, _} when kind in [:use, :import] -> true
       _ -> false
+    end)
+    |> Enum.map(fn
+      {:import, meta, [mod, _]} -> {:import, meta, [mod, [only: [decode: 1]]]}
+      form -> form
     end)
   end
 
@@ -145,6 +153,34 @@ defmodule Upstream do
   end
 
   defp body(_, forms), do: forms
+
+  defp query_examples(root, mode, work) do
+    {_, {:defmodule, _, [_, [do: {:__block__, _, forms}]]}} =
+      read!(root, "lib/plug/conn/query.ex")
+
+    [overview] = for {:@, _, [{:moduledoc, _, [doc]}]} <- forms, do: doc
+    [decoding, _] = String.split(overview, "Maps can be encoded:", parts: 2)
+
+    streaming =
+      for {:@, _, [{:doc, _, [doc]}]} <- forms,
+          is_binary(doc),
+          String.contains?(doc, "iex> decoder = Plug.Conn.Query.decode_init()"),
+          do: doc
+
+    [_, _] = streaming
+    text = Enum.join([decoding | streaming], "\n\n")
+    path = Path.expand("query.md", work)
+
+    File.write!(
+      path,
+      if(mode == "generated",
+        do: String.replace(text, "Plug.Conn.Query.", "Temper.Plug.Conn.Query."),
+        else: text
+      )
+    )
+
+    path
+  end
 
   defp cookie_examples(root, work) do
     {_, {:defmodule, _, [_, [do: {:__block__, _, forms}]]}} =
@@ -266,7 +302,8 @@ defmodule Upstream do
           {Plug.Conn.Cookies, Temper.Plug.Conn.Cookies, [decode: 1, encode: 1, encode: 2]}
 
         "conn/query" ->
-          {Plug.Conn.Query, Temper.Plug.Conn.Query, [decode: 1]}
+          {Plug.Conn.Query, Temper.Plug.Conn.Query,
+           [decode: 1, decode_init: 0, decode_each: 2, decode_done: 1, decode_done: 2]}
 
         "conn/status" ->
           {Plug.Conn.Status, Temper.Plug.Conn.Status, [code: 1, reason_atom: 1, reason_phrase: 1]}
@@ -340,7 +377,8 @@ defmodule Upstream do
       {:ok, {_, [imports: query_calls]}} = :beam_lib.chunks(query, [:imports])
       true = {Temper.Middleware, :query_pairs, 3} in query_calls
       false = {Plug.Conn.Utils, :validate_utf8!, 3} in query_calls
-      false = Enum.any?(query_calls, &match?({Plug.Conn.Query, :decode, _}, &1))
+      true = {Temper.Middleware, :query_path, 1} in query_calls
+      false = Enum.any?(query_calls, &match?({Plug.Conn.Query, _, _}, &1))
       true = {Temper.Middleware, :inform_action, 7} in imports
       false = {Temper.Middleware, :upgrade_adapter, 6} in imports
       false = {Temper.Middleware, :query_adapter, 2} in imports
@@ -402,6 +440,9 @@ defmodule Upstream do
 
         selected =
           Enum.map(selected, fn
+            {:doctest, meta, _} when name == "conn/query" ->
+              {:doctest_file, meta, [query_examples(root, mode, work)]}
+
             {:doctest, meta, _} when name == "conn/cookies" ->
               {:doctest_file, meta, [cookie_examples(root, work)]}
 
@@ -435,7 +476,7 @@ defmodule Upstream do
         count
       end
 
-    [3, 8, 8, 126, 13, 12, 16, 5, 6] = counts
+    [3, 8, 8, 126, 13, 12, 16, 12, 6] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = ExUnit.run()
     true = total == Enum.sum(counts)
   end
