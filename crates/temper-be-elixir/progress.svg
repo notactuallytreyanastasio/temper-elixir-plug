@@ -1,0 +1,308 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="3990" viewBox="0 0 1000 3990" role="img" aria-labelledby="title desc">
+<title id="title">Temper to Elixir — from game state to Plug</title>
+<desc id="desc">A single-page guide to the experimental Rust Tempest backend. A falling piece demonstrates immutable snapshots, callbacks thread shared state, optional actors use OTP, and a Plug pipeline dispatches responses. Test results distinguish interpreter agreement from BEAM byte parity.</desc>
+<rect x="0" y="0" width="1000" height="3990" rx="0" fill="#F8F6EE" stroke="none" stroke-width="1"/>
+<g id="cover">
+<rect x="0" y="0" width="1000" height="393" rx="0" fill="#211938" stroke="none" stroke-width="1"/>
+<text xml:space="preserve" x="54" y="55" fill="#88EBCE" font-family="Liberation Mono, Courier New, monospace" font-size="21" font-weight="700" text-anchor="start" letter-spacing="1">TEMPEST   /   RUST COMPILER</text>
+<text xml:space="preserve" x="49" y="151" fill="#FFFFFF" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="98" font-weight="700" text-anchor="start" letter-spacing="0">Temper</text>
+<text xml:space="preserve" x="49" y="242" fill="#C5B1FF" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="98" font-weight="700" text-anchor="start" letter-spacing="0">to Elixir</text>
+<text xml:space="preserve" x="55" y="304" fill="#FFFFFF" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="34" font-weight="700" text-anchor="start" letter-spacing="0">From a falling piece to a Plug pipeline</text>
+<text xml:space="preserve" x="56" y="352" fill="#D6CCE9" font-family="Liberation Mono, Courier New, monospace" font-size="24" font-weight="400" text-anchor="start" letter-spacing="0">Experimental backend   /   Milestone 38fe36a</text>
+<path d="M646 196 l137 62 137 -62 v21 l-137 62 -137 -62Z" fill="#6B48CC" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M783 258 l137 -62 v21 l-137 62Z" fill="#49328E" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M646 196 l137 -62 137 62 -137 62Z" fill="#A28AF1" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M680.25 180.5 L817.25 242.5" fill="none" stroke="#6B48CC" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M680.25 211.5 L817.25 149.5" fill="none" stroke="#6B48CC" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M714.5 165.0 L851.5 227.0" fill="none" stroke="#6B48CC" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M714.5 227.0 L851.5 165.0" fill="none" stroke="#6B48CC" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M748.75 149.5 L885.75 211.5" fill="none" stroke="#6B48CC" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M748.75 242.5 L885.75 180.5" fill="none" stroke="#6B48CC" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M646 137 l137 62 137 -62 v21 l-137 62 -137 -62Z" fill="#37AF94" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M783 199 l137 -62 v21 l-137 62Z" fill="#1C736C" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M646 137 l137 -62 137 62 -137 62Z" fill="#88EBCE" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M680.25 121.5 L817.25 183.5" fill="none" stroke="#37AF94" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M680.25 152.5 L817.25 90.5" fill="none" stroke="#37AF94" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M714.5 106.0 L851.5 168.0" fill="none" stroke="#37AF94" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M714.5 168.0 L851.5 106.0" fill="none" stroke="#37AF94" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M748.75 90.5 L885.75 152.5" fill="none" stroke="#37AF94" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M748.75 183.5 L885.75 121.5" fill="none" stroke="#37AF94" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M646 78 l137 62 137 -62 v21 l-137 62 -137 -62Z" fill="#DC5E3C" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M783 140 l137 -62 v21 l-137 62Z" fill="#973F37" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M646 78 l137 -62 137 62 -137 62Z" fill="#FF9160" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M680.25 62.5 L817.25 124.5" fill="none" stroke="#DC5E3C" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M680.25 93.5 L817.25 31.5" fill="none" stroke="#DC5E3C" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M714.5 47.0 L851.5 109.0" fill="none" stroke="#DC5E3C" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M714.5 109.0 L851.5 47.0" fill="none" stroke="#DC5E3C" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M748.75 31.5 L885.75 93.5" fill="none" stroke="#DC5E3C" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M748.75 124.5 L885.75 62.5" fill="none" stroke="#DC5E3C" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M597 104 L609 104" fill="none" stroke="#C5B1FF" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M603 98 L603 110" fill="none" stroke="#C5B1FF" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M936 215 L948 215" fill="none" stroke="#C5B1FF" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M942 209 L942 221" fill="none" stroke="#C5B1FF" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M586 186 L598 186" fill="none" stroke="#C5B1FF" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M592 180 L592 192" fill="none" stroke="#C5B1FF" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<g id="compiler">
+<text xml:space="preserve" x="55" y="457" fill="#201933" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="34" font-weight="700" text-anchor="start" letter-spacing="0">Temper</text>
+<text xml:space="preserve" x="55" y="495" fill="#534F62" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" letter-spacing="0">Source + tests</text>
+<text xml:space="preserve" x="389" y="457" fill="#201933" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="34" font-weight="700" text-anchor="start" letter-spacing="0">Typed IR</text>
+<text xml:space="preserve" x="389" y="495" fill="#534F62" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" letter-spacing="0">Effects + aliases</text>
+<text xml:space="preserve" x="719" y="457" fill="#201933" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="34" font-weight="700" text-anchor="start" letter-spacing="0">Elixir</text>
+<text xml:space="preserve" x="719" y="495" fill="#534F62" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" letter-spacing="0">Mix + ExUnit</text>
+<path d="M267 451 L348 451" fill="none" stroke="#6239C6" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M340 442 l11 9 -11 9" fill="none" stroke="#6239C6" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M595 451 L676 451" fill="none" stroke="#6239C6" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M668 442 l11 9 -11 9" fill="none" stroke="#6239C6" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M54 537 L946 537" fill="none" stroke="#D6D0C8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<g id="snapshots">
+<text xml:space="preserve" x="54" y="608" fill="#6239C6" font-family="Liberation Mono, Courier New, monospace" font-size="24" font-weight="700" text-anchor="start" letter-spacing="0">01</text>
+<path d="M103 599 L133 599" fill="none" stroke="#6239C6" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text xml:space="preserve" x="154" y="608" fill="#201933" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="45" font-weight="700" text-anchor="start" letter-spacing="0">What moves when a block shifts?</text>
+<text xml:space="preserve" x="54" y="661" fill="#201933" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="27" font-weight="400" text-anchor="start" letter-spacing="0">A saved snapshot keeps its position. Both live references see the move.</text>
+<rect x="54" y="700" width="274" height="174" rx="14" fill="#211938" stroke="none" stroke-width="1"/>
+<rect x="64" y="708" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="64" y="740" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="64" y="772" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="64" y="804" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="64" y="836" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="96" y="708" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="96" y="740" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="96" y="772" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="96" y="804" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="96" y="836" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="128" y="708" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="128" y="740" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="128" y="772" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="128" y="804" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="128" y="836" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="160" y="708" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="160" y="740" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="160" y="772" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="160" y="804" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="160" y="836" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="192" y="708" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="192" y="740" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="192" y="772" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="192" y="804" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="192" y="836" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="224" y="708" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="224" y="740" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="224" y="772" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="224" y="804" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="224" y="836" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="256" y="708" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="256" y="740" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="256" y="772" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="256" y="804" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="256" y="836" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="288" y="708" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="288" y="740" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="288" y="772" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="288" y="804" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="288" y="836" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="128" y="772" width="29" height="29" rx="4" fill="#FF9160" stroke="none" stroke-width="1"/>
+<path d="M133 777 L151 777" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="160" y="772" width="29" height="29" rx="4" fill="#FF9160" stroke="none" stroke-width="1"/>
+<path d="M165 777 L183 777" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="192" y="772" width="29" height="29" rx="4" fill="#FF9160" stroke="none" stroke-width="1"/>
+<path d="M197 777 L215 777" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="160" y="740" width="29" height="29" rx="4" fill="#FF9160" stroke="none" stroke-width="1"/>
+<path d="M165 745 L183 745" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="422" y="700" width="274" height="174" rx="14" fill="#211938" stroke="none" stroke-width="1"/>
+<rect x="432" y="708" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="432" y="740" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="432" y="772" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="432" y="804" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="432" y="836" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="464" y="708" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="464" y="740" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="464" y="772" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="464" y="804" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="464" y="836" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="496" y="708" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="496" y="740" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="496" y="772" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="496" y="804" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="496" y="836" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="528" y="708" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="528" y="740" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="528" y="772" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="528" y="804" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="528" y="836" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="560" y="708" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="560" y="740" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="560" y="772" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="560" y="804" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="560" y="836" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="592" y="708" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="592" y="740" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="592" y="772" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="592" y="804" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="592" y="836" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="624" y="708" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="624" y="740" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="624" y="772" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="624" y="804" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="624" y="836" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="656" y="708" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="656" y="740" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="656" y="772" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="656" y="804" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="656" y="836" width="29" height="29" rx="4" fill="#39304F" stroke="none" stroke-width="1"/>
+<rect x="528" y="772" width="29" height="29" rx="4" fill="#88EBCE" stroke="none" stroke-width="1"/>
+<path d="M533 777 L551 777" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="560" y="772" width="29" height="29" rx="4" fill="#88EBCE" stroke="none" stroke-width="1"/>
+<path d="M565 777 L583 777" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="592" y="772" width="29" height="29" rx="4" fill="#88EBCE" stroke="none" stroke-width="1"/>
+<path d="M597 777 L615 777" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="560" y="740" width="29" height="29" rx="4" fill="#88EBCE" stroke="none" stroke-width="1"/>
+<path d="M565 745 L583 745" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M345 787 L400 787" fill="none" stroke="#6239C6" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M392 778 l11 9 -11 9" fill="none" stroke="#6239C6" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text xml:space="preserve" x="374" y="757" fill="#6239C6" font-family="Liberation Mono, Courier New, monospace" font-size="24" font-weight="700" text-anchor="middle" letter-spacing="0">+1</text>
+<text xml:space="preserve" x="191" y="914" fill="#A43F20" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="middle" letter-spacing="0">Saved   x = 3</text>
+<text xml:space="preserve" x="559" y="914" fill="#106556" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="middle" letter-spacing="0">Current   x = 4</text>
+<path d="M698 786 H729 V737 H751 M729 786 V839 H751" fill="none" stroke="#6239C6" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="751" y="707" width="195" height="60" rx="12" fill="#E9E2FA" stroke="none" stroke-width="1"/>
+<text xml:space="preserve" x="849" y="746" fill="#6239C6" font-family="Liberation Mono, Courier New, monospace" font-size="23" font-weight="700" text-anchor="middle" letter-spacing="0">Game  x = 4</text>
+<rect x="751" y="809" width="195" height="60" rx="12" fill="#E9E2FA" stroke="none" stroke-width="1"/>
+<text xml:space="preserve" x="849" y="848" fill="#6239C6" font-family="Liberation Mono, Courier New, monospace" font-size="23" font-weight="700" text-anchor="middle" letter-spacing="0">Alias  x = 4</text>
+<text xml:space="preserve" x="55" y="981" fill="#6239C6" font-family="Liberation Mono, Courier New, monospace" font-size="21" font-weight="700" text-anchor="start" letter-spacing="1">TEMPER  /  PIECE</text>
+<text xml:space="preserve" x="55" y="1025" fill="#201933" font-family="Liberation Mono, Courier New, monospace" font-size="25" font-weight="400" text-anchor="start" letter-spacing="0">public shifted(dx: Int): Piece {</text>
+<text xml:space="preserve" x="55" y="1057" fill="#A43F20" font-family="Liberation Mono, Courier New, monospace" font-size="25" font-weight="400" text-anchor="start" letter-spacing="0">  new Piece(kind, x + dx, y, rotation)</text>
+<text xml:space="preserve" x="55" y="1089" fill="#201933" font-family="Liberation Mono, Courier New, monospace" font-size="25" font-weight="400" text-anchor="start" letter-spacing="0">}</text>
+<rect x="54" y="1124" width="892" height="190" rx="16" fill="#211938" stroke="none" stroke-width="1"/>
+<text xml:space="preserve" x="81" y="1167" fill="#88EBCE" font-family="Liberation Mono, Courier New, monospace" font-size="21" font-weight="700" text-anchor="start" letter-spacing="1">GENERATED ELIXIR</text>
+<text xml:space="preserve" x="81" y="1211" fill="#FFFFFF" font-family="Liberation Mono, Courier New, monospace" font-size="25" font-weight="400" text-anchor="start" letter-spacing="0">def shifted(%__MODULE__{} = piece, dx) do</text>
+<text xml:space="preserve" x="81" y="1245" fill="#88EBCE" font-family="Liberation Mono, Courier New, monospace" font-size="25" font-weight="400" text-anchor="start" letter-spacing="0">  %{piece | x: temper_wrap((piece.x + dx), 32)}</text>
+<text xml:space="preserve" x="81" y="1279" fill="#FFFFFF" font-family="Liberation Mono, Courier New, monospace" font-size="25" font-weight="400" text-anchor="start" letter-spacing="0">end</text>
+<text xml:space="preserve" x="54" y="1360" fill="#201933" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="27" font-weight="400" text-anchor="start" letter-spacing="0">A struct update changes only x. Arithmetic keeps Temper’s 32-bit wrap.</text>
+</g>
+<g id="optimization">
+<path d="M54 1402 L946 1402" fill="none" stroke="#D6D0C8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text xml:space="preserve" x="54" y="1471" fill="#6239C6" font-family="Liberation Mono, Courier New, monospace" font-size="24" font-weight="700" text-anchor="start" letter-spacing="0">02</text>
+<path d="M103 1462 L133 1462" fill="none" stroke="#6239C6" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text xml:space="preserve" x="154" y="1471" fill="#201933" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="45" font-weight="700" text-anchor="start" letter-spacing="0">When can the compiler reuse work?</text>
+<rect x="54" y="1511" width="268" height="119" rx="12" fill="#E9E2FA" stroke="none" stroke-width="1"/>
+<text xml:space="preserve" x="188" y="1551" fill="#6239C6" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="middle" letter-spacing="0">Read a field</text>
+<text xml:space="preserve" x="188" y="1594" fill="#201933" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="23" font-weight="400" text-anchor="middle" letter-spacing="0">Remember its value</text>
+<rect x="366" y="1511" width="268" height="119" rx="12" fill="#D7F1E7" stroke="none" stroke-width="1"/>
+<text xml:space="preserve" x="500" y="1551" fill="#106556" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="middle" letter-spacing="0">Write elsewhere</text>
+<text xml:space="preserve" x="500" y="1594" fill="#201933" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="23" font-weight="400" text-anchor="middle" letter-spacing="0">Reuse the read</text>
+<rect x="678" y="1511" width="268" height="119" rx="12" fill="#FFE0CC" stroke="none" stroke-width="1"/>
+<text xml:space="preserve" x="812" y="1551" fill="#A43F20" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="middle" letter-spacing="0">Write that field</text>
+<text xml:space="preserve" x="812" y="1594" fill="#201933" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="23" font-weight="400" text-anchor="middle" letter-spacing="0">Read it again</text>
+<path d="M329 1570 L355 1570" fill="none" stroke="#534F62" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M347 1561 l11 9 -11 9" fill="none" stroke="#534F62" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M641 1570 L667 1570" fill="none" stroke="#534F62" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M659 1561 l11 9 -11 9" fill="none" stroke="#534F62" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text xml:space="preserve" x="54" y="1681" fill="#201933" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="27" font-weight="400" text-anchor="start" letter-spacing="0">At a branch join, a cached result must still be valid on every path.</text>
+<text xml:space="preserve" x="54" y="1720" fill="#201933" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="27" font-weight="400" text-anchor="start" letter-spacing="0">The compiler also removes safe copies and redundant tuple rebuilds.</text>
+</g>
+<g id="callbacks">
+<rect x="0" y="1771" width="1000" height="651" rx="0" fill="#211938" stroke="none" stroke-width="1"/>
+<text xml:space="preserve" x="54" y="1841" fill="#88EBCE" font-family="Liberation Mono, Courier New, monospace" font-size="24" font-weight="700" text-anchor="start" letter-spacing="0">03</text>
+<path d="M103 1832 L133 1832" fill="none" stroke="#88EBCE" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text xml:space="preserve" x="154" y="1841" fill="#FFFFFF" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="45" font-weight="700" text-anchor="start" letter-spacing="0">Who owns the state?</text>
+<text xml:space="preserve" x="55" y="1895" fill="#FFFFFF" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="27" font-weight="400" text-anchor="start" letter-spacing="0">Three stored callbacks capture the same list and different offsets.</text>
+<text xml:space="preserve" x="55" y="1935" fill="#FFFFFF" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="27" font-weight="400" text-anchor="start" letter-spacing="0">Each receives the latest state when it runs.</text>
+<rect x="55" y="1975" width="194" height="65" rx="11" fill="#3B3056" stroke="none" stroke-width="1"/>
+<text xml:space="preserve" x="152" y="2017" fill="#C5B1FF" font-family="Liberation Mono, Courier New, monospace" font-size="28" font-weight="700" text-anchor="middle" letter-spacing="0">Input</text>
+<path d="M252 2007 L269 2007" fill="none" stroke="#C5B1FF" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M261 1998 l11 9 -11 9" fill="none" stroke="#C5B1FF" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="276" y="1975" width="194" height="65" rx="11" fill="#3B3056" stroke="none" stroke-width="1"/>
+<text xml:space="preserve" x="373" y="2017" fill="#88EBCE" font-family="Liberation Mono, Courier New, monospace" font-size="28" font-weight="700" text-anchor="middle" letter-spacing="0">+ 0</text>
+<path d="M473 2007 L490 2007" fill="none" stroke="#C5B1FF" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M482 1998 l11 9 -11 9" fill="none" stroke="#C5B1FF" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="495" y="1975" width="194" height="65" rx="11" fill="#3B3056" stroke="none" stroke-width="1"/>
+<text xml:space="preserve" x="592" y="2017" fill="#88EBCE" font-family="Liberation Mono, Courier New, monospace" font-size="28" font-weight="700" text-anchor="middle" letter-spacing="0">+ 1</text>
+<path d="M692 2007 L709 2007" fill="none" stroke="#C5B1FF" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M701 1998 l11 9 -11 9" fill="none" stroke="#C5B1FF" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="714" y="1975" width="194" height="65" rx="11" fill="#3B3056" stroke="none" stroke-width="1"/>
+<text xml:space="preserve" x="811" y="2017" fill="#88EBCE" font-family="Liberation Mono, Courier New, monospace" font-size="28" font-weight="700" text-anchor="middle" letter-spacing="0">+ 2</text>
+<text xml:space="preserve" x="152" y="2088" fill="#FFFFFF" font-family="Liberation Mono, Courier New, monospace" font-size="30" font-weight="700" text-anchor="middle" letter-spacing="0">1</text>
+<text xml:space="preserve" x="373" y="2088" fill="#FFFFFF" font-family="Liberation Mono, Courier New, monospace" font-size="30" font-weight="700" text-anchor="middle" letter-spacing="0">1</text>
+<text xml:space="preserve" x="592" y="2088" fill="#FFFFFF" font-family="Liberation Mono, Courier New, monospace" font-size="30" font-weight="700" text-anchor="middle" letter-spacing="0">2</text>
+<text xml:space="preserve" x="811" y="2088" fill="#FFFFFF" font-family="Liberation Mono, Courier New, monospace" font-size="30" font-weight="700" text-anchor="middle" letter-spacing="0">3</text>
+<text xml:space="preserve" x="152" y="2136" fill="#FFFFFF" font-family="Liberation Mono, Courier New, monospace" font-size="30" font-weight="700" text-anchor="middle" letter-spacing="0">10</text>
+<text xml:space="preserve" x="373" y="2136" fill="#FFFFFF" font-family="Liberation Mono, Courier New, monospace" font-size="30" font-weight="700" text-anchor="middle" letter-spacing="0">10</text>
+<text xml:space="preserve" x="592" y="2136" fill="#FFFFFF" font-family="Liberation Mono, Courier New, monospace" font-size="30" font-weight="700" text-anchor="middle" letter-spacing="0">11</text>
+<text xml:space="preserve" x="811" y="2136" fill="#FFFFFF" font-family="Liberation Mono, Courier New, monospace" font-size="30" font-weight="700" text-anchor="middle" letter-spacing="0">12</text>
+<rect x="54" y="2171" width="892" height="68" rx="12" fill="#32284C" stroke="none" stroke-width="1"/>
+<text xml:space="preserve" x="77" y="2215" fill="#88EBCE" font-family="Liberation Mono, Courier New, monospace" font-size="27" font-weight="400" text-anchor="start" letter-spacing="0">{_, state} = handler.(item, state)</text>
+<text xml:space="preserve" x="54" y="2293" fill="#FFFFFF" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="29" font-weight="700" text-anchor="start" letter-spacing="0">After both calls the shared list holds  [1, 2, 3, 10, 11, 12].</text>
+<text xml:space="preserve" x="54" y="2345" fill="#DDD4F1" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="26" font-weight="400" text-anchor="start" letter-spacing="0">Pure callbacks keep their original arity. Recursive local functions</text>
+<text xml:space="preserve" x="54" y="2381" fill="#DDD4F1" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="26" font-weight="400" text-anchor="start" letter-spacing="0">become private functions with explicit captures when safe.</text>
+</g>
+<g id="actors">
+<text xml:space="preserve" x="54" y="2496" fill="#6239C6" font-family="Liberation Mono, Courier New, monospace" font-size="24" font-weight="700" text-anchor="start" letter-spacing="0">04</text>
+<path d="M103 2487 L133 2487" fill="none" stroke="#6239C6" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text xml:space="preserve" x="154" y="2496" fill="#201933" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="45" font-weight="700" text-anchor="start" letter-spacing="0">OTP is opt-in</text>
+<text xml:space="preserve" x="54" y="2547" fill="#201933" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="27" font-weight="400" text-anchor="start" letter-spacing="0">A sealed message selects an Elixir function clause. The counter’s</text>
+<text xml:space="preserve" x="54" y="2585" fill="#201933" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="27" font-weight="400" text-anchor="start" letter-spacing="0">GenServer owns its state and installs the returned snapshot.</text>
+<rect x="54" y="2621" width="276" height="111" rx="14" fill="#E9E2FA" stroke="none" stroke-width="1"/>
+<text xml:space="preserve" x="192" y="2664" fill="#6239C6" font-family="Liberation Mono, Courier New, monospace" font-size="26" font-weight="700" text-anchor="middle" letter-spacing="0">Registry</text>
+<text xml:space="preserve" x="192" y="2703" fill="#201933" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="400" text-anchor="middle" letter-spacing="0">Name lookup</text>
+<rect x="362" y="2621" width="276" height="111" rx="14" fill="#E9E2FA" stroke="none" stroke-width="1"/>
+<text xml:space="preserve" x="500" y="2664" fill="#6239C6" font-family="Liberation Mono, Courier New, monospace" font-size="26" font-weight="700" text-anchor="middle" letter-spacing="0">GenServer</text>
+<text xml:space="preserve" x="500" y="2703" fill="#201933" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="400" text-anchor="middle" letter-spacing="0">Add or Read</text>
+<rect x="670" y="2621" width="276" height="111" rx="14" fill="#E9E2FA" stroke="none" stroke-width="1"/>
+<text xml:space="preserve" x="808" y="2664" fill="#6239C6" font-family="Liberation Mono, Courier New, monospace" font-size="26" font-weight="700" text-anchor="middle" letter-spacing="0">CounterState</text>
+<text xml:space="preserve" x="808" y="2703" fill="#201933" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="400" text-anchor="middle" letter-spacing="0">New snapshot</text>
+<path d="M335 2676 L353 2676" fill="none" stroke="#6239C6" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M345 2667 l11 9 -11 9" fill="none" stroke="#6239C6" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M643 2676 L661 2676" fill="none" stroke="#6239C6" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M653 2667 l11 9 -11 9" fill="none" stroke="#6239C6" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text xml:space="preserve" x="54" y="2776" fill="#534F62" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="26" font-weight="400" text-anchor="start" letter-spacing="0">DynamicSupervisor manages named actors on the local BEAM node.</text>
+</g>
+<g id="plug">
+<path d="M54 2813 L946 2813" fill="none" stroke="#D6D0C8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text xml:space="preserve" x="54" y="2880" fill="#6239C6" font-family="Liberation Mono, Courier New, monospace" font-size="24" font-weight="700" text-anchor="start" letter-spacing="0">05</text>
+<path d="M103 2871 L133 2871" fill="none" stroke="#6239C6" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text xml:space="preserve" x="154" y="2880" fill="#201933" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="45" font-weight="700" text-anchor="start" letter-spacing="0">Plug is the integration test</text>
+<text xml:space="preserve" x="54" y="2931" fill="#201933" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="27" font-weight="400" text-anchor="start" letter-spacing="0">Temper selects a transport. The adapter sends the response.</text>
+<rect x="54" y="2965" width="290" height="110" rx="14" fill="#D7F1E7" stroke="none" stroke-width="1"/>
+<text xml:space="preserve" x="199" y="3008" fill="#106556" font-family="Liberation Mono, Courier New, monospace" font-size="24" font-weight="700" text-anchor="middle" letter-spacing="0">:set</text>
+<text xml:space="preserve" x="199" y="3047" fill="#201933" font-family="Liberation Mono, Courier New, monospace" font-size="25" font-weight="700" text-anchor="middle" letter-spacing="0">send_resp</text>
+<rect x="355" y="2965" width="290" height="110" rx="14" fill="#D7F1E7" stroke="none" stroke-width="1"/>
+<text xml:space="preserve" x="500" y="3008" fill="#106556" font-family="Liberation Mono, Courier New, monospace" font-size="24" font-weight="700" text-anchor="middle" letter-spacing="0">:set_chunked</text>
+<text xml:space="preserve" x="500" y="3047" fill="#201933" font-family="Liberation Mono, Courier New, monospace" font-size="25" font-weight="700" text-anchor="middle" letter-spacing="0">send_chunked</text>
+<rect x="656" y="2965" width="290" height="110" rx="14" fill="#D7F1E7" stroke="none" stroke-width="1"/>
+<text xml:space="preserve" x="801" y="3008" fill="#106556" font-family="Liberation Mono, Courier New, monospace" font-size="24" font-weight="700" text-anchor="middle" letter-spacing="0">:set_file</text>
+<text xml:space="preserve" x="801" y="3047" fill="#201933" font-family="Liberation Mono, Courier New, monospace" font-size="25" font-weight="700" text-anchor="middle" letter-spacing="0">send_file</text>
+<text xml:space="preserve" x="54" y="3122" fill="#201933" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="27" font-weight="400" text-anchor="start" letter-spacing="0">A failed callback stops delivery. Only success notifies the owner.</text>
+</g>
+<g id="checks">
+<path d="M54 3168 L946 3168" fill="none" stroke="#D6D0C8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text xml:space="preserve" x="54" y="3236" fill="#6239C6" font-family="Liberation Mono, Courier New, monospace" font-size="24" font-weight="700" text-anchor="start" letter-spacing="0">06</text>
+<path d="M103 3227 L133 3227" fill="none" stroke="#6239C6" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text xml:space="preserve" x="154" y="3236" fill="#201933" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="45" font-weight="700" text-anchor="start" letter-spacing="0">What did we verify?</text>
+<text xml:space="preserve" x="54" y="3290" fill="#201933" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="27" font-weight="400" text-anchor="start" letter-spacing="0">The game test compiles to a native ExUnit assertion.</text>
+<rect x="54" y="3320" width="892" height="155" rx="14" fill="#211938" stroke="none" stroke-width="1"/>
+<text xml:space="preserve" x="79" y="3363" fill="#FFFFFF" font-family="Liberation Mono, Courier New, monospace" font-size="26" font-weight="400" text-anchor="start" letter-spacing="0">assert {trace.saved.active.x,</text>
+<text xml:space="preserve" x="79" y="3402" fill="#FFFFFF" font-family="Liberation Mono, Courier New, monospace" font-size="26" font-weight="400" text-anchor="start" letter-spacing="0">        trace.current.active.x,</text>
+<text xml:space="preserve" x="79" y="3441" fill="#88EBCE" font-family="Liberation Mono, Courier New, monospace" font-size="26" font-weight="400" text-anchor="start" letter-spacing="0">        trace.observed.active.x} === {3, 4, 4}</text>
+<text xml:space="preserve" x="54" y="3530" fill="#6239C6" font-family="Liberation Mono, Courier New, monospace" font-size="21" font-weight="700" text-anchor="start" letter-spacing="1">94 SHARED LANGUAGE CASES</text>
+<rect x="54" y="3555" width="474" height="26" rx="0" fill="#106556" stroke="none" stroke-width="1"/>
+<rect x="528" y="3555" width="10" height="26" rx="0" fill="#6239C6" stroke="none" stroke-width="1"/>
+<rect x="538" y="3555" width="408" height="26" rx="0" fill="#FF9160" stroke="none" stroke-width="1"/>
+<text xml:space="preserve" x="54" y="3625" fill="#106556" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="25" font-weight="700" text-anchor="start" letter-spacing="0">50 match the interpreter</text>
+<text xml:space="preserve" x="394" y="3625" fill="#6239C6" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="25" font-weight="700" text-anchor="start" letter-spacing="0">1 IR check only</text>
+<text xml:space="preserve" x="630" y="3625" fill="#A43F20" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="25" font-weight="700" text-anchor="start" letter-spacing="0">43 translation gaps</text>
+</g>
+<g id="results">
+<rect x="0" y="3670" width="1000" height="320" rx="0" fill="#211938" stroke="none" stroke-width="1"/>
+<text xml:space="preserve" x="54" y="3718" fill="#88EBCE" font-family="Liberation Mono, Courier New, monospace" font-size="21" font-weight="700" text-anchor="start" letter-spacing="1">PLUG 1.18.1   /   105 PORTABLE FUNCTIONS   /   33 HOST MODULES</text>
+<text xml:space="preserve" x="54" y="3802" fill="#FFFFFF" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="72" font-weight="700" text-anchor="start" letter-spacing="0">502</text>
+<text xml:space="preserve" x="54" y="3841" fill="#C5B1FF" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="25" font-weight="700" text-anchor="start" letter-spacing="0">upstream tests</text>
+<text xml:space="preserve" x="357" y="3802" fill="#FFFFFF" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="72" font-weight="700" text-anchor="start" letter-spacing="0">76</text>
+<text xml:space="preserve" x="357" y="3841" fill="#C5B1FF" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="25" font-weight="700" text-anchor="start" letter-spacing="0">doctests</text>
+<text xml:space="preserve" x="656" y="3802" fill="#FFFFFF" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="72" font-weight="700" text-anchor="start" letter-spacing="0">183</text>
+<text xml:space="preserve" x="656" y="3841" fill="#C5B1FF" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="25" font-weight="700" text-anchor="start" letter-spacing="0">local comparisons</text>
+<path d="M54 3870 L946 3870" fill="none" stroke="#514767" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text xml:space="preserve" x="54" y="3915" fill="#FFFFFF" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="start" letter-spacing="0">All selected tests passed. Of four BEAM files compared with build</text>
+<text xml:space="preserve" x="54" y="3953" fill="#FFFFFF" font-family="Liberation Sans, Helvetica Neue, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="start" letter-spacing="0">metadata disabled, only Plug.Head matched byte for byte (2,316 bytes).</text>
+</g>
+</svg>

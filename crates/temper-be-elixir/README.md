@@ -4,7 +4,7 @@ This experimental backend translates a single Temper module to an Elixir
 module. It is included in the default CLI build. Select it explicitly with
 `-b elixir`. The existing default output targets stay the same.
 
-[Production roadmap](ROADMAP.md) · [Combined illustrated guide](walkthrough.svg) · [Quick overview](backend.svg) · [Connection example and BEAM comparison](examples/connections/README.md)
+[Production roadmap](ROADMAP.md) · [From game state to Plug (SVG)](progress.svg) · [Combined illustrated guide](walkthrough.svg) · [Quick overview](backend.svg) · [Connection example and BEAM comparison](examples/connections/README.md)
 
 ## Try it
 
