@@ -43,7 +43,7 @@ pub(crate) struct Modules {
     alias_root: bool,
 }
 pub struct Generator<'a> {
-    pub ordered_maps: &'a HashSet<DeclId>,
+    pub ordered_maps: &'a maps::MapOrder,
     pub assigned: &'a HashSet<DeclId>,
     pub bound: Option<bounds::Bound>,
     pub unstable: &'a HashSet<DeclId>,
@@ -1327,7 +1327,7 @@ end"#
                     .all_items()
                     .any(|n| matches!(self.p.nodes.get(n),Function{decl,..} if decl==callee)) =>
             {
-                let mut values = self.args(args, lines)?;
+                let mut values = self.call_arguments(id, callee, args, lines)?;
                 if self.effects.needs(callee) {
                     values.insert(0, self.heap.into());
                 }

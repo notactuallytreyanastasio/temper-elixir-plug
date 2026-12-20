@@ -1,8 +1,14 @@
 //! A BEAM map can answer key-based queries, but does not record insertion
 //! order. Only replace a builder when the entire mutation is private.
 use super::{Code, DeclId, Generator, Kids, Node, NodeId};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use temper_tmpl::{Module, analysis::walk};
+
+#[derive(Default)]
+pub(crate) struct MapOrder {
+    locals: HashSet<DeclId>,
+    pub inputs: HashMap<DeclId, Vec<usize>>,
+}
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum MapUpdate {
@@ -130,7 +136,7 @@ impl Generator<'_> {
         if let Some(pairs) = self.map_pairs(value) {
             self.ordered_map(pairs, lines)
         } else if let Some(local) = self.map_local(value)
-            && self.ordered_maps.contains(&local)
+            && self.ordered_maps.locals.contains(&local)
         {
             Ok(self.names.get(local).to_owned())
         } else if let Node::GetModuleLet { target } = self.p.nodes.get(value)
@@ -147,11 +153,18 @@ impl Generator<'_> {
 
     // Only keep the order alongside a native map for a stable binding whose
     // constructor we can see and whose order is actually observed.
-    pub(crate) fn ordered_map_locals(&self, module: &Module) -> HashSet<DeclId> {
+    pub(crate) fn ordered_map_locals(&self, module: &Module) -> MapOrder {
+        let n = &self.p.nodes;
+        let mut captured = HashSet::new();
+        let mut calls = Vec::new();
         let mut constructed = HashSet::new();
         let mut projected = HashSet::new();
         for root in module.roots() {
             walk(self.p, root, &mut |id| match self.p.nodes.get(id) {
+                Node::FunctionRef { target } => {
+                    captured.insert(target);
+                }
+                Node::CallFunction { callee, args, .. } => calls.push((callee, args)),
                 Node::Let {
                     local,
                     init: Some(value),
@@ -183,16 +196,87 @@ impl Generator<'_> {
                 _ => {}
             });
         }
+        // A private, directly called traversal can accept the ordered pair.
+        // Exports and first-class functions retain the native map convention.
+        let mut inputs = HashMap::<DeclId, Vec<usize>>::new();
+        for item in module.all_items() {
+            let Node::Function { decl, params, body } = n.get(item) else {
+                continue;
+            };
+            if self.visibility(decl) != "defp"
+                || captured.contains(&decl)
+                || self.map_update(params, body).is_some()
+            {
+                continue;
+            }
+            for (pos, &param) in n.list(params).iter().enumerate() {
+                let Node::Param { decl: local } = n.get(param) else {
+                    continue;
+                };
+                if projected.contains(&local)
+                    && !self.assigned.contains(&local)
+                    && self.core_type(self.p.decls.get(local).ty, "core.type Map")
+                    && !self
+                        .p
+                        .decls
+                        .get(local)
+                        .facts
+                        .contains(temper_tmpl::Facts::OPTIONAL)
+                {
+                    constructed.insert(local);
+                    inputs.entry(decl).or_default().push(pos);
+                }
+            }
+        }
+        for (callee, args) in calls {
+            if let Some(positions) = inputs.get(&callee) {
+                for &pos in positions {
+                    if let Some(&actual) = n.list(args).get(pos)
+                        && let Some(local) = self.map_local(actual)
+                    {
+                        projected.insert(local);
+                    }
+                }
+            }
+        }
         constructed.retain(|d| {
             projected.contains(d) && self.core_type(self.p.decls.get(*d).ty, "core.type Map")
         });
-        constructed
+        MapOrder {
+            locals: constructed,
+            inputs,
+        }
+    }
+
+    pub(super) fn call_arguments(
+        &self,
+        id: NodeId,
+        callee: DeclId,
+        args: Kids,
+        lines: &mut Vec<String>,
+    ) -> Result<Vec<String>, String> {
+        let Some(positions) = self.ordered_maps.inputs.get(&callee) else {
+            return self.args(args, lines);
+        };
+        self.p
+            .nodes
+            .list(args)
+            .iter()
+            .enumerate()
+            .map(|(pos, &arg)| {
+                if positions.contains(&pos) {
+                    self.ordered_receiver(id, arg, "ordered map argument", lines)
+                } else {
+                    self.eval(arg, lines)
+                }
+            })
+            .collect()
     }
 
     // Ordinary uses, including captures and returns, see only the native map.
     pub(super) fn local_read(&self, local: DeclId) -> String {
         let name = self.names.get(local);
-        if self.ordered_maps.contains(&local) {
+        if self.ordered_maps.locals.contains(&local) {
             format!("elem({name}, 1)")
         } else {
             name.to_owned()
@@ -209,7 +293,7 @@ impl Generator<'_> {
 
     pub(super) fn bind_local(&self, local: DeclId, value: NodeId, lines: &mut Vec<String>) -> Code {
         let name = self.names.get(local);
-        if self.ordered_maps.contains(&local) {
+        if self.ordered_maps.locals.contains(&local) {
             let ordered = self.ordered_receiver(value, value, "ordered map snapshot", lines)?;
             return Ok(format!("{name} = {ordered}"));
         }

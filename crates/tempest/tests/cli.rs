@@ -5943,6 +5943,47 @@ new Map<String, Int>([]).forEach { k, v => console.log("unexpected"); }
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_private_map_traversal_requires_proven_direct_inputs() {
+    let source = r#"
+let first(m: Map<String, Int>): String { m.keys()[0] }
+export let read(pairs: List<Pair<String, Int>>): String {
+  let table = new Map(pairs);
+  first(table)
+}
+test("private calls preserve source order") {
+  assert(read([new Pair("z", 1), new Pair("a", 2)]) == "z");
+}
+"#;
+    with_library("elixir-map-argument", &[("order.temper", source)], |dir| {
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+        }
+        for (extra, reason) in [
+            (
+                "export let unknown(m: Map<String, Int>): String { first(m) }",
+                "ordered map argument",
+            ),
+            (
+                "export let callback(): fn (Map<String, Int>): String { first }",
+                "Mapped.keys",
+            ),
+        ] {
+            fs::write(
+                Path::new(dir).join("order.temper"),
+                format!("{source}\n{extra}"),
+            )
+            .unwrap();
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_ne!(code, 0);
+            assert!(format!("{out}{err}").contains(reason), "{out}{err}");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_module_map_constants_require_literal_entries() {
     let source = r#"
 let statuses = new Map([new Pair(404, "missing"), new Pair(200, "OK"), new Pair(404, "absent")]);

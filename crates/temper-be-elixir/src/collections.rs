@@ -520,7 +520,7 @@ impl Generator<'_> {
                         Some("& &1.(&2)".to_owned())
                     }
                     Node::CallFunction { callee, args, .. }
-                        if self.p.modules[0].all_items().any(
+                        if !self.ordered_maps.inputs.contains_key(&callee) && self.p.modules[0].all_items().any(
                             |n| matches!(nodes.get(n), Node::Function{decl,..} if decl == callee),
                         ) =>
                     {
@@ -549,6 +549,7 @@ impl Generator<'_> {
             && let Node::Param { decl: arg } = nodes.get(*param)
             && let Node::Return { value: Some(call) } = nodes.get(*stmt)
             && let Node::CallFunction { callee, args, .. } = nodes.get(call)
+            && !self.ordered_maps.inputs.contains_key(&callee)
             && matches!(nodes.list(args), [a] if matches!(nodes.get(*a),Node::Local {local} if local == arg))
             && self.p.modules[0]
                 .all_items()
