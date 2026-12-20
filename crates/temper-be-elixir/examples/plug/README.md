@@ -561,8 +561,17 @@ more bytes including NUL, CRLF and invalid UTF-8. The large case sends
 requests the client splits that tail into eight 16 KiB chunks. The server
 appends two bytes, so the expected final data frame contains 6 or 131,074
 bytes. Socket reads may split or combine the frames. The first complete
-frame coordinates the exchange without sleeps. Client disconnects and
-HTTP/2 flow control remain open.
+frame coordinates the exchange without sleeps.
+
+The same listeners also receive 12 interrupted uploads across the three
+builds. For each framing and transport, the client waits for the first
+echo. The test router emits a telemetry event from the request worker
+before reading the rest of the body. The test monitors that worker while
+it is alive, then closes the socket without completing the upload.
+Cowboy must stop the worker with `:shutdown` within five seconds. A fresh
+form POST to the same port must return 201 with the expected body.
+These checks cover HTTP/1.1 client closes. HTTP/2 flow control and stream
+resets remain open.
 
 ### Downstream Mix dependency
 
