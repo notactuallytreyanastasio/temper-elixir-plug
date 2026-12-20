@@ -970,6 +970,16 @@
       "to_change_id": "0e7f23df-63d2-4c9f-8ead-23f7136b3633",
       "weight": 1.0
     },
+    "34444e6ab1d6cc4233fc": {
+      "author": "Codex",
+      "created_at": "2026-12-20T11:26:21.280160761+00:00",
+      "edge_id": "34444e6ab1d6cc4233fc",
+      "edge_type": "leads_to",
+      "from_change_id": "ef5d8702-fe72-4c87-8577-9be223bfb49a",
+      "rationale": "Move a remaining runtime dependency out of request streaming",
+      "to_change_id": "c0079cc6-f386-4189-ba74-01ec399e524d",
+      "weight": 1.0
+    },
     "34f0c3c8b86c47efcc4f": {
       "author": "Codex",
       "created_at": "2026-12-20T03:50:37.682983137+00:00",
@@ -2950,6 +2960,16 @@
       "to_change_id": "160cc92a-92c7-480c-a97d-1a1c027aae09",
       "weight": 1.0
     },
+    "8f73ceeaad9df7a29590": {
+      "author": "Codex",
+      "created_at": "2026-12-20T11:26:20.511020025+00:00",
+      "edge_id": "8f73ceeaad9df7a29590",
+      "edge_type": "leads_to",
+      "from_change_id": "0539bf70-2248-4271-b225-5fee01ccb7c4",
+      "rationale": "A typed predicate leaves arbitrary binaries with their native library",
+      "to_change_id": "7758893b-09b4-45c4-9c73-964df0c390ad",
+      "weight": 1.0
+    },
     "8fc40aff6591a8187b16": {
       "author": "Codex",
       "created_at": "2026-12-20T03:50:37.855283332+00:00",
@@ -4058,6 +4078,16 @@
       "from_change_id": "3db42502-3c93-414b-bb0e-c851fcfb9c5d",
       "rationale": "Reusing an old struct is valid only when construction has no observable effects or fresh identity.",
       "to_change_id": "d0f93c10-4d38-4f49-a963-3319d351db36",
+      "weight": 1.0
+    },
+    "ca0b3e3a3fddcd3a6b3c": {
+      "author": "Codex",
+      "created_at": "2026-12-20T11:26:20.939240866+00:00",
+      "edge_id": "ca0b3e3a3fddcd3a6b3c",
+      "edge_type": "leads_to",
+      "from_change_id": "7758893b-09b4-45c4-9c73-964df0c390ad",
+      "rationale": "The portable policy is independent of the deprecated compatibility surface",
+      "to_change_id": "ef5d8702-fe72-4c87-8577-9be223bfb49a",
       "weight": 1.0
     },
     "ca6a8cb8aa3cbbde5483": {
@@ -5207,9 +5237,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Generate the four deprecated Plug.MIME exports using typed MIME calls",
-      "updated_at": "2026-12-20T11:19:58.953143599+00:00"
+      "updated_at": "2026-12-20T11:27:06.645755604+00:00"
     },
     "06cdd01a-4c04-4b63-94ef-aba9a64e3692": {
       "author": "Codex",
@@ -8365,6 +8395,20 @@
       "title": "Eliminate unchanged state pairs on collection reads while retaining callback effects",
       "updated_at": "2026-12-20T06:35:01.676351573+00:00"
     },
+    "7758893b-09b4-45c4-9c73-964df0c390ad": {
+      "author": "Codex",
+      "change_id": "7758893b-09b4-45c4-9c73-964df0c390ad",
+      "created_at": "2026-12-20T11:26:01.097332307+00:00",
+      "description": "The compiler checks one exported non-generic List<String> to Boolean policy, reserves four legacy exports and adds the MIME dependency without requiring Plug. Preserve the obsolete configuration diagnostic, deprecation metadata and caller frames. The generated module uses direct MIME calls so raw inputs never require Temper text decoding.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "a764e2826a026fa191596ffd51096a26d7a15b65"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Keep MIME byte lookup in MIME and decide extension validity in Temper",
+      "updated_at": "2026-12-20T11:26:20.331702406+00:00"
+    },
     "779076de-4ae9-4de2-9a21-675fc5d13c14": {
       "author": "Codex",
       "change_id": "779076de-4ae9-4de2-9a21-675fc5d13c14",
@@ -10300,6 +10344,19 @@
       "title": "Admit default-start prefix comparisons on pure operands in short-circuiting list predicates",
       "updated_at": "2026-12-20T05:56:02.732946457+00:00"
     },
+    "c0079cc6-f386-4189-ba74-01ec399e524d": {
+      "author": "Codex",
+      "change_id": "c0079cc6-f386-4189-ba74-01ec399e524d",
+      "created_at": "2026-12-20T11:26:21.139196376+00:00",
+      "description": "Emit Temper.Plug.Multipart.parse_body/2 with a portable decision policy and BEAM binary primitives. Preserve immediate --boundary, full CRLF-delimited boundaries, and the first CR within the last boundary_size+3 bytes on no match. Compare exact result shapes and bytes including arbitrary non-UTF8 and every split, then guard direct imports on both consumers. Keep parse_headers/2 separately tracked.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Port multipart body boundary decisions and switch the generated reader to them",
+      "updated_at": "2026-12-20T11:26:21.139196376+00:00"
+    },
     "c057720f-c14d-402e-91f7-c42c6ee88658": {
       "author": "Codex",
       "change_id": "c057720f-c14d-402e-91f7-c42c6ee88658",
@@ -11623,6 +11680,20 @@
       "status": "completed",
       "title": "Generate Plug.Parsers behaviour callbacks with verified reader and decoder bindings",
       "updated_at": "2026-12-20T02:34:15.402420742+00:00"
+    },
+    "ef5d8702-fe72-4c87-8577-9be223bfb49a": {
+      "author": "Codex",
+      "change_id": "ef5d8702-fe72-4c87-8577-9be223bfb49a",
+      "created_at": "2026-12-20T11:26:20.678134694+00:00",
+      "description": "Each profile compares 52 inputs across four functions, first warning line and caller frame, exceptions, metadata and direct BEAM imports. A separate VM reproduces the obsolete configuration warning from pinned source. Isolated generation ran valid?/1 with only MIME on the dependency path. 125 portable tests per backend, 148 host and 14 native Mix tests. Host inventory 316/362, native 320/362. The remaining native gaps include multipart, CSRFProtection, Debugger and Cowboy.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "7009ac0d8e84a7405e7806b8ae73d60a615f8bc3"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "All four legacy MIME exports match in both Mix consumers",
+      "updated_at": "2026-12-20T11:26:20.802473329+00:00"
     },
     "ef5fe932-99fd-4124-8176-3192c8773e7e": {
       "author": "Codex",

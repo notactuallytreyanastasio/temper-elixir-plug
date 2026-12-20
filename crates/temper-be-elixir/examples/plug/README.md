@@ -29,14 +29,16 @@ compiler path supplied in `TEMPER`.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles two Mix consumers with local path dependencies,
 then runs local comparisons and three upstream variants. The default consumer
-loads the compiled middleware application and runs its 124 generated tests
-plus five [router checks](router_cases.exs) and sixteen integration tests covering consolidated protocols, legacy imports, task assignment and server push, generated and reference transports,
+loads the compiled middleware application and runs its 125 generated tests
+plus five [router checks](router_cases.exs), two [MIME checks](mime_cases.exs)
+and sixteen integration tests covering consolidated protocols, legacy imports, task assignment and server push, generated and reference transports,
 error handling, binary file ranges, nested routing, pipeline dispatch, structured JSON, buffered multipart
 reads, streamed uploads, worker and application restarts, form decoding with path precedence and an ETS
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its twelve tests include the same five router checks,
+status overrides for 418 and 998. Its fourteen tests include the same five router checks,
+two MIME checks,
 five connection cases, consolidated dispatch to both Inspect implementations and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
@@ -228,6 +230,41 @@ The POST branch retains the portable policy, including its case folding
 and allowed verbs. The upstream harness checks that the compiled module
 calls this function. The extra field pattern increased the generated
 module size by 620 bytes in the full build and 584 bytes without metadata.
+
+## Legacy MIME calls
+
+The optional `legacy_mime` binding exposes Plug 1.18.1's four deprecated
+functions for existing callers. New code can use MIME directly. The host
+library handles byte strings, extension tables, parameters and structured
+suffixes. The [Temper policy](src/mime.temper) only needs the resulting list.
+
+```temper
+export let validMime(extensions: List<String>): Boolean {
+  !extensions.isEmpty
+}
+```
+
+The generated binding calls `Temper.Middleware.valid_mime(MIME.extensions(type))`
+after writing the deprecation warning. Here is the generated policy.
+
+```elixir
+def valid_mime(extensions) do
+  (not (extensions === []))
+end
+```
+
+For example, MIME returns `["json"]` for `application/vnd.tempest+json`.
+An unknown type with no recognized suffix returns an empty list. The
+compiler checks the policy signature and adds the MIME dependency. This
+binding alone can run without Plug.
+
+[Two tests](mime_cases.exs) in each Mix consumer compare all four exports,
+deprecation metadata, results or exceptions, warning text and the first
+caller frame. The 52 calls per implementation include invalid bytes and
+non-binary input. BEAM imports verify direct calls to MIME and the portable
+policy. A [separate compilation check](mime_config.exs) compares the
+migration warning for obsolete `:plug, :mimes` configuration against the
+pinned source.
 
 ## Serving static files
 
@@ -490,8 +527,8 @@ response through the imported functions without loading a server.
 
 ## API coverage
 
-The [host profile](API_COVERAGE.md) matches 312 of 362 exports.
-The [native profile](NATIVE_API_COVERAGE.md) matches 316 of 362.
+The [host profile](API_COVERAGE.md) matches 316 of 362 exports.
+The [native profile](NATIVE_API_COVERAGE.md) matches 320 of 362.
 Each inventory includes every module in the pinned Plug application,
 including the Erlang multipart parser. `verify.sh` checks the two generated
 Mix manifests against Plug in separate VMs. The report command checks the
@@ -524,6 +561,7 @@ ERL_LIBS="$build/lib" elixir upstream.exs /path/to/plug-1.18.1 connection "$work
 
 | Plug reference | Temper code | Elixir boundary |
 | --- | --- | --- |
+| Plug.MIME | validMime | Call MIME directly and preserve the legacy warnings and deprecation metadata |
 | Plug.Static | staticPath, invalidStaticSegment, staticDelimiter, staticCache, staticRange | Select file variants, invoke callbacks, read metadata and deliver via generated connection functions |
 | Plug.Builder | compilePipeline | Register declarations, quote calls and guards, validate results and log halts |
 | Plug.Router | routeMethods, nestedRoute | Compile route clauses and callbacks, merge parameters, dispatch and emit telemetry |
