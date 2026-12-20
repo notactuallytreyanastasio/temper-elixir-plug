@@ -776,6 +776,119 @@ fn build_reads_host_code() {
     });
 }
 
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_connected_uses_module_local_code_and_preserves_effects() {
+    let files = [
+        (
+            "main.temper",
+            r#"
+let { render } = import("./helpers");
+
+@connected(["elixir"])
+export let resolve(path: String, enabled: Boolean = true): String {
+  let values = new ListBuilder<String>();
+  values.add(path);
+  if (enabled) { "fallback:${values[0]}" } else { "disabled" }
+}
+@connected(["js"])
+let untouched(): String { "temper" }
+
+export let route(path: String): String { resolve(path) }
+console.log(route("/orders"));
+console.log(route("/orders"));
+console.log(resolve("/draft", false));
+console.log(render(untouched()));
+"#,
+        ),
+        (
+            "helpers/main.temper",
+            "@connected\nexport let render(value: String): String;",
+        ),
+        ("helpers/_connected/render.ex", "&String.upcase/1"),
+        ("_connected/render.ex", "wrong module"),
+        ("_connected/untouched.ex", "unselected backend"),
+        (
+            "_connected/resolve.ex",
+            r#"
+fn path, enabled ->
+  IO.puts("called")
+  if enabled == false, do: "off", else: path
+end
+"#,
+        ),
+    ];
+    with_library("elixir-connected-host", &files, |dir| {
+        let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_eq!(code, 0, "{out}{err}");
+        let root = Path::new(dir).join("temper.out/elixir/a");
+        let text = fs::read_to_string(root.join("lib/main.ex")).unwrap();
+        assert!(
+            text.contains(r"def resolve(path, enabled \\ nil)"),
+            "{text}"
+        );
+        assert!(!text.contains("fallback:"), "{text}");
+        if let Some(elixir) = temper_be_testkit::tool("ELIXIR", "elixir") {
+            let output = Command::new(elixir)
+                .current_dir(&root)
+                .args([
+                    "-r",
+                    "lib/main.ex",
+                    "-e",
+                    r#"
+                Temper.A.temper_main()
+                "/orders" = Temper.A.resolve("/orders")
+                "off" = (&Temper.A.resolve/2).("/orders", false)
+                "#,
+                ])
+                .output()
+                .unwrap();
+            assert!(output.status.success(), "{output:?}");
+            assert!(output.stderr.is_empty(), "{output:?}");
+            assert_eq!(
+                String::from_utf8(output.stdout).unwrap(),
+                "called\n/orders\ncalled\n/orders\ncalled\noff\nTEMPER\ncalled\ncalled\n"
+            );
+            let (code, out, err) = tempest(&[
+                "run",
+                "-w",
+                dir,
+                "-b",
+                "elixir",
+                "--library",
+                "a",
+                "--no-connected",
+            ]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert_eq!(
+                out,
+                "fallback:/orders\nfallback:/orders\ndisabled\nTEMPER\n"
+            );
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_connected_requires_host_only_when_selected() {
+    let source = r#"@connected export let select(): Int { 42 }"#;
+    for files in [
+        vec![("main.temper", source)],
+        vec![("main.temper", source), ("_connected/select.ex", "  ")],
+    ] {
+        with_library("elixir-connected-missing", &files, |dir| {
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_ne!(code, 0);
+            assert!(
+                format!("{out}{err}").contains("_connected/select.ex"),
+                "{out}{err}"
+            );
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir", "--no-connected"]);
+            assert_eq!(code, 0, "{out}{err}");
+        });
+    }
+}
+
 /// Two libraries of one name, or none, fail the build.
 #[test]
 fn build_needs_libraries_with_names_of_their_own() {

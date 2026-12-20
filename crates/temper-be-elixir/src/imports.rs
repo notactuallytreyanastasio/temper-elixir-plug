@@ -86,7 +86,10 @@ impl Imports {
             || !module.tests.is_empty()
             || !module.test_items.is_empty()
             || module.items.iter().any(|&id| match p.nodes.get(id) {
-                Node::Function { .. } | Node::Class { .. } | Node::Interface { .. } => false,
+                Node::Function { .. }
+                | Node::BodilessFunction { .. }
+                | Node::Class { .. }
+                | Node::Interface { .. } => false,
                 Node::ModuleLet { decl } => {
                     !initialized.contains(&decl)
                         || p.decls.get(decl).facts.contains(Facts::VAR)
@@ -151,7 +154,9 @@ impl Imports {
                 }
                 continue;
             }
-            let Node::Function { decl, .. } = p.nodes.get(item) else {
+            let (Node::Function { decl, .. } | Node::BodilessFunction { decl, .. }) =
+                p.nodes.get(item)
+            else {
                 unreachable!()
             };
             if !p.decls.get(decl).facts.contains(Facts::EXPORTED) {

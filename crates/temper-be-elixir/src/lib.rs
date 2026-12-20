@@ -1,5 +1,6 @@
 //! Experimental Elixir backend for Temper libraries.
 mod bindings;
+mod connected;
 mod constants;
 mod copies;
 mod cse;
@@ -57,6 +58,8 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
     };
     let settled = temper_tmpl::errors::settle(p, &profile);
     let p = settled.as_ref().unwrap_or(p);
+    let connected = connected::lower(p);
+    let p = connected.as_ref().unwrap_or(p);
     let machines = temper_tmpl::coroutines::lower(
         p,
         temper_tmpl::coroutines::CoroutineStrategy::TranslateToRegularFunction,
@@ -74,9 +77,7 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
     // that requires host code on this backend.
     for item in p.modules.iter().flat_map(|m| m.all_items()) {
         use temper_tmpl::Node::*;
-        let (Class { decl, .. } | Function { decl, .. } | BodilessFunction { decl, .. }) =
-            p.nodes.get(item)
-        else {
+        let (Class { decl, .. } | Function { decl, .. }) = p.nodes.get(item) else {
             continue;
         };
         if temper_tmpl::host::uses_host(&p, decl, &[BACKEND.name]) {

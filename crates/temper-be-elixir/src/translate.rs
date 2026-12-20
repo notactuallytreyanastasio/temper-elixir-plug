@@ -264,7 +264,7 @@ impl Generator<'_> {
     fn available_function(&self, target: DeclId) -> bool {
         self.imports.symbols.contains_key(&target)
             || self.current.all_items().any(
-                |id| matches!(self.p.nodes.get(id), Node::Function { decl, .. } if decl == target),
+                |id| matches!(self.p.nodes.get(id), Node::Function { decl, .. } | Node::BodilessFunction { decl, .. } if decl == target),
             )
     }
 
@@ -416,6 +416,26 @@ impl Generator<'_> {
                         self.visibility(decl),
                         self.names.get(decl),
                         literal
+                    ));
+                }
+                Node::BodilessFunction { decl, params }
+                    if temper_tmpl::host::is_user_connected(self.p, decl) =>
+                {
+                    let implementation =
+                        crate::connected::implementation(self.p, self.current, decl)?;
+                    let visibility = self.visibility(decl);
+                    let args = self.parameters(params, visibility != "defp")?.join(", ");
+                    let values = self.parameters(params, false)?.join(", ");
+                    let name = self.names.get(decl);
+                    // Keep a trailing comment from swallowing the invocation.
+                    let call = if implementation.contains(['\n', '#']) {
+                        format!("(\n{}\n).({values})", indent(implementation))
+                    } else {
+                        format!("({implementation}).({values})")
+                    };
+                    defs.push(format!(
+                        "{visibility} {name}({args}) do\n{}\nend",
+                        indent(&call)
                     ));
                 }
                 Node::Function { decl, params, body } => {
