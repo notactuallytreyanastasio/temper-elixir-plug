@@ -1,0 +1,7 @@
+export let logDuration(micros: Int64): String {
+  if (micros > 1000i64) { "${micros / 1000i64}ms" } else { "${micros}µs" }
+}
+export let logResponse(chunked: Boolean, status: String, micros: Int64): String {
+  let label = if (chunked) { "Chunked" } else { "Sent" };
+  "${label} ${status} in ${logDuration(micros)}"
+}

@@ -1,0 +1,7 @@
+test("logger switches to milliseconds strictly above one thousand microseconds") {
+  assert(logResponse(false, "200", 1000i64) == "Sent 200 in 1000µs");
+  assert(logResponse(true, "206", 1001i64) == "Chunked 206 in 1ms");
+  assert(logDuration(1999i64) == "1ms");
+  assert(logDuration(0i64) == "0µs");
+  assert(logDuration(4000000001i64) == "4000000ms");
+}
