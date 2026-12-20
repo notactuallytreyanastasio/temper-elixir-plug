@@ -17,6 +17,11 @@
     "function": "instrument", "connection": "Temper.Plug.Conn"
   },
   {
+    "kind": "plug_ssl", "module": "Temper.Plug.SSL",
+    "function": "secureRequest", "connection": "Temper.Plug.Conn",
+    "rewrite": "Temper.Plug.RewriteOn", "hsts": "hstsHeader", "location": "redirectLocation"
+  },
+  {
     "kind": "rewrite_on", "module": "Temper.Plug.RewriteOn",
     "function": "rewriteOn", "connection": "Temper.Plug.Conn",
     "header": "rewriteHeader", "scheme": "rewriteScheme"

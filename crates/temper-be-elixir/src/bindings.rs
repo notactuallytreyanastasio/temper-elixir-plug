@@ -250,6 +250,14 @@ enum Binding {
         function: String,
         connection: String,
     },
+    PlugSsl {
+        module: String,
+        function: String,
+        connection: String,
+        rewrite: String,
+        hsts: String,
+        location: String,
+    },
     RewriteOn {
         module: String,
         function: String,
@@ -460,6 +468,9 @@ impl Generator<'_> {
                     module, function, ..
                 }
                 | Binding::Telemetry {
+                    module, function, ..
+                }
+                | Binding::PlugSsl {
                     module, function, ..
                 }
                 | Binding::RewriteOn {
@@ -1068,9 +1079,28 @@ impl Generator<'_> {
             functions.push(body);
         }
         for binding in &bindings {
+            if let Binding::PlugSsl {
+                module,
+                rewrite,
+                connection,
+                ..
+            } = binding
+            {
+                if modules[module.as_str()].len() != 1 {
+                    return Err(format!(
+                        "{FILE}: plug_ssl requires a dedicated module {module}"
+                    ));
+                }
+                if !matches!(definitions.get(&(rewrite,"call".into(),2)),
+                    Some(Binding::RewriteOn{connection: owner,..}) if owner == connection)
+                {
+                    return Err(format!(
+                        "{FILE}: plug_ssl requires rewrite_on using {connection} in {rewrite}"
+                    ));
+                }
+            }
             if let Binding::PlugStatic {
                 module,
-                connection,
                 utils,
                 router_utils,
                 ..
@@ -1100,14 +1130,25 @@ impl Generator<'_> {
                         "{FILE}: plug_static requires params/1 and list/1 in {utils}"
                     ));
                 }
-                for (name, arity) in [
-                    ("put_resp_header", 3),
-                    ("merge_resp_headers", 2),
-                    ("prepend_resp_headers", 2),
-                    ("halt", 1),
-                    ("send_file", 5),
-                    ("send_resp", 3),
-                ] {
+            }
+            if let Binding::PlugStatic { connection, .. } | Binding::PlugSsl { connection, .. } =
+                binding
+            {
+                let (kind, extra): (_, &[(&str, usize)]) = match binding {
+                    Binding::PlugStatic { .. } => (
+                        "plug_static",
+                        &[
+                            ("merge_resp_headers", 2),
+                            ("prepend_resp_headers", 2),
+                            ("send_file", 5),
+                        ],
+                    ),
+                    _ => ("plug_ssl", &[]),
+                };
+                for &(name, arity) in [("put_resp_header", 3), ("halt", 1), ("send_resp", 3)]
+                    .iter()
+                    .chain(extra)
+                {
                     let owner = definitions
                         .get(&(connection, name.to_owned(), arity))
                         .copied();
@@ -1132,7 +1173,7 @@ impl Generator<'_> {
                     };
                     if !valid {
                         return Err(format!(
-                            "{FILE}: plug_static requires {name}/{arity} in {connection}"
+                            "{FILE}: {kind} requires {name}/{arity} in {connection}"
                         ));
                     }
                 }
@@ -2029,6 +2070,7 @@ impl Generator<'_> {
                 | Binding::ExceptionWrapper { .. }
                 | Binding::Logger { .. }
                 | Binding::Telemetry { .. }
+                | Binding::PlugSsl { .. }
                 | Binding::RewriteOn { .. }
                 | Binding::ModuleResolver { .. }
                 | Binding::EtsStore { .. }
@@ -3012,6 +3054,51 @@ end"
                     .trim_end()
                     .replace("Temper.Portable.instrument", &target)
                     .replace("Temper.Connection", connection);
+                return Ok(("call".into(), 2, code));
+            }
+            Binding::PlugSsl {
+                connection,
+                rewrite,
+                hsts,
+                location,
+                ..
+            } => {
+                if !module_name(connection) || !module_name(rewrite) {
+                    return Err("invalid SSL dependency module".into());
+                }
+                if !matches!((self.p.decls.type_params(decl), sig.params),
+                    ([c], [TypeId::BOOLEAN, TypeId::BOOLEAN, TypeId::STRING, conn, protect, redirect])
+                    if opaque(*conn,*c) && sig.result == *conn
+                    && self.matches_callback(*protect, &[], *conn)
+                    && self.matches_callback(*redirect, &[TypeId::INT32], *conn))
+                {
+                    return Err("expected SSL policy with lazy protection and redirect callbacks returning the opaque connection".into());
+                }
+                let formatter = |name, params: &[TypeId]| -> Result<String, String> {
+                    let (decl, _, _, sig) = exported(name)?;
+                    if !self.p.decls.type_params(decl).is_empty()
+                        || sig.params != params
+                        || sig.result != TypeId::STRING
+                    {
+                        return Err(format!(
+                            "expected SSL formatter {name} with matching inputs and String result"
+                        ));
+                    }
+                    Ok(format!("{}.{}", self.root, self.names.get(decl)))
+                };
+                let code = include_str!("plug_ssl.ex")
+                    .trim_end()
+                    .replace(":ssl_portable.secure_request", &target)
+                    .replace(
+                        ":ssl_portable.hsts_header",
+                        &formatter(hsts, &[TypeId::STRING, TypeId::BOOLEAN, TypeId::BOOLEAN])?,
+                    )
+                    .replace(
+                        ":ssl_portable.redirect_location",
+                        &formatter(location, &[TypeId::STRING; 3])?,
+                    )
+                    .replace(":ssl_connection.", &format!("{connection}."))
+                    .replace(":ssl_rewriter.", &format!("{rewrite}."));
                 return Ok(("call".into(), 2, code));
             }
             Binding::RewriteOn {

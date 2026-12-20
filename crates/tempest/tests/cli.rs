@@ -3315,6 +3315,14 @@ fn elixir_plug_string_and_branch_semantics() {
             include_str!("../../temper-be-elixir/examples/plug/src/telemetry.test.temper"),
         ),
         (
+            "ssl.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/ssl.temper"),
+        ),
+        (
+            "ssl.test.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/ssl.test.temper"),
+        ),
+        (
             "rewrite.temper",
             include_str!("../../temper-be-elixir/examples/plug/src/rewrite.temper"),
         ),
@@ -3684,7 +3692,7 @@ fn elixir_plug_string_and_branch_semantics() {
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 190 of 190\n"), "{out}{err}");
+            assert!(out.ends_with("Tests passed: 194 of 194\n"), "{out}{err}");
         }
         // Recompile the real cookie encoder with a builder in place of its
         // interpolation. Require the same pure host ABI and exact Elixir.
@@ -3763,6 +3771,14 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(legacy.contains(r#""MULTIPART" -> Plug.Parsers.MULTIPART"#));
         assert!(legacy.contains(r#""JSON" -> Plug.Parsers.JSON"#));
         for (name, wrong, error) in [
+            ("secureRequest", "rewriteOn", "expected SSL policy"),
+            ("hstsHeader", "redirectLocation", "expected SSL formatter"),
+            ("redirectLocation", "hstsHeader", "expected SSL formatter"),
+            (
+                r#""rewrite": "Temper.Plug.RewriteOn""#,
+                r#""rewrite": "Temper.Missing""#,
+                "plug_ssl requires rewrite_on",
+            ),
             ("staticPath", "routeHost", "expected a non-generic function"),
             (
                 "staticDelimiter",

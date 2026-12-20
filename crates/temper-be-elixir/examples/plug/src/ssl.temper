@@ -1,0 +1,21 @@
+// Connection state stays opaque. Resolve the host and deliver a redirect
+// only when the rewritten request still needs one.
+export let secureRequest<C>(
+  excluded: Boolean, secure: Boolean, method: String, initial: C,
+  protect: fn (): C, redirect: fn (Int): C,
+): C {
+  if (excluded) { return initial; }
+  if (secure) { return protect(); }
+  redirect(if (method == "HEAD" || method == "GET") { 301 } else { 307 })
+}
+
+export let hstsHeader(expires: String, preload: Boolean, subdomains: Boolean): String {
+  let load = if (preload) { "; preload" } else { "" };
+  let subs = if (subdomains) { "; includeSubDomains" } else { "" };
+  "max-age=${expires}${load}${subs}"
+}
+
+export let redirectLocation(origin: String, path: String, query: String): String {
+  let suffix = if (query.isEmpty) { "" } else { "?${query}" };
+  "${origin}${path}${suffix}"
+}

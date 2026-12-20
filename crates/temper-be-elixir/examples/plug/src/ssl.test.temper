@@ -1,0 +1,19 @@
+test("exclusions precede HSTS and redirects are lazy") {
+  let never: fn (): Int = fn (): Int { panic() };
+  let fail: fn (Int): Int = fn (status: Int): Int { panic() };
+  let protect: fn (): Int = fn (): Int { 1 };
+  let code: fn (Int): Int = fn (status: Int): Int { status };
+  assert(secureRequest<Int>(true, true, "GET", 0, never, fail) == 0);
+  assert(secureRequest<Int>(true, false, "GET", 0, never, fail) == 0);
+  assert(secureRequest<Int>(false, true, "POST", 0, protect, fail) == 1);
+  assert(secureRequest<Int>(false, false, "HEAD", 0, never, code) == 301);
+  assert(secureRequest<Int>(false, false, "GET", 0, never, code) == 301);
+  assert(secureRequest<Int>(false, false, "POST", 0, never, code) == 307);
+}
+
+test("HSTS orders flags and redirect preserves raw query") {
+  assert(hstsHeader("0", false, false) == "max-age=0");
+  assert(hstsHeader("31536000", true, true) == "max-age=31536000; preload; includeSubDomains");
+  assert(redirectLocation("https://x", "/", "") == "https://x/");
+  assert(redirectLocation("https://x:8443", "/%2f", "x=+&x=%20") == "https://x:8443/%2f?x=+&x=%20");
+}
