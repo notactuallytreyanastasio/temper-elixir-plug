@@ -1381,7 +1381,7 @@ impl Translator<'_> {
         let [left, right] = *args else {
             return self.not_yet(node, "an operator's arguments");
         };
-        // StringBuilder is a reference class represented as a builtin in
+        // Mutable builders are reference classes represented as builtins in
         // the frontend. Other builtins include value types such as indices.
         let nominal = |t: Option<ft::TypeId>, s: &Self| {
             t.is_some_and(|t| {
@@ -1392,7 +1392,10 @@ impl Translator<'_> {
                 };
                 match types.get(types.base(t)) {
                     FTypeData::Class(_) => true,
-                    FTypeData::Builtin(i) => crate::builtins::TYPES[*i as usize] == "StringBuilder",
+                    FTypeData::Builtin(i) => matches!(
+                        crate::builtins::TYPES[*i as usize],
+                        "StringBuilder" | "ListBuilder"
+                    ),
                     _ => false,
                 }
             })
