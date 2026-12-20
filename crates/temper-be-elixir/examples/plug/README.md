@@ -25,7 +25,7 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 62 generated tests
+loads the compiled middleware application and runs its 63 generated tests
 plus six integration tests covering pipeline dispatch, JSON, buffered multipart
 reads, streamed uploads, form decoding with path precedence and an ETS
 session round trip through creation, renewal and deletion. The reference VM sees only dependency BEAMs.
@@ -59,6 +59,7 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | request_id_test.exs | 7 | All tests |
 | rewrite_on_test.exs | 13 | All tests |
 | telemetry_test.exs | 5 | All tests including the crashing pipeline |
+| logger_test.exs | 5 | All tests including the Builder halt case |
 | html_test.exs | 8 | Both tests and all six doctests |
 | conn_test.exs | 126 | Top-level tests with a supported call and all five nested signed and encrypted cookie tests |
 | parsers/json_test.exs | 16 | All JSON decoder, reader, nesting and error tests |
@@ -69,11 +70,11 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | conn/query_test.exs | 29 | All 15 tests and 14 doctests |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 271 tests and 64 doctests are separate from the 126 local comparisons.
+These 276 tests and 64 doctests are separate from the 128 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
 `Plug.Conn.Query.decode_pair/2` directly. The selection omits nine connection tests,
-doctests outside HTML, cookies, query and utilities, and 16 other
+doctests outside HTML, cookies, query and utilities, and 15 other
 test files. The remaining connection tests cover six test-adapter and field
 checks, dynamic access to unfetched fields and two inspection cases. A mixed test can still use upstream operations for setup or
 assertions. Passing these tests establishes no BEAM byte parity.
@@ -87,6 +88,7 @@ assertions. Passing these tests establishes no BEAM byte parity.
 | Plug.RequestId | requestId | Measure wire bytes, generate missing IDs, log metadata and update the connection |
 | Plug.RewriteOn | rewriteOn, rewriteHeader, rewriteScheme | Resolve rule options, read headers, parse addresses and ports, and update native fields |
 | Plug.Telemetry | instrument | Validate event names, read native clocks and execute telemetry events |
+| Plug.Logger | instrument, logResponse, logDuration | Log the original path, time delivery and format the status inside the lazy callback |
 | Plug.Head | head | Preserve every connection field except method |
 | Plug.MethodOverride | methodOverride | Extract a binary _method from fetched body parameters |
 | Plug.Conn.register_before_send | registerBeforeSend | Prepend a unary callback to the private list |
@@ -153,6 +155,32 @@ response header setters before delivery through Temper.Plug.Conn.send_resp/3.
 The reference uses Plug.Conn.send_resp/3. HEAD reaches that step as GET, while the adapter suppresses
 the response body. Tests compare full connections separately from response
 tuples, which contain request-specific adapter state.
+
+## Request logging
+
+[Logger](../../src/logger.ex) uses the same deferred callback as telemetry.
+It logs the original request path before starting the monotonic timer.
+Elixir evaluates the response message lazily. The generated formatter
+receives a chunked flag, the decimal status and elapsed microseconds.
+
+[Temper](src/logger.temper) uses an `Int64` for the elapsed time. It reports
+1000 µs as `1000µs` and 1001 µs as `1ms`. The compiler knows the divisor
+is nonzero and the quotient fits, so the generated Elixir is short.
+
+```elixir
+def log_duration(micros) do
+  if (micros > 1000) do
+    (to_string(div(micros, 1000)) <> "ms")
+  else
+    (to_string(micros) <> "µs")
+  end
+end
+```
+
+The upstream runner checks the compiled calls in three logging pipelines.
+The halt test exercises upstream Builder logging. Local tests use the
+generated send functions for regular and chunked responses and verify
+that a disabled module log level skips status conversion.
 
 ## Request telemetry
 

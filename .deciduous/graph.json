@@ -20,6 +20,16 @@
       "to_change_id": "5d9efe14-7537-4ae8-b034-01fb4b527121",
       "weight": 1.0
     },
+    "034f9fb5b5930a37ae26": {
+      "author": "Codex",
+      "created_at": "2026-12-20T03:55:28.173933121+00:00",
+      "edge_id": "034f9fb5b5930a37ae26",
+      "edge_type": "leads_to",
+      "from_change_id": "447d6883-a591-4073-828c-0ca53dd499dc",
+      "rationale": "Durations use a constant divisor of 1000.",
+      "to_change_id": "6094cdf4-40b0-4c96-baf4-85f31c1c1ccb",
+      "weight": 1.0
+    },
     "04be92e97727b10903c7": {
       "author": "Codex",
       "created_at": "2026-12-20T00:31:04.636422600+00:00",
@@ -928,6 +938,16 @@
       "from_change_id": "17e88de0-5dc4-415a-86d9-1ceada224383",
       "rationale": "Both pipelines agree after distinguishing the response body from the method.",
       "to_change_id": "33f3202e-5ebd-4abe-87a0-6eb66bbb0065",
+      "weight": 1.0
+    },
+    "6bcbac8a34e2c6ce0d0c": {
+      "author": "Codex",
+      "created_at": "2026-12-20T03:55:38.012433191+00:00",
+      "edge_id": "6bcbac8a34e2c6ce0d0c",
+      "edge_type": "leads_to",
+      "from_change_id": "686ba534-495d-4b9d-bb3d-dad078da2c24",
+      "rationale": "Verified configured levels, paths, chunked status and the disabled formatter.",
+      "to_change_id": "107155a2-b3ed-437b-863e-731704640417",
       "weight": 1.0
     },
     "6bf07466199b5e930e1e": {
@@ -2270,6 +2290,16 @@
       "to_change_id": "6a012755-3ab4-438c-8d53-91fda03c0090",
       "weight": 1.0
     },
+    "e4316dd71daa9455847f": {
+      "author": "Codex",
+      "created_at": "2026-12-20T03:55:28.346939010+00:00",
+      "edge_id": "e4316dd71daa9455847f",
+      "edge_type": "leads_to",
+      "from_change_id": "6094cdf4-40b0-4c96-baf4-85f31c1c1ccb",
+      "rationale": "Direct div/2 handles elapsed milliseconds in the portable formatter.",
+      "to_change_id": "686ba534-495d-4b9d-bb3d-dad078da2c24",
+      "weight": 1.0
+    },
     "e61fff43b5ac809f4173": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T22:06:18.154911311+00:00",
@@ -2328,6 +2358,16 @@
       "from_change_id": "82ead788-acbe-4e80-afbb-ce41d6e2189f",
       "rationale": "Preserve the action when updating session data",
       "to_change_id": "e92402cd-f257-4ff4-bff0-3dd616bc66dd",
+      "weight": 1.0
+    },
+    "e9324bb49140326ef018": {
+      "author": "Codex",
+      "created_at": "2026-12-20T03:55:38.168692664+00:00",
+      "edge_id": "e9324bb49140326ef018",
+      "edge_type": "leads_to",
+      "from_change_id": "107155a2-b3ed-437b-863e-731704640417",
+      "rationale": "Middleware policy constants should be expressible in classes. Close a shared conformance gap.",
+      "to_change_id": "edeb81f7-2fa4-4fd2-834b-751541d4d7c9",
       "weight": 1.0
     },
     "e9f77c101619c5b27765": {
@@ -2764,6 +2804,20 @@
       "status": "completed",
       "title": "Separate halt from response lifecycle guards and inline only complete literal bodies",
       "updated_at": "2026-12-19T23:46:06.395198514+00:00"
+    },
+    "107155a2-b3ed-437b-863e-731704640417": {
+      "author": "Codex",
+      "change_id": "107155a2-b3ed-437b-863e-731704640417",
+      "created_at": "2026-12-20T03:55:37.909228844+00:00",
+      "description": "276 selected upstream tests and 64 doctests passed per variant. Three pipelines verify logger and delivery imports, while the halt case exercises Builder. 128 local comparisons, 69 consumer tests, 63 strict per backend, 114 CLI, backend Clippy and 38 interpreter matches with zero deferred. Use module filtering to check lazy formatting because process filters can run afterward.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "dbf217a1b88802e7bea5c895556726ce1f8e3398"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify all five Plug.Logger tests and generated response delivery",
+      "updated_at": "2026-12-20T03:55:37.958755420+00:00"
     },
     "138180a6-6970-4cc3-9140-b598e78861e9": {
       "author": "Codex",
@@ -3524,9 +3578,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Port Plug.Logger by sharing deferred instrumentation and simplify literal division",
-      "updated_at": "2026-12-20T03:50:37.790858097+00:00"
+      "updated_at": "2026-12-20T03:55:37.828952125+00:00"
     },
     "44943d99-5e3f-4964-ac6a-0dff786bb51d": {
       "author": "Codex",
@@ -3972,6 +4026,20 @@
       "title": "Verify the complete Plug 1.18.1 cookie module and arbitrary byte round trips",
       "updated_at": "2026-12-20T01:32:09.194364323+00:00"
     },
+    "6094cdf4-40b0-4c96-baf4-85f31c1c1ccb": {
+      "author": "Codex",
+      "change_id": "6094cdf4-40b0-4c96-baf4-85f31c1c1ccb",
+      "created_at": "2026-12-20T03:55:28.063696676+00:00",
+      "description": "Signed decimal literals cannot evaluate to a different divisor. Keep wrapping for MIN divided by minus one. Keep rescue and wrapping for unknown divisors. Interpreter parity covers both widths, negative remainder and dynamic zero.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "eec9d5ed07d1e00f0577dcf9fe3d9570a249a6a1"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Remove integer division checks only for proven nonzero literal operands",
+      "updated_at": "2026-12-20T03:55:28.119773397+00:00"
+    },
     "63b7fb00-7fe0-4649-9108-980be48b4072": {
       "author": "Robert  Grayson",
       "change_id": "63b7fb00-7fe0-4649-9108-980be48b4072",
@@ -4094,6 +4162,20 @@
       "status": "completed",
       "title": "Centralize checked callback signatures across Plug bindings",
       "updated_at": "2026-12-20T03:27:17.701100213+00:00"
+    },
+    "686ba534-495d-4b9d-bb3d-dad078da2c24": {
+      "author": "Codex",
+      "change_id": "686ba534-495d-4b9d-bb3d-dad078da2c24",
+      "created_at": "2026-12-20T03:55:28.240049124+00:00",
+      "description": "Keep Logger.log lazy for both messages. Temper formats the response and uses Int64 microseconds. Preserve original request path and convert native status inside the callback. Check generated register_before_send ownership and formatter signature. A logger-only application needs no direct telemetry dependency.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "5de8aca8064af9d92234d5620c3c0334c2129294"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Share the start and before-send callback across telemetry and logging",
+      "updated_at": "2026-12-20T03:55:28.294245802+00:00"
     },
     "697d9120-fcfc-458d-94f9-7fe6778b6a4d": {
       "author": "Codex",
@@ -6003,6 +6085,19 @@
       "status": "completed",
       "title": "Match two literal strings in function heads for lazy callback dispatch",
       "updated_at": "2026-12-20T02:34:15.173017027+00:00"
+    },
+    "edeb81f7-2fa4-4fd2-834b-751541d4d7c9": {
+      "author": "Codex",
+      "change_id": "edeb81f7-2fa4-4fd2-834b-751541d4d7c9",
+      "created_at": "2026-12-20T03:55:38.065155559+00:00",
+      "description": "Start with classes-static-properties-scope. InitStatic is emitted at module scope and GetStatic can call a zero-argument class function. Preserve visibility and guard nonliteral, repeated and mutable initializers. Track identity-bearing objects and static interface methods separately.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Compile immutable scalar static class properties without runtime state",
+      "updated_at": "2026-12-20T03:55:38.117400044+00:00"
     },
     "ee889b59-65ec-4c75-ae7b-f96df0e9e143": {
       "author": "Codex",

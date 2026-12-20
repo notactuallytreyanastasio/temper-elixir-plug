@@ -283,7 +283,7 @@ writes or untracked effects are never merged.
 
 The [Plug example](examples/plug) runs generated Temper code in real
 Plug.Builder pipelines and compares it with Plug 1.18.1. It includes
-HEAD handling, request IDs, trusted proxy rewrites, request telemetry,
+HEAD handling, request IDs, trusted proxy rewrites, request logging and telemetry,
 method overrides, request URLs, binary and iodata HTML escaping, header
 tokens and lists, ordered header lookup and deletion, module and function
 dispatch with halt logging, forwarded path scoping,
@@ -397,7 +397,10 @@ The compiler generates host-facing callback modules from an optional
   must use the latest value. An extra step, early exit or reference to
   the original input keeps the general loop translation.
 - Integer arithmetic wraps to signed 32 or 64 bits. Division and remainder
-  by zero signal a Temper bubble that `orelse` can catch. Bitwise shifts
+  by zero signal a Temper bubble that `orelse` can catch. Nonzero literal
+  divisors compile to direct `div/2` and `rem/2` calls. Division by
+  `-1` still wraps because negating the minimum signed integer overflows.
+  Bitwise shifts
   mask the distance to the operand width. Three-way comparison supports
   integers, strings, booleans and finite floats, including signed zero.
   Parsing signed 32-bit and 64-bit integers checks radix, whitespace and
