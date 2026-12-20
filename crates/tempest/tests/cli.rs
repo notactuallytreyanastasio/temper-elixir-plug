@@ -3033,6 +3033,9 @@ fn elixir_plug_string_and_branch_semantics() {
         }
         assert!(!text.contains("Plug.Conn"));
         assert!(text.contains("List.keydelete(headers, key, 0)"));
+        assert!(text.contains(
+            "case values do\n      [] -> initial\n      [first | _] -> transform.(first)"
+        ));
         assert!(text.contains("(incoming ++ current)"));
         assert!(text.contains(
             "def put_header(headers, key, value), do: List.keystore(headers, key, 0, {key, value})"
@@ -4104,4 +4107,64 @@ test("missing, duplicate and null entries") {
             },
         );
     }
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_list_head_patterns_require_same_local_and_zero_index() {
+    let source = r#"
+export let choose(xs: List<Int>, first: Int): Int {
+  if (0 == xs.length) { first } else { xs[0] }
+}
+export let applyFirst(xs: List<Int>, first: fn (Int): Int): Int {
+  if (xs.isEmpty) { 0 } else { first(xs[0]) }
+}
+export let other(xs: List<Int>, ys: List<Int>): Int {
+  if (xs.length == 0) { 0 } else { ys[0] }
+}
+export let second(xs: List<Int>): Int {
+  if (xs.length == 0) { 0 } else { xs[1] }
+}
+export let extra(xs: List<Int>, f: fn (Int): Int): Int {
+  if (xs.length == 0) { 0 } else { f(99); xs[0] }
+}
+"#;
+    let tests = r#"
+test("list heads preserve fallbacks, callback names and order") {
+  let twice: fn (Int): Int = fn (n: Int): Int { n * 2 };
+  assert(choose([], 7) == 7);
+  assert(choose([1, 2], 7) == 1);
+  assert(applyFirst([], twice) == 0);
+  assert(applyFirst([4, 3], twice) == 8);
+  assert(other([1], [3]) == 3);
+  assert(second([1, 2]) == 2);
+  assert(extra([4], twice) == 4);
+}
+"#;
+    with_library(
+        "elixir-head",
+        &[("list.temper", source), ("list.test.temper", tests)],
+        |dir| {
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            let text =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+            assert_eq!(text.matches("case xs do").count(), 2, "{text}");
+            for fragment in [
+                "[first_2 | _] -> first_2",
+                "[first_2 | _] -> first.(first_2)",
+                "temper_at(ys, 0)",
+                "temper_at(xs, 1)",
+                "f.(99)",
+                "temper_at(xs, 0)",
+            ] {
+                assert!(text.contains(fragment), "{fragment}: {text}");
+            }
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let (code, out, err) =
+                    tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                assert_eq!(code, 0, "{out}{err}");
+            }
+        },
+    );
 }

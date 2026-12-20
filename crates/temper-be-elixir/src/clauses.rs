@@ -13,6 +13,77 @@ enum Arm<'a> {
 }
 
 impl Generator<'_> {
+    // An immutable list local can be destructured once when the entire
+    // nonempty arm returns its first item or passes it to a local callback.
+    // Do not move any intervening work or repeat an effectful receiver.
+    pub(super) fn guarded_head(
+        &self,
+        cond: NodeId,
+        nonempty: NodeId,
+    ) -> Option<(NodeId, Option<NodeId>)> {
+        use Node::*;
+        let n = &self.p.nodes;
+        let zero = |id| matches!(n.get(id), Int32Lit { value: 0 });
+        let (test, length) = match n.get(cond) {
+            Op { op, args, .. } if op.info()?.name == "Int32.eq" => match n.list(args) {
+                [a, b] if zero(*b) => (*a, true),
+                [a, b] if zero(*a) => (*b, true),
+                _ => return None,
+            },
+            _ => (cond, false),
+        };
+        let CallMethod {
+            method,
+            receiver,
+            args,
+            ..
+        } = n.get(test)
+        else {
+            return None;
+        };
+        let valid = match self.qname(method).as_str() {
+            "core.type List.get length()" | "core.type Listed.get length()" => length,
+            "core.type Listed.get isEmpty()" => !length,
+            _ => false,
+        };
+        let Local { local: list } = n.get(receiver) else {
+            return None;
+        };
+        if !valid || !n.list(args).is_empty() || !self.core_type(n.ty(receiver), "core.type List") {
+            return None;
+        }
+        let [ret] = n.kids(nonempty) else { return None };
+        let Return { value: Some(value) } = n.get(*ret) else {
+            return None;
+        };
+        let (access, callback) = match n.get(value) {
+            CallValue {
+                callee,
+                args,
+                may_bubble: false,
+            } if matches!(n.get(callee), Local { .. }) => {
+                let [arg] = n.list(args) else { return None };
+                (*arg, Some(callee))
+            }
+            _ => (value, None),
+        };
+        let CallMethod {
+            method,
+            receiver: source,
+            args,
+            ..
+        } = n.get(access)
+        else {
+            return None;
+        };
+        (matches!(
+            self.qname(method).as_str(),
+            "core.type List.get()" | "core.type Listed.get()"
+        ) && matches!(n.get(source), Local {local} if local == list)
+            && matches!(n.list(args), [index] if zero(*index)))
+        .then_some((receiver, callback))
+    }
+
     fn test(&self, stmt: NodeId) -> Option<(DeclId, DeclId)> {
         let nodes = &self.p.nodes;
         let value = match nodes.get(stmt) {

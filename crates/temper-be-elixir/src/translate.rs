@@ -518,6 +518,24 @@ impl Generator<'_> {
         }
         match nodes.get(id) {
             If { cond, then, els } => {
+                if let Some(other) = els
+                    && let Some((subject, callback)) = self.guarded_head(cond, other)
+                {
+                    let list = self.eval(subject, lines)?;
+                    let first = self.fresh_local("first");
+                    let selected = match callback {
+                        Some(f) => format!("{}.({first})", self.lazy(f)?),
+                        None => first.clone(),
+                    };
+                    let empty = self.tail_block(then, early_return)?;
+                    let selected = self.result(&selected);
+                    let arms = if empty.contains('\n') {
+                        format!("[] ->\n{empty}\n[{first} | _] ->\n{}", indent(&selected))
+                    } else {
+                        format!("[] -> {}\n[{first} | _] -> {selected}", empty.trim_start())
+                    };
+                    return Ok(Some(format!("case {list} do\n{}\nend", indent(&arms))));
+                }
                 if let Some(test) = self.membership(id) {
                     return Ok(Some(test));
                 }

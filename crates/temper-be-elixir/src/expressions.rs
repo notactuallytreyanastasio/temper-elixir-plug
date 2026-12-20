@@ -56,6 +56,10 @@ impl Generator<'_> {
         } else {
             "result"
         };
+        self.fresh_local(base)
+    }
+
+    pub(super) fn fresh_local(&self, base: &str) -> String {
         let mut bound = self.locals.borrow_mut();
         let mut name = base.to_owned();
         let mut suffix = 2;
