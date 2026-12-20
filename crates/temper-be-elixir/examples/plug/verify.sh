@@ -9,6 +9,29 @@ fi
 cd "$(dirname "$0")"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+# Run the scanner pair before adding Plug to the code path.
+mkdir -p "$work/scanner/src"
+cp src/multipart_body.temper src/multipart_headers.temper "$work/scanner/src/"
+echo '    export let name = "scanner";' > "$work/scanner/src/config.temper.md"
+cat > "$work/scanner/src/elixir.bindings.json" <<'JSON'
+[
+  {"kind":"multipart_body","module":"Temper.Scan","function":"multipartBody"},
+  {"kind":"multipart_headers","module":"Temper.Scan","function":"multipartHeaders"}
+]
+JSON
+"${TEMPER:-temper}" build -w "$work/scanner" -b elixir
+(
+    unset ERL_LIBS
+    cd "$work/scanner/temper.out/elixir/scanner"
+    elixir -r lib/main.ex -r lib/bindings.ex -e '
+      false = Code.ensure_loaded?(:plug_multipart)
+      wire = "--b\r\nKey: val\r\n ue\r\n\r\nbytes\r\n--b--tail"
+      {:ok, [{"key", "value"}], body} = Temper.Scan.parse_headers(wire, "b")
+      {:done, "bytes", rest} = Temper.Scan.parse_body(body, "b")
+      {:done, "tail"} = Temper.Scan.parse_headers(rest, "b")
+      IO.puts("Standalone multipart scanners passed")
+    '
+)
 fetch() {
     if [ -n "$cache" ]; then
         cp "$cache/$1" "$work/$1"
