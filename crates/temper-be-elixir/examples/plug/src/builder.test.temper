@@ -1,0 +1,11 @@
+test("builder wraps reversed steps and defers only module initialization") {
+  let isModule: fn (Int): Boolean = fn (n: Int): Boolean { n > 0 };
+  let local: fn (Int, String): String = fn (n: Int, tail: String): String { "local${n} ${tail}" };
+  let init: fn (Int, String): String = fn (n: Int, tail: String): String { "init${n} ${tail}" };
+  let later: fn (Int, String): String = fn (n: Int, tail: String): String { "later${n} ${tail}" };
+  let reversed = [2, 0, 1];
+  let empty: List<Int> = [];
+  assert(compilePipeline<Int, String>(empty, "done", false, isModule, local, init, later) == "done");
+  assert(compilePipeline<Int, String>(reversed, "done", false, isModule, local, init, later) == "init1 local0 init2 done");
+  assert(compilePipeline<Int, String>(reversed, "done", true, isModule, local, init, later) == "later1 local0 later2 done");
+}

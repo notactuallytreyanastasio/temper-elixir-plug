@@ -1,0 +1,19 @@
+// Plug accumulates declarations in reverse order. Wrap the existing tail
+// with each new step so request execution follows declaration order.
+export let compilePipeline<S, A>(
+  reversed: List<S>, initial: A, runtime: Boolean,
+  isModule: fn (S): Boolean,
+  local: fn (S, A): A,
+  initialized: fn (S, A): A,
+  deferred: fn (S, A): A,
+): A {
+  reversed.reduceFrom(initial) { (tail: A, step: S): A =>
+    if (!isModule(step)) {
+      local(step, tail)
+    } else if (runtime) {
+      deferred(step, tail)
+    } else {
+      initialized(step, tail)
+    }
+  }
+}

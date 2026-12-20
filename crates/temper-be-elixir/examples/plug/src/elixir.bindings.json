@@ -261,6 +261,11 @@
     "wrapper": "Temper.Plug.Conn.WrapperError"
   },
   {
+    "kind": "plug_builder", "module": "Temper.Plug.Builder", "function": "compilePipeline",
+    "connection": "Temper.Plug.Conn"
+  },
+  {
+    "builder": "Temper.Plug.Builder",
     "kind": "router", "module": "Temper.Plug.Router", "function": "routeMethods",
     "nested": "nestedRoute", "utils": "Temper.Plug.Router.Utils", "connection": "Temper.Plug.Conn",
     "forward": "Temper.Plug", "wrapper": "Temper.Plug.Conn.WrapperError"

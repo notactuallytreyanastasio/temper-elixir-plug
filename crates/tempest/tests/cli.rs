@@ -3343,6 +3343,14 @@ fn elixir_plug_string_and_branch_semantics() {
             include_str!("../../temper-be-elixir/examples/plug/src/body.temper"),
         ),
         (
+            "builder.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/builder.temper"),
+        ),
+        (
+            "builder.test.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/builder.test.temper"),
+        ),
+        (
             "routes.temper",
             include_str!("../../temper-be-elixir/examples/plug/src/routes.temper"),
         ),
@@ -3425,7 +3433,12 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(text.contains("Enum.any?(pass, fn pattern ->"));
         let adapters =
             fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
-        assert_eq!(adapters.matches("@behaviour Plug\n").count(), 8);
+        // Count module declarations separately from Builder's quoted declaration.
+        assert_eq!(adapters.matches("\n  @behaviour Plug\n").count(), 8);
+        assert_eq!(adapters.matches("\n      @behaviour Plug\n").count(), 1);
+        assert!(adapters.contains("use Temper.Plug.Builder, unquote(options)"));
+        assert!(adapters.contains("Temper.A.compile_pipeline("));
+        assert!(!adapters.contains("Plug.Builder.compile("));
         assert!(adapters.contains("defp try_parsers(current, [step | steps], media)"));
         assert!(
             adapters.contains("Temper.A.parser_params(conn.query_params, existing, body, path)")
@@ -3654,7 +3667,7 @@ fn elixir_plug_string_and_branch_semantics() {
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 180 of 180\n"), "{out}{err}");
+            assert!(out.ends_with("Tests passed: 182 of 182\n"), "{out}{err}");
         }
         // Recompile the real cookie encoder with a builder in place of its
         // interpolation. Require the same pure host ABI and exact Elixir.
@@ -3714,6 +3727,7 @@ fn elixir_plug_string_and_branch_semantics() {
         );
         let legacy = manifest
             .lines()
+            .filter(|line| !line.contains(r#""builder":"#))
             .filter(|line| !line.contains(r#""upload":"#))
             .filter(|line| !line.contains(r#""helpers":"#))
             .filter(|line| !line.contains(r#""resolver":"#))
@@ -3726,11 +3740,18 @@ fn elixir_plug_string_and_branch_semantics() {
         let legacy =
             fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
         assert!(legacy.contains(r#"path = Plug.Upload.random_file!("multipart")"#));
+        assert!(legacy.contains("use Plug.Builder, unquote(options)"));
         assert!(!legacy.contains("def init_test_session("));
         assert!(legacy.contains("other -> Plug.Session.Store.get(other)"));
         assert!(legacy.contains(r#""MULTIPART" -> Plug.Parsers.MULTIPART"#));
         assert!(legacy.contains(r#""JSON" -> Plug.Parsers.JSON"#));
         for (name, wrong, error) in [
+            ("compilePipeline", "routeHost", "expected builder fold"),
+            (
+                r#""builder": "Temper.Plug.Builder""#,
+                r#""builder": "Temper.Missing""#,
+                "router requires plug_builder",
+            ),
             ("routeMethods", "routeHost", "expected route methods"),
             ("nestedRoute", "routeHost", "expected nested route"),
             (

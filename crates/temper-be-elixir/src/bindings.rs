@@ -97,7 +97,13 @@ enum Binding {
         accepts: String,
         connection: String,
     },
+    PlugBuilder {
+        module: String,
+        function: String,
+        connection: String,
+    },
     Router {
+        builder: Option<String>,
         module: String,
         function: String,
         nested: String,
@@ -494,6 +500,9 @@ impl Generator<'_> {
                     module, function, ..
                 }
                 | Binding::JsonParser {
+                    module, function, ..
+                }
+                | Binding::PlugBuilder {
                     module, function, ..
                 }
                 | Binding::Router {
@@ -1044,7 +1053,26 @@ impl Generator<'_> {
             functions.push(body);
         }
         for binding in &bindings {
+            if let Binding::PlugBuilder {
+                module, connection, ..
+            } = binding
+            {
+                if modules[module.as_str()].len() != 1 {
+                    return Err(format!(
+                        "{FILE}: plug_builder requires a dedicated module {module}"
+                    ));
+                }
+                if !matches!(
+                    definitions.get(&(connection, "assign".to_owned(), 3)),
+                    Some(Binding::ConnMap { .. })
+                ) {
+                    return Err(format!(
+                        "{FILE}: plug_builder requires assign/3 in {connection}"
+                    ));
+                }
+            }
             if let Binding::Router {
+                builder,
                 module,
                 utils,
                 connection,
@@ -1056,6 +1084,14 @@ impl Generator<'_> {
                 if modules[module.as_str()].len() != 1 {
                     return Err(format!(
                         "{FILE}: router requires a dedicated module {module}"
+                    ));
+                }
+                if let Some(name) = builder
+                    && !matches!(definitions.get(&(name,"compile".to_owned(),3)),
+                        Some(Binding::PlugBuilder{connection:c,..}) if c==connection)
+                {
+                    return Err(format!(
+                        "{FILE}: router requires plug_builder in {name} with matching connection"
                     ));
                 }
                 if !matches!(definitions.get(&(utils,"split".to_owned(),1)),Some(Binding::RouterUtils{forward:f,wrapper:w,..}) if f==forward && w==wrapper)
@@ -1879,6 +1915,7 @@ impl Generator<'_> {
                 | Binding::MediaType { .. }
                 | Binding::PlugParsers { .. }
                 | Binding::JsonParser { .. }
+                | Binding::PlugBuilder { .. }
                 | Binding::Router { .. }
                 | Binding::RouterUtils { .. }
                 | Binding::Upload { .. }
@@ -2207,7 +2244,26 @@ end"
                     );
                 return Ok(("parse".into(), 5, code));
             }
+            Binding::PlugBuilder { connection, .. } => {
+                if !matches!((self.p.decls.type_params(decl),sig.params),
+                    ([s,a], [steps,initial,TypeId::BOOLEAN,classify,local,eager,lazy])
+                        if opaque(sig.result,*a) && *initial==sig.result
+                        && self.core_type(*steps,"core.type List")
+                        && matches!(self.p.types.args(*steps),[step] if opaque(*step,*s)
+                            && self.matches_callback(*classify,&[*step],TypeId::BOOLEAN)
+                            && [*local,*eager,*lazy].iter().all(|&cb|
+                                self.matches_callback(cb,&[*step,*initial],sig.result))))
+                {
+                    return Err("expected builder fold with distinct step and syntax types and three emitters".into());
+                }
+                let code = include_str!("builder.ex")
+                    .trim_end()
+                    .replace("Temper.Portable.compile_pipeline", &target)
+                    .replace("Temper.Connection", connection);
+                return Ok(("compile".into(), 3, code));
+            }
             Binding::Router {
+                builder,
                 nested,
                 utils,
                 connection,
@@ -2234,6 +2290,10 @@ end"
                 }
                 let code = include_str!("router.ex")
                     .trim_end()
+                    .replace(
+                        "use Plug.Builder",
+                        &format!("use {}", builder.as_deref().unwrap_or("Plug.Builder")),
+                    )
                     .replace("Temper.Portable.route_methods", &target)
                     .replace(
                         "Temper.Portable.nested_route",
