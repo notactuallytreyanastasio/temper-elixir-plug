@@ -2976,6 +2976,8 @@ fn elixir_plug_string_and_branch_semantics() {
             fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
         assert_eq!(adapters.matches("@behaviour Plug").count(), 2);
         assert!(adapters.contains("Temper.A.run_steps(conn, steps,"));
+        assert!(adapters.contains("Temper.A.forward_path(path, script, requested)"));
+        assert!(text.contains("(prefix ++ suffix)"));
         assert!(!adapters.contains("Plug.run("));
         assert!(adapters.contains("Temper.A.method_override(conn.method, value)"));
         assert!(adapters.contains("Temper.A.request_url(Atom.to_string(conn.scheme)"));
@@ -3023,7 +3025,7 @@ fn elixir_plug_string_and_branch_semantics() {
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 34 of 34\n"), "{out}{err}");
+            assert!(out.ends_with("Tests passed: 36 of 36\n"), "{out}{err}");
         }
     });
 }
@@ -3816,5 +3818,47 @@ fn elixir_pipeline_requires_distinct_opaque_types_and_ordered_dispatch() {
                 "{out}{err}"
             );
         }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_slice_clamps_bounds_before_list_concatenation() {
+    let source = r#"
+export let join(xs: List<Int>, ys: List<Int>): List<Int> {
+  let builder = xs.toListBuilder();
+  builder.addAll(ys);
+  builder.toList()
+}
+export let section(xs: List<Int>, lo: Int, hi: Int): List<Int> { xs.slice(lo, hi) }
+test("slice clamps both indices and a reversed range is empty") {
+  let xs = [1, 2, 3];
+  let result = join(section(xs, -2, 1), section(xs, 2, 20));
+  assert(result.length == 2);
+  assert(result[0] == 1);
+  assert(result[1] == 3);
+  assert(section(xs, 2, 1).length == 0);
+  assert(section(xs, 1, -1).length == 0);
+  assert(section(xs, 6, 7).length == 0);
+  assert(xs.length == 3);
+}
+"#;
+    with_library("elixir-list-slice", &[("slice.temper", source)], |dir| {
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+        }
+        fs::write(
+            Path::new(dir).join("elixir.bindings.json"),
+            r#"[{"kind":"plug_forward","module":"Temper.Test","function":"section"}]"#,
+        )
+        .unwrap();
+        let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+        assert_ne!(code, 0);
+        assert!(
+            format!("{out}{err}").contains("expected three List<String>"),
+            "{out}{err}"
+        );
     });
 }

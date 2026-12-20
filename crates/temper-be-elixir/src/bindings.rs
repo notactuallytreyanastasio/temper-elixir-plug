@@ -28,6 +28,10 @@ enum Binding {
         function: String,
         inputs: Vec<String>,
     },
+    PlugForward {
+        module: String,
+        function: String,
+    },
     PlugRun {
         module: String,
         function: String,
@@ -118,6 +122,7 @@ impl Generator<'_> {
                 | Binding::SendResp {
                     module, function, ..
                 }
+                | Binding::PlugForward { module, function }
                 | Binding::PlugRun { module, function }
                 | Binding::Status { module, function }
                 | Binding::RunBeforeSend { module, function }
@@ -509,6 +514,21 @@ impl Generator<'_> {
         let name = self.names.get(decl);
         let target = format!("{}.{name}", self.root);
         let (inputs, update) = match binding {
+            Binding::PlugForward { .. } => {
+                let valid = matches!(sig.params, [path, script, requested]
+                    if path == script && path == requested
+                        && self.core_type(*path, "core.type List")
+                        && self.p.types.args(*path) == [TypeId::STRING]
+                        && self.core_type(sig.result, "core.type Pair")
+                        && self.p.types.args(sig.result) == [*path, *path]);
+                if !valid {
+                    return Err("expected three List<String> arguments returning Pair<List<String>, List<String>>".into());
+                }
+                let body = include_str!("plug_forward.ex")
+                    .trim_end()
+                    .replace("Temper.Portable.forward_path", &target);
+                return Ok(("forward".into(), 4, body));
+            }
             Binding::PlugRun { .. } => {
                 if !self.pipeline_signature(self.p.decls.type_params(decl), &sig) {
                     return Err(

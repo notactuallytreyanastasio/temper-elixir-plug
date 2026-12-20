@@ -1,5 +1,8 @@
 [
   {
+    "kind": "plug_forward", "module": "Temper.Plug", "function": "forwardPath"
+  },
+  {
     "kind": "plug_run", "module": "Temper.Plug", "function": "runSteps"
   },
   {

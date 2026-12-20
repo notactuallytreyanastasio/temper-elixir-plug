@@ -46,3 +46,21 @@ export let runSteps<T, S>(
   }
   current
 }
+
+let appendParts(prefix: List<String>, suffix: List<String>): List<String> {
+  let parts = prefix.toListBuilder();
+  parts.addAll(suffix);
+  parts.toList()
+}
+
+// Plug uses the requested length to select a suffix of the original path.
+// Negative split offsets count back from the end.
+export let forwardPath(
+  path: List<String>, script: List<String>, requested: List<String>,
+): Pair<List<String>, List<String>> {
+  let size = path.length;
+  let offset = size - requested.length;
+  let split = if (offset < 0) { (size + offset).max(0) } else { offset };
+  let prefix = path.slice(0, split);
+  new Pair(path.slice(split, size), appendParts(script, prefix))
+}

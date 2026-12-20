@@ -156,3 +156,12 @@ test("dispatch opaque steps only while running") {
   };
   assert(result == 10);
 }
+
+test("forward uses the original path and preserves an existing script prefix") {
+  let result = forwardPath(["api", "v1", "orders"], ["root"], ["ignored"]);
+  assert(result.key.length == 1);
+  assert(result.key[0] == "orders");
+  assert(result.value.length == 3);
+  assert(result.value[0] == "root");
+  assert(result.value[2] == "v1");
+}
