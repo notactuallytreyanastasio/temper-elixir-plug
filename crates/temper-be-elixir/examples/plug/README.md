@@ -148,7 +148,7 @@ still run concurrently.
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
 Each target runs the same 565 tests and 76 doctests. These are separate
-from the 207 local comparisons.
+from the 208 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
 `Plug.Conn.Query.decode_pair/2` directly. The
@@ -524,6 +524,46 @@ both search functions and performs checked-width arithmetic. A future
 optimization can specialize these callbacks once it proves that search
 order, offset bounds and lazy execution are preserved. The measurement
 excludes adapter reads and file writes.
+
+### Multipart reader benchmark
+
+After building the [host Mix consumer](#mix-and-pinned-integration-checks)
+with a retained `MIX_BUILD_PATH`, run the following in this directory.
+
+```sh
+ERL_FLAGS="+S 2:2" ERL_LIBS="$MIX_BUILD_PATH/lib" elixir multipart_reader_benchmark.exs
+```
+
+The [benchmark](multipart_reader_benchmark.exs) starts with a parsed
+boundary and a synthetic adapter carrying 256 KiB of binary data. The
+whole case includes the delimiter in one read. Fragmented cases read
+the delimiter separately. Prefix cases append a carriage return to each
+chunk so each refill must preserve a possible delimiter. The last carriage
+return starts the delimiter. The benchmark checks the bytes, buffered
+remainder, read count, options and returned connection against Plug 1.18.1.
+
+Each cell shows **reductions / allocated heap words** per body, rounded.
+Reductions use the median of seven alternating samples of 32 reads of
+the whole body. A separate 32-body pass uses OTP 27 `:call_memory` tracing.
+Heap words exclude off-heap binary storage. Elixir 1.18.3 ran with two
+schedulers. The baseline used commit `d041465` and the new reader used
+`28d0de9`. Wall times varied with concurrent builds.
+
+| Chunk | Plug | Before | Specialized |
+| --- | ---: | ---: | ---: |
+| Whole | 3,555 / 145 | 3,555 / 128 | 3,554 / 116 |
+| 64 KiB | 3,597 / 261 | 3,990 / 420 | 3,632 / 352 |
+| 64 KiB + prefix | 3,981 / 362 | 4,026 / 496 | 4,006 / 459 |
+| 4 KiB | 4,454 / 2,121 | 5,934 / 4,861 | 5,162 / 4,012 |
+| 4 KiB + prefix | 4,872 / 3,720 | 6,105 / 6,141 | 5,752 / 5,804 |
+| 256 bytes | 17,148 / 31,882 | 36,904 / 75,898 | 30,413 / 62,568 |
+| 256 bytes + prefix | 20,410 / 57,476 | 45,409 / 96,387 | 37,027 / 91,240 |
+
+A prototype that counted bytes separately and flattened reversed iodata
+allocated more heap words on all six fragmented inputs. The reader keeps
+binary append. The largest remaining gap is frequent small reads. The
+[scanner measurement](#multipart-body-benchmark) isolates work repeated
+for each chunk.
 
 ### Multipart header benchmark
 
@@ -2654,7 +2694,13 @@ before passing opaque host values into generated code.
 * `multipart_reader` requires the generic loop [readWhile](src/body.temper)
   and a `media_type` module. The [binding](../../src/multipart_reader.ex)
   keeps partial boundaries in `conn.private.plug_multipart` and carries
-  the adapter payload through each step. The example sets both `body_module` and
+  the adapter payload through each step. After proving that the loop calls
+  the predicate on the current cursor and performs exactly one advance per
+  successful check, the compiler specializes the reader. Only a refill can
+  continue scanning, so it tail-calls `scan_part/7` with the cursor fields.
+  Empty prefixes reuse the adapter binary. The parser above this reader
+  still calls `read_while/3` for its independent loops.
+  The example sets both `body_module` and
   `headers_module` to `Temper.Plug.Multipart`. The compiler checks for
   [`multipart_body`](#streaming-multipart-bodies) and
   [`multipart_headers`](#streaming-multipart-headers) bindings in the
