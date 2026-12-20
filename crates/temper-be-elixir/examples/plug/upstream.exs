@@ -388,10 +388,10 @@ defmodule Upstream do
           {Plug.Head, Temper.Plug.Head, [call: 2]}
 
         "debugger" ->
-          {Plug.Debugger, Temper.Plug.Debugger, [render: 6]}
+          {Plug.Debugger, Temper.Plug.Debugger, [render: 6, encoded_actions_for_exception: 2]}
 
         "debugger_router" ->
-          {Plug.Debugger, Temper.Plug.Debugger, [__catch__: 5]}
+          {Plug.Debugger, Temper.Plug.Debugger, [__catch__: 5, run_action: 1]}
 
         "csrf_protection" ->
           {Plug.CSRFProtection, Temper.Plug.CSRFProtection,
@@ -922,12 +922,23 @@ defmodule Upstream do
 
       {_, debugger} = List.keyfind(modules, Temper.Plug.Debugger, 0)
       {:ok, {_, [imports: debug_calls]}} = :beam_lib.chunks(debugger, [:imports])
-      for {name, arity} <- [debugger_catch: 5, debugger_html: 1, debugger_markdown: 10, debugger_reference: 3, debugger_snippet: 1] do
+      for {name, arity} <- [debugger_catch: 5, debugger_html: 1, debugger_markdown: 10, debugger_reference: 3, debugger_snippet: 1, debugger_actions: 3, debugger_return_path: 4] do
         true = {Temper.Middleware, name, arity} in debug_calls
+      end
+      for {module, function, arity} <- [
+        {Temper.Plug.Conn, :put_resp_header, 3},
+        {Temper.Plug.Conn, :halt, 1},
+        {Temper.Plug.Parsers, :init, 1},
+        {Temper.Plug.Parsers, :call, 2},
+        {Temper.Plug.Exception, :actions, 1},
+        {Plug.Crypto, :sign, 3},
+        {Plug.Crypto, :verify, 3}
+      ] do
+        true = {module, function, arity} in debug_calls
       end
       true = {Temper.Plug.Conn, :send_resp, 3} in debug_calls
       true = {Temper.Plug.Exception, :status, 1} in debug_calls
-      false = Enum.any?(debug_calls, &match?({Plug.Debugger, _, _}, &1))
+      false = Enum.any?(debug_calls, fn {module, _, _} -> module in [Plug.Debugger, Plug.Parsers] end)
 
       {_, csrf} = List.keyfind(modules, Temper.Plug.CSRFProtection, 0)
       {:ok, {_, [imports: csrf_calls]}} = :beam_lib.chunks(csrf, [:imports])
@@ -1062,41 +1073,53 @@ defmodule Upstream do
     ExUnit.start(autorun: false)
     Code.compile_quoted(helper, path)
 
+    suites = [
+      "head",
+      "method_override",
+      "request_id",
+      "rewrite_on",
+      "basic_auth",
+      "ssl",
+      "telemetry",
+      "logger",
+      "error_handler",
+      "html",
+      "conn",
+      "session",
+      "csrf_protection",
+      "debugger",
+      "session/ets",
+      "session/cookie",
+      "upload",
+      "router/utils",
+      "router",
+      "builder",
+      "static",
+      "adapters/test/conn",
+      "conn/adapter",
+      "conn/wrapper_error",
+      "conn/status",
+      "conn/cookies",
+      "conn/query",
+      "conn/utils",
+      "parsers",
+      "parsers/json",
+      "plug"
+    ]
+
+    sources = for name <- suites do
+      source = if name == "plug", do: "plug_test", else: "plug/#{name}_test"
+      {name, source}
+    end
+
+    expected = Enum.map(sources, fn {_, source} -> "test/#{source}.exs" end)
+    files = Path.wildcard(Path.join(root, "test/**/*_test.exs")) |> Enum.map(&Path.relative_to(&1, root))
+    unless Enum.sort(expected) == Enum.sort(files) do
+      raise "Plug test inventory mismatch. Uncovered #{inspect(files -- expected)}, missing #{inspect(expected -- files)}"
+    end
+
     counts =
-      for name <- [
-            "head",
-            "method_override",
-            "request_id",
-            "rewrite_on",
-            "basic_auth",
-            "ssl",
-            "telemetry",
-            "logger",
-            "error_handler",
-            "html",
-            "conn",
-            "session",
-            "csrf_protection",
-            "debugger",
-            "session/ets",
-            "session/cookie",
-            "upload",
-            "router/utils",
-            "router",
-            "builder",
-            "static",
-            "adapters/test/conn",
-            "conn/adapter",
-            "conn/wrapper_error",
-            "conn/status",
-            "conn/cookies",
-            "conn/query",
-            "conn/utils",
-            "parsers",
-            "parsers/json",
-            "plug"
-          ] do
-        source = if name == "plug", do: "plug_test", else: "plug/#{name}_test"
+      for {name, source} <- sources do
         {path, quoted} = read!(root, source, if(name == "debugger", do: sandbox))
 
         definition =
@@ -1117,17 +1140,6 @@ defmodule Upstream do
           if name in ["upload", "debugger"] do
             [{:use, m, [{:__aliases__, _, [:ExUnit, :Case]} = exunit, [async: true]]} | rest] = forms
             [{:use, m, [exunit, [async: false]]} | rest]
-          else
-            forms
-          end
-
-        # Ten action tests still require the signed handler bindings.
-        forms =
-          if name == "debugger" do
-            Enum.reject(forms, fn
-              {:test, meta, _} -> meta[:line] in 408..553
-              _ -> false
-            end)
           else
             forms
           end
@@ -1275,7 +1287,7 @@ defmodule Upstream do
         count
       end
 
-    [3, 8, 7, 13, 10, 35, 5, 5, 5, 8, 135, 15, 27, 26, 4, 20, 4, 25, 51, 7, 45, 18, 1, 2, 12, 16, 29, 41, 32, 16, 6] = counts
+    [3, 8, 7, 13, 10, 35, 5, 5, 5, 8, 135, 15, 27, 36, 4, 20, 4, 25, 51, 7, 45, 18, 1, 2, 12, 16, 29, 41, 32, 16, 6] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = File.cd!(sandbox, fn -> ExUnit.run() end)
     true = total == Enum.sum(counts)
   end
