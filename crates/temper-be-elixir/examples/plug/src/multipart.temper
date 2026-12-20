@@ -1,0 +1,38 @@
+export let acceptsMultipart(media: String, subtype: String): Boolean {
+  media == "multipart" && (subtype == "mixed" || subtype == "form-data")
+}
+
+// Unnamed fields are visible to a custom converter. An explicit empty
+// filename means no file was selected, even if filename* is present.
+export let multipartField<T>(
+  disposition: String?, field: fn (String?): T, skip: T,
+  file: fn (String, String, Boolean): T,
+): T {
+  if (disposition == null) { return field(null); }
+  let split = disposition.indexOf(";") as StringIndex orelse disposition.end;
+  if (split == disposition.end) { return field(null); }
+  let attributes = params(disposition.slice(disposition.next(split), disposition.end));
+  if (!attributes.has("name")) { return field(null); }
+  let name = attributes["name"] orelse panic();
+  if (attributes.has("filename")) {
+    let plain = attributes["filename"] orelse panic();
+    if (plain.isEmpty) { return skip; }
+    return file(name, plain, false);
+  }
+  if (attributes.has("filename*")) {
+    let extended = attributes["filename*"] orelse panic();
+    if (extended.isEmpty) { return skip; }
+    let prefix = "utf-8''";
+    let offset = extended.indexOf(prefix) as StringIndex orelse extended.end;
+    if (offset == String.begin) {
+      var start = String.begin;
+      var i = String.begin;
+      while (prefix.hasIndex(i)) {
+        start = extended.next(start);
+        i = prefix.next(i);
+      }
+      return file(name, extended.slice(start, extended.end), true);
+    }
+  }
+  field(name)
+}

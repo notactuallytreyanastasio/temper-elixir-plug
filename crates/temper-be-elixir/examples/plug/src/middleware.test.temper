@@ -484,3 +484,25 @@ test("a reader can start complete or consume multiple partial chunks") {
   assert(readWhile<Int>(0, pending, unexpected) == 0);
   assert(readWhile<Int>(5, pending, consume) == -1);
 }
+
+test("multipart dispatch accepts only the two supported subtypes") {
+  assert(acceptsMultipart("multipart", "mixed"));
+  assert(acceptsMultipart("multipart", "form-data"));
+  assert(!acceptsMultipart("multipart", "alternative"));
+  assert(!acceptsMultipart("text", "mixed"));
+}
+
+test("multipart field names, empty files and extended names follow Plug precedence") {
+  let field: fn (String?): String = fn (name: String?): String {
+    if (name == null) { "unnamed" } else { name }
+  };
+  let file: fn (String, String, Boolean): String = fn (name: String, path: String, encoded: Boolean): String {
+    if (encoded) { "decode ${path}" } else { "${name}=${path}" }
+  };
+  assert(multipartField<String>(null, field, "skip", file) == "unnamed");
+  assert(multipartField<String>("x; filename=a", field, "skip", file) == "unnamed");
+  assert(multipartField<String>("x; name=f; filename=\"\"; filename*=other", field, "skip", file) == "skip");
+  assert(multipartField<String>("x; name=f; filename*=utf-8''b; filename=a", field, "skip", file) == "f=a");
+  assert(multipartField<String>("x; name=f; filename*=utf-8''%CE%B1", field, "skip", file) == "decode %CE%B1");
+  assert(multipartField<String>("x; name=f; filename*=UTF-8''x", field, "skip", file) == "f");
+}

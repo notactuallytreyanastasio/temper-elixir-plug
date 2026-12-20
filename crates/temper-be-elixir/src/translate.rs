@@ -618,8 +618,16 @@ end"#
 
     fn branch(&self, id: NodeId, state: &str) -> Code {
         let mut lines = vec![];
-        for &child in self.p.nodes.kids(id) {
-            lines.push(self.stmt(child, None)?);
+        let children = self.p.nodes.kids(id);
+        // A direct return bypasses the branch output. Outside a loop,
+        // no labelled jump can implicitly read the enclosing state.
+        let returns = self.loops.borrow().is_empty()
+            && children
+                .last()
+                .is_some_and(|&last| matches!(self.p.nodes.get(last), Node::Return { .. }));
+        for (index, &child) in children.iter().enumerate() {
+            let rest = returns.then_some(&children[index + 1..]);
+            lines.push(self.stmt(child, rest)?);
             if matches!(
                 self.p.nodes.get(child),
                 Node::Return { .. } | Node::Break { .. } | Node::Continue { .. }

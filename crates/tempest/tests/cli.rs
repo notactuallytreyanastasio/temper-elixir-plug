@@ -2978,6 +2978,10 @@ fn elixir_plug_string_and_branch_semantics() {
             include_str!("../../temper-be-elixir/examples/plug/src/headers.temper"),
         ),
         (
+            "multipart.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/multipart.temper"),
+        ),
+        (
             "media.temper",
             include_str!("../../temper-be-elixir/examples/plug/src/media.temper"),
         ),
@@ -3207,6 +3211,7 @@ fn elixir_plug_string_and_branch_semantics() {
         ));
         assert!(text.contains("[callback | callbacks]"));
         assert!(text.contains("Enum.reduce(callbacks, initial, & &1.(&2))"));
+        assert!(text.contains("{start, _} = temper_loop.(temper_loop, {start, i})"));
         assert!(text.contains("read_while(advance.(current), pending, advance)"));
         assert!(text.contains("def run_steps(current, [], _, _), do: current"));
         assert!(text.contains("if halted.(current) do"));
@@ -3217,7 +3222,7 @@ fn elixir_plug_string_and_branch_semantics() {
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 100 of 100\n"), "{out}{err}");
+            assert!(out.ends_with("Tests passed: 104 of 104\n"), "{out}{err}");
         }
         for (name, wrong, error) in [
             (
