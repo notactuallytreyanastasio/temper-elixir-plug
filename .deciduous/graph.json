@@ -660,6 +660,16 @@
       "to_change_id": "779076de-4ae9-4de2-9a21-675fc5d13c14",
       "weight": 1.0
     },
+    "1f886a05d9445f90b935": {
+      "author": "Codex",
+      "created_at": "2026-12-20T12:46:08.571061785+00:00",
+      "edge_id": "1f886a05d9445f90b935",
+      "edge_type": "leads_to",
+      "from_change_id": "f8fbfa9d-680b-45a5-b550-d5239d1b6212",
+      "rationale": "Exercise both generated profiles against the reference renderer",
+      "to_change_id": "d49f4c38-32e9-4739-b459-c9f2f2f9a742",
+      "weight": 1.0
+    },
     "1f8ae8f8ebc89441c78c": {
       "author": "Codex",
       "created_at": "2026-12-20T01:15:34.019318199+00:00",
@@ -3440,6 +3450,16 @@
       "to_change_id": "9087168d-c65d-496e-8547-83fc48868bdb",
       "weight": 1.0
     },
+    "a1cf80887cb9baf85cb2": {
+      "author": "Codex",
+      "created_at": "2026-12-20T12:46:08.260589323+00:00",
+      "edge_id": "a1cf80887cb9baf85cb2",
+      "edge_type": "leads_to",
+      "from_change_id": "6ac24a8e-2336-492c-9f15-f80a14c4f793",
+      "rationale": "Extract portable policy before binding host operations",
+      "to_change_id": "f8fbfa9d-680b-45a5-b550-d5239d1b6212",
+      "weight": 1.0
+    },
     "a209b41ad45fc64960fc": {
       "author": "Codex",
       "created_at": "2026-12-20T03:04:17.230019633+00:00",
@@ -5080,6 +5100,16 @@
       "to_change_id": "dd9cb7f8-411d-4bf7-b492-1b20c20b331b",
       "weight": 1.0
     },
+    "f03a6fe76d6d7611a686": {
+      "author": "Codex",
+      "created_at": "2026-12-20T12:46:08.925388350+00:00",
+      "edge_id": "f03a6fe76d6d7611a686",
+      "edge_type": "leads_to",
+      "from_change_id": "d49f4c38-32e9-4739-b459-c9f2f2f9a742",
+      "rationale": "Only portable policies and Markdown are covered",
+      "to_change_id": "14b4c645-d67d-4a95-b0dc-147f84f80167",
+      "weight": 1.0
+    },
     "f0733d6c717ce498eecd": {
       "author": "Codex",
       "created_at": "2026-12-20T07:59:52.100024527+00:00",
@@ -5872,6 +5902,19 @@
       "status": "completed",
       "title": "Lower local field reads and updates to Elixir rebindings",
       "updated_at": "2026-12-19T18:41:50.783171804+00:00"
+    },
+    "14b4c645-d67d-4a95-b0dc-147f84f80167": {
+      "author": "Codex",
+      "change_id": "14b4c645-d67d-4a95-b0dc-147f84f80167",
+      "created_at": "2026-12-20T12:46:08.796998360+00:00",
+      "description": "Continue node 519. Integrate generated debugger_catch, debugger_html and debugger_markdown with native exception normalization, sent notifications, response delivery and HTML rendering. Check pinned debugger tests, retain explicit gaps for source frames, action handling and style options until covered.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Bind Debugger policies to the connection lifecycle and implement HTML rendering",
+      "updated_at": "2026-12-20T12:46:08.796998360+00:00"
     },
     "14d32af1-7455-48c9-adca-ad930e24c4bd": {
       "author": "Robert  Grayson",
@@ -11622,6 +11665,20 @@
       "title": "Verify request and response prepend operations across adapters and states",
       "updated_at": "2026-12-20T00:59:39.179535956+00:00"
     },
+    "d49f4c38-32e9-4739-b459-c9f2f2f9a742": {
+      "author": "Codex",
+      "change_id": "d49f4c38-32e9-4739-b459-c9f2f2f9a742",
+      "created_at": "2026-12-20T12:46:08.380132371+00:00",
+      "description": "145 tests per interpreter and Elixir. 201 host and 47 native Mix tests passed. Compared full Markdown or HTML-escaped copy text and content type with Plug 1.18.1, plus callback sequences for four status/sent cases. Coverage unchanged at 343 and 347 exports. No generated Debugger wrapper yet.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "582484ed32337258efbc697fd80fb44df940aada"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Both Debugger Markdown forms match the pinned renderer across 16 request variants",
+      "updated_at": "2026-12-20T12:46:08.471893826+00:00"
+    },
     "d5e78ecf-46d3-497b-9644-07627fbe5dd7": {
       "author": "Robert  Grayson",
       "change_id": "d5e78ecf-46d3-497b-9644-07627fbe5dd7",
@@ -12641,6 +12698,20 @@
       "status": "completed",
       "title": "Four more shared cases agree with the interpreter and Mix loads protocol test doubles",
       "updated_at": "2026-12-20T03:13:27.270181824+00:00"
+    },
+    "f8fbfa9d-680b-45a5-b550-d5239d1b6212": {
+      "author": "Codex",
+      "change_id": "f8fbfa9d-680b-45a5-b550-d5239d1b6212",
+      "created_at": "2026-12-20T12:45:37.652482939+00:00",
+      "description": "Resolve status before observing the sent notification even for an already-sent response. Keep exception normalization and term inspection in Elixir. Match Plug first-header substring semantics and retain exact whitespace including the empty header line. Reuse one renderer for full Markdown and the shorter HTML copy.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "36bbcdf45fd93aa1348f4f73b9685a54d06719e3"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Keep Debugger format, dispatch order and Markdown layout in Temper",
+      "updated_at": "2026-12-20T12:46:08.150898049+00:00"
     },
     "f98ca93a-7f7f-4085-ac24-200fc02e36e8": {
       "author": "Codex",
