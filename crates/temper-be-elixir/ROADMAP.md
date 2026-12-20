@@ -119,8 +119,16 @@ covers [captured accumulators](README.md#mapping-with-a-captured-accumulator),
 [mutual recursion](README.md#mutual-recursion-and-forward-references).
 The fixture ignores its final log, so the [stored handler regression](README.md#stored-list-handlers)
 also checks the shared builder after two dispatches and after a write
-between registration and dispatch. General escaping callbacks with
-mutable state remain a gap.
+between registration and dispatch.
+
+The [counter regression](README.md#counter-closures) runs the first nine
+lines of output from the shared `functions` program against the interpreter.
+It covers independent factories, a callback field, collection traversal
+and loop captures. CLI tests also exercise aliases, sibling closures,
+conditional writes, early returns and empty joins. The complete case still
+needs `SafeGenerator.nextSafe()` and recursion inside block expressions.
+Mutable captures across modules, general function conversions and reclaiming
+unreachable cells in long-lived state remain open.
 
 ## Cookie sessions
 

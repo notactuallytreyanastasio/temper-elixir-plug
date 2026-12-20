@@ -5020,6 +5020,16 @@
       "to_change_id": "6fe01b13-f76a-4056-a4ba-97fd2c921553",
       "weight": 1.0
     },
+    "978abbbc61253027d2a5": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:19:18.442855396+00:00",
+      "edge_id": "978abbbc61253027d2a5",
+      "edge_type": "leads_to",
+      "from_change_id": "610f8eda-3fdc-464d-9a10-3cc1bddf5227",
+      "rationale": "The full case encounters SafeGenerator.nextSafe and the isolated remainder exposes block-local recursion.",
+      "to_change_id": "9cd360a8-c339-47bf-8f0e-f6db36571962",
+      "weight": 1.0
+    },
     "97ad6d06b95cb28a847c": {
       "author": "Codex",
       "created_at": "2026-12-20T10:14:55.431692597+00:00",
@@ -8200,6 +8210,16 @@
       "to_change_id": "b459e5f1-2c9f-4255-b044-c6fcc99dfe2f",
       "weight": 1.0
     },
+    "fedf6c53faa44b258a64": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:19:17.624324225+00:00",
+      "edge_id": "fedf6c53faa44b258a64",
+      "edge_type": "leads_to",
+      "from_change_id": "f4c08341-ef6f-4cd4-8c08-8d49255bf44d",
+      "rationale": "Check the visible results and independently exercise unaffected Plug pipelines.",
+      "to_change_id": "610f8eda-3fdc-464d-9a10-3cc1bddf5227",
+      "weight": 1.0
+    },
     "ff1af3ec7960d7607b3b": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T18:04:08.414765132+00:00",
@@ -8208,6 +8228,16 @@
       "from_change_id": "962ac1ce-73a6-4b08-98f4-2e75e3c7d08d",
       "rationale": "A shared project configuration keeps the integration scoped to this checkout.",
       "to_change_id": "f6c8704a-37e5-4edc-b9cb-3c508f970f5f",
+      "weight": 1.0
+    },
+    "ff9cd4cb46cfd1b2e471": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:18:29.709696791+00:00",
+      "edge_id": "ff9cd4cb46cfd1b2e471",
+      "edge_type": "leads_to",
+      "from_change_id": "cbb6b6d8-1856-4586-9d25-d42b1e15b9b5",
+      "rationale": "Give aliases shared writes while keeping factory calls and loop iterations independent.",
+      "to_change_id": "f4c08341-ef6f-4cd4-8c08-8d49255bf44d",
       "weight": 1.0
     },
     "ffc86a7c86afa2087cfe": {
@@ -12348,6 +12378,20 @@
       "title": "Compare multipart ownership handoff across request and background workers",
       "updated_at": "2026-12-20T19:05:36.104262508+00:00"
     },
+    "610f8eda-3fdc-464d-9a10-3cc1bddf5227": {
+      "author": "Codex",
+      "change_id": "610f8eda-3fdc-464d-9a10-3cc1bddf5227",
+      "created_at": "2026-12-20T20:19:17.418339736+00:00",
+      "description": "9f30e8e, fa9b713 and this fix cover aliases, fresh factories, callbacks in fields, branch returns, independent loop cells, empty joins and a write-only capture called state. Reproduced then fixed a KeyError. Six scenarios pass on both engines and mixed plain references are rejected. Matrix run after initial capture support retained 70 matches with no skips. The dedicated prefix passed after join support. Plug remained unchanged with 157 tests per engine and Mix consumers 287 host and 123 native. Remaining risks include retained map entries and cross-module conventions.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "e34866488e00017d9949e8215b71721dbd6dd052"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Match the first nine functions outputs and six closure scenarios",
+      "updated_at": "2026-12-20T20:19:18.120375342+00:00"
+    },
     "612777f9-78ef-4c08-ac0c-e30b51642156": {
       "author": "Codex",
       "change_id": "612777f9-78ef-4c08-ac0c-e30b51642156",
@@ -15111,6 +15155,19 @@
       "title": "Check halt idempotence and pipeline short circuit",
       "updated_at": "2026-12-19T23:46:06.285389547+00:00"
     },
+    "9cd360a8-c339-47bf-8f0e-f6db36571962": {
+      "author": "Codex",
+      "change_id": "9cd360a8-c339-47bf-8f0e-f6db36571962",
+      "created_at": "2026-12-20T20:19:18.274379197+00:00",
+      "description": "Exercise recursive local functions inside block expressions with stable captures, the alternate return branch, nullable callbacks and extensions. Verify all non-generator outputs on both engines. Keep the complete fixture gated on generator semantics including stepping after exhaustion.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Run the rest of functions outside generator suspension",
+      "updated_at": "2026-12-20T20:19:18.274379197+00:00"
+    },
     "9d02131b-913d-4949-9e93-4bc54ea13e3a": {
       "author": "Codex",
       "change_id": "9d02131b-913d-4949-9e93-4bc54ea13e3a",
@@ -17182,9 +17239,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Preserve observable closure state in the shared functions program",
-      "updated_at": "2026-12-20T20:11:57.656009555+00:00"
+      "updated_at": "2026-12-20T20:19:17.939596352+00:00"
     },
     "cc4e2f68-6c0e-4655-9676-9f011f99f42c": {
       "author": "Codex",
@@ -18859,6 +18916,20 @@
       "status": "completed",
       "title": "Thread current builder state through stored event handlers",
       "updated_at": "2026-12-20T08:28:02.625041914+00:00"
+    },
+    "f4c08341-ef6f-4cd4-8c08-8d49255bf44d": {
+      "author": "Codex",
+      "change_id": "f4c08341-ef6f-4cd4-8c08-8d49255bf44d",
+      "created_at": "2026-12-20T20:18:29.411642151+00:00",
+      "description": "A closure must observe later writes from sibling callbacks and outer code. Allocate one reference for each initialized scalar binding per execution and pass the current map through every invocation on that private interface. Leave unrelated interfaces native. Reject plain references or conversions that would mix calling conventions. Stateful join evaluates the separator once before ordered map_reduce. No process dictionary or server.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "9f30e8e694dc5f64767175243ac9c7f9e4626e6d"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Thread scalar captures through private functional interfaces",
+      "updated_at": "2026-12-20T20:18:29.411642151+00:00"
     },
     "f4d09679-8b9d-4558-9a0a-7ca1aa7774b1": {
       "author": "Codex",

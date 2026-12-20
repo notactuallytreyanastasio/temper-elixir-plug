@@ -1158,7 +1158,8 @@ The compiler generates host-facing callback modules from an optional
   Function literals with stable captures become native closures.
   [Direct local recursion](#direct-local-recursion) can use private
   functions with explicit capture parameters. [Stored list handlers](#stored-list-handlers)
-  can update shared builders. Other escaping closures that require a
+  can update shared builders. [Counter closures](#counter-closures) can share
+  writes to scalar locals. Other escaping closures that require a
   mutable heap, share reassigned bindings or reference a recursive local
   before initialization are rejected.
 - Block expressions support local declarations and expression statements.
@@ -1418,6 +1419,50 @@ functional interfaces and arbitrary stateful function conversions remain
 unsupported. A generated ExUnit test resolves a class returned
 from a library factory by its declaration, even when the test never names
 the class directly.
+
+### Counter closures
+
+In the [functions program](../temper-be-testkit/programs/functions.temper.md),
+a counter starts at 10. Discarding the first result still advances it.
+The second call returns 12. A fresh counter starts at 0 and returns 1,
+then the original returns 13.
+
+```temper
+@fun interface Counter(): Int;
+let makeCounter(start: Int): Counter {
+  var count = start;
+  fn (): Int { count += 1; count }
+}
+```
+
+The generated function returns a closure and the updated state. Every
+call to the factory allocates a fresh key. Copies of the closure retain
+that key and look up its current value at invocation.
+
+```elixir
+defp make_counter(state, start) do
+  count = make_ref()
+  state = Map.put(state, count, start)
+  {fn state ->
+    result = Map.fetch!(state, count)
+    state = %{state | count => temper_wrap((result + 1), 32)}
+    {Map.fetch!(state, count), state}
+  end, state}
+end
+```
+
+This lowering covers initialized Boolean, Int32, Int64, Float64 and
+String locals in a single module. A private `@fun` interface gives
+its literals and calls a common state argument. A plain function
+reference or a conversion across that boundary prevents the change.
+Independent interfaces keep their original arity. Each key lives as long
+as its entry in the explicit state map. Long-running loops that discard
+many such closures can still accumulate entries.
+
+A stateful `join` evaluates its separator once, even for an empty list.
+It passes the state from one conversion to the next with
+`Enum.map_reduce/3` and joins the resulting strings. Pure conversions
+still use `Enum.map_join/3`.
 
 ### Stored list handlers
 
