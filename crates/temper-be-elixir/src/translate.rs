@@ -1,5 +1,7 @@
 #[path = "actors.rs"]
 mod actors;
+#[path = "ascii.rs"]
+mod ascii;
 #[path = "bounds.rs"]
 mod bounds;
 #[path = "builders.rs"]
@@ -327,6 +329,16 @@ impl Generator<'_> {
                     }
                     let head = format!("{visibility} {}", self.names.get(decl));
                     if !function.threaded
+                        && visibility == "defp"
+                        && let [text, pattern] = args.as_slice()
+                        && self.ascii_comparison(decl, params, body)
+                    {
+                        let name = self.names.get(decl);
+                        defs.push(format!(
+                            "@compile {{:inline, [{name}: 2]}}\n{head}({text}, {pattern}) do\n  byte_size({text}) == byte_size({pattern}) and {}String.upcase({text}, :ascii) === {pattern}\nend",
+                            self.module_prefix("String")
+                        ));
+                    } else if !function.threaded
                         && let Some((first, second)) = self.literal_dispatch(params, body)
                     {
                         defs.push(format!(

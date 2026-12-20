@@ -3577,6 +3577,9 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(!adapters.contains("Plug.run("));
         assert!(adapters.contains(r#"def call(%Plug.Conn{method: "POST", body_params: %{"_method" => value}} = conn, []) when is_binary(value)"#));
         assert!(adapters.contains("Temper.A.method_override(conn.method, value)"));
+        assert!(text.contains(
+            "byte_size(value) == byte_size(verb) and String.upcase(value, :ascii) === verb"
+        ));
         assert!(adapters.contains("Temper.A.request_url(Atom.to_string(conn.scheme)"));
         assert!(adapters.contains("when is_function(callback, 1)"));
         assert!(adapters.contains(
@@ -4574,6 +4577,87 @@ export let observeMiss(value: String): String {
             }
         },
     );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_ascii_comparison_requires_exact_loop_and_bounded_literal_targets() {
+    let compare = r#"
+let compare(text: String, pattern: String): Boolean {
+  var i = String.begin;
+  var j = String.begin;
+  var ok = true;
+  while (ok && pattern.hasIndex(j) && text.hasIndex(i)) {
+    let c = text[i];
+    let upper = if (c >= 97 && c <= 122) { c - 32 } else { c };
+    ok = upper == pattern[j];
+    i = text.next(i);
+    j = pattern.next(j);
+  }
+  ok && !pattern.hasIndex(j) && !text.hasIndex(i)
+}
+"#;
+    let mut source = format!(
+        r#"{compare}
+export let token(text: String): Boolean {{ compare(text, "AZ-9") }}
+export let empty(text: String): Boolean {{ compare(text, "") }}
+test("ASCII comparison checks both ends and ignores only ASCII case") {{
+  assert(token("az-9"));
+  assert(token("AZ-9"));
+  assert(!token("az-"));
+  assert(!token("az-90"));
+  assert(!token("aZ_9"));
+  assert(!token("é-9"));
+  assert(!token("ＡZ-9"));
+  assert(empty(""));
+  assert(!empty("a"));
+}}
+"#
+    );
+    for (name, from, to) in [
+        ("offset", "c - 32", "c - 31"),
+        ("range", "c >= 97", "c >= 98"),
+        ("tail", "!text.hasIndex(i)", "!text.hasIndex(j)"),
+        ("advance", "i = text.next(i)", "i = text.next(j)"),
+        ("observed", "let c =", "console.log(text); let c ="),
+        ("dynamic", "", ""),
+        ("unicode", "", ""),
+        ("long", "", ""),
+        ("escaped", "", ""),
+    ] {
+        source.push_str(&compare.replace("compare", name).replace(from, to));
+        source.push_str(&format!(
+            "export let use{name}(s: String): Boolean {{ {name}(s, \"A\") }}\n"
+        ));
+    }
+    source.push_str(&format!(
+        r#"
+export let variable(x: String, y: String): Boolean {{ dynamic(x, y) }}
+export let other(x: String): Boolean {{ unicode(x, "π") }}
+export let wide(x: String): Boolean {{ long(x, "{}") }}
+export let capture(): fn (String, String): Boolean {{ escaped }}
+"#,
+        "A".repeat(65)
+    ));
+    with_library("elixir-ascii", &[("ascii.temper", &source)], |dir| {
+        let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+        assert_eq!(code, 0, "{out}{err}");
+        let text =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        assert_eq!(text.matches("String.upcase(").count(), 1, "{text}");
+        assert!(
+            text.contains(
+                "byte_size(text) == byte_size(pattern) and String.upcase(text, :ascii) === pattern"
+            ),
+            "{text}"
+        );
+        assert!(text.contains("IO.puts(text)"), "{text}");
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+        }
+    });
 }
 
 #[cfg(feature = "elixir")]
