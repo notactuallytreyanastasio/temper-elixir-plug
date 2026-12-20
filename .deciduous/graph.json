@@ -570,6 +570,16 @@
       "to_change_id": "009073d2-d55a-452e-bbbd-24f5dd19b050",
       "weight": 1.0
     },
+    "1e59d6ed919b4bd4ca8f": {
+      "author": "Codex",
+      "created_at": "2026-12-20T08:28:03.394145489+00:00",
+      "edge_id": "1e59d6ed919b4bd4ca8f",
+      "edge_type": "leads_to",
+      "from_change_id": "f4afc6cb-3cee-4a5c-9078-ac1a2fa9c235",
+      "rationale": "Capture handles and stable indices by value, then pass the current state to each invocation",
+      "to_change_id": "779076de-4ae9-4de2-9a21-675fc5d13c14",
+      "weight": 1.0
+    },
     "1f8ae8f8ebc89441c78c": {
       "author": "Codex",
       "created_at": "2026-12-20T01:15:34.019318199+00:00",
@@ -2268,6 +2278,16 @@
       "from_change_id": "d070ee1b-23be-42fc-8a5b-762d5c9b6ee0",
       "rationale": "Require interpreter parity for formatting",
       "to_change_id": "c057720f-c14d-402e-91f7-c42c6ee88658",
+      "weight": 1.0
+    },
+    "8717d18412d6d9e33415": {
+      "author": "Codex",
+      "created_at": "2026-12-20T08:31:29.174874191+00:00",
+      "edge_id": "8717d18412d6d9e33415",
+      "edge_type": "leads_to",
+      "from_change_id": "2f2a6ccb-0b9a-45e4-9ff2-e3090d9235f2",
+      "rationale": "Resume replacing native connection templates after closing the shared locals fixture",
+      "to_change_id": "1e751640-7f95-4096-8d08-94827789b286",
       "weight": 1.0
     },
     "876c3c3cb18d3ad66107": {
@@ -4280,6 +4300,16 @@
       "to_change_id": "80d43c73-5b63-4742-9a03-a2be8834c064",
       "weight": 1.0
     },
+    "fc44307c97978b6e825f": {
+      "author": "Codex",
+      "created_at": "2026-12-20T08:31:28.978320029+00:00",
+      "edge_id": "fc44307c97978b6e825f",
+      "edge_type": "leads_to",
+      "from_change_id": "779076de-4ae9-4de2-9a21-675fc5d13c14",
+      "rationale": "Full fixture promoted and ignored final log checked independently",
+      "to_change_id": "2f2a6ccb-0b9a-45e4-9ff2-e3090d9235f2",
+      "weight": 1.0
+    },
     "fdd838a727aa62efe435": {
       "author": "Codex",
       "created_at": "2026-12-20T02:20:17.055420777+00:00",
@@ -4925,6 +4955,19 @@
       "title": "Treat nullable widening of a local or scalar literal as a direct guard result",
       "updated_at": "2026-12-20T07:42:12.406190819+00:00"
     },
+    "1e751640-7f95-4096-8d08-94827789b286": {
+      "author": "Codex",
+      "change_id": "1e751640-7f95-4096-8d08-94827789b286",
+      "created_at": "2026-12-20T08:31:29.071758439+00:00",
+      "description": "Replace send_resp.ex case selection with a checked portable generic selector for ordinary, chunked and file responses. See /tmp/g412mode/mode.temper tested on both backends. Reuse literal_actions with a guarded fallback, preserve adapter-specific argument and result contracts, and verify callback failure, state transitions and owner notification. Measure generated code and keep compatibility for older manifests.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Move Plug response delivery mode selection into Temper",
+      "updated_at": "2026-12-20T08:31:29.071758439+00:00"
+    },
     "1e9c479d-18a6-4298-889b-d7e0d2f4d161": {
       "author": "Robert  Grayson",
       "change_id": "1e9c479d-18a6-4298-889b-d7e0d2f4d161",
@@ -5342,6 +5385,20 @@
       "status": "completed",
       "title": "Use structs with stable instance references",
       "updated_at": "2026-12-19T17:59:03.707363380+00:00"
+    },
+    "2f2a6ccb-0b9a-45e4-9ff2-e3090d9235f2": {
+      "author": "Codex",
+      "change_id": "2f2a6ccb-0b9a-45e4-9ff2-e3090d9235f2",
+      "created_at": "2026-12-20T08:31:28.783405815+00:00",
+      "description": "Repeated dispatch matched 1,2,3 then 1,2,3,10,11,12 and mixed handlers preserved writes made after registration. Negative tests cover exposed lists, indirect registration, exported class and reassigned index. Network inventory 50 matches, one IR-only and 43 gaps. Clean Clippy, 162 CLI tests with unrelated missing tools skipped, 216 portable checks, 120 Mix and 182 comparisons passed. Both implementations passed 502 upstream tests and 76 doctests. Plug.Head kept controlled byte parity.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "da0661512c330d082c4d4bdbc511a3232660272c"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Complete functions-locals passes the interpreter and generated Elixir",
+      "updated_at": "2026-12-20T08:31:28.895157130+00:00"
     },
     "2fa1ff48-a8a6-4e30-b778-3d1728fa8af3": {
       "author": "Codex",
@@ -7047,6 +7104,20 @@
       "status": "completed",
       "title": "Eliminate unchanged state pairs on collection reads while retaining callback effects",
       "updated_at": "2026-12-20T06:35:01.676351573+00:00"
+    },
+    "779076de-4ae9-4de2-9a21-675fc5d13c14": {
+      "author": "Codex",
+      "change_id": "779076de-4ae9-4de2-9a21-675fc5d13c14",
+      "created_at": "2026-12-20T08:28:02.887086898+00:00",
+      "description": "Verify a fresh builder field in a non-exported class, one append-only registration method with literal inputs and immediate indexed Void invocations. Adapt the entire list when a callback needs list state, retaining normal arity for pure lists. Keep rejection for unknown registrations, escaped list reads, reassigned captures and incomplete proof.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "da0661512c330d082c4d4bdbc511a3232660272c"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Pass the invocation heap through closed private lists of event handlers",
+      "updated_at": "2026-12-20T08:28:03.135380413+00:00"
     },
     "77b479a4-df1e-42cb-bdb7-0b2bae6d71e3": {
       "author": "Codex",
@@ -9990,9 +10061,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Thread current builder state through stored event handlers",
-      "updated_at": "2026-12-20T08:22:10.289450583+00:00"
+      "updated_at": "2026-12-20T08:28:02.625041914+00:00"
     },
     "f5f7b40b-f33f-493a-b31d-200926a6a60d": {
       "author": "Codex",

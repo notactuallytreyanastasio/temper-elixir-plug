@@ -634,9 +634,10 @@ The compiler generates host-facing callback modules from an optional
   Indirect calls prevent common subexpression elimination of enclosing calls.
   Function literals with stable captures become native closures.
   [Direct local recursion](#direct-local-recursion) can use private
-  functions with explicit capture parameters. Escaping
-  closures that share reassigned bindings, require a mutable heap or
-  reference a recursive local before initialization are rejected.
+  functions with explicit capture parameters. [Stored list handlers](#stored-list-handlers)
+  can update shared builders. Other escaping closures that require a
+  mutable heap, share reassigned bindings or reference a recursive local
+  before initialization are rejected.
 - Block expressions support local declarations and expression statements.
   Lazy branches and `orelse` keep effects in the selected arm. A list fold
   with an immediate break before its update can use `Enum.reduce_while/3`
@@ -768,10 +769,54 @@ end
 ```
 
 Use `op(x)` to invoke a callback. Explicit `op.apply(x)`, classes extending
-functional interfaces and captured functions that require the mutable
-heap remain unsupported. A generated ExUnit test resolves a class returned
+functional interfaces and arbitrary stateful function conversions remain
+unsupported. A generated ExUnit test resolves a class returned
 from a library factory by its declaration, even when the test never names
 the class directly.
+
+### Stored list handlers
+
+In the [local functions fixture](../temper-funtests/cases/functions/locals/locals.temper.md),
+three callbacks capture the same list builder. Each takes a separate
+copy of the loop index.
+
+```temper
+let i = i;
+hub.onAction { item =>
+  items.add(item + i);
+}
+```
+
+The generated closure captures a builder handle and a stable index.
+The last argument supplies the current state when the handler runs.
+
+```elixir
+i2 = i
+handler = fn item, state ->
+  {nil, temper_list_insert(state, items, [temper_wrap((item + i2), 32)], nil)}
+end
+{_, state} = Hub.on_action(state, hub, handler)
+```
+
+The dispatch loop passes each handler’s updated state to the next one.
+
+```elixir
+handler = :lists.nth(i + 1, temper_items(state, hub.handlers))
+{_, state} = handler.(item, state)
+```
+
+Dispatching `1` produces `[1, 2, 3]`. Dispatching `10` on the same hub
+leaves `[1, 2, 3, 10, 11, 12]`. A separate regression also adds an item
+after registration and checks that the first handler sees it.
+
+This convention applies to a fresh private list builder held in a stable
+field of an unexported class without supertypes. A single registration
+method appends its sole private functional-interface parameter. Every
+registration must supply a literal, and every indexed read must immediately
+invoke the callback with a non-bubbling `Void` result. Length checks are
+allowed. If any handler needs list state, every handler in that list uses
+the extra argument. Pure lists keep the original arity. The compiler
+rejects stateful registrations if it cannot check the entire path.
 
 ## Interface dispatch
 
