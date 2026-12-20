@@ -1,0 +1,20 @@
+test("success stops reservation without invoking exhaustion") {
+  let generate: fn (): String = fn (): String { "unique" };
+  let never: fn (): String = fn (): String { panic() };
+  let claim: fn (String): Boolean = fn (key: String): Boolean { key == "unique" };
+  assert(reserveRecord<String>(generate, claim, never) == "unique");
+}
+test("collisions reach the exhaustion callback") {
+  let generate: fn (): Int = fn (): Int { 42 };
+  let claim: fn (Int): Boolean = fn (key: Int): Boolean { false };
+  let exhausted: fn (): Int = fn (): Int { -1 };
+  assert(reserveRecord<Int>(generate, claim, exhausted) == -1);
+}
+test("missing records never update timestamps") {
+  let never: fn (): Void = fn (): Void { panic() };
+  assert(loadRecord<String>(null, "missing", never) == "missing");
+}
+test("a hit returns the observed record") {
+  let touch: fn (): Void = fn (): Void {};
+  assert(loadRecord<String>("data", "missing", touch) == "data");
+}

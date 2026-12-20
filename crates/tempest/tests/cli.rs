@@ -3087,6 +3087,14 @@ fn elixir_plug_string_and_branch_semantics() {
             include_str!("../../temper-be-elixir/examples/plug/src/elixir.bindings.json"),
         ),
         (
+            "ets.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/ets.temper"),
+        ),
+        (
+            "ets.test.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/ets.test.temper"),
+        ),
+        (
             "handler.temper",
             include_str!("../../temper-be-elixir/examples/plug/src/handler.temper"),
         ),
@@ -3434,7 +3442,7 @@ fn elixir_plug_string_and_branch_semantics() {
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 134 of 134\n"), "{out}{err}");
+            assert!(out.ends_with("Tests passed: 142 of 142\n"), "{out}{err}");
         }
         let (file, manifest) = files[0];
         let path = Path::new(dir).join(file);

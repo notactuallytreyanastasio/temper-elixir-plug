@@ -1,0 +1,32 @@
+// Claim a candidate atomically. Never overwrite another record on a collision.
+export let reserveRecord<T>(
+  candidate: fn (): T, claim: fn (T): Boolean, exhausted: fn (): T,
+): T {
+  tryReserve<T>(100, candidate, claim, exhausted)
+}
+
+let tryReserve<T>(
+  remaining: Int, candidate: fn (): T, claim: fn (T): Boolean, exhausted: fn (): T,
+): T {
+  if (remaining <= 0) {
+    exhausted()
+  } else {
+    let key = candidate();
+    if (claim(key)) {
+      key
+    } else {
+      tryReserve<T>(remaining - 1, candidate, claim, exhausted)
+    }
+  }
+}
+
+// Lookups retain the data observed before the timestamp update, even
+// if another process deletes the record before the update runs.
+export let loadRecord<T>(record: T?, missing: T, touch: fn (): Void): T {
+  if (record == null) {
+    missing
+  } else {
+    touch();
+    record
+  }
+}
