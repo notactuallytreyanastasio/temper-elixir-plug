@@ -5,8 +5,8 @@ use serde::Deserialize;
 use std::collections::{BTreeMap, HashSet};
 use temper_tmpl::{Facts, Module, Node, TypeId};
 
-#[path = "read_body.rs"]
-mod read_body;
+#[path = "adapter.rs"]
+mod adapter;
 
 const FILE: &str = "elixir.bindings.json";
 
@@ -1170,12 +1170,16 @@ end"
                 return Ok((callback.clone(), 1, text));
             }
             Binding::ReadBody { .. } => {
-                if !self.reader_signature(self.p.decls.type_params(decl), &sig) {
+                if !self.adapter_signature(
+                    self.p.decls.type_params(decl),
+                    &sig,
+                    adapter::Operation::Read,
+                ) {
                     return Err("expected opaque connection, state, options and result types with reader and update callbacks".into());
                 }
-                self.forwards_read_state(params, body)
+                self.forwards_adapter_state(params, body)
                     .ok_or("expected one read forwarding options and the returned adapter state")?;
-                return Ok(("read_body".into(), 2, read_body::READER.into()));
+                return Ok(("read_body".into(), 2, adapter::READER.into()));
             }
             Binding::PlugForward { .. } => {
                 let valid = matches!(sig.params, [path, script, requested]

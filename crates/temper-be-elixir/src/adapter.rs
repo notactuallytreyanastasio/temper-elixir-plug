@@ -3,6 +3,10 @@
 use crate::translate::Generator;
 use temper_tmpl::{DeclId, Kids, Node, NodeId, Signature, TypeData, TypeId};
 
+pub(super) enum Operation {
+    Read,
+}
+
 impl Generator<'_> {
     pub(super) fn forwards_query(
         &self,
@@ -46,36 +50,53 @@ impl Generator<'_> {
             && matches!(n.list(args), [arg] if matches!(n.get(*arg), Local{local} if local == payload))
     }
 
-    pub(super) fn reader_signature(&self, params: &[DeclId], sig: &Signature<'_>) -> bool {
-        let ([c, s, o, r], [conn, state, opts, read, advance]) = (params, sig.params) else {
+    // The operation decides how many inputs are forwarded after the
+    // payload and whether its result is opaque or the updated connection.
+    pub(super) fn adapter_signature(
+        &self,
+        params: &[DeclId],
+        sig: &Signature<'_>,
+        operation: Operation,
+    ) -> bool {
+        let ([c, s, rest @ ..], [conn, state, inputs @ .., invoke, advance]) = (params, sig.params)
+        else {
             return false;
         };
         let types = &self.p.types;
         let opaque = |ty, p| matches!(types.get(ty), TypeData::TypeParam {decl} if decl == p);
+        let input_types = match (operation, rest) {
+            (Operation::Read, [opts, result]) if opaque(sig.result, *result) => {
+                std::slice::from_ref(opts)
+            }
+            _ => return false,
+        };
         let required = |f: &Signature<'_>| !f.bubbles && !f.optional.iter().any(|&opt| opt);
         let callback = |ty, args: &[TypeId], result| {
             types
                 .signature(ty)
                 .is_some_and(|f| required(&f) && f.params == args && f.result == result)
         };
-        let Some(reader) = types.signature(*read) else {
+        let Some(adapter) = types.signature(*invoke) else {
             return false;
         };
         params.iter().all(|&p| self.p.decls.supers(p).is_empty())
             && opaque(*conn, *c)
             && opaque(*state, *s)
-            && opaque(*opts, *o)
-            && opaque(sig.result, *r)
+            && inputs.len() == input_types.len()
+            && inputs
+                .iter()
+                .zip(input_types)
+                .all(|(&ty, &decl)| opaque(ty, decl))
             && callback(*advance, &[*conn, *state], *conn)
-            && required(&reader)
-            && reader.result == sig.result
-            && matches!(reader.params, [input, options, update] if input == state && options == opts
+            && required(&adapter)
+            && adapter.result == sig.result
+            && matches!(adapter.params, [input, args @ .., update] if input == state && args == inputs
                 && callback(*update,&[*state],*conn))
     }
 
     // Match the complete pair of calls, not just their signatures. Only
-    // the reader receives the closure and the new state must come from it.
-    pub(super) fn forwards_read_state(&self, params: Kids, body: NodeId) -> Option<()> {
+    // the adapter receives the closure and the new state must come from it.
+    pub(super) fn forwards_adapter_state(&self, params: Kids, body: NodeId) -> Option<()> {
         use Node::*;
         let n = &self.p.nodes;
         let param = |id| match n.get(id) {
@@ -102,7 +123,7 @@ impl Generator<'_> {
                     .zip(args)
                     .all(|(&id, &decl)| local(id, decl))
         };
-        let ([conn, state, options, read, advance], [init, ret]) = (n.list(params), n.kids(body))
+        let ([conn, inputs @ .., invoke, advance], [init, ret]) = (n.list(params), n.kids(body))
         else {
             return None;
         };
@@ -119,12 +140,13 @@ impl Generator<'_> {
         let ([next], [resume]) = (n.list(params), n.kids(body)) else {
             return None;
         };
+        let mut forwarded = inputs
+            .iter()
+            .map(|&id| param(id))
+            .collect::<Option<Vec<_>>>()?;
+        forwarded.push(update);
         (call(*resume, param(*advance)?, &[param(*conn)?, param(*next)?])
-            && call(
-                *ret,
-                param(*read)?,
-                &[param(*state)?, param(*options)?, update],
-            ))
+            && call(*ret, param(*invoke)?, &forwarded))
         .then_some(())
     }
 }
