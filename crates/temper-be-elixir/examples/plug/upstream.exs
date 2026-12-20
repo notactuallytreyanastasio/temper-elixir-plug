@@ -15,6 +15,7 @@ defmodule Upstream do
     "lib/plug/conn/query.ex" =>
       "02c1e1ae7bc556f4002289e80d3eeadd88272eb83b9590d95b6d0b6491f85115",
     "plug/conn/query_test" => "7cf8bdff3e4fc49a44d8d05d91b473eed3a5d1640740a653b05041946fa9718e",
+    "lib/plug/session/store.ex" => "1fe6b7f64d6be91f2993779f57bef3b0e741b8c249c2965f7ebdd35069eb2eb0",
     "plug/session/ets_test" => "5bc6ea3766841475fdc22695a03c1d50bcec0d44b21eaf04379928e383cac6f4",
     "plug/session_test" => "37d67da0a03702847979da2ffe29843e1e92fd956b77c2fd6fced200d16d146c",
     "lib/plug/conn/cookies.ex" =>
@@ -137,10 +138,6 @@ defmodule Upstream do
     found
   end
 
-  # Store resolution still comes from Plug.Session.Store. Its doctests
-  # exercise the upstream dependency rather than this middleware.
-  defp body("session", forms), do: Enum.reject(forms, &match?({:doctest, _, _}, &1))
-
   defp body("conn", forms) do
     Enum.filter(forms, fn
       {:test, _, _} = test -> selected?(test)
@@ -151,6 +148,17 @@ defmodule Upstream do
   end
 
   defp body(_, forms), do: forms
+
+  defp store_examples(root, mode, work) do
+    {_, {:defmodule, _, [_, [do: {:__block__, _, forms}]]}} =
+      read!(root, "lib/plug/session/store.ex")
+
+    [doc] = for {:@, _, [{:doc, _, [doc]}]} <- forms, String.contains?(doc, "iex> Plug.Session.Store.get"), do: doc
+    path = Path.expand("store.md", work)
+    target = if mode == "generated", do: "Temper.Plug.Session.Store.get", else: "Plug.Session.Store.get"
+    File.write!(path, String.replace(doc, "Plug.Session.Store.get", target))
+    path
+  end
 
   defp utils_examples(root, work) do
     {_, {:defmodule, _, [_, [do: {:__block__, _, forms}]]}} =
@@ -361,6 +369,9 @@ defmodule Upstream do
 
         "conn" ->
           {Plug.Conn, Temper.Plug.Conn, @conn}
+
+        "session/store" ->
+          {Plug.Session.Store, Temper.Plug.Session.Store, [get: 1]}
 
         "session/ets" ->
           {Plug.Session.ETS, Temper.Plug.Session.ETS, [init: 1, get: 3, put: 4, delete: 3]}
@@ -593,6 +604,11 @@ defmodule Upstream do
       {{Temper.Plug.Conn, :read_body, []}, [length: 1_000_000]} =
         parser_module.init([])
 
+      {_, resolver} = List.keyfind(modules, Temper.Plug.Session.Store, 0)
+      {:ok, {_, [imports: resolution]}} = :beam_lib.chunks(resolver, [:imports])
+      true = {Temper.Middleware, :resolve_store, 3} in resolution
+      false = {Plug.Session.Store, :get, 1} in resolution
+
       {_, store} = List.keyfind(modules, Temper.Plug.Session.ETS, 0)
       {:ok, {_, [imports: store_calls]}} = :beam_lib.chunks(store, [:imports])
       true = {Temper.Middleware, :reserve_record, 3} in store_calls
@@ -603,6 +619,8 @@ defmodule Upstream do
       {_, middleware} = List.keyfind(modules, Temper.Plug.Session, 0)
       {:ok, {_, [imports: session_calls]}} = :beam_lib.chunks(middleware, [:imports])
       true = {Temper.Middleware, :commit_session, 7} in session_calls
+      true = {Temper.Plug.Session.Store, :get, 1} in session_calls
+      false = {Plug.Session.Store, :get, 1} in session_calls
       false = Enum.any?(session_calls, fn {mod, _, _} -> mod in [Plug.Conn, Plug.Session] end)
       {_, sender} = List.keyfind(modules, Temper.Plug.Conn, 0)
       {:ok, {_, [imports: imports]}} = :beam_lib.chunks(sender, [:imports])
@@ -709,6 +727,9 @@ defmodule Upstream do
 
         selected =
           Enum.map(selected, fn
+            {:doctest, meta, _} when name == "session" ->
+              {:doctest_file, meta, [store_examples(root, mode, work)]}
+
             {:doctest, meta, _} when name == "conn/utils" ->
               {:doctest_file, meta, [utils_examples(root, work)]}
 
@@ -770,6 +791,8 @@ defmodule Upstream do
           verify_imports!("dispatcher", mode, beam)
         end
 
+        if name == "session", do: verify_imports!("session/store", mode, beam)
+
         if name == "plug" do
           {_, forward} = List.keyfind(modules, PlugTest.Forward, 0)
           verify_imports!("forward", mode, forward)
@@ -780,7 +803,7 @@ defmodule Upstream do
         count
       end
 
-    [3, 8, 7, 13, 5, 5, 5, 8, 126, 13, 4, 2, 12, 16, 29, 41, 32, 16, 6] = counts
+    [3, 8, 7, 13, 5, 5, 5, 8, 126, 15, 4, 2, 12, 16, 29, 41, 32, 16, 6] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = ExUnit.run()
     true = total == Enum.sum(counts)
   end

@@ -254,6 +254,18 @@ defmodule PlugParityTest do
     assert [{:available, :new}] == :ets.lookup(table, :available)
   end
 
+  test "session modules, atom shorthand and Unicode case conversion match Plug" do
+    for name <- [Plug.Session.ETS, Temper.Plug.Session.ETS, :ets, :cookie, :cOoKiE, :straße, :Elixir, :"Elixir.", :""] do
+      assert Temper.Plug.Session.Store.get(name) == Plug.Session.Store.get(name)
+    end
+  end
+
+  test "session resolution rejects non-atom configuration" do
+    for resolver <- [Plug.Session.Store, Temper.Plug.Session.Store] do
+      assert_raise ArgumentError, fn -> resolver.get("cookie") end
+    end
+  end
+
   test "ETS shorthand uses generated code and explicit store modules keep their identity" do
     for {name, expected} <- [{:ets, Temper.Plug.Session.ETS}, {Plug.Session.ETS, Plug.Session.ETS}] do
       assert %{store: ^expected, store_config: :records} =
