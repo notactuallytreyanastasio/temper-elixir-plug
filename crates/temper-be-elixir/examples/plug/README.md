@@ -22,13 +22,14 @@ that has already loaded and configured Plug 1.18.1.
 ## Mix and pinned integration checks
 
 Run `./verify.sh` after building to reproduce the Linux CI checks.
-The script builds a [parser profile](#parser-exception-selection) and
-a [native connection profile](#native-connection-profile) in a temporary
+The script builds a [parser profile](#parser-exception-selection), a
+[native connection profile](#native-connection-profile) and a
+[replacement package](#replacement-package) in a temporary
 directory. It uses `temper` on the path or the absolute
 compiler path supplied in `TEMPER`.
 It checks SHA-256 digests of nine Hex archives and the upstream source
-archive, compiles three Mix consumers with local path dependencies,
-then runs local comparisons and three upstream variants. The default consumer
+archive, compiles four Mix consumers with local path dependencies,
+then runs local comparisons and four upstream variants. The default consumer
 loads the compiled middleware application and runs its 150 generated tests
 plus three [Cowboy checks](cowboy_cases.exs), five [router checks](router_cases.exs), two [MIME checks](mime_cases.exs),
 three [multipart body checks](multipart_body_cases.exs),
@@ -63,6 +64,10 @@ file bytes and invalid UTF-8. The last test checks every remote type in
 the compiled library. This consumer runs separately from the upstream
 comparison VMs, which need the reference package to run their tests.
 
+The fourth consumer installs the generated application as `:plug`. It checks
+all 362 exports, runs five checks with the previously compiled Cowboy BEAMs
+and runs the pinned suites without redirecting Plug module identities.
+
 For offline runs pass an archive directory to `./verify.sh` containing
 `plug-1.18.1.tar`, `mime-2.0.6.tar`, `plug_crypto-2.1.1.tar`,
 `telemetry-1.3.0.tar`, `plug_cowboy-2.7.4.tar`, `cowboy-2.12.0.tar`,
@@ -94,7 +99,14 @@ direct calls to upstream Conn, Test, Router, Builder, Parsers, Upload or
 Session in the application and compiled test modules. Dynamic calls and
 other host dependencies remain outside that check.
 
-All three runs schedule the upload suite synchronously. Its shutdown test calls
+The replacement process loads the generated `:plug` application and verifies
+that its modules come from the same directory as `Temper.Middleware`.
+It leaves the generated status table in place. The consumer supplies the
+upstream test settings for 418 and 998 at compile time. The same fixture
+preparation and extracted doctests apply in this process. The test source
+continues to call the original `Plug.*` names.
+
+All four runs schedule the upload suite synchronously. Its shutdown test calls
 the shared termination callback, which can delete multipart files while
 another suite is opening them. Worker processes inside the ownership tests
 still run concurrently.
@@ -424,7 +436,7 @@ Otherwise the wrapper calls the target directly. This preserves the
 `UndefinedFunctionError` from legacy `child_spec/3` and `child_spec/4` calls
 against plug_cowboy 2.7.4, which only provides `child_spec/1`.
 
-Both Mix consumers check the missing package and load a test module to
+The host and namespaced native Mix consumers check the missing package and load a test module to
 compare every call against Plug. In a separate VM, [three transport tests](cowboy_http.exs)
 use the pinned Cowboy packages and the host connection profile. Each adapter
 starts a listener on an ephemeral loopback port. A form POST passes through
@@ -439,8 +451,15 @@ against the native package. The test redirects the Elixir aliases for
 `Plug.Conn` and its submodules, `Plug.SSL` and `Plug.Exception` to their
 generated peers. It rejects compiler diagnostics, checks the adapter
 behaviour and the actual request struct, then runs the same three checks.
-This establishes source compatibility for these paths. The original
-Cowboy BEAM still pattern matches on the host struct.
+This establishes source compatibility for the namespaced build.
+
+The [replacement test](cowboy_replacement.exs) runs in a third VM. It loads
+the original Cowboy BEAMs compiled against upstream Plug and checks their
+paths. The generated `Plug.Conn` has the identity required by Cowboy's
+handler. The router leaves the 201 response in `:set` so the handler must
+call the generated `send_resp/1`. It also sends a 400 response using a
+query exception and a 404 response for a missing route. The HTTP and
+verified HTTPS tests exercise all three paths, then shut down each server.
 
 ## Legacy MIME calls
 
@@ -625,6 +644,54 @@ defmodule Reports do
   match _, do: Temper.Plug.Conn.send_resp(conn, 404, "missing")
 end
 ```
+
+## Replacement package
+
+Use this profile in a separate project where the generated package owns
+`:plug`. For applications that load upstream Plug alongside generated code,
+use the namespaced profiles instead.
+
+```sh
+work=$(mktemp -d)
+elixir native_parser_profile.exs "$work/replacement" replacement
+temper build -w "$work/replacement" -b elixir
+```
+
+The generated project lives in `$work/replacement/temper.out/elixir/middleware`.
+A consuming Mix project can point its `:plug` path dependency there. The
+fixture uses the prerelease version `1.18.1-temper.0`. The debugger uses
+the release portion to link documented functions such as `Plug.Conn.send_resp/3`
+to HexDocs. This is a local compatibility build. Registry publication and
+resolution through a full third-party dependency tree remain unverified.
+
+The [fixture generator](native_parser_profile.exs) chooses module names in
+the manifest before compilation. It sets `replace_plug` on `plug_application`
+and disables `optional_plug`. The compiler checks the native `Plug.Conn`,
+`Plug` and `Plug.Conn.Adapter` providers, application identity and keys.
+It reserves the transport and crypto namespaces for their dependencies.
+Only the checked multipart bindings may emit the Erlang module
+`:plug_multipart`. The generated application starts its upload worker
+and creates the cookie key table. Its local exception fallback handles
+status and actions without consulting a second Plug protocol.
+
+To reproduce the package check after building, provide unpacked dependencies,
+the precompiled transport directory from the pinned build and the upstream
+source tree. The reference directory contains the upstream `plug.app` and
+BEAMs. The [export check](replacement_exports.exs) reads both sets of files
+without loading either application. It compares function and macro exports
+under each original module name, excluding compiler introspection functions.
+The generated portable support modules are additional modules.
+
+```sh
+PLUG_REFERENCE_EBIN=/path/to/reference/plug/ebin \
+  ./isolated_mix.sh "$work/replacement" /path/to/dependencies \
+  /path/to/transport /path/to/plug-1.18.1
+```
+
+Use `./verify.sh` to prepare these inputs and run every profile. The
+[controlled BEAM comparison](#comparing-upstream-beam-files) still covers
+a separate selection of thirteen modules. Export equality alone does
+not establish byte equality.
 
 ## Native connection profile
 
@@ -2811,5 +2878,6 @@ result type before writing files.
 The [production roadmap](../../ROADMAP.md) tracks outstanding compiler
 and integration work. The default profile still depends on Plug's connection struct,
 several host adapters and specialized templates.
-The native Cowboy checks still require recompiling the transport against generated peers.
+The namespaced native build needs source relinking for Cowboy. The
+replacement build runs the original transport under the canonical names.
 Keep signing and encryption in established host libraries.

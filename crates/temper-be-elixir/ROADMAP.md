@@ -9,7 +9,7 @@ for each architectural decision.
 | Area | Current evidence | Remaining release criterion |
 | --- | --- | --- |
 | Language semantics | [94 shared cases](tests/conformance.tsv) with 54 interpreter and Elixir matches including all seven mandatory cases, one IR-only match and 39 translation gaps | Resolve or justify each gap, then check coverage beyond this testkit inventory. |
-| Plug interop | [358/362 host exports](examples/plug/API_COVERAGE.md) and [362/362 native exports across 60 matching modules](examples/plug/NATIVE_API_COVERAGE.md), [101 matching native function specs](examples/plug/NATIVE_API_COVERAGE.md#function-specs), 23 callback signatures, 40 public types, [31 remote types resolved without Plug](examples/plug/README.md#remote-type-resolution), 153 portable functions, 205 local comparisons, fourteen pipeline tests in each of three profiles, [222 host, 65 native and nine isolated Mix checks](examples/plug/README.md#mix-and-pinned-integration-checks), 565 upstream tests and 76 doctests across all 31 files per target on Plug 1.18.1 including the packaged native build | Cover unmodified Cowboy with native connections beyond the source relinking check. Verify optional dependency handling beyond the isolated consumer. |
+| Plug interop | [358/362 host exports](examples/plug/API_COVERAGE.md) and [362/362 native exports across 60 matching modules](examples/plug/NATIVE_API_COVERAGE.md), [101 matching native function specs](examples/plug/NATIVE_API_COVERAGE.md#function-specs), 23 callback signatures, 40 public types, [31 remote types resolved without Plug](examples/plug/README.md#remote-type-resolution), 153 portable functions, 205 local comparisons, fourteen pipeline tests in each of three profiles, [222 host, 65 native and nine isolated Mix checks](examples/plug/README.md#mix-and-pinned-integration-checks), [362 replacement exports under 60 original module names](examples/plug/README.md#replacement-package), five checks with precompiled Cowboy, 565 upstream tests and 76 doctests across all 31 files per target on four profiles of Plug 1.18.1 | Test transitive dependency resolution and expand real application coverage. |
 | Types and control flow | Sealed struct clauses, protocols with inherited properties and default methods, native functional interfaces, shared checks for nested host callbacks | Cover optional and bubbling callbacks, general dispatch, typed cross-module imports, stateful callbacks and errors. Test warnings on supported Elixir releases. |
 | OTP | Opt-in local actor demo and a generated Plug application with distinct upload worker and cookie cache lifetimes | Map supported semantics to RFC 665 and test lifecycle and failure cases under concurrency. |
 | Code generation | Local value replacement, branch bounds for integer offsets, explicit shared state, native ExUnit | Verify aliasing and exceptional paths against the interpreter. Compare generated code with idiomatic Elixir. |
@@ -18,12 +18,12 @@ for each architectural decision.
 
 ## Next Plug work
 
-1. Run unmodified Plug.Cowboy against generated modules. Its handler
-   pattern matches `%Plug.Conn{}` at both ends. Evaluate an isolated
-   replacement build with the original module names, keeping the existing
-   host and namespaced profiles safe to use alongside upstream Plug.
-   Test HTTP, HTTPS, error handling and package startup without alias
-   rewrites in the transport. Keep source relinking as a separate check.
+1. Extend the controlled BEAM comparison to the entire replacement
+   application under the original names. Measure all 60 upstream modules
+   separately with and without metadata, record differing chunks and
+   identify which differences come from remaining compatibility templates.
+   Keep the existing thirteen-module benchmark as a separate regression.
+   Verify a real Mix dependency tree that selects the local replacement.
 2. Cover shared mutable captures beyond private accumulators. Keep pure
    callbacks free of runtime state and test aliasing across repeated calls.
 3. Expand to arbitrary binaries, iodata and request-body parsers.
