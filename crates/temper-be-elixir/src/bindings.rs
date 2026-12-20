@@ -898,7 +898,7 @@ fn replacement_names_do_not_overlap_other_packages() {
     assert!(binding_module("Temper.Plug", false));
 }
 
-fn alias_name(name: &str) -> bool {
+pub(super) fn alias_name(name: &str) -> bool {
     name.split('.').all(|part| {
         part.starts_with(|c: char| c.is_ascii_uppercase())
             && part.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')

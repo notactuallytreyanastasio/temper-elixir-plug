@@ -828,6 +828,7 @@ end
             "{text}"
         );
         assert!(!text.contains("fallback:"), "{text}");
+        assert!(text.contains("String.upcase(value)"), "{text}");
         if let Some(elixir) = temper_be_testkit::tool("ELIXIR", "elixir") {
             let output = Command::new(elixir)
                 .current_dir(&root)
@@ -872,6 +873,21 @@ end
 #[test]
 fn elixir_connected_requires_host_only_when_selected() {
     let source = r#"@connected export let select(): Int { 42 }"#;
+    with_library(
+        "elixir-connected-arity",
+        &[
+            ("main.temper", source),
+            ("_connected/select.ex", "&String.length/1"),
+        ],
+        |dir| {
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_ne!(code, 0);
+            assert!(
+                format!("{out}{err}").contains("expected arity 0"),
+                "{out}{err}"
+            );
+        },
+    );
     for files in [
         vec![("main.temper", source)],
         vec![("main.temper", source), ("_connected/select.ex", "  ")],

@@ -22,17 +22,19 @@ pub fn lower(p: &Program) -> Option<Program> {
     Some(b.finish())
 }
 
-pub fn implementation<'a>(
-    p: &'a Program,
+pub fn call(
+    p: &Program,
     module: &Module,
     decl: DeclId,
-) -> Result<&'a str, String> {
+    arguments: &[String],
+) -> Result<String, String> {
     let name = p.name(decl);
     let path = match module.path.as_str() {
         "" => format!("_connected/{name}.ex"),
         dir => format!("{dir}/_connected/{name}.ex"),
     };
-    p.host
+    let implementation = p
+        .host
         .files
         .iter()
         .find(|file| file.path == path)
@@ -40,5 +42,36 @@ pub fn implementation<'a>(
         .filter(|s| !s.is_empty())
         .ok_or_else(|| {
             format!("Elixir host implementation required for @connected {name}: expected {path}")
-        })
+        })?;
+    let values = arguments.join(", ");
+    // Only a plain remote capture can become a direct call. Leave other
+    // expressions, including captures with placeholders, to Elixir.
+    if let Some((target, arity)) = implementation
+        .strip_prefix('&')
+        .and_then(|s| s.split_once('/'))
+        && let Some((module, function)) = target.rsplit_once('.')
+        && crate::bindings::alias_name(module)
+        // Remote names may overlap Kernel imports such as length/1.
+        && function.starts_with(|c: char| c.is_ascii_lowercase())
+        && function.strip_suffix(['?', '!']).unwrap_or(function).bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+        && !arity.is_empty()
+        && arity.bytes().all(|b| b.is_ascii_digit())
+    {
+        if arity != arguments.len().to_string() {
+            return Err(format!(
+                "{path}: expected arity {} for @connected {name}, got {arity}",
+                arguments.len()
+            ));
+        }
+        return Ok(format!("{target}({values})"));
+    }
+    // Keep a trailing comment from swallowing the invocation.
+    Ok(if implementation.contains(['\n', '#']) {
+        format!(
+            "(\n{}\n).({values})",
+            crate::translate::indent(implementation)
+        )
+    } else {
+        format!("({implementation}).({values})")
+    })
 }

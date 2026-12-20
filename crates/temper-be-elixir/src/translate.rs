@@ -421,18 +421,11 @@ impl Generator<'_> {
                 Node::BodilessFunction { decl, params }
                     if temper_tmpl::host::is_user_connected(self.p, decl) =>
                 {
-                    let implementation =
-                        crate::connected::implementation(self.p, self.current, decl)?;
                     let visibility = self.visibility(decl);
                     let args = self.parameters(params, visibility != "defp")?.join(", ");
-                    let values = self.parameters(params, false)?.join(", ");
+                    let values = self.parameters(params, false)?;
                     let name = self.names.get(decl);
-                    // Keep a trailing comment from swallowing the invocation.
-                    let call = if implementation.contains(['\n', '#']) {
-                        format!("(\n{}\n).({values})", indent(implementation))
-                    } else {
-                        format!("({implementation}).({values})")
-                    };
+                    let call = crate::connected::call(self.p, self.current, decl, &values)?;
                     defs.push(format!(
                         "{visibility} {name}({args}) do\n{}\nend",
                         indent(&call)
