@@ -3399,6 +3399,10 @@ fn elixir_plug_string_and_branch_semantics() {
             include_str!("../../temper-be-elixir/examples/plug/src/body.temper"),
         ),
         (
+            "cowboy.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/cowboy.temper"),
+        ),
+        (
             "mime.temper",
             include_str!("../../temper-be-elixir/examples/plug/src/mime.temper"),
         ),
@@ -9682,6 +9686,74 @@ fn elixir_multipart_body_preserves_wide_offsets_without_plug() {
             }
         },
     );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_optional_delegate_checks_failure_policy_and_default_exports() {
+    let binding = r#"{"kind":"optional_delegate","module":"Temper.Facade","function":"missing","target":"Example.Host","name":"open","params":["path","opts"],"default_options":true}"#;
+    let source = r#"export let missing(): Pair<String, String> { new Pair("warning", "missing") }"#;
+    with_library("elixir-optional", &[], |dir| {
+        let root = Path::new(dir);
+        let build = |src: &str, manifest: &str| {
+            fs::write(root.join("optional.temper"), src).unwrap();
+            fs::write(root.join("elixir.bindings.json"), format!("[{manifest}]")).unwrap();
+            tempest(&["build", "-b", "elixir", "-w", dir])
+        };
+        let (code, out, err) = build(source, binding);
+        assert_eq!(code, 0, "{out}{err}");
+        let project = root.join("temper.out/elixir/a");
+        let mix = fs::read_to_string(project.join("mix.exs")).unwrap();
+        assert!(mix.contains("deps: []"), "{mix}");
+        let generated = fs::read_to_string(project.join("lib/bindings.ex")).unwrap();
+        assert!(generated.contains(r"def open(path, opts \\ [])"));
+        assert!(generated.contains("Example.Host.open(path, opts)"));
+        assert!(!generated.contains("@deprecated"));
+        let short = binding
+            .replace(r#""path","opts""#, r#""path""#)
+            .replace("true", "false");
+        for (invalid, message) in [
+            (
+                binding.replace("Example.Host", "Temper.Facade"),
+                "external Elixir module",
+            ),
+            (
+                binding.replace("Example.Host", "Bad.Host()"),
+                "external Elixir module",
+            ),
+            (
+                binding.replace("open", "end"),
+                "invalid Elixir function name",
+            ),
+            (
+                binding.replace("opts", "path"),
+                "duplicate optional delegate parameter",
+            ),
+            (
+                binding.replace(r#""path","opts""#, ""),
+                "missing final options",
+            ),
+            (format!("{short},{binding}"), "duplicate definition"),
+            (format!("{binding},{short}"), "duplicate definition"),
+        ] {
+            let (code, out, err) = build(source, &invalid);
+            assert!(
+                code != 0 && format!("{out}{err}").contains(message),
+                "{out}{err}"
+            );
+        }
+        for invalid in [
+            "export let missing(): String { \"missing\" }",
+            "export let missing(): Pair<String, Int> { new Pair(\"warning\", 1) }",
+            "export let missing(reason: String): Pair<String, String> { new Pair(reason, reason) }",
+        ] {
+            let (code, out, err) = build(invalid, binding);
+            assert!(
+                code != 0 && format!("{out}{err}").contains("optional dependency failure policy"),
+                "{out}{err}"
+            );
+        }
+    });
 }
 
 #[cfg(feature = "elixir")]

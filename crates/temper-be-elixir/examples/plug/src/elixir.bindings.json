@@ -1,5 +1,30 @@
 [
   {
+    "kind": "optional_delegate", "module": "Temper.Plug.Adapters.Cowboy", "function": "missingCowboy",
+    "target": "Plug.Cowboy", "name": "http", "params": ["plug", "opts", "cowboy_options"],
+    "default_options": true, "deprecated": true
+  },
+  {
+    "kind": "optional_delegate", "module": "Temper.Plug.Adapters.Cowboy", "function": "missingCowboy",
+    "target": "Plug.Cowboy", "name": "https", "params": ["plug", "opts", "cowboy_options"],
+    "default_options": true, "deprecated": true
+  },
+  {
+    "kind": "optional_delegate", "module": "Temper.Plug.Adapters.Cowboy", "function": "missingCowboy",
+    "target": "Plug.Cowboy", "name": "shutdown", "params": ["ref"],
+    "deprecated": true
+  },
+  {
+    "kind": "optional_delegate", "module": "Temper.Plug.Adapters.Cowboy", "function": "missingCowboy",
+    "target": "Plug.Cowboy", "name": "child_spec", "params": ["scheme", "plug", "opts", "cowboy_options"],
+    "default_options": true, "deprecated": true
+  },
+  {
+    "kind": "optional_delegate", "module": "Temper.Plug.Adapters.Cowboy", "function": "missingCowboy",
+    "target": "Plug.Cowboy", "name": "child_spec", "params": ["opts"],
+    "deprecated": true
+  },
+  {
     "kind": "legacy_mime", "module": "Temper.Plug.MIME", "function": "validMime"
   },
   {

@@ -1,0 +1,7 @@
+// The compatibility module must still compile without the optional package.
+export let missingCowboy(): Pair<String, String> {
+  new Pair(
+    "please add the following dependency to your mix.exs:\n    {:plug_cowboy, \"~> 1.0\"}\nThis dependency is required by Plug.Adapters.Cowboy\nwhich you may be using directly or indirectly.\nNote you no longer need to depend on :cowboy directly.\n",
+    "plug_cowboy dependency missing",
+  )
+}
