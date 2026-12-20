@@ -62,9 +62,11 @@ fn plan(p: &Program, mutable: bool) -> Plan {
                 && !d.facts.contains(Facts::CONNECTED)
                 && !d.facts.contains(Facts::KEEP)
                 && p.decls.type_params(decl).is_empty()
+                // Mutable slots use the existing state argument. Forwarding
+                // object handles adds parameters and still requires fixed arity.
                 && p.types
                     .signature(d.ty)
-                    .is_some_and(|s| !s.optional.contains(&true))
+                    .is_some_and(|s| mutable || !s.optional.contains(&true))
             {
                 helpers.insert(decl, item);
             }

@@ -34,7 +34,7 @@ functions-simple-locals	pass
 imports-functions	Elixir currently requires one module per library
 types-list-sorting	pass
 classes-property-order	pass
-functions-defaulting	non-literal or mutable module binding
+functions-defaulting	pass
 functions-named-args	pass
 regression-minimal-repro	pass
 types-dense-bit-vector	pass
