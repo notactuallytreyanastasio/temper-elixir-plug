@@ -568,6 +568,36 @@ fn translate_source(name: &str, source: &str) -> Program {
 }
 
 #[test]
+fn post_tested_continue_targets_the_guarded_loop() {
+    let p = translate_source(
+        "postloop",
+        r#"
+    export let count(limit: Int): Int {
+      var i = 0;
+      outer: do {
+        i += 1;
+        while (i < 3) { continue outer; }
+      } while (i < limit);
+      i
+    }
+"#,
+    );
+    let mut guarded = None;
+    let mut jump = None;
+    for root in p.modules[0].roots() {
+        temper_tmpl::analysis::walk(&p, root, &mut |id| match p.nodes.get(id) {
+            Node::While { label, cond, .. } if matches!(p.nodes.get(cond), Node::Or { .. }) => {
+                guarded = Some(label)
+            }
+            Node::Continue { label } => jump = Some(label),
+            _ => {}
+        });
+    }
+    assert!(guarded.is_some());
+    assert_eq!(jump, guarded);
+}
+
+#[test]
 fn unused_exported_callback_keeps_its_generic_parameters() {
     let p = translate_source(
         "callbacks",

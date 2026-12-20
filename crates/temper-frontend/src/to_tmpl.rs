@@ -2455,7 +2455,7 @@ impl Translator<'_> {
         }
     }
 
-    /// A loop: `while`, `do … while` without `continue`, or `for`, its
+    /// A loop: `while`, `do … while`, or `for`, its
     /// step before each `continue` too; any other as `while (true)`.
     fn loop_stmt(&mut self, node: FNode) -> Tx<NodeId> {
         let data = self.data(node);
@@ -2485,7 +2485,29 @@ impl Translator<'_> {
             if let Some((cond, then)) = self.while_shape(next, node) {
                 if self.kind(then) == NodeKind::Block && self.children(then).is_empty() {
                     if continues {
-                        return self.not_yet(node, "continue in a do … while loop");
+                        // Some targets implement DoWhile with the test at the
+                        // end of the body, where continue would skip it. Put
+                        // the test at the loop head and skip only its first
+                        // evaluation. Keep the original label for outer jumps.
+                        let yes = self.b.bool_lit(true);
+                        let yes = self.made(yes, node);
+                        let (init, first) = self.held(yes, node, "firstIteration");
+                        self.b.add_facts(first, Facts::VAR);
+                        let read = self.b.local(first);
+                        let read = self.made(read, node);
+                        let test = self.condition(cond)?;
+                        let guard = self.b.or(read, test);
+                        let guard = self.made(guard, node);
+                        let no = self.b.bool_lit(false);
+                        let no = self.made(no, node);
+                        let clear = self.b.assign(first, no);
+                        let mut stmts = vec![self.made(clear, node)];
+                        self.stmts(body, &mut stmts)?;
+                        let block = self.b.block(&stmts);
+                        let block = self.own(block, body);
+                        let repeated = self.b.while_loop(label, guard, block);
+                        let repeated = self.made(repeated, node);
+                        return Ok(self.b.block(&[init, repeated]));
                     }
                     let body = self.block(body)?;
                     let cond = self.condition(cond)?;
