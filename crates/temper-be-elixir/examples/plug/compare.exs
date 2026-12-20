@@ -1181,6 +1181,41 @@ defmodule PlugParityTest do
     assert {200, _, ^encoded} = sent_resp(output)
   end
 
+  test "legacy decode_pair handles malformed binary paths and arbitrary accumulators" do
+    keys =
+      for a <- ["", "x", "[", "]", "[]", "π", <<255>>],
+          b <- ["", "x", "[", "]", "[]", "][", "[y]", <<128>>],
+          c <- ["", "]", "[]", "[z]", "[][]", "[a][][b]"],
+          uniq: true,
+          do: a <> b <> c
+
+    accumulators = [
+      %{}, %{"x" => nil}, %{"x" => []}, %{"x" => %{"y" => false}},
+      %{"x" => :none}, %{"x" => [:x]}, :none, [], [:a], nil, false
+    ]
+
+    for key <- keys, acc <- accumulators, value <- [nil, 1, :none, <<0, 128>>, false] do
+      args = [{key, value}, acc]
+      assert apply(Temper.Plug.Conn.Query, :decode_pair, args) ===
+               apply(Plug.Conn.Query, :decode_pair, args), inspect(args)
+    end
+  end
+
+  test "legacy pairs preserve first assignment and prepend nested list entries" do
+    keys = ["x", "x[]", "x[a]", "x[a][]", "x[][a]", "x[][]", "x[b]", "x[a][b]"]
+
+    for a <- keys, b <- keys, c <- keys do
+      pairs = [{a, 1}, {b, nil}, {c, self()}]
+
+      Enum.reduce(pairs, %{}, fn pair, acc ->
+        expected = apply(Plug.Conn.Query, :decode_pair, [pair, acc])
+        assert apply(Temper.Plug.Conn.Query, :decode_pair, [pair, acc]) === expected,
+               inspect({pairs, pair, acc})
+        expected
+      end)
+    end
+  end
+
   test "the two streaming decoders can alternate and finish each other's pending fields" do
     pairs = [
       {"x[y][]", 1},
