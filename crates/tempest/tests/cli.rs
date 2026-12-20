@@ -8362,6 +8362,67 @@ fn elixir_chunk_policy_proves_recursive_order_and_lazy_delivery() {
         assert_eq!(code, 0, "{out}{err}");
         assert_eq!(generated, emitted());
 
+        let replies = binding.replace(r#""send":"sendChunk""#, r#""send":"sendChunk","reply":{"function":"chunkReply","accepted":"ChunkAccepted","updated":"ChunkUpdated","failed":"ChunkFailed"}"#);
+        let (code, out, err) = build(transport, &replies);
+        assert_eq!(code, 0, "{out}{err}");
+        let native = emitted();
+        let case = native
+            .split_once("case adapter.chunk(payload, data) do")
+            .unwrap()
+            .1;
+        assert_eq!(native.matches("adapter.chunk(payload, data)").count(), 1);
+        assert!(
+            case.find("{:ok, body, next}").unwrap() < case.find("{:error, _} = error").unwrap()
+        );
+        assert!(!native.contains("ChunkAccepted") && !native.contains(".chunk_reply("));
+        let portable = fs::read_to_string(root.join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        assert!(portable.contains("def chunk_reply(%ChunkAccepted{}, keep, _, _)"));
+        assert!(portable.contains("def chunk_reply(%ChunkUpdated{}, _, advance, _)"));
+        assert!(portable.contains("def chunk_reply(%ChunkFailed{}, _, _, fail)"));
+
+        // The native case follows variant declaration order, independently
+        // of how the source spells the conditional.
+        let reordered = transport
+            .replace("class ChunkUpdated()", "class Temp()")
+            .replace("class ChunkFailed()", "class ChunkUpdated()")
+            .replace("class Temp()", "class ChunkFailed()");
+        let (code, out, err) = build(&reordered, &replies);
+        assert_eq!(code, 0, "{out}{err}");
+        assert_eq!(generated, emitted());
+        for (source, manifest, reason) in [
+            (
+                transport.replace("advance()", "keep()"),
+                replies.clone(),
+                "does not match",
+            ),
+            (
+                transport.replace("advance()", "keep(); advance()"),
+                replies.clone(),
+                "invoking one action",
+            ),
+            (
+                format!("{transport}\nexport class Extra() extends ChunkReply {{}}"),
+                replies.clone(),
+                "does not match",
+            ),
+            (
+                transport.to_owned(),
+                replies.replace("ChunkUpdated", "ChunkFailed"),
+                "does not match",
+            ),
+            (
+                transport.to_owned(),
+                replies.replace("chunkReply", "sendChunk"),
+                "generic chunk reply",
+            ),
+        ] {
+            let (code, out, err) = build(&source, &manifest);
+            assert!(
+                code != 0 && format!("{out}{err}").contains(reason),
+                "{reason}: {out}{err}"
+            );
+        }
+
         // The host's empty cases and nonempty cons pattern are disjoint.
         let swapped = transport
             .replace(

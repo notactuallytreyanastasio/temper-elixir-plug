@@ -12,6 +12,12 @@ enum Arm<'a> {
     Predicate(bool),
 }
 
+struct SealedDispatch<'a> {
+    subject: DeclId,
+    params: Vec<DeclId>,
+    arms: Vec<(DeclId, Arm<'a>)>,
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum ListGuard {
     Empty,
@@ -383,7 +389,7 @@ impl Generator<'_> {
         Some(definitions.map(|defs| defs.join("\n\n")))
     }
 
-    fn clauses(&self, head: &str, params: Kids, args: &[String], body: NodeId) -> Option<Code> {
+    fn sealed_dispatch(&self, params: Kids, body: NodeId) -> Option<SealedDispatch<'_>> {
         let p = self.p;
         let nodes = &p.nodes;
         let mut stmts = nodes.kids(body);
@@ -423,9 +429,63 @@ impl Generator<'_> {
         {
             return None;
         }
-        let defs = variants
+        Some(SealedDispatch {
+            subject: param,
+            params,
+            arms: variants.into_iter().zip(arms).collect(),
+        })
+    }
+
+    // At a native boundary the variant already exists as a host pattern.
+    // Erase it only when each leaf consists of a single nullary action call.
+    pub(crate) fn sealed_actions(
+        &self,
+        params: Kids,
+        body: NodeId,
+    ) -> Option<Vec<(DeclId, usize)>> {
+        let dispatch = self.sealed_dispatch(params, body)?;
+        let (&first, actions) = dispatch.params.split_first()?;
+        if dispatch.subject != first {
+            return None;
+        }
+        let n = &self.p.nodes;
+        dispatch
+            .arms
             .into_iter()
-            .zip(arms)
+            .map(|(variant, arm)| {
+                let Arm::Body([stmt]) = arm else { return None };
+                let Node::Return { value: Some(call) } = n.get(*stmt) else {
+                    return None;
+                };
+                let Node::CallValue {
+                    callee,
+                    args,
+                    may_bubble: false,
+                } = n.get(call)
+                else {
+                    return None;
+                };
+                let Node::Local { local } = n.get(callee) else {
+                    return None;
+                };
+                if !n.list(args).is_empty() {
+                    return None;
+                }
+                Some((variant, actions.iter().position(|&action| action == local)?))
+            })
+            .collect()
+    }
+
+    fn clauses(&self, head: &str, params: Kids, args: &[String], body: NodeId) -> Option<Code> {
+        let p = self.p;
+        let nodes = &p.nodes;
+        let SealedDispatch {
+            subject: param,
+            params,
+            arms,
+        } = self.sealed_dispatch(params, body)?;
+        let defs = arms
+            .into_iter()
             .map(|(variant, arm)| {
                 let mut inputs = args.to_vec();
                 let offset = inputs.len() - params.len();

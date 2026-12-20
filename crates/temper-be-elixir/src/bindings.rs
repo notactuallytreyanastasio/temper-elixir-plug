@@ -15,6 +15,16 @@ mod iodata;
 struct ChunkPolicy {
     empty: String,
     send: String,
+    reply: Option<ChunkReply>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ChunkReply {
+    function: String,
+    accepted: String,
+    updated: String,
+    failed: String,
 }
 
 const FILE: &str = "elixir.bindings.json";
@@ -3843,7 +3853,10 @@ end"#
       end)"#.to_owned()
                 };
                 let traversal = self.chunk_traversal(m, chunk.as_ref())?;
+                let replies =
+                    self.chunk_replies(m, chunk.as_ref().and_then(|c| c.reply.as_ref()))?;
                 let body = include_str!("send_resp.ex")
+                    .replace("CHUNK_REPLIES", &replies)
                     .replace("IODATA_CLAUSES", &traversal)
                     .replace("COOKIE_HEADERS", &headers)
                     .trim_end()

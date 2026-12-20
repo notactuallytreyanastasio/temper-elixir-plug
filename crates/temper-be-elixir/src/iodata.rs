@@ -109,6 +109,48 @@ fn traversal(n: &Nodes, decl: DeclId, params: &[DeclId], body: NodeId) -> Option
 }
 
 impl Generator<'_> {
+    // Preserve the original reply term on failure and decode only the
+    // three shapes in the adapter contract. No catch-all for malformed replies.
+    pub(super) fn chunk_replies(
+        &self,
+        m: &Module,
+        reply: Option<&super::ChunkReply>,
+    ) -> Result<String, String> {
+        const KEEP: &str = ":ok -> {:ok, conn}";
+        const UPDATE: &str =
+            "{:ok, body, next} -> {:ok, %{conn | adapter: {adapter, next}, resp_body: body}}";
+        const FAIL: &str = "{:error, _} = error -> error";
+        let Some(reply) = reply else {
+            return Ok([KEEP, FAIL, UPDATE].join("\n      "));
+        };
+        let (decl, params, body, sig) = self.exported_binding(m, &reply.function)?;
+        if !matches!((self.p.decls.type_params(decl), sig.params),
+            ([r], [_, keep, advance, fail])
+            if self.p.decls.supers(*r).is_empty()
+            && matches!(self.p.types.get(sig.result), TypeData::TypeParam { decl } if decl == *r)
+            && [*keep, *advance, *fail].iter().all(|&ty| self.matches_callback(ty, &[], sig.result)))
+        {
+            return Err("expected a generic chunk reply with three lazy actions".into());
+        }
+        let cases = self
+            .sealed_actions(params, body)
+            .ok_or("expected a sealed chunk reply invoking one action per variant")?;
+        let names = [&reply.accepted, &reply.updated, &reply.failed];
+        let mut used = [false; 3];
+        let mut clauses = Vec::new();
+        for (variant, action) in cases {
+            if self.p.name(variant) != names[action] || used[action] {
+                return Err("chunk reply variant does not match its adapter action".into());
+            }
+            used[action] = true;
+            clauses.push([KEEP, UPDATE, FAIL][action]);
+        }
+        if !used.iter().all(|&seen| seen) {
+            return Err("expected all three chunk reply variants".into());
+        }
+        Ok(clauses.join("\n      "))
+    }
+
     pub(super) fn chunk_traversal(
         &self,
         m: &Module,

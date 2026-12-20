@@ -68,9 +68,7 @@ def chunk(%Plug.Conn{state: :chunked, adapter: {adapter, payload}} = conn, data)
     {:ok, conn}
   else
     case adapter.chunk(payload, data) do
-      :ok -> {:ok, conn}
-      {:error, _} = error -> error
-      {:ok, body, next} -> {:ok, %{conn | adapter: {adapter, next}, resp_body: body}}
+      CHUNK_REPLIES
     end
   end
 end
