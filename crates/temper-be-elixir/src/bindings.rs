@@ -1761,7 +1761,11 @@ impl Generator<'_> {
                         "{FILE}: invalid or conflicting test client module {client}"
                     ));
                 }
-                let initial = if let Some(name) = unfetched {
+                // The generated struct already owns the checked cookie defaults.
+                // Only override them for native markers on a host connection.
+                let initial = if let Some(name) = unfetched
+                    && native.is_none()
+                {
                     if !markers.contains(&name.as_str()) {
                         return Err(format!(
                             "{FILE}: test_connection requires an unfetched binding in {name}"
