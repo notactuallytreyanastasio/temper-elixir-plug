@@ -770,6 +770,16 @@
       "to_change_id": "21b3d5cb-5d66-4593-b628-8fbf47336132",
       "weight": 1.0
     },
+    "16ae0e10ef7e0a6ef7ef": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:30:34.973366795+00:00",
+      "edge_id": "16ae0e10ef7e0a6ef7ef",
+      "edge_type": "leads_to",
+      "from_change_id": "0052c349-c4c7-4861-b421-eb8894a2940a",
+      "rationale": "Check event order as well as real HTTP and TLS behavior.",
+      "to_change_id": "f41a58d8-3345-4fed-9a67-7ab8d629b31b",
+      "weight": 1.0
+    },
     "16c34a24b77807486c5e": {
       "author": "Codex",
       "created_at": "2026-12-20T12:42:50.312161626+00:00",
@@ -1518,6 +1528,16 @@
       "from_change_id": "8440d137-fbcb-495c-9093-6f5c85e0e33e",
       "rationale": "The clean consumer and precompiled harness pass the same wire checks",
       "to_change_id": "53178ccb-8b1c-4bb4-947f-85cf0023e879",
+      "weight": 1.0
+    },
+    "30a3b0fc41be6d13858d": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:30:36.182423224+00:00",
+      "edge_id": "30a3b0fc41be6d13858d",
+      "edge_type": "leads_to",
+      "from_change_id": "f41a58d8-3345-4fed-9a67-7ab8d629b31b",
+      "rationale": "The finite producer still relies on a host callback to collect the remaining request body.",
+      "to_change_id": "3c26abd7-c595-42b8-9eb9-feb838df5c2a",
       "weight": 1.0
     },
     "30fba72dc48cdc69b8a5": {
@@ -5230,6 +5250,16 @@
       "to_change_id": "168d4cdb-c245-4fb4-80a6-dde39dd75091",
       "weight": 1.0
     },
+    "a0990366405618ff82df": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:29:57.576692139+00:00",
+      "edge_id": "a0990366405618ff82df",
+      "edge_type": "leads_to",
+      "from_change_id": "b13d1913-c67e-4c42-9258-0ce7c03a48b5",
+      "rationale": "Delivery failures must prevent the next read even when response bytes are unchanged.",
+      "to_change_id": "0052c349-c4c7-4861-b421-eb8894a2940a",
+      "weight": 1.0
+    },
     "a0b27d4e86bc3e837f4f": {
       "author": "Codex",
       "created_at": "2026-12-20T00:13:02.449318470+00:00",
@@ -8282,6 +8312,20 @@
     }
   },
   "nodes": {
+    "0052c349-c4c7-4861-b421-eb8894a2940a": {
+      "author": "Codex",
+      "change_id": "0052c349-c4c7-4861-b421-eb8894a2940a",
+      "created_at": "2026-12-20T20:29:57.068713220+00:00",
+      "description": "Use a generic synchronous generator and explicit response result. Pull one item only when the previous write was accepted. The host passes opaque binary or nested iodata and the Plug reply. Compare ordered pulls, adapter calls, response snapshots, headers, errors and notification boundaries against an independent Enum.reduce_while consumer. Use the same generated loop on Cowboy.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "65c11c943726d38d7007e00f969405a7c61fbe7a"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Let Temper control demand while Plug owns the connection and bytes",
+      "updated_at": "2026-12-20T20:29:57.068713220+00:00"
+    },
     "009073d2-d55a-452e-bbbd-24f5dd19b050": {
       "author": "Codex",
       "change_id": "009073d2-d55a-452e-bbbd-24f5dd19b050",
@@ -10751,6 +10795,19 @@
       "status": "completed",
       "title": "Complete generated Plug.Test request cookies, recycling and test session setup",
       "updated_at": "2026-12-20T04:49:13.878619347+00:00"
+    },
+    "3c26abd7-c595-42b8-9eb9-feb838df5c2a": {
+      "author": "Codex",
+      "change_id": "3c26abd7-c595-42b8-9eb9-feb838df5c2a",
+      "created_at": "2026-12-20T20:30:35.971528127+00:00",
+      "description": "Move read and write sequencing into Temper for an input of unknown length. Compare multi-read uploads, an empty final read, read error after successful writes and write failure before another read against a reference Plug pipeline. Preserve opaque iodata, connection updates and failure terms. Exercise the generated loop over Cowboy without buffering the remainder in the controller.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Stream unknown-length request bodies to the response on demand",
+      "updated_at": "2026-12-20T20:30:35.971528127+00:00"
     },
     "3c78ead2-604c-4c8e-ad6b-fc67f5f80366": {
       "author": "Codex",
@@ -16122,9 +16179,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Verify demand and early termination in a Plug streaming pipeline",
-      "updated_at": "2026-12-20T20:25:07.833852142+00:00"
+      "updated_at": "2026-12-20T20:30:35.198750118+00:00"
     },
     "b1b5a49a-f6ae-4e4a-a104-29db269de5f8": {
       "author": "Codex",
@@ -18948,6 +19005,20 @@
       "status": "completed",
       "title": "Preserve loop state at labelled exits and keep recursion in tail position",
       "updated_at": "2026-12-20T00:21:35.558582335+00:00"
+    },
+    "f41a58d8-3345-4fed-9a67-7ab8d629b31b": {
+      "author": "Codex",
+      "change_id": "f41a58d8-3345-4fed-9a67-7ab8d629b31b",
+      "created_at": "2026-12-20T20:30:34.740632027+00:00",
+      "description": "65c11c9 and 6ccb0f6 added Temper generation and comparison with upstream reduce_while. Both engines passed 158 tests. After resolving a type warning both warnings-as-errors consumers passed, 294 host and 129 native. GET and HEAD cover 12 successes, 24 rejections and 8 producer exceptions per consumer. Upstream Cowboy reference passed 3 checks and both replacements passed 5 each with the generated stream loop. Replacement matched 362 exports and passed 565 upstream tests and 76 doctests. The current producer requires a count, and the router still owns the final read.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "ab767aeb91674214fa9c184ef8c1b8ae3878ac43"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Match 44 lazy stream traces per Mix consumer and exercise both Cowboy replacements",
+      "updated_at": "2026-12-20T20:30:35.756254156+00:00"
     },
     "f48b603b-7714-40ee-9fb0-638213004999": {
       "author": "Codex",

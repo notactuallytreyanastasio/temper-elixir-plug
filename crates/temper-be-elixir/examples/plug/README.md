@@ -30,7 +30,7 @@ compiler path supplied in `TEMPER`.
 It checks SHA-256 digests of nine Hex archives and the upstream source
 archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
-loads the compiled middleware application and runs its 157 generated tests
+loads the compiled middleware application and runs its 158 generated tests
 plus two [request pipeline checks](request_pipeline_cases.exs),
 six [custom parser checks](parser_chain_cases.exs),
 seven [multipart pipeline checks](upload_pipeline_cases.exs),
@@ -41,6 +41,7 @@ six [static file checks](static_pipeline_cases.exs),
 two [request correlation checks](correlation_pipeline_cases.exs),
 three [form workflows](form_pipeline_cases.exs),
 nine [error pipeline checks](error_pipeline_cases.exs),
+six [lazy stream checks](stream_pipeline_cases.exs),
 six [cart workflows](cart_pipeline_cases.exs), three [Cowboy checks](cowboy_cases.exs), five [router checks](router_cases.exs), two [MIME checks](mime_cases.exs),
 two [multipart budget checks](multipart_budget_cases.exs),
 three [multipart body checks](multipart_body_cases.exs),
@@ -59,10 +60,10 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 123 tests include the same two request pipeline checks,
+status overrides for 418 and 998. Its 129 tests include the same two request pipeline checks,
 six custom parser checks,
 seven multipart pipeline checks,
-four route pipeline checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six cart workflows, three Cowboy checks, five router checks,
+four route pipeline checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, six cart workflows, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, twenty-two Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
@@ -800,6 +801,12 @@ transfer encoding. HTTP and verified HTTPS exercise eight combinations
 per build, for 24 exchanges plus six keep-alive uploads during
 [listener shutdown](#listener-shutdown).
 
+Upstream drives the route with `Enum.reduce_while/3`. Both replacements
+use [the generated Temper loop](cowboy_stream.ex). They send the first
+bytes, verify an empty nested chunk leaves the connection unchanged,
+then read the remaining request and send the final chunk. The read
+runs only after the earlier writes succeed.
+
 The client sends two bytes, then waits for their echo before sending
 the rest of the request. This forces `read_body/2` to return `:more` and proves
 that the server can send a response while the request is still arriving.
@@ -1360,6 +1367,28 @@ The comparisons keep the effective method, status, header order, cookie
 attributes and response body. The two clients each use their own generated
 cookie and hidden field values. These are test adapter requests without a
 browser or network connection.
+
+### Lazy chunk delivery
+
+The [Temper producer](src/stream.temper) requests one item at a time
+from a synchronous generator. The caller supplies its initial result,
+a writer and a predicate that allows the next pull. The loop returns
+the first rejected result unchanged. Neither the bytes nor the error
+terms need conversion to strings.
+
+[Six Mix tests](stream_pipeline_cases.exs) compare 44 scenarios in each
+consumer with upstream Plug and `Enum.reduce_while/3`. GET and HEAD
+each cover six successful exchanges, twelve adapter rejections and
+four producer exceptions. Each trace includes the before-send callback,
+206 status and headers, the owner's sent message, every pull, each
+adapter write and the response body or error after each chunk.
+
+Empty nested iodata reaches the writer and skips the adapter. HEAD
+still exercises delivery but its test transport retains an empty body.
+A rejected write returns `:closed`, `:timeout` or a nested transport
+error. The next pull would raise, so an extra read fails the test.
+The [Cowboy wire tests](#streaming-http-bodies) check the same generated
+loop with a client that waits for its first echo.
 
 ### Failures before and after sending
 
