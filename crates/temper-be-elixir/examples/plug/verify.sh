@@ -1,0 +1,42 @@
+#!/bin/sh
+# Run after building the example. With a cache directory, use only the
+# supplied Hex tarballs and the pinned upstream source archive.
+set -eu
+cache=
+if [ "$#" -eq 1 ]; then
+    cache=$(cd "$1" && pwd)
+fi
+cd "$(dirname "$0")"
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+fetch() {
+    if [ -n "$cache" ]; then
+        cp "$cache/$1" "$work/$1"
+    else
+        curl --retry 3 --fail --location --silent --show-error "$2" -o "$work/$1"
+    fi
+    (cd "$work" && echo "$3  $1" | sha256sum -c -)
+}
+package() {
+    archive="$1-$2.tar"
+    fetch "$archive" "https://repo.hex.pm/tarballs/$archive" "$3"
+    mkdir "$work/$1"
+    tar -xOf "$work/$archive" contents.tar.gz >"$work/$1.tar.gz"
+    tar -xzf "$work/$1.tar.gz" -C "$work/$1"
+}
+package plug 1.18.1 57a57db70df2b422b564437d2d33cf8d33cd16339c1edb190cd11b1a3a546cc2
+package mime 2.0.6 c9945363a6b26d747389aac3643f8e0e09d30499a138ad64fe8fd1d13d9b153e
+package plug_crypto 2.1.1 6470bce6ffe41c8bd497612ffde1a7e4af67f36a15eea5f921af71cf3e11247c
+package telemetry 1.3.0 7015fc8919dbe63764f4b4b87a95b7c0996bd539e0d499be6ec9d7f3875b79e6
+fetch plug-1.18.1.tar.gz https://codeload.github.com/elixir-plug/plug/tar.gz/refs/tags/v1.18.1 \
+    59b69cd2708895b5dbe8f807f717a1b1d8f44ec316d547bd2d9755f334ad9e5f
+tar -xzf "$work/plug-1.18.1.tar.gz" -C "$work"
+HEX_OFFLINE=1 MIX_BUILD_PATH="$work/build" ./mix_smoke.sh "$work"
+# Only expose dependencies so the reference VM cannot load generated code.
+mkdir "$work/deps"
+for app in plug mime plug_crypto telemetry; do
+    ln -s "$work/build/lib/$app" "$work/deps/$app"
+done
+export ERL_LIBS="$work/deps"
+elixir -e 'Application.put_env(:plug, :validate_header_keys_during_test, true); Code.require_file("compare.exs")'
+./upstream.sh "$work/plug-1.18.1"

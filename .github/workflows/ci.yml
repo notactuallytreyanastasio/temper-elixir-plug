@@ -139,7 +139,7 @@ jobs:
         --exclude temper-be-cpp --exclude temper-be-csharp
         --exclude temper-be-java --exclude temper-be-js
         --exclude temper-be-lua --exclude temper-be-py
-        --exclude temper-be-rust
+        --exclude temper-be-rust --exclude temper-be-elixir
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: dtolnay/rust-toolchain@cfcaf53ba4c621917ec7f78a66bff7a8848ddad4 # 1.85.0 branch, 2026-10-16
@@ -230,10 +230,34 @@ jobs:
       - uses: ./.github/actions/toolchains
         with:
           backends: py js lua java csharp cpp rust
+      - uses: erlef/setup-beam@e6d7c94229049569db56a7ad5a540c051a010af9 # v1.20.4
+        with:
+          otp-version: "27.3.4.3"
+          elixir-version: "1.18.3"
+          install-hex: false
+      - name: Install pinned Hex for Mix
+        run: |
+          curl -fsSL --retry 3 https://repo.hex.pm/installs/1.16.0/hex-2.8.0.ez -o "$RUNNER_TEMP/hex-2.8.0.ez"
+          echo "eebc19185a25541c5c6e99130a023d393ae3b414fad3f72ee49b86ac260c4c6f618c5271c6a0ac2a58dc315c78350958acb735c3bc53476c3099a2aef19d7ec8  $RUNNER_TEMP/hex-2.8.0.ez" | sha512sum -c -
+          mix archive.install "$RUNNER_TEMP/hex-2.8.0.ez" --force
       - name: Tests
         run: cargo test --locked -p tempest
         env:
           TEMPER_REQUIRE_CHECKERS: "1"
+
+      - name: Elixir conformance, Mix and Plug
+        env:
+          ERL_FLAGS: "+S 2:2"
+          TEMPER_REQUIRE_CHECKERS: "1"
+          TEMPER_ELIXIR_NET: "1"
+        run: |
+          cargo test --locked -p temper-be-elixir -- --nocapture
+          cargo build --locked -p tempest
+          examples=crates/temper-be-elixir/examples
+          target/debug/temper build -w "$examples/counter" -b elixir
+          (cd "$examples/counter/temper.out/elixir/counter" && mix test --warnings-as-errors)
+          TEMPER_STRICT_WARNINGS=1 target/debug/temper test -w "$examples/plug" -b interp -b elixir
+          "$examples/plug/verify.sh"
 
   # Each backend's crate, its functional tests running generated code
   # with only its group's toolchains set up (.github/actions/toolchains
