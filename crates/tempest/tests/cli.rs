@@ -3024,7 +3024,11 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(adapters.contains("Temper.A.parses_body(conn.method)"));
         assert!(adapters.contains("Temper.A.accepts_media(type, subtype, pass)"));
         assert!(!adapters.contains("Plug.Parsers.call("));
-        assert_eq!(adapters.matches("@behaviour Plug.Parsers").count(), 2);
+        assert_eq!(adapters.matches("@behaviour Plug.Parsers").count(), 3);
+        assert!(adapters.contains("Temper.A.accepts_json(type, subtype)"));
+        assert!(adapters.contains("Temper.A.json_params(value, is_map(value), nest !== false"));
+        assert!(text.contains(r#"String.ends_with?(subtype, "+json")"#));
+        assert!(!adapters.contains("Plug.Parsers.JSON.parse("));
         assert!(adapters.contains("Keyword.pop(:body_reader, {Temper.Plug.Conn, :read_body, []})"));
         assert!(adapters.contains(
             "Temper.Plug.Conn.Query.decode(raw, %{}, Plug.Parsers.BadEncodingError, validation)"
@@ -3240,7 +3244,7 @@ fn elixir_plug_string_and_branch_semantics() {
         );
         let legacy = manifest
             .lines()
-            .filter(|line| !line.contains(r#""multipart":"#))
+            .filter(|line| !line.contains(r#""multipart":"#) && !line.contains(r#""json":"#))
             .collect::<Vec<_>>()
             .join("\n");
         fs::write(&path, legacy).unwrap();
@@ -3249,7 +3253,15 @@ fn elixir_plug_string_and_branch_semantics() {
         let legacy =
             fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
         assert!(legacy.contains(r#""MULTIPART" -> Plug.Parsers.MULTIPART"#));
+        assert!(legacy.contains(r#""JSON" -> Plug.Parsers.JSON"#));
         for (name, wrong, error) in [
+            (
+                "Temper.Plug.Parsers.JSON",
+                "Missing.Json",
+                "json must name a json_parser",
+            ),
+            ("acceptsJson", "parsesBody", "expected JSON predicate"),
+            ("jsonParams", "readWhile", "expected JSON nesting policy"),
             (
                 "Temper.Plug.Conn.Utils",
                 "Missing.Utils",

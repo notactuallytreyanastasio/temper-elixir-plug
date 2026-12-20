@@ -2,9 +2,14 @@
   {
     "kind": "plug_parsers", "module": "Temper.Plug.Parsers",
     "function": "parserParams", "connection": "Temper.Plug.Conn",
+    "json": "Temper.Plug.Parsers.JSON",
     "multipart": "Temper.Plug.Parsers.MULTIPART",
     "form_parser": "Temper.Plug.Parsers.URLENCODED", "steps": "runSteps",
     "media": "Temper.Plug.Conn.Utils", "methods": "parsesBody", "accepts": "acceptsMedia"
+  },
+  {
+    "kind": "json_parser", "module": "Temper.Plug.Parsers.JSON",
+    "function": "jsonParams", "accepts": "acceptsJson", "connection": "Temper.Plug.Conn"
   },
   {
     "kind": "multipart_parser", "module": "Temper.Plug.Parsers.MULTIPART",

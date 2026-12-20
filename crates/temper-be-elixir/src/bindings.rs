@@ -77,10 +77,17 @@ enum Binding {
         connection: String,
         form_parser: String,
         multipart: Option<String>,
+        json: Option<String>,
         media: String,
         steps: String,
         methods: String,
         accepts: String,
+    },
+    JsonParser {
+        module: String,
+        function: String,
+        accepts: String,
+        connection: String,
     },
     MultipartParser {
         module: String,
@@ -361,6 +368,9 @@ impl Generator<'_> {
                 | Binding::PlugParsers {
                     module, function, ..
                 }
+                | Binding::JsonParser {
+                    module, function, ..
+                }
                 | Binding::MultipartParser {
                     module, function, ..
                 }
@@ -435,6 +445,7 @@ impl Generator<'_> {
                     media,
                     form_parser,
                     multipart,
+                    json,
                     ..
                 } => {
                     if !bindings
@@ -461,6 +472,13 @@ impl Generator<'_> {
                     if !bindings.iter().any(|b| matches!(b, Binding::FormParser { module, connection: owner, query_module, .. } if module == form_parser && owner == connection && query_module == query)) {
                         return Err(format!("{context}: plug_parsers requires a form_parser using {connection} and {query}"));
                     }
+                    if let Some(parser) = json && !bindings.iter().any(|b| matches!(b, Binding::JsonParser {module,connection: owner,..} if module == parser && owner == connection)) {
+                        return Err(format!("{context}: json must name a json_parser sharing the connection"));
+                    }
+                    body = body.replace(
+                        ":temper_json",
+                        json.as_deref().unwrap_or("Plug.Parsers.JSON"),
+                    );
                     if let Some(parser) = multipart {
                         if !bindings.iter().any(|b| matches!(b, Binding::MultipartParser {module,connection: owner,query_module,utils,..}
                             if module == parser && owner == connection && query_module == query && utils == media)) {
@@ -480,6 +498,17 @@ impl Generator<'_> {
                         ("merge_params", 3),
                         ("fetched", 1),
                     ]
+                }
+                Binding::JsonParser { connection, .. } => {
+                    if !bindings
+                        .iter()
+                        .any(|b| matches!(b, Binding::ReadBody {module,..} if module == connection))
+                    {
+                        return Err(format!(
+                            "{context}: json_parser requires read_body in {connection}"
+                        ));
+                    }
+                    &[("init", 1), ("decoder!", 1), ("decode", 3)]
                 }
                 Binding::MultipartParser {
                     connection,
@@ -1281,6 +1310,18 @@ impl Generator<'_> {
             }
             Ok((decl, params, body, sig))
         };
+        let media_predicate = |name: &str, kind: &str| -> Result<String, String> {
+            let (accept, _, _, predicate) = exported(name)?;
+            if !self.p.decls.type_params(accept).is_empty()
+                || predicate.params != [TypeId::STRING; 2]
+                || predicate.result != TypeId::BOOLEAN
+            {
+                return Err(format!(
+                    "expected {kind} predicate (String, String): Boolean"
+                ));
+            }
+            Ok(format!("{}.{}", self.root, self.names.get(accept)))
+        };
         let (decl, params, body, sig) = exported(function)?;
         if !matches!(
             binding,
@@ -1291,6 +1332,7 @@ impl Generator<'_> {
                 | Binding::AdapterQuery { .. }
                 | Binding::MediaType { .. }
                 | Binding::PlugParsers { .. }
+                | Binding::JsonParser { .. }
                 | Binding::MultipartParser { .. }
                 | Binding::FormParser { .. }
                 | Binding::QueryEncoder { .. }
@@ -1575,6 +1617,34 @@ end"
                     );
                 return Ok(("call".into(), 2, format!("{code}\n\n{traversal}")));
             }
+            Binding::JsonParser {
+                connection,
+                accepts,
+                ..
+            } => {
+                let types = &self.p.types;
+                if !matches!((self.p.decls.type_params(decl),sig.params),
+                    ([param],[value,TypeId::BOOLEAN,TypeId::BOOLEAN,wrap])
+                    if self.p.decls.supers(*param).is_empty() && sig.result == *value
+                    && matches!(types.get(*value),temper_tmpl::TypeData::TypeParam{decl} if decl == *param)
+                    && types.signature(*wrap).is_some_and(|f| !f.bubbles && !f.optional.iter().any(|&opt|opt)
+                        && f.params == [*value] && f.result == *value))
+                {
+                    return Err(
+                        "expected JSON nesting policy <T>(T, Boolean, Boolean, fn (T): T): T"
+                            .into(),
+                    );
+                }
+                let code = include_str!("json_parser.ex")
+                    .trim_end()
+                    .replace("Temper.Connection", connection)
+                    .replace("Temper.Portable.json_params", &target)
+                    .replace(
+                        "Temper.Portable.accepts_json",
+                        &media_predicate(accepts, "JSON")?,
+                    );
+                return Ok(("parse".into(), 5, code));
+            }
             Binding::MultipartParser {
                 connection,
                 utils,
@@ -1600,22 +1670,13 @@ end"
                 {
                     return Err("expected a multipart disposition with nullable field name, opaque skip and file callback".into());
                 }
-                let (accept, _, _, predicate) = exported(accepts)?;
-                if !self.p.decls.type_params(accept).is_empty()
-                    || predicate.params != [TypeId::STRING; 2]
-                    || predicate.result != TypeId::BOOLEAN
-                {
-                    return Err("expected multipart predicate (String, String): Boolean".into());
-                }
+                let predicate = media_predicate(accepts, "multipart")?;
                 // The matching multipart_reader checks the full loop signature and body.
                 let (read, _, _, _) = exported(reader)?;
                 let code = include_str!("multipart_parser.ex")
                     .trim_end()
                     .replace("Temper.Portable.multipart_field", &target)
-                    .replace(
-                        "Temper.Portable.accepts_multipart",
-                        &format!("{}.{}", self.root, self.names.get(accept)),
-                    )
+                    .replace("Temper.Portable.accepts_multipart", &predicate)
                     .replace(
                         "Temper.Portable.read_while",
                         &format!("{}.{}", self.root, self.names.get(read)),
