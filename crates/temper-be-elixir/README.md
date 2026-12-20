@@ -310,8 +310,11 @@ The compiler generates host-facing callback modules from an optional
   nonempty literal with no start argument. Tail disjunctions of such
   checks on the same local compile to one search with a pattern list.
   Different subjects or intervening work preserve short-circuit order.
-  Returning the index itself
-  and explicit starting offsets remain unsupported. String concatenation
+  General searches return a byte offset or -1 for `StringIndex.none`.
+  Search starts inside a scalar advance to the next boundary. An empty
+  needle beyond the end preserves the requested offset. Counts and steps
+  use Unicode scalars. Code point constructors bubble on invalid scalars.
+  String concatenation
   chains use one sequence of `<>` operators for trailing literals and
   local reads. Shared prefixes and effectful operands keep their evaluation
   boundaries.
@@ -373,7 +376,8 @@ The compiler generates host-facing callback modules from an optional
   mask the distance to the operand width. Three-way comparison supports
   integers, strings, booleans and finite floats, including signed zero.
   Parsing signed 32-bit and 64-bit integers checks radix, whitespace and
-  bounds, and bubbles on invalid input. String casts test binary values.
+  bounds, and bubbles on invalid input. Integer formatting uses lowercase
+  digits and bubbles for bases outside 2 through 36. String casts test binary values.
 - A required `@connected` declaration without a host implementation fails
   translation. An explicitly selected Temper fallback can still run.
 - Classes support primary and straight-line explicit constructors, default

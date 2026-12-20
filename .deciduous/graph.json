@@ -150,6 +150,16 @@
       "to_change_id": "6de3fb3b-16cf-49d5-b101-f6d1595deac6",
       "weight": 1.0
     },
+    "1129384ad50de7895f7b": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:04:54.898597958+00:00",
+      "edge_id": "1129384ad50de7895f7b",
+      "edge_type": "leads_to",
+      "from_change_id": "c057720f-c14d-402e-91f7-c42c6ee88658",
+      "rationale": "Check conversion alongside Unicode and borrowed indices",
+      "to_change_id": "df2ae2c2-b9b7-4abf-98f1-311f6806c89d",
+      "weight": 1.0
+    },
     "1181594b65f1f4df9e19": {
       "author": "Codex",
       "created_at": "2026-12-20T00:02:00.516844402+00:00",
@@ -530,6 +540,16 @@
       "to_change_id": "4a712bf5-27cb-4785-9599-fdcfa63116d9",
       "weight": 1.0
     },
+    "535e81885b2f65b0ce56": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:04:55.043032409+00:00",
+      "edge_id": "535e81885b2f65b0ce56",
+      "edge_type": "leads_to",
+      "from_change_id": "e3571407-9153-470c-acca-10b52acb4f24",
+      "rationale": "Reuse explicit adapter state for peer, local socket, SSL and protocol queries",
+      "to_change_id": "138180a6-6970-4cc3-9140-b598e78861e9",
+      "weight": 1.0
+    },
     "58e50e931233f3e4f21b": {
       "author": "Codex",
       "created_at": "2026-12-20T01:15:51.311424620+00:00",
@@ -740,6 +760,16 @@
       "to_change_id": "57a3523c-f378-4aea-a0eb-38849af902d5",
       "weight": 1.0
     },
+    "7b9fa634f9a0aa57f89d": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:04:54.309124366+00:00",
+      "edge_id": "7b9fa634f9a0aa57f89d",
+      "edge_type": "leads_to",
+      "from_change_id": "19872d6d-56c5-492e-8df5-89a86ca5ba9e",
+      "rationale": "Expose partial reads without a mutable runtime",
+      "to_change_id": "900222fe-ab2a-41fb-978e-8f44351c60ee",
+      "weight": 1.0
+    },
     "7bad148f4be983c5a141": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T21:32:21.290874536+00:00",
@@ -798,6 +828,16 @@
       "from_change_id": "4c60ab64-7129-4269-b45c-6ff973926457",
       "rationale": "The slot example illustrates when mutation analysis permits reuse.",
       "to_change_id": "ac4a44cc-623b-42ed-8d48-c4d73ad5d778",
+      "weight": 1.0
+    },
+    "862e356490048f8e5592": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:04:54.615826153+00:00",
+      "edge_id": "862e356490048f8e5592",
+      "edge_type": "leads_to",
+      "from_change_id": "d070ee1b-23be-42fc-8a5b-762d5c9b6ee0",
+      "rationale": "Require interpreter parity for formatting",
+      "to_change_id": "c057720f-c14d-402e-91f7-c42c6ee88658",
       "weight": 1.0
     },
     "876c3c3cb18d3ad66107": {
@@ -1580,6 +1620,16 @@
       "to_change_id": "0e8d9f7d-98bf-43b0-8dca-7971fbd98efb",
       "weight": 1.0
     },
+    "eb1176a8b845eb638a00": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:04:54.459965373+00:00",
+      "edge_id": "eb1176a8b845eb638a00",
+      "edge_type": "leads_to",
+      "from_change_id": "900222fe-ab2a-41fb-978e-8f44351c60ee",
+      "rationale": "Exercise the specialized adapter in real pipelines",
+      "to_change_id": "e3571407-9153-470c-acca-10b52acb4f24",
+      "weight": 1.0
+    },
     "eb19f8a491583561b385": {
       "author": "Codex",
       "created_at": "2026-12-20T00:30:49.480311042+00:00",
@@ -1875,6 +1925,18 @@
       "title": "Separate halt from response lifecycle guards and inline only complete literal bodies",
       "updated_at": "2026-12-19T23:46:06.395198514+00:00"
     },
+    "138180a6-6970-4cc3-9140-b598e78861e9": {
+      "author": "Codex",
+      "change_id": "138180a6-6970-4cc3-9140-b598e78861e9",
+      "created_at": "2026-12-20T02:04:54.949841691+00:00",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Compile connection metadata queries with required and optional adapter callbacks",
+      "updated_at": "2026-12-20T02:04:54.949841691+00:00"
+    },
     "13a1a12a-831d-46d7-bb37-0fd207e7582b": {
       "author": "Codex",
       "change_id": "13a1a12a-831d-46d7-bb37-0fd207e7582b",
@@ -1998,9 +2060,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Port Plug.Conn.read_body with explicit adapter state and partial reads",
-      "updated_at": "2026-12-20T01:53:36.727164456+00:00"
+      "updated_at": "2026-12-20T02:04:54.162756814+00:00"
     },
     "1e506739-457e-4f9f-85df-5b332cc9b2a4": {
       "author": "Codex",
@@ -3146,6 +3208,20 @@
       "title": "Verify file delivery with real reads, opaque byte paths and adapter probes",
       "updated_at": "2026-12-20T01:20:43.406974377+00:00"
     },
+    "900222fe-ab2a-41fb-978e-8f44351c60ee": {
+      "author": "Codex",
+      "change_id": "900222fe-ab2a-41fb-978e-8f44351c60ee",
+      "created_at": "2026-12-20T02:04:54.214315828+00:00",
+      "description": "Keep opaque adapter state in Temper. Check both calls and their argument order before emitting read_req_body. Return errors unchanged and update the original connection only for ok and more. Commits 7163846 and 9171ca8 cover callback warnings and portable logic.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "120f6559f0497a345adf9540058840a26c272b4e"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Specialize the explicit readBody continuation at the Plug adapter boundary",
+      "updated_at": "2026-12-20T02:04:54.259528900+00:00"
+    },
     "900fd5f3-91e3-4407-b0c2-cc3fdd8d0987": {
       "author": "Robert  Grayson",
       "change_id": "900fd5f3-91e3-4407-b0c2-cc3fdd8d0987",
@@ -3680,6 +3756,20 @@
       "title": "Verify curated upstream Plug tests in isolated reference and generated runs",
       "updated_at": "2026-12-20T00:02:00.401819783+00:00"
     },
+    "c057720f-c14d-402e-91f7-c42c6ee88658": {
+      "author": "Codex",
+      "change_id": "c057720f-c14d-402e-91f7-c42c6ee88658",
+      "created_at": "2026-12-20T02:04:54.513255401+00:00",
+      "description": "The interpreter rejects bases outside 2 through 36 even though core declares toString without throws. Preserve orelse for a dynamic or invalid base.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "a6c31eeb7d1c0742e98dd7d36a926e8e3d369ce3"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Keep integer radix fallbacks when invalid input can bubble",
+      "updated_at": "2026-12-20T02:04:54.571774134+00:00"
+    },
     "c1b17213-2ceb-439a-b022-8c13e8776cbc": {
       "author": "Codex",
       "change_id": "c1b17213-2ceb-439a-b022-8c13e8776cbc",
@@ -3983,6 +4073,20 @@
       "title": "Replace upstream send_file with checked generated file delivery",
       "updated_at": "2026-12-20T01:20:43.282690697+00:00"
     },
+    "df2ae2c2-b9b7-4abf-98f1-311f6806c89d": {
+      "author": "Codex",
+      "change_id": "df2ae2c2-b9b7-4abf-98f1-311f6806c89d",
+      "created_at": "2026-12-20T02:04:54.776331854+00:00",
+      "description": "30 of 94 shared cases now match both targets. One IR-only case and 63 translation gaps remain. StringIndex.none uses -1 in statically typed index operations. StringBuilder blocks the indices case. All 94 CLI tests and 62 frontend and IR unit tests passed. No network cases deferred.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "2477e5e7569576390faef45ee6bb795b410ccb2e"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Pass the shared string read program with byte offsets and scalar traversal",
+      "updated_at": "2026-12-20T02:04:54.846984940+00:00"
+    },
     "df7d314c-8450-4b6c-a2f2-003a9fc03308": {
       "author": "Codex",
       "change_id": "df7d314c-8450-4b6c-a2f2-003a9fc03308",
@@ -4025,6 +4129,20 @@
       "status": "completed",
       "title": "Port callback reduction and test before-send state changes",
       "updated_at": "2026-12-19T23:54:44.247631824+00:00"
+    },
+    "e3571407-9153-470c-acca-10b52acb4f24": {
+      "author": "Codex",
+      "change_id": "e3571407-9153-470c-acca-10b52acb4f24",
+      "created_at": "2026-12-20T02:04:54.368986746+00:00",
+      "description": "36 portable tests on each target, 38 Mix consumer tests, 66 comparisons and the same 171 selected upstream tests and nine doctests on both targets. Tests cover binary chunks, options, errors and stale state.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "2617f7409d082636938da323bc818cf433b78901"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify request streaming through Plug.Builder and Plug.Parsers",
+      "updated_at": "2026-12-20T02:04:54.412635850+00:00"
     },
     "e5571764-d7b5-4bf9-a1de-193a326dd12c": {
       "author": "Codex",

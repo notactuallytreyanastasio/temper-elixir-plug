@@ -23,7 +23,7 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 35 generated tests
+loads the compiled middleware application and runs its 36 generated tests
 plus two integration tests covering pipeline dispatch and an ETS session
 round trip through creation, renewal and deletion. The reference VM sees only dependency BEAMs.
 
@@ -59,7 +59,7 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | conn/cookies_test.exs | 16 | All 13 tests and three doctests |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 171 tests and nine doctests are separate from the 62 local comparisons.
+These 171 tests and nine doctests are separate from the 66 local comparisons.
 The selection omits 21 connection tests, doctests outside HTML
 and cookies, and 23 other test files. A mixed test can still use upstream operations for setup or
 assertions. Passing these tests establishes no BEAM byte parity.
@@ -85,6 +85,7 @@ assertions. Passing these tests establishes no BEAM byte parity.
 | Plug.Conn.Status.reason_phrase/1 | statuses | Return the configured phrase |
 | Plug.Conn.put_status/2 | isUnsent | Update status without changing response state |
 | Plug.Conn.resp/3 | isUnsent | Prepare the status, body and state together |
+| Plug.Conn.read_body/1,2 | readBody | Forward options and replace the adapter state only for successful or partial reads |
 | Plug.Conn.send_resp/3 | sendResponse | Call generated resp/3 and send_resp/1 |
 | Plug.Conn.send_file/3,4,5 | invalidFilePath, sendResponse | Reject NUL paths and pass the unchanged range to the original adapter |
 | Plug.Conn.send_chunked/2 | sendResponse | Clear the initial body, run callbacks in `:set_chunked`, and open an adapter stream |
@@ -194,7 +195,7 @@ a module under `Temper.` outside the generated library namespace
 and one exported Temper function. Entries may share a module if their
 Elixir function names and arities do not collide. Functions must have required arguments,
 no bubbles and no explicitly threaded mutable heap. Only `before_send`,
-`run_before_send`, `conn_map`, `plug_run` and `send_resp` accept generic functions.
+`run_before_send`, `conn_map`, `plug_run` `read_body` and `send_resp` accept generic functions.
 
 * `plug_run` requires `<T, S>(T, List<S>, fn (T): Boolean, fn (T, S): T): T`.
   Separate unconstrained parameters keep connections and steps opaque.
@@ -357,6 +358,13 @@ no bubbles and no explicitly threaded mutable heap. Only `before_send`,
   The callback order comparison calls all three generated senders directly.
   It checks the state seen by each callback against the upstream sender.
 
+* `read_body` specializes [readBody](src/body.temper) when the reader
+  receives the original state, options and a continuation that updates
+  the original connection with the next state. The compiler checks that
+  the reader runs once. The generated function calls the adapter directly,
+  returns errors unchanged and preserves the distinction between `:more`
+  and `:ok`. The comparison suite includes a multi-read Plug.Builder
+  pipeline and a Plug.Parsers body reader.
 * `send_resp` requires `<T>(List<fn (T): T>, T, fn (T): T, fn (): Void): T`.
   Temper controls the order of effects. A callback or adapter failure
   prevents notification.
@@ -515,6 +523,6 @@ result type before writing files.
    to safely carry state and model response lifecycle errors.
 3. Port request and response operations, then compose pipelines with
    before-send callbacks. Test each transition against the host adapter.
-4. Expand to routing, body readers, multipart parsing, session stores and the
+4. Expand to routing, custom parsers, multipart parsing, session stores and the
    remaining library modules. Keep using established host cryptographic
    libraries for signing and encryption.
