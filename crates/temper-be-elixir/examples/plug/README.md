@@ -34,6 +34,7 @@ loads the compiled middleware application and runs its 154 generated tests
 plus two [request pipeline checks](request_pipeline_cases.exs),
 four [route pipeline checks](route_pipeline_cases.exs),
 six [static file checks](static_pipeline_cases.exs),
+two [request correlation checks](correlation_pipeline_cases.exs),
 three [form workflows](form_pipeline_cases.exs),
 four [error pipeline checks](error_pipeline_cases.exs),
 six [cart workflows](cart_pipeline_cases.exs), three [Cowboy checks](cowboy_cases.exs), five [router checks](router_cases.exs), two [MIME checks](mime_cases.exs),
@@ -54,8 +55,8 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 96 tests include the same two request pipeline checks,
-four route pipeline checks, six static file checks, three form workflows, four error pipeline checks, six cart workflows, three Cowboy checks, five router checks,
+status overrides for 418 and 998. Its 98 tests include the same two request pipeline checks,
+four route pipeline checks, six static file checks, three form workflows, two correlation checks, four error pipeline checks, six cart workflows, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, nineteen Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
@@ -979,6 +980,30 @@ The SSL cases explicitly enable forwarded scheme rewriting in the test
 pipeline. The cookie sequences use each library's test client to recycle
 cookies. They exercise the server response and client helper, without
 simulating a browser's cookie policy.
+
+### Request correlation and delivery
+
+The [correlation tests](correlation_pipeline_cases.exs) use fresh processes
+to run RequestId before and after Telemetry. Four inputs cover a missing ID,
+a 20-byte Unicode ID, a short first value followed by a valid one and a
+200-byte first value followed by another valid one. Each consumer runs
+48 comparisons against Plug 1.18.1 across those inputs and six outcomes.
+
+| Endpoint | Events in order | Adapter response |
+| --- | --- | --- |
+| GET | start, stop, sent | 200 with body |
+| HEAD | start, stop, sent | 200 without body |
+| Halt without sending | start | None |
+| Reject and halt | start, stop, sent | 422 with body |
+| Callback registered after Telemetry raises | start, interruption | None |
+| Callback registered before Telemetry raises | start, stop, interruption | None |
+
+Before-send callbacks run in reverse registration order. A stop event
+can therefore occur even if delivery fails. The tests check the adapter
+independently. At start, only an earlier RequestId plug supplies an ID.
+At stop, the response header, logger metadata and connection assign must
+all agree. The tests validate generated IDs before comparing the remaining
+headers, status and body.
 
 ### Profile form submissions
 
