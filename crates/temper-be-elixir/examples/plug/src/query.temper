@@ -1,0 +1,23 @@
+// Split before form decoding so escaped delimiters remain part of the field.
+// The accumulator can hold nested values owned by the host decoder.
+export let queryPairs<D>(
+  query: String, initial: D, insert: fn (D, String, String): D,
+): D {
+  query.split("&").reduceFrom(initial) { (acc: D, part: String): D =>
+    if (part == "") {
+      acc
+    } else {
+      let split = part.indexOf("=") as StringIndex orelse part.end;
+      let key = part.slice(String.begin, split);
+      let value = part.slice(part.next(split), part.end);
+      insert(acc, key, value)
+    }
+  }
+}
+
+// Already parsed body and path parameters take precedence over query values.
+export let queryParams<K extends MapKey<K>, V>(
+  query: Map<K, V>, existing: Map<K, V>?,
+): Map<K, V> {
+  if (existing == null) { query } else { overlayMap<K, V>(query, existing) }
+}

@@ -372,3 +372,20 @@ test("inform validates status before state and selects the unsupported policy") 
   assert(informAction<Int>(100, true, false, 1, 2, 3, 4) == 3);
   assert(informAction<Int>(199, true, true, 1, 2, 3, 4) == 4);
 }
+
+test("query fields split at the first equals and skip empty segments") {
+  let result = queryPairs<String>("&x=a=b&&bare&=v&π=%26%3D&", "") { (acc: String, k: String, v: String): String =>
+    "${acc}[${k}:${v}]"
+  };
+  assert(result == "[x:a=b][bare:][:v][π:%26%3D]");
+}
+
+test("existing parameters override query values without changing the query") {
+  let query = new Map([new Pair("a", 1), new Pair("b", 2)]);
+  let existing = new Map([new Pair("a", 3)]);
+  let merged = queryParams<String, Int>(query, existing);
+  assert(merged["a"] == 3);
+  assert(merged["b"] == 2);
+  assert(queryParams<String, Int>(query, null)["a"] == 1);
+  assert(query["a"] == 1);
+}
