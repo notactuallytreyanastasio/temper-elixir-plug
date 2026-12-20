@@ -3011,6 +3011,9 @@ fn elixir_plug_string_and_branch_semantics() {
             );
         }
         assert!(!adapters.contains("Temper.A.query_adapter("));
+        assert!(adapters.contains("case adapter.upgrade(payload, protocol, args) do"));
+        assert!(adapters.contains("%{conn | adapter: {adapter, next}, state: :upgraded}"));
+        assert!(!adapters.contains("Temper.A.upgrade_adapter("));
         assert!(adapters.contains("case adapter.read_req_body(state, opts) do"));
         assert!(adapters.contains("{tag, data, %{conn | adapter: {adapter, next}}}"));
         assert!(!adapters.contains("Temper.A.read_body("));
@@ -3144,7 +3147,7 @@ fn elixir_plug_string_and_branch_semantics() {
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 74 of 74\n"), "{out}{err}");
+            assert!(out.ends_with("Tests passed: 76 of 76\n"), "{out}{err}");
         }
     });
 }
@@ -4599,6 +4602,66 @@ fn elixir_file_delivery_requires_a_proven_nul_check_and_matching_sender() {
                 &code,
                 &format!("{bindings},{extra}"),
                 &format!("send_file/{arity}"),
+            );
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_upgrade_requires_a_fresh_payload_and_single_dispatch() {
+    let source = include_str!("../../temper-be-elixir/examples/plug/src/body.temper");
+    let binding =
+        r#"{"kind":"upgrade_adapter","module":"Temper.Conn","function":"upgradeAdapter"}"#;
+    let call = "upgrade(state, protocol, args, update)";
+    with_library("elixir-upgrade", &[], |dir| {
+        let path = Path::new(dir);
+        let build = |code: &str, manifest: &str| {
+            fs::write(path.join("body.temper"), code).unwrap();
+            fs::write(path.join("elixir.bindings.json"), format!("[{manifest}]")).unwrap();
+            tempest(&["build", "-w", dir, "-b", "elixir"])
+        };
+        let (status, out, err) = build(source, binding);
+        assert_eq!(status, 0, "{out}{err}");
+        let generated =
+            fs::read_to_string(path.join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
+        assert!(
+            generated.contains("@unsent [:unset, :set, :set_chunked, :set_file]"),
+            "{generated}"
+        );
+        for (code, manifest, reason) in [
+            (
+                source.replace("advance(conn, next)", "advance(conn, state)"),
+                binding.to_owned(),
+                "expected one upgrade",
+            ),
+            (
+                source.replace(call, &format!("{call}; {call}")),
+                binding.to_owned(),
+                "expected one upgrade",
+            ),
+            (
+                source.replace(call, "conn"),
+                binding.to_owned(),
+                "expected one upgrade",
+            ),
+            (
+                source
+                    .replace("args: A", "args: P")
+                    .replace("S, P, A, update:", "S, P, P, update:"),
+                binding.to_owned(),
+                "expected opaque connection",
+            ),
+            (
+                source.to_owned(),
+                format!("{binding},{binding}"),
+                "duplicate definition",
+            ),
+        ] {
+            let (status, out, err) = build(&code, &manifest);
+            assert!(
+                status != 0 && format!("{out}{err}").contains(reason),
+                "{reason}: {out}{err}"
             );
         }
     });

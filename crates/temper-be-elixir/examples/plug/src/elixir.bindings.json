@@ -1,5 +1,8 @@
 [
   {
+    "kind": "upgrade_adapter", "module": "Temper.Plug.Conn", "function": "upgradeAdapter"
+  },
+  {
     "kind": "adapter_query", "module": "Temper.Plug.Conn",
     "function": "queryAdapter", "callback": "get_peer_data"
   },

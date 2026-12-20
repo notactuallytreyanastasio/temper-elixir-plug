@@ -13,3 +13,13 @@ export let readBody<C, S, O, R>(
 export let queryAdapter<S, R>(state: S, query: fn (S): R): R {
   query(state)
 }
+
+// Only the adapter can supply the payload for an upgraded connection.
+export let upgradeAdapter<C, S, P, A>(
+  conn: C, state: S, protocol: P, args: A,
+  upgrade: fn (S, P, A, update: fn (S): C): C,
+  advance: fn (C, S): C,
+): C {
+  let update: fn (S): C = fn (next: S): C { advance(conn, next) };
+  upgrade(state, protocol, args, update)
+}

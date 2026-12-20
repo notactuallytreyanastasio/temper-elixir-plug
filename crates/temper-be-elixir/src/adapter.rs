@@ -5,6 +5,7 @@ use temper_tmpl::{DeclId, Kids, Node, NodeId, Signature, TypeData, TypeId};
 
 pub(super) enum Operation {
     Read,
+    Upgrade,
 }
 
 impl Generator<'_> {
@@ -68,6 +69,7 @@ impl Generator<'_> {
             (Operation::Read, [opts, result]) if opaque(sig.result, *result) => {
                 std::slice::from_ref(opts)
             }
+            (Operation::Upgrade, [_, _]) if sig.result == *conn => rest,
             _ => return false,
         };
         let required = |f: &Signature<'_>| !f.bubbles && !f.optional.iter().any(|&opt| opt);
@@ -160,3 +162,16 @@ pub(super) const READER: &str = r#"def read_body(%Plug.Conn{adapter: {adapter, s
       error
   end
 end"#;
+
+pub(super) const UPGRADE: &str = r#"def upgrade_adapter(%Plug.Conn{adapter: {adapter, payload}, state: state} = conn, protocol, args)
+    when state in @unsent do
+  case adapter.upgrade(payload, protocol, args) do
+    {:ok, next} ->
+      %{conn | adapter: {adapter, next}, state: :upgraded}
+
+    {:error, :not_supported} ->
+      raise ArgumentError, "upgrade to #{protocol} not supported by #{inspect(adapter)}"
+  end
+end
+
+def upgrade_adapter(_, _, _), do: raise(Plug.Conn.AlreadySentError)"#;

@@ -71,6 +71,10 @@ enum Binding {
         function: String,
         callback: String,
     },
+    UpgradeAdapter {
+        module: String,
+        function: String,
+    },
     ReadBody {
         module: String,
         function: String,
@@ -274,6 +278,7 @@ impl Generator<'_> {
                 | Binding::AdapterQuery {
                     module, function, ..
                 }
+                | Binding::UpgradeAdapter { module, function }
                 | Binding::ReadBody { module, function }
                 | Binding::PlugForward { module, function }
                 | Binding::PlugRun { module, function }
@@ -446,6 +451,7 @@ impl Generator<'_> {
             if matches!(
                 binding,
                 Binding::BeforeSend { .. }
+                    | Binding::UpgradeAdapter { .. }
                     | Binding::SendResp { .. }
                     | Binding::ResponseCookie { .. }
                     | Binding::ConnSession { .. }
@@ -959,6 +965,7 @@ impl Generator<'_> {
                 | Binding::SendResp { .. }
                 | Binding::PlugRun { .. }
                 | Binding::AdapterQuery { .. }
+                | Binding::UpgradeAdapter { .. }
                 | Binding::ReadBody { .. }
                 | Binding::PlugSession { .. }
                 | Binding::ConnMap { .. }
@@ -1168,6 +1175,19 @@ end"
                     indent(&expr)
                 );
                 return Ok((callback.clone(), 1, text));
+            }
+            Binding::UpgradeAdapter { .. } => {
+                if !self.adapter_signature(
+                    self.p.decls.type_params(decl),
+                    &sig,
+                    adapter::Operation::Upgrade,
+                ) {
+                    return Err("expected opaque connection, payload, protocol and arguments with upgrade and update callbacks".into());
+                }
+                self.forwards_adapter_state(params, body).ok_or(
+                    "expected one upgrade forwarding protocol, arguments and the returned payload",
+                )?;
+                return Ok(("upgrade_adapter".into(), 3, adapter::UPGRADE.into()));
             }
             Binding::ReadBody { .. } => {
                 if !self.adapter_signature(
