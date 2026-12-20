@@ -25,11 +25,11 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 79 generated tests
+loads the compiled middleware application and runs its 81 generated tests
 plus nine integration tests covering both generated and reference transports,
 error handling, pipeline dispatch, structured JSON, buffered multipart
 reads, streamed uploads, form decoding with path precedence and an ETS
-session round trip through creation, renewal and deletion. The reference VM sees only dependency BEAMs.
+session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 For offline runs pass an archive directory to `./verify.sh` containing
 `plug-1.18.1.tar`, `mime-2.0.6.tar`, `plug_crypto-2.1.1.tar`,
@@ -76,14 +76,16 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | conn/wrapper_error_test.exs | 2 | All tests including throw and exit |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 315 tests and 66 doctests are separate from the 152 local comparisons.
+These 315 tests and 66 doctests are separate from the 156 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
 `Plug.Conn.Query.decode_pair/2` directly. The selection omits ten test files and
 doctests outside HTML, cookies, query, session store and utilities. The
 connection suite redirects the adapter module name in inspection and
 upgrade error expectations. Plug still provides the connection struct,
-its Inspect implementation, unfetched fields and some test helpers.
+its Inspect implementation and unfetched fields. The connection, session and
+test adapter suites import the generated test client. Other suites may still
+use Plug.Test during setup.
 Passing these tests establishes no BEAM byte parity.
 
 ## API coverage
@@ -126,6 +128,7 @@ Passing these tests establishes no BEAM byte parity.
 | Plug.Conn.fetch_query_params/1,2 | queryParams | Check raw byte limits on first fetch, cache the query and retain existing parameters |
 | Plug.Adapters.Test.Conn callbacks | readSegment, responsePayload | Split binary bodies, suppress HEAD work and deliver messages to the owner |
 | Plug.Adapters.Test.Conn.conn/4 | testParams, splitPath | Build the payload and normalize nested inputs with the generated query codec |
+| Plug.Test request cookie helpers and init_test_session | deleteRequestCookie, responseCookies, initTestSession | Check cookie state, recycle wire values and initialize or fetch before merging entries |
 | Plug.Test request, metadata and mailbox helpers | testParams via conn/4 | Capture the calling process and isolate replies by reference |
 | Plug.Conn.Adapter.conn/5 | splitPath, buildRequest | Project the URI, retain the adapter payload and construct a native connection owned by the caller |
 | Plug.Conn.get_peer_data, get_http_protocol | queryAdapter | Pass the adapter payload directly to a required callback |
@@ -398,8 +401,20 @@ The second JSON pipeline uses `Temper.Plug.Test.conn/3` to build the
 payload and `Temper.Plug.Test.sent_resp/1` to verify delivery. A single
 response remains available for repeated checks. Notification helpers
 drain only the requested kind and reference. Local comparisons include
-48 request configurations and cross-process sends. Plug.Test cookie
-and session helpers remain dependencies.
+48 request configurations and cross-process sends.
+
+The optional `helpers` object on `test_connection` selects a generated
+connection module and two [portable policies](src/test_cookies.temper).
+The [binding](../../src/test_cookie_helpers.ex) rejects changes after
+cookie fetching. It deletes all headers starting with the exact cookie
+name and equals sign, preserving other names and header order. Recycling
+starts with raw request cookies and overlays response values and deletions
+using the same Temper function as cookie fetching. Session initialization
+fetches a configured store or creates an empty session before applying
+entries in order. The Mix consumer uses these helpers for ETS session
+creation, renewal and deletion. The generated client covers the public
+functions of Plug.Test 1.18.1. Its deprecated `__using__/1` macro remains
+outside this binding.
 
 ## Adapter callbacks
 
@@ -896,7 +911,7 @@ before passing opaque host values into generated code.
   when to remove the old record, expire the cookie or save the session.
   The tests check that a failed removal prevents the new write. The
   upstream runner checks BEAM imports for generated middleware and
-  connection calls. Other stores and the Plug.Test cookie helpers remain dependencies.
+  connection calls. Other stores remain dependencies.
 
 * `module_resolver` generates `get/1` for a validated namespace. The
   [Temper policy](src/store.temper) returns explicit module atoms unchanged.

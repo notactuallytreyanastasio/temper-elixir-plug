@@ -321,6 +321,9 @@ The compiler generates host-facing callback modules from an optional
   For a local or literal subject, a nonempty literal search at the
   default start followed by `as StringIndex orelse fallback` branches
   on `:binary.match/2`. Only the miss arm evaluates the fallback.
+  Comparing `text.indexOf(needle)` directly to `String.begin` in either
+  order uses `String.starts_with?/2`, including for empty or dynamic
+  needles. Explicit offsets keep the general search.
   General searches return a byte offset or -1 for `StringIndex.none`.
   An equality such as `s.slice(s.step(s.end, -5), s.end) == "+json"`
   uses `String.ends_with?/2` when the indices all refer to the same

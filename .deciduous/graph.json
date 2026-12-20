@@ -460,6 +460,16 @@
       "to_change_id": "eef56497-16e1-4a08-84a9-1961aeb9d461",
       "weight": 1.0
     },
+    "27a1e92e9da39eb0c837": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:49:14.056295999+00:00",
+      "edge_id": "27a1e92e9da39eb0c837",
+      "edge_type": "leads_to",
+      "from_change_id": "3b0fcf83-a7a6-44a7-856c-c5c0d01fd081",
+      "rationale": "Remove full searches for dynamic cookie name prefixes",
+      "to_change_id": "d753e975-0ecb-4e25-83fa-aa63e50a90f3",
+      "weight": 1.0
+    },
     "27dd91bee7f1b47f4ab9": {
       "author": "Codex",
       "created_at": "2026-12-20T00:30:49.853976884+00:00",
@@ -648,6 +658,16 @@
       "from_change_id": "a7271fdc-f1a7-4834-a288-56252c7c085c",
       "rationale": "Integrate the portable policy with the native adapter",
       "to_change_id": "4928f9d1-ae92-4999-a0ef-285851c79663",
+      "weight": 1.0
+    },
+    "3b1ff694d9fa54400717": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:49:14.429003542+00:00",
+      "edge_id": "3b1ff694d9fa54400717",
+      "edge_type": "leads_to",
+      "from_change_id": "2fa1ff48-a8a6-4e30-b778-3d1728fa8af3",
+      "rationale": "Wire portable decisions to native clients with checked ownership",
+      "to_change_id": "7a9ed61a-2914-4230-b51f-e58f6697cb2b",
       "weight": 1.0
     },
     "3b65379e3c4110820139": {
@@ -890,6 +910,16 @@
       "to_change_id": "58af64a6-0a6b-4250-bf87-283feec4c155",
       "weight": 1.0
     },
+    "58753b6327fa248f1b9f": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:49:35.960490342+00:00",
+      "edge_id": "58753b6327fa248f1b9f",
+      "edge_type": "leads_to",
+      "from_change_id": "3f18fddd-b58a-4fd2-b9a8-a649d8d63c42",
+      "rationale": "Improve general text and binary generation for the remaining Plug port",
+      "to_change_id": "2bce4887-62f4-447f-b3fe-146db59dc1f9",
+      "weight": 1.0
+    },
     "58e50e931233f3e4f21b": {
       "author": "Codex",
       "created_at": "2026-12-20T01:15:51.311424620+00:00",
@@ -978,6 +1008,16 @@
       "from_change_id": "c5769a0e-6dea-40c7-a2a2-91aa422b687e",
       "rationale": "Connect the formatters without a dependency on the reference encoder in this Plug port",
       "to_change_id": "52390559-00e9-4ed3-840b-45b00aecf038",
+      "weight": 1.0
+    },
+    "6143c26b9137e004e036": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:49:14.232425925+00:00",
+      "edge_id": "6143c26b9137e004e036",
+      "edge_type": "leads_to",
+      "from_change_id": "d753e975-0ecb-4e25-83fa-aa63e50a90f3",
+      "rationale": "Use the general lowering in generated request helpers",
+      "to_change_id": "2fa1ff48-a8a6-4e30-b778-3d1728fa8af3",
       "weight": 1.0
     },
     "63ce88e99573f6d76db8": {
@@ -2238,6 +2278,16 @@
       "from_change_id": "5e76742d-bc06-46d0-a3f0-cd2f09e6b83d",
       "rationale": "The next middleware needs higher-order registration and real response callbacks.",
       "to_change_id": "cd5a8a07-5d14-41b7-806b-6ec3115db196",
+      "weight": 1.0
+    },
+    "bd00af94f56bce29c5b8": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:49:35.838359917+00:00",
+      "edge_id": "bd00af94f56bce29c5b8",
+      "edge_type": "leads_to",
+      "from_change_id": "7a9ed61a-2914-4230-b51f-e58f6697cb2b",
+      "rationale": "Check request headers, raw values and fresh and configured state",
+      "to_change_id": "3f18fddd-b58a-4fd2-b9a8-a649d8d63c42",
       "weight": 1.0
     },
     "be07ea50f79e021e9544": {
@@ -3723,6 +3773,19 @@
       "title": "Resolve inherited dispatch and effects with the same compiler ancestor traversal",
       "updated_at": "2026-12-20T03:15:15.110847333+00:00"
     },
+    "2bce4887-62f4-447f-b3fe-146db59dc1f9": {
+      "author": "Codex",
+      "change_id": "2bce4887-62f4-447f-b3fe-146db59dc1f9",
+      "created_at": "2026-12-20T04:49:35.901193516+00:00",
+      "description": "Use crates/temper-frontend/src/interp/strings.rs builder_method as the reference. Target types-string-build and types-string-indices. Check aliases, fields, snapshots, clear, appendBetween and invalid scalars including orelse. Track effects in explicit state and preserve CSE safety. Exercise Plug formatting or query encoding as an integration benchmark.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Support StringBuilder identity, byte offsets and failure-safe mutations",
+      "updated_at": "2026-12-20T04:49:35.901193516+00:00"
+    },
     "2d49009e-0e48-476b-bbfe-78f789c4d37e": {
       "author": "Codex",
       "change_id": "2d49009e-0e48-476b-bbfe-78f789c4d37e",
@@ -3821,6 +3884,20 @@
       "status": "completed",
       "title": "Use structs with stable instance references",
       "updated_at": "2026-12-19T17:59:03.707363380+00:00"
+    },
+    "2fa1ff48-a8a6-4e30-b778-3d1728fa8af3": {
+      "author": "Codex",
+      "change_id": "2fa1ff48-a8a6-4e30-b778-3d1728fa8af3",
+      "created_at": "2026-12-20T04:49:14.117162494+00:00",
+      "description": "Compare against the full name including equals sign. Preserve empty, similar and unrelated headers. Fetch configured sessions or construct a fresh one before enumerating overrides. Use the existing response cookie overlay for recycling.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "9111ed4dd08ee518557e5852f1dc668d049658af"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Select the session source lazily and remove all matching cookie headers in Temper",
+      "updated_at": "2026-12-20T04:49:14.176724319+00:00"
     },
     "3104e19d-b99a-4dff-bd47-4165bf64de82": {
       "author": "Codex",
@@ -4012,9 +4089,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Complete generated Plug.Test request cookies, recycling and test session setup",
-      "updated_at": "2026-12-20T04:43:40.705284635+00:00"
+      "updated_at": "2026-12-20T04:49:13.878619347+00:00"
     },
     "3c78ead2-604c-4c8e-ad6b-fc67f5f80366": {
       "author": "Codex",
@@ -4093,6 +4170,20 @@
       "status": "completed",
       "title": "Pass all 16 upstream JSON cases and compiled JSON pipeline checks",
       "updated_at": "2026-12-20T03:05:08.017956980+00:00"
+    },
+    "3f18fddd-b58a-4fd2-b9a8-a649d8d63c42": {
+      "author": "Codex",
+      "change_id": "3f18fddd-b58a-4fd2-b9a8-a649d8d63c42",
+      "created_at": "2026-12-20T04:49:35.705903863+00:00",
+      "description": "Both upstream runs passed 315 tests and 66 doctests. Checked BEAM imports, 156 local comparisons, 90 Mix tests including generated ETS recycling and deletion, 81 portable tests per target, 127 CLI tests and Clippy. Inventory 40 interpreter matches, one IR-only and 53 gaps. Deprecated __using__ macro excluded. Other suites may use upstream setup.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "7948667dfeea3ae3014567082ef757fe3a812f35"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Generated Plug.Test helpers replace reference imports for connection and session suites",
+      "updated_at": "2026-12-20T04:49:35.774638550+00:00"
     },
     "3fa7c1b6-52ab-4697-a52a-c8888a2b00b6": {
       "author": "Codex",
@@ -5108,6 +5199,20 @@
       "status": "completed",
       "title": "Generic callback signatures preserve direct Plug adapter queries",
       "updated_at": "2026-12-20T03:24:22.886659834+00:00"
+    },
+    "7a9ed61a-2914-4230-b51f-e58f6697cb2b": {
+      "author": "Codex",
+      "change_id": "7a9ed61a-2914-4230-b51f-e58f6697cb2b",
+      "created_at": "2026-12-20T04:49:14.308106931+00:00",
+      "description": "Validate the header policy, generic session callbacks and owning fetch_cookies, session and put_private bindings. Use the checked overlay selected by fetch_cookies. Older test clients can omit the helper block.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "88ae35defc61ad062f02e0c27e5a08d48e2ca832"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Require typed generated connection operations for optional test client helpers",
+      "updated_at": "2026-12-20T04:49:14.368026686+00:00"
     },
     "7bb4b5dc-5464-4eaa-ae85-4fbf4a210d80": {
       "author": "Robert  Grayson",
@@ -6621,6 +6726,20 @@
       "status": "completed",
       "title": "Keep asynchronous requests in the Elixir GenServer API",
       "updated_at": "2026-12-19T21:46:25.291666664+00:00"
+    },
+    "d753e975-0ecb-4e25-83fa-aa63e50a90f3": {
+      "author": "Codex",
+      "change_id": "d753e975-0ecb-4e25-83fa-aa63e50a90f3",
+      "created_at": "2026-12-20T04:49:13.940346574+00:00",
+      "description": "Recognize both operand orders and the upcast of String.begin. Keep explicit offsets and shared search results intact. Test empty, nonempty and Unicode needles and later matches on both backends.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "76274e4ad21ff905d7ffdbe08924e83ce4bd941d"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Recognize default-start index equality as a native binary prefix test",
+      "updated_at": "2026-12-20T04:49:13.999239342+00:00"
     },
     "d961ff27-6f2e-462c-997b-b32c801d1eee": {
       "author": "Codex",
