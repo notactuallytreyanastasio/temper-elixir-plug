@@ -410,6 +410,16 @@
       "to_change_id": "a48624b9-ad1a-4a3f-b405-bd85d5e53b0d",
       "weight": 1.0
     },
+    "1d75919e906a6b909333": {
+      "author": "Codex",
+      "created_at": "2026-12-20T05:56:03.023131459+00:00",
+      "edge_id": "1d75919e906a6b909333",
+      "edge_type": "leads_to",
+      "from_change_id": "be8c2606-e178-49d8-9d19-210ccf2b78d8",
+      "rationale": "The first-match benchmark exposed a separate unconditional length traversal",
+      "to_change_id": "c3432604-9dee-4a47-a934-c682eaade5f8",
+      "weight": 1.0
+    },
     "1dc1d8e9c7ec11436bcd": {
       "author": "Codex",
       "created_at": "2026-12-20T02:49:02.240685836+00:00",
@@ -1118,6 +1128,16 @@
       "from_change_id": "685ee4e5-2c52-42a0-801c-bb8b6f269928",
       "rationale": "The compiler already substitutes generic arguments and exposes the corresponding function signature.",
       "to_change_id": "313bc9b2-685b-4c55-865d-72771dbcb413",
+      "weight": 1.0
+    },
+    "5df6dc202627f2067047": {
+      "author": "Codex",
+      "created_at": "2026-12-20T05:56:03.259987883+00:00",
+      "edge_id": "5df6dc202627f2067047",
+      "edge_type": "leads_to",
+      "from_change_id": "c3432604-9dee-4a47-a934-c682eaade5f8",
+      "rationale": "Rebuild and compare both optimization stages against the original generated module",
+      "to_change_id": "8a88946a-b487-4d18-a3ef-1f59a67f020e",
       "weight": 1.0
     },
     "6039013daa5ddcb24bcd": {
@@ -1978,6 +1998,16 @@
       "from_change_id": "f19a6573-3619-40dc-a2a9-0aea7d7bcfa0",
       "rationale": "Replace remaining Plug.Test helpers",
       "to_change_id": "3b0fcf83-a7a6-44a7-856c-c5c0d01fd081",
+      "weight": 1.0
+    },
+    "94050ee803e949fd3404": {
+      "author": "Codex",
+      "created_at": "2026-12-20T05:56:02.807094891+00:00",
+      "edge_id": "94050ee803e949fd3404",
+      "edge_type": "leads_to",
+      "from_change_id": "a06afb2f-8e17-427e-983c-f9beab9e30b9",
+      "rationale": "Remove quadratic traversal from the generated static prefix filter",
+      "to_change_id": "be8c2606-e178-49d8-9d19-210ccf2b78d8",
       "weight": 1.0
     },
     "945ae881f8626964c09f": {
@@ -2878,6 +2908,16 @@
       "from_change_id": "aadc2e6e-6d01-4af9-b8fc-f9d4f5c21e45",
       "rationale": "Use broad conformance evidence to guide further backend work",
       "to_change_id": "b22a1fdf-38fb-492c-85b3-7978bea23138",
+      "weight": 1.0
+    },
+    "dca694a2ae2ff769692f": {
+      "author": "Codex",
+      "created_at": "2026-12-20T05:56:03.395817750+00:00",
+      "edge_id": "dca694a2ae2ff769692f",
+      "edge_type": "leads_to",
+      "from_change_id": "8a88946a-b487-4d18-a3ef-1f59a67f020e",
+      "rationale": "Expand general list support beyond the Plug prefix optimization",
+      "to_change_id": "41743089-6366-42ca-b6be-38a605a05603",
       "weight": 1.0
     },
     "dce65d4e078d73076eb6": {
@@ -4536,6 +4576,19 @@
       "title": "Keep collision limits and conditional touches portable across record stores",
       "updated_at": "2026-12-20T04:19:48.190758849+00:00"
     },
+    "41743089-6366-42ca-b6be-38a605a05603": {
+      "author": "Codex",
+      "change_id": "41743089-6366-42ca-b6be-38a605a05603",
+      "created_at": "2026-12-20T05:56:03.327084171+00:00",
+      "description": "operations.temper.md:423 joins a Listed argument supplied as a list. A scratch variant with a List annotation also exposes a map callback at line 193 producing sorted mutable builders. Keep original conformance fixtures intact, prove argument origins and preserve aliases and updated state.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Support immutable Listed callback arguments and stateful mapping in types-list-operations",
+      "updated_at": "2026-12-20T05:56:03.327084171+00:00"
+    },
     "42890873-bbf8-41a2-8fde-c14a814c21b6": {
       "author": "Codex",
       "change_id": "42890873-bbf8-41a2-8fde-c14a814c21b6",
@@ -5845,6 +5898,20 @@
       "title": "Run 116 selected connection tests with generated adapter queries",
       "updated_at": "2026-12-20T02:07:41.115028353+00:00"
     },
+    "8a88946a-b487-4d18-a3ef-1f59a67f020e": {
+      "author": "Codex",
+      "change_id": "8a88946a-b487-4d18-a3ef-1f59a67f020e",
+      "created_at": "2026-12-20T05:56:03.112508224+00:00",
+      "description": "Baseline 307 and 2114960 reductions respectively on Elixir 1.18.3 OTP 27. Seven sample medians for the generated selector. Clippy clean, 135 CLI, 95 portable tests per target, 437 upstream tests plus 76 doctests in each VM, 171 local comparisons, 107 Mix, 45 shared matches with zero deferrals.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "babbf898205b591f6b74fbe7440563d970f0ac1f"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Prefix selection at 2048 elements takes about 46 reductions for a first match and 8235 for a miss",
+      "updated_at": "2026-12-20T05:56:03.188363041+00:00"
+    },
     "8c4177b7-8e78-4279-b6c4-3e56de0a7c71": {
       "author": "Codex",
       "change_id": "8c4177b7-8e78-4279-b6c4-3e56de0a7c71",
@@ -6300,9 +6367,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Lower pure prefix search loops in Plug.Static and other programs to Enum.any?",
-      "updated_at": "2026-12-20T05:49:21.515161229+00:00"
+      "updated_at": "2026-12-20T05:56:02.582529328+00:00"
     },
     "a2035c39-fdc8-4a5c-8eed-ab9ac723de63": {
       "author": "Robert  Grayson",
@@ -6833,6 +6900,20 @@
       "title": "Exercise 19 upstream parser cases and the generated method override pipeline",
       "updated_at": "2026-12-20T02:34:15.637387241+00:00"
     },
+    "be8c2606-e178-49d8-9d19-210ccf2b78d8": {
+      "author": "Codex",
+      "change_id": "be8c2606-e178-49d8-9d19-210ccf2b78d8",
+      "created_at": "2026-12-20T05:56:02.663712854+00:00",
+      "description": "Use the existing prefix matcher and immutable iteration proof for Enum.any?. Preserve evaluation of callback operands, offsets, mutations and shared searches.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "e781becc8e7988a530734a4aae09b530954f451a"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Admit default-start prefix comparisons on pure operands in short-circuiting list predicates",
+      "updated_at": "2026-12-20T05:56:02.732946457+00:00"
+    },
     "c057720f-c14d-402e-91f7-c42c6ee88658": {
       "author": "Codex",
       "change_id": "c057720f-c14d-402e-91f7-c42c6ee88658",
@@ -6944,6 +7025,20 @@
       "status": "completed",
       "title": "Let Temper choose the informational action before adapter dispatch",
       "updated_at": "2026-12-20T02:15:22.841313953+00:00"
+    },
+    "c3432604-9dee-4a47-a934-c682eaade5f8": {
+      "author": "Codex",
+      "change_id": "c3432604-9dee-4a47-a934-c682eaade5f8",
+      "created_at": "2026-12-20T05:56:02.885178519+00:00",
+      "description": "The first-match benchmark still walked the entire list before testing any prefixes. Match zero and one boundaries in both operand orders only for immutable list locals with unshared lengths. Preserve builder state and evaluated receivers.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "f30a309ca8464edd3337a801ebfaf6b9d0bd3214"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Inspect only the outer list cell when a length bound tests emptiness",
+      "updated_at": "2026-12-20T05:56:02.954359640+00:00"
     },
     "c3e727c2-f8b0-4948-9408-bdd623eee58a": {
       "author": "Codex",

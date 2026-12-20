@@ -14,13 +14,15 @@ for each architectural decision.
 | OTP | Opt-in local actor demo and a supervised Plug upload service with ownership transfer and cleanup tests | Map supported semantics to RFC 665 and test lifecycle and failure cases under concurrency. |
 | Code generation | Local value replacement, branch bounds for integer offsets, explicit shared state, native ExUnit | Verify aliasing and exceptional paths against the interpreter. Compare generated code with idiomatic Elixir. |
 | BEAM parity | Two small connection modules and a separate controlled comparison of builder and interpolation forms of the portable Plug encoder | Keep a reproducible comparison with pinned toolchains and report debug metadata separately from functional differences. |
-| Delivery | Standalone scripts, generated Mix projects, path dependency test, pinned Linux CI and [dispatch benchmarks](examples/plug/README.md#pipeline-benchmark) | Verify Hex registry consumption, expand the CI version matrix, document migrations and test the release checklist. |
+| Delivery | Standalone scripts, generated Mix projects, path dependency test, pinned Linux CI, [dispatch](examples/plug/README.md#pipeline-benchmark) and [prefix benchmarks](examples/plug/README.md#prefix-benchmark) | Verify Hex registry consumption, expand the CI version matrix, document migrations and test the release checklist. |
 
 ## Next Plug work
 
-1. Compile pure prefix searches in existential list loops to Enum.any?.
-   Use Plug.Static's allowlist as a regression case. Preserve short circuiting
-   and verify effectful and mutable cases against the interpreter.
+1. Resolve the `types-list-operations` conformance gap at the `Listed`
+   callback. Prove when callback arguments can only be immutable lists.
+   Test aliasing through builders and keep explicit state where needed.
+   A second case in the same fixture maps lists to sorted mutable builders.
+   Preserve each returned handle and the updated state across iterations.
 2. Move more connection transitions out of Elixir templates. Support
    shared mutable captures and outer assignments in block expressions
    beyond the private accumulator cases.
