@@ -516,6 +516,23 @@ return a nonzero status. The last command runs the generated file directly
 with ExUnit's normal formatter. It loads the sibling `lib/main.ex` and
 needs no Mix project.
 
+The [shared assertion fixture](../temper-funtests/cases/testing/asserts/asserts.temper.md)
+includes one deliberate failure. The functional harness compares every
+ExUnit test name and result with the interpreter and checks the declared
+failure separately. Three tests pass. The fourth reports all three
+diagnostics in order, including two from loops inside a helper.
+
+The fixture also reads a module-level list of immutable vectors. Its
+generated accessor is
+
+```elixir
+def unit_vecs(), do: [Vec2.new(1.0, 0.0), Vec2.new(0.0, 1.0)]
+```
+
+Rebuilding those values is safe when the constructor only copies literal
+arguments into fields and no caller observes object identity. The compiler
+rejects this transformation for effectful arguments and identity checks.
+
 Straight-line tests ending in simple checks use ExUnit's native `assert`.
 Temper soft assertions keep going after a mismatch, so the backend groups
 adjacent final checks into one strict tuple comparison when evaluation

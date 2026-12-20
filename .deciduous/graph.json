@@ -570,6 +570,16 @@
       "to_change_id": "ed3a1d7f-9847-479a-af37-0dc1b2070b7e",
       "weight": 1.0
     },
+    "0d39f56bece395493fd5": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:13:05.900908361+00:00",
+      "edge_id": "0d39f56bece395493fd5",
+      "edge_type": "leads_to",
+      "from_change_id": "04214cb3-292f-4651-a303-eda441fb865e",
+      "rationale": "Enable the original module binding without a separate state store",
+      "to_change_id": "fd03c893-de94-4e74-841d-b63705f0030a",
+      "weight": 1.0
+    },
     "0e35c4f9f811e335edd8": {
       "author": "Codex",
       "created_at": "2026-12-19T23:43:23.633127386+00:00",
@@ -2878,6 +2888,16 @@
       "from_change_id": "c282e962-2b61-48e8-af8d-1796807d5a60",
       "rationale": "Check status boundaries, payload identity, unsupported responses and failures",
       "to_change_id": "f5f7b40b-f33f-493a-b31d-200926a6a60d",
+      "weight": 1.0
+    },
+    "5422fd48380d7f824a6f": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:13:36.567952428+00:00",
+      "edge_id": "5422fd48380d7f824a6f",
+      "edge_type": "leads_to",
+      "from_change_id": "fd03c893-de94-4e74-841d-b63705f0030a",
+      "rationale": "Verified original fixture and negative CLI cases",
+      "to_change_id": "9fcfd279-60e5-4455-a439-d683b73f55f3",
       "weight": 1.0
     },
     "54ece07caf21666c5ad2": {
@@ -8410,6 +8430,16 @@
       "to_change_id": "c0e42b7e-3456-4771-9019-f64724796d53",
       "weight": 1.0
     },
+    "f452ad5441245f8d087a": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:13:37.198440367+00:00",
+      "edge_id": "f452ad5441245f8d087a",
+      "edge_type": "leads_to",
+      "from_change_id": "9fcfd279-60e5-4455-a439-d683b73f55f3",
+      "rationale": "Extend the shared test harness to cover observable writes",
+      "to_change_id": "4d033590-91d6-41f3-aa18-f1b30cfc89e2",
+      "weight": 1.0
+    },
     "f4ddfd9c9ca747b70d51": {
       "author": "Codex",
       "created_at": "2026-12-20T08:47:49.890223013+00:00",
@@ -9029,9 +9059,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Run the shared assertion fixture through ExUnit and compare failure details",
-      "updated_at": "2026-12-20T22:10:24.243504254+00:00"
+      "updated_at": "2026-12-20T22:13:36.706283113+00:00"
     },
     "047e31d3-0a69-4577-a246-fdf3c08ca58f": {
       "author": "Codex",
@@ -12373,6 +12403,19 @@
       "status": "completed",
       "title": "Pass all 41 Conn.Utils doctests and 4016 MIME comparisons",
       "updated_at": "2026-12-20T02:45:20.488666483+00:00"
+    },
+    "4d033590-91d6-41f3-aa18-f1b30cfc89e2": {
+      "author": "Codex",
+      "change_id": "4d033590-91d6-41f3-aa18-f1b30cfc89e2",
+      "created_at": "2026-12-20T22:13:36.996895453+00:00",
+      "description": "Use the testing and reach shared programs to verify initialization, helper writes, visibility across tests and run isolation before extending private module slots. Preserve explicit state threading and avoid a global process for ordinary tests. Exported state, async and remaining production roadmap criteria are open.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Check test-only mutable module state across ExUnit cases",
+      "updated_at": "2026-12-20T22:13:36.996895453+00:00"
     },
     "4d5f8668-3b97-4070-8eab-276cd0001725": {
       "author": "Codex",
@@ -16504,6 +16547,20 @@
       "status": "completed",
       "title": "Shared builders preserve aliases and Plug header snapshots with unchanged generated library",
       "updated_at": "2026-12-20T05:11:18.731032562+00:00"
+    },
+    "9fcfd279-60e5-4455-a439-d683b73f55f3": {
+      "author": "Codex",
+      "change_id": "9fcfd279-60e5-4455-a439-d683b73f55f3",
+      "created_at": "2026-12-20T22:13:36.419024091+00:00",
+      "description": "ad9494f and f4e6be4. Complete 94-case matrix with 78 interpreter matches, one IR-only pass, 15 translation gaps, no network deferrals. All three expected messages match in order. CLI rejects effectful arguments and identity-sensitive list entries. 176 Plug tests pass per backend and rebuilt replacement main.ex unchanged.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "f4e6be458fee1b07b3804d2f45a671746d6651bd"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Shared assertions reproduce three passes and one deliberate failure",
+      "updated_at": "2026-12-20T22:13:36.852776195+00:00"
     },
     "a001f084-3a56-43db-b4db-b1e65c45e398": {
       "author": "Codex",
@@ -20694,6 +20751,19 @@
       "status": "completed",
       "title": "Test an unfinished upload on a dedicated listener with a bounded GOAWAY completion interval",
       "updated_at": "2026-12-20T18:53:59.707998772+00:00"
+    },
+    "fd03c893-de94-4e74-841d-b63705f0030a": {
+      "author": "Codex",
+      "change_id": "fd03c893-de94-4e74-841d-b63705f0030a",
+      "created_at": "2026-12-20T22:13:05.708232568+00:00",
+      "description": "Accept only direct copies of scalar literals with no observable identity or mutable state. Compare sorted test names and complete causes against the interpreter, then verify the expected failures independently so lost passes and matching regressions cannot slip through.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Use constructor layout proofs for literal lists and compare complete ExUnit reports",
+      "updated_at": "2026-12-20T22:13:05.708232568+00:00"
     },
     "fd2826ad-efab-4061-8404-526169a10b06": {
       "author": "Codex",
