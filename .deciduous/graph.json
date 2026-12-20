@@ -740,6 +740,16 @@
       "to_change_id": "e5571764-d7b5-4bf9-a1de-193a326dd12c",
       "weight": 1.0
     },
+    "6acbb2c2924cf0893a82": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:29:18.377691125+00:00",
+      "edge_id": "6acbb2c2924cf0893a82",
+      "edge_type": "leads_to",
+      "from_change_id": "44943d99-5e3f-4964-ac6a-0dff786bb51d",
+      "rationale": "Test encoded bytes independently from decoder round trips",
+      "to_change_id": "b128dd23-b8ff-4b9f-9052-c5ee0b695f4b",
+      "weight": 1.0
+    },
     "6b03f684e44c5b114009": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T23:28:29.084617703+00:00",
@@ -938,6 +948,16 @@
       "from_change_id": "4c60ab64-7129-4269-b45c-6ff973926457",
       "rationale": "The slot example illustrates when mutation analysis permits reuse.",
       "to_change_id": "ac4a44cc-623b-42ed-8d48-c4d73ad5d778",
+      "weight": 1.0
+    },
+    "8074916f102a4c0d832d": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:29:18.229374394+00:00",
+      "edge_id": "8074916f102a4c0d832d",
+      "edge_type": "leads_to",
+      "from_change_id": "63f3a650-c62c-42d9-99fb-3b0feae24053",
+      "rationale": "Preserve key escaping, duplicate policy and encoder side effects",
+      "to_change_id": "44943d99-5e3f-4964-ac6a-0dff786bb51d",
       "weight": 1.0
     },
     "85044e4b4f619dacb926": {
@@ -1788,6 +1808,16 @@
       "from_change_id": "2494257c-0289-4a5d-90a0-a1add4e7b430",
       "rationale": "The transition needs the sealedness of its parameter independently of the actor adapter.",
       "to_change_id": "9d865257-8db3-4740-b870-e440cebd7db6",
+      "weight": 1.0
+    },
+    "e8c770db7c1a92ee19fe": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:29:18.473896821+00:00",
+      "edge_id": "e8c770db7c1a92ee19fe",
+      "edge_type": "leads_to",
+      "from_change_id": "b128dd23-b8ff-4b9f-9052-c5ee0b695f4b",
+      "rationale": "Exercise content type matching, custom body readers, limits and failures in real parser pipelines",
+      "to_change_id": "c98aa81f-2deb-4d2c-bcbc-4cf8d4cbe256",
       "weight": 1.0
     },
     "e8f342d8a94b7afec923": {
@@ -2734,6 +2764,20 @@
       "title": "Verify Mix consumption, full local CLI and pinned upstream suites",
       "updated_at": "2026-12-20T00:48:33.063998897+00:00"
     },
+    "44943d99-5e3f-4964-ac6a-0dff786bb51d": {
+      "author": "Codex",
+      "change_id": "44943d99-5e3f-4964-ac6a-0dff786bb51d",
+      "created_at": "2026-12-20T02:29:18.118545042+00:00",
+      "description": "The Temper function from b02e6e9 constructs paths from nullable field names and invokes renderers in order. Native code handles heterogeneous maps, lists, structs, form escaping and iodata. An encoder-only project needs no Plug dependency. Enum traversal matches upstream callback order where Map.to_list differed on a 128-entry map.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "74373fc7a37c4e06c31f3cdda40e363c7260059e"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Use opaque entries and iodata for recursive query encoding",
+      "updated_at": "2026-12-20T02:29:18.170450478+00:00"
+    },
     "46e0f934-c763-4486-8c1a-48faffefe833": {
       "author": "Robert  Grayson",
       "change_id": "46e0f934-c763-4486-8c1a-48faffefe833",
@@ -3106,9 +3150,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Port query encoding with custom callbacks and nested map and list handling",
-      "updated_at": "2026-12-20T02:24:44.984011652+00:00"
+      "updated_at": "2026-12-20T02:29:18.008632363+00:00"
     },
     "640dd4c7-817c-4e2b-970e-9fb7afee2412": {
       "author": "Robert  Grayson",
@@ -3965,6 +4009,20 @@
       "title": "Register typed before-send callbacks on real Plug connections",
       "updated_at": "2026-12-19T23:50:50.611682205+00:00"
     },
+    "b128dd23-b8ff-4b9f-9052-c5ee0b695f4b": {
+      "author": "Codex",
+      "change_id": "b128dd23-b8ff-4b9f-9052-c5ee0b695f4b",
+      "created_at": "2026-12-20T02:29:18.285515950+00:00",
+      "description": "100 CLI tests, 43 portable tests per backend, 45 Mix consumer tests, 93 comparisons and 198 selected upstream tests plus 23 doctests per target passed. Comparisons cover every byte, traversal order from 31 to 1024 entries, failure ordering and pipeline round trips. The upstream decode_pair group tests streaming helpers, leaving the deprecated public decode_pair/2 API uncovered. Clippy and formatting passed.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "f6dcc63473cb5124fe3a050cdaf03508968a984f"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Pass all 15 query tests and 14 query doctests on both targets",
+      "updated_at": "2026-12-20T02:29:18.330257633+00:00"
+    },
     "b22a1fdf-38fb-492c-85b3-7978bea23138": {
       "author": "Codex",
       "change_id": "b22a1fdf-38fb-492c-85b3-7978bea23138",
@@ -4206,6 +4264,18 @@
       "status": "completed",
       "title": "Validate header merges lazily and route update callbacks through the generated setter",
       "updated_at": "2026-12-20T01:04:42.608220329+00:00"
+    },
+    "c98aa81f-2deb-4d2c-bcbc-4cf8d4cbe256": {
+      "author": "Codex",
+      "change_id": "c98aa81f-2deb-4d2c-bcbc-4cf8d4cbe256",
+      "created_at": "2026-12-20T02:29:18.426723948+00:00",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Compile Plug.Parsers.URLENCODED using the generated reader and query decoder",
+      "updated_at": "2026-12-20T02:29:18.426723948+00:00"
     },
     "c9c4277c-fc2e-4196-ac3f-733b419b3ee7": {
       "author": "Codex",

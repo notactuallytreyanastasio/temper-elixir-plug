@@ -23,7 +23,7 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 42 generated tests
+loads the compiled middleware application and runs its 43 generated tests
 plus two integration tests covering pipeline dispatch and an ETS session
 round trip through creation, renewal and deletion. The reference VM sees only dependency BEAMs.
 
@@ -57,13 +57,14 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | conn_test.exs | 126 | Top-level tests with a supported call and all five nested signed and encrypted cookie tests |
 | session_test.exs | 13 | All middleware tests, excluding the separate Plug.Session.Store doctests |
 | conn/cookies_test.exs | 16 | All 13 tests and three doctests |
-| conn/query_test.exs | 12 | Five decode tests and seven decoding doctests |
+| conn/query_test.exs | 29 | All 15 tests and 14 doctests |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 188 tests and 16 doctests are separate from the 87 local comparisons.
-The selection omits nine connection tests, the query encode and
-decode_pair groups, doctests outside HTML, cookies and query decoding, and 22 other test
-files. The remaining connection tests cover six test-adapter and field
+These 198 tests and 23 doctests are separate from the 93 local comparisons.
+The query suite's `decode_pair` group calls its own helper built from the
+streaming API. It does not cover the deprecated `Plug.Conn.Query.decode_pair/2`,
+which remains unimplemented. The selection omits nine connection tests,
+doctests outside HTML, cookies and query, and 22 other test files. The remaining connection tests cover six test-adapter and field
 checks, dynamic access to unfetched fields and two inspection cases. A mixed test can still use upstream operations for setup or
 assertions. Passing these tests establishes no BEAM byte parity.
 
@@ -88,6 +89,7 @@ assertions. Passing these tests establishes no BEAM byte parity.
 | Plug.Conn.Status.reason_phrase/1 | statuses | Return the configured phrase |
 | Plug.Conn.put_status/2 | isUnsent | Update status without changing response state |
 | Plug.Conn.resp/3 | isUnsent | Prepare the status, body and state together |
+| Plug.Conn.Query.encode/1,2 | queryFields | Build field paths in Temper and convert nested iodata to a binary at the boundary |
 | Plug.Conn.Query.decode/1,2,3,4 | queryPairs | Split raw pairs before form decoding and validate UTF-8 with native binary patterns |
 | Plug.Conn.Query.decode_init/0, decode_each/2, decode_done/1,2 | queryPath | Assemble nested maps and lists from a streaming decoder compatible with Plug 1.18.1 |
 | Plug.Conn.fetch_query_params/1,2 | queryParams | Check raw byte limits on first fetch, cache the query and retain existing parameters |
@@ -368,6 +370,22 @@ before passing opaque host values into generated code.
   The callback order comparison calls all three generated senders directly.
   It checks the state seen by each callback against the upstream sender.
 
+* `query_encoder` accepts an exported function with two unconstrained
+  type parameters for the entry and the rendered fragment. The
+  [Temper implementation](src/query.temper) filters omitted entries,
+  builds paths from escaped keys and calls the renderer once per kept
+  entry. A nullable name distinguishes list elements from empty keys.
+  The [Elixir binding](../../src/query_encoder.ex) dispatches on structs,
+  maps, keyword lists, lists and scalars. Duplicate keyword keys retain
+  their first occurrence. A custom value encoder sees scalar values
+  including structs and skips nil. The binding escapes the result with
+  `URI.encode_www_form/1` and flattens the iodata once.
+
+  Map traversal uses `Enum` to match Plug's callback order. On OTP 27
+  `Map.to_list/1` produced a different sequence for a 128-entry map.
+  Comparisons check traversal on both sides of the 32-entry boundary
+  and byte equality for encoded keys and values. An encoder-only Mix
+  project has no Plug dependency.
 * `query_decoder` checks the [Temper fold](src/query.temper) against
   `<D>(String, D, fn (D, String, String): D): D`. The fold skips empty
   segments and splits each field at the first literal equals sign.
