@@ -74,6 +74,7 @@ fetch plug-1.18.1.tar.gz https://codeload.github.com/elixir-plug/plug/tar.gz/ref
 tar -xzf "$work/plug-1.18.1.tar.gz" -C "$work"
 HEX_OFFLINE=1 MIX_BUILD_PATH="$work/build" ./mix_smoke.sh "$work"
 ERL_LIBS="$work/build/lib" elixir api_coverage.exs
+ERL_LIBS="$work/build/lib" elixir callback_contracts.exs host
 # Isolate the optional transport from all missing-package and upstream checks.
 (
     fixture=$PWD
@@ -159,6 +160,13 @@ elixir native_parser_profile.exs "$work/connection" connection
     HEX_OFFLINE=1 MIX_BUILD_PATH="$work/native-build" ./mix_smoke.sh --connection "$work/connection" "$work"
     export ERL_LIBS="$work/native-build/lib"
     elixir api_coverage.exs --connection
+    elixir callback_contracts.exs native
+    # Expose only the Erlang transport libraries, excluding host Plug.Cowboy.
+    mkdir "$work/native-transport"
+    for app in cowlib ranch cowboy cowboy_telemetry; do
+        ln -s "$work/transport/$app" "$work/native-transport/$app"
+    done
+    ERL_LIBS="$work/native-transport:$ERL_LIBS" elixir cowboy_native.exs "$work/transport/plug_cowboy"
     elixir upstream.exs "$work/plug-1.18.1" connection "$work/native-upstream"
 )
 elixir parser_errors.exs native "$work/connection/temper.out/elixir/middleware/lib"
