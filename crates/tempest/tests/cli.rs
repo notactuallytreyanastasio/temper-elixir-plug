@@ -2991,7 +2991,9 @@ fn elixir_plug_string_and_branch_semantics() {
         assert_eq!(text.matches("defp temper_get(").count(), 1);
         let adapters =
             fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
-        assert_eq!(adapters.matches("@behaviour Plug").count(), 2);
+        assert_eq!(adapters.matches("@behaviour Plug").count(), 3);
+        assert!(adapters.contains("defmodule Temper.Plug.Session do"));
+        assert!(adapters.contains("Temper.A.commit_session("));
         let project =
             fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/mix.exs")).unwrap();
         assert!(project.contains(r#"{:plug, "~> 1.18.1"}"#), "{project}");
@@ -3027,8 +3029,15 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(adapters.contains("Temper.A.invalid_header_value(value)"));
         assert!(adapters.contains("Temper.A.invalid_header_value(cookie)"));
         assert!(adapters.contains("Temper.A.cookie_options("));
-        assert!(!adapters.contains("Plug.Conn.put_resp_cookie("));
-        assert!(!adapters.contains("Plug.Conn.delete_resp_cookie("));
+        for method in ["put_resp_cookie", "delete_resp_cookie"] {
+            let call = format!("Plug.Conn.{method}(");
+            let generated = format!("Temper.{call}");
+            assert!(adapters.contains(&generated));
+            assert_eq!(
+                adapters.matches(&call).count(),
+                adapters.matches(&generated).count()
+            );
+        }
         assert!(adapters.contains("Temper.A.cookie_expiry("));
         assert!(
             text.contains("def remove_entry(source, key), do: Map.delete(source, key)"),
