@@ -91,7 +91,7 @@ still run concurrently.
 | conn/wrapper_error_test.exs | 2 | All tests including throw and exit |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 502 tests and 76 doctests are separate from the 197 local comparisons.
+These 502 tests and 76 doctests are separate from the 198 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
 `Plug.Conn.Query.decode_pair/2` directly. The selection omits two test files and
@@ -663,13 +663,15 @@ also pass through upstream upload and encoding exceptions raised by callbacks.
 
 [The profile builder](native_parser_profile.exs) copies the default source
 and enables these settings along with [generated field markers](#unfetched-fields).
-[Thirteen pipeline tests](parser_errors.exs) run
+[Fourteen pipeline tests](parser_errors.exs) run
 against each build in a fresh VM. They check exact exception identity,
 response status, one body read, one response, successful decoding and
 preservation of the decoder error. They also exercise malformed field values,
 encoded filenames, upload allocation failure and host callbacks. These
 tests cover both marker identities during routing, cookie handling and query
-fetching. The 26 runs are separate from Mix, local and upstream totals.
+fetching. A multipart request transfers a binary file to another process
+before exiting. The test reads the bytes, rejects the stale owner and checks
+cleanup after the final owner exits. The 28 runs are separate from Mix, local and upstream totals.
 
 ### Exception dispatch
 
@@ -1590,9 +1592,16 @@ before passing opaque host values into generated code.
   When evaluating the generated files directly, include
   `Temper.Plug.Upload` in your own supervision tree. The optional
   `upload` field on `multipart_parser` selects the service. Omitting it
-  keeps `Plug.Upload.random_file!/1`. Both implementations return the
-  native `%Plug.Upload{}` struct. Transfer each file through the module
-  that created it, since their ownership records are independent.
+  keeps `Plug.Upload.random_file!/1`. Both services return paths. The parser
+  wraps each path in `%Plug.Upload{}` by default. With a generated service,
+  set `"native_upload": true` on `multipart_parser` to construct that
+  service’s own struct, such as `%Temper.Plug.Upload{}`. The compiler emits
+  the struct before the parser, so Elixir checks the field names at compile
+  time. Each value contains only `path`, `filename` and nullable `content_type`.
+
+  The generated `give_away/3` accepts either struct or a binary path.
+  Transfer each file through the service that created it, since the two
+  services maintain independent ownership records.
   The upstream runner checks the parser's BEAM import and both policy
   imports. Local checks include twelve simultaneous transfer attempts.
 

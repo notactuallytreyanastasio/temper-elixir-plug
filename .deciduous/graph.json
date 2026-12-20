@@ -1670,6 +1670,16 @@
       "to_change_id": "52390559-00e9-4ed3-840b-45b00aecf038",
       "weight": 1.0
     },
+    "60aedfe492a4aa7beaaf": {
+      "author": "Codex",
+      "created_at": "2026-12-20T10:23:30.224095401+00:00",
+      "edge_id": "60aedfe492a4aa7beaaf",
+      "edge_type": "leads_to",
+      "from_change_id": "c2312b10-78be-47d6-aab9-65462aa56650",
+      "rationale": "Verify service identity and file lifetime independently of struct identity",
+      "to_change_id": "0979e6bd-76cf-48cc-8122-8f7d76371752",
+      "weight": 1.0
+    },
     "6143c26b9137e004e036": {
       "author": "Codex",
       "created_at": "2026-12-20T04:49:14.232425925+00:00",
@@ -2920,6 +2930,16 @@
       "to_change_id": "26f1f66f-43e6-4946-b647-9be9f9452082",
       "weight": 1.0
     },
+    "9693fb7323ee7632337c": {
+      "author": "Codex",
+      "created_at": "2026-12-20T10:23:30.593766454+00:00",
+      "edge_id": "9693fb7323ee7632337c",
+      "edge_type": "leads_to",
+      "from_change_id": "0979e6bd-76cf-48cc-8122-8f7d76371752",
+      "rationale": "The generated application supervises uploads but cookie code still relies on Plug.Keys",
+      "to_change_id": "8009e227-8a20-471e-bbba-fba3eb6b32b3",
+      "weight": 1.0
+    },
     "97045841df8ba3d8a526": {
       "author": "Codex",
       "created_at": "2026-12-20T07:07:15.188207702+00:00",
@@ -3428,6 +3448,16 @@
       "from_change_id": "2f166a49-4cc7-4dbd-9c0d-97b0e8d7551a",
       "rationale": "Retest after split optimization",
       "to_change_id": "36237808-7116-4a1f-83bd-01ff0bf54a20",
+      "weight": 1.0
+    },
+    "b3139b213eb97cdace4e": {
+      "author": "Codex",
+      "created_at": "2026-12-20T10:21:45.517794505+00:00",
+      "edge_id": "b3139b213eb97cdace4e",
+      "edge_type": "leads_to",
+      "from_change_id": "9d710ea5-50d9-4dd4-a376-f05f890a38c1",
+      "rationale": "Use one checked service module for allocation, value construction and ownership transfer",
+      "to_change_id": "c2312b10-78be-47d6-aab9-65462aa56650",
       "weight": 1.0
     },
     "b32d94c8c51a23a47c77": {
@@ -5013,6 +5043,20 @@
       "status": "completed",
       "title": "Verify all four query fetch tests and five upstream decode tests",
       "updated_at": "2026-12-20T02:20:16.952111098+00:00"
+    },
+    "0979e6bd-76cf-48cc-8122-8f7d76371752": {
+      "author": "Codex",
+      "change_id": "0979e6bd-76cf-48cc-8122-8f7d76371752",
+      "created_at": "2026-12-20T10:23:29.814932363+00:00",
+      "description": "Plug.Upload matches 14 of 14 exports. Generated peers now match 300 of 362 exports, with 49 matching modules, two partial and nine absent. All 123 tests passed per backend, plus 138 Mix tests, 14 pipeline cases per profile, 198 comparisons and two runs of 502 upstream tests and 76 doctests. The separate ten-module BEAM checks passed and do not cover Upload itself.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "24004609d51eefbb41e03ce01ae8ad9f2b3d6ccd"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify generated upload fields, ownership and cleanup in both parser profiles",
+      "updated_at": "2026-12-20T10:23:30.027192378+00:00"
     },
     "0a163b91-e002-4baa-b3c6-b0f179f004e7": {
       "author": "Codex",
@@ -8144,6 +8188,19 @@
       "title": "Port Plug.Conn session lifecycle and accessors to Temper",
       "updated_at": "2026-12-20T01:53:23.965803572+00:00"
     },
+    "8009e227-8a20-471e-bbba-fba3eb6b32b3": {
+      "author": "Codex",
+      "change_id": "8009e227-8a20-471e-bbba-fba3eb6b32b3",
+      "created_at": "2026-12-20T10:23:30.425025595+00:00",
+      "description": "Support opt-in Mix application naming and separate ETS ownership. Cover upload shutdown, cookie operations and cache re-creation across application restart. Retain the host cache for consumers without the application and delegate cryptography to the existing libraries.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Give the generated Plug application its own supervisor name and cookie key cache",
+      "updated_at": "2026-12-20T10:23:30.425025595+00:00"
+    },
     "80d43c73-5b63-4742-9a03-a2be8834c064": {
       "author": "Codex",
       "change_id": "80d43c73-5b63-4742-9a03-a2be8834c064",
@@ -8858,9 +8915,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Generate a typed Upload struct alongside the supervised service",
-      "updated_at": "2026-12-20T10:17:01.656512700+00:00"
+      "updated_at": "2026-12-20T10:21:40.464639517+00:00"
     },
     "9d865257-8db3-4740-b870-e440cebd7db6": {
       "author": "Robert  Grayson",
@@ -9863,6 +9920,20 @@
       "status": "completed",
       "title": "Only close over stable values when emitting native Elixir functions",
       "updated_at": "2026-12-20T00:30:49.230545469+00:00"
+    },
+    "c2312b10-78be-47d6-aab9-65462aa56650": {
+      "author": "Codex",
+      "change_id": "c2312b10-78be-47d6-aab9-65462aa56650",
+      "created_at": "2026-12-20T10:21:40.767248013+00:00",
+      "description": "Generate the typed struct on the upload service. Preserve Plug.Upload by default and require a checked service for native_upload. Both struct identities delegate by path to the same monitored transfer policy.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "f921a4571d7d2ce615260195195454caf27da67e"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Select multipart upload values independently of file ownership",
+      "updated_at": "2026-12-20T10:21:45.295936177+00:00"
     },
     "c2313ab4-29ae-48ee-995f-76a2d7787c85": {
       "author": "Codex",
