@@ -109,6 +109,7 @@ defmodule CowboyHTTPTest do
 
           for framing <- [:fixed, :chunked] do
             parser_http1(transport, client, port, framing)
+            prefix_http1(transport, client, port, framing)
             disconnect(transport, client, port, framing)
 
             assert post(transport, client, port, "/echo/42") ==
@@ -425,6 +426,64 @@ defmodule CowboyHTTPTest do
     assert {"content-type", "application/json; charset=utf-8"} in fields
     assert {"content-length", Integer.to_string(byte_size(bytes))} in fields
     assert JSON.decode!(bytes) === expected
+  end
+
+  @prefix_cases [
+    {"decline", 202, <<0, 255>>},
+    {"reject", 413, ~s({"error":413})},
+    {"unsupported", 415, ~s({"error":415})}
+  ]
+
+  defp prefix_http1(transport, client, port, framing) do
+    for {subtype, status, expected} <- @prefix_cases do
+      {:ok, socket} =
+        transport.connect(@localhost, port, [:binary, active: false] ++ client, 5000)
+
+      try do
+        rest = :binary.copy(<<13, 10, 255, 0>>, 1024)
+
+        {header, prefix} =
+          case framing do
+            :fixed -> {"content-length: #{byte_size(rest) + 2}", <<0, 255>>}
+            :chunked -> {"transfer-encoding: chunked", <<"2\r\n", 0, 255, "\r\n">>}
+          end
+
+        :ok =
+          transport.send(socket, [
+            "POST /prefix HTTP/1.1\r\nhost: localhost\r\ncontent-type: application/#{subtype}\r\n",
+            header,
+            "\r\n\r\n",
+            prefix
+          ])
+
+        {fields, ^expected} = http1_response(transport, socket, "POST", status)
+
+        case framing do
+          :chunked ->
+            # Cowboy cannot skip an unknown number of outstanding bytes.
+            assert {:error, :closed} = transport.recv(socket, 1, 5000)
+
+          :fixed ->
+            refute {"connection", "close"} in fields
+            # Cowboy 2.12 processes bytes buffered after a skipped request
+            # on the next transport read. Make the follow-up span reads.
+            body = "message=#{subtype}&padding=" <> :binary.copy("a", 131_072)
+
+            :ok =
+              transport.send(socket, [
+                rest,
+                "POST /echo/after HTTP/1.1\r\nhost: localhost\r\n",
+                "content-type: application/x-www-form-urlencoded\r\ncontent-length: #{byte_size(body)}\r\n\r\n",
+                body
+              ])
+
+            {_, echoed} = http1_response(transport, socket, "POST", 201)
+            assert echoed == "after:" <> subtype
+        end
+      after
+        transport.close(socket)
+      end
+    end
   end
 
   # Keep the connection open through parser errors and read exactly one response.

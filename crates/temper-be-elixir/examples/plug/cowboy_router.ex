@@ -1,3 +1,22 @@
+defmodule EchoPrefixParser do
+  @behaviour Plug.Parsers
+
+  @impl true
+  def init(step: step), do: step
+
+  @impl true
+  def parse(conn, _, _, _, :prefix) do
+    {:more, prefix, next} = Plug.Conn.read_body(conn, length: 1, read_length: 2)
+    {:next, Plug.Conn.assign(next, :prefix, prefix)}
+  end
+
+  def parse(%{assigns: %{prefix: <<0, 255>>}} = conn, _, "reject", _, :decide),
+    do: {:error, :too_large, conn}
+
+  def parse(%{assigns: %{prefix: <<0, 255>>}} = conn, _, _, _, :decide),
+    do: {:next, conn}
+end
+
 defmodule EchoRouter do
   use Plug.Router, copy_opts_to_assign: :router_opts
 
@@ -6,6 +25,10 @@ defmodule EchoRouter do
              json_decoder: JSON,
              pass: ["application/octet-stream"]
            )
+  @prefix Plug.Parsers.init(
+            parsers: [{EchoPrefixParser, step: :prefix}, {EchoPrefixParser, step: :decide}],
+            pass: ["application/decline"]
+          )
   @identify Plug.RequestId.init(assign_as: :request_id)
   @measure Plug.Telemetry.init(event_prefix: [:echo_router, :parser])
   plug(:trace_parser)
@@ -26,11 +49,13 @@ defmodule EchoRouter do
   end
 
   defp parse_request(conn, _) do
-    Plug.Parsers.call(conn, @parsers)
+    options = if conn.path_info == ["prefix"], do: @prefix, else: @parsers
+    Plug.Parsers.call(conn, options)
   rescue
     error in [
       Plug.Parsers.BadEncodingError,
       Plug.Parsers.ParseError,
+      Plug.Parsers.RequestTooLargeError,
       Plug.Parsers.UnsupportedMediaTypeError
     ] ->
       status = Plug.Exception.status(error)
@@ -73,6 +98,10 @@ defmodule EchoRouter do
 
   patch "/echo/:id" do
     Plug.Conn.send_resp(conn, 200, conn.method <> ":" <> id <> ":" <> conn.params["message"])
+  end
+
+  post "/prefix" do
+    Plug.Conn.send_resp(conn, 202, conn.assigns.prefix)
   end
 
   post "/stream" do
