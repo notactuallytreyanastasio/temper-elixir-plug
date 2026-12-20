@@ -69,6 +69,51 @@ defmodule Consumer.DebuggerTest do
     refute rendered.resp_body =~ "#send_resp/99"
   end
 
+  defp render_frames(stack) do
+    conn = Test.conn(:get, "/") |> Conn.put_req_header("accept", "text/html")
+
+    Debugger.render(conn, 500, :error, RuntimeError.exception("example"), stack, otp_app: :plug).resp_body
+  end
+
+  @tag :tmp_dir
+  test "frames highlight the chosen line and escape only the requested source window", %{
+    tmp_dir: dir
+  } do
+    file = Path.join(dir, "sample.ex")
+    File.write!(file, Enum.map_join(1..15, "\n", fn i -> "  <row #{i}>" end))
+    body = render_frames([{Plug.Conn, :send_resp, [:conn, 200, "ok"], file: file, line: 8}])
+    assert body =~ ~s(<span class="info">Plug.Conn.send_resp/3</span>)
+    assert body =~ ~s(<span class="app">plug</span>)
+    assert body =~ ~s(<span class="line -highlight"><span class="ln">8</span>)
+    assert body =~ "Plug.Conn.html#send_resp/3"
+    assert length(Regex.scan(~r/<span class="ln">/, body)) == 11
+    for i <- 3..13, do: assert(body =~ "  &lt;row #{i}&gt;")
+    refute body =~ "<row "
+    refute body =~ "&lt;row 14&gt;"
+  end
+
+  @tag :tmp_dir
+  test "frames handle a short file without a trailing newline", %{tmp_dir: dir} do
+    file = Path.join(dir, "short.ex")
+    File.write!(file, "first\n  final")
+    body = render_frames([{__MODULE__, :sample, 1, file: file, line: 2}])
+    assert body =~ ~s(<span class="code">  final</span>)
+    assert length(Regex.scan(~r/<span class="ln">/, body)) == 2
+  end
+
+  test "missing source still shows frame metadata and supports anonymous frames" do
+    body =
+      render_frames([
+        {MissingFrameSource, :sample, 2, file: "missing<file>.ex", line: 3},
+        {fn x -> x end, 1, []}
+      ])
+
+    assert body =~ "missing&lt;file&gt;.ex"
+    assert body =~ ~s(<span class="line">:3</span>)
+    assert body =~ "nofile"
+    refute body =~ ~s(<span class="ln">)
+  end
+
   defmodule Endpoint do
     use Temper.Plug.Debugger, style: [primary: "#c0ffee"], banner: {__MODULE__, :banner, []}
 

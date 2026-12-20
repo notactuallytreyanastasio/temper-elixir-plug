@@ -32,6 +32,7 @@ defmodule Upstream do
     "lib/plug/session/store.ex" => "1fe6b7f64d6be91f2993779f57bef3b0e741b8c249c2965f7ebdd35069eb2eb0",
     "plug/session/cookie_test" => "54474bd287d2e2c6776b3f7adee1173290e6b412f36ef05e9545a66ea8638bb2",
     "plug/session/ets_test" => "5bc6ea3766841475fdc22695a03c1d50bcec0d44b21eaf04379928e383cac6f4",
+    "lib/plug/conn.ex" => "07d3c8aae81603b571a22a4beff14948856f57ba141bd339b8e55383556f8783",
     "plug/debugger_test" => "58b3d5c56a6fcde5e69c6c3b18581396df064d12a7893dd845b6da9e85a134de",
     "plug/csrf_protection_test" => "58ad107b1177b4d7b818ed047c4554520ec97d38db4048eaab6948164fac7959",
     "plug/session_test" => "37d67da0a03702847979da2ffe29843e1e92fd956b77c2fd6fced200d16d146c",
@@ -120,7 +121,7 @@ defmodule Upstream do
     send_resp: 3
   ]
 
-  defp read!(root, name) do
+  defp read!(root, name, stage \\ nil) do
     path =
       Path.expand(if(String.ends_with?(name, ".ex"), do: name, else: "test/#{name}.exs"), root)
 
@@ -128,6 +129,16 @@ defmodule Upstream do
 
     unless Base.encode16(:crypto.hash(:sha256, text), case: :lower) == Map.fetch!(@files, name),
       do: raise("unexpected source for #{path}, expected Plug v1.18.1")
+
+    path =
+      if stage do
+        copy = Path.join(stage, Path.relative_to(path, Path.expand(root)))
+        File.mkdir_p!(Path.dirname(copy))
+        File.write!(copy, text)
+        copy
+      else
+        path
+      end
 
     {path, Code.string_to_quoted!(text, file: path)}
   end
@@ -587,6 +598,10 @@ defmodule Upstream do
   # Redirect only exceptions enabled by the profile. Header diagnostics include the literal type.
   defp native_connection(form) do
     Macro.prewalk(form, fn
+      # This is a frame describing the pinned Plug source, not a constructor.
+      {:{}, meta, [{:__aliases__, _, [:Plug, :Conn]}, :unknown, 1, location]} ->
+        {:{}, meta, [Plug.Conn, :unknown, 1, location]}
+
       {:__aliases__, meta, parts} when parts in [
         [:Plug, :Conn], [:Plug, :Conn, :Unfetched], [:Plug, :Test], [:Plug, :Parsers],
         [:Plug, :Router], [:Plug, :Conn, :WrapperError], [:Plug, :Upload],
@@ -617,6 +632,8 @@ defmodule Upstream do
     File.mkdir_p!(ebin)
     true = Code.prepend_path(ebin)
     ^fixture = Application.app_dir(:plug)
+    # The Debugger reads these pinned source lines relative to the test cwd.
+    read!(root, "lib/plug/conn.ex", sandbox)
 
     # Plug's test config overrides 418 and adds 998. Recompile the pinned
     # reference in this isolated VM because Hex ships the default config.
@@ -905,7 +922,7 @@ defmodule Upstream do
 
       {_, debugger} = List.keyfind(modules, Temper.Plug.Debugger, 0)
       {:ok, {_, [imports: debug_calls]}} = :beam_lib.chunks(debugger, [:imports])
-      for {name, arity} <- [debugger_catch: 5, debugger_html: 1, debugger_markdown: 10, debugger_reference: 3] do
+      for {name, arity} <- [debugger_catch: 5, debugger_html: 1, debugger_markdown: 10, debugger_reference: 3, debugger_snippet: 1] do
         true = {Temper.Middleware, name, arity} in debug_calls
       end
       true = {Temper.Plug.Conn, :send_resp, 3} in debug_calls
@@ -1079,7 +1096,8 @@ defmodule Upstream do
             "parsers/json",
             "plug"
           ] do
-        {path, quoted} = read!(root, if(name == "plug", do: "plug_test", else: "plug/#{name}_test"))
+        source = if name == "plug", do: "plug_test", else: "plug/#{name}_test"
+        {path, quoted} = read!(root, source, if(name == "debugger", do: sandbox))
 
         definition =
           if name == "telemetry" do
@@ -1094,22 +1112,20 @@ defmodule Upstream do
 
         # The upload suite calls the shared upload service’s termination callback.
         # Running that cleanup beside multipart parsing can delete another
-        # test's files between reservation and open. Isolate both variants.
+        # test's files between reservation and open. Debugger mutates PLUG_EDITOR.
         forms =
-          if name == "upload" do
+          if name in ["upload", "debugger"] do
             [{:use, m, [{:__aliases__, _, [:ExUnit, :Case]} = exunit, [async: true]]} | rest] = forms
             [{:use, m, [exunit, [async: false]]} | rest]
           else
             forms
           end
 
-        # The pinned file also covers editors, stack frames and actions.
-        # Select only response lifecycle, rendering, primary color, banner and documentation cases.
+        # Ten action tests still require the signed handler bindings.
         forms =
           if name == "debugger" do
             Enum.reject(forms, fn
-              {:test, meta, _} -> meta[:line] in [348, 360] or meta[:line] in 408..592
-              {:defp, _, [{:stack, _, _}, _]} -> true
+              {:test, meta, _} -> meta[:line] in 408..553
               _ -> false
             end)
           else
@@ -1259,7 +1275,7 @@ defmodule Upstream do
         count
       end
 
-    [3, 8, 7, 13, 10, 35, 5, 5, 5, 8, 135, 15, 27, 20, 4, 20, 4, 25, 51, 7, 45, 18, 1, 2, 12, 16, 29, 41, 32, 16, 6] = counts
+    [3, 8, 7, 13, 10, 35, 5, 5, 5, 8, 135, 15, 27, 26, 4, 20, 4, 25, 51, 7, 45, 18, 1, 2, 12, 16, 29, 41, 32, 16, 6] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = File.cd!(sandbox, fn -> ExUnit.run() end)
     true = total == Enum.sum(counts)
   end
