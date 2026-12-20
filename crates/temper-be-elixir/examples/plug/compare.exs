@@ -2999,6 +2999,43 @@ defmodule PlugParityTest do
     end
   end
 
+  test "cookie delivery preserves native map traversal across the 32-entry boundary" do
+    headers = [{"set-cookie", "saved=1"}, {"x-existing", <<255>>}, {"set-cookie", "saved=2"}]
+
+    for count <- [0, 1, 31, 32, 33, 64, 129] do
+      cookies = Map.new(1..count//1, fn i -> {"k#{i}", %{value: <<255>> <> "#{i}"}} end)
+
+      run = fn api ->
+        ref = make_ref()
+        base = conn(:get, "/") |> Plug.Conn.resp(200, "ok")
+        input = %{base | adapter: {DeliveryProbe, ref}, resp_headers: headers, resp_cookies: cookies}
+        sent = api.send_resp(input)
+        assert_received {^ref, 200, delivered, "ok"}
+        assert_received {:plug_conn, :sent}
+        assert delivered === sent.resp_headers
+        assert Enum.drop(delivered, count) === headers
+        delivered
+      end
+
+      assert run.(Temper.Plug.Conn) === run.(Plug.Conn)
+    end
+  end
+
+  test "the first invalid cookie stops the fold before delivery" do
+    cookies = Map.new(1..64, fn i -> {"k#{i}", %{value: "bad\n#{i}"}} end)
+    ref = make_ref()
+    base = conn(:get, "/") |> Plug.Conn.resp(200, "ok")
+    input = %{base | adapter: {DeliveryProbe, ref}, resp_cookies: cookies}
+    expected = assert_raise Plug.Conn.InvalidHeaderError, fn -> Plug.Conn.send_resp(input) end
+
+    assert_raise Plug.Conn.InvalidHeaderError, Exception.message(expected), fn ->
+      Temper.Plug.Conn.send_resp(input)
+    end
+
+    refute_received {^ref, _, _, _}
+    refute_received {:plug_conn, :sent}
+  end
+
   test "cookie limits count encoded bytes before checking controls or calling the adapter" do
     opts = %{value: "", path: "/é", secure: true, same_site: "Lax"}
     space = 4096 - byte_size(Plug.Conn.Cookies.encode("key", opts))
