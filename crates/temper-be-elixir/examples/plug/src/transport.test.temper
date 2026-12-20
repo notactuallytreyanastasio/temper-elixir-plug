@@ -1,0 +1,16 @@
+test("HEAD suppresses lazy body work") {
+  let never: fn (): String = fn (): String { panic() };
+  let body: fn (): String = fn (): String { "data" };
+  assert(responsePayload<String>("HEAD", "", never) == "");
+  assert(responsePayload<String>("GET", "", body) == "data");
+}
+test("read limits are byte counts and completion includes exact fits") {
+  let take: fn (Int64, Boolean): String = fn (size: Int64, more: Boolean): String {
+    "${size}/${more}"
+  };
+  assert(readSegment<String>(0i64, 0i64, take) == "0/false");
+  assert(readSegment<String>(3i64, 0i64, take) == "0/true");
+  assert(readSegment<String>(3i64, 2i64, take) == "2/true");
+  assert(readSegment<String>(3i64, 3i64, take) == "3/false");
+  assert(readSegment<String>(3i64, 4i64, take) == "3/false");
+}

@@ -1,0 +1,17 @@
+// Body data stays in its native representation. A HEAD response must not
+// open a file, flatten iodata or append a chunk.
+export let responsePayload<T>(method: String, empty: T, body: fn (): T): T {
+  if (method == "HEAD") { empty } else { body() }
+}
+
+// The native reader supplies byte counts and splits its binary at the
+// selected offset. A zero limit can leave data for a subsequent read.
+export let readSegment<R>(
+  available: Int64, limit: Int64, take: fn (Int64, Boolean): R,
+): R {
+  if (available <= limit) {
+    take(available, false)
+  } else {
+    take(limit, true)
+  }
+}
