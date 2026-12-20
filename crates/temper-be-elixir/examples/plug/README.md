@@ -32,7 +32,7 @@ archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
 loads the compiled middleware application and runs its 155 generated tests
 plus two [request pipeline checks](request_pipeline_cases.exs),
-one [multipart ownership check](upload_pipeline_cases.exs),
+three [multipart lifecycle checks](upload_pipeline_cases.exs),
 four [route pipeline checks](route_pipeline_cases.exs),
 two [saved search checks](search_pipeline_cases.exs),
 two [mounted application checks](mounted_pipeline_cases.exs),
@@ -58,8 +58,8 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 106 tests include the same two request pipeline checks,
-one multipart ownership check,
+status overrides for 418 and 998. Its 108 tests include the same two request pipeline checks,
+three multipart lifecycle checks,
 four route pipeline checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, four error pipeline checks, six cart workflows, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, twenty-two Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
@@ -1028,6 +1028,28 @@ finish normally or be killed, and either can exit first.
 The test checks removal of all remaining files after the second task exits.
 It polls for missing files because the upload service processes exit
 notifications independently. Generated paths vary across runs.
+
+### Rejected multipart requests
+
+Each Mix consumer sets `PLUG_TMPDIR` to a private directory and runs the
+[upload tests](upload_pipeline_cases.exs) synchronously. This lets the test
+inspect files after a parser raises, even when the caller never gets the
+upload struct. Every request starts by uploading four binary bytes.
+
+| Requests per consumer | Input and expected outcome |
+| ---: | --- |
+| 8 | Invalid UTF-8 in the next field or encoded filename. The exception protocol returns 400. |
+| 8 | A six-byte total with a limit of five or six bytes. Plug requires a positive remaining budget and returns a 413 exception. |
+| 16 | A valid retry after each rejection above. A seven-byte budget permits a 201 response with the original four bytes. |
+| 4 | A second file of 128 KiB exceeds a 70,000-byte budget. Both consumers compare the retained bytes against Plug before cleanup. |
+
+The first two rows cover read lengths of 1 and 1,024 bytes. For the larger
+file, a 1,024-byte read length leaves a prefix on disk and a 128 KiB read
+length leaves the second file empty. The comparisons include exception
+names, messages and status codes. A parser failure must leave the adapter
+without a sent response. The tests check that all files disappear after
+either normal exit or forced termination of the failed request. Successful
+retries run in fresh tasks and exit normally.
 
 ### Routed requests and follow-up responses
 
