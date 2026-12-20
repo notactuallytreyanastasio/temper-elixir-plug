@@ -15,3 +15,10 @@ test("missing parameter fields point to the parser and unknown fields have no hi
   assert(unfetchedMessage("get", "nil", "", true) ==
     "cannot get key nil from conn. because they were not fetched");
 }
+
+test("binary parameter names never add a hint") {
+  for (let name of ["params", "query_params", "body_params"]) {
+    assert(unfetchedMessage("fetch", ":id", name, false) ==
+      "cannot fetch key :id from conn.${name} because they were not fetched");
+  }
+}

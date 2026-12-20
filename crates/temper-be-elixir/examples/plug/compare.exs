@@ -255,8 +255,8 @@ defmodule PlugParityTest do
 
   test "unfetched access matches every callback and never invokes an updater" do
     never = fn _ -> send(self(), :updated); :pop end
-    for aspect <- [:cookies, :query_params, :params, :body_params, :other, nil, "cookies", "params"],
-        key <- [:id, "π", <<255>>, %{nested: [1, 2]}],
+    for aspect <- [:cookies, :query_params, :params, :body_params, :other, nil, "cookies", "params", "query_params", "body_params"],
+        key <- [:id, "π", <<255>>, %{nested: [1, 2]}, String.duplicate("π", 512)],
         {operation, args} <- [fetch: [key], get: [key, :default], pop: [key], get_and_update: [key, never]] do
       reference = %Plug.Conn.Unfetched{aspect: aspect}
       generated = %Temper.Plug.Conn.Unfetched{aspect: aspect}
