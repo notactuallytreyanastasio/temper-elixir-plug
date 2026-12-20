@@ -117,7 +117,7 @@ impl Pass {
                 self.fork(p, effects, id, right, None);
                 return id;
             }
-            While { .. } => {
+            While { .. } | DoWhile { .. } => {
                 for &child in nodes.kids(id) {
                     self.flow.available.clear();
                     self.visit(p, effects, child);

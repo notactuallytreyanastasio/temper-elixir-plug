@@ -10,6 +10,8 @@ mod collections;
 mod expressions;
 #[path = "exunit.rs"]
 mod exunit;
+#[path = "loops.rs"]
+mod loops;
 #[path = "updates.rs"]
 pub(crate) mod updates;
 
@@ -45,6 +47,7 @@ pub struct Generator<'a> {
     pub from_functions: &'a HashSet<DeclId>,
     pub qnames: &'a QNames,
     pub helpers: &'a RefCell<BTreeSet<&'static str>>,
+    pub loops: &'a RefCell<Vec<(DeclId, String)>>,
     pub needs_wrap: &'a std::cell::Cell<bool>,
 }
 
@@ -497,11 +500,16 @@ impl Generator<'_> {
         let mut lines = vec![];
         for &child in self.p.nodes.kids(id) {
             lines.push(self.stmt(child, None)?);
-            if matches!(self.p.nodes.get(child), Node::Return { .. }) {
+            if matches!(
+                self.p.nodes.get(child),
+                Node::Return { .. } | Node::Break { .. } | Node::Continue { .. }
+            ) {
                 return Ok(lines.join("\n"));
             }
         }
-        lines.push(state.into());
+        if !state.is_empty() {
+            lines.push(state.into());
+        }
         Ok(lines.join("\n"))
     }
 
@@ -608,19 +616,9 @@ impl Generator<'_> {
                 });
                 Ok(format!("{output} = if {cond} do\n{yes}\nelse\n{no}\nend"))
             }
-            While { cond, body, .. } => {
-                let (state, output) = self.state(id, rest);
-                let mut condition = vec![];
-                let test = self.eval(cond, &mut condition)?;
-                condition.push(format!("if {test} do"));
-                let step = indent(&indent(
-                    &self.branch(body, &format!("temper_recur.(temper_recur, {state})"))?,
-                ));
-                Ok(format!(
-                    "temper_loop = fn temper_recur, {state} ->\n{}\n{step}\n  else\n    {state}\n  end\nend\n{output} = temper_loop.(temper_loop, {state})",
-                    indent(&condition.join("\n"))
-                ))
-            }
+            While { .. } | DoWhile { .. } => self.loop_statement(id, rest),
+            Break { label } => self.jump(label, "break"),
+            Continue { label } => self.jump(label, "continue"),
             _ => Err(self.unsupported(id, self.p.nodes.kind(id).name())),
         };
         lines.push(stmt?);

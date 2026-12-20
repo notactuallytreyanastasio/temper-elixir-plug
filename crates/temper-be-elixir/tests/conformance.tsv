@@ -78,9 +78,9 @@ generics	Interface
 functions	Interface
 defaults	Elixir currently requires one module per library
 module-state	non-literal or mutable module binding
-operators	DoWhile
+operators	pass
 string-order	pass
-jumps	Break
+jumps	pass (IR only)
 modules	Elixir currently requires one module per library
 imports-library	another library's name: modules/core.type Ratio, without modules's names
 testing	another library's name: std/testing.type Test, without std's names
