@@ -231,18 +231,49 @@ defmodule ConsumerTest do
     assert Temper.Plug.Conn.get_req_header(clean, "cookie") == []
   end
 
-  test "stopping the generated application cleans its uploads and leaves Plug running" do
+  test "restarting the application replaces only its own upload service and key cache" do
+    supervisor = Process.whereis(Temper.Plug.Application)
+    assert is_pid(supervisor)
+    assert [{Temper.Plug.Upload, worker, :worker, _}] = Supervisor.which_children(supervisor)
+    assert worker == Process.whereis(Temper.Plug.Upload)
+    cache = :ets.whereis(Temper.Plug.Keys)
+    upstream_cache = :ets.whereis(Plug.Keys)
+    assert is_reference(cache) and is_reference(upstream_cache)
+    assert cache != upstream_cache
+
+    conn = %{Temper.Plug.Test.conn(:get, "/") | secret_key_base: :crypto.strong_rand_bytes(64)}
+    size = :ets.info(cache, :size)
+    response =
+      conn
+      |> Temper.Plug.Conn.put_resp_cookie("signed", "one", sign: true)
+      |> Temper.Plug.Conn.put_resp_cookie("encrypted", "two", encrypt: true)
+    assert :ets.info(cache, :size) > size
+    opts = Temper.Plug.Session.COOKIE.init(signing_salt: "session")
+    assert opts.key_opts[:cache] == Temper.Plug.Keys
+    session = Temper.Plug.Session.COOKIE.put(conn, nil, %{"id" => 42}, opts)
     path = Temper.Plug.Upload.random_file!("owned")
     upstream = Plug.Upload.random_file!("reference")
     try do
       assert :ok = Application.stop(:temper_middleware)
+      refute Process.alive?(supervisor)
+      refute Process.alive?(worker)
+      assert :ets.whereis(Temper.Plug.Keys) == :undefined
+      assert :ets.whereis(Plug.Keys) == upstream_cache
       refute File.exists?(path)
       refute File.dir?(Path.dirname(path))
       assert File.exists?(upstream)
     after
       {:ok, _} = Application.ensure_all_started(:temper_middleware)
     end
+
     assert is_pid(Process.whereis(Temper.Plug.Upload))
+    assert :ets.whereis(Temper.Plug.Keys) != cache
+    assert :ets.info(Temper.Plug.Keys, :size) == 0
+    request = Temper.Plug.Test.recycle_cookies(conn, response)
+    fetched = Temper.Plug.Conn.fetch_cookies(request, signed: ["signed"], encrypted: ["encrypted"])
+    assert fetched.cookies == %{"signed" => "one", "encrypted" => "two"}
+    assert :ets.info(Temper.Plug.Keys, :size) > 0
+    assert {_, %{"id" => 42}} = Temper.Plug.Session.COOKIE.get(conn, session, opts)
   end
 
   test "generated multipart reads resume across a buffered boundary" do
