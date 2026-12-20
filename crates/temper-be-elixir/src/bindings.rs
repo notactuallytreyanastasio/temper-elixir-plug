@@ -10,6 +10,11 @@ const FILE: &str = "elixir.bindings.json";
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 enum Binding {
+    ByteEscape {
+        module: String,
+        function: String,
+        name: String,
+    },
     Plug {
         module: String,
         function: String,
@@ -65,6 +70,18 @@ fn unsent_guard(name: &str, extra: usize) -> String {
     )
 }
 
+fn check_name(name: &str) -> Result<(), String> {
+    if !name.starts_with(|c: char| c.is_ascii_lowercase())
+        || !name
+            .bytes()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'_')
+        || crate::names::RESERVED.contains(&name)
+    {
+        return Err(format!("invalid Elixir function name {name:?}"));
+    }
+    Ok(())
+}
+
 fn module_name(name: &str) -> bool {
     name.starts_with("Temper.")
         && name.split('.').all(|part| {
@@ -85,7 +102,10 @@ impl Generator<'_> {
         let mut modules = BTreeMap::<&str, Vec<String>>::new();
         for (index, binding) in bindings.iter().enumerate() {
             let (module, function) = match binding {
-                Binding::Plug {
+                Binding::ByteEscape {
+                    module, function, ..
+                }
+                | Binding::Plug {
                     module, function, ..
                 }
                 | Binding::Conn {
@@ -111,7 +131,12 @@ impl Generator<'_> {
             let (name, arity, body) = self
                 .binding(m, function, binding)
                 .map_err(|e| format!("{context}: {e}"))?;
+            let iodata;
             let additional: &[(&str, usize)] = match binding {
+                Binding::ByteEscape { .. } => {
+                    iodata = format!("{name}_to_iodata");
+                    &[(&iodata, 1), (&iodata, 4)]
+                }
                 Binding::Plug { .. } => &[("init", 1)],
                 Binding::Status { .. } => &[("reason_atom", 1), ("reason_phrase", 1)],
                 Binding::SendResp {
@@ -227,6 +252,81 @@ impl Generator<'_> {
             states.push(format!(":{state}"));
         }
         Some(states.join(", "))
+    }
+
+    // A chain of ASCII scalar comparisons has the same meaning on UTF-8
+    // bytes. Reject other code points, effects and non-literal fallbacks.
+    fn byte_replacements(
+        &self,
+        param: temper_tmpl::NodeId,
+        mut block: temper_tmpl::NodeId,
+    ) -> Option<String> {
+        use Node::*;
+        let nodes = &self.p.nodes;
+        let Param { decl } = nodes.get(param) else {
+            return None;
+        };
+        let mut replacements = BTreeMap::new();
+        loop {
+            let [stmt] = nodes.kids(block) else {
+                return None;
+            };
+            if let Return { value: Some(value) } = nodes.get(*stmt) {
+                if !matches!(nodes.get(value), Null {}) || replacements.is_empty() {
+                    return None;
+                }
+                break;
+            }
+            let If {
+                cond,
+                then,
+                els: Some(rest),
+            } = nodes.get(*stmt)
+            else {
+                return None;
+            };
+            let Op { op, args, .. } = nodes.get(cond) else {
+                return None;
+            };
+            let [subject, key] = nodes.list(args) else {
+                return None;
+            };
+            if op.info()?.name != "Int32.eq"
+                || !matches!(nodes.get(*subject), Local {local} if local == decl)
+            {
+                return None;
+            }
+            let Int32Lit { value: byte } = nodes.get(*key) else {
+                return None;
+            };
+            let [yes] = nodes.kids(then) else { return None };
+            let Return {
+                value: Some(result),
+            } = nodes.get(*yes)
+            else {
+                return None;
+            };
+            let AsNullable { value } = nodes.get(result) else {
+                return None;
+            };
+            let StringLit { value } = nodes.get(value) else {
+                return None;
+            };
+            if !(0..128).contains(&byte) || replacements.insert(byte, value).is_some() {
+                return None;
+            }
+            block = rest;
+        }
+        let pairs = replacements
+            .into_iter()
+            .map(|(byte, value)| {
+                format!(
+                    "{{{byte}, {}}}",
+                    crate::translate::string(self.p.strings.get(value))
+                )
+            })
+            .collect::<Vec<_>>();
+        Some(format!("[{}]", pairs.join(", ")))
     }
 
     // Extract data without executing user code during Elixir compilation.
@@ -366,6 +466,21 @@ impl Generator<'_> {
         let name = self.names.get(decl);
         let target = format!("{}.{name}", self.root);
         let (inputs, update) = match binding {
+            Binding::ByteEscape { name, .. } => {
+                check_name(name)?;
+                if sig.params != [TypeId::INT32]
+                    || self.p.types.nullable_of(TypeId::STRING) != Some(sig.result)
+                {
+                    return Err("expected (Int): String?".into());
+                }
+                let table = self.byte_replacements(self.p.nodes.list(params)[0], body)
+                    .ok_or("expected distinct ASCII comparisons with string literal results and a null fallback")?;
+                let body = include_str!("byte_escape.ex")
+                    .trim_end()
+                    .replace("escape_bytes", name)
+                    .replace(":byte_replacements", &table);
+                return Ok((name.clone(), 1, body));
+            }
             Binding::Status { .. } => {
                 let error = "expected a literal List<Pair<Int, String>> with unique status codes in 100..999";
                 let [pair] = self.p.types.args(sig.result) else {
@@ -501,14 +616,7 @@ end"#
                 Binding::Conn {
                     name: Some(alias), ..
                 } => {
-                    if !alias.starts_with(|c: char| c.is_ascii_lowercase())
-                        || !alias
-                            .bytes()
-                            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'_')
-                        || crate::names::RESERVED.contains(&alias.as_str())
-                    {
-                        return Err(format!("invalid Elixir function name {alias:?}"));
-                    }
+                    check_name(alias)?;
                     alias.as_str()
                 }
                 _ => name,

@@ -3249,6 +3249,58 @@ export let capture(): fn (Box): Int { read }
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_byte_escape_requires_pure_ascii_substitutions() {
+    let binding = r#"{"kind":"byte_escape","module":"Temper.Example.Text","function":"entity","name":"quote_text"}"#;
+    let source = r#"export let entity(c: Int): String? {
+  if (c == 0) { "zero" } else if (c == 127) { "end" } else { null }
+}"#;
+    with_library("elixir-byte-escape", &[], |dir| {
+        let build = |src: &str, config: &str| {
+            fs::write(Path::new(dir).join("entity.temper"), src).unwrap();
+            fs::write(
+                Path::new(dir).join("elixir.bindings.json"),
+                format!("[{config}]"),
+            )
+            .unwrap();
+            tempest(&["build", "-b", "elixir", "-w", dir])
+        };
+        let (code, out, err) = build(source, binding);
+        assert_eq!(code, 0, "{out}{err}");
+        let text =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
+        assert!(text.contains(r#"[{0, "zero"}, {127, "end"}]"#), "{text}");
+        assert!(text.contains("def quote_text_to_iodata("), "{text}");
+        for invalid in [
+            source.replace("127", "128"),
+            source.replace("127", "0"),
+            source.replace("null", r#""fallback""#),
+            source.replace("if (c == 0)", r#"console.log("called"); if (c == 0)"#),
+        ] {
+            let (code, out, err) = build(&invalid, binding);
+            assert_ne!(code, 0);
+            assert!(
+                format!("{out}{err}").contains("ASCII comparisons"),
+                "{out}{err}"
+            );
+        }
+        let (code, out, err) = build(source, &binding.replace("quote_text", "end"));
+        assert_ne!(code, 0);
+        assert!(
+            format!("{out}{err}").contains("invalid Elixir function name"),
+            "{out}{err}"
+        );
+        let other = binding.replace("quote_text", "quote_text_to_iodata");
+        let (code, out, err) = build(source, &format!("{binding},{other}"));
+        assert_ne!(code, 0);
+        assert!(
+            format!("{out}{err}").contains("duplicate definition"),
+            "{out}{err}"
+        );
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_status_binding_requires_static_unique_numeric_keys() {
     let config = r#"[{"kind":"status","module":"Temper.Example.Status","function":"statuses"}]"#;
     with_library(
