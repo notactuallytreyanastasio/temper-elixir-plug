@@ -85,6 +85,41 @@ impl Generator<'_> {
         }
     }
 
+    // A literal switch returning arguments can use function heads. No
+    // branch-local work moves, and all arguments are still evaluated once
+    // by the caller. Avoid unreachable clauses for repeated literals.
+    pub(super) fn action_heads(
+        &self,
+        head: &str,
+        params: Kids,
+        args: &[String],
+        body: NodeId,
+    ) -> Option<String> {
+        let cases = self.literal_actions(params, body)?;
+        if cases.len() < 3 || self.p.nodes.list(params).iter().any(|&id| {
+            matches!(self.p.nodes.get(id), Node::Param { decl } if self.p.decls.get(decl).facts.contains(Facts::OPTIONAL))
+        }) {
+            return None;
+        }
+        let mut seen = std::collections::HashSet::new();
+        let mut clauses = vec![];
+        for (literal, index) in cases {
+            let mut patterns = vec!["_"; args.len()];
+            let subject;
+            if let Some(value) = literal {
+                if !seen.insert(value) {
+                    return None;
+                }
+                subject = super::string(value);
+                patterns[0] = &subject;
+            }
+            let selected = &args[index + 1];
+            patterns[index + 1] = selected;
+            clauses.push(format!("{head}({}), do: {selected}", patterns.join(", ")));
+        }
+        Some(clauses.join("\n"))
+    }
+
     // The nonempty branch can return the head, call a callback on it,
     // or bind it as the first operation and continue with the branch.
     // Do not move any intervening work or repeat an effectful receiver.

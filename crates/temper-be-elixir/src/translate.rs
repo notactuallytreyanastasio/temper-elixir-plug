@@ -339,6 +339,10 @@ impl Generator<'_> {
                             self.module_prefix("String")
                         ));
                     } else if !function.threaded
+                        && let Some(clauses) = self.action_heads(&head, params, &args, body)
+                    {
+                        defs.push(clauses);
+                    } else if !function.threaded
                         && let Some((first, second)) = self.literal_dispatch(params, body)
                     {
                         defs.push(format!(

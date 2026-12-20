@@ -8208,6 +8208,54 @@ fn elixir_cookie_overflow_requires_a_proven_wire_byte_bound() {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_literal_choices_use_heads_only_for_distinct_work_free_branches() {
+    let source = r#"
+export let choose(key: String, left: Int, right: Int, miss: Int): Int {
+  if (key == "á") { left } else if (key == "b") { right } else { miss }
+}
+export let repeated(key: String, left: Int, right: Int, miss: Int): Int {
+  if (key == "a") { left } else if (key == "a") { right } else { miss }
+}
+export let changed(key: String, left: Int, right: Int, miss: Int): Int {
+  if (key == "a") { left + 1 } else if (key == "b") { right } else { miss }
+}
+test("string choice keeps order and fallback") {
+  assert(choose("á", 1, 2, 3) == 1);
+  assert(choose("b", 1, 2, 3) == 2);
+  assert(choose("B", 1, 2, 3) == 3);
+  assert(repeated("a", 1, 2, 3) == 1);
+  assert(changed("a", 1, 2, 3) == 2);
+}
+"#;
+    with_library(
+        "elixir-string-choice",
+        &[("choice.temper", source)],
+        |dir| {
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            let text =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+            for expected in [
+                r#"def choose("á", left, _, _), do: left"#,
+                r#"def choose("b", _, right, _), do: right"#,
+                "def choose(_, _, _, miss), do: miss",
+                "def repeated(key, left, right, miss) do",
+                "def changed(key, left, right, miss) do",
+            ] {
+                assert!(text.contains(expected), "{text}");
+            }
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let (code, out, err) =
+                    tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                assert_eq!(code, 0, "{out}{err}");
+                assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_compiles_delivery_modes_only_for_matching_adapter_contracts() {
     let source = include_str!("../../temper-be-elixir/examples/plug/src/callbacks.temper");
     let binding = r#"[{"kind":"send_resp","module":"Temper.Example","function":"sendResponse","delivery":"deliveryMode"}]"#;
