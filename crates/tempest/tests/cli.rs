@@ -7626,6 +7626,56 @@ test("nullable FIFO elements, aliasing and independent handles") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_bits_preserves_shared_state_and_panics() {
+    let source = r#"
+test("bit vector aliases grow across word boundaries and clear independently") {
+  let bits = new DenseBitVector(-1);
+  let other = new DenseBitVector(2);
+  let alias = bits;
+  assert(!bits.get(-1));
+  assert(!bits.get(63));
+  alias.set(0, true);
+  bits.set(31, true);
+  bits.set(32, true);
+  bits.set(65, true);
+  bits.set(4096, false);
+  assert(!other.get(0));
+  assert(alias.get(0) && alias.get(31) && alias.get(32) && alias.get(65));
+  alias.set(31, false);
+  assert(bits.get(0) && !bits.get(31));
+  bits.set(32, false);
+  assert(!alias.get(32) && bits.get(65));
+}
+"#;
+    with_library("elixir-bits", &[("main.temper", source)], |dir| {
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_none() {
+            return;
+        }
+        let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+        assert_eq!(code, 0, "{out}{err}");
+        assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+        fs::write(
+            Path::new(dir).join("main.temper"),
+            r#"let bits = new DenseBitVector(1);
+bits.set(32, true);
+bits.set(32, false);
+bits.set(80, false);
+bits.set(-1, true);"#,
+        )
+        .unwrap();
+        for backend in ["interp", "elixir"] {
+            let (code, out, err) = tempest(&["run", "-w", dir, "--library", "a", "-b", backend]);
+            assert_ne!(code, 0, "{backend}: {out}{err}");
+            assert!(
+                format!("{out}{err}").contains("index -1 out of bounds for length 33"),
+                "{backend}: {out}{err}"
+            );
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_module_inputs_forward_handles_across_recursive_calls() {
     let source = r#"
 let counts = new MapBuilder<String, Int>();

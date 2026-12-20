@@ -2,6 +2,8 @@
 mod actors;
 #[path = "ascii.rs"]
 mod ascii;
+#[path = "bit_vector.rs"]
+mod bit_vector;
 #[path = "bounds.rs"]
 mod bounds;
 #[path = "builders.rs"]
@@ -1329,6 +1331,12 @@ end"#
             This {} => Ok(self.receiver.into()),
             New { args, .. } if self.effects.map_calls.contains(&id) && self.p.nodes.list(args).is_empty() => Ok(self.new_map_builder("{[], %{}}")),
             New { args, .. } if self.effects.list_calls.contains(&id) && self.p.nodes.list(args).is_empty() => Ok(self.new_list_builder("[]")),
+            New { ctor, args, .. } if self.qname(ctor) == "core.type DenseBitVector.constructor()" => {
+                let [capacity] = self.p.nodes.list(args) else {
+                    return Err(self.unsupported(id, "DenseBitVector constructor arity"));
+                };
+                self.new_bits(*capacity, lines)
+            }
             New { ctor, args, .. } if self.qname(ctor) == "core.type Deque.constructor()" && self.p.nodes.list(args).is_empty() => Ok(self.new_deque()),
             New { ctor, args, .. } if self.qname(ctor) == "core.type StringBuilder.constructor()" => {
                 if !self.p.nodes.list(args).is_empty() {

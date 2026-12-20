@@ -213,6 +213,9 @@ impl Generator<'_> {
             if self.effects.list_calls.contains(&id) {
                 return self.list_method(id, &q, receiver, args, lines);
             }
+            if let Some(method) = q.strip_prefix("core.type DenseBitVector.") {
+                return self.bits_method(id, method, receiver, args, lines);
+            }
             if let Some(method) = q.strip_prefix("core.type Deque.") {
                 return self.deque_method(id, method, receiver, args, lines);
             }

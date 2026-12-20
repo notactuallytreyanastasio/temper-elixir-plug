@@ -37,7 +37,7 @@ classes-property-order	pass
 functions-defaulting	non-literal or mutable module binding
 functions-named-args	non-literal or mutable module binding
 regression-minimal-repro	pass
-types-dense-bit-vector	New
+types-dense-bit-vector	pass
 types-deque	pass
 types-float-ops	core.type Float64.near()
 types-string-build	pass
