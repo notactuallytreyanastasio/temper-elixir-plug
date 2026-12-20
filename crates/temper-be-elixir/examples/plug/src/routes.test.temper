@@ -22,3 +22,17 @@ test("route hosts distinguish a missing host from an empty host and a prefix") {
   assert(routeHost<String>("api.", last, "*", prefix, exact) == "prefix api.");
   assert(routeHost<String>("api.org", last, "*", prefix, exact) == "exact api.org");
 }
+
+test("method matching distinguishes wildcard, literal and guard") {
+  let single: fn (String): String = fn (method: String): String { method };
+  let multiple: fn (List<String>): String = fn (methods: List<String>): String { "${methods[0]}|${methods[1]}" };
+  let empty: List<String> = [];
+  assert(routeMethods<String>(empty, "_", single, multiple) == "_");
+  assert(routeMethods<String>(["GET"], "_", single, multiple) == "GET");
+  assert(routeMethods<String>(["GET", "POST"], "_", single, multiple) == "GET|POST");
+}
+
+test("forwarded paths retain the declaring route including its glob") {
+  assert(nestedRoute(null, "/") == "/");
+  assert(nestedRoute("/user/:id/*glob", "/:action") == "/user/:id/*glob/:action");
+}

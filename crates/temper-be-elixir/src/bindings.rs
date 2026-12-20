@@ -97,6 +97,15 @@ enum Binding {
         accepts: String,
         connection: String,
     },
+    Router {
+        module: String,
+        function: String,
+        nested: String,
+        utils: String,
+        connection: String,
+        forward: String,
+        wrapper: String,
+    },
     RouterUtils {
         module: String,
         function: String,
@@ -485,6 +494,9 @@ impl Generator<'_> {
                     module, function, ..
                 }
                 | Binding::JsonParser {
+                    module, function, ..
+                }
+                | Binding::Router {
                     module, function, ..
                 }
                 | Binding::RouterUtils {
@@ -1032,6 +1044,41 @@ impl Generator<'_> {
             functions.push(body);
         }
         for binding in &bindings {
+            if let Binding::Router {
+                module,
+                utils,
+                connection,
+                forward,
+                wrapper,
+                ..
+            } = binding
+            {
+                if modules[module.as_str()].len() != 1 {
+                    return Err(format!(
+                        "{FILE}: router requires a dedicated module {module}"
+                    ));
+                }
+                if !matches!(definitions.get(&(utils,"split".to_owned(),1)),Some(Binding::RouterUtils{forward:f,wrapper:w,..}) if f==forward && w==wrapper)
+                {
+                    return Err(format!(
+                        "{FILE}: router requires router_utils in {utils} with matching forward and wrapper"
+                    ));
+                }
+                for (name, arity) in [
+                    ("put_private", 3),
+                    ("merge_private", 2),
+                    ("merge_assigns", 2),
+                ] {
+                    if !matches!(
+                        definitions.get(&(connection, name.to_owned(), arity)),
+                        Some(Binding::ConnMap { .. })
+                    ) {
+                        return Err(format!(
+                            "{FILE}: router requires {name}/{arity} in {connection}"
+                        ));
+                    }
+                }
+            }
             if let Binding::TestConnection {
                 module,
                 query_module,
@@ -1268,7 +1315,7 @@ impl Generator<'_> {
                 .any(|b| matches!(b, Binding::EtsStore { .. }));
         let needs_telemetry = bindings
             .iter()
-            .any(|b| matches!(b, Binding::Telemetry { .. }));
+            .any(|b| matches!(b, Binding::Telemetry { .. } | Binding::Router { .. }));
         let needs_plug = bindings.iter().any(|b| {
             !matches!(
                 b,
@@ -1832,6 +1879,7 @@ impl Generator<'_> {
                 | Binding::MediaType { .. }
                 | Binding::PlugParsers { .. }
                 | Binding::JsonParser { .. }
+                | Binding::Router { .. }
                 | Binding::RouterUtils { .. }
                 | Binding::Upload { .. }
                 | Binding::MultipartParser { .. }
@@ -2158,6 +2206,44 @@ end"
                         &media_predicate(accepts, "JSON")?,
                     );
                 return Ok(("parse".into(), 5, code));
+            }
+            Binding::Router {
+                nested,
+                utils,
+                connection,
+                forward,
+                wrapper,
+                ..
+            } => {
+                if !matches!((self.p.decls.type_params(decl),sig.params),
+                    ([t],[methods,any,single,multiple]) if opaque(sig.result,*t) && *any==sig.result
+                    && self.core_type(*methods,"core.type List") && self.p.types.args(*methods)==[TypeId::STRING]
+                    && self.matches_callback(*single,&[TypeId::STRING],sig.result)
+                    && self.matches_callback(*multiple,&[*methods],sig.result))
+                {
+                    return Err(
+                        "expected route methods with wildcard, single and multiple cases".into(),
+                    );
+                }
+                let (path, _, _, policy) = exported(nested)?;
+                if !self.p.decls.type_params(path).is_empty()
+                    || policy.result != TypeId::STRING
+                    || !matches!(policy.params,[base,TypeId::STRING] if self.p.types.nullable_of(TypeId::STRING)==Some(*base))
+                {
+                    return Err("expected nested route (String?, String): String".into());
+                }
+                let code = include_str!("router.ex")
+                    .trim_end()
+                    .replace("Temper.Portable.route_methods", &target)
+                    .replace(
+                        "Temper.Portable.nested_route",
+                        &format!("{}.{}", self.root, self.names.get(path)),
+                    )
+                    .replace("Temper.Utils", utils)
+                    .replace("Temper.Connection", connection)
+                    .replace("Temper.Forward", forward)
+                    .replace("Temper.Wrapper", wrapper);
+                return Ok(("match_path".into(), 1, code));
             }
             Binding::RouterUtils {
                 host,

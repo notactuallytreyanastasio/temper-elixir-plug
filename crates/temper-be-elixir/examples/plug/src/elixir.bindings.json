@@ -259,5 +259,10 @@
     "kind": "router_utils", "module": "Temper.Plug.Router.Utils", "function": "routeSegment",
     "host": "routeHost", "split": "splitPath", "forward": "Temper.Plug",
     "wrapper": "Temper.Plug.Conn.WrapperError"
+  },
+  {
+    "kind": "router", "module": "Temper.Plug.Router", "function": "routeMethods",
+    "nested": "nestedRoute", "utils": "Temper.Plug.Router.Utils", "connection": "Temper.Plug.Conn",
+    "forward": "Temper.Plug", "wrapper": "Temper.Plug.Conn.WrapperError"
   }
 ]

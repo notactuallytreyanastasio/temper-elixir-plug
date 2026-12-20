@@ -49,3 +49,21 @@ export let routeHost<T>(
     exact(host)
   }
 }
+
+// A single method can match directly in a function head. Multiple methods
+// need a guard, which the host must combine with the caller's guard.
+export let routeMethods<T>(
+  methods: List<String>, any: T, single: fn (String): T, multiple: fn (List<String>): T,
+): T {
+  if (methods.length == 0) {
+    any
+  } else if (methods.length == 1) {
+    single(methods[0])
+  } else {
+    multiple(methods)
+  }
+}
+
+export let nestedRoute(base: String?, path: String): String {
+  if (base == null) { path } else { "${base}${path}" }
+}
