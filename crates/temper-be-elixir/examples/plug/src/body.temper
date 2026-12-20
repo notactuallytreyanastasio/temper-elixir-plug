@@ -1,11 +1,16 @@
+export @fun interface AdapterUpdate<C, S>(next: S): C;
+export @fun interface AdapterAdvance<C, S>(conn: C, next: S): C;
+export @fun interface BodyReader<C, S, O, R>(state: S, options: O, update: AdapterUpdate<C, S>): R;
+export @fun interface AdapterUpgrade<C, S, P, A>(state: S, protocol: P, args: A, update: AdapterUpdate<C, S>): C;
+
 // The adapter decides whether a read advances the connection. On errors
 // it returns its result without invoking the continuation.
 export let readBody<C, S, O, R>(
   conn: C, state: S, options: O,
-  read: fn (S, O, update: fn (S): C): R,
-  advance: fn (C, S): C,
+  read: BodyReader<C, S, O, R>,
+  advance: AdapterAdvance<C, S>,
 ): R {
-  let update: fn (S): C = fn (next: S): C { advance(conn, next) };
+  let update: AdapterUpdate<C, S> = fn (next: S): C { advance(conn, next) };
   read(state, options, update)
 }
 
@@ -19,10 +24,10 @@ export let queryAdapter<S, R>(state: S, query: AdapterQuery<S, R>): R {
 // Only the adapter can supply the payload for an upgraded connection.
 export let upgradeAdapter<C, S, P, A>(
   conn: C, state: S, protocol: P, args: A,
-  upgrade: fn (S, P, A, update: fn (S): C): C,
-  advance: fn (C, S): C,
+  upgrade: AdapterUpgrade<C, S, P, A>,
+  advance: AdapterAdvance<C, S>,
 ): C {
-  let update: fn (S): C = fn (next: S): C { advance(conn, next) };
+  let update: AdapterUpdate<C, S> = fn (next: S): C { advance(conn, next) };
   upgrade(state, protocol, args, update)
 }
 

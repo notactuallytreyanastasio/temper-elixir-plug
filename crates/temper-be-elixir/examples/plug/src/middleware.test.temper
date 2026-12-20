@@ -339,11 +339,11 @@ test("session commit skips absent drops and distinguishes renewal from write") {
 
 test("body reads return a new connection only through the supplied continuation") {
   let advance: fn (Int, Int): Int = fn (conn: Int, state: Int): Int { conn + state };
-  let partial: fn (Int, Int, update: fn (Int): Int): Int = fn (
-    state: Int, limit: Int, update: fn (Int): Int,
+  let partial: BodyReader<Int, Int, Int, Int> = fn (
+    state: Int, limit: Int, update: AdapterUpdate<Int, Int>,
   ): Int { update(state + limit) };
-  let failed: fn (Int, Int, update: fn (Int): Int): Int = fn (
-    state: Int, limit: Int, update: fn (Int): Int,
+  let failed: BodyReader<Int, Int, Int, Int> = fn (
+    state: Int, limit: Int, update: AdapterUpdate<Int, Int>,
   ): Int { -1 };
   assert(readBody<Int, Int, Int, Int>(100, 10, 2, partial, advance) == 112);
   assert(readBody<Int, Int, Int, Int>(100, 10, 2, failed, advance) == -1);
@@ -362,8 +362,8 @@ test("a named adapter query can be reused across payloads") {
 
 test("a protocol upgrade forwards arguments and commits the new payload") {
   let advance: fn (String, Int): String = fn (conn: String, next: Int): String { "${conn}:${next}" };
-  let adapter: fn (Int, String, Int, update: fn (Int): String): String = fn (
-    state: Int, protocol: String, args: Int, update: fn (Int): String,
+  let adapter: AdapterUpgrade<String, Int, String, Int> = fn (
+    state: Int, protocol: String, args: Int, update: AdapterUpdate<String, Int>,
   ): String {
     if (protocol == "stream") { update(state * 10 + args) } else { "unsupported" }
   };

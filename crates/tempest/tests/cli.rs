@@ -5480,8 +5480,11 @@ fn elixir_upgrade_requires_a_fresh_payload_and_single_dispatch() {
             ),
             (
                 source
-                    .replace("args: A", "args: P")
-                    .replace("S, P, A, update:", "S, P, P, update:"),
+                    .replace("protocol: P, args: A,\n", "protocol: P, args: P,\n")
+                    .replace(
+                        "upgrade: AdapterUpgrade<C, S, P, A>",
+                        "upgrade: AdapterUpgrade<C, S, P, P>",
+                    ),
                 binding.to_owned(),
                 "expected opaque connection",
             ),
@@ -5657,8 +5660,11 @@ fn elixir_body_reader_requires_one_call_and_fresh_state() {
             ),
             (
                 source
-                    .replace("options: O", "options: S")
-                    .replace("S, O, update:", "S, S, update:"),
+                    .replace("state: S, options: O,\n", "state: S, options: S,\n")
+                    .replace(
+                        "read: BodyReader<C, S, O, R>",
+                        "read: BodyReader<C, S, S, R>",
+                    ),
                 binding.to_owned(),
                 "expected opaque connection",
             ),
