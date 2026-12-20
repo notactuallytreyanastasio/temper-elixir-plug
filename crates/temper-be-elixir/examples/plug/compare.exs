@@ -2364,6 +2364,20 @@ defmodule PlugParityTest do
     end
   end
 
+  test "only the exact unsupported reply becomes an upgrade argument error" do
+    for api <- [Plug.Conn, Temper.Plug.Conn],
+        reply <- [{:error, {:not_supported, make_ref()}}, {:ok, :extra, nil}, :not_supported] do
+      ref = make_ref()
+      initial = %{conn(:get, "/") | adapter: {UpgradeProbe, {ref, fn -> reply end}}}
+
+      error = assert_raise CaseClauseError, fn -> api.upgrade_adapter(initial, :custom, []) end
+      assert error.term === reply
+      assert_received {^ref, :custom, []}
+      refute_received {^ref, _, _}
+      refute_received {:plug_conn, :sent}
+    end
+  end
+
   test "upgrade rejects completed responses before dispatch" do
     for api <- [Plug.Conn, Temper.Plug.Conn],
         state <- [:upgraded, :file, :chunked, :sent, :unknown] do
@@ -2653,6 +2667,39 @@ defmodule PlugParityTest do
       assert Temper.Plug.Conn.read_body(input, opts) === expected
       assert_received {^ref, ^opts}
       refute_received {^ref, _}
+    end
+  end
+
+  test "each partial read passes its returned payload to exactly one next call" do
+    for api <- [Plug.Conn, Temper.Plug.Conn],
+        last <- [{:ok, <<0, 255>>, false}, {:error, {:timeout, make_ref()}}] do
+      first = make_ref()
+      second = make_ref()
+      third = make_ref()
+      finish = {third, last}
+      middle = {second, {:more, "", finish}}
+      initial = {first, {:more, <<128>>, middle}}
+      original = %{conn(:post, "/") | adapter: {BodyProbe, initial}}
+
+      assert {:more, <<128>>, a} = api.read_body(original, length: 1)
+      assert a === %{original | adapter: {BodyProbe, middle}}
+      assert_received {^first, [length: 1]}
+      assert {:more, "", b} = api.read_body(a, length: 0)
+      assert b === %{original | adapter: {BodyProbe, finish}}
+      assert_received {^second, [length: 0]}
+
+      case last do
+        {:ok, data, next} ->
+          assert api.read_body(b) === {:ok, data, %{original | adapter: {BodyProbe, next}}}
+
+        {:error, _} ->
+          assert api.read_body(b) === last
+      end
+
+      assert_received {^third, []}
+      refute_received {^first, _}
+      refute_received {^second, _}
+      refute_received {^third, _}
     end
   end
 

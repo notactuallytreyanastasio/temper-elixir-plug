@@ -97,7 +97,8 @@
     "kind": "adapter_conn", "module": "Temper.Plug.Conn.Adapter", "function": "buildRequest"
   },
   {
-    "kind": "upgrade_adapter", "module": "Temper.Plug.Conn", "function": "upgradeAdapter"
+    "kind": "upgrade_adapter", "module": "Temper.Plug.Conn", "function": "upgradeAdapter",
+    "reply": {"function": "adapterReply", "advanced": "AdapterAdvanced", "rejected": "AdapterRejected"}
   },
   {
     "kind": "adapter_query", "module": "Temper.Plug.Conn",
@@ -120,7 +121,8 @@
     "function": "readWhile", "media": "Temper.Plug.Conn.Utils"
   },
   {
-    "kind": "read_body", "module": "Temper.Plug.Conn", "function": "readBody"
+    "kind": "read_body", "module": "Temper.Plug.Conn", "function": "readBody",
+    "reply": {"function": "adapterReply", "advanced": "AdapterAdvanced", "rejected": "AdapterRejected"}
   },
   {
     "kind": "plug_session", "module": "Temper.Plug.Session",
