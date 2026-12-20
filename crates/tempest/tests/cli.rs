@@ -925,6 +925,113 @@ export let relay<C>(conn: C): C { preserve<C>(conn) }
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_connected_classes_share_only_aliases_and_keep_host_effects() {
+    let files = [
+        (
+            "main.temper",
+            r#"
+@connected
+export class Counter {
+  private var count: Int = 0;
+  public add(i: Int): Void { count += i; }
+  public total(): Int { count + 1000 }
+}
+let first = new Counter();
+let other = new Counter();
+let alias = first;
+first.add(2);
+console.log(first.total().toString());
+alias.add(3);
+console.log(first.total().toString());
+console.log(other.total().toString());
+console.log(alias.total().toString());
+
+@connected(["elixir"])
+export class Label(private value: String) {
+  public render(): String { "fallback" }
+}
+let label = new Label("host");
+console.log(label.render());
+console.log(label.render());
+
+@connected(["js"])
+export class Local {
+  public text(): String { "local" }
+}
+console.log(new Local().text());
+"#,
+        ),
+        ("_connected/Counter/constructor.ex", "fn -> 0 end"),
+        ("_connected/Counter/add.ex", "fn n, i -> {nil, n + i} end"),
+        ("_connected/Counter/total.ex", "fn n -> {n, n} end"),
+        ("_connected/Label/constructor.ex", "&Function.identity/1"),
+        (
+            "_connected/Label/render.ex",
+            r#"fn label -> IO.puts("render"); label end"#,
+        ),
+        ("_connected/Local/text.ex", "not selected"),
+    ];
+    with_library("elixir-connected-classes", &files, |dir| {
+        let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_eq!(code, 0, "{out}{err}");
+        let text =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        assert!(text.contains("defstruct [:value]"), "{text}");
+        assert!(
+            !text.contains("1000") && !text.contains("fallback"),
+            "{text}"
+        );
+        let fallback = "1002\n1005\n1000\n1005\nfallback\nfallback\nlocal\n";
+        for (backend, disabled, expected) in [
+            ("interp", false, fallback),
+            (
+                "elixir",
+                false,
+                "2\n5\n0\n5\nrender\nhost\nrender\nhost\nlocal\n",
+            ),
+            ("elixir", true, fallback),
+        ] {
+            if backend == "elixir" && temper_be_testkit::tool("ELIXIR", "elixir").is_none() {
+                continue;
+            }
+            let mut args = vec!["run", "-w", dir, "-b", backend, "--library", "a"];
+            if disabled {
+                args.push("--no-connected");
+            }
+            let (code, out, err) = tempest(&args);
+            assert_eq!(code, 0, "{out}{err}");
+            assert_eq!(out, expected, "{backend} {err}");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_connected_classes_report_missing_or_incompatible_methods() {
+    for (implementation, expected) in [
+        ("", "_connected/Label/render.ex"),
+        ("&String.length/2", "expected arity 1"),
+    ] {
+        let files = [
+            (
+                "main.temper",
+                r#"@connected export class Label { public render(): Int { 42 } }"#,
+            ),
+            ("_connected/Label/constructor.ex", "fn -> 0 end"),
+            ("_connected/Label/render.ex", implementation),
+        ];
+        with_library("elixir-connected-class-error", &files, |dir| {
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_ne!(code, 0);
+            assert!(format!("{out}{err}").contains(expected), "{out}{err}");
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir", "--no-connected"]);
+            assert_eq!(code, 0, "{out}{err}");
+        });
+    }
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_connected_requires_host_only_when_selected() {
     let source = r#"@connected export let select(): Int { 42 }"#;
     with_library(

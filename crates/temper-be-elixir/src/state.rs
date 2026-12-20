@@ -188,6 +188,7 @@ impl Effects {
         let mut list_calls = HashSet::new();
         let mut collection_users = HashSet::new();
         let mut maps = vec![];
+        let mut host_methods = vec![];
         let mut scan = |decl, body, private_list: bool, private_map: bool| {
             let summary = access.entry(decl).or_default();
             walk(p, body, &mut |id| {
@@ -269,7 +270,17 @@ impl Effects {
                         generator.map_update(params, body).is_some(),
                     )
                 }
-                Node::Method { decl, body, .. } => scan(decl, body, false, false),
+                Node::Method { decl, body, .. } => {
+                    if temper_tmpl::host::uses_host(
+                        p,
+                        p.decls.get(decl).owner,
+                        &[crate::BACKEND.name],
+                    ) {
+                        host_methods.push(decl);
+                    } else {
+                        scan(decl, body, false, false);
+                    }
+                }
                 Node::Field { decl } if p.decls.get(decl).facts.contains(Facts::VAR) => {
                     work.push(decl)
                 }
@@ -354,6 +365,13 @@ impl Effects {
             let d = p.decls.get(id);
             d.kind == DeclKind::Constructor && owners.contains(&d.owner)
         }));
+        // Host methods have no analyzable body, so callers already mark
+        // them opaque. Give every method on a mutable host the same ABI.
+        work.extend(
+            host_methods
+                .into_iter()
+                .filter(|&id| owners.contains(&p.decls.get(id).owner)),
+        );
         // Builder operations read or write an entry in the caller's heap.
         // As external calls they also prevent reuse across mutations.
         work.extend(callers.keys().copied().filter(|&target| {

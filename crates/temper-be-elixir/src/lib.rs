@@ -77,7 +77,7 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
     // that requires host code on this backend.
     for item in p.modules.iter().flat_map(|m| m.all_items()) {
         use temper_tmpl::Node::*;
-        let (Class { decl, .. } | Function { decl, .. }) = p.nodes.get(item) else {
+        let Function { decl, .. } = p.nodes.get(item) else {
             continue;
         };
         if temper_tmpl::host::uses_host(&p, decl, &[BACKEND.name]) {

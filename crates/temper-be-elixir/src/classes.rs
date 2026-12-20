@@ -408,6 +408,101 @@ impl Generator<'_> {
         candidates
     }
 
+    // The host owns one opaque value. Keep references and the shared heap
+    // in the wrapper so a host method can only replace its own value.
+    fn connected_class(&self, class: DeclId, members: &[NodeId]) -> Result<Vec<String>, String> {
+        let p = self.p;
+        let mutable = members.iter().any(|&id| {
+            matches!(p.nodes.get(id),
+            Node::Field { decl } if self.mutable(decl))
+        });
+        let identity = self.effects.needs_identity(class);
+        let keys = match (mutable, identity) {
+            (true, _) => ":temper_id",
+            (false, true) => ":temper_id, :value",
+            (false, false) => ":value",
+        };
+        let mut defs = vec![format!("defstruct [{keys}]")];
+        let mut paths = HashSet::new();
+        for &id in members {
+            let (decl, params) = match p.nodes.get(id) {
+                Node::Field { decl } if p.decls.get(decl).facts.contains(Facts::PRIVATE) => {
+                    continue;
+                }
+                Node::Method { decl, params, .. } => (decl, params),
+                _ => {
+                    return Err(self.unsupported(
+                        id,
+                        "connected classes require private fields and instance methods",
+                    ));
+                }
+            };
+            if self.member_visibility(decl) == "defp"
+                && p.decls.get(decl).kind != DeclKind::Constructor
+            {
+                continue;
+            }
+            let ctor = p.decls.get(decl).kind == DeclKind::Constructor;
+            if !matches!(
+                p.decls.get(decl).kind,
+                DeclKind::Method | DeclKind::Constructor
+            ) || !paths.insert(p.name(decl))
+                || p.signature(decl).is_some_and(|s| s.bubbles)
+            {
+                return Err(self.unsupported(id, "connected member signature"));
+            }
+            let params = self
+                .required_params(params)
+                .ok_or_else(|| self.unsupported(id, "optional connected class parameters"))?;
+            let mut args: Vec<_> = params
+                .iter()
+                .map(|&param| format!("input_{}", self.names.get(param)))
+                .collect();
+            let mut inputs = args.clone();
+            if !ctor {
+                inputs.insert(0, "value".into());
+                args.insert(
+                    0,
+                    if mutable {
+                        "%__MODULE__{temper_id: id}"
+                    } else {
+                        "%__MODULE__{value: value}"
+                    }
+                    .into(),
+                );
+            }
+            if mutable {
+                args.insert(0, "state".into());
+            }
+            let call = crate::connected::call(p, self.current, decl, &inputs)?;
+            let body = match (ctor, mutable) {
+                (true, true) => format!(
+                    "value = {call}\nid = make_ref()\n{{%__MODULE__{{temper_id: id}}, Elixir.Map.put(state, id, value)}}"
+                ),
+                (true, false) => {
+                    let key = if identity {
+                        "temper_id: make_ref(), "
+                    } else {
+                        ""
+                    };
+                    format!("%__MODULE__{{{key}value: {call}}}")
+                }
+                (false, true) => format!(
+                    "value = Elixir.Map.fetch!(state, id)\n{{result, updated}} = {call}\n{{result, Elixir.Map.put(state, id, updated)}}"
+                ),
+                (false, false) => call,
+            };
+            defs.push(format!(
+                "{} {}({}) do\n{}\nend",
+                self.member_visibility(decl),
+                self.member_name(decl),
+                args.join(", "),
+                indent(&body)
+            ));
+        }
+        Ok(defs)
+    }
+
     pub(super) fn class_def(&self, id: NodeId, decl: DeclId, members: Kids) -> Code {
         let name = self.names.get(decl);
         if !name.starts_with(|c: char| c.is_ascii_uppercase()) {
@@ -420,6 +515,12 @@ impl Generator<'_> {
             ..*self
         };
         let members = self.p.nodes.list(members);
+        if temper_tmpl::host::uses_host(self.p, decl, &[crate::BACKEND.name]) {
+            let defs = class.connected_class(decl, members)?;
+            return class
+                .finish_module(name, defs)
+                .map(|s| s.trim_end().to_owned());
+        }
         let initializer_only_members = class.initializer_only_members(members);
         let identity = self.effects.needs_identity(decl);
         let mut keys = vec![];

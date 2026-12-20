@@ -14,7 +14,10 @@ pub(crate) fn layouts(p: &Program, module: &Module, effects: &Effects) -> Layout
         let Node::Class { decl, members } = p.nodes.get(item) else {
             continue;
         };
-        if effects.needs_identity(decl) || !p.decls.type_params(decl).is_empty() {
+        if temper_tmpl::host::uses_host(p, decl, &[crate::BACKEND.name])
+            || effects.needs_identity(decl)
+            || !p.decls.type_params(decl).is_empty()
+        {
             continue;
         }
         let members = p.nodes.list(members);
