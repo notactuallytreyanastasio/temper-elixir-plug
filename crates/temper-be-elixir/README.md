@@ -1030,6 +1030,10 @@ The compiler generates host-facing callback modules from an optional
   List slices clamp both endpoints. A private builder with one append-all
   and an immediate snapshot becomes native list concatenation when both
   lists are local. A singleton literal on the left uses a native prepend.
+  A function that copies a local immutable list to a builder, calls
+  `reverse()` once and immediately returns `toList()` compiles to
+  `:lists.reverse/1`. The private builder never escapes, so the function
+  needs no heap argument.
 - Shared `ListBuilder<T>` values have reference identity. Each entry
   in the explicit state map holds its length and a reversed list. Appends
   and `removeLast` work at the head. Indexed operations, slices, copies

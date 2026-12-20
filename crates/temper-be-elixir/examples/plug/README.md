@@ -30,9 +30,9 @@ compiler path supplied in `TEMPER`.
 It checks SHA-256 digests of nine Hex archives and the upstream source
 archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
-loads the compiled middleware application and runs its 155 generated tests
+loads the compiled middleware application and runs its 156 generated tests
 plus two [request pipeline checks](request_pipeline_cases.exs),
-three [multipart lifecycle checks](upload_pipeline_cases.exs),
+four [multipart pipeline checks](upload_pipeline_cases.exs),
 four [route pipeline checks](route_pipeline_cases.exs),
 two [saved search checks](search_pipeline_cases.exs),
 two [mounted application checks](mounted_pipeline_cases.exs),
@@ -58,8 +58,8 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 108 tests include the same two request pipeline checks,
-three multipart lifecycle checks,
+status overrides for 418 and 998. Its 109 tests include the same two request pipeline checks,
+four multipart pipeline checks,
 four route pipeline checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, four error pipeline checks, six cart workflows, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, twenty-two Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
@@ -1051,6 +1051,39 @@ without a sent response. The tests check that all files disappear after
 either normal exit or forced termination of the failed request. Successful
 retries run in fresh tasks and exit normally.
 
+### Multipart parameter order
+
+Plug passes parts to the converter newest first. The default converter
+restores their original order, so repeated scalar names keep the last
+value and array elements keep their positions. Only a missing name is
+skipped. Custom converters still see the original parts.
+
+The [Temper implementation](src/multipart.temper) keeps each upload opaque.
+The generated Elixir passes the original tuple to the query decoder callback.
+
+```elixir
+defp wire_order(parts) do
+  :lists.reverse(parts)
+end
+
+def multipart_params(parts, initial, name_of, add) do
+  Enum.reduce(wire_order(parts), initial, fn part, decoder ->
+    name = name_of.(part)
+    if is_nil(name) do
+      decoder
+    else
+      add.(decoder, name, part)
+    end
+  end)
+end
+```
+
+The [pipeline tests](upload_pipeline_cases.exs) compare nine inputs under
+both `multipart/form-data` and `multipart/mixed`. They check the body and
+merged query parameters, including absent and empty names, repeated keys,
+nested fields, arrays of maps and files that share names with text.
+Upload comparisons use filenames and file contents because paths vary.
+
 ### Routed requests and follow-up responses
 
 The [route tests](route_pipeline_cases.exs) compile one application against
@@ -1664,7 +1697,7 @@ default to `true` when Plug's configuration is absent.
 | `:plug_multipart.boundary/0` | multipartBoundary | Encode 48 random bytes with standard Base64 |
 | `:plug_multipart.parse_headers/2` | multipartHeaders | Match boundaries and parse raw binary fields |
 | `:plug_multipart.parse_body/2` | multipartBody | Search and split raw binary chunks and retain incomplete delimiters |
-| Plug.Parsers.MULTIPART.init/1, parse/5, multipart_to_params/3 | acceptsMultipart, multipartField, multipartBudget, readWhile | Select fields and files, stream bytes and assemble parameters with the generated decoder |
+| Plug.Parsers.MULTIPART.init/1, parse/5, multipart_to_params/3 | acceptsMultipart, multipartField, multipartBudget, multipartParams, readWhile | Select fields and files, stream bytes and assemble parameters with the generated decoder |
 | Plug.Parsers.URLENCODED.init/1, parse/5 | parseForm | Check the media type, call the configured reader and decode successful bodies with the generated query module |
 | Plug.Conn.Query.encode/1,2 | queryFields | Build field paths in Temper and convert nested iodata to a binary at the boundary |
 | Plug.Conn.Query.decode/1,2,3,4 | queryPairs | Split raw pairs before form decoding and validate UTF-8 with native binary patterns |
@@ -3179,8 +3212,11 @@ before passing opaque host values into generated code.
   [Pipeline tests](multipart_budget_cases.exs) compare both consumers with
   Plug for binary uploads, UTF-8 validation and limits up to 2⁸⁰ bytes.
   Custom converters receive parts in reverse order, including unnamed
-  fields. The default converter restores wire order and skips unnamed
-  fields before query assembly. The dispatcher's optional `multipart`
+  fields. The required `params` entry selects the default converter.
+  It takes a list of opaque parts, an initial decoder, a nullable name
+  reader and a callback that adds one named part to the decoder.
+  [Temper restores wire order](#multipart-parameter-order) before query
+  assembly. The dispatcher's optional `multipart`
   setting redirects both `:multipart` and `Plug.Parsers.MULTIPART`.
   Without that setting the upstream module remains the default.
 
