@@ -1040,6 +1040,16 @@
       "to_change_id": "34afab09-0388-448c-8b18-096c1ff177e4",
       "weight": 1.0
     },
+    "36f1932e83f348b35fab": {
+      "author": "Codex",
+      "created_at": "2026-12-20T12:26:21.106613003+00:00",
+      "edge_id": "36f1932e83f348b35fab",
+      "edge_type": "leads_to",
+      "from_change_id": "809d7158-824a-48a9-823f-ea123990547f",
+      "rationale": "The local token API is ready for relative URLs.",
+      "to_change_id": "4489468d-21ed-4169-8da8-59866556cde9",
+      "weight": 1.0
+    },
     "36fabd0518dc5cc435ef": {
       "author": "Codex",
       "created_at": "2026-12-20T11:19:35.433618843+00:00",
@@ -1418,6 +1428,16 @@
       "from_change_id": "ad2585e0-8eb9-42d0-977a-d52bda429713",
       "rationale": "Both callback spellings pass including the fixture with an unused exported interface.",
       "to_change_id": "7a9945ca-3a66-46a5-affa-459efd9afa7f",
+      "weight": 1.0
+    },
+    "48111922a763fd37aed8": {
+      "author": "Codex",
+      "created_at": "2026-12-20T12:26:20.044939566+00:00",
+      "edge_id": "48111922a763fd37aed8",
+      "edge_type": "leads_to",
+      "from_change_id": "6281c7c1-c89f-4381-9493-24d384948548",
+      "rationale": "Interoperability and standalone dependency checks passed.",
+      "to_change_id": "809d7158-824a-48a9-823f-ea123990547f",
       "weight": 1.0
     },
     "48c137a8855123cce8a3": {
@@ -3558,6 +3578,16 @@
       "from_change_id": "30c3c7ea-90e9-4a7e-955c-df5b4eb4f746",
       "rationale": "Plug order and failure timing require direct enumeration",
       "to_change_id": "3cf9a10a-9bfc-435a-b99c-31646eb6f8c2",
+      "weight": 1.0
+    },
+    "aa55752335c0cd73faff": {
+      "author": "Codex",
+      "created_at": "2026-12-20T12:20:37.398622095+00:00",
+      "edge_id": "aa55752335c0cd73faff",
+      "edge_type": "leads_to",
+      "from_change_id": "1b7928e5-0c43-4e3c-9775-727218f16e5a",
+      "rationale": "Preserve state-only builds and use the established masking and comparison functions.",
+      "to_change_id": "6281c7c1-c89f-4381-9493-24d384948548",
       "weight": 1.0
     },
     "aaaa25a6b7d52db3acb2": {
@@ -6034,9 +6064,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Integrate Plug.Crypto for CSRF issuance and validation",
-      "updated_at": "2026-12-20T12:16:00.853128716+00:00"
+      "updated_at": "2026-12-20T12:26:20.533041650+00:00"
     },
     "1cab2a0c-4f53-4b67-8249-7675cd1012d1": {
       "author": "Codex",
@@ -7184,6 +7214,19 @@
       "title": "Port Plug.Logger by sharing deferred instrumentation and simplify literal division",
       "updated_at": "2026-12-20T03:55:37.828952125+00:00"
     },
+    "4489468d-21ed-4169-8da8-59866556cde9": {
+      "author": "Codex",
+      "change_id": "4489468d-21ed-4169-8da8-59866556cde9",
+      "created_at": "2026-12-20T12:26:20.858753392+00:00",
+      "description": "Compare relative paths and URI structs, configured process state, host cache reuse and reset using synthetic fixtures. Keep signing and key derivation in existing host libraries. Request middleware and its upstream file remain separate. Native gaps are two CSRF operations, seven Debugger exports and eight Cowboy exports.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Port host-specific CSRF issuance and per-host caching through established Plug.Crypto APIs",
+      "updated_at": "2026-12-20T12:26:20.858753392+00:00"
+    },
     "44943d99-5e3f-4964-ac6a-0dff786bb51d": {
       "author": "Codex",
       "change_id": "44943d99-5e3f-4964-ac6a-0dff786bb51d",
@@ -8079,6 +8122,20 @@
       "status": "completed",
       "title": "Implement native Plug.Conn.Adapter behaviour for the generated test transport",
       "updated_at": "2026-12-20T04:42:48.816376475+00:00"
+    },
+    "6281c7c1-c89f-4381-9493-24d384948548": {
+      "author": "Codex",
+      "change_id": "6281c7c1-c89f-4381-9493-24d384948548",
+      "created_at": "2026-12-20T12:20:36.792072192+00:00",
+      "description": "The Temper policy sequences cache lookup, lazy state selection, issuance and storage. Generated binary clauses validate sizes and reject decoding failures. Use OTP randomness, Plug.Crypto.mask and Plug.Crypto.masked_compare. Keep standalone state-only manifests free of Hex dependencies and add plug_crypto only for token-enabled projects or other existing consumers.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "979b63ea06e69ce283d4cd2d91be21805cf987c8"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Use a checked optional CSRF token policy and delegate masking to Plug.Crypto",
+      "updated_at": "2026-12-20T12:20:37.080860167+00:00"
     },
     "62a22512-b8ba-4224-b241-594afd18e865": {
       "author": "Codex",
@@ -8980,6 +9037,20 @@
       "status": "completed",
       "title": "Give the generated Plug application its own supervisor name and cookie key cache",
       "updated_at": "2026-12-20T10:28:08.883027228+00:00"
+    },
+    "809d7158-824a-48a9-823f-ea123990547f": {
+      "author": "Codex",
+      "change_id": "809d7158-824a-48a9-823f-ea123990547f",
+      "created_at": "2026-12-20T12:26:19.047931250+00:00",
+      "description": "Host 341/362, native 345/362. Confirmed standalone token issuance and verification with only OTP and plug_crypto, compiled imports, lazy cache behavior, rejection of malformed inputs, distinct states, task isolation and interoperability. Passed 139 tests on each target, 186 host and 38 native Mix checks, 204 comparisons, three profiles of 502 tests and 76 doctests, targeted CLI and Clippy. Full CSRF suite pending request middleware. Reassigned local capture in a portable test remains a separate compiler gap, with cache writes exercised in Mix.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "f808481e06396d83b5cd89028ac2d8df1d98cec1"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Seven CSRF exports verified with synthetic cross-implementation token round trips",
+      "updated_at": "2026-12-20T12:26:19.694791128+00:00"
     },
     "80d43c73-5b63-4742-9a03-a2be8834c064": {
       "author": "Codex",
