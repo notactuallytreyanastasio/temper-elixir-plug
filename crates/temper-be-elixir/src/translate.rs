@@ -789,6 +789,79 @@ end"#
         Ok(format!("(\n{}\n)", indent(&lines.join("\n"))))
     }
 
+    // A literal suffix of N scalars cannot match a string shorter than N,
+    // even though step clamps at the beginning. All four receivers must
+    // read the same local, so eliminating the extra reads loses no effects.
+    fn literal_suffix(&self, args: Kids) -> Option<String> {
+        use Node::*;
+        let n = &self.p.nodes;
+        let [slice, literal] = n.list(args) else {
+            return None;
+        };
+        let StringLit { value } = n.get(*literal) else {
+            return None;
+        };
+        let text = self.p.strings.get(value);
+        let CallMethod {
+            receiver,
+            method,
+            args,
+            ..
+        } = n.get(*slice)
+        else {
+            return None;
+        };
+        let Local { local } = n.get(receiver) else {
+            return None;
+        };
+        if self.qname(method) != "core.type String.slice()" {
+            return None;
+        }
+        let [start, stop] = n.list(args) else {
+            return None;
+        };
+        let method_args = |id, name: &str| match n.get(id) {
+            CallMethod {
+                receiver,
+                method,
+                args,
+                ..
+            } if self.qname(method) == name
+                && matches!(n.get(receiver),Local{local: other} if other==local) =>
+            {
+                Some(n.list(args))
+            }
+            _ => None,
+        };
+        let [end, by] = method_args(*start, "core.type String.step()")? else {
+            return None;
+        };
+        for id in [*stop, *end] {
+            if !method_args(id, "core.type String.get end()")?.is_empty() {
+                return None;
+            }
+        }
+        let delta = match n.get(*by) {
+            Int32Lit { value } => value,
+            Op { op, args, .. } if op.info()?.name == "Int32.neg" => {
+                let [arg] = n.list(args) else { return None };
+                let Int32Lit { value } = n.get(*arg) else {
+                    return None;
+                };
+                value.checked_neg()?
+            }
+            _ => return None,
+        };
+        (delta < 0 && delta.unsigned_abs() as usize == text.chars().count()).then(|| {
+            format!(
+                "{}String.ends_with?({}, {})",
+                self.module_prefix("String"),
+                self.names.get(local),
+                string(text)
+            )
+        })
+    }
+
     // A nonempty UTF-8 literal cannot begin inside a continuation byte.
     // Testing presence needs neither a StringIndex value nor a sentinel.
     pub(crate) fn literal_search(&self, id: NodeId) -> Option<(NodeId, &str)> {
@@ -1380,6 +1453,11 @@ end"#
             }
             Op { op, args, .. } => {
                 let name = op.info().unwrap().name;
+                if name == "String.eq"
+                    && let Some(suffix) = self.literal_suffix(args)
+                {
+                    return Ok(suffix);
+                }
                 if name == "String.cat"
                     && let Some(chain) = self.string_chain(id, lines)
                 {

@@ -506,3 +506,24 @@ test("multipart field names, empty files and extended names follow Plug preceden
   assert(multipartField<String>("x; name=f; filename*=utf-8''%CE%B1", field, "skip", file) == "decode %CE%B1");
   assert(multipartField<String>("x; name=f; filename*=UTF-8''x", field, "skip", file) == "f");
 }
+
+test("application JSON includes only exact and final structured suffixes") {
+  assert(acceptsJson("application", "json"));
+  assert(acceptsJson("application", "+json"));
+  assert(acceptsJson("application", "vnd+api+json"));
+  assert(acceptsJson("application", "π+json"));
+  assert(!acceptsJson("application", "json+other"));
+  assert(!acceptsJson("application", "x+json+other"));
+  assert(!acceptsJson("application", ""));
+  assert(!acceptsJson("application", "son"));
+  assert(!acceptsJson("text", "json"));
+}
+
+test("JSON scalars and nested objects are wrapped exactly once") {
+  let nest: fn (Int): Int = fn (value: Int): Int { value + 1 };
+  let fail: fn (Int): Int = fn (value: Int): Int { panic() };
+  assert(jsonParams<Int>(7, true, false, fail) == 7);
+  assert(jsonParams<Int>(7, true, true, nest) == 8);
+  assert(jsonParams<Int>(7, false, false, nest) == 8);
+  assert(jsonParams<Int>(7, false, true, nest) == 8);
+}

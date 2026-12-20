@@ -3227,7 +3227,7 @@ fn elixir_plug_string_and_branch_semantics() {
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 104 of 104\n"), "{out}{err}");
+            assert!(out.ends_with("Tests passed: 108 of 108\n"), "{out}{err}");
         }
         let (file, manifest) = files[0];
         let path = Path::new(dir).join(file);
@@ -4131,6 +4131,38 @@ test("captured binding observes later assignments") { assert(changed() == 6); }
             format!("{out}{err}").contains("reassigned or recursive binding"),
             "{out}{err}"
         );
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_literal_suffix_requires_same_local_and_scalar_count() {
+    let source = r#"
+export let exact(s: String): Boolean { s.slice(s.step(s.end, -2), s.end) == "π🐙" }
+export let wrongWidth(s: String): Boolean { s.slice(s.step(s.end, -6), s.end) == "π🐙" }
+export let otherStart(s: String, t: String): Boolean { s.slice(s.step(t.end, -2), s.end) == "ab" }
+export let otherEnd(s: String, t: String): Boolean { s.slice(s.step(s.end, -2), t.end) == "ab" }
+export let otherStep(s: String, t: String): Boolean { s.slice(t.step(s.end, -2), s.end) == "ab" }
+test("suffix width is measured in scalars") {
+  assert(exact("abπ🐙"));
+  assert(!exact("🐙"));
+  assert(!wrongWidth("abπ🐙"));
+  assert(!otherStart("zzab", "zz"));
+  assert(!otherEnd("zzab", "zz"));
+  assert(!otherStep("zzab", "zz"));
+}
+"#;
+    with_library("elixir-suffix", &[("suffix.temper", source)], |dir| {
+        let (status, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+        assert_eq!(status, 0, "{out}{err}");
+        let text =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        assert_eq!(text.matches("String.ends_with?(").count(), 1, "{text}");
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (status, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(status, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+        }
     });
 }
 

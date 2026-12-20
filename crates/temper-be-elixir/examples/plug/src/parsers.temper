@@ -25,3 +25,14 @@ let matchesMedia(pass: List<String>, exact: String, range: String, single: Boole
   }
   false
 }
+
+// A structured syntax suffix must be the final component.
+export let acceptsJson(media: String, subtype: String): Boolean {
+  media == "application" && (subtype == "json" ||
+    subtype.slice(subtype.step(subtype.end, -5), subtype.end) == "+json")
+}
+
+// A decoder may return any host term. Only unwrapped objects pass through.
+export let jsonParams<T>(value: T, object: Boolean, nestAll: Boolean, wrap: fn (T): T): T {
+  if (object && !nestAll) { value } else { wrap(value) }
+}
