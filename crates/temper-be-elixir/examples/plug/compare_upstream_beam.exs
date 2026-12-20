@@ -32,8 +32,10 @@ defmodule BeamComparison do
   end
 
   def compile(module, source, path) do
-    [{^module, beam}] = Code.compile_string(source, path)
-    [{^module, ^beam}] = Code.compile_string(source, path)
+    # Nested exceptions must compile in their original enclosing module.
+    # Select the requested BEAM without rewriting its source or line numbers.
+    {^module, beam} = List.keyfind(Code.compile_string(source, path), module, 0)
+    {^module, ^beam} = List.keyfind(Code.compile_string(source, path), module, 0)
     {:ok, ^module, chunks} = :beam_lib.all_chunks(beam)
     {:ok, {^module, [exports: exports]}} = :beam_lib.chunks(beam, [:exports])
     {:ok, {^module, stripped}} = :beam_lib.strip(beam)
@@ -59,6 +61,8 @@ defmodule BeamComparison do
     )
 
     if module in [Plug.Head, Plug.BadRequestError, Plug.TimeoutError, Plug.UploadError,
+                  Plug.CSRFProtection.InvalidCSRFTokenError,
+                  Plug.CSRFProtection.InvalidCrossOriginRequestError,
                   Plug.Router.InvalidSpecError, Plug.Router.MalformedURIError] do
       exact = not metadata or module in [Plug.Router.InvalidSpecError, Plug.UploadError]
       allowed = if exact, do: [], else: [~c"Dbgi", ~c"Docs", ~c"Line"]
@@ -86,6 +90,8 @@ for {module, file} <- [
       {Plug.BadRequestError, "exceptions"},
       {Plug.TimeoutError, "exceptions"},
       {Plug.UploadError, "upload"},
+      {Plug.CSRFProtection.InvalidCSRFTokenError, "csrf_protection"},
+      {Plug.CSRFProtection.InvalidCrossOriginRequestError, "csrf_protection"},
       {Plug.Router.InvalidSpecError, "router/utils"},
       {Plug.Router.MalformedURIError, "router/utils"}
     ] do

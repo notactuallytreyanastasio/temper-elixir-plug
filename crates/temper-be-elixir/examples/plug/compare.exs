@@ -263,6 +263,7 @@ defmodule PlugParityTest do
   test "native exception defaults, overrides and status dispatch agree with Plug" do
     for reference <- [
           Plug.BadRequestError, Plug.TimeoutError, Plug.Conn.NotSentError,
+          Plug.CSRFProtection.InvalidCSRFTokenError, Plug.CSRFProtection.InvalidCrossOriginRequestError,
           Plug.Conn.AlreadySentError, Plug.Conn.CookieOverflowError, Plug.Conn.InvalidHeaderError,
           Plug.Conn.InvalidQueryError, Plug.Router.InvalidSpecError, Plug.Router.MalformedURIError,
           Plug.Static.InvalidPathError, Plug.Parsers.RequestTooLargeError
