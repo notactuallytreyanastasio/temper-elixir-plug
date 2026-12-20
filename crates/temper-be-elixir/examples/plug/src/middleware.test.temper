@@ -599,3 +599,11 @@ test("request IDs accept both byte limits and generate only on a miss") {
   assert(requestId(values, fn (value: String): Int { 200 }, unexpected) == "first");
   assert(requestId(values, fn (value: String): Int { 201 }, generate) == "fresh");
 }
+
+test("only a prepared normal response selects delivery") {
+  assert(sendAction<Int>("unset", 1, 2, 3) == 1);
+  assert(sendAction<Int>("set", 1, 2, 3) == 2);
+  for (let state of ["set_file", "set_chunked", "file", "chunked", "sent", "upgraded", "other"]) {
+    assert(sendAction<Int>(state, 1, 2, 3) == 3);
+  }
+}

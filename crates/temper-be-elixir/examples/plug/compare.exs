@@ -1366,23 +1366,31 @@ defmodule PlugParityTest do
   end
 
   test "failed delivery and invalid states never notify the owner" do
-    base = conn(:get, "/")
+    base =
+      Plug.Conn.register_before_send(conn(:get, "/"), fn conn ->
+        send(self(), :delivery_callback)
+        conn
+      end)
 
     for module <- [Plug.Conn, Temper.Plug.Conn] do
       assert_raise ArgumentError, "cannot send a response that was not set", fn ->
         module.send_resp(base)
       end
 
-      for state <- [:set_file, :set_chunked, :file, :chunked, :sent, :upgraded] do
+      for state <- [:set_file, :set_chunked, :file, :chunked, :sent, :upgraded, :unknown] do
         assert_raise Plug.Conn.AlreadySentError, fn ->
           module.send_resp(%{base | state: state})
         end
       end
 
+      refute_received :delivery_callback
+
       assert_raise MatchError, fn ->
         module.send_resp(%{base | state: :set, adapter: {DeliveryProbe, :fail}})
       end
 
+      assert_received :delivery_callback
+      refute_received :delivery_callback
       refute_received {:plug_conn, :sent}
     end
   end

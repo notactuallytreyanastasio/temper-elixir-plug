@@ -244,7 +244,7 @@
   },
   {
     "kind": "send_resp", "module": "Temper.Plug.Conn",
-    "function": "sendResponse", "unsent": "isUnsent",
+    "function": "sendResponse", "action": "sendAction", "unsent": "isUnsent",
     "status_module": "Temper.Plug.Conn.Status", "cookie_module": "Temper.Plug.Conn.Cookies"
   },
   {

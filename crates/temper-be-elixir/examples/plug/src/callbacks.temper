@@ -10,6 +10,16 @@ export let runCallbacks<T>(callbacks: List<fn (T): T>, initial: T): T {
   }
 }
 
+// Select an action before running callbacks or contacting the adapter.
+// File and chunked responses use separate delivery paths.
+export let sendAction<T>(state: String, missing: T, deliver: T, sent: T): T {
+  if (state == "unset") {
+    missing
+  } else if (state == "set") {
+    deliver
+  } else { sent }
+}
+
 // A failed callback or delivery must leave the owner unnotified.
 export let sendResponse<T>(
   callbacks: List<fn (T): T>, initial: T,
