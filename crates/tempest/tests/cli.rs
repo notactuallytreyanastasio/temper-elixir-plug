@@ -3061,7 +3061,7 @@ fn elixir_plug_string_and_branch_semantics() {
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 46 of 46\n"), "{out}{err}");
+            assert!(out.ends_with("Tests passed: 48 of 48\n"), "{out}{err}");
         }
     });
 }
@@ -4286,4 +4286,32 @@ test("private folds and first match") {
             }
         },
     );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_literal_search_requires_nonempty_needle_and_default_start() {
+    let source =
+        r#"export let contains(text: String): Boolean { text.indexOf("東京") is StringIndex }"#;
+    with_library("elixir-search", &[("search.temper", source)], |dir| {
+        let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_eq!(code, 0, "{out}{err}");
+        let text =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        assert!(
+            text.contains(r#":binary.match(text, "東京") != :nomatch"#),
+            "{text}"
+        );
+        for changed in [
+            source.replace("東京", ""),
+            source.replace("東京\"", "東京\", text.end"),
+        ] {
+            fs::write(Path::new(dir).join("search.temper"), changed).unwrap();
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert!(
+                code != 0 && format!("{out}{err}").contains("external or generic type check"),
+                "{out}{err}"
+            );
+        }
+    });
 }

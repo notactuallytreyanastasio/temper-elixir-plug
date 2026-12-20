@@ -219,3 +219,10 @@ test("content type preserves the requested charset or omits it for null") {
   assert(contentType("application/json", null) == "application/json");
   assert(contentType("x", "") == "x; charset=");
 }
+
+test("file paths reject embedded nulls without changing other characters") {
+  assert(!invalidFilePath(""));
+  assert(!invalidFilePath("files/東京.txt"));
+  assert(invalidFilePath("\u{0}"));
+  assert(invalidFilePath("files/東京\u{0}.txt"));
+}

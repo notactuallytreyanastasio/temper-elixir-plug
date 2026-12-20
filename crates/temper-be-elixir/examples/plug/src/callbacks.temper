@@ -64,3 +64,8 @@ export let forwardPath(
   let prefix = path.slice(0, split);
   new Pair(path.slice(split, size), appendParts(script, prefix))
 }
+
+// File paths containing an embedded NUL cannot be passed to the adapter.
+export let invalidFilePath(path: String): Boolean {
+  path.indexOf("\u{0}") is StringIndex
+}

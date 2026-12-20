@@ -729,6 +729,36 @@ impl Generator<'_> {
         Ok(format!("(\n{}\n)", indent(&lines.join("\n"))))
     }
 
+    // A nonempty UTF-8 literal cannot begin inside a continuation byte.
+    // Testing presence needs neither a StringIndex value nor a sentinel.
+    pub(crate) fn literal_search(&self, id: NodeId) -> Option<(NodeId, &str)> {
+        let n = &self.p.nodes;
+        let Node::Is { value, ty } = n.get(id) else {
+            return None;
+        };
+        let Node::CallMethod {
+            method,
+            receiver,
+            args,
+            ..
+        } = n.get(value)
+        else {
+            return None;
+        };
+        let [needle, start] = n.list(args) else {
+            return None;
+        };
+        let Node::StringLit { value } = n.get(*needle) else {
+            return None;
+        };
+        let text = self.p.strings.get(value);
+        (self.core_type(ty, "core.type StringIndex")
+            && self.qname(method) == "core.type String.indexOf()"
+            && matches!(n.get(*start), Node::Omitted {})
+            && !text.is_empty())
+        .then_some((receiver, text))
+    }
+
     fn render(&self, id: NodeId, lines: &mut Vec<String>) -> Code {
         use Node::*;
         match self.p.nodes.get(id) {
@@ -747,6 +777,13 @@ impl Generator<'_> {
                 self.eval(value, lines)?
             )),
             Is { ty, value } => {
+                if let Some((receiver, needle)) = self.literal_search(id) {
+                    return Ok(format!(
+                        "(:binary.match({}, {}) != :nomatch)",
+                        self.eval(receiver, lines)?,
+                        string(needle)
+                    ));
+                }
                 let class = self.class_type(id, ty)?;
                 Ok(format!("is_struct({}, {class})", self.eval(value, lines)?))
             }
