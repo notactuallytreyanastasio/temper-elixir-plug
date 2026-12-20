@@ -2785,6 +2785,90 @@ test("observed operations keep order and aliasing") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_json_text_producer_matches_interpreter() {
+    let source = r#"
+let { JsonTextProducer } = import("std/json");
+
+export let values(out: JsonTextProducer): Void {
+  out.startArray();
+  out.nullValue();
+  out.booleanValue(true);
+  out.int32Value(-12);
+  out.int64Value(123456789012i64);
+  out.float64Value(2.5);
+  out.numericTokenValue("1e+03");
+  out.startObject();
+  out.endObject();
+  out.endArray();
+}
+
+test("nested events preserve order and raw number spelling") {
+  let p = new JsonTextProducer();
+  p.startObject();
+  p.objectKey("x");
+  values(p);
+  p.objectKey("x");
+  p.startArray();
+  p.endArray();
+  p.endObject();
+  assert(p.toJsonString() == '{"x":[null,true,-12,123456789012,2.5,1e+03,{}],"x":[]}');
+}
+test("an unfinished snapshot bubbles without losing the open array") {
+  let p = new JsonTextProducer();
+  let other = new JsonTextProducer();
+  let alias = p;
+  p.startArray();
+  let missing = alias.toJsonString() orelse "incomplete";
+  other.booleanValue(false);
+  alias.endArray();
+  assert(missing == "incomplete");
+  assert(p.toJsonString() == "[]");
+  assert(other.toJsonString() == "false");
+  p.nullValue();
+  assert((p.toJsonString() orelse "invalid") == "invalid");
+}
+test("keys and values escape control bytes using lowercase hex") {
+  let p = new JsonTextProducer();
+  p.startObject();
+  p.objectKey("π\n");
+  p.stringValue("\u000b\t\"\\茶");
+  p.endObject();
+  assert(p.toJsonString() == "{\"π\\n\":\"\\u000b\\t\\\"\\\\茶\"}");
+}
+test("mismatched containers and missing values bubble") {
+  let a = new JsonTextProducer();
+  a.startObject();
+  a.objectKey("missing");
+  a.endObject();
+  let b = new JsonTextProducer();
+  b.startArray();
+  b.endObject();
+  assert((a.toJsonString() orelse "bad") == "bad");
+  assert((b.toJsonString() orelse "bad") == "bad");
+}
+"#;
+    with_library(
+        "elixir-json-producer",
+        &[("producer.temper", source)],
+        |dir| {
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            let root = Path::new(dir).join("temper.out/elixir");
+            assert!(!root.join("std").exists());
+            let generated = fs::read_to_string(root.join("a/lib/main.ex")).unwrap();
+            assert!(generated.contains("def values(state, out)"));
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let (code, out, err) =
+                    tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                assert_eq!(code, 0, "{out}{err}");
+                assert!(out.ends_with("Tests passed: 8 of 8\n"), "{out}{err}");
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_string_builder_aliases_identity_and_failures() {
     let source = r#"
 export class Holder(public text: StringBuilder) {}

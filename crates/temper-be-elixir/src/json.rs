@@ -1,0 +1,79 @@
+//! std/json.JsonTextProducer shares the explicit heap used by StringBuilder.
+//! Its stack tracks separators and completion independently of emitted text.
+use super::{Generator, NodeId, expressions::Value};
+
+const NEW: &str = r#"defp temper_json_new(state) do
+  key = {:temper_json, make_ref()}
+  {key, Elixir.Map.put(state, key, {[:root], []})}
+end"#;
+
+const FINISH: &str = r#"defp temper_json_finish(state, key) do
+  case Elixir.Map.fetch!(state, key) do
+    {[:done], parts} -> Elixir.IO.iodata_to_binary(:lists.reverse(parts))
+    _ -> throw({:temper_bubble, state})
+  end
+end"#;
+
+impl Generator<'_> {
+    pub(super) fn new_json(&self) -> String {
+        self.helpers.borrow_mut().insert(NEW);
+        format!("temper_json_new({})", self.heap)
+    }
+
+    pub(super) fn json_method(
+        &self,
+        id: NodeId,
+        method: &str,
+        receiver: NodeId,
+        args: &[NodeId],
+        lines: &mut Vec<String>,
+    ) -> Result<Value, String> {
+        let state = self.heap;
+        let key = self.eval(receiver, lines)?;
+        let event = match (method, args) {
+            ("toJsonString()", []) => {
+                self.helpers.borrow_mut().insert(FINISH);
+                return Ok(Value::Ordered(format!(
+                    "temper_json_finish({state}, {key})"
+                )));
+            }
+            ("startObject()", []) => ":object".into(),
+            ("endObject()", []) => ":end_object".into(),
+            ("startArray()", []) => ":array".into(),
+            ("endArray()", []) => ":end_array".into(),
+            ("nullValue()", []) => r#"{:value, "null"}"#.into(),
+            ("objectKey()" | "stringValue()", [arg]) => {
+                self.helpers
+                    .borrow_mut()
+                    .insert(include_str!("json_quote.ex").trim_end());
+                let tag = if method == "objectKey()" {
+                    ":key"
+                } else {
+                    ":value"
+                };
+                format!("{{{tag}, temper_json_quote({})}}", self.eval(*arg, lines)?)
+            }
+            ("numericTokenValue()", [arg]) => format!("{{:value, {}}}", self.eval(*arg, lines)?),
+            ("int32Value()" | "int64Value()" | "booleanValue()", [arg]) => format!(
+                "{{:value, Elixir.Kernel.to_string({})}}",
+                self.eval(*arg, lines)?
+            ),
+            ("float64Value()", [arg]) => {
+                self.helpers
+                    .borrow_mut()
+                    .insert(include_str!("float_string.ex").trim_end());
+                format!(
+                    "{{:value, temper_float_string({})}}",
+                    self.eval(*arg, lines)?
+                )
+            }
+            _ => return Err(self.unsupported(id, method)),
+        };
+        self.helpers
+            .borrow_mut()
+            .insert(include_str!("json_emit.ex").trim_end());
+        Ok(Value::State(format!(
+            "temper_json_emit({state}, {key}, {event})"
+        )))
+    }
+}

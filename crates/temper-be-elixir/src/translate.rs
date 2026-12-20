@@ -24,6 +24,8 @@ mod expressions;
 mod exunit;
 #[path = "floats.rs"]
 mod floats;
+#[path = "json.rs"]
+mod json;
 #[path = "list_builders.rs"]
 mod list_builders;
 #[path = "map_builders.rs"]
@@ -1577,6 +1579,12 @@ end"#
                 if self.effects.list_calls.contains(&id) && self.p.nodes.list(args).is_empty() =>
             {
                 Ok(self.new_list_builder("[]"))
+            }
+            New { ctor, args, .. }
+                if self.qname(ctor) == "std/json.type JsonTextProducer.constructor()"
+                    && self.method_args(args).is_empty() =>
+            {
+                Ok(self.new_json())
             }
             New { ctor, args, .. }
                 if self.qname(ctor) == "core.type DenseBitVector.constructor()" =>

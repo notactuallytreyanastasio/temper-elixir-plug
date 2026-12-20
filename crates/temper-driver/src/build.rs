@@ -127,12 +127,12 @@ impl Built {
 }
 
 /// A uses section lists only the external declarations the program needs.
-fn uses_non_testing_std(p: &Program) -> bool {
+fn needs_elixir_std_package(p: &Program) -> bool {
     p.uses.iter().any(|library| {
         p.name(library.decl) == "std"
-            && p.decls
-                .ids()
-                .any(|d| p.decls.get(d).owner == library.decl && p.name(d) != "testing")
+            && p.decls.ids().any(|d| {
+                p.decls.get(d).owner == library.decl && !matches!(p.name(d), "testing" | "json")
+            })
     })
 }
 
@@ -199,10 +199,11 @@ pub fn build(
         }
         // std's output beside the libraries, which their tests and
         // imports of std's modules need, as `temper.out/BACKEND/std`, as
-        // Kotlin's. ExUnit implements std/testing directly, so an Elixir
-        // test alone needs std's interface but no compiled std library.
+        // Kotlin's. Elixir emits ExUnit and JSON helpers directly, so a
+        // consumer of those modules only needs the naming interface.
         if let Some(std) = &std
-            && (backend.name != "elixir" || programs.iter().any(|(_, p)| uses_non_testing_std(p)))
+            && (backend.name != "elixir"
+                || programs.iter().any(|(_, p)| needs_elixir_std_package(p)))
         {
             let dir = temper_out.join(backend.name);
             let result = translate(std, backend, None).and_then(|files| {

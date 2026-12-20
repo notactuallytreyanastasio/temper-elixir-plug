@@ -343,7 +343,10 @@ impl Effects {
                 .is_some_and(|name| {
                     matches!(
                         name.to_string().as_str(),
-                        "core.type StringBuilder" | "core.type Deque" | "core.type DenseBitVector"
+                        "std/json.type JsonTextProducer"
+                            | "core.type StringBuilder"
+                            | "core.type Deque"
+                            | "core.type DenseBitVector"
                     )
                 })
         }));

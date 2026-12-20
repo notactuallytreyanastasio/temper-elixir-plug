@@ -296,6 +296,9 @@ defp temper_string_operand(value), do: to_string(value)"#,
             if self.effects.list_calls.contains(&id) {
                 return self.list_method(id, &q, receiver, args, lines);
             }
+            if let Some(method) = q.strip_prefix("std/json.type JsonTextProducer.") {
+                return self.json_method(id, method, receiver, args, lines);
+            }
             if let Some(method) = q.strip_prefix("core.type DenseBitVector.") {
                 return self.bits_method(id, method, receiver, args, lines);
             }
