@@ -27,8 +27,25 @@ export let measureUpload<T>(
   initial: T, limit: Int, pending: fn (T): Boolean,
   advance: fn (T): T, chunkSize: fn (T): Int,
 ): UploadMeasure<T> {
+  readUpload<T>(initial, limit, pending, advance, chunkSize, true)
+}
+
+// Buffered uploads must stop retaining chunks as soon as the budget is exceeded.
+export let limitUpload<T>(
+  initial: T, limit: Int, pending: fn (T): Boolean,
+  advance: fn (T): T, chunkSize: fn (T): Int,
+): UploadMeasure<T> {
+  readUpload<T>(initial, limit, pending, advance, chunkSize, false)
+}
+
+let readUpload<T>(
+  initial: T, limit: Int, pending: fn (T): Boolean,
+  advance: fn (T): T, chunkSize: fn (T): Int, drain: Boolean,
+): UploadMeasure<T> {
   let start = new UploadMeasure<T>(initial, 0, false);
-  let more: fn (UploadMeasure<T>): Boolean = fn (m: UploadMeasure<T>): Boolean { pending(m.cursor) };
+  let more: fn (UploadMeasure<T>): Boolean = fn (m: UploadMeasure<T>): Boolean {
+    (drain || !m.tooLarge) && pending(m.cursor)
+  };
   let step: fn (UploadMeasure<T>): UploadMeasure<T> = fn (m: UploadMeasure<T>): UploadMeasure<T> {
     let next = advance(m.cursor);
     let length = chunkSize(next);

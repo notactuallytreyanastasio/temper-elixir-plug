@@ -44,3 +44,15 @@ test("a completed upload never asks the adapter for another read") {
   assert(empty.size == 0);
   assert(!empty.tooLarge);
 }
+
+test("buffered reads stop on the first excess byte even when more data follows") {
+  let pending: fn (Int): Boolean = fn (i: Int): Boolean { i < 3 };
+  let step: fn (Int): Int = fn (i: Int): Int { i + 1 };
+  let length: fn (Int): Int = fn (i: Int): Int { if (i == 1) { 4 } else { 1 } };
+  let over = limitUpload<Int>(0, 4, pending, step, length);
+  assert(over.tooLarge && over.cursor == 2 && over.size == 4);
+  let exact = limitUpload<Int>(0, 6, pending, step, length);
+  assert(!exact.tooLarge && exact.cursor == 3 && exact.size == 6);
+  let terminal = limitUpload<Int>(0, 5, pending, step, length);
+  assert(terminal.tooLarge && terminal.cursor == 3);
+}
