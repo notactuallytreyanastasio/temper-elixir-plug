@@ -2310,6 +2310,16 @@
       "to_change_id": "a888c851-ffb1-44ad-9d17-1b2219226fab",
       "weight": 1.0
     },
+    "5297ccee3208b584d257": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:32:57.194732572+00:00",
+      "edge_id": "5297ccee3208b584d257",
+      "edge_type": "leads_to",
+      "from_change_id": "83fda7cd-c6f3-404d-b63c-62310e5c10f2",
+      "rationale": "Continue closing observable shared-language gaps alongside Plug work",
+      "to_change_id": "8b17aed1-ce69-4b45-8390-5cd39cfc98d7",
+      "weight": 1.0
+    },
     "52989418dd443d16673c": {
       "author": "Codex",
       "created_at": "2026-12-20T18:01:00.501085231+00:00",
@@ -2348,6 +2358,16 @@
       "from_change_id": "c282e962-2b61-48e8-af8d-1796807d5a60",
       "rationale": "Check status boundaries, payload identity, unsupported responses and failures",
       "to_change_id": "f5f7b40b-f33f-493a-b31d-200926a6a60d",
+      "weight": 1.0
+    },
+    "54ece07caf21666c5ad2": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:30:55.517438461+00:00",
+      "edge_id": "54ece07caf21666c5ad2",
+      "edge_type": "leads_to",
+      "from_change_id": "1cb6a427-6ceb-40ca-9679-de535b6e69b9",
+      "rationale": "Full response comparison exposed a boundary case",
+      "to_change_id": "2ffaa481-5cfe-4d4b-98db-527dd54d4346",
       "weight": 1.0
     },
     "552345b6262d0f7d6097": {
@@ -5610,6 +5630,16 @@
       "to_change_id": "c3e727c2-f8b0-4948-9408-bdd623eee58a",
       "weight": 1.0
     },
+    "c82583253d695abc338a": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:30:01.710761144+00:00",
+      "edge_id": "c82583253d695abc338a",
+      "edge_type": "leads_to",
+      "from_change_id": "b0431ff5-e441-40be-9b49-960c97f60a51",
+      "rationale": "Keep process-wide environment changes isolated",
+      "to_change_id": "1cb6a427-6ceb-40ca-9679-de535b6e69b9",
+      "weight": 1.0
+    },
     "c851e731018f7d32da62": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T23:34:57.402020571+00:00",
@@ -6468,6 +6498,16 @@
       "from_change_id": "1a0ffe9d-055f-467c-9bef-a6ff8c5da55d",
       "rationale": "Use the export matrix to prioritize missing protocol support",
       "to_change_id": "432b8ea0-45d9-4356-8a76-3ea45fe57d56",
+      "weight": 1.0
+    },
+    "e5a19d8713f2aaf809d4": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:32:56.105721076+00:00",
+      "edge_id": "e5a19d8713f2aaf809d4",
+      "edge_type": "leads_to",
+      "from_change_id": "2ffaa481-5cfe-4d4b-98db-527dd54d4346",
+      "rationale": "Correct output and verify short, empty and complete windows",
+      "to_change_id": "83fda7cd-c6f3-404d-b63c-62310e5c10f2",
       "weight": 1.0
     },
     "e61fff43b5ac809f4173": {
@@ -8212,6 +8252,19 @@
       "title": "Select one connection struct per generated binding profile",
       "updated_at": "2026-12-20T11:03:48.934287675+00:00"
     },
+    "1cb6a427-6ceb-40ca-9679-de535b6e69b9": {
+      "author": "Codex",
+      "change_id": "1cb6a427-6ceb-40ca-9679-de535b6e69b9",
+      "created_at": "2026-12-20T18:30:01.492523655+00:00",
+      "description": "Use a synchronous test module and restore PLUG_EDITOR after each test. Compare the full response against pinned Plug with a real temporary source and missing paths.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Serialize editor configuration changes and compare complete debugger responses",
+      "updated_at": "2026-12-20T18:30:01.928203288+00:00"
+    },
     "1e506739-457e-4f9f-85df-5b332cc9b2a4": {
       "author": "Codex",
       "change_id": "1e506739-457e-4f9f-85df-5b332cc9b2a4",
@@ -9101,6 +9154,19 @@
       "status": "completed",
       "title": "Select the session source lazily and remove all matching cookie headers in Temper",
       "updated_at": "2026-12-20T04:49:14.176724319+00:00"
+    },
+    "2ffaa481-5cfe-4d4b-98db-527dd54d4346": {
+      "author": "Codex",
+      "change_id": "2ffaa481-5cfe-4d4b-98db-527dd54d4346",
+      "created_at": "2026-12-20T18:30:55.358113047+00:00",
+      "description": "A zero stack location selects up to five lines. Plug labels the last one zero and highlights it. Missing files and ordinary links matched independently.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "observation",
+      "status": "completed",
+      "title": "Line zero drops a source excerpt that Plug still renders",
+      "updated_at": "2026-12-20T18:30:55.701098412+00:00"
     },
     "30c3c7ea-90e9-4a7e-955c-df5b4eb4f746": {
       "author": "Codex",
@@ -12305,6 +12371,20 @@
       "title": "Lower guarded list head access and port Plug response content type handling",
       "updated_at": "2026-12-20T01:09:47.813137999+00:00"
     },
+    "83fda7cd-c6f3-404d-b63c-62310e5c10f2": {
+      "author": "Codex",
+      "change_id": "83fda7cd-c6f3-404d-b63c-62310e5c10f2",
+      "created_at": "2026-12-20T18:32:55.894249762+00:00",
+      "description": "Reproduced failing page before correction. Temper sets the window and generated Elixir uses the actual bounded excerpt length. 17 additional pages per consumer. 154 interpreter and 154 generated tests, 257 host and 96 native Mix checks passed. Generated upstream passed 565 tests and 76 doctests. Negative locations remain outside supported source annotations.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "c8e1990108bef2766d591398e7cb7c21ecc12038"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Zero-line debugger pages and editor links match Plug",
+      "updated_at": "2026-12-20T18:32:56.439143307+00:00"
+    },
     "8440d137-fbcb-495c-9093-6f5c85e0e33e": {
       "author": "Codex",
       "change_id": "8440d137-fbcb-495c-9093-6f5c85e0e33e",
@@ -12580,6 +12660,19 @@
       "status": "completed",
       "title": "Prove immutable Listed callback inputs at every direct invocation",
       "updated_at": "2026-12-20T06:03:06.743065586+00:00"
+    },
+    "8b17aed1-ce69-4b45-8390-5cd39cfc98d7": {
+      "author": "Codex",
+      "change_id": "8b17aed1-ce69-4b45-8390-5cd39cfc98d7",
+      "created_at": "2026-12-20T18:32:56.896494235+00:00",
+      "description": "Investigate classes-angle-call and classes in the shared matrix. Preserve distinct observable type values and verify actual logs and return behavior without fixture-specific erasure.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Check runtime type values and generic class results against the interpreter",
+      "updated_at": "2026-12-20T18:32:56.896494235+00:00"
     },
     "8b62b46c-cb60-4f0d-8770-3e1b57cc33c0": {
       "author": "Codex",
@@ -14005,9 +14098,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Compare debugger editor links and missing-source responses",
-      "updated_at": "2026-12-20T18:29:55.086175129+00:00"
+      "updated_at": "2026-12-20T18:32:56.657898832+00:00"
     },
     "b0abadbb-5d25-44b3-aa42-4411cb2f8a35": {
       "author": "Codex",
