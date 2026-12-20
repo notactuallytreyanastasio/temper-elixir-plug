@@ -105,6 +105,40 @@ impl Generator<'_> {
         Ok(lines.join("\n"))
     }
 
+    // Preserve the first computation and any shared prefix. The remaining
+    // operands are reads or literals, so reassociation cannot move effects
+    // or bindings across a concatenation.
+    pub(super) fn string_chain(&self, id: NodeId, lines: &mut Vec<String>) -> Option<Code> {
+        let n = &self.p.nodes;
+        let mut prefix = id;
+        let mut suffix = vec![];
+        while let Node::Op { op, args, .. } = n.get(prefix) {
+            let [left, right] = n.list(args) else { break };
+            if op.info()?.name != "String.cat"
+                || !matches!(n.get(*right), Node::Local { .. } | Node::StringLit { .. })
+                || (prefix != id
+                    && (self.cse.borrow().shared(prefix)
+                        || self.cse.borrow().lookup(prefix).is_some()))
+            {
+                break;
+            }
+            suffix.push(*right);
+            prefix = *left;
+        }
+        if suffix.len() < 2 {
+            return None;
+        }
+        Some((|| {
+            let mut text = format!("({}", self.eval(prefix, lines)?);
+            for part in suffix.into_iter().rev() {
+                text.push_str(" <> ");
+                text.push_str(&self.eval(part, lines)?);
+            }
+            text.push(')');
+            Ok(text)
+        })())
+    }
+
     pub(super) fn eval(&self, id: NodeId, lines: &mut Vec<String>) -> Code {
         let value = self.expression(id, lines)?;
         if let Value::Inline(ref code) = value

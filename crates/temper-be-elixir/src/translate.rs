@@ -1156,6 +1156,11 @@ impl Generator<'_> {
             }
             Op { op, args, .. } => {
                 let name = op.info().unwrap().name;
+                if name == "String.cat"
+                    && let Some(chain) = self.string_chain(id, lines)
+                {
+                    return chain;
+                }
                 if let [arg] = self.p.nodes.list(args) {
                     match (name, self.p.nodes.get(*arg)) {
                         ("Int32.neg", Int32Lit { value }) => {

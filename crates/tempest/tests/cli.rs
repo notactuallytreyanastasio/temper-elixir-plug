@@ -3021,6 +3021,9 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(!adapters.contains("= Plug.Conn.Cookies.encode("));
         assert!(adapters.contains("Temper.A.cookie_expiry("));
         assert!(adapters.contains("Temper.A.encode_cookie("));
+        assert!(
+            text.contains(r#"key <> "=" <> value <> "; path=" <> path <> domain_part <> expiry"#)
+        );
         assert!(adapters.contains("if Temper.A.invalid_file_path(path) do"));
         assert!(
             adapters.contains(
@@ -4441,4 +4444,61 @@ fn elixir_cookie_binding_checks_both_formatters_and_sender_dependency() {
             assert!(mix.contains("deps: []"), "{mix}");
         },
     );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_string_chains_preserve_shared_prefixes_and_callback_order() {
+    let source = r#"
+export let formatted(a: String, b: String, c: String): String {
+  let prefix = "${a}:${b}";
+  "${a}:${b} ${c} ${prefix}"
+}
+export let effects(f: fn (String): String, a: String): String {
+  "${f("one")}:${a} ${f("two")}!${a}"
+}
+"#;
+    with_library("elixir-chain", &[("chain.temper", source)], |dir| {
+        let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_eq!(code, 0, "{out}{err}");
+        let path = Path::new(dir).join("temper.out/elixir/a/lib/main.ex");
+        let text = fs::read_to_string(&path).unwrap();
+        assert!(
+            text.contains(r#"(prefix <> " " <> c <> " " <> prefix)"#),
+            "{text}"
+        );
+        let Some(elixir) = temper_be_testkit::tool("ELIXIR", "elixir") else {
+            return;
+        };
+        let result = std::process::Command::new(elixir)
+            .arg("-r")
+            .arg(path)
+            .args([
+                "-e",
+                r#"
+"a:b c a:b" = Temper.A.formatted("a", "b", "c")
+record = fn value -> send(self(), value); value end
+"one:x two!x" = Temper.A.effects(record, "x")
+for expected <- ["one", "two"] do
+  receive do
+    actual -> ^expected = actual
+  after
+    0 -> raise "missing callback"
+  end
+end
+receive do
+  _ -> raise "repeated callback"
+after
+  0 -> :ok
+end
+"#,
+            ])
+            .output()
+            .unwrap();
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+    });
 }
