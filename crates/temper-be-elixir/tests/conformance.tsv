@@ -52,7 +52,7 @@ types-list-reduce	core.type Listed.reduce()
 types-map	core.type Mapped.toList()
 algos-myers-diff	New
 classes-object-literals	Elixir currently requires one module per library
-control-flow-loops	Continue
+control-flow-loops	BlockValue
 interfaces-property-members	Interface
 semantics-constness	BlockValue
 casts-as-expr	Interface
