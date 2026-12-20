@@ -29,7 +29,7 @@ fn inventory() -> Vec<Case> {
 // The matrix records the first unsupported operation, never a runtime
 // failure. A newly translated case must pass before it can be promoted.
 fn evaluate(case: &Case, elixir: &str) -> String {
-    let p = kit::program(case);
+    let p = kit::program_for(case, temper_be_elixir::BACKEND.rules);
     let files = match temper_be_elixir::translate(&p) {
         Ok(files) => files,
         Err(e) => {
@@ -89,7 +89,7 @@ fn shared_functional_cases() {
             // The testkit opens a loopback server even for translation.
             if kit::NET.iter().any(|path| path.replace('/', "-") == key)
                 && std::env::var_os("TEMPER_ELIXIR_NET").is_none()
-                && expected.starts_with("another library's name: std/net.")
+                && expected == "core.async()"
             {
                 deferred += 1;
                 continue;

@@ -65,13 +65,13 @@ control-flow-async	core.async()
 control-flow-async-broken-early	New
 control-flow-async-waiters	core.async()
 control-flow-await-in-loop	New
-testing-asserts	another library's name: std/testing.type Test, without std's names
-regex-match	another library's name: std/regex.type Regex, without std's names
-regex-zero-advance	another library's name: std/regex.type Regex, without std's names
-types-date	another library's name: std/temporal.type Date, without std's names
-types-json-syntax-tree	another library's name: std/json.type JsonTextProducer, without std's names
-types-netresponse	another library's name: std/net.type NetRequest, without std's names
-types-netresponse-not-found	another library's name: std/net.type NetResponse, without std's names
+testing-asserts	non-literal or mutable module binding
+regex-match	GetField
+regex-zero-advance	non-literal or mutable module binding
+types-date	New
+types-json-syntax-tree	std/json.parseJson()
+types-netresponse	core.async()
+types-netresponse-not-found	core.async()
 classes	pass
 nullables	pass
 generics	pass
@@ -82,13 +82,13 @@ operators	pass
 string-order	pass
 jumps	pass (IR only)
 modules	Elixir requires a root module after its dependencies
-imports-library	another library's name: modules/core.type Ratio, without modules's names
-testing	another library's name: std/testing.type Test, without std's names
+imports-library	modules.sum()
+testing	non-literal or mutable module binding
 renamed	pass
 async-turns	New
 libraries	pass
 errors	pass
 triple	pass
 content-tags	pass
-json-adapters	another library's name: std/json.type JsonAdapter, without std's names
-reach	another library's name: std/testing.type Test, without std's names
+json-adapters	std/json.type JsonProducer.startObject()
+reach	non-literal or mutable module binding
