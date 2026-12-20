@@ -861,6 +861,8 @@ defmodule Upstream do
       true = {Temper.Middleware, :csrf_token, 4} in csrf_calls
       true = {Plug.Crypto, :mask, 2} in csrf_calls
       true = {Plug.Crypto, :masked_compare, 3} in csrf_calls
+      true = {Plug.Crypto.KeyGenerator, :generate, 2} in csrf_calls
+      true = {Plug.Crypto.MessageVerifier, :sign, 2} in csrf_calls
       true = {Temper.Middleware, :csrf_session_size, 1} in csrf_calls
       true = {Temper.Middleware, :csrf_session_key, 0} in csrf_calls
       true = {:crypto, :strong_rand_bytes, 1} in csrf_calls

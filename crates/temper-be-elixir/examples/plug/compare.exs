@@ -228,6 +228,31 @@ end
 defmodule PlugParityTest do
   use ExUnit.Case, async: true
 
+  test "Plug accepts a generated host token in a separate request process" do
+    fixture = String.duplicate("synthetic-fixture", 8)
+    target = "https://one.example/submit"
+
+    {state, token} =
+      Task.async(fn ->
+        :ok = Temper.Plug.CSRFProtection.load_state(fixture, nil)
+        token = Temper.Plug.CSRFProtection.get_csrf_token_for(target)
+        {Temper.Plug.CSRFProtection.dump_state(), token}
+      end)
+      |> Task.await()
+
+    conn =
+      Plug.Test.conn(:post, target)
+      |> Map.replace!(:secret_key_base, fixture)
+      |> Plug.Test.init_test_session(%{"_csrf_token" => state})
+      |> Plug.Conn.put_req_header("x-csrf-token", token)
+      |> Plug.CSRFProtection.call(Plug.CSRFProtection.init([]))
+      |> Plug.Conn.send_resp(200, "accepted")
+
+    assert Plug.Test.sent_resp(conn) == {200, conn.resp_headers, "accepted"}
+    assert Plug.Conn.get_session(conn, "_csrf_token") === state
+    assert Process.get(:plug_unmasked_csrf_token) == nil
+  end
+
   test "unfetched access matches every callback and never invokes an updater" do
     never = fn _ -> send(self(), :updated); :pop end
     for aspect <- [:cookies, :query_params, :params, :body_params, :other, nil, "cookies", "params"],

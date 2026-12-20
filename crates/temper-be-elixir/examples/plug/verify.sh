@@ -93,6 +93,11 @@ JSON
       :ok = Temper.State.load_state("fixture", nil)
       token = Temper.State.get_csrf_token()
       true = Temper.State.valid_state_and_csrf_token?(Temper.State.dump_state(), token)
+      ^token = Temper.State.get_csrf_token_for("/relative")
+      signed = Temper.State.get_csrf_token_for("//one.example")
+      ^signed = Temper.State.get_csrf_token_for(%URI{host: "one.example"})
+      key = Plug.Crypto.KeyGenerator.generate("fixture", Temper.State.dump_state())
+      {:ok, <<_::binary-size(24), "one.example">>} = Plug.Crypto.MessageVerifier.verify(signed, key)
       ^token = Temper.State.delete_csrf_token()
       IO.puts("Standalone CSRF token round trip passed")
     '
