@@ -33,6 +33,15 @@ cp "$fixture/csrf_middleware_cases.exs" test/csrf_middleware_test.exs
 cp "$fixture/debugger_cases.exs" test/debugger_test.exs
 # Compile these before consolidation, as a downstream application would.
 cat >lib/exceptions.ex <<'EXCEPTIONS'
+defmodule Consumer.ActionError do
+  defexception message: "test action"
+end
+
+defimpl Temper.Plug.Exception, for: Consumer.ActionError do
+  def status(_), do: 409
+  def actions(_), do: [%{label: "Retry <job>", handler: {Process, :send, [self(), :retried, []]}}]
+end
+
 defmodule Consumer.LegacyError do
   defexception message: "legacy", plug_status: 404
 end

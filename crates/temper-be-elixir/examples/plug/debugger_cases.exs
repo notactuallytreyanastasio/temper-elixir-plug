@@ -136,6 +136,74 @@ defmodule Consumer.DebuggerTest do
     def call(conn, :ok), do: conn
   end
 
+  @action_path "/__plug__/debugger/action"
+  @fixture String.duplicate("debugger-fixture", 5)
+
+  defp action_request(form) do
+    Test.conn(:post, @action_path, URI.encode_query(form))
+    |> Conn.put_req_header("content-type", "application/x-www-form-urlencoded")
+    |> Map.replace!(:secret_key_base, @fixture)
+  end
+
+  test "generated HTML submits a signed action through the URL-encoded parser exactly once" do
+    conn =
+      Test.conn(:get, "/jobs?x=1&y=2")
+      |> Conn.put_req_header("accept", "text/html")
+      |> Map.replace!(:secret_key_base, @fixture)
+
+    page = Debugger.render(conn, 409, :error, %Consumer.ActionError{}, [], [])
+    assert page.resp_body =~ "Retry &lt;job&gt;"
+    assert page.resp_body =~ ~s(name="last_path" value="/jobs?x=1&amp;y=2")
+    [_, token] = Regex.run(~r/name="encoded_handler" value="([^"]+)"/, page.resp_body)
+    refute_received :retried
+
+    request = action_request(%{"encoded_handler" => token, "last_path" => "/jobs?x=1&y=2"})
+    sent = Endpoint.call(request, :ok)
+    assert sent.halted
+    assert_received :retried
+    refute_received :retried
+    assert {302, headers, ""} = Test.sent_resp(sent)
+    assert {"location", "/jobs?x=1&y=2"} in headers
+  end
+
+  test "generated action tokens interoperate with Plug and default to the root path" do
+    conn = %{Test.conn(:get, "/") | secret_key_base: @fixture}
+
+    [%{encoded_handler: token}] =
+      Debugger.encoded_actions_for_exception(%Consumer.LegacyError{}, conn)
+
+    assert {:ok, {IO, :puts, ["retry"]}} =
+             Plug.Crypto.verify(@fixture, "plug-debugger-actions", token)
+
+    assert Debugger.encoded_actions_for_exception(%Consumer.CustomError{}, conn) == []
+
+    token =
+      Plug.Crypto.sign(
+        @fixture,
+        "plug-debugger-actions",
+        {Process, :send, [self(), :retried, []]}
+      )
+
+    sent = Debugger.run_action(action_request(%{"encoded_handler" => token}))
+    assert_received :retried
+    assert sent.halted
+    assert Conn.get_resp_header(sent, "location") == ["/"]
+  end
+
+  test "missing or invalid actions are rejected and unrelated routes still reach the endpoint" do
+    for fields <- [%{}, %{"encoded_handler" => "invalid"}] do
+      assert_raise RuntimeError, "could not run Plug.Debugger action", fn ->
+        Debugger.run_action(action_request(fields))
+      end
+    end
+
+    refute_received :retried
+
+    for conn <- [Test.conn(:get, @action_path), Test.conn(:post, "/elsewhere")] do
+      assert Endpoint.call(conn, :ok) == conn
+    end
+  end
+
   test "generated dispatch preserves an existing host wrapper and its stack" do
     stack = [{Endpoint, :call, 2, [file: ~c"endpoint.ex", line: 17]}]
     conn = Test.conn(:get, "/wrapped")
