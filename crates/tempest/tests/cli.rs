@@ -2980,6 +2980,9 @@ fn elixir_plug_string_and_branch_semantics() {
         let adapters =
             fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
         assert_eq!(adapters.matches("@behaviour Plug").count(), 2);
+        let project =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/mix.exs")).unwrap();
+        assert!(project.contains(r#"{:plug, "~> 1.18.1"}"#), "{project}");
         assert!(adapters.contains("defp run_steps(current, [step | steps], level)"));
         assert!(!adapters.contains("Temper.A.run_steps("));
         assert!(adapters.contains("Temper.A.forward_path(path, script, requested)"));
@@ -3919,6 +3922,32 @@ conn = struct(Plug.Conn)
                     String::from_utf8_lossy(&result.stderr)
                 );
             }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_mix_uses_library_metadata_without_unneeded_dependencies() {
+    let config = "    export let name = \"sample-lib\";\n    export let version = \"1.2.0\";\n";
+    with_library(
+        "elixir-mix",
+        &[
+            ("config.temper.md", config),
+            ("value.temper", "export let answer(): Int { 42 }"),
+        ],
+        |dir| {
+            let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+            assert_eq!(code, 0, "{out}{err}");
+            let root = Path::new(dir).join("temper.out/elixir/sample-lib");
+            let project = fs::read_to_string(root.join("mix.exs")).unwrap();
+            for field in ["app: :temper_sample_lib", "version: \"1.2.0\"", "deps: []"] {
+                assert!(project.contains(field), "{project}");
+            }
+            assert_eq!(
+                fs::read_to_string(root.join("test/test_helper.exs")).unwrap(),
+                "ExUnit.start()\n"
+            );
         },
     );
 }

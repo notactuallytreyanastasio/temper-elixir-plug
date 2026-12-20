@@ -102,7 +102,7 @@ impl Generator<'_> {
             );
         }
         Ok(format!(
-            "Code.require_file(\"../lib/main.ex\", __DIR__)\nExUnit.start()\n{}.temper_main()\n\n{}",
+            "unless Code.ensure_loaded?({0}), do: Code.require_file(\"../lib/main.ex\", __DIR__)\nExUnit.start()\n{0}.temper_main()\n\n{1}",
             self.root,
             suite.finish_scope(defs)?
         ))

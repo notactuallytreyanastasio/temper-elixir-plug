@@ -98,8 +98,13 @@ fn module_name(name: &str) -> bool {
         })
 }
 
+pub(crate) struct HostModule {
+    pub text: String,
+    pub needs_plug: bool,
+}
+
 impl Generator<'_> {
-    pub(crate) fn bindings(&self, m: &Module) -> Result<Option<String>, String> {
+    pub(crate) fn bindings(&self, m: &Module) -> Result<Option<HostModule>, String> {
         let Some(file) = self.p.host.files.iter().find(|file| file.path == FILE) else {
             return Ok(None);
         };
@@ -201,21 +206,26 @@ impl Generator<'_> {
             }
             modules.entry(module).or_default().push(body);
         }
-        Ok(Some(
-            modules
-                .into_iter()
-                .map(|(module, mut functions)| {
-                    if let Some(values) = states.get(module) {
-                        functions.insert(0, format!("@unsent [{values}]"));
-                    }
-                    format!(
-                        "defmodule {module} do\n{}\nend\n",
-                        indent(&functions.join("\n\n"))
-                    )
-                })
-                .collect::<Vec<_>>()
-                .join("\n"),
-        ))
+        let needs_plug = bindings.iter().any(|b| {
+            !matches!(
+                b,
+                Binding::ByteEscape { .. } | Binding::StringOrFalse { .. } | Binding::Status { .. }
+            )
+        });
+        let text = modules
+            .into_iter()
+            .map(|(module, mut functions)| {
+                if let Some(values) = states.get(module) {
+                    functions.insert(0, format!("@unsent [{values}]"));
+                }
+                format!(
+                    "defmodule {module} do\n{}\nend\n",
+                    indent(&functions.join("\n\n"))
+                )
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
+        Ok(Some(HostModule { text, needs_plug }))
     }
 
     // Project only a complete, effect-free literal predicate. Never

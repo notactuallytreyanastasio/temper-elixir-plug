@@ -1,0 +1,39 @@
+//! A generated library can be compiled standalone or consumed as a Mix path dependency.
+use crate::translate::string;
+use temper_tmpl::{
+    naming,
+    version::{self, Spelling},
+};
+
+pub fn project(alias: &str, version: &str, needs_plug: bool) -> String {
+    // The validated module alias is ASCII. Prefix applications to avoid
+    // shadowing host applications such as :plug, :mix or :logger.
+    let library = alias.strip_prefix("Temper.").unwrap();
+    let app = naming::snake_case(library);
+    let version = string(&version::respell(
+        if version.is_empty() { "0.0.0" } else { version },
+        Spelling::SemVer,
+    ));
+    let deps = if needs_plug {
+        r#"[{:plug, "~> 1.18.1"}]"#
+    } else {
+        "[]"
+    };
+    format!(
+        r#"defmodule TemperMix.{library} do
+  use Mix.Project
+
+  def project do
+    [
+      app: :temper_{app},
+      version: {version},
+      elixir: "~> 1.18",
+      deps: {deps}
+    ]
+  end
+
+  def application, do: [extra_applications: [:logger]]
+end
+"#
+    )
+}

@@ -3,6 +3,7 @@ mod bindings;
 mod copies;
 mod cse;
 mod init;
+mod mix;
 mod names;
 #[cfg(any(unix, windows))]
 mod runner;
@@ -123,17 +124,29 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
         needs_wrap: &std::cell::Cell::new(false),
     };
     let text = generator.module(module)?;
+    let host = generator.bindings(module)?;
+    let needs_plug = host.as_ref().is_some_and(|h| h.needs_plug);
     let mut files = vec![
+        OutFile {
+            path: format!("{name}/mix.exs"),
+            text: mix::project(&alias, &p.library.version, needs_plug),
+        },
+        OutFile {
+            path: format!("{name}/test/test_helper.exs"),
+            text: "ExUnit.start()\n".into(),
+        },
         OutFile {
             path: format!("{name}/lib/main.ex"),
             text,
         },
         OutFile {
             path: format!("{name}/run.exs"),
-            text: format!("Code.require_file(\"lib/main.ex\", __DIR__)\n{alias}.temper_main()\n"),
+            text: format!(
+                "unless Code.ensure_loaded?({alias}), do: Code.require_file(\"lib/main.ex\", __DIR__)\n{alias}.temper_main()\n"
+            ),
         },
     ];
-    if let Some(text) = generator.bindings(module)? {
+    if let Some(bindings::HostModule { text, .. }) = host {
         files.push(OutFile {
             path: format!("{name}/lib/bindings.ex"),
             text,
