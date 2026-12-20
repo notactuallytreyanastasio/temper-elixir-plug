@@ -162,9 +162,14 @@ impl Effects {
                         && let Node::CallMethod { args, .. } = p.nodes.get(id)
                         && let [callback] = p.nodes.list(args)
                         && let Node::FunctionLiteral { decl, body, .. } = p.nodes.get(*callback)
-                        && generator.qname(target) == "core.type Listed.map()"
                     {
-                        maps.push((id, decl, body));
+                        match generator.qname(target).as_str() {
+                            "core.type Listed.map()" => maps.push((id, decl, body, false)),
+                            "core.type Mapped.forEach()" | "core.type Mapped.toListWith()" => {
+                                maps.push((id, decl, body, true))
+                            }
+                            _ => {}
+                        }
                     }
                     if test_op(p, target).is_some() {
                         test_calls.insert(target);
@@ -305,14 +310,18 @@ impl Effects {
         // The enclosing scan already includes effects in the callback body.
         // Decide the callback ABI after transitive callees have been resolved.
         // A stateful receiver alone does not make the callback stateful.
-        for (call, callback, body) in maps {
+        for (call, callback, body, keyed) in maps {
             let mut stateful = false;
             walk(p, body, &mut |id| {
                 stateful |= effects.returns_pair(p, id);
             });
             if stateful {
                 effects.threaded.insert(callback);
-                effects.list_calls.insert(call);
+                if keyed {
+                    effects.map_calls.insert(call);
+                } else {
+                    effects.list_calls.insert(call);
+                }
             }
         }
         effects

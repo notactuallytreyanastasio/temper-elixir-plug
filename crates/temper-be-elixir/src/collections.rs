@@ -605,18 +605,22 @@ impl Generator<'_> {
         Ok(())
     }
 
+    pub(super) fn inline_callback(&self, callback: NodeId) -> Code {
+        let Node::FunctionLiteral { decl, body, .. } = self.p.nodes.get(callback) else {
+            unreachable!()
+        };
+        self.check_callback(callback, decl, body, false)?;
+        self.literal(callback, false)
+    }
+
     pub(super) fn stateful_map(
         &self,
         receiver: NodeId,
         callback: NodeId,
         lines: &mut Vec<String>,
     ) -> Code {
-        let Node::FunctionLiteral { decl, body, .. } = self.p.nodes.get(callback) else {
-            unreachable!()
-        };
-        self.check_callback(callback, decl, body, false)?;
         let items = self.list_snapshot(receiver, self.eval(receiver, lines)?);
-        let function = self.literal(callback, false)?;
+        let function = self.inline_callback(callback)?;
         Ok(format!(
             "{}Enum.map_reduce({items}, {}, {function})",
             self.module_prefix("Enum"),

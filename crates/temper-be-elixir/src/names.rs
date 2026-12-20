@@ -86,6 +86,8 @@ pub(super) const RESERVED: &[&str] = &[
     "temper_map_view",
     "temper_map_table",
     "temper_map_get",
+    "temper_map_visit",
+    "temper_map_transform",
     "temper_map_collect",
     "temper_map_each",
     "temper_ordered_map",

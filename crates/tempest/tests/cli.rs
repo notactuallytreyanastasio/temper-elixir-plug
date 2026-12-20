@@ -6025,6 +6025,43 @@ test("lookup keeps last value and traversal keeps first position") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_map_callbacks_snapshot_the_source_and_carry_live_state() {
+    let source = r#"
+let items = new MapBuilder<String, Int>();
+items["z"] = 1;
+items["a"] = 2;
+items.forEach { key, value =>
+  if (key == "z") { items["a"] = 9; }
+  console.log("${key}=${value} now=${items.getOr(key, -1)}");
+}
+let digits = items.toListWith { (key, value): Int =>
+  items["a"] = items.getOr("a", 0) + 1;
+  if (key == "z") { return value; }
+  items.getOr(key, 0)
+};
+console.log(digits.join(",") { d => d.toString() });
+console.log("${items.getOr("a",0)}");
+let frozen = items.toMap();
+frozen.forEach { key, value => items[key] = value + 1; }
+console.log("${items.getOr("a", 0)} frozen=${frozen.getOr("a", 0)}");
+"#;
+    with_library("elixir-map-visit", &[("visit.temper", source)], |dir| {
+        for backend in ["interp", "elixir"] {
+            if backend == "elixir" && temper_be_testkit::tool("ELIXIR", "elixir").is_none() {
+                continue;
+            }
+            let (code, out, err) = tempest(&["run", "-w", dir, "--library", "a", "-b", backend]);
+            assert_eq!(code, 0, "{backend}: {out}{err}");
+            assert_eq!(
+                out, "z=1 now=1\na=2 now=9\n1,11\n11\n12 frozen=11\n",
+                "{backend}: {err}"
+            );
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_shared_map_builders_preserve_order_aliases_and_snapshots() {
     let source = r#"
 let read(values: Mapped<String, Int>): String {

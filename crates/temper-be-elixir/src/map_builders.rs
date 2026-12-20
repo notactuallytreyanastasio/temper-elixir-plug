@@ -74,6 +74,22 @@ impl Generator<'_> {
             return Ok(self.new_map_builder(&snapshot));
         }
         if let Some(projection) = Projection::of(name) {
+            if let [callback] = args
+                && let Node::FunctionLiteral { decl, .. } = self.p.nodes.get(*callback)
+                && self.effects.needs(decl)
+            {
+                let snapshot = self.ordered_receiver(id, receiver, name, lines)?;
+                let visit = self.inline_callback(*callback)?;
+                let (helper, code) = match projection {
+                    Projection::Each => ("temper_map_visit", include_str!("map_visit.ex")),
+                    Projection::Collect => {
+                        ("temper_map_transform", include_str!("map_transform.ex"))
+                    }
+                    _ => return Err(self.unsupported(id, name)),
+                };
+                self.helpers.borrow_mut().insert(code.trim_end());
+                return Ok(format!("{helper}({snapshot}, {state}, {visit})"));
+            }
             let result = self.map_projection(id, receiver, name, projection, args, lines)?;
             return Ok(format!("{{{result}, {state}}}"));
         }
