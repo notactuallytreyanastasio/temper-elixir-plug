@@ -76,7 +76,10 @@ impl Generator<'_> {
                 }) =>
             {
                 for &stmt in self.p.nodes.list(stmts) {
-                    lines.push(self.stmt(stmt, None)?);
+                    let line = self.stmt(stmt, None)?;
+                    if !line.is_empty() {
+                        lines.push(line);
+                    }
                 }
                 self.eval(value, &mut lines)?
             }

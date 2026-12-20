@@ -68,7 +68,7 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
             ));
         }
     }
-    let p = sequence::lower(scalar::lower(init::lower(p)));
+    let (p, joins) = sequence::lower(scalar::lower(init::lower(p)));
     let qnames = QNames::derive(&p);
     let p = copies::lower(p, &qnames);
     let [module] = p.modules.as_slice() else {
@@ -120,6 +120,7 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
     }
     let analysis = translate::Generator {
         unstable: &unstable,
+        joins: &joins,
         ordered_maps: &Default::default(),
         assigned: &assigned,
         bound: None,

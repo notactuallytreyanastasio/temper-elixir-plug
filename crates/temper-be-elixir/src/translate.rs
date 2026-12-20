@@ -48,6 +48,7 @@ pub struct Generator<'a> {
     pub ordered_maps: &'a maps::MapOrder,
     pub assigned: &'a HashSet<DeclId>,
     pub bound: Option<bounds::Bound>,
+    pub joins: &'a HashSet<DeclId>,
     pub unstable: &'a HashSet<DeclId>,
     pub effects: &'a crate::state::Effects,
     pub layouts: &'a updates::Layouts,
@@ -849,11 +850,11 @@ end"#
                 .last()
                 .is_some_and(|&last| matches!(self.p.nodes.get(last), Node::Return { .. }));
         for (index, &child) in children.iter().enumerate() {
-            lines.push(self.scoped_stmt(
-                children,
-                index,
-                returns.then_some(&children[index + 1..]),
-            )?);
+            let line =
+                self.scoped_stmt(children, index, returns.then_some(&children[index + 1..]))?;
+            if !line.is_empty() {
+                lines.push(line);
+            }
             if matches!(
                 self.p.nodes.get(child),
                 Node::Return { .. } | Node::Break { .. } | Node::Continue { .. }
@@ -957,6 +958,7 @@ end"#
             | Assign { local, value } => self
                 .bind_accumulating_map(local, value, rest, &mut lines)
                 .unwrap_or_else(|| self.bind_local(local, value, &mut lines)),
+            Let { local, init: None } if self.joins.contains(&local) => return Ok(String::new()),
             Let { local, init: None } => Ok(format!("{} = nil", self.names.get(local))),
             Block { stmts } => {
                 let children = self.p.nodes.list(stmts);

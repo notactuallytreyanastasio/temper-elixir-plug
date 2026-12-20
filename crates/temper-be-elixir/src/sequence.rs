@@ -1,5 +1,6 @@
-//! Lower postfix local updates inside expressions to statements.
+//! Lower local updates inside expressions to statements.
 //! Elixir rebindings in one argument are not visible to sibling arguments.
+use std::collections::HashSet;
 use temper_tmpl::{Builder, DeclId, DeclKind, Node, NodeId, Program, analysis::walk};
 
 enum Step {
@@ -12,11 +13,13 @@ enum Step {
         is_or: bool,
         taken: Vec<Step>,
     },
-    Update {
+    Statement(NodeId),
+    Replace(NodeId, NodeId),
+    Select {
         expr: NodeId,
-        save: NodeId,
-        update: NodeId,
-        result: NodeId,
+        owner: DeclId,
+        cond: NodeId,
+        arms: [(NodeId, Vec<Step>); 2],
     },
 }
 
@@ -27,46 +30,55 @@ fn plan(p: &Program, id: NodeId, steps: &mut Vec<Step>) -> Option<DeclId> {
     let n = &p.nodes;
     match n.get(id) {
         BlockValue { stmts, value } => {
-            let [save, update] = n.list(stmts) else {
-                return None;
-            };
-            let Let {
-                local: old,
-                init: Some(read),
-            } = n.get(*save)
-            else {
-                return None;
-            };
-            let Local { local: counter } = n.get(read) else {
-                return None;
-            };
-            let Assign { local, value: next } = n.get(*update) else {
-                return None;
-            };
-            let Op { op, args, .. } = n.get(next) else {
-                return None;
-            };
-            let [left, right] = n.list(args) else {
-                return None;
-            };
-            if local != counter
-                || !matches!(n.get(value), Local {local} if local == old)
-                || !matches!(n.get(*left), Local {local} if local == old)
-                || !matches!(
-                    op.info()?.name,
-                    "Int32.add" | "Int32.sub" | "Int64.add" | "Int64.sub"
-                )
-                || !matches!(n.get(*right), Int32Lit { .. } | Int64Lit { .. })
-            {
+            // Only lift straight-line prefixes. Declaration IDs keep shadowed
+            // names distinct. Leave discarded Void wrappers to copies::lower.
+            if matches!(n.get(value), VoidLit {}) {
                 return None;
             }
-            steps.push(Step::Update {
-                expr: id,
-                save: *save,
-                update: *update,
-                result: value,
-            });
-            Some(p.decls.get(old).owner)
+            let mut owner = None;
+            let mut prefix = Vec::new();
+            for &stmt in n.list(stmts) {
+                let rhs = match n.get(stmt) {
+                    Assign { local, value } => {
+                        owner = Some(p.decls.get(local).owner);
+                        value
+                    }
+                    Let {
+                        init: Some(init), ..
+                    } => init,
+                    ExprStatement { expr } => expr,
+                    _ => return None,
+                };
+                prefix.push((stmt, rhs));
+            }
+            // Plan privately so a pure block stays an expression. Reverse
+            // emission runs each initializer before its write, then the tail.
+            let mut inner = Vec::new();
+            owner = plan(p, value, &mut inner).or(owner);
+            for (stmt, rhs) in prefix.into_iter().rev() {
+                inner.push(Step::Statement(stmt));
+                owner = plan(p, rhs, &mut inner).or(owner);
+            }
+            let scope = owner?;
+            steps.push(Step::Replace(id, value));
+            steps.extend(inner);
+            Some(scope)
+        }
+        IfValue { cond, then, els } => {
+            let mut yes = Vec::new();
+            let mut no = Vec::new();
+            let yes_scope = plan(p, then, &mut yes);
+            let no_scope = plan(p, els, &mut no);
+            let scope = yes_scope.or(no_scope);
+            if let Some(owner) = scope {
+                steps.push(Step::Select {
+                    expr: id,
+                    owner,
+                    cond,
+                    arms: [(then, yes), (els, no)],
+                });
+            }
+            plan(p, cond, steps).or(scope)
         }
         And { left, right } | Or { left, right } => {
             // Only the left operand runs unconditionally. Keep the right
@@ -121,17 +133,47 @@ fn plan(p: &Program, id: NodeId, steps: &mut Vec<Step>) -> Option<DeclId> {
     }
 }
 
-fn emit(b: &mut Builder, steps: impl Iterator<Item = Step>, out: &mut Vec<NodeId>) {
+fn select(
+    b: &mut Builder,
+    target: DeclId,
+    cond: NodeId,
+    arms: [(NodeId, Vec<Step>); 2],
+    joins: &mut HashSet<DeclId>,
+) -> NodeId {
+    let [yes, no] = arms.map(|(value, plan)| {
+        let mut body = Vec::new();
+        emit(b, plan.into_iter().rev(), &mut body, joins);
+        body.push(b.assign(target, value));
+        b.block(&body)
+    });
+    b.if_stmt(cond, yes, Some(no))
+}
+
+fn emit(
+    b: &mut Builder,
+    steps: impl Iterator<Item = Step>,
+    out: &mut Vec<NodeId>,
+    joins: &mut HashSet<DeclId>,
+) {
     for step in steps {
         match step {
-            Step::Update {
+            Step::Statement(stmt) => out.push(stmt),
+            Step::Replace(expr, result) => b.replace_with(expr, result),
+            Step::Select {
                 expr,
-                save,
-                update,
-                result,
+                owner,
+                cond,
+                arms,
             } => {
-                out.extend([save, update]);
-                b.replace_with(expr, result);
+                let ty = b.program().nodes.ty(expr);
+                let name = b.declare_made(DeclKind::Local, &["selected"], owner, ty);
+                // The declaration confines this result to its enclosing scope.
+                // Both arms define it, so it never needs an initial nil.
+                joins.insert(name);
+                out.push(b.let_stmt(name, None));
+                out.push(select(b, name, cond, arms, joins));
+                let read = b.local(name);
+                b.replace_with(expr, read);
             }
             Step::ShortCircuit {
                 expr,
@@ -146,7 +188,7 @@ fn emit(b: &mut Builder, steps: impl Iterator<Item = Step>, out: &mut Vec<NodeId
                 let fallback = b.bool_lit(is_or);
                 out.push(b.let_stmt(name, Some(fallback)));
                 let mut arm = vec![];
-                emit(b, taken.into_iter().rev(), &mut arm);
+                emit(b, taken.into_iter().rev(), &mut arm, joins);
                 arm.push(b.assign(name, right));
                 let branch = b.block(&arm);
                 let test = if is_or {
@@ -171,18 +213,26 @@ fn emit(b: &mut Builder, steps: impl Iterator<Item = Step>, out: &mut Vec<NodeId
     }
 }
 
-pub fn lower(p: Program) -> Program {
+pub fn lower(p: Program) -> (Program, HashSet<DeclId>) {
+    let mut joins = HashSet::new();
     let mut blocks = Vec::new();
     let mut needed = false;
     for root in p.modules.iter().flat_map(|m| m.roots()) {
         walk(&p, root, &mut |id| match p.nodes.get(id) {
             Node::Block { .. } => blocks.push(id),
-            Node::BlockValue { stmts, .. } if p.nodes.list(stmts).len() == 2 => needed = true,
+            Node::BlockValue { stmts, .. }
+                if p.nodes
+                    .list(stmts)
+                    .iter()
+                    .any(|&s| matches!(p.nodes.get(s), Node::Assign { .. })) =>
+            {
+                needed = true
+            }
             _ => {}
         });
     }
     if !needed {
-        return p;
+        return (p, joins);
     }
     let mut b = Builder::from_program(p);
     let mut steps = Vec::new();
@@ -198,7 +248,7 @@ pub fn lower(p: Program) -> Program {
                     plan(b.program(), cond, &mut steps);
                     if !steps.is_empty() {
                         let mut test = Vec::new();
-                        emit(&mut b, steps.drain(..).rev(), &mut test);
+                        emit(&mut b, steps.drain(..).rev(), &mut test, &mut joins);
                         let value = b.moved(cond);
                         let ty = b.program().nodes.ty(value);
                         let wrapped = b.block_value(ty, &test, value);
@@ -218,7 +268,21 @@ pub fn lower(p: Program) -> Program {
                 }
                 _ => {}
             }
-            emit(&mut b, steps.drain(..).rev(), &mut out);
+            // If the entire RHS is a selection, both arms can write the
+            // existing target directly. Keep condition effects before it.
+            if let Node::Assign { local, value } = b.program().nodes.get(stmt)
+                && matches!(steps.first(), Some(Step::Select { expr, .. }) if *expr == value)
+            {
+                let Step::Select { cond, arms, .. } = steps.remove(0) else {
+                    unreachable!()
+                };
+                emit(&mut b, steps.drain(..).rev(), &mut out, &mut joins);
+                let branch = select(&mut b, local, cond, arms, &mut joins);
+                b.replace_with(stmt, branch);
+                changed = true;
+            } else {
+                emit(&mut b, steps.drain(..).rev(), &mut out, &mut joins);
+            }
             out.push(stmt);
         }
         if out.len() != stmts.len() {
@@ -230,5 +294,5 @@ pub fn lower(p: Program) -> Program {
     if changed {
         b.renumber();
     }
-    b.finish()
+    (b.finish(), joins)
 }

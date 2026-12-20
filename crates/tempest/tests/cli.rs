@@ -5464,6 +5464,89 @@ test("shared writes and decrement occur on the final failed test") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_value_blocks_sequence_outer_writes() {
+    let source = r#"
+let pack(x: Int, y: Int, z: Int): Int { x * 100 + y * 10 + z }
+export let choose(flag: Boolean): Int {
+  var n = 1;
+  pack(n, if (flag) { n = n + 1; n + 1 } else { n = 4; 5 }, n)
+}
+test("a branch update separates earlier and later arguments") {
+  assert(choose(true) == 132);
+  assert(choose(false) == 154);
+}
+export let nested(a: Boolean, b: Boolean): Int {
+  var n = 2;
+  let result = a && (if (b) {
+    let old = n;
+    n = n + 3;
+    if (old == 2) { n = n + 4; true } else { false }
+  } else { n = 0; false });
+  if (result) { n } else { n + 10 }
+}
+export let loopCheck(): Int {
+  var i = 0;
+  var sum = 0;
+  while (if (i < 3) { i = i + 1; true } else { i = i + 2; false }) {
+    sum = sum + i;
+  }
+  sum * 10 + i
+}
+test("short-circuit and loop conditions preserve selected writes") {
+  assert(nested(true, true) == 9);
+  assert(nested(true, false) == 10);
+  assert(nested(false, true) == 12);
+  assert(loopCheck() == 65);
+}
+let record(log: StringBuilder, n: Int): Int { log.append("${n}"); n }
+export let effects(flag: Boolean, log: StringBuilder): Int {
+  var n = 1;
+  let old = 8;
+  let packed = pack(record(log, n), if (flag) {
+    let old = record(log, n + 1);
+    n = old + 1;
+    record(log, n)
+  } else {
+    n = 4;
+    record(log, n)
+  }, record(log, n));
+  packed + old
+}
+test("shadowing and eager effects") {
+  let log = new StringBuilder();
+  assert(effects(true, log) == 141);
+  assert(effects(false, log) == 152);
+  assert(log.toString() == "1233144");
+}
+export let direct(flag: Boolean): Int {
+  var n = 1;
+  var x = 2;
+  x = if (flag) { n = n + x; n + x } else { x + 1 };
+  x * 10 + n
+}
+test("assign directly after evaluating the selected branch") {
+  assert(direct(true) == 53);
+  assert(direct(false) == 31);
+}
+"#;
+    with_library("elixir-value-blocks", &[("blocks.temper", source)], |dir| {
+        let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_eq!(code, 0, "{out}{err}");
+        let text =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        assert!(text.contains("{n, selected} = if flag do"), "{text}");
+        assert!(text.contains("{n, x} = if flag do"), "{text}");
+        assert!(!text.contains("selected = nil"), "{text}");
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 8 of 8\n"), "{out}{err}");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_postfix_updates_sequence_eager_arguments() {
     let source = r#"
 let pack(a: Int, b: Int, c: Int, d: Int): Int { a * 1000 + b * 100 + c * 10 + d }
