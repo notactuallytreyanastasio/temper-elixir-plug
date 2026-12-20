@@ -39,12 +39,32 @@ fn evaluate(case: &Case, elixir: &str) -> String {
             return diagnostic.split(" at ").next().unwrap().to_owned();
         }
     };
-    assert!(case.tests.is_none(), "{} needs an ExUnit runner", case.key);
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(&case.key);
     kit::write_files(
         &dir,
         files.iter().map(|f| (f.path.as_str(), f.text.as_str())),
     );
+    if let Some(expected) = &case.tests {
+        let mut reference = kit::interpret_tests(case).unwrap();
+        let library = temper_tmpl::Tested {
+            name: p.library.name.clone(),
+            tests: reference.len(),
+            metadata: Default::default(),
+        };
+        let mut actual =
+            (temper_be_elixir::BACKEND.tools.unwrap().test)(&dir, &library, &[]).unwrap();
+        reference.sort();
+        actual.sort();
+        assert_eq!(actual, reference, "{}", case.key);
+        let failures: Vec<_> = actual
+            .into_iter()
+            .filter_map(|(name, cause)| cause.map(|msg| (name, msg)))
+            .collect();
+        let mut expected = expected.clone();
+        expected.sort();
+        assert_eq!(failures, expected, "{}", case.key);
+        return "pass".into();
+    }
     let out = Command::new(elixir)
         .current_dir(dir.join(&p.library.name))
         .arg("run.exs")

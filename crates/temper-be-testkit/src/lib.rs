@@ -696,6 +696,22 @@ pub fn interpret(case: &Case) -> (Option<String>, Vec<String>) {
     (run.failure, run.output)
 }
 
+/// Run a shared test fixture and return every interpreter result, including passes.
+pub fn interpret_tests(case: &Case) -> temper_tmpl::TestResults {
+    let run = interp::run_tests(&settle(load(case)), Some(interp::FUEL));
+    if let Some(failure) = run.failure {
+        return Err(failure);
+    }
+    let reports = tools::junit(&run.output.join("\n"));
+    if reports.len() != run.test_steps.len() || reports.is_empty() {
+        return Err(format!("incomplete interpreter results for {}", case.key));
+    }
+    Ok(reports
+        .into_iter()
+        .map(|test| (test.name.clone(), test.cause()))
+        .collect())
+}
+
 /// A case's library, with the modules it imports, and the other
 /// libraries it may import by name.
 fn load(case: &Case) -> Library {
