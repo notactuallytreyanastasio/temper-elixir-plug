@@ -14,7 +14,7 @@ end
 @spec code(integer() | atom()) :: integer()
 def code(status) when status in 100..999, do: status
 
-for {code, phrase} <- Map.to_list(defaults) ++ Map.to_list(custom) do
+for table <- [defaults, custom], {code, phrase} <- table do
   def code(unquote(name.(phrase))), do: unquote(code)
 end
 

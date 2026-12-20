@@ -9,7 +9,7 @@ See [build settings and interpretation](README.md#whole-package-byte-comparison)
 | Profile | Exact files | Equal after stripping | Equal Code chunks | Different LitT chunks |
 | --- | ---: | ---: | ---: | ---: |
 | Full | 0 | 0 | 20 | 33 |
-| Lean | 18 | 20 | 20 | 33 |
+| Lean | 19 | 20 | 20 | 33 |
 
 Exact means identical bytes before any processing. The full build retains
 Elixir documentation, debug information and source lines. The lean build
@@ -41,7 +41,7 @@ different literal, atom and import tables.
 | `Plug.Conn.InvalidQueryError` | Dbgi Docs Line | **Exact** |
 | `Plug.Conn.NotSentError` | Dbgi Docs Line | **Exact** |
 | `Plug.Conn.Query` | AtU8 Attr Code Dbgi Docs ExCk ExpT FunT ImpT Line LitT LocT StrT Type | AtU8 Attr Code ExCk ExpT FunT ImpT LitT LocT StrT Type |
-| `Plug.Conn.Status` | Dbgi Docs ExCk Line | ExCk |
+| `Plug.Conn.Status` | Dbgi Docs Line | **Exact** |
 | `Plug.Conn.Unfetched` | AtU8 Attr Code Dbgi Docs ExpT FunT ImpT Line LitT LocT StrT Type | AtU8 Attr Code ExpT FunT ImpT LitT LocT StrT Type |
 | `Plug.Conn.Utils` | AtU8 Attr Code Dbgi Docs ExCk ExpT FunT ImpT Line LitT LocT StrT Type | AtU8 Attr Code ExCk ExpT FunT ImpT LitT LocT StrT Type |
 | `Plug.Conn.WrapperError` | AtU8 Attr Code Dbgi Docs ExCk ExpT FunT ImpT Line LocT | AtU8 Attr Code ExCk ExpT FunT ImpT LocT |
