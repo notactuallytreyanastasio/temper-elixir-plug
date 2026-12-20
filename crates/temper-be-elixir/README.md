@@ -70,7 +70,8 @@ consumer. Elixir 1.18 and OTP 27 are the tested baseline.
 
 ## Function imports
 
-A library can import scalar functions and immutable scalar values from directory modules.
+Directory modules can export functions, immutable scalar values and
+immutable classes.
 The compiler emits the dependencies before the root in `lib/main.ex`.
 Only the root has `temper_main/0`. A private helper stays private to its
 defining module. Calls and captures use the exporting module's name, so
@@ -139,10 +140,56 @@ nested expressions or 4096 expression visits per module.
 
 Dependencies that need runtime initialization, shared mutable storage
 or tests of their own remain unsupported. Root tests can use imported
-symbols. Exported functions must be non-generic, non-bubbling and state-free with
-required scalar parameters and a scalar or void result. Supported scalar
-types are Boolean, Int32, Int64, Float64 and String. Paths that collapse
-to the same Elixir name are rejected.
+symbols. Supported scalar types are Boolean, Int32, Int64, Float64 and String.
+
+### Imported classes
+
+The [type fixture](../temper-funtests/cases/imports/types/) defines a
+class in one module and constructs it in another.
+
+```temper
+// exporter
+export class ExportedClass(public foo: Int) {}
+
+// root
+let { ExportedClass } = import("./exporter");
+let x = new ExportedClass(42);
+console.log("foo = ${x.foo}");
+```
+
+The generated library for `demo` keeps the struct under its defining module.
+
+```elixir
+defmodule Temper.Demo.Exporter do
+  defmodule ExportedClass do
+    defstruct [:foo]
+
+    def new(foo) do
+      %__MODULE__{foo: foo}
+    end
+  end
+end
+
+defmodule Temper.Demo do
+  def temper_main() do
+    x = Temper.Demo.Exporter.ExportedClass.new(42)
+    IO.puts(("foo = " <> to_string(x.foo)))
+    nil
+  end
+end
+```
+
+Two modules can export classes with the same name. The compiler resolves
+each reference by declaration and rejects directory paths that would
+overwrite a nested class. It checks identity comparisons across the library,
+including tests. A comparison in the caller can require a `temper_id` in
+the defining module. An `@auto("==")` method still compares fields.
+
+Imported classes currently require immutable scalar fields, no type
+parameters and no supertypes. Functions and methods can take and return
+exported classes as well as scalars. They must be non-generic, non-bubbling
+and state-free with required arguments. Void results are also supported.
+Optional arguments, mutable classes and imported protocols remain open.
 
 ## Running generated tests
 
