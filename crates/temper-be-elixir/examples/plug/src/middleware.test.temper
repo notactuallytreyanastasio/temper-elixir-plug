@@ -212,3 +212,10 @@ test("only an existing header goes through the update callback") {
   assert(updatedHeaderValue(headers, "x", "initial", update) == "new one");
   assert(updatedHeaderValue(headers, "y", "initial", update) == "initial");
 }
+
+test("content type preserves the requested charset or omits it for null") {
+  assert(contentType("text/plain", "utf-8") == "text/plain; charset=utf-8");
+  assert(contentType("text/html", "iso") == "text/html; charset=iso");
+  assert(contentType("application/json", null) == "application/json");
+  assert(contentType("x", "") == "x; charset=");
+}

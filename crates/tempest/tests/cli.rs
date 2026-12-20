@@ -2997,6 +2997,12 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(
             text.contains("def merge_entries(source, entries), do: Enum.into(entries, source)")
         );
+        assert!(
+            adapters.contains(r#"def put_resp_content_type(conn, media_type, charset \\ "utf-8")"#)
+        );
+        assert!(adapters.contains(
+            r#"put_resp_header(conn, "content-type", Temper.A.content_type(media_type, charset))"#
+        ));
         assert!(!adapters.contains("Plug.run("));
         assert!(adapters.contains("Temper.A.method_override(conn.method, value)"));
         assert!(adapters.contains("Temper.A.request_url(Atom.to_string(conn.scheme)"));
@@ -3051,7 +3057,7 @@ fn elixir_plug_string_and_branch_semantics() {
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 44 of 44\n"), "{out}{err}");
+            assert!(out.ends_with("Tests passed: 46 of 46\n"), "{out}{err}");
         }
     });
 }
@@ -3580,6 +3586,8 @@ fn elixir_rejects_invalid_header_bindings() {
     let put = prepend
         .replace("prepend_headers", "put_header")
         .replace("prependHeaders", "putHeader");
+    let response = r#"{"kind":"response_header","module":"Temper.Example.Conn","function":"contentType","name":"put_resp_content_type","header":"content-type","default":"utf-8"}"#;
+    let setter = put.replace("req_headers", "resp_headers");
     let update = put
         .replace("put_header", "update_header")
         .replace("putHeader", "updatedHeaderValue");
@@ -3607,6 +3615,30 @@ fn elixir_rejects_invalid_header_bindings() {
                 repeated.as_str(),
                 prepend.to_owned(),
                 "expected incoming ++ current",
+            ),
+            (headers, response.to_owned(), "requires put_header"),
+            (
+                headers,
+                format!("{put},{response}"),
+                "requires put_header for resp_headers",
+            ),
+            (
+                headers,
+                response.replace("content-type", "X:bad"),
+                "lowercase HTTP header token",
+            ),
+            (
+                headers,
+                response.replace("contentType", "putHeader"),
+                "expected (String, String?)",
+            ),
+            (
+                headers,
+                format!(
+                    "{setter},{response},{}",
+                    conflict.replace("merge_req_headers", "put_resp_content_type")
+                ),
+                "put_resp_content_type/2",
             ),
             (headers, update.clone(), "requires put_header"),
             (

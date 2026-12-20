@@ -28,6 +28,13 @@ enum Binding {
         function: String,
         inputs: Vec<String>,
     },
+    ResponseHeader {
+        module: String,
+        function: String,
+        name: String,
+        header: String,
+        default: String,
+    },
     UpdateHeader {
         module: String,
         function: String,
@@ -148,6 +155,9 @@ impl Generator<'_> {
                 | Binding::SendResp {
                     module, function, ..
                 }
+                | Binding::ResponseHeader {
+                    module, function, ..
+                }
                 | Binding::UpdateHeader {
                     module, function, ..
                 }
@@ -185,6 +195,12 @@ impl Generator<'_> {
                 Binding::ByteEscape { .. } => {
                     iodata = format!("{name}_to_iodata");
                     &[(&iodata, 1), (&iodata, 4)]
+                }
+                Binding::ResponseHeader { .. } => {
+                    if !bindings.iter().any(|b| matches!(b, Binding::PutHeader { module: target, field, .. } if target == module && field == "resp_headers")) {
+                        return Err(format!("{context}: response_header requires put_header for resp_headers in {module}"));
+                    }
+                    &[(name.as_str(), 2)]
                 }
                 Binding::UpdateHeader { field, .. } => {
                     if !bindings.iter().any(|b| matches!(b, Binding::PutHeader {module: target, field: updated, ..} if target == module && updated == field)) {
@@ -625,6 +641,56 @@ impl Generator<'_> {
         let name = self.names.get(decl);
         let target = format!("{}.{name}", self.root);
         let (inputs, update) = match binding {
+            Binding::ResponseHeader {
+                name,
+                header,
+                default,
+                ..
+            } => {
+                check_name(name)?;
+                if header.is_empty()
+                    || !header.bytes().all(|byte| {
+                        byte.is_ascii_lowercase()
+                            || byte.is_ascii_digit()
+                            || b"!#$%&'*+-.^_`|~".contains(&byte)
+                    })
+                {
+                    return Err("expected a lowercase HTTP header token".into());
+                }
+                if !matches!(sig.params, [TypeId::STRING, option]
+                    if self.p.types.nullable_of(TypeId::STRING) == Some(*option))
+                    || sig.result != TypeId::STRING
+                {
+                    return Err("expected (String, String?) returning String".into());
+                }
+                // Dispatch on the formatter arguments before invoking the
+                // setter. Explicit nil must bypass the omitted-argument default.
+                let header = crate::translate::string(header);
+                let default = crate::translate::string(default);
+                let [first, second] = self.p.nodes.list(params) else {
+                    return Err("expected two formatter parameters".into());
+                };
+                let param = |id| match self.p.nodes.get(id) {
+                    Node::Param { decl } => Ok(self.names.get(decl)),
+                    _ => Err("invalid formatter parameter"),
+                };
+                let (value, option) = (param(*first)?, param(*second)?);
+                let (value, option) = if [value, option]
+                    .iter()
+                    .any(|&arg| arg == "conn" || arg.starts_with('_'))
+                {
+                    ("value", "option")
+                } else {
+                    (value, option)
+                };
+                let text = format!(
+                    r"def {name}(conn, {value}, {option} \\ {default})
+    when is_binary({value}) and (is_binary({option}) or is_nil({option})) do
+  put_resp_header(conn, {header}, {target}({value}, {option}))
+end"
+                );
+                return Ok((name.clone(), 3, text));
+            }
             Binding::UpdateHeader { field, .. }
             | Binding::PrependHeaders { field, .. }
             | Binding::PutHeader { field, .. } => {

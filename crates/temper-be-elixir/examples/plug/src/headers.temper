@@ -59,3 +59,12 @@ export let updatedHeaderValue(
     transform(values[0])
   }
 }
+
+// A null charset explicitly suppresses the parameter, even for text types.
+export let contentType(mediaType: String, charset: String?): String {
+  if (charset == null) {
+    mediaType
+  } else {
+    "${mediaType}; charset=${charset}"
+  }
+}

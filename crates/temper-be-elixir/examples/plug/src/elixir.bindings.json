@@ -1,5 +1,9 @@
 [
   {
+    "kind": "response_header", "module": "Temper.Plug.Conn", "function": "contentType",
+    "name": "put_resp_content_type", "header": "content-type", "default": "utf-8"
+  },
+  {
     "kind": "update_header", "module": "Temper.Plug.Conn", "field": "req_headers", "function": "updatedHeaderValue"
   },
   {
