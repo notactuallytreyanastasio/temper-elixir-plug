@@ -581,11 +581,12 @@ impl Generator<'_> {
                 "function literal capturing a reassigned or recursive binding",
             ));
         }
+        let threaded = !escaping && self.effects.needs(decl);
         let mut safe = true;
         walk(self.p, body, &mut |id| {
             let node = self.p.nodes.get(id);
             if matches!(node, Node::Assign {local, ..} if captures.contains(&local))
-                || self.returns_pair(id)
+                || (!threaded && self.returns_pair(id))
             {
                 safe = false;
             }
@@ -601,6 +602,25 @@ impl Generator<'_> {
             ));
         }
         Ok(())
+    }
+
+    pub(super) fn stateful_map(
+        &self,
+        receiver: NodeId,
+        callback: NodeId,
+        lines: &mut Vec<String>,
+    ) -> Code {
+        let Node::FunctionLiteral { decl, body, .. } = self.p.nodes.get(callback) else {
+            unreachable!()
+        };
+        self.check_callback(callback, decl, body, false)?;
+        let items = self.list_snapshot(receiver, self.eval(receiver, lines)?);
+        let function = self.literal(callback, false)?;
+        Ok(format!(
+            "{}Enum.map_reduce({items}, {}, {function})",
+            self.module_prefix("Enum"),
+            self.heap
+        ))
     }
 
     pub(super) fn closure(&self, callback: NodeId, decl: DeclId, body: NodeId) -> Code {
@@ -646,6 +666,9 @@ impl Generator<'_> {
         }
         if reverse {
             args.reverse();
+        }
+        if f.threaded {
+            args.push(f.heap.to_owned());
         }
         let args = args.join(", ");
         let mut early_return = false;

@@ -4066,11 +4066,54 @@ test("dynamic separators and callback scope") {
     );
     let writes = r#"
 export class Count(public var n: Int) {}
-export let change(c: Count): List<Int> {
-  [1, 2].map { (i: Int): Int => c.n = i; i }
+export let change(c: Count, items: List<Int>): List<Int> {
+  items.map { (state: Int): Int =>
+    c.n = c.n + state;
+    if (state == 2) { return 42; }
+    c.n
+  }
+}
+test("map threads mutations through local returns") {
+  let c = new Count(5);
+  let alias = c;
+  let results = change(c, [1, 2, 3]);
+  assert(results[0] == 6);
+  assert(results[1] == 42);
+  assert(results[2] == 11);
+  assert(alias.n == 11);
+  let empty: List<Int> = [];
+  assert(change(c, empty).length == 0);
+  assert(c.n == 11);
+  let xs = [1, 2].toListBuilder();
+  let ys = xs.map { (i: Int): Int =>
+    if (i == 1) { xs[1] = 4; }
+    i
+  };
+  assert(ys[1] == 2);
+  assert(xs[1] == 4);
 }
 "#;
     with_library("elixir-list-writes", &[("writes.temper", writes)], |dir| {
+        let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+        assert_eq!(code, 0, "{out}{err}");
+        let text =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        assert!(text.contains("Enum.map_reduce(items,"), "{text}");
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+        }
+        fs::write(
+            Path::new(dir).join("writes.temper"),
+            r#"
+export let change(): List<Int> {
+  var count = 0;
+  [1, 2].map { (i: Int): Int => count += i; count }
+}
+"#,
+        )
+        .unwrap();
         let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
         assert_ne!(code, 0);
         assert!(

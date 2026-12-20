@@ -117,6 +117,7 @@ impl Effects {
         let mut test_calls = HashSet::new();
         let mut list_calls = HashSet::new();
         let mut list_users = HashSet::new();
+        let mut maps = vec![];
         let mut scan = |decl, body, private_list: bool| {
             let summary = access.entry(decl).or_default();
             walk(p, body, &mut |id| {
@@ -150,6 +151,14 @@ impl Effects {
                     if !private_list && generator.list_state_call(id, target) {
                         list_calls.insert(id);
                         list_users.insert(decl);
+                    }
+                    if !private_list
+                        && let Node::CallMethod { args, .. } = p.nodes.get(id)
+                        && let [callback] = p.nodes.list(args)
+                        && let Node::FunctionLiteral { decl, body, .. } = p.nodes.get(*callback)
+                        && generator.qname(target) == "core.type Listed.map()"
+                    {
+                        maps.push((id, decl, body));
                     }
                     if test_op(p, target).is_some() {
                         test_calls.insert(target);
@@ -281,7 +290,24 @@ impl Effects {
                 work.extend(callers.remove(&target).unwrap_or_default());
             }
         }
+        // The enclosing scan already includes effects in the callback body.
+        // Decide the callback ABI after transitive callees have been resolved.
+        // A stateful receiver alone does not make the callback stateful.
+        for (call, callback, body) in maps {
+            let mut stateful = false;
+            walk(p, body, &mut |id| {
+                stateful |= effects.returns_pair(p, id);
+            });
+            if stateful {
+                effects.threaded.insert(callback);
+                effects.list_calls.insert(call);
+            }
+        }
         effects
+    }
+
+    pub fn returns_pair(&self, p: &Program, id: temper_tmpl::NodeId) -> bool {
+        self.list_calls.contains(&id) || called(p.nodes.get(id)).is_some_and(|d| self.needs(d))
     }
 
     pub fn access(&self, decl: DeclId) -> Option<&Access> {

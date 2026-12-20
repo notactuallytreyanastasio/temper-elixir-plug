@@ -395,8 +395,14 @@ The compiler generates host-facing callback modules from an optional
   and self-insertion snapshots its input before updating the builder.
   A `Listed<T>` parameter can hold a list or a builder, so reading it
   takes the current state. Calls on known immutable lists stay pure.
-  Collection callbacks operate on snapshots and still require a body
-  that needs no shared state.
+  A direct callback literal can also read a `Listed<T>` without state
+  when every use of the callback invokes it with an immutable list.
+  Collection callbacks operate on snapshots. An inline `map` that reads
+  or writes shared state uses `Enum.map_reduce/3`. Each iteration passes
+  its updated state to the next, even on a local return. Other collection
+  callbacks still need a body free of shared state. Reassigning captured
+  locals remains unsupported. Ordinary function values work as callbacks,
+  with argument order reversed for Elixir folds.
 - `sorted` returns a stable snapshot. `ListBuilder.sort` publishes the
   result to aliases after all comparisons succeed. The generated helper
   merges adjacent runs with `:lists.merge/3` from left to right in each

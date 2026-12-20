@@ -839,7 +839,7 @@ end"#
             .map(|&n| self.eval(n, lines))
             .collect()
     }
-    fn qname(&self, d: DeclId) -> String {
+    pub(crate) fn qname(&self, d: DeclId) -> String {
         self.qnames
             .get(d)
             .map(|q| q.to_string())

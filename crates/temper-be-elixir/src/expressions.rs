@@ -83,8 +83,7 @@ impl Generator<'_> {
     }
 
     pub(super) fn returns_pair(&self, id: NodeId) -> bool {
-        self.effects.list_calls.contains(&id)
-            || crate::state::called(self.p.nodes.get(id)).is_some_and(|d| self.effects.needs(d))
+        self.effects.returns_pair(self.p, id)
     }
 
     // Forward the pair directly in tail position. In particular, a recursive

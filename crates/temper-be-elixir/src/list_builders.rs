@@ -196,6 +196,12 @@ impl Generator<'_> {
     ) -> Code {
         let state = self.heap;
         let method = q.rsplit('.').next().unwrap();
+        if let ("map()", [callback]) = (method, args)
+            && let Node::FunctionLiteral { decl, .. } = self.p.nodes.get(*callback)
+            && self.effects.needs(decl)
+        {
+            return self.stateful_map(receiver, *callback, lines);
+        }
         let enumeration = match (method, args) {
             ("join()", [sep, f]) => Some(("map_join", Some(*sep), *f)),
             ("map()", [f]) => Some(("map", None, *f)),

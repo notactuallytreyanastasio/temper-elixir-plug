@@ -56,7 +56,7 @@ control-flow-loops	BlockValue
 interfaces-property-members	pass
 semantics-constness	BlockValue
 casts-as-expr	non-literal or mutable module binding
-types-list-operations	function literal requiring mutable state
+types-list-operations	pass
 semantics-broken	Error
 semantics-type-checked-locals	BlockValue
 classes-angle-call	TypeValue
