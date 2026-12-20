@@ -149,9 +149,9 @@ impl Generator<'_> {
             _ => receiver,
         };
         self.core_type(n.ty(value), "core.type List")
-            || matches!(n.get(value), Node::CallMethod {receiver, method, ..}
-                if matches!(self.qname(method).as_str(), "core.type Mapped.keys()" | "core.type Mapped.values()")
-                    && self.map_pairs(receiver).is_some())
+            || matches!(n.get(value), Node::CallMethod {method, ..}
+            if matches!(self.qname(method).as_str(), "core.type Mapped.keys()" | "core.type Mapped.values()")
+            )
             || matches!(n.get(value), Node::Local{local} if self.effects.immutable_params.contains(&local))
     }
 

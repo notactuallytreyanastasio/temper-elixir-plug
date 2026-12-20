@@ -5846,9 +5846,24 @@ export let digits(pairs: List<Pair<String, Int>>): String {
 export let fromCallback(make: fn (): List<Pair<String, Int>>): List<Pair<String, Int>> {
   new Map(make()).toList()
 }
+export let preserve(pairs: List<Pair<String, Int>>): Map<String, Int> {
+  let lookup = new Map(pairs);
+  let getFirst: fn (): String = fn (): String { lookup.keys()[0] };
+  if (getFirst() != "z" || lookup.values()[0] != 3) { panic(); }
+  if (lookup.toList()[1].key != "a" || lookup.getOr("z", -1) != 3) { panic(); }
+  lookup
+}
+export let plain(pairs: List<Pair<String, Int>>): Int {
+  let table = new Map(pairs);
+  table.getOr("z", -1)
+}
 test("first position and final value survive duplicate keys") {
   let pairs = [new Pair("z", 1), new Pair("a", 2), new Pair("z", 3)];
   let projected = entries(pairs);
+  let table = new Map(pairs);
+  assert(table.toList()[0].value == 3);
+  assert(preserve(pairs).getOr("a", 0) == 2);
+  assert(plain(pairs) == 3);
   assert(labels(pairs) == "z,a");
   assert(digits(pairs) == "3,2");
   assert(fromCallback(fn (): List<Pair<String, Int>> { pairs })[0].value == 3);
@@ -5872,6 +5887,11 @@ test("first position and final value survive duplicate keys") {
             let text =
                 fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
             assert_eq!(text.matches("make.()").count(), 1, "{text}");
+            assert!(
+                text.contains("lookup = temper_ordered_map(pairs)")
+                    && text.contains("table = Map.new(pairs)"),
+                "{text}"
+            );
             assert!(
                 !text.contains("temper_items(") && !text.contains("Map.to_list("),
                 "{text}"
@@ -5919,6 +5939,15 @@ test("missing, duplicate and null entries") {
             "identity",
             "export let same(a: Map<String, Int>, b: Map<String, Int>): Boolean { a == b }",
             "== by identity",
+        ),
+        (
+            "reassigned",
+            r#"export let replace(other: Map<String, Int>): Listed<String> {
+              var local = new Map<String, Int>([]);
+              if (other.length > 0) { local = other; }
+              local.keys()
+            }"#,
+            "Mapped.keys",
         ),
         (
             "ordered-fold",

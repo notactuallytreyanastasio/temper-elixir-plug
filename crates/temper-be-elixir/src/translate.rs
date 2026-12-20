@@ -41,6 +41,7 @@ pub(crate) struct Modules {
     alias_root: bool,
 }
 pub struct Generator<'a> {
+    pub ordered_maps: &'a HashSet<DeclId>,
     pub assigned: &'a HashSet<DeclId>,
     pub bound: Option<bounds::Bound>,
     pub unstable: &'a HashSet<DeclId>,
@@ -532,9 +533,8 @@ end"#
             }
             if let Node::InitLet { target, value } = self.p.nodes.get(id) {
                 if self.main_local(target) {
-                    let rhs = self.expression(value, &mut lines)?;
-                    self.cse.borrow_mut().bind(value, self.names.get(target));
-                    lines.push(rhs.bind(self.names.get(target), self.heap));
+                    let binding = self.bind_local(target, value, &mut lines)?;
+                    lines.push(binding);
                 }
                 continue;
             }
@@ -759,11 +759,7 @@ end"#
                 local,
                 init: Some(value),
             }
-            | Assign { local, value } => {
-                let rhs = self.expression(value, &mut lines)?;
-                self.cse.borrow_mut().bind(value, self.names.get(local));
-                Ok(rhs.bind(self.names.get(local), self.heap))
-            }
+            | Assign { local, value } => self.bind_local(local, value, &mut lines),
             Let { local, init: None } => Ok(format!("{} = nil", self.names.get(local))),
             Block { stmts } => self
                 .p
@@ -1186,13 +1182,13 @@ end"#
                 args,
                 ..
             } if self.local_member(method) => self.call_member(method, Some(receiver), args, lines),
-            GetModuleLet { target } if self.main_local(target) => Ok(self.names.get(target).into()),
+            GetModuleLet { target } if self.main_local(target) => Ok(self.local_read(target)),
             GetModuleLet { target }
                 if self.initializer(target).is_some() && !self.console(target) =>
             {
                 Ok(format!("{}()", self.root_name(target)))
             }
-            Local { local } => Ok(self.names.get(local).into()),
+            Local { local } => Ok(self.local_read(local)),
             FunctionRef { target }
                 if self.local_member(target) || self.p.modules[0].all_items().any(
                     |item| matches!(self.p.nodes.get(item), Function {decl, ..} if decl == target),
@@ -1420,8 +1416,7 @@ end"#
                         Ok(format!("temper_narrow({})", self.eval(receiver, lines)?))
                     }
                     ("core.type Mapped.toList()" | "core.type Mapped.keys()" | "core.type Mapped.values()", [])
-                        if let Some(pairs) = self.map_pairs(receiver) =>
-                        self.map_projection(pairs, &q, lines),
+                        => self.map_projection(id, receiver, &q, lines),
                     ("core.type Mapped.get length()", []) => {
                         Ok(format!("map_size({})", self.eval(receiver, lines)?))
                     }

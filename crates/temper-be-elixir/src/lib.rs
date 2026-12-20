@@ -111,6 +111,7 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
     }
     let analysis = translate::Generator {
         unstable: &unstable,
+        ordered_maps: &Default::default(),
         assigned: &assigned,
         bound: None,
         effects: &Default::default(),
@@ -136,6 +137,7 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
     // Reuse the exact private list patterns used by code generation.
     let effects = state::Effects::analyze(&p, module, &analysis);
     let generator = translate::Generator {
+        ordered_maps: &analysis.ordered_map_locals(module),
         effects: &effects,
         layouts: &translate::updates::layouts(&p, module, &effects),
         ..analysis

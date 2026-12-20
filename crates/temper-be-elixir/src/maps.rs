@@ -1,6 +1,8 @@
 //! A BEAM map can answer key-based queries, but does not record insertion
 //! order. Only replace a builder when the entire mutation is private.
 use super::{Code, DeclId, Generator, Kids, Node, NodeId};
+use std::collections::HashSet;
+use temper_tmpl::{Module, analysis::walk};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum MapUpdate {
@@ -12,38 +14,126 @@ pub(crate) enum MapUpdate {
 }
 
 impl Generator<'_> {
-    // A native map has already discarded insertion order. Project from the
-    // original pairs only while we can prove where the receiver came from.
-    pub(super) fn map_pairs(&self, receiver: NodeId) -> Option<NodeId> {
-        let n = &self.p.nodes;
-        let receiver = match n.get(receiver) {
+    fn uncast(&self, id: NodeId) -> NodeId {
+        match self.p.nodes.get(id) {
             Node::Upcast { value } => value,
-            _ => receiver,
-        };
-        let Node::New { ctor, args, .. } = n.get(receiver) else {
+            _ => id,
+        }
+    }
+
+    fn map_pairs(&self, receiver: NodeId) -> Option<NodeId> {
+        let n = &self.p.nodes;
+        let Node::New { ctor, args, .. } = n.get(self.uncast(receiver)) else {
             return None;
         };
         let [pairs] = n.list(args) else { return None };
         (self.qname(ctor) == "core.type Map.constructor()").then_some(*pairs)
     }
 
+    fn map_local(&self, receiver: NodeId) -> Option<DeclId> {
+        match self.p.nodes.get(self.uncast(receiver)) {
+            Node::Local { local } | Node::GetModuleLet { target: local } => Some(local),
+            _ => None,
+        }
+    }
+
+    // Only keep the order alongside a native map for a stable binding whose
+    // constructor we can see and whose order is actually observed.
+    pub(crate) fn ordered_map_locals(&self, module: &Module) -> HashSet<DeclId> {
+        let mut constructed = HashSet::new();
+        let mut projected = HashSet::new();
+        for root in module.roots() {
+            walk(self.p, root, &mut |id| match self.p.nodes.get(id) {
+                Node::Let {
+                    local,
+                    init: Some(value),
+                } if !self.assigned.contains(&local) && self.map_pairs(value).is_some() => {
+                    constructed.insert(local);
+                }
+                Node::InitLet { target, value }
+                    if self.map_pairs(value).is_some() && self.main_local(target) =>
+                {
+                    constructed.insert(target);
+                }
+                Node::CallMethod {
+                    receiver, method, ..
+                } if let Some(local) = self.map_local(receiver)
+                    && matches!(
+                        self.qname(method).as_str(),
+                        "core.type Mapped.toList()"
+                            | "core.type Mapped.keys()"
+                            | "core.type Mapped.values()"
+                    ) =>
+                {
+                    projected.insert(local);
+                }
+                _ => {}
+            });
+        }
+        constructed.retain(|d| projected.contains(d));
+        constructed
+    }
+
+    // Ordinary uses, including captures and returns, see only the native map.
+    pub(super) fn local_read(&self, local: DeclId) -> String {
+        let name = self.names.get(local);
+        if self.ordered_maps.contains(&local) {
+            format!("elem({name}, 1)")
+        } else {
+            name.to_owned()
+        }
+    }
+
+    fn ordered_map(&self, pairs: NodeId, lines: &mut Vec<String>) -> Code {
+        let input = self.eval(pairs, lines)?;
+        self.helpers
+            .borrow_mut()
+            .insert(include_str!("ordered_map.ex").trim_end());
+        Ok(format!("temper_ordered_map({input})"))
+    }
+
+    pub(super) fn bind_local(&self, local: DeclId, value: NodeId, lines: &mut Vec<String>) -> Code {
+        let name = self.names.get(local);
+        if self.ordered_maps.contains(&local)
+            && let Some(pairs) = self.map_pairs(value)
+        {
+            return Ok(format!("{name} = {}", self.ordered_map(pairs, lines)?));
+        }
+        let rhs = self.expression(value, lines)?;
+        self.cse.borrow_mut().bind(value, name);
+        Ok(rhs.bind(name, self.heap))
+    }
+
     pub(super) fn map_projection(
         &self,
-        pairs: NodeId,
+        id: NodeId,
+        receiver: NodeId,
         method: &str,
         lines: &mut Vec<String>,
     ) -> Code {
-        let input = self.eval(pairs, lines)?;
         let prefix = self.module_prefix("Enum");
+        let ordered = if let Some(pairs) = self.map_pairs(receiver) {
+            if method == "core.type Mapped.keys()" {
+                let input = self.eval(pairs, lines)?;
+                return Ok(format!(
+                    "{prefix}Enum.uniq({prefix}Enum.map({input}, &elem(&1, 0)))"
+                ));
+            }
+            self.ordered_map(pairs, lines)?
+        } else if let Some(local) = self.map_local(receiver)
+            && self.ordered_maps.contains(&local)
+        {
+            self.names.get(local).to_owned()
+        } else {
+            return Err(self.unsupported(id, method));
+        };
         if method == "core.type Mapped.keys()" {
-            return Ok(format!(
-                "{prefix}Enum.uniq({prefix}Enum.map({input}, &elem(&1, 0)))"
-            ));
+            return Ok(format!("elem({ordered}, 0)"));
         }
         self.helpers
             .borrow_mut()
             .insert(include_str!("map_entries.ex").trim_end());
-        let entries = format!("temper_map_entries({input})");
+        let entries = format!("temper_map_entries({ordered})");
         if method == "core.type Mapped.values()" {
             return Ok(format!("{prefix}Enum.map({entries}, &elem(&1, 1))"));
         }
