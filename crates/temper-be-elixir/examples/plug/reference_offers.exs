@@ -1,6 +1,16 @@
 defmodule Consumer.ReferenceOffers do
   alias Plug.Conn.Utils
 
+  def catalog_not_modified(headers, tag) do
+    Enum.map(headers, &String.trim/1) == ["*"] or
+      Enum.any?(headers, fn field ->
+        Regex.scan(~r/(?:^|,)[ \t]*(?:W\/)?("[^"]*")[ \t]*(?=,|$)/, field,
+          capture: :all_but_first
+        )
+        |> Enum.member?([tag])
+      end)
+  end
+
   def offer_quality([], _, _), do: 1000
 
   def offer_quality(headers, major, minor) do
