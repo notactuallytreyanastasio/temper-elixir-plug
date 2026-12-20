@@ -14,3 +14,11 @@ export let mergeEntries<K extends MapKey<K>, V>(
     setEntry<K, V>(current, entry.key, entry.value)
   }
 }
+
+export let removeEntry<K extends MapKey<K>, V>(
+  source: Map<K, V>, key: K,
+): Map<K, V> {
+  let result = source.toMapBuilder();
+  if (source.has(key)) { result.remove(key) orelse panic(); }
+  result.toMap()
+}

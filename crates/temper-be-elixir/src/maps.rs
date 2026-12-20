@@ -5,6 +5,7 @@ use super::{DeclId, Generator, Kids, Node, NodeId};
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum MapUpdate {
     Put,
+    Delete,
     Merge,
 }
 
@@ -38,15 +39,12 @@ impl Generator<'_> {
             (self.qname(method) == expected).then_some((receiver, n.list(args)))
         };
         match (n.list(params), n.kids(body)) {
-            ([source, key, value], [init, write, finish]) => {
+            ([source, key, rest @ ..], [init, write, finish]) => {
                 let Let {
                     local,
                     init: Some(make),
                 } = n.get(*init)
                 else {
-                    return None;
-                };
-                let ExprStatement { expr } = n.get(*write) else {
                     return None;
                 };
                 let Return {
@@ -58,19 +56,57 @@ impl Generator<'_> {
                 let (map, []) = method(make, "core.type Mapped.toMapBuilder()")? else {
                     return None;
                 };
-                let (dest, [k, v]) = method(expr, "core.type MapBuilder.set()")? else {
-                    return None;
-                };
                 let (result, []) = method(snapshot, "core.type Mapped.toMap()")? else {
                     return None;
                 };
-                (self.core_type(n.ty(map), "core.type Map")
-                    && read(map)? == param(*source)?
-                    && read(dest)? == local
-                    && read(result)? == local
-                    && read(*k)? == param(*key)?
-                    && read(*v)? == param(*value)?)
-                .then_some(MapUpdate::Put)
+                if !self.core_type(n.ty(map), "core.type Map")
+                    || read(map)? != param(*source)?
+                    || read(result)? != local
+                {
+                    return None;
+                }
+                let key = param(*key)?;
+                match (rest, n.get(*write)) {
+                    ([value], ExprStatement { expr }) => {
+                        let (dest, [k, v]) = method(expr, "core.type MapBuilder.set()")? else {
+                            return None;
+                        };
+                        (read(dest)? == local && read(*k)? == key && read(*v)? == param(*value)?)
+                            .then_some(MapUpdate::Put)
+                    }
+                    // Map.delete ignores a miss, but Temper remove bubbles.
+                    // Prove the guarded removal cannot take its panic path.
+                    (
+                        [],
+                        If {
+                            cond,
+                            then,
+                            els: None,
+                        },
+                    ) => {
+                        let (checked, [k]) = method(cond, "core.type Mapped.has()")? else {
+                            return None;
+                        };
+                        let [stmt] = n.kids(then) else { return None };
+                        let ExprStatement { expr } = n.get(*stmt) else {
+                            return None;
+                        };
+                        let OrElse { body, fallback } = n.get(expr) else {
+                            return None;
+                        };
+                        let (dest, [removed]) = method(body, "core.type MapBuilder.remove()")?
+                        else {
+                            return None;
+                        };
+                        (read(checked)? == param(*source)?
+                            && read(*k)? == key
+                            && read(dest)? == local
+                            && read(*removed)? == key
+                            && matches!(n.get(fallback), Panic {}))
+                        .then_some(MapUpdate::Delete)
+                    }
+                    _ => None,
+                }
             }
             ([source, entries], [finish]) => {
                 let Return { value: Some(fold) } = n.get(*finish) else {

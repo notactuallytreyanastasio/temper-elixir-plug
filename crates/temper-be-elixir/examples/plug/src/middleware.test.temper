@@ -256,3 +256,12 @@ test("invalid cookie segments do not consume the following key") {
   assert(decoded["d"] == "");
   assert(decodeCookies("").length == 0);
 }
+
+test("map deletion keeps the original and accepts absent keys") {
+  let original = new Map([new Pair("a", "first"), new Pair("b", "second")]);
+  let removed = removeEntry<String, String>(original, "a");
+  assert(!removed.has("a"));
+  assert(original.has("a"));
+  assert(removed["b"] == "second");
+  assert(removeEntry<String, String>(removed, "a").length == 1);
+}

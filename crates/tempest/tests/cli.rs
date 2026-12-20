@@ -3020,6 +3020,10 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(adapters.contains("Temper.Plug.Conn.Cookies.encode(key, options)"));
         assert!(!adapters.contains("= Plug.Conn.Cookies.encode("));
         assert!(adapters.contains("Temper.A.cookie_expiry("));
+        assert!(
+            text.contains("def remove_entry(source, key), do: Map.delete(source, key)"),
+            "{text}"
+        );
         assert!(text.contains("initial = %{}"), "{text}");
         assert!(text.contains("&cookie_segment(&2, &1)"), "{text}");
         assert!(adapters.contains("Temper.A.encode_cookie("));
@@ -3086,7 +3090,7 @@ fn elixir_plug_string_and_branch_semantics() {
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 56 of 56\n"), "{out}{err}");
+            assert!(out.ends_with("Tests passed: 58 of 58\n"), "{out}{err}");
         }
     });
 }
@@ -4134,6 +4138,41 @@ fn elixir_map_bindings_require_proven_operations() {
                 let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
                 assert!(
                     code != 0 && format!("{out}{err}").contains(expected),
+                    "{name}: {out}{err}"
+                );
+            },
+        );
+    }
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_map_delete_requires_the_same_guard_and_key() {
+    let source = r#"
+export let drop(source: Map<String, String>, key: String): Map<String, String> {
+  let result = source.toMapBuilder();
+  if (source.has(key)) { result.remove(key) orelse panic(); }
+  result.toMap()
+}
+"#;
+    for (name, body) in [
+        ("guard", source.replace("has(key)", r#"has("other")"#)),
+        ("key", source.replace("remove(key)", r#"remove("other")"#)),
+        (
+            "absent",
+            source.replace(
+                "if (source.has(key)) { result.remove(key) orelse panic(); }",
+                "result.remove(key) orelse panic();",
+            ),
+        ),
+    ] {
+        with_library(
+            &format!("elixir-delete-{name}"),
+            &[("maps.temper", &body)],
+            |dir| {
+                let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+                assert!(
+                    code != 0 && format!("{out}{err}").contains("Mapped.toMapBuilder"),
                     "{name}: {out}{err}"
                 );
             },
