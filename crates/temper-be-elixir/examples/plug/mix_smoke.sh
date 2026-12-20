@@ -74,6 +74,15 @@ defmodule ConsumerTest do
     assert :ets.info(table, :size) == 0
   end
 
+  test "generated multipart reads resume across a buffered boundary" do
+    wire = "--xyz\r\nX-Part: first\r\n\r\nbody\r\n--xyz--\r\n"
+    input = Plug.Test.conn(:post, "/", wire)
+            |> Plug.Conn.put_req_header("content-type", "multipart/mixed; boundary=xyz")
+    {:ok, [{"x-part", "first"}], conn} = Temper.Plug.Conn.read_part_headers(input)
+    {:ok, "body", conn} = Temper.Plug.Conn.read_part_body(conn, [])
+    assert {:done, _} = Temper.Plug.Conn.read_part_headers(conn)
+  end
+
   test "compiled dispatcher merges form, query and path fields" do
     conn = Plug.Test.conn(:post, "/?id=query&keep=1", "id=body&tags[]=one&tags[]=two")
            |> Plug.Conn.put_req_header("content-type", "application/x-www-form-urlencoded")

@@ -121,6 +121,16 @@ defmodule FormReader do
   end
 end
 
+defmodule PartProbe do
+  def read_req_body({[], _} = state, _), do: {:ok, "", state}
+  def read_req_body({[:timeout], _}, _), do: {:error, :timeout}
+
+  def read_req_body({[chunk | rest], history}, opts) do
+    status = if rest == [], do: :ok, else: :more
+    {status, chunk, {rest, [opts | history]}}
+  end
+end
+
 defmodule BodyProbe do
   def read_req_body({ref, result}, opts) do
     send(self(), {ref, opts})
@@ -1480,6 +1490,92 @@ defmodule PlugParityTest do
       payload = {make_ref(), fn -> raise ArgumentError, "SSL unavailable" end}
       input = %{conn(:get, "/") | adapter: {MetadataProbe, payload}}
       assert_raise ArgumentError, "SSL unavailable", fn -> api.get_ssl_data(input) end
+    end
+  end
+
+  defp multipart_input(chunks) do
+    input =
+      conn(:post, "/")
+      |> Plug.Conn.put_req_header("content-type", "multipart/form-data; boundary=xyz")
+
+    %{input | adapter: {PartProbe, {chunks, []}}}
+  end
+
+  defp part_read(input, operation, opts) do
+    expected = apply(Plug.Conn, operation, [input, opts])
+    actual = apply(Temper.Plug.Conn, operation, [input, opts])
+    assert actual === expected
+    actual
+  end
+
+  defp part_body(input, limit, acc \\ "") do
+    case part_read(input, :read_part_body, length: limit, read_timeout: 13) do
+      {:ok, bytes, next} ->
+        {acc <> bytes, next}
+
+      {:more, bytes, next} ->
+        assert byte_size(bytes) > limit
+        part_body(next, limit, acc <> bytes)
+    end
+  end
+
+  @part_wire "--xyz\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\nabcπ" <>
+               <<0, 255>> <> "\r\n--xyz\r\nX-Test: second\r\n\r\ntwo\r\n--xyz--\r\n"
+
+  test "multipart reads preserve the cursor at each possible adapter split" do
+    for offset <- 1..(byte_size(@part_wire) - 1), limit <- [0, 3, 8192] do
+      <<first::binary-size(offset), rest::binary>> = @part_wire
+      input = multipart_input([first, rest])
+
+      {:ok, [{"content-disposition", _}], conn} =
+        part_read(input, :read_part_headers, read_length: 9)
+
+      {body, conn} = part_body(conn, limit)
+      assert body == <<"abcπ", 0, 255>>
+      {:ok, [{"x-test", "second"}], conn} = part_read(conn, :read_part_headers, [])
+      {"two", conn} = part_body(conn, limit)
+      {:done, done} = part_read(conn, :read_part_headers, [])
+      assert done.private.plug_multipart == :done
+      assert {:done, ^done} = part_read(done, :read_part_body, [])
+      assert {:done, ^done} = part_read(done, :read_part_headers, [])
+    end
+  end
+
+  test "multipart can skip an unread body and pass buffered data between implementations" do
+    input = multipart_input([@part_wire])
+    assert Temper.Plug.Conn.read_part_headers(input) === Plug.Conn.read_part_headers(input)
+    {:ok, _, first} = Plug.Conn.read_part_headers(input)
+    {:ok, [{"x-test", "second"}], second} = part_read(first, :read_part_headers, [])
+    {:ok, "two", last} = Temper.Plug.Conn.read_part_body(second, [])
+    assert {:done, _} = Plug.Conn.read_part_headers(last)
+
+    assert {PartProbe, {[], [[length: 64_000, read_length: 64_000, read_timeout: 5000]]}} =
+             last.adapter
+
+    missing = Plug.Conn.put_req_header(input, "content-type", "multipart/mixed")
+    assert {:done, ^missing} = part_read(missing, :read_part_headers, [])
+  end
+
+  test "multipart returns partial body chunks without dropping boundary fragments" do
+    chunks = for <<byte <- @part_wire>>, do: <<byte>>
+    {:ok, _, conn} = part_read(multipart_input(chunks), :read_part_headers, [])
+    {:more, "abc", conn} = part_read(conn, :read_part_body, length: 2)
+    {rest, conn} = part_body(conn, 2)
+    assert rest == <<"π", 0, 255>>
+    assert {:ok, [{"x-test", "second"}], _} = part_read(conn, :read_part_headers, [])
+  end
+
+  test "multipart errors agree on premature EOF and adapter failures" do
+    for op <- [:read_part_headers, :read_part_body],
+        {chunks, exception} <- [
+          {["--xy"], RuntimeError},
+          {[:timeout], MatchError},
+          {["--xy", :timeout], MatchError}
+        ] do
+      input = multipart_input(chunks)
+      reference = assert_raise exception, fn -> apply(Plug.Conn, op, [input, []]) end
+      actual = assert_raise exception, fn -> apply(Temper.Plug.Conn, op, [input, []]) end
+      assert actual == reference
     end
   end
 

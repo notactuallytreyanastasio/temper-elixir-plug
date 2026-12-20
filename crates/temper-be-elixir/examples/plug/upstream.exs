@@ -442,6 +442,17 @@ defmodule Upstream do
       false = Enum.any?(session_calls, fn {mod, _, _} -> mod in [Plug.Conn, Plug.Session] end)
       {_, sender} = List.keyfind(modules, Temper.Plug.Conn, 0)
       {:ok, {_, [imports: imports]}} = :beam_lib.chunks(sender, [:imports])
+      true = {Temper.Middleware, :read_while, 3} in imports
+      true = {Temper.Plug.Conn.Utils, :content_type, 1} in imports
+      true = {:plug_multipart, :parse_headers, 2} in imports
+      true = {:plug_multipart, :parse_body, 2} in imports
+
+      false =
+        Enum.any?(
+          imports,
+          &match?({Plug.Conn, op, _} when op in [:read_part_headers, :read_part_body], &1)
+        )
+
       true = {Temper.Middleware, :query_params, 2} in imports
       true = {Temper.Plug.Conn.Query, :decode, 4} in imports
       false = {Plug.Conn.Query, :decode, 4} in imports
