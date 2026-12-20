@@ -45,3 +45,23 @@ let prependQueryRoot(name: String, tail: List<String>): List<String> {
   parts.addAll(tail);
   parts.toList()
 }
+
+// A missing name marks a list element. Named fields have already been
+// form-escaped, so only the brackets added here have structural meaning.
+export let queryFields<E, I>(
+  parent: String, entries: List<E>, omit: fn (E): Boolean,
+  name: fn (E): String?, encode: fn (String, E): I,
+): List<I> {
+  let kept = entries.filter { (entry: E): Boolean => !omit(entry) };
+  kept.map { (entry: E): I =>
+    let key = name(entry);
+    let field = if (key == null) {
+      "${parent}[]"
+    } else if (parent == "") {
+      key
+    } else {
+      "${parent}[${key}]"
+    };
+    encode(field, entry)
+  }
+}

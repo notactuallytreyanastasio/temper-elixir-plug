@@ -403,3 +403,19 @@ test("query paths retain empty list segments and malformed field names") {
   assert(queryPath("key[part]tail")[0] == "key[part]tail");
   assert(queryPath("")[0] == "");
 }
+
+test("query encoding distinguishes list elements, empty names and skipped fields") {
+  let omit: fn (Int): Boolean = fn (n: Int): Boolean { n == 0 };
+  let name: fn (Int): String? = fn (n: Int): String? {
+    if (n == 1) { null } else if (n == 2) { "" } else { "a%5Bb%5D" }
+  };
+  let render: fn (String, Int): String = fn (field: String, n: Int): String { "${field}=${n}" };
+  let root = queryFields<Int, String>("", [0, 1, 2, 3], omit, name, render);
+  assert(root.length == 3);
+  assert(root[0] == "[]=1");
+  assert(root[1] == "=2");
+  assert(root[2] == "a%5Bb%5D=3");
+  let nested = queryFields<Int, String>("x", [1, 3], omit, name, render);
+  assert(nested[0] == "x[]=1");
+  assert(nested[1] == "x[a%5Bb%5D]=3");
+}
