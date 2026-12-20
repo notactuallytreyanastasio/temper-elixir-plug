@@ -1,0 +1,26 @@
+test("debugger checks the first Accept field literally") {
+  assert(!debuggerHtml([]));
+  assert(!debuggerHtml(["application/json", "text/html"]));
+  assert(!debuggerHtml(["TEXT/HTML"]));
+  assert(debuggerHtml(["text/html;q=0"]));
+  assert(debuggerHtml(["application/json, text/*"]));
+  assert(debuggerHtml(["*/*"]));
+}
+
+test("debugger skips rendering sent responses and only consults error status for errors") {
+  let never: fn (Int): Void = fn (code: Int): Void { panic() };
+  let forbidden: fn (Int): Void = fn (code: Int): Void { if (code != 403) { panic() } };
+  let failure: fn (Int): Void = fn (code: Int): Void { if (code != 500) { panic() } };
+  debuggerCatch(true, fn (): Int { 403 }, fn (): Boolean { true }, never, forbidden);
+  debuggerCatch(false, fn (): Int { panic() }, fn (): Boolean { false }, failure, never);
+  debuggerCatch(true, fn (): Int { 403 }, fn (): Boolean { false }, forbidden, forbidden);
+}
+
+test("debugger Markdown indents exception lines and omits headers in the embedded copy") {
+  let headers = [new Pair("accept", "text/html")];
+  let copy = debuggerMarkdown("Error", "GET", "/", "one\ntwo", "%{}", "http://host:80", "", headers, "nil", false);
+  assert(copy.indexOf("    one\n    two\n") is StringIndex);
+  assert(!(copy.indexOf("### Headers") is StringIndex));
+  let full = debuggerMarkdown("Error", "GET", "/", "one", "%{}", "http://host:80", "", headers, "nil", true);
+  assert(full.indexOf("### Headers\n  \n  * accept: text/html\n\n### Session") is StringIndex);
+}

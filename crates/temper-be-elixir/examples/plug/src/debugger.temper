@@ -1,0 +1,35 @@
+// Match Plug.Debugger's first-field substring test, including q=0.
+export let debuggerHtml(accept: List<String>): Boolean {
+  if (accept.isEmpty) { return false; }
+  let first = accept[0];
+  first.indexOf("*/*") is StringIndex || first.indexOf("text/*") is StringIndex ||
+    first.indexOf("text/html") is StringIndex
+}
+
+// Normalize before entry. Resolve the status before checking the mailbox,
+// because the status protocol can itself run application code.
+export let debuggerCatch(
+  error: Boolean, status: fn (): Int, sent: fn (): Boolean,
+  render: fn (Int): Void, log: fn (Int): Void,
+): Void {
+  let code = if (error) { status() } else { 500 };
+  if (!sent()) { render(code); }
+  if (code < 500) { log(code); }
+}
+
+// The host formats exceptions, inspects terms and sorts headers by tuple.
+// The copy embedded in the HTML page omits the header section.
+export let debuggerMarkdown(
+  title: String, method: String, path: String, formatted: String,
+  params: String, origin: String, query: String,
+  headers: List<Pair<String, String>>, session: String, full: Boolean,
+): String {
+  let exception = formatted.split("\n").join("\n    ") { (line: String): String => line };
+  let fields = if (full) {
+    let rows = headers.join("") { (field: Pair<String, String>): String =>
+      "\n  * ${field.key}: ${field.value}"
+    };
+    "### Headers\n  ${rows}\n\n"
+  } else { "" };
+  "# ${title} at ${method} ${path}\n\nException:\n\n    ${exception}\n\n## Connection details\n\n### Params\n\n    ${params}\n\n### Request info\n\n  * URI: ${origin}${path}\n  * Query string: ${query}\n\n${fields}### Session\n\n    ${session}\n"
+}
