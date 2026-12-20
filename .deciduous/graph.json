@@ -4010,6 +4010,16 @@
       "to_change_id": "34c9626f-f7dd-4f76-9d44-9ddfa9814469",
       "weight": 1.0
     },
+    "90404bce5a7b7b73db99": {
+      "author": "Codex",
+      "created_at": "2026-12-20T17:48:31.254356739+00:00",
+      "edge_id": "90404bce5a7b7b73db99",
+      "edge_type": "leads_to",
+      "from_change_id": "e28d9820-9d11-4b7b-9233-1aec34b1bce3",
+      "rationale": "Compare allocation and reductions in compiled reader variants",
+      "to_change_id": "8b83c886-a5b2-496c-844d-170e6afa07a7",
+      "weight": 1.0
+    },
     "906133f119cd07375dca": {
       "author": "Codex",
       "created_at": "2026-12-19T23:57:45.279261431+00:00",
@@ -5590,6 +5600,16 @@
       "to_change_id": "8d0ddd8d-f016-4c06-aae2-a56b87c35588",
       "weight": 1.0
     },
+    "d09c8c903263d8a9b53d": {
+      "author": "Codex",
+      "created_at": "2026-12-20T17:50:13.377884368+00:00",
+      "edge_id": "d09c8c903263d8a9b53d",
+      "edge_type": "leads_to",
+      "from_change_id": "355bafd3-e73c-4480-b29a-bac2c3da65b6",
+      "rationale": "Frequent small reads still exceed Plug reductions and heap words",
+      "to_change_id": "f48b603b-7714-40ee-9fb0-638213004999",
+      "weight": 1.0
+    },
     "d0af990dd616eed98d7e": {
       "author": "Codex",
       "created_at": "2026-12-20T00:59:39.251098031+00:00",
@@ -6378,6 +6398,16 @@
       "from_change_id": "fd2826ad-efab-4061-8404-526169a10b06",
       "rationale": "Remove only one occurrence without runtime state",
       "to_change_id": "94e1b107-de98-45a5-b957-c84f3f4257b2",
+      "weight": 1.0
+    },
+    "eb521dd97cfaf837073e": {
+      "author": "Codex",
+      "created_at": "2026-12-20T17:50:06.926513105+00:00",
+      "edge_id": "eb521dd97cfaf837073e",
+      "edge_type": "leads_to",
+      "from_change_id": "8b83c886-a5b2-496c-844d-170e6afa07a7",
+      "rationale": "Compare compiled packages and require local tail calls in BEAM checks",
+      "to_change_id": "355bafd3-e73c-4480-b29a-bac2c3da65b6",
       "weight": 1.0
     },
     "eb8137ff51c30287bc9d": {
@@ -8855,6 +8885,20 @@
       "status": "completed",
       "title": "Port CSRFProtection.call/2 and before-send lifecycle and enable pinned CSRF tests",
       "updated_at": "2026-12-20T12:42:50.068439020+00:00"
+    },
+    "355bafd3-e73c-4480-b29a-bac2c3da65b6": {
+      "author": "Codex",
+      "change_id": "355bafd3-e73c-4480-b29a-bac2c3da65b6",
+      "created_at": "2026-12-20T17:50:06.763182901+00:00",
+      "description": "Compiled host benchmark, 256 KiB input in 256-byte chunks, median reductions 36904 to 30413, traced heap words 75898 to 62568. Plug 17148 and 31882. Seven scenarios match Plug including remainder and adapter count. Local 208, host 229, native 69, 8 backend unit tests, Clippy, 362 replacement exports, 5 transport checks, generated, native and replacement upstream profiles each 565 tests and 76 doctests passed. Heap tracing excludes off-heap bytes.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "8ebb6441282f32c615a0315f4e489a83713b83d3"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Checked reader specialization reduces allocation on all fragmented cases",
+      "updated_at": "2026-12-20T17:50:07.111156536+00:00"
     },
     "35a74b84-b4ac-4a67-8832-281951d15048": {
       "author": "Codex",
@@ -11986,6 +12030,19 @@
       "status": "completed",
       "title": "Monitor the request worker before closing a partially sent HTTP body",
       "updated_at": "2026-12-20T16:13:40.682072450+00:00"
+    },
+    "8b83c886-a5b2-496c-844d-170e6afa07a7": {
+      "author": "Codex",
+      "change_id": "8b83c886-a5b2-496c-844d-170e6afa07a7",
+      "created_at": "2026-12-20T17:48:30.530346174+00:00",
+      "description": "The callback_while proof ensures only advance(cursor) runs while pending. Refill is the only pending transition. Tail-call scan_part with separate fields and reuse nonempty adapter binaries when no prefix needs prepending. Keep final appends as in Plug. The specialized reversed iodata prototype allocated more traced heap words on every fragmented workload and needed a separate length counter. Keep generic read_while for parser callbacks.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Specialize the checked multipart cursor loop and keep binary accumulation",
+      "updated_at": "2026-12-20T17:48:31.732654345+00:00"
     },
     "8c4177b7-8e78-4279-b6c4-3e56de0a7c71": {
       "author": "Codex",
@@ -15187,9 +15244,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Measure multipart reader buffering across fragmented request bodies",
-      "updated_at": "2026-12-20T17:45:05.835794853+00:00"
+      "updated_at": "2026-12-20T17:50:07.407231993+00:00"
     },
     "e3571407-9153-470c-acca-10b52acb4f24": {
       "author": "Codex",
@@ -15810,6 +15867,19 @@
       "status": "completed",
       "title": "Preserve loop state at labelled exits and keep recursion in tail position",
       "updated_at": "2026-12-20T00:21:35.558582335+00:00"
+    },
+    "f48b603b-7714-40ee-9fb0-638213004999": {
+      "author": "Codex",
+      "change_id": "f48b603b-7714-40ee-9fb0-638213004999",
+      "created_at": "2026-12-20T17:50:13.191382133+00:00",
+      "description": "Inspect generated multipartBody for callback allocation and checked arithmetic. Use a reusable compiler proof or lowering where safe. Preserve lazy search order, nullable offsets, binary boundaries and fallback for changed functions. Measure both scanner and adapter benchmarks against 28d0de9. Keep native dependencies, conformance and BEAM parity gaps open.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Reduce per-chunk costs of generated multipart body search callbacks",
+      "updated_at": "2026-12-20T17:50:13.191382133+00:00"
     },
     "f4afc6cb-3cee-4a5c-9078-ac1a2fa9c235": {
       "author": "Codex",
