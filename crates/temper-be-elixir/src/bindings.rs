@@ -344,8 +344,13 @@ enum Binding {
         function: String,
         reply: Option<AdapterReply>,
     },
+    MultipartBody {
+        module: String,
+        function: String,
+    },
     MultipartReader {
         module: String,
+        body_module: Option<String>,
         function: String,
         media: String,
     },
@@ -871,6 +876,7 @@ impl Generator<'_> {
                 | Binding::UpgradeAdapter {
                     module, function, ..
                 }
+                | Binding::MultipartBody { module, function }
                 | Binding::MultipartReader {
                     module, function, ..
                 }
@@ -1086,7 +1092,7 @@ impl Generator<'_> {
                                 .as_deref()
                                 .unwrap_or("Plug.Parsers.BadEncodingError"),
                         );
-                    if !bindings.iter().any(|b| matches!(b, Binding::MultipartReader {module, function,media} if module == connection && function == reader && media == utils)) {
+                    if !bindings.iter().any(|b| matches!(b, Binding::MultipartReader {module, function,media,..} if module == connection && function == reader && media == utils)) {
                         return Err(format!("{context}: multipart_parser requires matching multipart_reader in {connection}"));
                     }
                     if !bindings.iter().any(|b| matches!(b, Binding::QueryDecoder {module,..} if module == query_module)) {
@@ -1169,7 +1175,15 @@ impl Generator<'_> {
                     }
                     &[("fetch_query_params", 1)]
                 }
-                Binding::MultipartReader { media, .. } => {
+                Binding::MultipartBody { .. } => &[("offset", 1)],
+                Binding::MultipartReader {
+                    media, body_module, ..
+                } => {
+                    if let Some(scanner) = body_module
+                        && !bindings.iter().any(|b| matches!(b, Binding::MultipartBody { module, .. } if module == scanner))
+                    {
+                        return Err(format!("{context}: multipart_reader requires multipart_body in {scanner}"));
+                    }
                     if !bindings
                         .iter()
                         .any(|b| matches!(b, Binding::MediaType {module, ..} if module == media))
@@ -2062,6 +2076,7 @@ end"#
                     | Binding::Utf8Validator { .. }
                     | Binding::BinaryList { .. }
                     | Binding::LegacyMime { .. }
+                    | Binding::MultipartBody { .. }
                     | Binding::MediaType { .. }
                     | Binding::BinaryMap { .. }
                     | Binding::StringOrFalse { .. }
@@ -2872,6 +2887,7 @@ end"#
                 | Binding::TestTransport { .. }
                 | Binding::AdapterConn { .. }
                 | Binding::UpgradeAdapter { .. }
+                | Binding::MultipartBody { .. }
                 | Binding::MultipartReader { .. }
                 | Binding::ReadBody { .. }
                 | Binding::ErrorHandler { .. }
@@ -3735,7 +3751,25 @@ end"
                     ),
                 ));
             }
-            Binding::MultipartReader { media, .. } => {
+            Binding::MultipartBody { .. } => {
+                if !matches!((self.p.decls.type_params(decl),sig.params),
+                    ([t], [TypeId::BOOLEAN, TypeId::INT64, TypeId::INT64, find, tail, done, whole, split])
+                    if opaque(sig.result,*t) && *done == sig.result && *whole == sig.result
+                    && self.p.types.nullable_of(TypeId::INT64).is_some_and(|offset|
+                        self.matches_callback(*find, &[], offset)
+                        && self.matches_callback(*tail, &[TypeId::INT64], offset))
+                    && self.matches_callback(*split, &[TypeId::INT64,TypeId::BOOLEAN], sig.result))
+                {
+                    return Err("expected multipart body policy with nullable Int64 searches and an opaque split result".into());
+                }
+                let code = include_str!("multipart_body.ex")
+                    .trim_end()
+                    .replace("Temper.Portable.multipart_body", &target);
+                return Ok(("parse_body".into(), 2, code));
+            }
+            Binding::MultipartReader {
+                media, body_module, ..
+            } => {
                 if !matches!((self.p.decls.type_params(decl),sig.params),
                     ([param],[input,test,step]) if self.p.decls.supers(*param).is_empty()
                     && matches!(self.p.types.get(*input),temper_tmpl::TypeData::TypeParam{decl} if decl == *param)
@@ -3757,7 +3791,14 @@ end"
                         "Temper.Media.content_type",
                         &format!("{media}.content_type"),
                     )
-                    .replace("Temper.Portable.read_while", &target);
+                    .replace("Temper.Portable.read_while", &target)
+                    .replace(
+                        "Temper.Scanner.parse_body",
+                        &format!(
+                            "{}.parse_body",
+                            body_module.as_deref().unwrap_or(":plug_multipart")
+                        ),
+                    );
                 return Ok(("read_part_headers".into(), 2, code));
             }
             Binding::ReadBody { reply, .. } => {

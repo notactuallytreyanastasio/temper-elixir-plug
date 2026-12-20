@@ -69,7 +69,7 @@ defp scan_part({:scan, data, acc, state}, _, _, _, limit) when byte_size(acc) > 
   do: {:more, acc, data, state}
 
 defp scan_part({:scan, data, acc, state}, adapter, opts, boundary, _) do
-  case :plug_multipart.parse_body(data, boundary) do
+  case Temper.Scanner.parse_body(data, boundary) do
     {:ok, bytes} -> refill_part("", acc <> bytes, adapter, state, opts)
     {:ok, bytes, rest} -> refill_part(rest, acc <> bytes, adapter, state, opts)
     :done -> {:ok, acc, "", state}
