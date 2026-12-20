@@ -752,7 +752,7 @@ The compiler generates host-facing callback modules from an optional
   digits and bubbles for bases outside 2 through 36. String casts test binary values.
 - A required `@connected` declaration without a host implementation fails
   translation. An explicitly selected Temper fallback can still run.
-- Classes support primary and straight-line explicit constructors, default
+- Classes support primary and explicit constructors with simple field-setting branches, default
   arguments, instance and static methods, fields, getters and setters.
   Empty marker interfaces support message variants with `is` and `as`
   checks against local, non-generic classes.
@@ -800,6 +800,61 @@ instance identity. A field projection can reuse the literal only from an
 earlier initializer in the same class. Mutable objects, calls with potential
 side effects and observable identities require shared initialization semantics
 and still produce a translation diagnostic.
+
+A private static factory in the same class can also produce a constant.
+The compiler substitutes scalar literal arguments by parameter identity
+when the factory body consists of a single constructor return. For example,
+the shared `libraries` program declares these members inside `Casing`.
+
+```temper
+private static named(name: String): Casing { new Casing(name) }
+public static last = Casing.named("last");
+```
+
+The resulting accessor contains the literal struct.
+
+```elixir
+def last(), do: %__MODULE__{name: "last"}
+```
+
+The compiler drops the private factory and constructor when no runtime
+code needs them. A call or function reference in a live method keeps
+the corresponding definition.
+
+## Conditional construction
+
+An immutable constructor can set defaults and then replace fields in an
+`if`. The compiler groups assignments to distinct fields when each value
+is a scalar literal or local read. A later assignment that observes the
+selected branch reads the updated struct.
+
+```temper
+export class Carry {
+  public carrying: Boolean;
+  public state: Int;
+  public constructor(start: Int) {
+    this.carrying = false;
+    this.state = 0;
+    if (start != 0) {
+      this.carrying = true;
+      this.state = start;
+    }
+  }
+}
+```
+
+The generated constructor returns the selected struct directly.
+
+```elixir
+def new(start) do
+  carry = %__MODULE__{carrying: false, state: 0}
+  if (not (start === 0)) do
+    %{carry | carrying: true, state: start}
+  else
+    carry
+  end
+end
+```
 
 An interface containing only static members needs no dispatch receiver.
 Its functions use an ordinary module, including private local calls. If a

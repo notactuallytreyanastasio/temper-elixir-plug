@@ -21,7 +21,9 @@ for each architectural decision.
 1. Trace the differing Code and literal tables for Plug.Conn.Unfetched
    back to generated helpers and bindings. Keep portable semantics and public types covered while replacing templates.
    Extend streaming checks to larger transfers and client disconnects.
-2. Cover shared mutable captures beyond private accumulators. Keep pure
+2. Cover shared mutable captures beyond private accumulators. The shared
+   `libraries` program now passes [static factory and constructor lowering](README.md#static-properties)
+   and stops at the reassigned sum captured by the callback to `each`. Keep pure
    callbacks free of runtime state and test aliasing across repeated calls.
 3. Expand to arbitrary binaries, iodata and request-body parsers.
    Track remaining native dependencies in multipart and adapters explicitly.
