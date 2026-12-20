@@ -257,7 +257,7 @@ jobs:
           target/debug/temper build -w "$examples/counter" -b elixir
           (cd "$examples/counter/temper.out/elixir/counter" && mix test --warnings-as-errors)
           TEMPER_STRICT_WARNINGS=1 target/debug/temper test -w "$examples/plug" -b interp -b elixir
-          "$examples/plug/verify.sh"
+          TEMPER="$PWD/target/debug/temper" "$examples/plug/verify.sh"
 
   # Each backend's crate, its functional tests running generated code
   # with only its group's toolchains set up (.github/actions/toolchains

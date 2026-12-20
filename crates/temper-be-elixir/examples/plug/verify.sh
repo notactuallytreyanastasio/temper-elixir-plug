@@ -39,6 +39,11 @@ for app in plug mime plug_crypto telemetry; do
     ln -s "$work/build/lib/$app" "$work/deps/$app"
 done
 export ERL_LIBS="$work/deps"
+# These profiles share module names. Each consumer must load just one build.
+elixir native_parser_profile.exs "$work/native"
+"${TEMPER:-temper}" build -w "$work/native" -b elixir
+elixir parser_errors.exs host temper.out/elixir/middleware/lib
+elixir parser_errors.exs native "$work/native/temper.out/elixir/middleware/lib"
 elixir -e 'Application.put_env(:plug, :validate_header_keys_during_test, true); Code.require_file("compare.exs")'
 ./upstream.sh "$work/plug-1.18.1"
 ERL_COMPILER_OPTIONS=deterministic elixir compare_upstream_beam.exs "$work/plug-1.18.1"
