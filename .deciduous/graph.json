@@ -5200,6 +5200,16 @@
       "to_change_id": "c282e962-2b61-48e8-af8d-1796807d5a60",
       "weight": 1.0
     },
+    "9106370259f373bb9388": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:39:42.477286068+00:00",
+      "edge_id": "9106370259f373bb9388",
+      "edge_type": "leads_to",
+      "from_change_id": "257b584e-cd75-4cb2-9f45-f9044685fbd6",
+      "rationale": "Live file contents and removal agree in both Mix builds.",
+      "to_change_id": "8f235022-609c-49f3-ac2f-e57016ed36bc",
+      "weight": 1.0
+    },
     "91209926f223c3c7b8d9": {
       "author": "Codex",
       "created_at": "2026-12-20T19:41:30.085869475+00:00",
@@ -6248,6 +6258,16 @@
       "from_change_id": "e56f5889-196c-42a9-ab67-ab62cff1216d",
       "rationale": "Scalar replacement exposed local copies in the independent game test.",
       "to_change_id": "0741d559-5bde-469d-948e-41b476460b42",
+      "weight": 1.0
+    },
+    "b0ba49b068f8cff60f95": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:39:43.187735041+00:00",
+      "edge_id": "b0ba49b068f8cff60f95",
+      "edge_type": "leads_to",
+      "from_change_id": "8f235022-609c-49f3-ac2f-e57016ed36bc",
+      "rationale": "Extend the pipeline matrix beyond multipart ownership to response selection.",
+      "to_change_id": "a32d028e-7389-46e6-89f2-10400e8d540b",
       "weight": 1.0
     },
     "b0c784826d166de92aa5": {
@@ -8590,6 +8610,16 @@
       "to_change_id": "4d033590-91d6-41f3-aa18-f1b30cfc89e2",
       "weight": 1.0
     },
+    "f4a2558926c48e44151a": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:39:42.179780614+00:00",
+      "edge_id": "f4a2558926c48e44151a",
+      "edge_type": "leads_to",
+      "from_change_id": "5fbb39d2-3755-4e52-8992-2ed8182a4562",
+      "rationale": "Observe each file after exactly one task has exited.",
+      "to_change_id": "257b584e-cd75-4cb2-9f45-f9044685fbd6",
+      "weight": 1.0
+    },
     "f4ddfd9c9ca747b70d51": {
       "author": "Codex",
       "created_at": "2026-12-20T08:47:49.890223013+00:00",
@@ -10811,6 +10841,19 @@
       "status": "completed",
       "title": "Lift direct self-recursive locals with stable captures",
       "updated_at": "2026-12-20T08:09:27.365841558+00:00"
+    },
+    "257b584e-cd75-4cb2-9f45-f9044685fbd6": {
+      "author": "Codex",
+      "change_id": "257b584e-cd75-4cb2-9f45-f9044685fbd6",
+      "created_at": "2026-12-20T22:39:42.020473878+00:00",
+      "description": "Send only the last nested field to the worker. Discover the overwritten file independently on disk. Observe both exit orders and both exit modes to distinguish ownership from simple eventual cleanup.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Track ownership by temporary path when multipart names collide",
+      "updated_at": "2026-12-20T22:39:42.020473878+00:00"
     },
     "25805296-0e3b-41f3-9428-ca685040630d": {
       "author": "Robert  Grayson",
@@ -13557,9 +13600,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Exercise partial upload ownership transfers after key collisions",
-      "updated_at": "2026-12-20T22:37:51.368982094+00:00"
+      "updated_at": "2026-12-20T22:39:42.659527960+00:00"
     },
     "5fe11884-5868-4c81-a3a8-d1e9a093a00f": {
       "author": "Codex",
@@ -16005,6 +16048,20 @@
       "title": "Both Mix profiles match all 12 additional POST error responses",
       "updated_at": "2026-12-20T18:59:38.024012702+00:00"
     },
+    "8f235022-609c-49f3-ac2f-e57016ed36bc": {
+      "author": "Codex",
+      "change_id": "8f235022-609c-49f3-ac2f-e57016ed36bc",
+      "created_at": "2026-12-20T22:39:42.316300661+00:00",
+      "description": "a1b46d1 checks both multipart subtypes against upstream, including failed second transfers and queued responses. 336 host and 148 native tests pass. Matrix includes 12 prior overwritten-file scenarios previously missing from the total.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "a1b46d1c57e9e6f96f4693febf57de6b1b2b544c"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "All 16 duplicate-field handoff scenarios per Mix consumer match Plug",
+      "updated_at": "2026-12-20T22:39:42.818445140+00:00"
+    },
     "8f29f8d4-1ef3-40ae-a9a0-d32b22996aca": {
       "author": "Codex",
       "change_id": "8f29f8d4-1ef3-40ae-a9a0-d32b22996aca",
@@ -17045,6 +17102,19 @@
       "status": "completed",
       "title": "Recover short-circuiting list folds for unary Plug pipelines",
       "updated_at": "2026-12-20T00:30:49.416551999+00:00"
+    },
+    "a32d028e-7389-46e6-89f2-10400e8d540b": {
+      "author": "Codex",
+      "change_id": "a32d028e-7389-46e6-89f2-10400e8d540b",
+      "created_at": "2026-12-20T22:39:43.044886913+00:00",
+      "description": "Use Plug.Conn.Utils and request headers to select response formats. Verify status, response bytes, Content-Type and Vary on successful requests and unsupported formats, with GET and HEAD.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Exercise Accept media negotiation through a routed application",
+      "updated_at": "2026-12-20T22:39:43.044886913+00:00"
     },
     "a334cb04-7f0e-436f-8751-ac2fb96d1069": {
       "author": "Robert  Grayson",

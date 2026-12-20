@@ -33,7 +33,7 @@ then runs local comparisons and four upstream variants. The default consumer
 loads the compiled middleware application and runs its 181 generated tests
 plus two [request pipeline checks](request_pipeline_cases.exs),
 six [custom parser checks](parser_chain_cases.exs),
-eight [multipart pipeline checks](upload_pipeline_cases.exs),
+nine [multipart pipeline checks](upload_pipeline_cases.exs),
 four [route pipeline checks](route_pipeline_cases.exs),
 two [saved search checks](search_pipeline_cases.exs),
 two [mounted application checks](mounted_pipeline_cases.exs),
@@ -66,9 +66,9 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 147 tests include the same two request pipeline checks,
+status overrides for 418 and 998. Its 148 tests include the same two request pipeline checks,
 six custom parser checks,
-eight multipart pipeline checks,
+nine multipart pipeline checks,
 four route pipeline checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, three session commit checks, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, twenty-two Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
@@ -1447,6 +1447,15 @@ finish normally or be killed, and either can exit first.
 The test checks removal of all remaining files after the second task exits.
 It polls for missing files because the upload service processes exit
 notifications independently. Generated paths vary across runs.
+
+Another 16 cases per consumer submit two files named `job[file]` with
+the same filename. Only the last file appears in the parsed parameters.
+The request gives that file to a worker and loses permission to transfer
+it again. If the request exits first, the worker reads the replacement
+after the hidden file disappears. If the worker exits first, the hidden
+file remains readable after the replacement disappears. Both paths
+must be gone when both tasks exit. The matrix covers `multipart/form-data`
+and `multipart/mixed` with the same exit orders and modes as above.
 
 ### Rejected multipart requests
 
