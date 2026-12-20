@@ -3709,6 +3709,17 @@ fn elixir_plug_string_and_branch_semantics() {
         for hook in ["ssl_missing_option", "ssl_session_defaults", "ssl_ciphers"] {
             assert!(adapters.contains(&format!("Temper.A.{hook}(")), "{hook}");
         }
+        let route = text
+            .split_once("def route_segment(")
+            .unwrap()
+            .1
+            .split_once("\n  end")
+            .unwrap()
+            .0;
+        assert!(
+            route.contains("cond do") && !route.contains(":temper_return"),
+            "{route}"
+        );
         let credentials = text
             .split_once("def ssl_missing_option(")
             .unwrap()
@@ -7237,6 +7248,67 @@ fn elixir_literal_search_requires_nonempty_needle_and_default_start() {
                 !generated.contains(r#":binary.match(text, "東京")"#),
                 "{generated}"
             );
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_guard_tails_keep_branch_work_and_condition_state_lazy() {
+    let source = r#"
+let check(log: StringBuilder, hit: Boolean): Boolean {
+  log.append("?");
+  hit
+}
+export let run(log: StringBuilder, first: Boolean, later: Boolean, third: Boolean): String {
+  if (first) {
+    log.append("early");
+    return log.toString();
+  }
+  if (check(log, later)) { return log.toString(); }
+  if (third) { log.append("third"); return log.toString(); }
+  log.append("last");
+  log.toString()
+}
+export let remaining(n: Int): Int {
+  if (n < 0) { return 0; }
+  if (n == 0) { return 1; }
+  let x = n + 1;
+  x * 2
+}
+test("only reached tests and selected continuations update the heap") {
+  let log = new StringBuilder();
+  assert(run(log, true, true, true) == "early");
+  assert(run(log, false, true, true) == "early?");
+  assert(run(log, false, false, true) == "early??third");
+  assert(run(log, false, false, false) == "early??third?last");
+  assert(log.toString() == "early??third?last");
+  assert(remaining(-1) == 0);
+  assert(remaining(0) == 1);
+  assert(remaining(3) == 8);
+}
+"#;
+    with_library("elixir-guard-tail", &[("guard.temper", source)], |dir| {
+        let (status, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_eq!(status, 0, "{out}{err}");
+        let text =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        assert!(
+            !text.contains(":temper_return") && text.contains("cond do"),
+            "{text}"
+        );
+        let missed = text
+            .split_once("if first do")
+            .unwrap()
+            .1
+            .split_once("else")
+            .unwrap()
+            .1;
+        assert!(missed.contains("check(state, log, later)"), "{text}");
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (status, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(status, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
         }
     });
 }

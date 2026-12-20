@@ -513,6 +513,18 @@ end"#
     }
 
     fn tail_statements(&self, stmts: &[NodeId], main: bool, early_return: &mut bool) -> Code {
+        // Limit extra nesting introduced for a flat sequence of guards.
+        // Longer sequences retain the normal early-return implementation.
+        self.tail_sequence(stmts, main, early_return, 6)
+    }
+
+    fn tail_sequence(
+        &self,
+        stmts: &[NodeId],
+        main: bool,
+        early_return: &mut bool,
+        guards_left: usize,
+    ) -> Code {
         if !main
             && !self.threaded
             && let Some(fold) = self
@@ -587,18 +599,26 @@ end"#
                 lines.push(binding);
                 continue;
             }
+            let rest = &stmts[i + 1..];
+            if !main
+                && guards_left > 0
+                && matches!(self.p.nodes.get(id), Node::If { .. })
+                && let Some(code) = self.guard_tail(&stmts[i..], early_return, guards_left)?
+            {
+                tail = code;
+                break;
+            }
             // A final conditional returns its selected branch directly,
             // even when neither arm needs an explicit state map.
             if !main
                 && (self.threaded || matches!(self.p.nodes.get(id), Node::If { .. }))
-                && let Some(code) =
-                    self.tail_statement(id, &stmts[i + 1..], &mut lines, early_return)?
+                && let Some(code) = self.tail_statement(id, rest, &mut lines, early_return)?
             {
                 tail = code;
                 break;
             }
             *early_return |= self.contains_return(id);
-            let line = self.stmt(id, Some(&stmts[i + 1..]))?;
+            let line = self.stmt(id, Some(rest))?;
             if !line.is_empty() {
                 lines.push(line);
             }
@@ -609,6 +629,75 @@ end"#
         }
         lines.push(tail);
         Ok(indent(&lines.join("\n")))
+    }
+
+    // The hit cannot rejoin the continuation. An existing else with
+    // statements would need its own state join, so leave that case alone.
+    fn return_guard(&self, id: NodeId) -> Option<(NodeId, NodeId)> {
+        let nodes = &self.p.nodes;
+        let Node::If { cond, then, els } = nodes.get(id) else {
+            return None;
+        };
+        if els.is_some_and(|other| !nodes.kids(other).is_empty()) {
+            return None;
+        }
+        matches!(nodes.get(*nodes.kids(then).last()?), Node::Return { .. }).then_some((cond, then))
+    }
+
+    // Consecutive tests can share a cond until one needs bindings.
+    // A single guard becomes an if. Emit the suffix exactly once.
+    fn guard_tail(
+        &self,
+        mut rest: &[NodeId],
+        early_return: &mut bool,
+        mut remaining: usize,
+    ) -> Result<Option<String>, String> {
+        let mut groups = Vec::new();
+        let mut scope = Self { ..*self };
+        let mut prelude = vec![];
+        let mut arms = vec![];
+        while remaining > 0 && rest.len() > 1 {
+            let Some((cond, hit)) = scope.return_guard(rest[0]) else {
+                break;
+            };
+            let mut lines = vec![];
+            let test = scope.eval(cond, &mut lines)?;
+            // A test that binds state must run inside the preceding miss.
+            // Subsequent arms then see those bindings on both outcomes.
+            if !lines.is_empty() && !arms.is_empty() {
+                groups.push((prelude, arms));
+                prelude = vec![];
+                arms = vec![];
+            }
+            prelude.extend(lines);
+            arms.push((
+                test,
+                scope.in_arm(cond, true).tail_block(hit, early_return)?,
+            ));
+            scope = scope.in_arm(cond, false);
+            remaining -= 1;
+            rest = &rest[1..];
+        }
+        if arms.is_empty() {
+            return Ok(None);
+        }
+        groups.push((prelude, arms));
+        let mut fallback = scope.tail_sequence(rest, false, early_return, remaining)?;
+        for (idx, (mut lines, arms)) in groups.into_iter().enumerate().rev() {
+            if let [(test, yes)] = arms.as_slice() {
+                lines.push(format!("if {test} do\n{yes}\nelse\n{fallback}\nend"));
+            } else {
+                let mut clauses = arms
+                    .into_iter()
+                    .map(|(test, body)| format!("{test} ->\n{body}"))
+                    .collect::<Vec<_>>();
+                clauses.push(format!("true ->\n{fallback}"));
+                lines.push(format!("cond do\n{}\nend", indent(&clauses.join("\n"))));
+            }
+            let code = lines.join("\n");
+            fallback = if idx == 0 { code } else { indent(&code) };
+        }
+        Ok(Some(fallback))
     }
 
     // Forward a final write or Void call only when the caller also
