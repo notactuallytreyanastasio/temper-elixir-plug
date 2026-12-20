@@ -633,7 +633,7 @@ down after the requests.
 
 ### JSON requests over Cowboy
 
-The [test application](cowboy_router.ex) accepts JSON and form bodies.
+The [test application](cowboy_router.ex) accepts JSON, URL-encoded forms and multipart uploads.
 Its parser error handler uses `Plug.Exception.status/1` to choose a status,
 returns that number in a JSON error object and halts. The response format
 is an application choice. The [client](cowboy_http.exs) checks status,
@@ -656,14 +656,36 @@ overrides it.
 | Empty application/json request | 200 with only route and query values |
 | Nested vendor JSON object | 200 with the nested value intact |
 
-Each error is followed by a successful request on the same socket.
-HTTP/1.1 uses one connection with content lengths and another with chunked
-requests. HTTP/2 uses nine successive streams and retains the header
-compression state. All three run over cleartext and verified TLS against
-Plug 1.18.1 and the replacement with both precompiled and Mix-built
-plug_cowboy. This gives 54 responses per build and 162 overall, including
-108 HTTP/1.1 requests and 54 HTTP/2 streams. These counts are separate
-from the in-process request matrix and the streaming scenarios below.
+### Multipart uploads over Cowboy
+
+On the same socket the client sends six multipart requests to
+`/upload/42?id=query&keep=yes`. The handler reads the temporary file
+during the request and returns its name, content type and complete data
+encoded as Base64. Only this small test application echoes the file.
+The client checks all fields, including the decoded route ID and retained
+query value, without relying on a particular temporary path.
+
+| Input | Expected outcome |
+| --- | --- |
+| Repeated tags and a conflicting form ID | Tags in order, including π, with the route ID taking precedence |
+| Binary file between repeated tags | All bytes preserved, including an incomplete delimiter |
+| Named zero-byte file | Upload metadata and empty data |
+| Invalid UTF-8 in a text field | 400 followed by a successful upload on the same connection |
+| 24 KiB file with a UTF-8 extended filename | Decoded π.bin name, all 256 byte values repeated 96 times and both trailing tags |
+| Empty filename | No file parameter and the caption intact |
+
+A final JSON request to `/json/after` returns only its own route ID.
+The 16 requests run on each of three connections over cleartext and
+verified TLS. HTTP/1.1 uses one connection with content lengths and
+another with chunked requests. HTTP/2 uses successive streams and retains
+header compression state. The large upload spans multiple request and
+response DATA frames.
+
+Plug 1.18.1 and both replacement builds (precompiled and Mix-built
+plug_cowboy) each run 96 exchanges. Across all builds this gives 162 initial
+JSON and error cases, 108 multipart cases and 18 follow-ups. Of these 288
+requests, 192 use HTTP/1.1 and 96 use HTTP/2. The in-process matrix and
+streaming scenarios below are counted separately.
 
 ### Streaming HTTP bodies
 
@@ -704,7 +726,7 @@ form POST to the same port must return 201 with the expected body.
 The same three builds accept cleartext HTTP/2 with prior knowledge and
 verified TLS with `h2` negotiated via ALPN. Each build runs three flow-control scenarios
 over each transport, for 18 connections and 36 request streams in this
-group. The JSON connections are counted separately.
+group. The parser connections are counted separately.
 The [wire client](cowboy_http.exs) uses the pinned Cowlib frame and header
 codecs. It keeps both HPACK tables across streams on the same socket and
 reads frame lengths independently of TCP and TLS boundaries.
