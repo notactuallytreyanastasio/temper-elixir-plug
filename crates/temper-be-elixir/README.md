@@ -285,7 +285,7 @@ Plug.Builder pipelines and compares it with Plug 1.18.1. It includes
 HEAD handling, method overrides, request URLs, binary and iodata HTML escaping, header
 tokens and lists, ordered header lookup and deletion, module and function
 dispatch with halt logging, forwarded path scoping,
-before-send registration and execution, cookie encoding and decoding, and ordinary, file and chunked delivery.
+before-send registration and execution, cookie fetching and encoding, and ordinary, file and chunked delivery.
 The compiler generates host-facing callback modules from an optional
 [checked manifest](examples/plug/src/elixir.bindings.json).
 
@@ -335,7 +335,11 @@ The compiler generates host-facing callback modules from an optional
   lookup with a default. A missing key bubbles on indexed access. A
   present null value stays null even with a default. A private builder
   with one insertion and an immediate snapshot becomes `Map.put/3`.
-  A fold inserting each pair unchanged becomes `Enum.into/2`. Native
+  Guarded removal becomes `Map.delete/2` when the same map and key
+  are checked before removal. A fold inserting each pair unchanged
+  becomes `Enum.into/2` for a list or `Map.merge/2` for the entries
+  of another map. Only the latter fold can bypass `toList()` since
+  each update key occurs once and the order is unobservable. Native
   maps lack insertion order and object identity, so ordered traversal
   and direct map identity comparisons remain unsupported.
 - Named functions without mutable heap parameters, optional arguments

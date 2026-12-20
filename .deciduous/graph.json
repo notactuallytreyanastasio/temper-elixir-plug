@@ -280,6 +280,16 @@
       "to_change_id": "079e0291-5f25-458d-b8c0-df7261ed2556",
       "weight": 1.0
     },
+    "2d3074e18ba54ede7f53": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:38:49.440617339+00:00",
+      "edge_id": "2d3074e18ba54ede7f53",
+      "edge_type": "leads_to",
+      "from_change_id": "2d49009e-0e48-476b-bbfe-78f789c4d37e",
+      "rationale": "Replace remaining upstream response cookie mutation calls in the same tests",
+      "to_change_id": "5123b941-3722-4432-b7c2-ede5efd686e5",
+      "weight": 1.0
+    },
     "2eab4d392ec6a3778270": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:09.634422374+00:00",
@@ -450,6 +460,16 @@
       "to_change_id": "f2e47d9a-f558-4ee2-8634-5331dcb6130a",
       "weight": 1.0
     },
+    "529719e72077d7d3ff3e": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:38:18.692443532+00:00",
+      "edge_id": "529719e72077d7d3ff3e",
+      "edge_type": "leads_to",
+      "from_change_id": "3c78ead2-604c-4c8e-ad6b-fc67f5f80366",
+      "rationale": "Keep deletion handling in Temper",
+      "to_change_id": "a888c851-ffb1-44ad-9d17-1b2219226fab",
+      "weight": 1.0
+    },
     "53477f690640ce79a852": {
       "author": "Codex",
       "created_at": "2026-12-19T23:57:45.440528300+00:00",
@@ -538,6 +558,16 @@
       "from_change_id": "ee889b59-65ec-4c75-ae7b-f96df0e9e143",
       "rationale": "These gaps limit callback composition and sequencing in generated pipelines.",
       "to_change_id": "4ea74f75-189a-4a8b-962f-4308c8ca5ed4",
+      "weight": 1.0
+    },
+    "6536a3a3a7d98be2ad5d": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:38:18.332987431+00:00",
+      "edge_id": "6536a3a3a7d98be2ad5d",
+      "edge_type": "leads_to",
+      "from_change_id": "2e171207-3b44-4ff9-958b-ab0a37099baa",
+      "rationale": "Merge independently decoded header lines in request order",
+      "to_change_id": "fe50e16c-c23c-4e47-85cf-a537f370f181",
       "weight": 1.0
     },
     "6b03f684e44c5b114009": {
@@ -1100,6 +1130,16 @@
       "to_change_id": "f0fb8284-5fae-4540-a142-231e8d1f798e",
       "weight": 1.0
     },
+    "b7bef146c0bd27d878a6": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:38:49.236702741+00:00",
+      "edge_id": "b7bef146c0bd27d878a6",
+      "edge_type": "leads_to",
+      "from_change_id": "a888c851-ffb1-44ad-9d17-1b2219226fab",
+      "rationale": "Exercise upfront and deferred verification, invalid tokens and repeated fetches",
+      "to_change_id": "2d49009e-0e48-476b-bbfe-78f789c4d37e",
+      "weight": 1.0
+    },
     "be07ea50f79e021e9544": {
       "author": "Codex",
       "created_at": "2026-12-19T23:57:45.048275961+00:00",
@@ -1440,6 +1480,16 @@
       "to_change_id": "a81d8c81-8f0f-44f4-869a-4970a409d185",
       "weight": 1.0
     },
+    "f2942b77803d76a15e06": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:38:17.909242724+00:00",
+      "edge_id": "f2942b77803d76a15e06",
+      "edge_type": "leads_to",
+      "from_change_id": "2e171207-3b44-4ff9-958b-ab0a37099baa",
+      "rationale": "Deletion overrides may name keys absent from request cookies",
+      "to_change_id": "3c78ead2-604c-4c8e-ad6b-fc67f5f80366",
+      "weight": 1.0
+    },
     "f3577f792e5dd2e05976": {
       "author": "Codex",
       "created_at": "2026-12-20T01:15:51.266184120+00:00",
@@ -1478,6 +1528,16 @@
       "from_change_id": "b3507ad6-2524-4b44-b287-9cc828ad90eb",
       "rationale": "Check default and explicit nil in generated calls and a parsed request pipeline",
       "to_change_id": "964d6c31-7fe8-4c5f-b1a0-086c8901bc42",
+      "weight": 1.0
+    },
+    "fad205cab31069e5be55": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:38:18.774599839+00:00",
+      "edge_id": "fad205cab31069e5be55",
+      "edge_type": "leads_to",
+      "from_change_id": "fe50e16c-c23c-4e47-85cf-a537f370f181",
+      "rationale": "Keep header precedence in Temper",
+      "to_change_id": "a888c851-ffb1-44ad-9d17-1b2219226fab",
       "weight": 1.0
     },
     "fb28a43c12f434ea4970": {
@@ -1913,6 +1973,20 @@
       "title": "Separate registry senders from actor ownership and explicit restart",
       "updated_at": "2026-12-19T22:01:57.629903516+00:00"
     },
+    "2d49009e-0e48-476b-bbfe-78f789c4d37e": {
+      "author": "Codex",
+      "change_id": "2d49009e-0e48-476b-bbfe-78f789c4d37e",
+      "created_at": "2026-12-20T01:38:49.094993683+00:00",
+      "description": "107 of 135 connection cases now run on each target, including all five nested signed and encrypted cases. BEAM imports verify redirection. 53 comparisons include 100 combinations of request headers and response changes. 30 tests on each portable target, 31 in the offline Mix consumer. Shared conformance remains at 29 interpreter matches and 64 gaps.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "70b4e9f4ebede00be2a32b6816aaff459840f1e9"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify generated cookie fetching on 151 upstream Plug tests and nine doctests",
+      "updated_at": "2026-12-20T01:38:49.165817651+00:00"
+    },
     "2dcfc673-d3bd-4831-a219-4a2ba374b7ce": {
       "author": "Robert  Grayson",
       "change_id": "2dcfc673-d3bd-4831-a219-4a2ba374b7ce",
@@ -1953,9 +2027,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Fetch request cookies and overlay response values and deletions",
-      "updated_at": "2026-12-20T01:32:09.544714404+00:00"
+      "updated_at": "2026-12-20T01:38:17.420373233+00:00"
     },
     "2f28590f-2f62-4d58-b6e9-283ab2f97cf1": {
       "author": "Robert  Grayson",
@@ -2052,6 +2126,20 @@
       "status": "completed",
       "title": "Run the shared backend functional baseline in Elixir",
       "updated_at": "2026-12-19T23:34:57.730080927+00:00"
+    },
+    "3c78ead2-604c-4c8e-ad6b-fc67f5f80366": {
+      "author": "Codex",
+      "change_id": "3c78ead2-604c-4c8e-ad6b-fc67f5f80366",
+      "created_at": "2026-12-20T01:38:17.600782972+00:00",
+      "description": "The interpreter bubbles on an absent key. Only the private builder with a same-key check on the original source and an immediate snapshot proves the target deletion safe.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "e16d1ca75b6e352b17be3c7754d08b0d7a004837"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Require a matching map membership guard before lowering removal to Map.delete",
+      "updated_at": "2026-12-20T01:38:17.701396255+00:00"
     },
     "3da04d05-f911-47ee-86f8-6a7386c05d9b": {
       "author": "Robert  Grayson",
@@ -2248,6 +2336,19 @@
       "status": "completed",
       "title": "Confirm 29 shared matches and exercise chunked sends against Plug",
       "updated_at": "2026-12-20T01:15:51.209017519+00:00"
+    },
+    "5123b941-3722-4432-b7c2-ede5efd686e5": {
+      "author": "Codex",
+      "change_id": "5123b941-3722-4432-b7c2-ede5efd686e5",
+      "created_at": "2026-12-20T01:38:49.347222478+00:00",
+      "description": "Reuse proven map insertion and guarded deletion. Keep wire metadata separate from values visible on fetched connections. Test HTTPS, epoch expiry, max_age defaults, already-sent failures and Plug.Crypto round trips.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Port Plug.Conn.put_resp_cookie and delete_resp_cookie",
+      "updated_at": "2026-12-20T01:38:49.347222478+00:00"
     },
     "52122e40-7a71-4747-8c6f-94d70ca7462b": {
       "author": "Robert  Grayson",
@@ -3016,6 +3117,20 @@
       "title": "Match the 34 upstream reductions on eight unary callbacks",
       "updated_at": "2026-12-20T00:48:32.690063937+00:00"
     },
+    "a888c851-ffb1-44ad-9d17-1b2219226fab": {
+      "author": "Codex",
+      "change_id": "a888c851-ffb1-44ad-9d17-1b2219226fab",
+      "created_at": "2026-12-20T01:38:18.448991369+00:00",
+      "description": "Temper merges and removes string values. The generated host binding uses Plug.Crypto for decoding authenticated values, handles Unfetched and reads the original request map on later verification.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "1b7a53b3fcb9ce7af1136681c725f504e0c5fbcb"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Keep raw request cookies separate from response changes and verified host terms",
+      "updated_at": "2026-12-20T01:38:18.564488307+00:00"
+    },
     "a95429e4-6234-4589-aa31-f107874cdb73": {
       "author": "Codex",
       "change_id": "a95429e4-6234-4589-aa31-f107874cdb73",
@@ -3771,6 +3886,20 @@
       "status": "completed",
       "title": "Check first-match header deletion and AlreadySentError precedence",
       "updated_at": "2026-12-19T23:43:22.917219527+00:00"
+    },
+    "fe50e16c-c23c-4e47-85cf-a537f370f181": {
+      "author": "Codex",
+      "change_id": "fe50e16c-c23c-4e47-85cf-a537f370f181",
+      "created_at": "2026-12-20T01:38:18.068417904+00:00",
+      "description": "A later header replaces the earlier value. Uniqueness of keys within each map permits an order-independent fold. Other traversals still reject unordered native maps.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "7f4aa85b1939189c982ef86b4c04dc42f34d6539"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Merge maps directly only for an exact fold inserting every pair unchanged",
+      "updated_at": "2026-12-20T01:38:18.235640240+00:00"
     },
     "ff767361-299d-4268-ade9-5b880a1dd67e": {
       "author": "Codex",

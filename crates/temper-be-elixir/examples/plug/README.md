@@ -23,7 +23,7 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 28 generated tests
+loads the compiled middleware application and runs its 30 generated tests
 plus one integration test. The reference VM sees only dependency BEAMs.
 
 For offline runs pass an archive directory to `./verify.sh` containing
@@ -53,12 +53,12 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | head_test.exs | 3 | All tests |
 | method_override_test.exs | 8 | All tests |
 | html_test.exs | 8 | Both tests and all six doctests |
-| conn_test.exs | 99 | Top-level tests with a supported imported or qualified call and arity |
+| conn_test.exs | 107 | Top-level tests with a supported call and all five nested signed and encrypted cookie tests |
 | conn/cookies_test.exs | 16 | All 13 tests and three doctests |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 143 tests and nine doctests are separate from the 51 local comparisons.
-The selection omits 36 connection tests, doctests outside HTML
+These 151 tests and nine doctests are separate from the 53 local comparisons.
+The selection omits 28 connection tests, doctests outside HTML
 and cookies, and 24 other test files. A mixed test can still use upstream operations for setup or
 assertions. Passing these tests establishes no BEAM byte parity.
 
@@ -72,6 +72,7 @@ assertions. Passing these tests establishes no BEAM byte parity.
 | Plug.MethodOverride | methodOverride | Extract a binary _method from fetched body parameters |
 | Plug.Conn.register_before_send | registerBeforeSend | Prepend a unary callback to the private list |
 | Plug.Conn.run_before_send (callback phase) | runCallbacks | Reduce over the connection and check the final state |
+| Plug.Conn.fetch_cookies/1,2 and get_cookies/1, get_resp_cookies/1 | requestCookies, responseCookies | Project headers and response metadata, check fetch state and call Plug.Crypto |
 | Plug.Conn.Cookies.decode/1 | decodeCookies | Accept a binary and return a native map |
 | Plug.Conn.Cookies.encode/1,2 | encodeCookie, cookieExpiry | Convert options, iodata and calendar time into formatter arguments |
 | Plug.Conn.Status.code/1 | statuses | Convert HTTP atoms or integer codes |
@@ -389,6 +390,15 @@ no bubbles and no explicitly threaded mutable heap. Only `before_send`,
   Adapter dispatch, cookie handling and chunk processing still use
   Elixir templates and remain candidates for portable lowering.
 
+* `fetch_cookies` checks both [portable functions](src/cookies.temper).
+  Each header decodes independently. Later header lines override earlier
+  lines. Response values then replace or delete keys in the combined map
+  while leaving the request map intact. The [host binding](../../src/fetch_cookies.ex)
+  handles unfetched state, accessors and repeated fetches. It passes
+  signed and encrypted request values to Plug.Crypto and retains decoded
+  Elixir terms. Tests include 100 combinations of headers and response
+  options, invalid tokens and the upstream signing and encryption tests.
+  Response cookie writes and deletions still use upstream Plug.Conn.
 * `binary_map` exposes a Temper function of type
   `String → Map<String, String>` under a checked host name. The cookie
   decoder folds semicolon-separated segments into a map, retaining the
