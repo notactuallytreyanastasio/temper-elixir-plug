@@ -24,6 +24,8 @@ defmodule Upstream do
     merge_assigns: 2,
     put_private: 3,
     merge_private: 2,
+    prepend_req_headers: 2,
+    prepend_resp_headers: 2,
     delete_req_header: 2,
     delete_resp_header: 2,
     get_req_header: 2,
@@ -204,6 +206,7 @@ defmodule Upstream do
       {:ok, {_, [imports: imports]}} = :beam_lib.chunks(sender, [:imports])
       true = {Temper.Middleware, :set_entry, 3} in imports
       true = {Temper.Middleware, :merge_entries, 2} in imports
+      true = {Temper.Middleware, :prepend_headers, 2} in imports
 
       false =
         Enum.any?(imports, fn {mod, fun, arity} -> mod == Plug.Conn and {fun, arity} in @conn end)
@@ -255,7 +258,7 @@ defmodule Upstream do
         count
       end
 
-    [3, 8, 8, 56, 12, 6] = counts
+    [3, 8, 8, 65, 12, 6] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = ExUnit.run()
     true = total == Enum.sum(counts)
   end

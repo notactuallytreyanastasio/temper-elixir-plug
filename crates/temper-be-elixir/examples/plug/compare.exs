@@ -329,7 +329,7 @@ defmodule PlugParityTest do
     e in FunctionClauseError ->
       {:clause, e.function, e.arity}
 
-    e in [ArgumentError, Plug.Conn.AlreadySentError] ->
+    e in [ArgumentError, Plug.Conn.AlreadySentError, Plug.Conn.InvalidHeaderError] ->
       {:error, e.__struct__, Exception.message(e)}
   end
 
@@ -718,6 +718,47 @@ defmodule PlugParityTest do
     assert Temper.Plug.Conn.get_req_header(%{base | req_headers: []}, "x") == []
     assert Temper.Plug.Conn.get_resp_header(%{base | resp_headers: []}, "x") == []
     assert_raise FunctionClauseError, fn -> Temper.Plug.Conn.get_req_header(base, :host) end
+  end
+
+  test "prepend validates pairs in sequence and preserves duplicates and opaque bytes" do
+    base = conn(:get, "/")
+    existing = [{"tag", "old"}, {"tag", "older"}]
+
+    inputs = [
+      [],
+      [{"tag", "new"}, {"tag", "newest"}],
+      [{<<255>>, <<254>>}],
+      [{"host", "other"}],
+      [{"x:y", "ok"}],
+      [{"key", "a:b"}],
+      [{"bad\0", "bad\r"}],
+      [{"x", "bad\n"}],
+      [{"bad\n", "x"}],
+      [{"x", "a\0b"}],
+      [{"xA", "x"}, {"host", "y"}],
+      [{"host", "x"}, {"A", "y"}],
+      [:ignored, {"tag", "value"}],
+      [{"x", 1}],
+      [{nil, "value"}],
+      :invalid
+    ]
+
+    for operation <- [:prepend_req_headers, :prepend_resp_headers],
+        adapter <- [base.adapter, {__MODULE__, :opaque}],
+        state <- [:unset, :set, :set_chunked, :set_file, :file, :chunked, :sent, :upgraded],
+        headers <- inputs do
+      conn = %{
+        base
+        | adapter: adapter,
+          state: state,
+          req_headers: existing,
+          resp_headers: existing
+      }
+
+      assert prepare(Temper.Plug.Conn, operation, [conn, headers]) ===
+               prepare(Plug.Conn, operation, [conn, headers]),
+             inspect({operation, adapter, state, headers})
+    end
   end
 
   test "delete the first matching header and preserve the complete connection" do
