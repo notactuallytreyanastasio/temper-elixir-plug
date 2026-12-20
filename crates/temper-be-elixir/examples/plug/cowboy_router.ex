@@ -51,7 +51,7 @@ defmodule EchoRouter do
   plug(:match)
   plug(:dispatch)
 
-  defp trace_parser(%{path_info: [route | _]} = conn, _) when route in ["json", "subscriptions", "anniversaries", "upload", "ranges"] do
+  defp trace_parser(%{path_info: [route | _]} = conn, _) when route in ["json", "subscriptions", "anniversaries", "upload", "ranges", "releases"] do
     conn |> Plug.RequestId.call(@identify) |> Plug.Telemetry.call(@measure)
   end
 
@@ -144,6 +144,15 @@ defmodule EchoRouter do
     conn
     |> Plug.Conn.put_resp_header("location", conn.request_path)
     |> Plug.Conn.send_resp(303, "")
+  end
+
+  post "/releases" do
+    with %{"tag" => tag} when is_binary(tag) <- conn.body_params,
+         fields when is_list(fields) <- EchoRelease.release_fields(tag) do
+      json_response(conn, 200, fields)
+    else
+      _ -> json_response(conn, 422, %{"error" => 422})
+    end
   end
 
   post "/ranges" do

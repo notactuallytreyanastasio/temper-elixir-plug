@@ -25,6 +25,18 @@ case System.argv() do
     Code.require_file("cowboy_replacement.exs", __DIR__)
 
   ["reference"] ->
+    defmodule EchoRelease do
+      @tag ~r/\A([a-z]+)@([0-9]+\.[0-9]+\.[0-9]+)(?:-([a-z]+))?(?:\+([0-9]+))?\z/
+      def release_fields(tag) do
+        case Regex.run(@tag, tag, capture: :all_but_first) do
+          nil -> nil
+          parts ->
+            for {key, value} <- Enum.zip(~w(service version channel build), parts),
+                value != "", do: [key, value]
+        end
+      end
+    end
+
     defmodule EchoRange do
       def upload_window(header, size) do
         with [_, first, last, total] <-
@@ -772,6 +784,26 @@ defmodule CowboyHTTPTest do
     end
   end
 
+  defp release_cases do
+    base = [["service", "web"], ["version", "1.2.3"]]
+    channel = ["channel", "rc"]
+    build = ["build", "004"]
+
+    for {tag, result} <- [
+          {"web@1.2.3", base},
+          {"web@1.2.3-rc", base ++ [channel]},
+          {"web@1.2.3+004", base ++ [build]},
+          {"web@1.2.3-", nil},
+          {"web@1.2.3+", nil},
+          {"web@1.2.3+004-rc", nil},
+          {nil, nil},
+          {"web@1.2.3-rc+004", base ++ [channel, build]}
+        ] do
+      {status, data} = if result, do: {200, result}, else: {422, %{"error" => 422}}
+      {"/releases?tag=other", "application/json", JSON.encode!(%{"tag" => tag}), status, data}
+    end
+  end
+
   defp range_cases do
     for {values, body, result} <- [
           {["bytes 0-2/9"], <<0, 255, 1>>, {0, 2, 9}},
@@ -835,7 +867,7 @@ defmodule CowboyHTTPTest do
   defp traced_cases(transport) do
     offset = if transport == :ssl, do: 1, else: 0
 
-    cases = Enum.map(parser_cases(), &{&1, []}) ++ range_cases()
+    cases = Enum.map(parser_cases(), &{&1, []}) ++ range_cases() ++ Enum.map(release_cases(), &{&1, []})
     Enum.with_index(cases, fn {item, headers}, index ->
       request_id =
         case rem(index + offset, 4) do

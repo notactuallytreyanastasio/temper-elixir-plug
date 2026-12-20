@@ -58,3 +58,7 @@ end
 defmodule EchoRange do
   defdelegate upload_window(header, size), to: Temper.Middleware
 end
+
+defmodule EchoRelease do
+  defdelegate release_fields(tag), to: Temper.Middleware
+end
