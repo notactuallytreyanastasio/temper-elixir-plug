@@ -34,3 +34,13 @@ export let parseForm<T>(
     unhandled
   }
 }
+
+// Each read can change the adapter payload and leave a partial boundary.
+// Keep the entire cursor opaque so binary chunks never become Temper text.
+export let readWhile<T>(initial: T, pending: fn (T): Boolean, advance: fn (T): T): T {
+  var current = initial;
+  while (pending(current)) {
+    current = advance(current);
+  }
+  current
+}

@@ -350,6 +350,17 @@ impl Generator<'_> {
                             ),
                         };
                         defs.push(format!("{head}({}), do: {expr}", args.join(", ")));
+                    } else if !function.threaded && function.callback_while(params, body) {
+                        let name = self.names.get(decl);
+                        defs.push(format!(
+                            r#"{head}(current, pending, advance) do
+  if pending.(current) do
+    {name}(advance.(current), pending, advance)
+  else
+    current
+  end
+end"#
+                        ));
                     } else if !function.threaded
                         && let Some(fold) = function.callback_fold(params, body)
                     {

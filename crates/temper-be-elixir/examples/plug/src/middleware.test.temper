@@ -476,3 +476,11 @@ test("UTF-8 failures name the input and report the unsigned lead byte") {
   assert(invalidUtf8Message("urlencoded params", 255) == "invalid UTF-8 on urlencoded params, got byte 255");
   assert(invalidUtf8Message("multipart body", 226) == "invalid UTF-8 on multipart body, got byte 226");
 }
+
+test("a reader can start complete or consume multiple partial chunks") {
+  let pending: fn (Int): Boolean = fn (remaining: Int): Boolean { remaining > 0 };
+  let consume: fn (Int): Int = fn (remaining: Int): Int { remaining - 2 };
+  let unexpected: fn (Int): Int = fn (remaining: Int): Int { panic() };
+  assert(readWhile<Int>(0, pending, unexpected) == 0);
+  assert(readWhile<Int>(5, pending, consume) == -1);
+}

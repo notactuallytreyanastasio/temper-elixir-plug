@@ -3204,6 +3204,7 @@ fn elixir_plug_string_and_branch_semantics() {
         ));
         assert!(text.contains("[callback | callbacks]"));
         assert!(text.contains("Enum.reduce(callbacks, initial, & &1.(&2))"));
+        assert!(text.contains("read_while(advance.(current), pending, advance)"));
         assert!(text.contains("def run_steps(current, [], _, _), do: current"));
         assert!(text.contains("if halted.(current) do"));
         assert!(text.contains("run_steps(invoke.(current, step), steps, halted, invoke)"));
@@ -3213,7 +3214,7 @@ fn elixir_plug_string_and_branch_semantics() {
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 98 of 98\n"), "{out}{err}");
+            assert!(out.ends_with("Tests passed: 100 of 100\n"), "{out}{err}");
         }
         for (name, wrong, error) in [
             (
@@ -4073,6 +4074,33 @@ test("captured binding observes later assignments") { assert(changed() == 6); }
             format!("{out}{err}").contains("reassigned or recursive binding"),
             "{out}{err}"
         );
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_callback_while_requires_one_update_from_the_current_value() {
+    let source = include_str!("../../temper-be-elixir/examples/plug/src/body.temper");
+    with_library("elixir-while", &[], |dir| {
+        for variant in [
+            source.replace("pending(current)", "pending(initial)"),
+            source.replace("advance(current)", "advance(initial)"),
+            source.replace("advance(current)", "advance(advance(current))"),
+            source.replace(
+                "current = advance(current);",
+                "current = advance(current); break;",
+            ),
+        ] {
+            fs::write(Path::new(dir).join("body.temper"), variant).unwrap();
+            let (status, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+            assert_eq!(status, 0, "{out}{err}");
+            let text =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+            assert!(
+                !text.contains("read_while(advance.(current), pending, advance)"),
+                "{text}"
+            );
+        }
     });
 }
 

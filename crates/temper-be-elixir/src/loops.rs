@@ -286,6 +286,35 @@ impl Generator<'_> {
         })
     }
 
+    // A direct tail call is safe only if both callbacks receive the
+    // latest value, and the step is the entire body of the while loop.
+    pub(crate) fn callback_while(&self, params: Kids, body: NodeId) -> bool {
+        use Node::*;
+        let n = &self.p.nodes;
+        let Some((acc, initial, loop_id)) = self.accumulator(n.kids(body)) else {
+            return false;
+        };
+        let [start, test, step] = n.list(params) else {
+            return false;
+        };
+        let While { cond, body, .. } = n.get(loop_id) else {
+            return false;
+        };
+        let [update] = n.kids(body) else { return false };
+        let Assign { local, value } = n.get(*update) else {
+            return false;
+        };
+        let reads = |id, param| {
+            matches!((n.get(id),n.get(param)),
+            (Local {local},Param {decl}) if local == decl && !self.p.decls.get(decl).facts.contains(temper_tmpl::Facts::OPTIONAL))
+        };
+        let calls = |id, param| {
+            matches!(n.get(id),CallValue {callee,args,may_bubble:false}
+            if reads(callee,param) && matches!(n.list(args), [arg] if matches!(n.get(*arg),Local {local} if local == acc)))
+        };
+        local == acc && reads(initial, *start) && calls(cond, *test) && calls(value, *step)
+    }
+
     // The empty clause must precede the predicate. Temper never calls
     // either callback after the last item. Require direct parameter calls
     // so no capture, argument evaluation or extra work can move.
