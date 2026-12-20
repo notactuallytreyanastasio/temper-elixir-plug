@@ -23,7 +23,7 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 19 generated tests
+loads the compiled middleware application and runs its 20 generated tests
 plus one integration test. The reference VM sees only dependency BEAMs.
 
 For offline runs pass an archive directory to `./verify.sh` containing
@@ -53,11 +53,11 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | head_test.exs | 3 | All tests |
 | method_override_test.exs | 8 | All tests |
 | html_test.exs | 8 | Both tests and all six doctests |
-| conn_test.exs | 56 | Top-level tests with direct calls to a supported imported name and arity |
+| conn_test.exs | 65 | Top-level tests with direct calls to a supported imported name and arity |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 87 tests and six doctests are separate from the 34 local comparisons. The selection
-omits 79 connection tests, non-HTML doctests and 25 other
+These 96 tests and six doctests are separate from the 35 local comparisons. The selection
+omits 70 connection tests, non-HTML doctests and 25 other
 test files. A mixed test can still use upstream operations for setup or
 assertions. Passing these tests establishes no BEAM byte parity.
 
@@ -80,6 +80,10 @@ assertions. Passing these tests establishes no BEAM byte parity.
 | Plug.Conn.send_resp/1 | sendResponse | Deliver a prepared response and notify its original owner |
 | Plug.Conn.halt | halt | Set halted in any response state |
 | Plug.Conn.request_url | requestUrl | Project the scheme, host, port, path and query |
+| Plug.Conn.assign, put_private | setEntry | Require an atom key and update one connection map |
+| Plug.Conn.merge_assigns, merge_private | mergeEntries | Merge a host enumerable into the selected map |
+| Plug.Conn.prepend_req_headers | prependHeaders | Reject host and validate case on the test adapter |
+| Plug.Conn.prepend_resp_headers | prependHeaders | Check case and reject invalid key or value bytes |
 | Plug.Conn.get_req_header | getHeader | Read matching values in request order |
 | Plug.Conn.get_resp_header | getHeader | Read matching values in response order |
 | Plug.Conn.delete_req_header | deleteHeader | Remove the first match from request headers |
@@ -235,6 +239,24 @@ no bubbles and no explicitly threaded mutable heap. Only `before_send`,
     List.keydelete(headers, key, 0)
   end
   ```
+
+* `prepend_headers` requires two header lists and a proven concatenation
+  in the order shown below. Plug validates pairs in sequence and retains
+  non-pair elements unchanged. A reversed concatenation or repeated input
+  fails compilation. The portable operation comes from
+  [headers.temper](src/headers.temper).
+
+  ```elixir
+  def prepend_headers(current, incoming) do
+    (incoming ++ current)
+  end
+  ```
+
+  The host checks response state before the list guard. The request and
+  response validation rules remain in Elixir templates. The local test
+  compares 512 combinations across two operations, two adapters, eight
+  states and sixteen input lists or invalid arguments. These include
+  non-UTF-8 bytes, multiple errors in one list and repeated keys.
 
 * `before_send` requires the generic signature
   `<T>(List<fn (T): T>, fn (T): T): List<fn (T): T>`. The host supplies

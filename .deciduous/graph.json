@@ -200,6 +200,16 @@
       "to_change_id": "a48624b9-ad1a-4a3f-b405-bd85d5e53b0d",
       "weight": 1.0
     },
+    "24ebb2ae89a3d00559db": {
+      "author": "Codex",
+      "created_at": "2026-12-20T00:59:39.340216921+00:00",
+      "edge_id": "24ebb2ae89a3d00559db",
+      "edge_type": "leads_to",
+      "from_change_id": "d33a8c6e-de33-4076-8cfe-2a0673300d72",
+      "rationale": "Share prepend validation with replacement and merge",
+      "to_change_id": "8841100b-033e-4c54-8676-2671e875ef00",
+      "weight": 1.0
+    },
     "27dd91bee7f1b47f4ab9": {
       "author": "Codex",
       "created_at": "2026-12-20T00:30:49.853976884+00:00",
@@ -860,6 +870,16 @@
       "to_change_id": "f39c7ed5-d2b5-4f82-884d-a0694d4c1c86",
       "weight": 1.0
     },
+    "c0d6c84f55b19ca3c6b9": {
+      "author": "Codex",
+      "created_at": "2026-12-20T00:58:12.966765502+00:00",
+      "edge_id": "c0d6c84f55b19ca3c6b9",
+      "edge_type": "leads_to",
+      "from_change_id": "0a163b91-e002-4baa-b3c6-b0f179f004e7",
+      "rationale": "Prepending must preserve malformed non-pairs while validating each actual pair in order",
+      "to_change_id": "e00acb8e-83db-409e-811d-0a89f39916c2",
+      "weight": 1.0
+    },
     "c68250febb97670427ea": {
       "author": "Codex",
       "created_at": "2026-12-20T00:37:44.172649220+00:00",
@@ -948,6 +968,16 @@
       "from_change_id": "5643e4a2-8b56-4eea-8f41-bc7d88e3a16d",
       "rationale": "Implement preparation with one shared state policy",
       "to_change_id": "8d0ddd8d-f016-4c06-aae2-a56b87c35588",
+      "weight": 1.0
+    },
+    "d0af990dd616eed98d7e": {
+      "author": "Codex",
+      "created_at": "2026-12-20T00:59:39.251098031+00:00",
+      "edge_id": "d0af990dd616eed98d7e",
+      "edge_type": "leads_to",
+      "from_change_id": "e00acb8e-83db-409e-811d-0a89f39916c2",
+      "rationale": "Check actual BEAM imports and direct failure precedence",
+      "to_change_id": "d33a8c6e-de33-4076-8cfe-2a0673300d72",
       "weight": 1.0
     },
     "d828935d3cb9d97cb1b6": {
@@ -1240,9 +1270,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "active",
       "title": "Port Plug.Conn request and response header insertion and replacement",
-      "updated_at": "2026-12-20T00:55:14.058623252+00:00"
+      "updated_at": "2026-12-20T00:58:12.402391146+00:00"
     },
     "0a2458a1-b1a9-4378-863d-df02d84bd75f": {
       "author": "Robert  Grayson",
@@ -2185,6 +2215,19 @@
       "title": "Propagate copies on reaching paths and check BEAM bytes",
       "updated_at": "2026-12-19T22:43:17.765045924+00:00"
     },
+    "8841100b-033e-4c54-8676-2671e875ef00": {
+      "author": "Codex",
+      "change_id": "8841100b-033e-4c54-8676-2671e875ef00",
+      "created_at": "2026-12-20T00:59:39.296345226+00:00",
+      "description": "Continue node 117. Interpreter prototype in /tmp/put117 passes duplicate, absent, case and snapshot checks. Elixir rejects the mutable callback. Match the entire body before substituting native keystore. Reuse generated header checks for put and lazy merge.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Recognize private first-match replacement and append with List.keystore",
+      "updated_at": "2026-12-20T00:59:39.296345226+00:00"
+    },
     "8d0ddd8d-f016-4c06-aae2-a56b87c35588": {
       "author": "Codex",
       "change_id": "8d0ddd8d-f016-4c06-aae2-a56b87c35588",
@@ -2710,6 +2753,20 @@
       "title": "Eliminate proven local wrappers before passing state",
       "updated_at": "2026-12-19T18:41:50.594493461+00:00"
     },
+    "d33a8c6e-de33-4076-8cfe-2a0673300d72": {
+      "author": "Codex",
+      "change_id": "d33a8c6e-de33-4076-8cfe-2a0673300d72",
+      "created_at": "2026-12-20T00:59:39.130182148+00:00",
+      "description": "512 combinations in one comparison, 35 local tests, 21 Mix consumer tests, 96 selected upstream tests and six doctests per target, 40 portable checks and 83 CLI tests passed. Strict Clippy passed. Network-enabled inventory retained 28 matches and 65 translation gaps.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "ee62f1f3c42bde5bc4e55d9000dfcbf7ea0bc0ab"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify request and response prepend operations across adapters and states",
+      "updated_at": "2026-12-20T00:59:39.179535956+00:00"
+    },
     "d5e78ecf-46d3-497b-9644-07627fbe5dd7": {
       "author": "Robert  Grayson",
       "change_id": "d5e78ecf-46d3-497b-9644-07627fbe5dd7",
@@ -2797,6 +2854,23 @@
       "status": "completed",
       "title": "Two counters independently reached 5 and 11",
       "updated_at": "2026-12-19T17:59:05.391791477+00:00"
+    },
+    "e00acb8e-83db-409e-811d-0a89f39916c2": {
+      "author": "Codex",
+      "change_id": "e00acb8e-83db-409e-811d-0a89f39916c2",
+      "created_at": "2026-12-20T00:58:12.591039161+00:00",
+      "description": "Check connection state before arguments. Test adapters enforce lowercase keys, request headers reject host and response headers reject invalid bytes. The portable Temper function must concatenate incoming before current without observing opaque values. Keeping byte validation in host templates remains a porting gap.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "6feb1a8a4e723c76175002ed94f982c5f9f9aecd",
+        "files": [
+          "crates/temper-be-elixir/src/bindings.rs"
+        ]
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Validate raw Plug headers before passing them to proven native concatenation",
+      "updated_at": "2026-12-20T00:58:12.759476904+00:00"
     },
     "e1eb0baf-74cd-4b60-94f3-52ae7139d0bf": {
       "author": "Codex",
