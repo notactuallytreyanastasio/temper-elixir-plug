@@ -256,7 +256,7 @@ writes or untracked effects are never merged.
 
 The [Plug example](examples/plug) runs generated Temper code in real
 Plug.Builder pipelines and compares it with Plug 1.18.1. It includes
-HEAD handling, method overrides, request URLs, HTML escaping, header
+HEAD handling, method overrides, request URLs, binary and iodata HTML escaping, header
 tokens and lists, ordered header lookup and deletion, pipeline halting,
 before-send registration and execution, and ordinary response delivery.
 The compiler generates host-facing callback modules from an optional

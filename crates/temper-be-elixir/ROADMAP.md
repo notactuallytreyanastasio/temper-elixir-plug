@@ -9,7 +9,7 @@ for each architectural decision.
 | Area | Current evidence | Remaining release criterion |
 | --- | --- | --- |
 | Language semantics | All seven shared `temper_be_testkit::COVERED` cases run on Elixir | Inventory and pass the applicable broader functional and shared program suites. Track exclusions explicitly. |
-| Plug interop | Five generated host modules, fourteen portable functions, delivery and status templates, 25 local comparisons and 76 selected upstream tests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
+| Plug interop | Six generated host modules, fifteen portable functions, 27 local comparisons, 77 upstream tests and six doctests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
 | Types and control flow | Sealed struct clauses, checked host arguments and results, callback diagnostics | Cover protocols, general dispatch, typed cross-module imports, stateful callbacks and errors. Test warnings on supported Elixir releases. |
 | OTP | Opt-in local actor demo with registry and lifecycle tests | Map supported semantics to RFC 665 and test lifecycle and failure cases under concurrency. |
 | Code generation | Local value replacement, explicit shared state, native ExUnit | Verify aliasing and exceptional paths against the interpreter. Compare generated code with idiomatic Elixir. |
@@ -18,11 +18,10 @@ for each architectural decision.
 
 ## Next Plug work
 
-1. Port HTML escaping to iodata and compare arbitrary binary inputs and
-   segment ordering. Status lookup now uses generated clauses for all
-   built-in names and compile-time overrides. Cookie encoding, file and
-   chunked delivery still use Plug. Move template logic into Temper as
-   host interop expands.
+1. Expand the shared conformance matrix beyond the baseline seven tests.
+   Use the resulting gaps to prioritize compiler support for Plug. The
+   HTML scanner already matches exact iodata for all byte pairs. Cookie
+   encoding, file and chunked delivery still use Plug.
 2. Replace upstream pipeline runners in the port. Generated halt already
    passes idempotence and adapter checks under Plug.Builder and Plug.run/3.
    Keep both upstream runners as independent references.

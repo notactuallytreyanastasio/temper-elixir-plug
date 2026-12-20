@@ -100,6 +100,16 @@
       "to_change_id": "baa79150-4d2c-4c18-8797-eec697015b61",
       "weight": 1.0
     },
+    "11c34dbd83225d2803a7": {
+      "author": "Codex",
+      "created_at": "2026-12-20T00:13:11.234273479+00:00",
+      "edge_id": "11c34dbd83225d2803a7",
+      "edge_type": "leads_to",
+      "from_change_id": "65374218-c0e1-49db-a87b-b72f47160720",
+      "rationale": "Verify nested list structure as well as flattened bytes",
+      "to_change_id": "aadc2e6e-6d01-4af9-b8fc-f9d4f5c21e45",
+      "weight": 1.0
+    },
     "12ccfdcab51d29510520": {
       "author": "Codex",
       "created_at": "2026-12-19T23:43:23.488145415+00:00",
@@ -490,6 +500,16 @@
       "to_change_id": "7bb4b5dc-5464-4eaa-ae85-4fbf4a210d80",
       "weight": 1.0
     },
+    "a0b27d4e86bc3e837f4f": {
+      "author": "Codex",
+      "created_at": "2026-12-20T00:13:02.449318470+00:00",
+      "edge_id": "a0b27d4e86bc3e837f4f",
+      "edge_type": "leads_to",
+      "from_change_id": "5e5375c7-1cc4-4ecc-b9af-af9e00dc6f4d",
+      "rationale": "Use a single source of replacement rules for Unicode and binary output",
+      "to_change_id": "65374218-c0e1-49db-a87b-b72f47160720",
+      "weight": 1.0
+    },
     "a11214cba377d659856e": {
       "author": "Codex",
       "created_at": "2026-12-19T23:54:44.625845594+00:00",
@@ -748,6 +768,16 @@
       "from_change_id": "13a1a12a-831d-46d7-bb37-0fd207e7582b",
       "rationale": "Status conversion is the remaining preparation dependency",
       "to_change_id": "49caab82-7997-4b2d-baad-186c46084537",
+      "weight": 1.0
+    },
+    "dc6c6849ef2c848ef48b": {
+      "author": "Codex",
+      "created_at": "2026-12-20T00:13:11.360341560+00:00",
+      "edge_id": "dc6c6849ef2c848ef48b",
+      "edge_type": "leads_to",
+      "from_change_id": "aadc2e6e-6d01-4af9-b8fc-f9d4f5c21e45",
+      "rationale": "Use broad conformance evidence to guide further backend work",
+      "to_change_id": "b22a1fdf-38fb-492c-85b3-7978bea23138",
       "weight": 1.0
     },
     "dce65d4e078d73076eb6": {
@@ -1559,9 +1589,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Port HTML iodata escaping and compare arbitrary bytes",
-      "updated_at": "2026-12-20T00:09:08.832899463+00:00"
+      "updated_at": "2026-12-20T00:13:02.156716137+00:00"
     },
     "63b7fb00-7fe0-4649-9108-980be48b4072": {
       "author": "Robert  Grayson",
@@ -1599,6 +1629,24 @@
       "status": "completed",
       "title": "Compare a saved board with a live game",
       "updated_at": "2026-12-19T17:59:09.471680813+00:00"
+    },
+    "65374218-c0e1-49db-a87b-b72f47160720": {
+      "author": "Codex",
+      "change_id": "65374218-c0e1-49db-a87b-b72f47160720",
+      "created_at": "2026-12-20T00:13:02.331987495+00:00",
+      "description": "Match pure branch chains returning literal strings or null. ASCII bytes cannot overlap a multibyte UTF-8 character. Generate binary clauses and preserve runs as slices while admitting arbitrary host bytes. Reject ambiguous replacements, effects, unsafe names and arity conflicts.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "c111a92afafe8244d12f1550acb3a04b0b4e7211",
+        "files": [
+          "crates/temper-be-elixir/src/byte_escape.ex",
+          "crates/temper-be-elixir/src/bindings.rs"
+        ]
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Derive native iodata scanning from finite Temper ASCII rules",
+      "updated_at": "2026-12-20T00:13:02.405212048+00:00"
     },
     "668dd8a9-89bd-4b21-bea5-36b9adc37742": {
       "author": "Robert  Grayson",
@@ -1982,6 +2030,24 @@
       "title": "Reuse pre-branch bindings on all continuing paths",
       "updated_at": "2026-12-19T21:32:21.234425002+00:00"
     },
+    "aadc2e6e-6d01-4af9-b8fc-f9d4f5c21e45": {
+      "author": "Codex",
+      "change_id": "aadc2e6e-6d01-4af9-b8fc-f9d4f5c21e45",
+      "created_at": "2026-12-20T00:13:11.038191301+00:00",
+      "description": "77 selected upstream tests and 6 doctests on each target passed. All 27 local comparisons, 30 portable checks, 72 CLI tests, shared suite and clippy passed. Long escaped and unchanged runs and invalid UTF-8 checked independently.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "59def26194186af15a098b38b1b2e51405c8890f",
+        "files": [
+          "crates/temper-be-elixir/examples/plug/compare.exs",
+          "crates/temper-be-elixir/examples/plug/upstream.exs"
+        ]
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Match exact HTML iodata across 65536 byte pairs and six upstream doctests",
+      "updated_at": "2026-12-20T00:13:11.121912709+00:00"
+    },
     "ac4a44cc-623b-42ed-8d48-c4d73ad5d778": {
       "author": "Robert  Grayson",
       "change_id": "ac4a44cc-623b-42ed-8d48-c4d73ad5d778",
@@ -2015,6 +2081,19 @@
       "status": "completed",
       "title": "Register typed before-send callbacks on real Plug connections",
       "updated_at": "2026-12-19T23:50:50.611682205+00:00"
+    },
+    "b22a1fdf-38fb-492c-85b3-7978bea23138": {
+      "author": "Codex",
+      "change_id": "b22a1fdf-38fb-492c-85b3-7978bea23138",
+      "created_at": "2026-12-20T00:13:11.301322894+00:00",
+      "description": "Build a reproducible matrix of the broader temper-be-testkit groups and applicable exclusions. Promote passing cases to required checks. Prioritize missing semantics needed for Plug.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Inventory shared conformance beyond the seven mandatory cases",
+      "updated_at": "2026-12-20T00:13:11.301322894+00:00"
     },
     "b8b3d40b-73fc-46e4-9ef2-1e972e689f82": {
       "author": "Robert  Grayson",

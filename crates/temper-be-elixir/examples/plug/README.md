@@ -36,12 +36,12 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | --- | ---: | --- |
 | head_test.exs | 3 | All tests |
 | method_override_test.exs | 8 | All tests |
-| html_test.exs | 1 | String escaping only |
+| html_test.exs | 8 | Both tests and all six doctests |
 | conn_test.exs | 52 | Top-level tests with direct calls to a supported imported name and arity |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 76 tests are separate from the 25 local comparisons. The selection
-omits 83 connection tests, HTML iodata escaping, doctests and 26 other
+These 77 tests and six doctests are separate from the 27 local comparisons. The selection
+omits 83 connection tests, non-HTML doctests and 26 other
 test files. A mixed test can still use upstream operations for setup or
 assertions. Passing these tests establishes no BEAM byte parity.
 
@@ -66,7 +66,8 @@ assertions. Passing these tests establishes no BEAM byte parity.
 | Plug.Conn.get_resp_header | getHeader | Read matching values in response order |
 | Plug.Conn.delete_req_header | deleteHeader | Remove the first match from request headers |
 | Plug.Conn.delete_resp_header | deleteHeader | Remove the first match from response headers |
-| Plug.HTML.html_escape | htmlEscape | Return UTF-8 text |
+| Plug.HTML.html_escape | htmlEntity | Return escaped bytes as one binary |
+| Plug.HTML.html_escape_to_iodata | htmlEntity | Preserve unescaped spans in native iodata |
 | Plug.Conn.Utils.token | token | Convert null to false and preserve empty strings |
 | Plug.Conn.Utils.list | list | Return an ordered list of strings |
 
@@ -89,9 +90,10 @@ It also compares 1,000 request and response lookups across combinations
 of repeated keys, empty values, exact case and missing keys.
 Deletion tests compare 1,560 whole connections across four unsent states
 and check exception precedence across the four remaining states.
-It checks behavior on these inputs. It does not establish binary equality
-or cover arbitrary non-UTF-8 data. Temper strings contain valid Unicode.
-HTML escaping currently builds a string, and the iodata API remains open.
+The HTML binding also compares exact iodata structure and flattened output
+for all 65,536 two-byte inputs, long runs, empty input and mixed Unicode.
+This covers invalid UTF-8 on the host. The portable `htmlEscape` function
+continues to operate on Unicode strings. BEAM byte parity is separate.
 
 ## Binding rules
 
@@ -101,6 +103,17 @@ and one exported Temper function. Entries may share a module if their
 Elixir function names and arities do not collide. Functions must have required arguments,
 no bubbles and no explicitly threaded mutable heap. Only `before_send`,
 `run_before_send` and `send_resp` accept generic functions.
+
+* `byte_escape` takes a function of type `(Int): String?` and a target
+  `name`. Each branch must compare the parameter to a distinct ASCII value
+  and return a string literal. The fallback must return null. The compiler
+  rejects side effects and non-ASCII keys. An ASCII byte cannot occur
+  inside a multibyte UTF-8 character, so the same rules work on text and
+  arbitrary binary data. The binding generates `name/1` and
+  `name_to_iodata/1` using a [tail-recursive scanner](../../src/byte_escape.ex).
+  Unchanged runs become binary slices. Only the binary API flattens the
+  result. The upstream harness reads the six pinned HTML examples and
+  runs them with ExUnit's `doctest_file` on both targets.
 
 * `plug` generates `@behaviour Plug`, `init([])` and `call(conn, [])`.
   The function result replaces the single `update` field on the existing
