@@ -162,6 +162,80 @@ impl Generator<'_> {
         name
     }
 
+    // Partitioning can move an initializer into the ExUnit module.
+    pub(super) fn static_initializer(&self, decl: DeclId) -> Option<(NodeId, NodeId)> {
+        let nodes = &self.p.nodes;
+        let module = &self.p.modules[0];
+        let mut values = std::iter::once(module.init)
+            .chain(module.test_init)
+            .flat_map(|id| nodes.kids(id))
+            .filter_map(|&id| match nodes.get(id) {
+                Node::InitStatic { target, value } if target == decl => Some((id, value)),
+                _ => None,
+            });
+        let init = values.next()?;
+        (values.next().is_none() && !self.mutable(decl)).then_some(init)
+    }
+
+    // A layout proves the constructor only copies parameters, needs no
+    // heap and has no observable identity. Only build the owning struct,
+    // which is already defined here even with forward module references.
+    fn static_fields(&self, value: NodeId) -> Option<Vec<(DeclId, NodeId)>> {
+        let nodes = &self.p.nodes;
+        let Node::New { ctor, args, .. } = nodes.get(value) else {
+            return None;
+        };
+        let fields = self.layouts.get(&ctor)?;
+        let args = nodes.list(args);
+        if self.class != Some(self.p.decls.get(ctor).owner)
+            || args.len() != fields.len()
+            || !args.iter().all(|&id| self.scalar_literal(id))
+        {
+            return None;
+        }
+        Some(fields.iter().copied().zip(args.iter().copied()).collect())
+    }
+
+    fn static_value(&self, member: NodeId, decl: DeclId) -> Code {
+        let unsupported = || self.unsupported(member, "nonconstant static property");
+        let (init, value) = self.static_initializer(decl).ok_or_else(unsupported)?;
+        if self.scalar_literal(value) {
+            return self.render(value, &mut vec![]);
+        }
+        if let Some(fields) = self.static_fields(value) {
+            let mut entries = vec![];
+            for (field, arg) in fields {
+                entries.push(format!(
+                    "{}: {}",
+                    self.names.get(field),
+                    self.render(arg, &mut vec![])?
+                ));
+            }
+            return Ok(format!("%__MODULE__{{{}}}", entries.join(", ")));
+        }
+        // Fold a direct read from an earlier constant in the same class.
+        // Do not follow arbitrary references, cycles or user getters.
+        let nodes = &self.p.nodes;
+        if let Node::GetField { field, object } = nodes.get(value)
+            && let Node::GetStatic { target } = nodes.get(object)
+            && self.class == Some(self.p.decls.get(target).owner)
+            && let Some((source, constructor)) = self.static_initializer(target)
+            && let Some(fields) = self.static_fields(constructor)
+            && let Some((_, arg)) = fields.into_iter().find(|(key, _)| *key == field)
+        {
+            let module = &self.p.modules[0];
+            if std::iter::once(module.init)
+                .chain(module.test_init)
+                .flat_map(|block| nodes.kids(block))
+                .take_while(|&&stmt| stmt != init)
+                .any(|&stmt| stmt == source)
+            {
+                return self.render(arg, &mut vec![]);
+            }
+        }
+        Err(unsupported())
+    }
+
     pub(super) fn class_def(&self, id: NodeId, decl: DeclId, members: Kids) -> Code {
         let name = self.names.get(decl);
         if !name.starts_with(|c: char| c.is_ascii_uppercase()) {
@@ -212,17 +286,11 @@ end"#
             match self.p.nodes.get(member) {
                 Node::Field { .. } => continue,
                 Node::StaticField { decl } => {
-                    let value = self.static_initializer(decl).ok_or_else(|| {
-                        self.unsupported(
-                            member,
-                            "static property without a single immutable scalar initializer",
-                        )
-                    })?;
                     defs.push(format!(
                         "{} {}(), do: {}",
                         self.member_visibility(decl),
                         self.names.get(decl),
-                        class.render(value, &mut vec![])?
+                        class.static_value(member, decl)?
                     ));
                 }
                 Node::Function { decl, params, body } | Node::Method { decl, params, body } => {

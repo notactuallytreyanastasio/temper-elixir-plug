@@ -1862,6 +1862,49 @@ test("test-only static field") { assert(LocalOnly.message == "ok"); }
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_static_structs_require_unobservable_construction() {
+    let source = r#"
+export class Endpoint(public host: String, public port: Int) {
+  public static local = new Endpoint("localhost", 4000);
+  public static defaultPort = Endpoint.local.port;
+}
+test("constant field order") {
+  assert(Endpoint.local.host == "localhost");
+  assert(Endpoint.defaultPort == 4000);
+}
+"#;
+    with_library("elixir-static-struct", &[("main.temper", source)], |dir| {
+        let (status, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_eq!(status, 0, "{out}{err}");
+        let root = Path::new(dir);
+        let code = fs::read_to_string(root.join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        assert!(
+            code.contains(r#"def local(), do: %__MODULE__{host: "localhost", port: 4000}"#),
+            "{code}"
+        );
+        assert!(code.contains("def default_port(), do: 4000"), "{code}");
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (status, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(status, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+        }
+        for unsupported in [
+            format!("{source}\nexport let same(a: Endpoint?, b: Endpoint?): Boolean {{ a == b }}"),
+            source.replace("public port", "public var port"),
+            source.replace("4000);", "getPort());") + "\nlet getPort(): Int { 4000 }",
+        ] {
+            fs::write(root.join("main.temper"), unsupported).unwrap();
+            let (status, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert!(
+                status != 0 && format!("{out}{err}").contains("nonconstant static property"),
+                "{out}{err}"
+            );
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_classes_preserve_aliases_and_dispatch() {
     let source = r#"
 let twice(n: Int): Int { n * 2 }

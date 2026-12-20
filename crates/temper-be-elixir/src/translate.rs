@@ -113,25 +113,6 @@ impl Generator<'_> {
             })
     }
 
-    // A static initializer belongs to its declaring class, even when
-    // partitioning moves it and its class into the ExUnit module.
-    fn static_initializer(&self, decl: DeclId) -> Option<NodeId> {
-        let nodes = &self.p.nodes;
-        let module = &self.p.modules[0];
-        let mut values = std::iter::once(module.init)
-            .chain(module.test_init)
-            .flat_map(|id| nodes.kids(id))
-            .filter_map(|&id| match nodes.get(id) {
-                Node::InitStatic { target, value } if target == decl => Some(value),
-                _ => None,
-            });
-        let value = values.next()?;
-        (values.next().is_none()
-            && !self.p.decls.get(decl).facts.contains(Facts::VAR)
-            && self.scalar_literal(value))
-        .then_some(value)
-    }
-
     fn console(&self, decl: DeclId) -> bool {
         let nodes = &self.p.nodes;
         let Some(Node::CallFunction { callee, args, .. }) =
@@ -532,7 +513,7 @@ end"#
             }
             if main
                 && let Node::InitStatic { target, value } = self.p.nodes.get(id)
-                && self.static_initializer(target) == Some(value)
+                && self.static_initializer(target) == Some((id, value))
             {
                 continue;
             }
