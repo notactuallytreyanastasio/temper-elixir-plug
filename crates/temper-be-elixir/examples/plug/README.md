@@ -724,6 +724,12 @@ response through the imported functions without loading a server.
 
 The [host profile](API_COVERAGE.md) matches 358 of 362 exports.
 The [native profile](NATIVE_API_COVERAGE.md) matches 362 of 362.
+Both profiles match 3 of 23 [behaviour callbacks](NATIVE_API_COVERAGE.md#behaviour-callbacks).
+For example, a consumer declaring `@behaviour Temper.Plug.Conn.Adapter`
+currently gets a compiler warning even though `conn/5` is available.
+The report compares required and optional declarations separately using
+`behaviour_info/1`. It does not check argument or return types.
+
 Each inventory includes every module in the pinned Plug application,
 including the Erlang multipart parser. `verify.sh` checks the two generated
 Mix manifests against Plug in separate VMs. The report command checks the

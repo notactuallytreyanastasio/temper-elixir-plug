@@ -18,7 +18,10 @@ for each architectural decision.
 
 ## Next Plug work
 
-1. Exercise real Cowboy HTTP and HTTPS with native connections. Preserve
+1. Implement the 20 missing [behaviour callbacks](examples/plug/NATIVE_API_COVERAGE.md#behaviour-callbacks)
+   on Plug, Conn.Adapter, Parsers and Session.Store. Check required and optional
+   callbacks, typespecs and consumer compilation with warnings as errors.
+   Exercise real Cowboy HTTP and HTTPS with native connections. Preserve
    adapter state, lazy fields and callback behavior at the host boundary.
 2. Cover shared mutable captures beyond private accumulators. Keep pure
    callbacks free of runtime state and test aliasing across repeated calls.
