@@ -6242,6 +6242,56 @@ export let before(host: String, value: String): String {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_checks_connection_exception_owners_before_emitting_templates() {
+    let manifest = r#"[
+      {"kind":"connection_struct","module":"Temper.Conn","unfetched":"Temper.Marker",
+       "errors":{"Plug.Conn.InvalidQueryError":"Temper.Failure"}},
+      {"kind":"exception","module":"Temper.Failure","function":"failure"}
+    ]"#;
+    with_library(
+        "elixir-connection-errors",
+        &[
+            (
+                "failure.temper",
+                r#"export let failure(): String { "invalid" }"#,
+            ),
+            ("elixir.bindings.json", manifest),
+        ],
+        |dir| {
+            for (input, expected) in [
+                (
+                    manifest.to_owned(),
+                    "requires an exception binding with status 400 in Temper.Failure",
+                ),
+                (
+                    manifest.replace("InvalidQueryError", "OtherError"),
+                    "unknown connection_struct exception Plug.Conn.OtherError",
+                ),
+                (
+                    manifest.replacen("Temper.Failure", "Temper.Missing", 1),
+                    "requires an exception binding with status 400 in Temper.Missing",
+                ),
+                // A message-only exception is accepted for header errors. Continue to
+                // the independent validation of the incomplete connection module.
+                (
+                    manifest.replace("InvalidQueryError", "InvalidHeaderError"),
+                    "connection_struct requires assign/3",
+                ),
+            ] {
+                fs::write(Path::new(dir).join("elixir.bindings.json"), input).unwrap();
+                let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+                assert_ne!(code, 0, "{expected}");
+                assert!(
+                    format!("{out}{err}").contains(expected),
+                    "{expected}: {out}{err}"
+                );
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_plug_binding_contracts() {
     let config = r#"[{"kind":"plug","module":"Temper.Demo.Stop","function":"stop","inputs":["halted"],"update":"halted"}]"#;
     let valid = "export let stop(value: Boolean): Boolean { !value }";
