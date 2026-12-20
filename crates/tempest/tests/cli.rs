@@ -7315,6 +7315,83 @@ fn elixir_pipeline_requires_distinct_opaque_types_and_ordered_dispatch() {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_float_special_values_parsing_and_tolerances() {
+    let source = r#"
+export let parsed(text: String): String {
+  text.toFloat64().toString() orelse "invalid"
+}
+export let parseOrZero(text: String): Float64 {
+  text.toFloat64() orelse 0.0
+}
+export let quotient(x: Float64, y: Float64): String {
+  (x / y).toString() orelse "invalid"
+}
+export let rounded(n: Float64): String { n.round().toString() }
+test("JSON grammar and non-finite values") {
+  assert(parsed("  -2.5E+1  ") == "-25.0");
+  assert(parsed("-0") == "-0.0");
+  assert(parsed("-1e-400") == "-0.0");
+  assert(parsed("1e400") == "Infinity");
+  assert(parsed("-Infinity") == "-Infinity");
+  assert(parsed("NaN") == "NaN");
+  assert(parsed("01") == "invalid");
+  assert(parsed("1e") == "invalid");
+  assert(parsed("+3") == "invalid");
+  assert(parsed(".2") == "invalid");
+  assert(parsed("2.") == "invalid");
+  assert(parsed("2x") == "invalid");
+}
+test("non-finite arithmetic, ordering and division by zero") {
+  let inf = parseOrZero("Infinity");
+  let nan = parseOrZero("NaN");
+  assert(nan > inf);
+  assert(nan == nan);
+  assert(-inf < -1.0);
+  assert((inf - inf).toString() == "NaN");
+  assert((inf * 0.0).toString() == "NaN");
+  assert(quotient(1.0, -inf) == "-0.0");
+  assert(quotient(-1.0, 0.0) == "invalid");
+  assert(quotient(inf, -0.0) == "invalid");
+  assert(nan.toInt32Unsafe() == 0);
+  assert(inf.toInt64Unsafe() == 9223372036854775807i64);
+}
+test("tolerances, signed zero, ties and domains") {
+  let x = parseOrZero("1");
+  assert(x.near(1.0000000001));
+  assert(!x.near(1.01));
+  assert(x.near(1.25, 0.0, 0.25));
+  assert(x.near(1.25, 0.2));
+  assert(rounded(-0.5) == "-0.0");
+  assert(rounded(1.5) == "2.0");
+  assert(rounded(2.5) == "2.0");
+  assert(rounded(-3.5) == "-4.0");
+  assert((-x).sqrt().toString() == "NaN");
+  assert((x - x).log().toString() == "-Infinity");
+  assert((x * 1.0e-16).log1p().near(1.0e-16));
+  assert((x * 1.0e-16).expm1().near(1.0e-16));
+}
+"#;
+    if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+        with_library(
+            "elixir-float-special",
+            &[("numbers.temper", source)],
+            |dir| {
+                let output = Command::new(env!("CARGO_BIN_EXE_temper"))
+                    .env("TEMPER_STRICT_WARNINGS", "1")
+                    .args(["test", "-w", dir, "-b", "interp", "-b", "elixir"])
+                    .output()
+                    .unwrap();
+                let out = String::from_utf8_lossy(&output.stdout);
+                let err = String::from_utf8_lossy(&output.stderr);
+                assert!(output.status.success(), "{out}{err}");
+                assert!(out.ends_with("Tests passed: 6 of 6\n"), "{out}{err}");
+            },
+        );
+    }
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_finite_float_formatting_and_conversions() {
     let source = r#"
 export let describe(n: Float64): String {

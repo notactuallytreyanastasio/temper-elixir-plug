@@ -21,7 +21,7 @@ interfaces-empty	pass
 interfaces-pure-virtual	pass
 control-flow-bubble	pass
 semantics-mutually-referencing-types	pass
-types-float-basics	core.type String.toFloat64()
+types-float-basics	pass
 types-int-limits	pass
 casts-specific	pass
 imports-values	Elixir currently requires one module per library
@@ -39,7 +39,7 @@ functions-named-args	non-literal or mutable module binding
 regression-minimal-repro	pass
 types-dense-bit-vector	pass
 types-deque	pass
-types-float-ops	core.type Float64.near()
+types-float-ops	pass
 types-string-build	pass
 types-string-indices	pass
 types-string-read	pass
@@ -86,7 +86,7 @@ imports-library	another library's name: modules/core.type Ratio, without modules
 testing	another library's name: std/testing.type Test, without std's names
 renamed	pass
 async-turns	New
-libraries	core.type String.toFloat64()
+libraries	nonconstant static property
 errors	Error
 triple	pass
 content-tags	pass
