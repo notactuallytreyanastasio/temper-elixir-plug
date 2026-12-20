@@ -10,3 +10,32 @@ test("only the exact module prefix is special") {
   assert(resolveStore<String>("elixir.Test", "ignored", expand) == "store/elixir.Test");
   assert(resolveStore<String>("", "ignored", expand) == "store/");
 }
+
+test("cookie rotation stops after the first accepted result") {
+  let read: fn (Int): Int = fn (profile: Int): Int {
+    if (profile == 4) { panic(); }
+    profile
+  };
+  let accept: fn (Int): Boolean = fn (result: Int): Boolean { result > 1 };
+  assert(readStoredCookie<Int, Int>([1, 2, 3, 4], read, accept, 0) == 2);
+  assert(readStoredCookie<Int, Int>([3, 4], read, accept, 0) == 3);
+  assert(readStoredCookie<Int, Int>([1], read, accept, 0) == 0);
+  let empty: List<Int> = [];
+  assert(readStoredCookie<Int, Int>(empty, read, accept, 0) == 0);
+}
+
+test("cookie writes run exactly the selected operation") {
+  let value: fn (): Int = fn (): Int { 7 };
+  let never: fn (): Int = fn (): Int { panic() };
+  assert(writeStoredCookie<Int>(false, value, never) == 7);
+  assert(writeStoredCookie<Int>(true, never, value) == 7);
+}
+
+test("accepted false and null results stop the search") {
+  let readFalse: fn (Int): Boolean = fn (n: Int): Boolean { n == 2 };
+  let acceptFalse: fn (Boolean): Boolean = fn (value: Boolean): Boolean { !value };
+  assert(!readStoredCookie<Int, Boolean>([1, 2], readFalse, acceptFalse, true));
+  let readNull: fn (Int): String? = fn (n: Int): String? { if (n == 1) { null } else { "later" } };
+  let acceptNull: fn (String?): Boolean = fn (value: String?): Boolean { value == null };
+  assert(readStoredCookie<Int, String?>([1, 2], readNull, acceptNull, "missing") == null);
+}

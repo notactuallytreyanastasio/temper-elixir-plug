@@ -7,3 +7,20 @@ export let resolveStore<T>(name: String, module: T, expand: fn (String): T): T {
     expand(name)
   }
 }
+
+// Read with the current configuration first, then older configurations
+// in order. Decode only after a reader has authenticated the payload.
+export let readStoredCookie<C, R>(
+  profiles: List<C>, read: fn (C): R, accepted: fn (R): Boolean, missing: R,
+): R {
+  for (let profile of profiles) {
+    let result = read(profile);
+    if (accepted(result)) { return result; }
+  }
+  missing
+}
+
+// Writes always use the current profile. The unused operation stays lazy.
+export let writeStoredCookie<R>(encrypted: Boolean, sign: fn (): R, encrypt: fn (): R): R {
+  if (encrypted) { encrypt() } else { sign() }
+}

@@ -478,7 +478,11 @@ impl Generator<'_> {
             work,
             ..
         } = self.iteration(*pass)?;
-        let [test] = work else { return None };
+        let (mapped, test) = match work {
+            [test] => (None, test),
+            [bind, test] => (Some(*bind), test),
+            _ => return None,
+        };
         let If {
             cond,
             then,
@@ -497,6 +501,48 @@ impl Generator<'_> {
         else {
             return None;
         };
+        // Map one element, test that exact result and stop at the first
+        // match. A tagged halt preserves false and nil as valid results.
+        if let Some(bind) = mapped {
+            let Let {
+                local: result,
+                init: Some(map),
+            } = n.get(bind)
+            else {
+                return None;
+            };
+            let unary = |call, input| {
+                let CallValue {
+                    callee,
+                    args,
+                    may_bubble: false,
+                } = n.get(call)
+                else {
+                    return false;
+                };
+                matches!(n.get(callee), Local { .. })
+                    && matches!(n.list(args), [arg] if matches!(n.get(*arg), Local { local } if local == input))
+            };
+            if !unary(map, element)
+                || !unary(cond, result)
+                || !matches!(n.get(found), Local { local } if local == result)
+                || !matches!(n.get(fallback), Local { .. })
+            {
+                return None;
+            }
+            return Some((|| {
+                let initial = self.lazy(fallback)?;
+                let item = self.names.get(element);
+                let value = self.names.get(result);
+                let mapped = self.lazy(map)?;
+                let accepted = self.lazy(cond)?;
+                Ok(format!(
+                    "{}Enum.reduce_while({}, {initial}, fn {item}, _ ->\n  {value} = {mapped}\n  if {accepted}, do: {{:halt, {value}}}, else: {{:cont, {initial}}}\nend)",
+                    self.module_prefix("Enum"),
+                    self.names.get(list)
+                ))
+            })());
+        }
         // A Boolean existence test must stop on the first match.
         // Restrict it to local reads, literals and primitive expressions.
         if matches!(n.get(found), BoolLit { value: true })
