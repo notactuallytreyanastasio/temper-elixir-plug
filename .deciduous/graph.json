@@ -1010,6 +1010,16 @@
       "to_change_id": "2e1b8bfe-5136-4411-b69c-ff4ea5e18f80",
       "weight": 1.0
     },
+    "2e200143af0bc3c33b97": {
+      "author": "Codex",
+      "created_at": "2026-12-20T15:13:54.762301047+00:00",
+      "edge_id": "2e200143af0bc3c33b97",
+      "edge_type": "leads_to",
+      "from_change_id": "30f99b82-1696-4916-b896-19558a53a1cb",
+      "rationale": "Advance general compiler coverage after confirming binary transport behavior",
+      "to_change_id": "2af768ad-f048-406d-8f8a-fee4f82bca98",
+      "weight": 1.0
+    },
     "2e6c1aa32fb0856b1ea8": {
       "author": "Codex",
       "created_at": "2026-12-20T02:10:45.691735429+00:00",
@@ -2008,6 +2018,16 @@
       "from_change_id": "32323ef0-d514-431b-ab28-dd06c9b32df0",
       "rationale": "Verify initialization, options, guards, halts and direct calls",
       "to_change_id": "f98ca93a-7f7f-4085-ac24-200fc02e36e8",
+      "weight": 1.0
+    },
+    "59d383f8ab6fd829d0da": {
+      "author": "Codex",
+      "created_at": "2026-12-20T15:13:47.129829998+00:00",
+      "edge_id": "59d383f8ab6fd829d0da",
+      "edge_type": "leads_to",
+      "from_change_id": "23de53d0-a024-4717-88af-93ff0ead5c94",
+      "rationale": "Partial body consumption must be observable at the socket",
+      "to_change_id": "eae39867-0558-4915-b021-0607acd0f339",
       "weight": 1.0
     },
     "5b3ceabd4126ccb5d9de": {
@@ -5450,6 +5470,16 @@
       "to_change_id": "9d865257-8db3-4740-b870-e440cebd7db6",
       "weight": 1.0
     },
+    "e71c2d4cbf1ae166f0f4": {
+      "author": "Codex",
+      "created_at": "2026-12-20T15:13:47.686293966+00:00",
+      "edge_id": "e71c2d4cbf1ae166f0f4",
+      "edge_type": "leads_to",
+      "from_change_id": "eae39867-0558-4915-b021-0607acd0f339",
+      "rationale": "Observed the same status, framing headers, two binary chunks and terminator",
+      "to_change_id": "30f99b82-1696-4916-b896-19558a53a1cb",
+      "weight": 1.0
+    },
     "e75bf65d4c04d8de9c36": {
       "author": "Codex",
       "created_at": "2026-12-20T02:48:09.071032896+00:00",
@@ -7202,9 +7232,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Exercise streaming bodies and chunked responses in both real Cowboy builds",
-      "updated_at": "2026-12-20T15:10:29.441840989+00:00"
+      "updated_at": "2026-12-20T15:13:47.816663267+00:00"
     },
     "240694b9-66a0-4938-92e0-9ee21d2666d0": {
       "author": "Codex",
@@ -7420,6 +7450,19 @@
       "status": "completed",
       "title": "Measure unfetched access parity separately from byte equality",
       "updated_at": "2026-12-20T10:17:01.101898331+00:00"
+    },
+    "2af768ad-f048-406d-8f8a-fee4f82bca98": {
+      "author": "Codex",
+      "change_id": "2af768ad-f048-406d-8f8a-fee4f82bca98",
+      "created_at": "2026-12-20T15:13:54.612572719+00:00",
+      "description": "Use interpreter semantics and the shared types-float-basics, types-float-ops and libraries cases. Check decimal parsing, invalid input, nonfinite values and near tolerance in the interpreter and other backends. Do not mark pass until runtime output agrees. Add native regression tests, run the functional matrix including TEMPER_ELIXIR_NET=1 with loopback and keep Plug profiles working. Continue Plug template reduction and real pipeline coverage.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Close shared Float64 gaps starting with String.toFloat64 and Float64.near",
+      "updated_at": "2026-12-20T15:13:54.612572719+00:00"
     },
     "2b5b2faa-d8d2-48d5-9bc4-eb214ebbb1f0": {
       "author": "Codex",
@@ -7641,6 +7684,20 @@
       "status": "completed",
       "title": "Port the response cookie header fold preserving map enumeration order",
       "updated_at": "2026-12-20T08:59:29.653894843+00:00"
+    },
+    "30f99b82-1696-4916-b896-19558a53a1cb": {
+      "author": "Codex",
+      "change_id": "30f99b82-1696-4916-b896-19558a53a1cb",
+      "created_at": "2026-12-20T15:13:47.562105480+00:00",
+      "description": "Fixed and chunked binary uploads in both protocols passed on upstream Plug and both generated replacement builds. Transport suites passed 3 reference, 5 precompiled, 5 fresh Mix, 3 host and 3 namespaced native tests. Tests run individually. The namespaced harness requires host Plug alongside generated modules. No compiler change required. HTTP/2, client disconnect and large transfer behavior remain open.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "c0d9de08117506da8068084597ad419d9aeafdd5"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Twelve streaming exchanges passed over HTTP and verified HTTPS",
+      "updated_at": "2026-12-20T15:13:47.964006695+00:00"
     },
     "3104e19d-b99a-4dff-bd47-4165bf64de82": {
       "author": "Codex",
@@ -13572,6 +13629,20 @@
       "status": "completed",
       "title": "Lower exact singleton checks to list patterns",
       "updated_at": "2026-12-20T03:45:08.108000074+00:00"
+    },
+    "eae39867-0558-4915-b021-0607acd0f339": {
+      "author": "Codex",
+      "change_id": "eae39867-0558-4915-b021-0607acd0f339",
+      "created_at": "2026-12-20T15:13:46.983166949+00:00",
+      "description": "Use the same router for upstream, replacement with precompiled adapter, and replacement with Mix-built adapter. The client withholds the remainder until a complete chunk arrives. Check more then ok on the threaded connection, no empty chunk for nested empty iodata and exact payload and frame bytes independent of packet boundaries.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "9b384da835c9ab1c747ba0f82ff9cd47659fbc01"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Coordinate streaming with an echoed binary frame before completing the request",
+      "updated_at": "2026-12-20T15:13:47.419531875+00:00"
     },
     "eb3a6717-ed41-4d35-add3-dd2975544c62": {
       "author": "Codex",
