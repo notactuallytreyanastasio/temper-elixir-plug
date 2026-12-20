@@ -223,3 +223,117 @@ defmodule Consumer.ParserChainTest do
     end
   end
 end
+
+defmodule Consumer.ReadTransport do
+  def read_req_body({adapter, payload, reason, remaining}, opts) do
+    if remaining == 0 do
+      send(self(), {:read_trace, {:failure, reason, payload.req_body, opts[:read_timeout]}})
+      {:error, reason}
+    else
+      {:more, data, next} = adapter.read_req_body(payload, Keyword.put(opts, :length, 2))
+      send(self(), {:read_trace, {:prefix, data}})
+      {:more, data, {adapter, next, reason, remaining - 1}}
+    end
+  end
+end
+
+defmodule Consumer.PartialReader do
+  def read(conn, opts, api, reason, remaining) do
+    {adapter, payload} = conn.adapter
+    wrapped = {Consumer.ReadTransport, {adapter, payload, reason, remaining}}
+    drain(%{conn | adapter: wrapped}, opts, api)
+  end
+
+  defp drain(conn, opts, api) do
+    case api.read_body(conn, opts) do
+      {:more, _, next} -> drain(next, opts, api)
+      {:error, _} = error -> error
+    end
+  end
+
+  def decode!(data) do
+    send(self(), {:read_trace, {:unexpected_decode, data}})
+    JSON.decode!(data)
+  end
+end
+
+for {name, handler, parsers} <- [
+      {Consumer.ReferenceRead, Plug.ErrorHandler, Plug.Parsers},
+      {Consumer.GeneratedRead, Temper.Plug.ErrorHandler, Temper.Plug.Parsers}
+    ] do
+  pipeline =
+    quote do
+      use unquote(handler)
+      def call(conn, opts), do: unquote(parsers).call(conn, unquote(parsers).init(opts))
+    end
+
+  Module.create(name, pipeline, Macro.Env.location(__ENV__))
+end
+
+defmodule Consumer.PartialReadTest do
+  use ExUnit.Case, async: true
+
+  defp trace do
+    receive do
+      {:read_trace, item} -> [item | trace()]
+      {:plug_conn, :sent} -> [:sent | trace()]
+    after
+      0 -> []
+    end
+  end
+
+  defp request(test, api, pipeline, type, reason, count) do
+    input =
+      test.conn(:post, "/save?source=query", <<0, 255, 13, 10, "unread">>)
+      |> api.put_req_header("content-type", type)
+      |> api.register_before_send(fn current ->
+        send(self(), {:read_trace, {:sending, current.status, is_struct(current.body_params)}})
+        api.put_resp_header(current, "x-recovered", "true")
+      end)
+
+    opts = [
+      parsers: [:urlencoded, :json],
+      json_decoder: Consumer.PartialReader,
+      read_timeout: 4321,
+      body_reader: {Consumer.PartialReader, :read, [api, reason, count]}
+    ]
+
+    error =
+      try do
+        pipeline.call(input, opts)
+        :returned
+      rescue
+        e -> {List.last(Module.split(e.__struct__)), Exception.message(e)}
+      end
+
+    {error, test.sent_resp(input), trace()}
+  end
+
+  test "form and JSON reader failures preserve the unread suffix and deliver one error" do
+    for type <- [
+          "application/json",
+          "application/problem+json",
+          "application/x-www-form-urlencoded"
+        ],
+        reason <- [:timeout, :closed, :econnreset, "timeout", {:timeout, 1}],
+        count <- 0..2 do
+      reference = request(Plug.Test, Plug.Conn, Consumer.ReferenceRead, type, reason, count)
+
+      actual =
+        request(Temper.Plug.Test, Temper.Plug.Conn, Consumer.GeneratedRead, type, reason, count)
+
+      assert actual === reference
+
+      {name, status} =
+        if reason == :timeout, do: {"TimeoutError", 408}, else: {"BadRequestError", 400}
+
+      {{^name, _}, {^status, headers, "Something went wrong"}, events} = actual
+      assert {"x-recovered", "true"} in headers
+      prefixes = Enum.take([{:prefix, <<0, 255>>}, {:prefix, <<13, 10>>}], count)
+      suffix = Enum.at([<<0, 255, 13, 10, "unread">>, <<13, 10, "unread">>, "unread"], count)
+
+      assert events ==
+               prefixes ++ [{:failure, reason, suffix, 4321}, {:sending, status, true}, :sent]
+    end
+  end
+end
