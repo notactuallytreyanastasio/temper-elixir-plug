@@ -12,7 +12,7 @@ end"#;
 const SET: &str = r#"defp temper_map_set(state, builder, key, value) do
   {keys, values} = Elixir.Map.fetch!(state, builder)
   keys = if Elixir.Map.has_key?(values, key), do: keys, else: [key | keys]
-  {nil, Elixir.Map.replace!(state, builder, {keys, Elixir.Map.put(values, key, value)})}
+  Elixir.Map.replace!(state, builder, {keys, Elixir.Map.put(values, key, value)})
 end"#;
 
 const REMOVE: &str = r#"defp temper_map_remove(state, builder, key) do
@@ -81,17 +81,21 @@ impl Generator<'_> {
             {
                 let snapshot = self.ordered_receiver(id, receiver, name, lines)?;
                 let visit = self.inline_callback(*callback)?;
-                let (helper, code) = match projection {
-                    Projection::Each => ("temper_map_visit", include_str!("map_visit.ex")),
-                    Projection::Collect => {
-                        ("temper_map_transform", include_str!("map_transform.ex"))
-                    }
+                let (helper, code, result): (_, _, fn(String) -> Value) = match projection {
+                    Projection::Each => (
+                        "temper_map_visit",
+                        include_str!("map_visit.ex"),
+                        Value::State,
+                    ),
+                    Projection::Collect => (
+                        "temper_map_transform",
+                        include_str!("map_transform.ex"),
+                        Value::Pair,
+                    ),
                     _ => return Err(self.unsupported(id, name)),
                 };
                 self.helpers.borrow_mut().insert(code.trim_end());
-                return Ok(Value::Pair(format!(
-                    "{helper}({snapshot}, {state}, {visit})"
-                )));
+                return Ok(result(format!("{helper}({snapshot}, {state}, {visit})")));
             }
             let result = self.map_projection(id, receiver, name, projection, args, lines)?;
             return Ok(Value::Ordered(result));
@@ -106,7 +110,7 @@ impl Generator<'_> {
                 self.helpers.borrow_mut().insert(SET);
                 let key = self.eval(*key, lines)?;
                 let value = self.eval(*value, lines)?;
-                return Ok(Value::Pair(format!(
+                return Ok(Value::State(format!(
                     "temper_map_set({state}, {object}, {key}, {value})"
                 )));
             }
@@ -118,8 +122,8 @@ impl Generator<'_> {
                 )));
             }
             ("core.type MapBuilder.clear()", []) => {
-                return Ok(Value::Pair(format!(
-                    "{{nil, Elixir.Map.replace!({state}, {object}, {{[], %{{}}}})}}"
+                return Ok(Value::State(format!(
+                    "Elixir.Map.replace!({state}, {object}, {{[], %{{}}}})"
                 )));
             }
             ("core.type Mapped.toMap()", []) => table(),

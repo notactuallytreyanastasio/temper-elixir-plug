@@ -25,7 +25,7 @@ const INSERT: &str = r#"defp temper_list_insert(state, builder, items, at) do
   if index < 0 or index > size, do: raise(Elixir.ArgumentError, "list insertion out of bounds")
   {tail, head} = Elixir.Enum.split(reversed, size - index)
   updated = tail ++ :lists.reverse(items, head)
-  {nil, Elixir.Map.replace!(state, builder, {size + length(items), updated})}
+  Elixir.Map.replace!(state, builder, {size + length(items), updated})
 end"#;
 
 const SPLICE: &str = r#"defp temper_list_splice(state, builder, at, count, values) do
@@ -43,7 +43,7 @@ const SET: &str = r#"defp temper_list_set(state, builder, index, item) do
   {size, reversed} = Elixir.Map.fetch!(state, builder)
   if index < 0 or index >= size, do: raise(Elixir.ArgumentError, "list index out of bounds")
   updated = Elixir.List.replace_at(reversed, size - index - 1, item)
-  {nil, Elixir.Map.replace!(state, builder, {size, updated})}
+  Elixir.Map.replace!(state, builder, {size, updated})
 end"#;
 
 const POP: &str = r#"defp temper_list_pop(state, builder) do
@@ -54,12 +54,12 @@ end"#;
 const SORT: &str = r#"defp temper_list_sort(state, builder, compare) do
   {size, reversed} = Elixir.Map.fetch!(state, builder)
   sorted = temper_sorted(:lists.reverse(reversed), compare)
-  {nil, Elixir.Map.replace!(state, builder, {size, :lists.reverse(sorted)})}
+  Elixir.Map.replace!(state, builder, {size, :lists.reverse(sorted)})
 end"#;
 
 const REVERSE: &str = r#"defp temper_list_reverse(state, builder) do
   {size, reversed} = Elixir.Map.fetch!(state, builder)
-  {nil, Elixir.Map.replace!(state, builder, {size, :lists.reverse(reversed)})}
+  Elixir.Map.replace!(state, builder, {size, :lists.reverse(reversed)})
 end"#;
 
 impl Generator<'_> {
@@ -230,7 +230,7 @@ impl Generator<'_> {
                     .insert(include_str!("stable_sort.ex").trim_end());
                 if method == "sort()" {
                     self.helpers.borrow_mut().insert(SORT);
-                    return Ok(Value::Pair(format!(
+                    return Ok(Value::State(format!(
                         "temper_list_sort({state}, {builder}, {compare})"
                     )));
                 }
@@ -276,7 +276,7 @@ impl Generator<'_> {
                 } else {
                     self.list_snapshot(*items, value)
                 };
-                return Ok(Value::Pair(format!(
+                return Ok(Value::State(format!(
                     "temper_list_insert({state}, {builder}, {values}, {index})"
                 )));
             }
@@ -295,7 +295,7 @@ impl Generator<'_> {
                 self.helpers.borrow_mut().insert(SET);
                 let index = self.eval(*index, lines)?;
                 let item = self.eval(*item, lines)?;
-                return Ok(Value::Pair(format!(
+                return Ok(Value::State(format!(
                     "temper_list_set({state}, {builder}, {index}, {item})"
                 )));
             }
@@ -304,13 +304,13 @@ impl Generator<'_> {
                 return Ok(Value::Pair(format!("temper_list_pop({state}, {builder})")));
             }
             ("clear()", []) => {
-                return Ok(Value::Pair(format!(
-                    "{{nil, Elixir.Map.replace!({state}, {builder}, {{0, []}})}}"
+                return Ok(Value::State(format!(
+                    "Elixir.Map.replace!({state}, {builder}, {{0, []}})"
                 )));
             }
             ("reverse()", []) => {
                 self.helpers.borrow_mut().insert(REVERSE);
-                return Ok(Value::Pair(format!(
+                return Ok(Value::State(format!(
                     "temper_list_reverse({state}, {builder})"
                 )));
             }

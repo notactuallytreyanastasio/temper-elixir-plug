@@ -11,7 +11,7 @@ end"#;
 
 const APPEND: &str = r#"defp temper_builder_append(state, builder, text) do
   {size, chunks} = Elixir.Map.fetch!(state, builder)
-  {nil, Elixir.Map.replace!(state, builder, {size + byte_size(text), [text | chunks]})}
+  Elixir.Map.replace!(state, builder, {size + byte_size(text), [text | chunks]})
 end"#;
 
 const SCALAR: &str = r#"defp temper_builder_scalar(state, builder, code) do
@@ -70,13 +70,13 @@ impl Generator<'_> {
                 "elem(Elixir.Map.fetch!({state}, {builder}), 0)"
             ))),
             ("clear()", []) => Ok(format!(
-                "{{nil, Elixir.Map.replace!({state}, {builder}, {{0, []}})}}"
+                "Elixir.Map.replace!({state}, {builder}, {{0, []}})"
             )),
             ("toString()", []) => {
                 self.helpers.borrow_mut().insert(SNAPSHOT);
                 return Ok(Value::Ordered(format!("temper_builder_snapshot({state}, {builder})")))
             }
             _ => Err(self.unsupported(id, method)),
-        }.map(Value::Pair)
+        }.map(Value::State)
     }
 }

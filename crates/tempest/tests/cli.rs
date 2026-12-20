@@ -5509,11 +5509,12 @@ export let add(xs: ListBuilder<Int>): Int {
 }
 export let combine(before: Int, after: Int): Int { before * 10 + after }
 export let ordered(xs: ListBuilder<Int>): Int { combine(xs.length, add(xs)) }
+export let clearLog(log: StringBuilder): Void { log.clear(); }
 export let account(xs: ListBuilder<Int>, balances: MapBuilder<String, Int>, log: StringBuilder): Int {
   let before = xs.length;
   let amount = balances.getOr("fee", -1);
   let snapshot = log.toString();
-  log.clear();
+  clearLog(log);
   balances.clear();
   xs.clear();
   before + amount + (if (snapshot == "done") { 1 } else { 0 })
@@ -5557,7 +5558,13 @@ test("native isolated read keeps a scalar") {
             assert_eq!(code, 0, "{out}{err}");
             let root = Path::new(dir).join("temper.out/elixir/a");
             let text = fs::read_to_string(root.join("lib/main.ex")).unwrap();
+            assert!(!text.contains("{_, state} = {nil,"), "{text}");
             for read in [
+                "state = temper_list_insert(state, xs, [5], nil)",
+                "state = temper_map_set(state, balances, \"fee\", 4)",
+                "state = Elixir.Map.replace!(state, balances, {[], %{}})",
+                "state = Elixir.Map.replace!(state, xs, {0, []})",
+                "{nil, Elixir.Map.replace!(state, log, {0, []})}",
                 "before = temper_list_size(state, xs)",
                 "amount = Elixir.Map.get(temper_map_table(state, balances)",
                 "snapshot = temper_builder_snapshot(state, log)",

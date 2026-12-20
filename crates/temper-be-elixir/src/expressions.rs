@@ -5,16 +5,19 @@ use super::{Code, Generator, indent};
 use temper_tmpl::{Flags, Kids, Node, NodeId, naming::snake_case};
 
 /// A call may need sequencing before the next operand even if it has
-/// no state argument. Only Pair already carries the updated state.
+/// no state argument. State carries a Void mutation, Pair a result and state.
 pub(super) enum Value {
     Inline(String),
     Ordered(String),
+    State(String),
     Pair(String),
 }
 
 impl Value {
     pub(super) fn bind(self, name: &str, state: &str) -> String {
         match self {
+            Self::State(code) if name == "_" => format!("{state} = {code}"),
+            Self::State(code) => format!("{state} = {code}\n{name} = nil"),
             Self::Pair(code) => format!("{{{name}, {state}}} = {code}"),
             Self::Inline(code) | Self::Ordered(code) => format!("{name} = {code}"),
         }
@@ -93,6 +96,7 @@ impl Generator<'_> {
             return Ok(self.result("nil"));
         };
         match self.expression(id, lines)? {
+            Value::State(code) => Ok(format!("{{nil, {code}}}")),
             Value::Pair(code) => Ok(code),
             Value::Inline(code) | Value::Ordered(code) => Ok(self.result(&code)),
         }
@@ -141,6 +145,10 @@ impl Generator<'_> {
 
     pub(super) fn eval(&self, id: NodeId, lines: &mut Vec<String>) -> Code {
         let value = self.expression(id, lines)?;
+        if let Value::State(code) = value {
+            lines.push(format!("{} = {code}", self.heap));
+            return Ok("nil".into());
+        }
         if let Value::Inline(ref code) = value
             && !(self.cse.borrow().shared(id) && crate::cse::total(self.p, id))
         {
