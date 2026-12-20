@@ -1,0 +1,28 @@
+// Calendar arithmetic stays with the host. The wire format and ordering
+// of cookie attributes belong to the portable encoder.
+let twoDigits(number: Int): String {
+  if (number < 10) { "0${number}" } else { "${number}" }
+}
+
+export let cookieExpiry(
+  weekday: Int, year: String, month: Int, day: Int,
+  hour: Int, minute: Int, second: Int, age: String,
+): String {
+  let weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  let date = "${weekdays[weekday - 1]}, ${twoDigits(day)} ${months[month - 1]} ${year}";
+  let time = "${twoDigits(hour)}:${twoDigits(minute)}:${twoDigits(second)}";
+  "; expires=${date} ${time} GMT; max-age=${age}"
+}
+
+export let encodeCookie(
+  key: String, value: String, path: String, domain: String?, expiry: String,
+  secure: Boolean, httpOnly: Boolean, sameSite: String?, extra: String?,
+): String {
+  let domainPart = if (domain == null) { "" } else { "; domain=${domain}" };
+  let securePart = if (secure) { "; secure" } else { "" };
+  let httpPart = if (httpOnly) { "; HttpOnly" } else { "" };
+  let sitePart = if (sameSite == null) { "" } else { "; SameSite=${sameSite}" };
+  let extraPart = if (extra == null) { "" } else { "; ${extra}" };
+  "${key}=${value}; path=${path}${domainPart}${expiry}${securePart}${httpPart}${sitePart}${extraPart}"
+}

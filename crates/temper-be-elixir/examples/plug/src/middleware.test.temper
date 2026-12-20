@@ -226,3 +226,17 @@ test("file paths reject embedded nulls without changing other characters") {
   assert(invalidFilePath("\u{0}"));
   assert(invalidFilePath("files/東京\u{0}.txt"));
 }
+
+test("cookie expiry keeps English names and zero-padded clock fields") {
+  let expiry = cookieExpiry(4, "2024", 2, 29, 0, 1, 2, "-1");
+  assert(expiry == "; expires=Thu, 29 Feb 2024 00:01:02 GMT; max-age=-1");
+  assert(cookieExpiry(7, "2023", 12, 3, 23, 59, 59, "0") == "; expires=Sun, 03 Dec 2023 23:59:59 GMT; max-age=0");
+}
+
+test("cookie attributes preserve ordering and distinguish empty from missing") {
+  assert(encodeCookie("id", "", "/", null, "", false, true, null, null) == "id=; path=/; HttpOnly");
+  assert(encodeCookie("a", "b", "/x", "", "", false, false, "", "") == "a=b; path=/x; domain=; SameSite=; ");
+  let expiry = cookieExpiry(1, "2024", 1, 1, 1, 2, 3, "60");
+  let result = encodeCookie("a", "b", "/", "example.org", expiry, true, true, "Lax", "Partitioned");
+  assert(result == "a=b; path=/; domain=example.org; expires=Mon, 01 Jan 2024 01:02:03 GMT; max-age=60; secure; HttpOnly; SameSite=Lax; Partitioned");
+}
