@@ -29,7 +29,7 @@ defmodule HaltPipeline do
   plug(:maybe_stop)
   plug(:finish)
 
-  defp prepare(conn, _opts), do: assign(conn, :prepared, true)
+  defp prepare(conn, _opts), do: conn.assigns.implementation.assign(conn, :prepared, true)
   defp maybe_stop(%{request_path: "/continue"} = conn, _opts), do: conn
   defp maybe_stop(conn, _opts), do: conn.assigns.implementation.halt(conn)
   defp finish(conn, _opts), do: send_resp(conn, 200, "finished")
@@ -77,6 +77,69 @@ ExUnit.start()
 defmodule PlugParityTest do
   use ExUnit.Case, async: true
   import Plug.Test
+
+  test "connection maps retain arbitrary values and enforce atom keys on single writes" do
+    base =
+      conn(:get, "/")
+      |> Plug.Conn.assign(:keep, make_ref())
+      |> Plug.Conn.put_private(:keep, self())
+
+    for fun <- [:assign, :put_private], state <- [:unset, :sent, :upgraded] do
+      input = %{base | state: state}
+
+      for key <- [:new, :keep, nil, false],
+          value <- [nil, self(), make_ref(), &Function.identity/1] do
+        assert apply(Temper.Plug.Conn, fun, [input, key, value]) ===
+                 apply(Plug.Conn, fun, [input, key, value])
+      end
+
+      for module <- [Plug.Conn, Temper.Plug.Conn], key <- ["name", 1, {}] do
+        assert_raise FunctionClauseError, fn -> apply(module, fun, [input, key, :value]) end
+      end
+    end
+  end
+
+  test "merges consume enumerables once, including non-atom and repeated keys" do
+    input =
+      conn(:get, "/")
+      |> Plug.Conn.assign(:keep, :original)
+      |> Plug.Conn.put_private(:keep, :original)
+
+    pairs = [{:keep, :first}, {"keep", :binary}, {:keep, :last}, {7, nil}]
+
+    for fun <- [:merge_assigns, :merge_private] do
+      for entries <- [[], pairs, Map.new(pairs)] do
+        assert apply(Temper.Plug.Conn, fun, [input, entries]) ===
+                 apply(Plug.Conn, fun, [input, entries])
+      end
+
+      stream = Stream.each(pairs, &send(self(), {:entry, &1}))
+
+      assert apply(Temper.Plug.Conn, fun, [input, stream]) ===
+               apply(Plug.Conn, fun, [input, pairs])
+
+      for pair <- pairs do
+        assert_received {:entry, actual}
+        assert actual === pair
+      end
+
+      refute_received {:entry, _}
+
+      for entries <- [nil, [:invalid], [{:a, 1}, :bad]] do
+        errors =
+          for module <- [Plug.Conn, Temper.Plug.Conn] do
+            try do
+              apply(module, fun, [input, entries])
+              :unexpected_success
+            rescue
+              error -> {error.__struct__, Exception.message(error)}
+            end
+          end
+
+        assert [{type, message}, {type, message}] = errors
+      end
+    end
+  end
 
   test "halt only sets the halted field and is idempotent in every response state" do
     base = conn(:get, "/") |> Plug.Conn.assign(:opaque, make_ref())
@@ -145,7 +208,7 @@ defmodule PlugParityTest do
     run = fn conn, steps -> Temper.Middleware.run_pipeline(conn, steps, & &1.halted) end
     input = conn(:head, "/")
     head = &Temper.Plug.Head.call(&1, [])
-    prepare = &Plug.Conn.assign(&1, :method, &1.method)
+    prepare = &Temper.Plug.Conn.assign(&1, :method, &1.method)
     stop = &Temper.Plug.Conn.halt/1
     later = fn _ -> flunk("called a step after halt") end
 
