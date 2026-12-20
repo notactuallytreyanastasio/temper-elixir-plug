@@ -28,7 +28,8 @@
     "kind": "legacy_mime", "module": "Temper.Plug.MIME", "function": "validMime"
   },
   {
-    "kind": "unfetched", "module": "Temper.Plug.Conn.Unfetched", "function": "unfetchedMessage"
+    "kind": "access_error", "field": "aspect", "connection_marker": true,
+    "module": "Temper.Plug.Conn.Unfetched", "function": "unfetchedMessage"
   },
   {
     "kind": "exception", "module": "Temper.Plug.Parsers.ParseError",

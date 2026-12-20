@@ -556,6 +556,30 @@ Loops, unknown calls and exception recovery still stop reuse. See the
 [branch examples](examples/branches/branches.temper). Constructors and calls with
 writes or untracked effects are never merged.
 
+## Access error structs
+
+Use `access_error` to represent a marker whose keys are unavailable.
+The generated module has one atom field, a public `t/0` type, the three
+Elixir `Access` callbacks and `get/3`. Each operation raises `ArgumentError`
+with a message supplied by a Temper function. The updater never runs.
+
+```json
+[{"kind":"access_error","module":"Temper.Locked","field":"reason","function":"explain"}]
+```
+
+```temper
+export let explain(op: String, key: String, reason: String, atom: Boolean): String {
+  let label = if (atom) { ":${reason}" } else { reason };
+  "Cannot ${op} ${key} while ${label}"
+}
+```
+
+The function receives the operation name, inspected key, printed field
+value and a Boolean indicating whether the original field value was an
+atom. The compiler validates the field identifier and formatter signature.
+No Plug dependency is required. Only [connection markers](examples/plug/README.md#unfetched-fields)
+need the optional `connection_marker` setting.
+
 ## Plug interoperability
 
 The [Plug example](examples/plug) runs generated Temper code in real
