@@ -344,6 +344,13 @@ enum Binding {
         function: String,
         reply: Option<AdapterReply>,
     },
+    CsrfProtection {
+        module: String,
+        function: String,
+        response: String,
+        host: String,
+        connection: String,
+    },
     CsrfState {
         module: String,
         function: String,
@@ -899,6 +906,9 @@ impl Generator<'_> {
                 | Binding::UpgradeAdapter {
                     module, function, ..
                 }
+                | Binding::CsrfProtection {
+                    module, function, ..
+                }
                 | Binding::CsrfState {
                     module, function, ..
                 }
@@ -1208,6 +1218,11 @@ impl Generator<'_> {
                     }
                     &[("fetch_query_params", 1)]
                 }
+                Binding::CsrfProtection { .. } => &[
+                    ("skip_csrf?", 1),
+                    ("valid_request_token?", 4),
+                    ("commit_csrf", 3),
+                ],
                 Binding::CsrfState { token, .. } => {
                     let functions = &[
                         ("get_csrf_token", 0),
@@ -2005,6 +2020,50 @@ end"#
                     return Err(format!(
                         "{FILE}: request_id requires put_resp_header/3 in {connection}"
                     ));
+                }
+            }
+            if let Binding::CsrfProtection {
+                module, connection, ..
+            } = binding
+            {
+                if !matches!(
+                    definitions.get(&(module, "dump_state".to_owned(), 0)),
+                    Some(Binding::CsrfState { token: Some(_), .. })
+                ) {
+                    return Err(format!(
+                        "{FILE}: csrf_protection requires csrf_state with token in {module}"
+                    ));
+                }
+                for error in ["InvalidCSRFTokenError", "InvalidCrossOriginRequestError"] {
+                    require_error(module, &format!("{module}.{error}"), Some(403))?;
+                }
+                let owner = |name: &str, arity| {
+                    definitions
+                        .get(&(connection, name.to_owned(), arity))
+                        .copied()
+                };
+                if !matches!(owner("get_session", 2), Some(Binding::ConnSession { .. }))
+                    || !matches!(
+                        owner("register_before_send", 2),
+                        Some(Binding::BeforeSend { .. })
+                    )
+                {
+                    return Err(format!(
+                        "{FILE}: csrf_protection requires conn_session and before_send in {connection}"
+                    ));
+                }
+                for (name, field) in [
+                    ("get_req_header", "req_headers"),
+                    ("get_resp_header", "resp_headers"),
+                ] {
+                    if !matches!(owner(name, 2), Some(Binding::Conn { inputs, update: None, function, .. })
+                        if inputs == &[field, "arg"] && self.exported_binding(m, function).is_ok_and(|(_, _, _, sig)|
+                            self.core_type(sig.result, "core.type List") && self.p.types.args(sig.result) == [TypeId::STRING]))
+                    {
+                        return Err(format!(
+                            "{FILE}: csrf_protection requires {name}/2 returning List<String> in {connection}"
+                        ));
+                    }
                 }
             }
             if let Binding::Logger { connection, .. } | Binding::Telemetry { connection, .. } =
@@ -2978,6 +3037,7 @@ end"#
                 | Binding::AdapterConn { .. }
                 | Binding::UpgradeAdapter { .. }
                 | Binding::MultipartBuilder { .. }
+                | Binding::CsrfProtection { .. }
                 | Binding::CsrfState { .. }
                 | Binding::MultipartContent { .. }
                 | Binding::MultipartHeaders { .. }
@@ -3844,6 +3904,59 @@ end"
                         conn_type,
                     ),
                 ));
+            }
+            Binding::CsrfProtection {
+                response,
+                host,
+                connection,
+                ..
+            } => {
+                if !module_name(connection) {
+                    return Err("invalid csrf_protection connection module".into());
+                }
+                let predicate = |ty| self.matches_callback(ty, &[], TypeId::BOOLEAN);
+                if !matches!((self.p.decls.type_params(decl), sig.params),
+                    ([c], [conn, TypeId::STRING, TypeId::BOOLEAN, body, header, TypeId::BOOLEAN, ignore, deny])
+                    if opaque(*conn, *c) && sig.result == *conn && predicate(*body) && predicate(*header)
+                    && self.matches_callback(*ignore, &[*conn], *conn) && self.matches_callback(*deny, &[], *conn))
+                {
+                    return Err(
+                        "expected CSRF request policy with lazy verification and failure callbacks"
+                            .into(),
+                    );
+                }
+                let (finish, _, _, end) = exported(response)?;
+                if !matches!((self.p.decls.type_params(finish), end.params),
+                    ([c], [conn, TypeId::STRING, TypeId::BOOLEAN, xhr, script, deny, commit])
+                    if opaque(*conn, *c) && end.result == *conn && predicate(*xhr) && predicate(*script)
+                    && self.matches_callback(*deny, &[], *conn) && self.matches_callback(*commit, &[*conn], *conn))
+                {
+                    return Err(
+                        "expected CSRF response policy with origin checks and commit callback"
+                            .into(),
+                    );
+                }
+                let (allow, _, _, rule) = exported(host)?;
+                if !self.p.decls.type_params(allow).is_empty()
+                    || rule.result != TypeId::BOOLEAN
+                    || !matches!(rule.params, [TypeId::STRING, TypeId::STRING, suffix]
+                        if self.matches_callback(*suffix, &[TypeId::STRING; 2], TypeId::BOOLEAN))
+                {
+                    return Err("expected CSRF host policy with suffix predicate".into());
+                }
+                let code = connection_template(include_str!("csrf_protection.ex"), conn_type)
+                    .trim_end()
+                    .replace("Temper.Connection", connection)
+                    .replace("Temper.Portable.csrf_request", &target)
+                    .replace(
+                        "Temper.Portable.csrf_response",
+                        &format!("{}.{}", self.root, self.names.get(finish)),
+                    )
+                    .replace(
+                        "Temper.Portable.csrf_host",
+                        &format!("{}.{}", self.root, self.names.get(allow)),
+                    );
+                return Ok(("call".into(), 2, code));
             }
             Binding::CsrfState {
                 session_size,
