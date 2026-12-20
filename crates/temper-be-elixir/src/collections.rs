@@ -126,7 +126,7 @@ impl Generator<'_> {
     // An unobserved list builder with a single append-all and snapshot
     // becomes concatenation or cons. Require local operands and no insertion
     // index, so neither side can observe the builder or reorder effects.
-    pub(super) fn concatenate(&self, stmts: &[NodeId]) -> Option<String> {
+    pub(crate) fn concat_operands(&self, stmts: &[NodeId]) -> Option<(NodeId, DeclId)> {
         use Node::*;
         let n = &self.p.nodes;
         let [init, append, ret] = stmts else {
@@ -184,6 +184,13 @@ impl Generator<'_> {
         {
             return None;
         }
+        Some((literal, rest))
+    }
+
+    pub(super) fn concatenate(&self, stmts: &[NodeId]) -> Option<String> {
+        use Node::*;
+        let n = &self.p.nodes;
+        let (literal, rest) = self.concat_operands(stmts)?;
         let right = self.names.get(rest);
         match n.get(literal) {
             Local { local } if self.core_type(n.ty(literal), "core.type List") => {

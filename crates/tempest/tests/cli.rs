@@ -3554,12 +3554,33 @@ fn elixir_rejects_invalid_header_bindings() {
     let source = "export let count(headers: List<Pair<String, Int>>): Int { headers.length }";
     let valid = "export let count(headers: List<Pair<String, String>>): Int { headers.length }";
     let item = r#"{"kind":"conn","module":"Temper.Example.Conn","name":"count_headers","function":"count","inputs":["req_headers"]}"#;
+    let prepend = r#"{"kind":"prepend_headers","module":"Temper.Example.Conn","function":"prependHeaders","field":"req_headers"}"#;
+    let headers = include_str!("../../temper-be-elixir/examples/plug/src/headers.temper");
+    let reversed = headers
+        .replace("incoming.toListBuilder()", "current.toListBuilder()")
+        .replace("addAll(current)", "addAll(incoming)");
+    let repeated = headers.replace("addAll(current)", "addAll(incoming)");
     with_library("elixir-header-contracts", &[], |dir| {
         for (declaration, fields, expected) in [
             (
                 source,
                 item.to_owned(),
                 "requires List<Pair<String, String>>",
+            ),
+            (
+                headers,
+                prepend.replace("req_headers", "private"),
+                "expected req_headers or resp_headers",
+            ),
+            (
+                reversed.as_str(),
+                prepend.to_owned(),
+                "expected incoming ++ current",
+            ),
+            (
+                repeated.as_str(),
+                prepend.to_owned(),
+                "expected incoming ++ current",
             ),
             (valid, format!("{item},{item}"), "duplicate definition"),
             (

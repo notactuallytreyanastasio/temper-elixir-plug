@@ -28,6 +28,11 @@ enum Binding {
         function: String,
         inputs: Vec<String>,
     },
+    PrependHeaders {
+        module: String,
+        function: String,
+        field: String,
+    },
     ConnMap {
         module: String,
         function: String,
@@ -117,6 +122,7 @@ impl Generator<'_> {
             serde_json::from_str(&file.text).map_err(|e| format!("{FILE}: {e}"))?;
         let mut seen = HashSet::new();
         let mut states = BTreeMap::<&str, String>::new();
+        let mut header_checks = HashSet::new();
         let mut modules = BTreeMap::<&str, Vec<String>>::new();
         for (index, binding) in bindings.iter().enumerate() {
             let (module, function) = match binding {
@@ -130,6 +136,9 @@ impl Generator<'_> {
                     module, function, ..
                 }
                 | Binding::SendResp {
+                    module, function, ..
+                }
+                | Binding::PrependHeaders {
                     module, function, ..
                 }
                 | Binding::ConnMap {
@@ -205,14 +214,30 @@ impl Generator<'_> {
             }
             if matches!(
                 binding,
-                Binding::BeforeSend { .. } | Binding::SendResp { .. }
+                Binding::BeforeSend { .. }
+                    | Binding::SendResp { .. }
+                    | Binding::PrependHeaders { .. }
             ) || matches!(binding, Binding::Conn { update: Some(field), .. } if matches!(field.as_str(), "req_headers" | "resp_headers"))
             {
                 states
                     .entry(module)
                     .or_insert_with(|| ":unset, :set, :set_chunked, :set_file".into());
             }
-            modules.entry(module).or_default().push(body);
+            let functions = modules.entry(module).or_default();
+            if let Binding::PrependHeaders { field, .. } = binding {
+                if header_checks.insert((module, "case")) {
+                    functions.push(include_str!("header_key.ex").trim().into());
+                }
+                if header_checks.insert((module, field.as_str())) {
+                    let check = if field == "req_headers" {
+                        include_str!("request_header.ex")
+                    } else {
+                        include_str!("response_header.ex")
+                    };
+                    functions.push(check.trim().into());
+                }
+            }
+            functions.push(body);
         }
         let needs_plug = bindings.iter().any(|b| {
             !matches!(
@@ -570,6 +595,46 @@ impl Generator<'_> {
         let name = self.names.get(decl);
         let target = format!("{}.{name}", self.root);
         let (inputs, update) = match binding {
+            Binding::PrependHeaders { field, .. } => {
+                let side = match field.as_str() {
+                    "req_headers" => "req",
+                    "resp_headers" => "resp",
+                    _ => return Err("expected req_headers or resp_headers".into()),
+                };
+                let n = &self.p.nodes;
+                let [current, incoming] = n.list(params) else {
+                    return Err("expected current and incoming header lists".into());
+                };
+                // Plug skips non-pairs during validation but keeps them in the
+                // concatenation. Only expose these lists to a proven pure append.
+                if !self.header_list(sig.result)
+                    || sig.params != [sig.result, sig.result]
+                    || !self
+                        .concat_operands(n.kids(body))
+                        .is_some_and(|(left, right)| {
+                            matches!(n.get(*current), Node::Param { decl } if decl == right)
+                                && matches!((n.get(*incoming), n.get(left)),
+                                (Node::Param { decl }, Node::Local { local }) if decl == local)
+                        })
+                {
+                    return Err(
+                        "expected incoming ++ current on two List<Pair<String, String>> arguments"
+                            .into(),
+                    );
+                }
+                let name = format!("prepend_{field}");
+                let guard = unsent_guard(&name, 1);
+                let text = format!(
+                    "{guard}def {name}(%Plug.Conn{{}} = conn, headers) when is_list(headers) do
+  for {{key, value}} <- headers, reduce: :ok do
+    _ -> check_{side}_header!(conn.adapter, key, value)
+  end
+
+  %{{conn | {field}: {target}(conn.{field}, headers)}}
+end"
+                );
+                return Ok((name, 2, text));
+            }
             Binding::ConnMap { field, .. } => {
                 if !self.map_signature(self.p.decls.type_params(decl), &sig) {
                     return Err(

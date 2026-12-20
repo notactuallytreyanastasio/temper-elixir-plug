@@ -1,5 +1,11 @@
 [
   {
+    "kind": "prepend_headers", "module": "Temper.Plug.Conn", "field": "req_headers", "function": "prependHeaders"
+  },
+  {
+    "kind": "prepend_headers", "module": "Temper.Plug.Conn", "field": "resp_headers", "function": "prependHeaders"
+  },
+  {
     "kind": "conn_map", "module": "Temper.Plug.Conn", "field": "assigns", "function": "setEntry"
   },
   {
