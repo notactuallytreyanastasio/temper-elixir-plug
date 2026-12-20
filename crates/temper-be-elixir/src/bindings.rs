@@ -28,6 +28,11 @@ enum Binding {
         function: String,
         inputs: Vec<String>,
     },
+    PutHeader {
+        module: String,
+        function: String,
+        field: String,
+    },
     PrependHeaders {
         module: String,
         function: String,
@@ -138,6 +143,9 @@ impl Generator<'_> {
                 | Binding::SendResp {
                     module, function, ..
                 }
+                | Binding::PutHeader {
+                    module, function, ..
+                }
                 | Binding::PrependHeaders {
                     module, function, ..
                 }
@@ -164,10 +172,15 @@ impl Generator<'_> {
                 .binding(m, function, binding)
                 .map_err(|e| format!("{context}: {e}"))?;
             let iodata;
+            let merge;
             let additional: &[(&str, usize)] = match binding {
                 Binding::ByteEscape { .. } => {
                     iodata = format!("{name}_to_iodata");
                     &[(&iodata, 1), (&iodata, 4)]
+                }
+                Binding::PutHeader { field, .. } => {
+                    merge = format!("merge_{field}");
+                    &[(&merge, 2)]
                 }
                 Binding::Plug { .. } => &[("init", 1)],
                 Binding::PlugRun { .. } => &[
@@ -217,6 +230,7 @@ impl Generator<'_> {
                 Binding::BeforeSend { .. }
                     | Binding::SendResp { .. }
                     | Binding::PrependHeaders { .. }
+                    | Binding::PutHeader { .. }
             ) || matches!(binding, Binding::Conn { update: Some(field), .. } if matches!(field.as_str(), "req_headers" | "resp_headers"))
             {
                 states
@@ -224,7 +238,9 @@ impl Generator<'_> {
                     .or_insert_with(|| ":unset, :set, :set_chunked, :set_file".into());
             }
             let functions = modules.entry(module).or_default();
-            if let Binding::PrependHeaders { field, .. } = binding {
+            if let Binding::PrependHeaders { field, .. } | Binding::PutHeader { field, .. } =
+                binding
+            {
                 if header_checks.insert((module, "case")) {
                     functions.push(include_str!("header_key.ex").trim().into());
                 }
@@ -595,12 +611,42 @@ impl Generator<'_> {
         let name = self.names.get(decl);
         let target = format!("{}.{name}", self.root);
         let (inputs, update) = match binding {
-            Binding::PrependHeaders { field, .. } => {
+            Binding::PrependHeaders { field, .. } | Binding::PutHeader { field, .. } => {
                 let side = match field.as_str() {
                     "req_headers" => "req",
                     "resp_headers" => "resp",
                     _ => return Err("expected req_headers or resp_headers".into()),
                 };
+                if matches!(binding, Binding::PutHeader { .. }) {
+                    if !self.header_list(sig.result)
+                        || sig.params != [sig.result, TypeId::STRING, TypeId::STRING]
+                        || !self.pair_store(params, body)
+                    {
+                        return Err("expected first-match replacement and append on List<Pair<String, String>>".into());
+                    }
+                    let name = format!("put_{side}_header");
+                    let merge = format!("merge_{field}");
+                    let single_guard = unsent_guard(&name, 2);
+                    let merge_guard = unsent_guard(&merge, 1);
+                    // Validate in the reducer so a failed entry never pulls
+                    // another item from a potentially effectful enumerable.
+                    let text = format!("{single_guard}def {name}(%Plug.Conn{{}} = conn, key, value) when is_binary(key) and is_binary(value) do
+  check_{side}_header!(conn.adapter, key, value)
+  %{{conn | {field}: {target}(conn.{field}, key, value)}}
+end
+
+{merge_guard}def {merge}(conn, headers) when headers == %{{}}, do: conn
+
+def {merge}(%Plug.Conn{{}} = conn, headers) do
+  updated = Enum.reduce(headers, conn.{field}, fn {{key, value}}, current when is_binary(key) and is_binary(value) ->
+    check_{side}_header!(conn.adapter, key, value)
+    {target}(current, key, value)
+  end)
+
+  %{{conn | {field}: updated}}
+end");
+                    return Ok((name, 3, text));
+                }
                 let n = &self.p.nodes;
                 let [current, incoming] = n.list(params) else {
                     return Err("expected current and incoming header lists".into());

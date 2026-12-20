@@ -3574,6 +3574,11 @@ fn elixir_rejects_invalid_header_bindings() {
     let reversed = headers
         .replace("incoming.toListBuilder()", "current.toListBuilder()")
         .replace("addAll(current)", "addAll(incoming)");
+    let put = prepend
+        .replace("prepend_headers", "put_header")
+        .replace("prependHeaders", "putHeader");
+    let conflict = r#"{"kind":"conn","module":"Temper.Example.Conn","name":"merge_req_headers","function":"getHeader","inputs":["req_headers","arg"]}"#;
+    let fake = "export let putHeader(headers: List<Pair<String, String>>, key: String, value: String): List<Pair<String, String>> { headers }";
     let repeated = headers.replace("addAll(current)", "addAll(incoming)");
     with_library("elixir-header-contracts", &[], |dir| {
         for (declaration, fields, expected) in [
@@ -3597,6 +3602,8 @@ fn elixir_rejects_invalid_header_bindings() {
                 prepend.to_owned(),
                 "expected incoming ++ current",
             ),
+            (fake, put.clone(), "expected first-match replacement"),
+            (headers, format!("{put},{conflict}"), "duplicate definition"),
             (valid, format!("{item},{item}"), "duplicate definition"),
             (
                 valid,
