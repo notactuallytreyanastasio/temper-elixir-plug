@@ -36,6 +36,8 @@ mod map_builders;
 mod maps;
 #[path = "protocols.rs"]
 mod protocols;
+#[path = "regex.rs"]
+mod regex;
 pub(crate) use maps::MapUpdate;
 #[path = "loops.rs"]
 mod loops;
@@ -390,6 +392,8 @@ impl Generator<'_> {
                         .ok_or_else(|| self.unsupported(id, "uninitialized module binding"))?;
                     let literal = if self.p.decls.get(decl).facts.contains(Facts::VAR) {
                         None
+                    } else if self.regex_literal(value) {
+                        Some(self.lazy(value)?)
                     } else if self.module_scalar(value) || self.literal_list(value) {
                         Some(self.render(value, &mut vec![])?)
                     } else {
@@ -1606,6 +1610,42 @@ end"#
             {
                 Ok(self.new_list_builder("[]"))
             }
+            GetModuleLet { target }
+                if let Some(special) = self.regex_special(&self.qname(target)) =>
+            {
+                Ok(special.into())
+            }
+            New { ctor, args, .. } if self.qname(ctor).starts_with("std/regex.") => {
+                self.regex_node(id, &self.qname(ctor), self.method_args(args), lines)
+            }
+            CallFunction { callee, args, .. } if self.qname(callee).starts_with("std/regex.") => {
+                self.regex_node(id, &self.qname(callee), self.method_args(args), lines)
+            }
+            GetField { field, object }
+                if self.qname(field).starts_with("std/regex.type ")
+                    && matches!(
+                        self.p.name(field),
+                        "full"
+                            | "groups"
+                            | "name"
+                            | "value"
+                            | "begin"
+                            | "end"
+                            | "data"
+                            | "item"
+                            | "items"
+                            | "min"
+                            | "max"
+                            | "negated"
+                            | "reluctant"
+                    ) =>
+            {
+                Ok(format!(
+                    "({}).{}",
+                    self.eval(object, lines)?,
+                    self.p.name(field)
+                ))
+            }
             New { ctor, args, .. }
                 if self.qname(ctor) == "std/temporal.type Date.constructor()" =>
             {
@@ -2018,6 +2058,12 @@ end"#
                     return self.test_call(id, receiver, op, args, lines);
                 }
                 match (q.as_str(), args) {
+                    (name, _)
+                        if name.starts_with("std/regex.type Regex.")
+                            || name.starts_with("std/regex.type RegexNode.") =>
+                    {
+                        self.regex_call(id, name, receiver, args, lines)
+                    }
                     ("std/temporal.type Date.toString()", []) => Ok(format!(
                         "Elixir.Date.to_iso8601({})",
                         self.eval(receiver, lines)?

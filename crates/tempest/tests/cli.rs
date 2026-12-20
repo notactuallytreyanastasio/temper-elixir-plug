@@ -2814,6 +2814,48 @@ test("observed operations keep order and aliasing") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_regex_matches_interpreter_on_empty_and_unicode_captures() {
+    if temper_be_testkit::tool("ELIXIR", "elixir").is_none() {
+        return temper_be_testkit::missing("elixir");
+    }
+    let source = r#"
+let { ... } = import("std/regex");
+for (let s of ["🌍a", "aa", "ba", "", "a\nb", "a\r", "π", "a\n"]) {
+  console.log(/a*/.replace(s) { m => "-" });
+  console.log(/a*/.split(s).join("|") { v => v });
+  console.log("${/a$/.found(s)} ${/./.found(s)} ${/\w/.found(s)} ${/\ba/.found(s)}");
+}
+let s = "🌍πx";
+let match = /(?left=π)(?tail=x)?/.find(s);
+console.log(match.groups["left"].value);
+console.log(match.groups["tail"].value);
+console.log(match.groups["full"].value orelse "missing");
+console.log(/(?a=x)(?b=y)?/.find("x").groups["b"].value orelse "absent");
+console.log(/(?a=x)(?b=y*)/.find("x").groups["b"].value orelse "absent");
+console.log(/(?x=a)(?x=b)/.find("ab").groups["x"].value);
+console.log(/a(?full=b)/.find("ab").groups["full"].value);
+"#;
+    with_library(
+        "elixir-regex-captures",
+        &[("patterns.temper", source)],
+        |dir| {
+            let run = |backend| {
+                let (code, out, err) =
+                    tempest(&["run", "-w", dir, "--library", "a", "-b", backend]);
+                assert_eq!(code, 0, "{out}{err}");
+                assert!(!err.contains("warning:"), "{err}");
+                out
+            };
+            let expected = run("interp");
+            assert!(expected.starts_with("-🌍-\n|🌍||"));
+            assert!(expected.ends_with("π\nx\nmissing\nabsent\n\nb\nb\n"));
+            assert_eq!(run("elixir"), expected);
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_dates_match_temper_at_calendar_and_integer_boundaries() {
     if temper_be_testkit::tool("ELIXIR", "elixir").is_none() {
         return temper_be_testkit::missing("elixir");

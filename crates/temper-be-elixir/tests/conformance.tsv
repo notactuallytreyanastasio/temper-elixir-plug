@@ -66,8 +66,8 @@ control-flow-async-broken-early	New
 control-flow-async-waiters	core.async()
 control-flow-await-in-loop	New
 testing-asserts	non-literal or mutable module binding
-regex-match	GetField
-regex-zero-advance	non-literal or mutable module binding
+regex-match	pass
+regex-zero-advance	pass
 types-date	pass
 types-json-syntax-tree	pass
 types-netresponse	core.async()
