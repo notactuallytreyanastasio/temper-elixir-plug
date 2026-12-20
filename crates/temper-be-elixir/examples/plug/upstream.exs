@@ -7,6 +7,10 @@ Application.put_env(:plug, :validate_header_keys_during_test, true)
 
 defmodule Upstream do
   @files %{
+    "lib/plug/conn/cookies.ex" =>
+      "02d9b0307623738ad2a14217d9b1577e225e00dcfb14a4d964e51c22821f8987",
+    "plug/conn/cookies_test" =>
+      "ac76507babb4cda5d97db64eefd8c7451c928cc65c8ce9042ed6985bbb779cf1",
     "plug_test" => "36e179fa24f3558184508d7948e14afe672fd10f5d96e64bb298626a1505428d",
     "lib/plug/html.ex" => "46c4d3b8833c599cd2ebbdb80585ab4e8b0a332322719fb9258651a0e87e3c00",
     "lib/plug/conn/status.ex" =>
@@ -98,7 +102,27 @@ defmodule Upstream do
     end)
   end
 
+  defp body("conn/cookies", forms) do
+    # The round trip still uses upstream decode/1.
+    Enum.reject(forms, &match?({:test, _, ["decode cookies" | _]}, &1))
+  end
+
   defp body(_, forms), do: forms
+
+  defp cookie_examples(root, work) do
+    {_, {:defmodule, _, [_, [do: {:__block__, _, forms}]]}} =
+      read!(root, "lib/plug/conn/cookies.ex")
+
+    [doc] =
+      for {:@, _, [{:doc, _, [text]}]} <- forms,
+          is_binary(text),
+          String.contains?(text, "iex> encode("),
+          do: text
+
+    path = Path.expand("cookies.md", work)
+    File.write!(path, doc)
+    path
+  end
 
   # Use the same six examples for both targets. Generated modules do not
   # contain upstream documentation, so extract the pinned raw doc strings.
@@ -118,6 +142,13 @@ defmodule Upstream do
     )
 
     path
+  end
+
+  defp redirect({:import, _, [{:__aliases__, _, [:Plug, :Conn, :Cookies]}]}, "conn/cookies") do
+    quote do
+      import Plug.Conn.Cookies, only: [decode: 1]
+      import Temper.Plug.Conn.Cookies, only: [encode: 1, encode: 2]
+    end
   end
 
   defp redirect({:import, _, [{:__aliases__, _, [:Plug, :Conn]}]}, name) do
@@ -177,6 +208,9 @@ defmodule Upstream do
 
         "conn" ->
           {Plug.Conn, Temper.Plug.Conn, @conn}
+
+        "conn/cookies" ->
+          {Plug.Conn.Cookies, Temper.Plug.Conn.Cookies, [encode: 1, encode: 2]}
 
         "conn/status" ->
           {Plug.Conn.Status, Temper.Plug.Conn.Status, [code: 1, reason_atom: 1, reason_phrase: 1]}
@@ -239,6 +273,13 @@ defmodule Upstream do
       false =
         Enum.any?(imports, fn {mod, fun, arity} -> mod == Plug.Conn and {fun, arity} in @conn end)
 
+      true = {Temper.Plug.Conn.Cookies, :encode, 2} in imports
+      false = {Plug.Conn.Cookies, :encode, 2} in imports
+      {_, encoder} = List.keyfind(modules, Temper.Plug.Conn.Cookies, 0)
+      {:ok, {_, [imports: cookie_calls]}} = :beam_lib.chunks(encoder, [:imports])
+      true = {Temper.Middleware, :encode_cookie, 9} in cookie_calls
+      true = {Temper.Middleware, :cookie_expiry, 8} in cookie_calls
+      false = Enum.any?(cookie_calls, &match?({Plug.Conn.Cookies, _, _}, &1))
       true = {Temper.Plug.Conn.Status, :code, 1} in imports
       false = {Plug.Conn.Status, :code, 1} in imports
     end
@@ -248,7 +289,15 @@ defmodule Upstream do
     Code.compile_quoted(helper, path)
 
     counts =
-      for name <- ["head", "method_override", "html", "conn", "conn/status", "plug"] do
+      for name <- [
+            "head",
+            "method_override",
+            "html",
+            "conn",
+            "conn/status",
+            "conn/cookies",
+            "plug"
+          ] do
         {path, {:defmodule, meta, [module, [do: {:__block__, block, forms}]]}} =
           read!(root, if(name == "plug", do: "plug_test", else: "plug/#{name}_test"))
 
@@ -256,6 +305,9 @@ defmodule Upstream do
 
         selected =
           Enum.map(selected, fn
+            {:doctest, meta, _} when name == "conn/cookies" ->
+              {:doctest_file, meta, [cookie_examples(root, work)]}
+
             {:doctest, meta, _} when name == "html" ->
               {:doctest_file, meta, [html_examples(root, mode, work)]}
 
@@ -286,7 +338,7 @@ defmodule Upstream do
         count
       end
 
-    [3, 8, 8, 99, 12, 6] = counts
+    [3, 8, 8, 99, 12, 14, 6] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = ExUnit.run()
     true = total == Enum.sum(counts)
   end

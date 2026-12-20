@@ -650,6 +650,70 @@ defmodule PlugParityTest do
     end
   end
 
+  test "cookie encoding preserves host defaults, opaque bytes, and attribute order" do
+    assert Temper.Plug.Conn.Cookies.encode("k") === Plug.Conn.Cookies.encode("k")
+
+    for key <- ["name", :id, <<255>>],
+        value <- [nil, false, 12, "東京", <<0, 254>>],
+        domain <- [nil, false, "", [<<255>>, [46], "test"], 97],
+        flags <- [%{}, %{secure: true, http_only: false}, %{secure: 0, http_only: nil}],
+        options <- [
+          %{},
+          %{path: nil, same_site: "", extra: ""},
+          %{path: "/x", same_site: "Lax", extra: ["p", [97] | "rt"]}
+        ] do
+      opts = Map.merge(flags, options) |> Map.merge(%{value: value, domain: domain})
+      assert Temper.Plug.Conn.Cookies.encode(key, opts) === Plug.Conn.Cookies.encode(key, opts)
+    end
+  end
+
+  test "cookie expiration crosses midnight, leap days and years on a fixed clock" do
+    for year <- [1999, 2000, 2023, 2024],
+        month <- 1..12,
+        age <- [-86401, -1, 0, 1, 86400, 31_536_000, 4_294_967_296] do
+      time = {{year, month, :calendar.last_day_of_the_month(year, month)}, {23, 59, 59}}
+
+      opts = %{
+        universal_time: time,
+        max_age: age,
+        domain: "example.org",
+        secure: true,
+        same_site: "Strict"
+      }
+
+      assert Temper.Plug.Conn.Cookies.encode("k", opts) === Plug.Conn.Cookies.encode("k", opts)
+    end
+  end
+
+  test "malformed cookie attributes fail in the same order" do
+    for options <- [
+          nil,
+          [],
+          %{domain: 256},
+          %{extra: [:bad]},
+          %{same_site: :lax},
+          %{max_age: "60"},
+          %{max_age: 1, universal_time: :bad},
+          %{same_site: 42, domain: :bad},
+          %{max_age: :bad, same_site: 42}
+        ] do
+      failure = fn module ->
+        try do
+          module.encode("key", options)
+          flunk("accepted invalid cookie options")
+        rescue
+          error in FunctionClauseError ->
+            {error.__struct__, error.function, error.arity}
+
+          error in [ArgumentError, ArithmeticError] ->
+            {error.__struct__, Exception.message(error)}
+        end
+      end
+
+      assert failure.(Temper.Plug.Conn.Cookies) === failure.(Plug.Conn.Cookies), inspect(options)
+    end
+  end
+
   test "cookie headers merge after callbacks and preserve iodata and HEAD delivery" do
     for method <- [:get, :head],
         size <- [0, 1, 4096 - byte_size(Plug.Conn.Cookies.encode("a", %{value: ""}))] do
