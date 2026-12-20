@@ -71,6 +71,7 @@
   {
     "kind": "test_connection", "module": "Temper.Plug.Adapters.Test.Conn",
     "function": "testParams", "split": "splitPath", "query_module": "Temper.Plug.Conn.Query",
+    "helpers": {"connection":"Temper.Plug.Conn", "delete_cookie":"deleteRequestCookie", "init_session":"initTestSession"},
     "client": "Temper.Plug.Test"
   },
   {

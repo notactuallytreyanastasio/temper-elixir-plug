@@ -12,6 +12,14 @@ const FILE: &str = "elixir.bindings.json";
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+struct TestHelpers {
+    connection: String,
+    delete_cookie: String,
+    init_session: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct HeaderChecks {
     key: String,
     value: String,
@@ -137,6 +145,7 @@ enum Binding {
         split: String,
         query_module: String,
         client: String,
+        helpers: Option<TestHelpers>,
     },
     TestTransport {
         module: String,
@@ -951,6 +960,7 @@ impl Generator<'_> {
                 module,
                 query_module,
                 client,
+                helpers,
                 ..
             } = binding
             {
@@ -982,14 +992,34 @@ impl Generator<'_> {
                         "{FILE}: invalid or conflicting test client module {client}"
                     ));
                 }
-                modules.insert(
-                    client,
-                    vec![
-                        include_str!("test_client.ex")
-                            .trim_end()
-                            .replace("Temper.Adapter", module),
-                    ],
-                );
+                let mut client_functions = vec![
+                    include_str!("test_client.ex")
+                        .trim_end()
+                        .replace("Temper.Adapter", module),
+                ];
+                if let Some(helpers) = helpers {
+                    let connection = &helpers.connection;
+                    let owner = |name: &str, arity| {
+                        definitions
+                            .get(&(connection, name.to_owned(), arity))
+                            .copied()
+                    };
+                    let Some(Binding::FetchCookies { response, .. }) = owner("fetch_cookies", 1)
+                    else {
+                        return Err(format!(
+                            "{FILE}: test helpers require fetch_cookies in {connection}"
+                        ));
+                    };
+                    if !matches!(owner("put_private", 3), Some(Binding::ConnMap { .. }))
+                        || !matches!(owner("put_session", 3), Some(Binding::ConnSession { .. }))
+                    {
+                        return Err(format!(
+                            "{FILE}: test helpers require put_private and session operations in {connection}"
+                        ));
+                    }
+                    client_functions.push(self.test_cookie_helpers(m, helpers, response)?);
+                }
+                modules.insert(client, client_functions);
             }
             if let Binding::ErrorHandler {
                 connection,
@@ -1594,35 +1624,85 @@ impl Generator<'_> {
             && self.matches_callback(*enabled, &[sig.result], TypeId::BOOLEAN)
     }
 
+    fn exported_binding(
+        &self,
+        m: &Module,
+        function: &str,
+    ) -> Result<
+        (
+            temper_tmpl::DeclId,
+            temper_tmpl::Kids,
+            temper_tmpl::NodeId,
+            temper_tmpl::Signature<'_>,
+        ),
+        String,
+    > {
+        let (decl, params, body) = m
+            .items
+            .iter()
+            .find_map(|&id| match self.p.nodes.get(id) {
+                Node::Function { decl, params, body } if self.p.name(decl) == function => {
+                    Some((decl, params, body))
+                }
+                _ => None,
+            })
+            .ok_or("expected an exported top-level function")?;
+        let sig = self.p.signature(decl).ok_or("missing function signature")?;
+        if !self.p.decls.get(decl).facts.contains(Facts::EXPORTED)
+            || sig.bubbles
+            || sig.optional.iter().any(|&x| x)
+            || self.effects.needs(decl)
+        {
+            return Err(
+                "expected an exported function with required arguments, no bubbles and no mutable heap".into(),
+            );
+        }
+        Ok((decl, params, body, sig))
+    }
+
+    fn test_cookie_helpers(
+        &self,
+        m: &Module,
+        helpers: &TestHelpers,
+        response: &str,
+    ) -> Result<String, String> {
+        let (delete, _, _, remove) = self.exported_binding(m, &helpers.delete_cookie)?;
+        if !self.p.decls.type_params(delete).is_empty()
+            || !self.header_list(remove.result)
+            || remove.params != [remove.result, TypeId::STRING]
+        {
+            return Err("expected test cookie deletion (List<Pair<String, String>>, String): List<Pair<String, String>>".into());
+        }
+        let (init, _, _, setup) = self.exported_binding(m, &helpers.init_session)?;
+        if !matches!((self.p.decls.type_params(init), setup.params),
+            ([c], [TypeId::BOOLEAN, fetch, fresh, merge]) if self.p.decls.supers(*c).is_empty()
+            && matches!(self.p.types.get(setup.result), temper_tmpl::TypeData::TypeParam { decl } if decl == *c)
+            && self.matches_callback(*fetch, &[], setup.result)
+            && self.matches_callback(*fresh, &[], setup.result)
+            && self.matches_callback(*merge, &[setup.result], setup.result))
+        {
+            return Err(
+                "expected generic test session setup with fetch, fresh and merge callbacks".into(),
+            );
+        }
+        // The owning fetch_cookies binding has already checked this exact overlay.
+        let (overlay, _, _, _) = self.exported_binding(m, response)?;
+        let target = |decl| format!("{}.{}", self.root, self.names.get(decl));
+        Ok(include_str!("test_cookie_helpers.ex")
+            .trim_end()
+            .replace("Temper.Connection", &helpers.connection)
+            .replace("Temper.Portable.delete_request_cookie", &target(delete))
+            .replace("Temper.Portable.response_cookies", &target(overlay))
+            .replace("Temper.Portable.init_test_session", &target(init)))
+    }
+
     fn binding(
         &self,
         m: &Module,
         function: &str,
         binding: &Binding,
     ) -> Result<(String, usize, String), String> {
-        let exported = |function: &str| {
-            let (decl, params, body) = m
-                .items
-                .iter()
-                .find_map(|&id| match self.p.nodes.get(id) {
-                    Node::Function { decl, params, body } if self.p.name(decl) == function => {
-                        Some((decl, params, body))
-                    }
-                    _ => None,
-                })
-                .ok_or("expected an exported top-level function")?;
-            let sig = self.p.signature(decl).ok_or("missing function signature")?;
-            if !self.p.decls.get(decl).facts.contains(Facts::EXPORTED)
-                || sig.bubbles
-                || sig.optional.iter().any(|&x| x)
-                || self.effects.needs(decl)
-            {
-                return Err(
-                    "expected an exported function with required arguments, no bubbles and no mutable heap",
-                );
-            }
-            Ok((decl, params, body, sig))
-        };
+        let exported = |function: &str| self.exported_binding(m, function);
         let media_predicate = |name: &str, kind: &str| -> Result<String, String> {
             let (accept, _, _, predicate) = exported(name)?;
             if !self.p.decls.type_params(accept).is_empty()

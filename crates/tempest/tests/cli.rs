@@ -3501,6 +3501,7 @@ fn elixir_plug_string_and_branch_semantics() {
         );
         let legacy = manifest
             .lines()
+            .filter(|line| !line.contains(r#""helpers":"#))
             .filter(|line| !line.contains(r#""resolver":"#))
             .filter(|line| !line.contains(r#""multipart":"#) && !line.contains(r#""json":"#))
             .collect::<Vec<_>>()
@@ -3510,6 +3511,7 @@ fn elixir_plug_string_and_branch_semantics() {
         assert_eq!(code, 0, "{out}{err}");
         let legacy =
             fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
+        assert!(!legacy.contains("def init_test_session("));
         assert!(legacy.contains("other -> Plug.Session.Store.get(other)"));
         assert!(legacy.contains(r#""MULTIPART" -> Plug.Parsers.MULTIPART"#));
         assert!(legacy.contains(r#""JSON" -> Plug.Parsers.JSON"#));
@@ -3539,6 +3541,21 @@ fn elixir_plug_string_and_branch_semantics() {
                 r#""split": "splitPath", "query_module": "Temper.Plug.Conn.Query""#,
                 r#""split": "splitPath", "query_module": "Temper.Other""#,
                 "requires query_decoder and query_encoder",
+            ),
+            (
+                "deleteRequestCookie",
+                "getHeader",
+                "expected test cookie deletion",
+            ),
+            (
+                "initTestSession",
+                "testParams",
+                "expected generic test session setup",
+            ),
+            (
+                r#""helpers": {"connection":"Temper.Plug.Conn""#,
+                r#""helpers": {"connection":"Temper.Other""#,
+                "test helpers require fetch_cookies",
             ),
             ("acceptsJson", "parsesBody", "expected JSON predicate"),
             ("jsonParams", "readWhile", "expected JSON nesting policy"),
