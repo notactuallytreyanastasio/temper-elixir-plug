@@ -9,7 +9,7 @@ for each architectural decision.
 | Area | Current evidence | Remaining release criterion |
 | --- | --- | --- |
 | Language semantics | [94 shared cases](tests/conformance.tsv) with 49 interpreter and Elixir matches including all seven mandatory cases, one IR-only match and 44 translation gaps | Resolve or justify each gap, then check coverage beyond this testkit inventory. |
-| Plug interop | 32 generated host modules, 96 portable functions, 176 local comparisons, 469 upstream tests and 76 doctests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
+| Plug interop | 32 generated host modules, 98 portable functions, 177 local comparisons, 469 upstream tests and 76 doctests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
 | Types and control flow | Sealed struct clauses, protocols with inherited properties and default methods, native functional interfaces, shared checks for nested host callbacks | Cover optional and bubbling callbacks, general dispatch, typed cross-module imports, stateful callbacks and errors. Test warnings on supported Elixir releases. |
 | OTP | Opt-in local actor demo and a supervised Plug upload service with ownership transfer and cleanup tests | Map supported semantics to RFC 665 and test lifecycle and failure cases under concurrency. |
 | Code generation | Local value replacement, branch bounds for integer offsets, explicit shared state, native ExUnit | Verify aliasing and exceptional paths against the interpreter. Compare generated code with idiomatic Elixir. |
@@ -18,10 +18,9 @@ for each architectural decision.
 
 ## Next Plug work
 
-1. Move the response state decision for `send_resp/1` into Temper.
-   Compile proven literal comparisons and action selections into native
-   struct clauses. Check unconfigured, deliverable and final states,
-   including callback and exception ordering.
+1. Move the encoded cookie limit out of the delivery template. Verify
+   byte counts on multibyte and arbitrary binary inputs at the boundary.
+   Preserve overflow before invalid-header errors and adapter calls.
 2. Move more connection transitions out of Elixir templates. Support
    shared mutable captures and outer assignments in block expressions
    beyond the private accumulator cases.
@@ -30,6 +29,16 @@ for each architectural decision.
 4. Cover the three omitted upstream test files (CSRFProtection,
    Debugger and Session.COOKIE) and the 13 SSL configuration tests.
    Delegate cryptographic operations to established host libraries.
+
+## Response delivery
+
+The [Temper selectors](examples/plug/src/callbacks.temper) distinguish
+registration, callback execution and normal response delivery. Literal
+state comparisons generate Elixir guards and struct clauses. A CLI test
+changes the selector and checks that the resulting clauses change with it.
+Local comparisons verify callback order, unknown states, successful sends
+and adapter failures. The adapter call, cookie checks and owner message
+still depend on [host code](src/send_resp.ex).
 
 ## Local assignment coverage
 

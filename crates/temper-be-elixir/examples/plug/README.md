@@ -25,7 +25,7 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 99 generated tests
+loads the compiled middleware application and runs its 101 generated tests
 plus twelve integration tests covering both generated and reference transports,
 error handling, binary file ranges, nested routing, pipeline dispatch, structured JSON, buffered multipart
 reads, streamed uploads, supervised shutdown, form decoding with path precedence and an ETS
@@ -87,7 +87,7 @@ still run concurrently.
 | conn/wrapper_error_test.exs | 2 | All tests including throw and exit |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 469 tests and 76 doctests are separate from the 176 local comparisons.
+These 469 tests and 76 doctests are separate from the 177 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
 `Plug.Conn.Query.decode_pair/2` directly. The selection omits three test files, the 13 SSL configuration tests and
@@ -335,7 +335,7 @@ end
 | Plug.Head | head | Preserve every connection field except method |
 | Plug.MethodOverride | methodOverride | Extract a binary _method from fetched body parameters |
 | Plug.Conn.register_before_send | registerBeforeSend | Prepend a unary callback to the private list |
-| Plug.Conn.run_before_send (callback phase) | runCallbacks | Reduce over the connection and check the final state |
+| Plug.Conn.run_before_send (callback phase) | isPrepared, runCallbacks | Reduce over the connection and check the final state |
 | Plug.Conn.put_resp_cookie/3,4 and delete_resp_cookie/2,3 | cookieOptions | Check state, sign or encrypt via Plug.Crypto and update the connection |
 | Plug.Conn session operations | storeSession, sessionAction | Normalize keys, fetch once, check connection state and retain opaque values |
 | Plug.Session.Store.get/1 | resolveStore | Convert configuration atoms to names and expand shorthand under Plug.Session |
@@ -374,7 +374,7 @@ end
 | Plug.Conn.send_file/3,4,5 | invalidFilePath, sendResponse | Reject NUL paths and pass the unchanged range to the original adapter |
 | Plug.Conn.send_chunked/2 | sendResponse | Clear the initial body, run callbacks in `:set_chunked`, and open an adapter stream |
 | Plug.Conn.chunk/2 | Elixir template | Skip empty iodata and propagate adapter replies without flattening the data |
-| Plug.Conn.send_resp/1 | sendResponse | Deliver a prepared response and notify its original owner |
+| Plug.Conn.send_resp/1 | sendAction, sendResponse | Deliver a prepared response and notify its original owner |
 | Plug.Conn.halt | halt | Set halted in any response state |
 | Plug.Conn.request_url | requestUrl | Project the scheme, host, port, path and query |
 | Plug.Conn.assign, put_private | setEntry | Require an atom key and update one connection map |
@@ -998,7 +998,10 @@ before passing opaque host values into generated code.
 
 * `run_before_send` requires `<T>(List<fn (T): T>, T): T`. The generated
   binding initializes the connection state for a normal, file or chunked
-  send. It checks the state only after every callback has run. A temporary
+  send. The optional `states` predicate uses the same literal membership
+  check as `unsent`. Here `isPrepared` generates the guard
+  `when state in [:set, :set_file, :set_chunked]`. An unset connection
+  can register callbacks but cannot run them. It checks the state only after every callback has run. A temporary
   change is valid when a later callback restores the expected state.
 
   ```elixir
@@ -1207,6 +1210,31 @@ before passing opaque host values into generated code.
   end
   ```
 
+  The optional `action` field names an exported selector with signature
+  `<T>(String, T, T, T): T`. The three action parameters represent a
+  missing response, delivery and an already sent response. The compiler
+  checks that each branch compares the state with a distinct known name
+  and each result directly returns an action. Only `"set"` may select
+  delivery. A legacy manifest without `action` keeps the default dispatch.
+
+  ```temper
+  export let sendAction<T>(state: String, missing: T, deliver: T, sent: T): T {
+    if (state == "unset") {
+      missing
+    } else if (state == "set") {
+      deliver
+    } else { sent }
+  }
+  ```
+
+  These generated clauses select a single operation before any callbacks run.
+
+  ```elixir
+  def send_resp(%Plug.Conn{state: :unset}), do: raise(ArgumentError, "cannot send a response that was not set")
+  def send_resp(%Plug.Conn{state: :set} = conn), do: deliver_response(conn)
+  def send_resp(%Plug.Conn{}), do: raise(Plug.Conn.AlreadySentError)
+  ```
+
   The optional `unsent` field names an exported `(String): Boolean`
   predicate. The compiler accepts only a direct comparison or disjunction
   comparing the argument to known Plug state names. The example's
@@ -1226,7 +1254,7 @@ before passing opaque host values into generated code.
   Body validation accepts binaries and lists without flattening iodata.
 
   The compiler's [Elixir template](../../src/send_resp.ex) checks the
-  state, merges cookies using the configured encoder, checks
+  state after callbacks, merges cookies using the configured encoder, checks
   size and control bytes, and calls the original adapter. Its result
   replaces the body and adapter payload. A successful send notifies the
   original owner once. Tests cover callbacks changing the owner or adapter,

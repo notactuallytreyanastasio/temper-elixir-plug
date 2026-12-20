@@ -1250,6 +1250,16 @@
       "to_change_id": "f5f7b40b-f33f-493a-b31d-200926a6a60d",
       "weight": 1.0
     },
+    "55e530586d116e154658": {
+      "author": "Codex",
+      "created_at": "2026-12-20T07:24:56.666451387+00:00",
+      "edge_id": "55e530586d116e154658",
+      "edge_type": "leads_to",
+      "from_change_id": "a0d54b0a-f729-4f59-b88c-107a5328df3d",
+      "rationale": "Callback and delivery policies tested together in generated code",
+      "to_change_id": "a687f318-1151-4f62-8877-e89b476ab099",
+      "weight": 1.0
+    },
     "5668d8bda35d3aec8e82": {
       "author": "Codex",
       "created_at": "2026-12-20T03:24:23.057132852+00:00",
@@ -1478,6 +1488,16 @@
       "from_change_id": "2e171207-3b44-4ff9-958b-ab0a37099baa",
       "rationale": "Merge independently decoded header lines in request order",
       "to_change_id": "fe50e16c-c23c-4e47-85cf-a537f370f181",
+      "weight": 1.0
+    },
+    "654dd067b20f54deeff0": {
+      "author": "Codex",
+      "created_at": "2026-12-20T07:20:58.064644619+00:00",
+      "edge_id": "654dd067b20f54deeff0",
+      "edge_type": "leads_to",
+      "from_change_id": "c168c22a-19bc-4ba0-9ec8-371f44cacff8",
+      "rationale": "Move the state choice out of send_resp.ex",
+      "to_change_id": "a2da34bc-ce0e-4ddd-8a7c-8c417a9fa523",
       "weight": 1.0
     },
     "667f431eef5dd13aefcf": {
@@ -3500,6 +3520,16 @@
       "to_change_id": "87a7df05-b084-4c32-8dde-03f94f8aceae",
       "weight": 1.0
     },
+    "df71e1d8176e0653d6bb": {
+      "author": "Codex",
+      "created_at": "2026-12-20T07:24:56.835507335+00:00",
+      "edge_id": "df71e1d8176e0653d6bb",
+      "edge_type": "leads_to",
+      "from_change_id": "a687f318-1151-4f62-8877-e89b476ab099",
+      "rationale": "Reduce the remaining policy in the delivery template",
+      "to_change_id": "f6af963f-f3cc-4f97-9877-818bd04381c0",
+      "weight": 1.0
+    },
     "e0d462f62e1b0116bf90": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T23:34:57.773154391+00:00",
@@ -3848,6 +3878,16 @@
       "from_change_id": "e578c1b1-ce74-495c-bd2d-0481ce1eca69",
       "rationale": "Keep binary data opaque through the generic traversal.",
       "to_change_id": "164f92e8-37c6-47af-8329-14ad17d38b37",
+      "weight": 1.0
+    },
+    "f52d4be3f1b1c1aef784": {
+      "author": "Codex",
+      "created_at": "2026-12-20T07:20:59.103686379+00:00",
+      "edge_id": "f52d4be3f1b1c1aef784",
+      "edge_type": "leads_to",
+      "from_change_id": "a2da34bc-ce0e-4ddd-8a7c-8c417a9fa523",
+      "rationale": "Allow all three preparation modes to enter callbacks but only set to enter send_resp/1",
+      "to_change_id": "a0d54b0a-f729-4f59-b88c-107a5328df3d",
       "weight": 1.0
     },
     "f5bbd72f6b877f5fe153": {
@@ -7434,6 +7474,20 @@
       "title": "Lower pure prefix search loops in Plug.Static and other programs to Enum.any?",
       "updated_at": "2026-12-20T05:56:02.582529328+00:00"
     },
+    "a0d54b0a-f729-4f59-b88c-107a5328df3d": {
+      "author": "Codex",
+      "change_id": "a0d54b0a-f729-4f59-b88c-107a5328df3d",
+      "created_at": "2026-12-20T07:20:58.502019563+00:00",
+      "description": "Use the existing membership proof for a new callback guard. The unset state allows preparation but cannot start delivery. Test alternate predicates, malformed selections and callbacks skipped before invalid delivery. Count source cases per backend so new tests cannot silently disappear.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "7c389b4eed660a9f720a639af0af5da4568f288c"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Distinguish prepared callback modes from unsent response states in Temper",
+      "updated_at": "2026-12-20T07:20:58.719258454+00:00"
+    },
     "a2035c39-fdc8-4a5c-8eed-ab9ac723de63": {
       "author": "Robert  Grayson",
       "change_id": "a2035c39-fdc8-4a5c-8eed-ab9ac723de63",
@@ -7459,6 +7513,20 @@
       "status": "completed",
       "title": "Compile Plug.Parsers.JSON with the generated body reader and configurable host decoder",
       "updated_at": "2026-12-20T03:04:16.392251611+00:00"
+    },
+    "a2da34bc-ce0e-4ddd-8a7c-8c417a9fa523": {
+      "author": "Codex",
+      "change_id": "a2da34bc-ce0e-4ddd-8a7c-8c417a9fa523",
+      "created_at": "2026-12-20T07:20:56.460812104+00:00",
+      "description": "An exported pure selector must compare its first parameter to literal keys and return an action parameter directly at every leaf. The send binding allows known unique Plug states and restricts delivery to set. Keep the legacy table for manifests without a selector. Avoid runtime conversion of connection atoms and eager evaluation of host operations.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "3b66f394be99d3498692c1da5e294721a344963c"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Compile literal state selections returning opaque actions to struct clauses",
+      "updated_at": "2026-12-20T07:20:57.620213150+00:00"
     },
     "a32b678c-cad6-4539-ab6f-391ab42202eb": {
       "author": "Codex",
@@ -7520,6 +7588,20 @@
       "status": "completed",
       "title": "Compute forwarded scope from path lengths in Temper",
       "updated_at": "2026-12-20T00:37:44.473384528+00:00"
+    },
+    "a687f318-1151-4f62-8877-e89b476ab099": {
+      "author": "Codex",
+      "change_id": "a687f318-1151-4f62-8877-e89b476ab099",
+      "created_at": "2026-12-20T07:24:56.489741168+00:00",
+      "description": "Combined with 7c389b4. Strict 101 tests on each target, 113 Mix tests, 177 local comparisons, 469 upstream tests and 76 doctests on each implementation. Clippy clean. Final CLI rerun 153 passed with unrelated unavailable tools skipped. Shared inventory 49 interpreter matches, one IR-only and 44 translation gaps. Only Plug.Head matched all 2316 bytes with metadata disabled. Handwritten adapter and cookie handling remain.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "eb58f311dafccf39686e45b114df0decf565ae02"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Plug selects delivery and callback eligibility in Temper",
+      "updated_at": "2026-12-20T07:24:56.569735553+00:00"
     },
     "a7271fdc-f1a7-4834-a288-56252c7c085c": {
       "author": "Codex",
@@ -8153,9 +8235,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Move send_resp/1 response state selection into Temper",
-      "updated_at": "2026-12-20T07:16:11.365316365+00:00"
+      "updated_at": "2026-12-20T07:20:55.869718053+00:00"
     },
     "c1b17213-2ceb-439a-b022-8c13e8776cbc": {
       "author": "Codex",
@@ -9288,6 +9370,19 @@
       "status": "completed",
       "title": "All ten BasicAuth tests pass on generated and upstream modules",
       "updated_at": "2026-12-20T06:40:32.832412604+00:00"
+    },
+    "f6af963f-f3cc-4f97-9877-818bd04381c0": {
+      "author": "Codex",
+      "change_id": "f6af963f-f3cc-4f97-9877-818bd04381c0",
+      "created_at": "2026-12-20T07:24:56.741161535+00:00",
+      "description": "Preserve byte_size semantics for arbitrary binaries. Test exactly 4096 and 4097 encoded bytes including multibyte data. Preserve cookie overflow before control-byte validation and avoid calling the adapter on failure. Keep error messages aligned with the configured threshold.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Move encoded cookie size policy into Temper",
+      "updated_at": "2026-12-20T07:24:56.741161535+00:00"
     },
     "f6c8704a-37e5-4edc-b9cb-3c508f970f5f": {
       "author": "Robert  Grayson",
