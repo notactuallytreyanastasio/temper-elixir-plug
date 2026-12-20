@@ -23,6 +23,7 @@ cp "$fixture/router_cases.exs" test/router_test.exs
 cp "$fixture/mime_cases.exs" test/mime_test.exs
 cp "$fixture/cowboy_cases.exs" test/cowboy_test.exs
 cp "$fixture/multipart_body_cases.exs" test/multipart_body_test.exs
+cp "$fixture/multipart_budget_cases.exs" test/multipart_budget_test.exs
 cp "$fixture/multipart_header_cases.exs" test/multipart_header_test.exs
 cp "$fixture/multipart_builder_cases.exs" test/multipart_builder_test.exs
 cp "$fixture/multipart_content_cases.exs" test/multipart_content_test.exs
