@@ -116,9 +116,17 @@ defmodule CowboyHTTPTest do
 
           assert post(transport, client, port, "/bad-query") ==
                    {"HTTP/1.1 400 Bad Request", "bad query"}
+
+          http2_connection(scheme, transport, client, port, fn conn, headers ->
+            shutdown_with_upload(conn, headers, adapter, ref)
+          end)
+        else
+          assert :ok = apply(adapter, :shutdown, [ref])
         end
-      after
-        assert :ok = apply(adapter, :shutdown, [ref])
+      catch
+        kind, reason ->
+          apply(adapter, :shutdown, [ref])
+          :erlang.raise(kind, reason, __STACKTRACE__)
       end
     end
   end
@@ -295,6 +303,26 @@ defmodule CowboyHTTPTest do
       expect_data(conn, 3, <<?!, 0, 255>>)
       assert_receive {:DOWN, ^monitor, :process, ^worker, :normal}, 5000
       assert {:error, :closed} = transport.recv(socket, 1, 5000)
+    end)
+  end
+
+  # Shut down the listener while the request process is waiting for
+  # the rest of the upload. Cowboy first announces its intent to close,
+  # then reports the last client stream it accepted.
+  defp shutdown_with_upload({transport, socket} = conn, headers, adapter, listener) do
+    observe_upload(fn ref ->
+      start_upload(conn, headers, 65_535)
+      assert {:data, 1, :nofin, <<0, 255>>} = next_frame(conn)
+      {worker, monitor} = monitor_upload(ref)
+      shutdown = Task.async(fn -> apply(adapter, :shutdown, [listener]) end)
+      assert {:goaway, 0x7FFF_FFFF, :no_error, ""} = next_frame(conn)
+      assert {:goaway, 1, :no_error, ""} = next_frame(conn)
+      assert Process.alive?(worker)
+      :ok = transport.send(socket, :cow_http2.data(1, :fin, "end"))
+      expect_data(conn, 1, <<"end", 0, 255>>)
+      assert_receive {:DOWN, ^monitor, :process, ^worker, :normal}, 5000
+      assert {:error, :closed} = transport.recv(socket, 1, 5000)
+      assert :ok = Task.await(shutdown, 5000)
     end)
   end
 
