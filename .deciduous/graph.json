@@ -270,6 +270,16 @@
       "to_change_id": "697d9120-fcfc-458d-94f9-7fe6778b6a4d",
       "weight": 1.0
     },
+    "09c6d317337c41fe2484": {
+      "author": "Codex",
+      "created_at": "2026-12-20T12:09:18.519419115+00:00",
+      "edge_id": "09c6d317337c41fe2484",
+      "edge_type": "leads_to",
+      "from_change_id": "e48c6a19-0596-4a08-852e-9fc9f2ce065e",
+      "rationale": "The 403 exception structs are now available for the generated middleware.",
+      "to_change_id": "d1877208-fded-44be-a71a-ff796415a90a",
+      "weight": 1.0
+    },
     "09f0ee4764f4b504fbfe": {
       "author": "Codex",
       "created_at": "2026-12-20T03:50:00.968505663+00:00",
@@ -2340,6 +2350,16 @@
       "to_change_id": "5ddcb1c2-3a1e-4698-bca9-35221a13807b",
       "weight": 1.0
     },
+    "766e84357317d7d6b1f1": {
+      "author": "Codex",
+      "created_at": "2026-12-20T12:05:37.370173351+00:00",
+      "edge_id": "766e84357317d7d6b1f1",
+      "edge_type": "leads_to",
+      "from_change_id": "6ff6b600-605d-4798-bfa2-37cb00177ec6",
+      "rationale": "The upstream token error contains multiple escaped newlines, which exposed the literal-only binding gap.",
+      "to_change_id": "c44d040e-b3f3-4eab-a687-3c6e4d41c92d",
+      "weight": 1.0
+    },
     "76e2b1c55d9dc4d6611c": {
       "author": "Codex",
       "created_at": "2026-12-20T08:22:10.427082200+00:00",
@@ -4308,6 +4328,16 @@
       "from_change_id": "dd9cb7f8-411d-4bf7-b492-1b20c20b331b",
       "rationale": "Advance ordered data handling without changing native Plug map ABI",
       "to_change_id": "2a79ecf3-36fa-402e-8aa9-892a66b1a424",
+      "weight": 1.0
+    },
+    "d279c29155155baccda0": {
+      "author": "Codex",
+      "created_at": "2026-12-20T12:09:18.144530792+00:00",
+      "edge_id": "d279c29155155baccda0",
+      "edge_type": "leads_to",
+      "from_change_id": "c44d040e-b3f3-4eab-a687-3c6e4d41c92d",
+      "rationale": "Literal folding preserved exact upstream messages, exception identity and consolidated protocol behavior.",
+      "to_change_id": "e48c6a19-0596-4a08-852e-9fc9f2ce065e",
       "weight": 1.0
     },
     "d34237457e9721f96905": {
@@ -8511,9 +8541,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Port both CSRFProtection exception structs and verify protocol behavior",
-      "updated_at": "2026-12-20T12:00:32.764246536+00:00"
+      "updated_at": "2026-12-20T12:09:18.279731314+00:00"
     },
     "70dad177-b625-4810-9bb2-c640871e9ca0": {
       "author": "Codex",
@@ -10836,6 +10866,20 @@
       "title": "Verify WrapperError in a standalone project and the pinned Plug suite",
       "updated_at": "2026-12-20T04:08:55.846614557+00:00"
     },
+    "c44d040e-b3f3-4eab-a687-3c6e4d41c92d": {
+      "author": "Codex",
+      "change_id": "c44d040e-b3f3-4eab-a687-3c6e4d41c92d",
+      "created_at": "2026-12-20T12:05:36.876634050+00:00",
+      "description": "Temper lowers escapes in multiline defaults to String.cat trees. Traverse literal-only trees iteratively, combine raw fragments in source order, then escape once. Reject dynamic interpolation in exception defaults and retain normal sequencing in ordinary expressions. Reuse checked exception bindings for both CSRF errors and compile upstream nested modules in their original parent for byte comparisons.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "0aa0ea78295b891081f545bc555cfb6e031e2e4d"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Fold escaped literal fragments before Elixir quoting and exception extraction",
+      "updated_at": "2026-12-20T12:05:37.085454648+00:00"
+    },
     "c5769a0e-6dea-40c7-a2a2-91aa422b687e": {
       "author": "Codex",
       "change_id": "c5769a0e-6dea-40c7-a2a2-91aa422b687e",
@@ -11235,6 +11279,19 @@
       "status": "completed",
       "title": "Reuse unchanged fields in immutable Elixir copies",
       "updated_at": "2026-12-19T19:00:04.252527852+00:00"
+    },
+    "d1877208-fded-44be-a71a-ff796415a90a": {
+      "author": "Codex",
+      "change_id": "d1877208-fded-44be-a71a-ff796415a90a",
+      "created_at": "2026-12-20T12:09:18.395074752+00:00",
+      "description": "Compare option defaults, session value validation and per-process isolation against pinned Plug. Keep portable policy separate from OTP process-local storage and use established host libraries for cryptographic operations. Native gaps are CSRFProtection (9), Debugger (7) and Cowboy (8).",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Port CSRFProtection options and request-local state semantics",
+      "updated_at": "2026-12-20T12:09:18.395074752+00:00"
     },
     "d18efa04-4304-47e7-97aa-67b3aa0f20e3": {
       "author": "Robert  Grayson",
@@ -11702,6 +11759,20 @@
       "status": "completed",
       "title": "Select the first request ID in Temper and defer VM generation to a callback",
       "updated_at": "2026-12-20T03:37:21.507802215+00:00"
+    },
+    "e48c6a19-0596-4a08-852e-9fc9f2ce065e": {
+      "author": "Codex",
+      "change_id": "e48c6a19-0596-4a08-852e-9fc9f2ce065e",
+      "created_at": "2026-12-20T12:09:17.869320434+00:00",
+      "description": "Host exports 334/362, native 338/362. The two new modules match exactly without metadata and differ only in Dbgi, Docs and Line otherwise. Controlled parity 8/13 without metadata, 2/13 with it. Passed 135 tests on both targets, 174 and 30 Mix tests, 204 local comparisons, three profiles of 502 upstream tests and 76 doctests, three CLI regressions, Clippy, and the 94-case inventory with zero deferred network cases. 54 interpreter matches, one IR-only match, 39 translation gaps. The middleware itself is still missing.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "39e58bdc11a557035692822e7de676d00fb4bddd"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Both CSRF exceptions match Plug defaults and metadata-free BEAM bytes",
+      "updated_at": "2026-12-20T12:09:18.009821008+00:00"
     },
     "e5571764-d7b5-4bf9-a1de-193a326dd12c": {
       "author": "Codex",
