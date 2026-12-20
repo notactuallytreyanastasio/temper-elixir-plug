@@ -6580,6 +6580,55 @@ export let escape(): fn (Int): Int {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_recursive_defaults_run_only_on_omitted_arguments() {
+    let source = r#"
+let trace(value: String): String {
+  console.log("default:${value}");
+  value
+}
+export let route(path: String): String {
+  let retry(n: Int, header: String = trace(path)): String {
+    if (n == 0) { header } else { retry(n - 1) }
+  }
+  retry(2, "explicit")
+}
+console.log(route("/orders"));
+export let alternate(path: String): String {
+  let left(n: Int, value: String = trace(path)): String {
+    if (n == 0) { value } else { right(n - 1) }
+  }
+  let right(n: Int, value: String = trace("right")): String {
+    if (n == 0) { value } else { left(n - 1) }
+  }
+  right(3, "skip")
+}
+console.log(alternate("left"));
+"#;
+    with_library(
+        "elixir-recursive-defaults",
+        &[("main.temper", source)],
+        |dir| {
+            let run = |backend| {
+                let (code, out, err) =
+                    tempest(&["run", "-w", dir, "--library", "a", "-b", backend]);
+                assert_eq!(code, 0, "{out}{err}");
+                assert!(!err.contains("warning:"), "{err}");
+                out
+            };
+            let expected = run("interp");
+            assert_eq!(
+                expected,
+                "default:/orders\ndefault:/orders\n/orders\ndefault:left\ndefault:right\ndefault:left\nleft\n"
+            );
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                assert_eq!(run("elixir"), expected);
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_direct_recursion_requires_stable_captures_and_no_escape() {
     let source = r#"
 export let count_step(x: Int): Int { x + 1 }

@@ -89,7 +89,7 @@ fn plan(p: &Program, owner: DeclId, root: NodeId, group: &FunctionGroup) -> Opti
         };
         let d = p.decls.get(decl);
         let sig = p.types.signature(d.ty)?;
-        if d.facts.contains(Facts::GENERATOR) || sig.bubbles || sig.optional.contains(&true) {
+        if d.facts.contains(Facts::GENERATOR) || sig.bubbles {
             return None;
         }
         let mut reads = vec![];
@@ -183,7 +183,9 @@ impl Plan {
             let sig = p.types.signature(p.decls.get(member.literal).ty).unwrap();
             let mut types = sig.params.to_vec();
             types.extend(member.captures.iter().map(|&c| p.decls.get(c).ty));
-            let ty = b.function_type(&types, sig.result, false);
+            // Calls already include omitted arguments. Keep the source
+            // optional flags and leave appended captures required.
+            let ty = b.function_type_with(&types, sig.optional, sig.result, false);
             let name = format!("{}_{}", p.name(owner), p.name(local));
             let target = b.declare(DeclKind::Function, &name, module, ty);
             targets.push(target);
