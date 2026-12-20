@@ -10,15 +10,15 @@ algos-hello-world-object	pass
 classes-call-override-from-subtype	Interface
 classes-direct-getter	pass
 classes-inherited-getter	Interface
-classes-object-literals-extra-class	Interface
-classes-private-method	Interface
-classes-setters	Interface
+classes-object-literals-extra-class	pass
+classes-private-method	pass
+classes-setters	unresolved interface override
 classes-static-properties	StaticField
 classes-static-properties-scope	StaticField
 classes-write-back-through-field	pass
 imports-types	Elixir currently requires one module per library
 interfaces-empty	pass
-interfaces-pure-virtual	Interface
+interfaces-pure-virtual	pass
 control-flow-bubble	pass
 semantics-mutually-referencing-types	pass
 types-float-basics	core.type Float64.toString()
@@ -55,7 +55,7 @@ classes-object-literals	Elixir currently requires one module per library
 control-flow-loops	BlockValue
 interfaces-property-members	Interface
 semantics-constness	BlockValue
-casts-as-expr	Interface
+casts-as-expr	non-literal or mutable module binding
 types-list-operations	core.type Listed.sorted()
 semantics-broken	Error
 semantics-type-checked-locals	BlockValue
@@ -74,7 +74,7 @@ types-netresponse	another library's name: std/net.type NetRequest, without std's
 types-netresponse-not-found	another library's name: std/net.type NetResponse, without std's names
 classes	Interface
 nullables	pass
-generics	Interface
+generics	New
 functions	Interface
 defaults	Elixir currently requires one module per library
 module-state	non-literal or mutable module binding

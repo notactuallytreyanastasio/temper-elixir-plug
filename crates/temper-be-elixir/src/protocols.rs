@@ -1,0 +1,124 @@
+//! Direct Temper interface implementations become Elixir protocols. The
+//! protocol receiver always comes first, even when a method threads state.
+use super::{Code, Generator, indent};
+use temper_tmpl::{DeclId, Facts, Kids, Node, NodeId, analysis::nominal_decl};
+
+impl Generator<'_> {
+    pub(super) fn protocol(&self, id: NodeId, decl: DeclId, members: Kids) -> Code {
+        let p = self.p;
+        let name = self.names.get(decl);
+        let mut methods = Vec::new();
+        if !p.decls.supers(decl).is_empty() || p.decls.get(decl).facts.contains(Facts::FUN) {
+            return Err(self.unsupported(id, "Interface"));
+        }
+        for &item in p.nodes.list(members) {
+            let Node::AbstractMethod {
+                decl: method,
+                params,
+            } = p.nodes.get(item)
+            else {
+                return Err(self.unsupported(id, "Interface"));
+            };
+            let d = p.decls.get(method);
+            if d.facts.contains(Facts::PRIVATE)
+                || d.facts.contains(Facts::PROTECTED)
+                || !name.starts_with(|c: char| c.is_ascii_uppercase())
+                || p.signature(method)
+                    .is_none_or(|sig| sig.optional.iter().any(|&opt| opt))
+            {
+                return Err(self.unsupported(id, "Interface"));
+            }
+            let args = self.protocol_args(method, p.nodes.list(params).len());
+            methods.push(format!(
+                "def {}({})",
+                self.names.get(method),
+                args.join(", ")
+            ));
+        }
+        Ok(format!(
+            "defprotocol {name} do\n{}\nend",
+            indent(&methods.join("\n"))
+        ))
+    }
+
+    fn protocol_args(&self, method: DeclId, count: usize) -> Vec<String> {
+        let mut args = vec!["receiver".to_owned()];
+        if self.effects.needs(method) {
+            args.push("state".into());
+        }
+        args.extend((1..=count).map(|n| format!("arg{n}")));
+        args
+    }
+
+    pub(super) fn implementations(
+        &self,
+        id: NodeId,
+        class: DeclId,
+        members: Kids,
+    ) -> Result<Vec<String>, String> {
+        let p = self.p;
+        let mut defs = Vec::new();
+        let concrete = self.names.get(class);
+        for &ty in p.decls.supers(class) {
+            let parent =
+                nominal_decl(p, ty).ok_or_else(|| self.unsupported(id, "class supertypes"))?;
+            let abstract_members = p.modules[0]
+                .all_items()
+                .find_map(|item| match p.nodes.get(item) {
+                    Node::Interface { decl, members } if decl == parent => Some(members),
+                    _ => None,
+                })
+                .ok_or_else(|| self.unsupported(id, "class supertypes"))?;
+            if abstract_members.is_empty() {
+                continue;
+            }
+            let mut methods = Vec::new();
+            for &item in p.nodes.list(abstract_members) {
+                let Node::AbstractMethod {
+                    decl: method,
+                    params,
+                } = p.nodes.get(item)
+                else {
+                    return Err(self.unsupported(item, "Interface"));
+                };
+                let target = crate::state::implementation(p, members, method)
+                    .ok_or_else(|| self.unsupported(item, "unresolved interface override"))?;
+                let args = self.protocol_args(method, p.nodes.list(params).len());
+                let head = format!("def {}({})", self.names.get(method), args.join(", "));
+                let mut actual = vec!["receiver".to_owned()];
+                if self.effects.needs(target) {
+                    actual.insert(0, "state".into());
+                }
+                actual.extend(
+                    args.iter()
+                        .skip(1 + usize::from(self.effects.needs(method)))
+                        .cloned(),
+                );
+                let call = format!(
+                    "{concrete}.{}({})",
+                    self.names.get(target),
+                    actual.join(", ")
+                );
+                let result = if self.effects.needs(method) && !self.effects.needs(target) {
+                    let call = if p.signature(target).is_some_and(|s| s.bubbles) {
+                        format!(
+                            "(try do {call} catch :temper_bubble -> throw({{:temper_bubble, state}}) end)"
+                        )
+                    } else {
+                        call
+                    };
+                    format!("{{{call}, state}}")
+                } else {
+                    call
+                };
+                methods.push(format!("{head}, do: {result}"));
+            }
+            let protocol = self.module_name(parent);
+            defs.push(format!(
+                "defimpl {protocol}, for: {concrete} do\n{}\nend",
+                indent(&methods.join("\n\n"))
+            ));
+        }
+        Ok(defs)
+    }
+}

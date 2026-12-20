@@ -36,7 +36,12 @@ impl Generator<'_> {
     }
 
     pub(super) fn local_member(&self, member: DeclId) -> bool {
-        self.local_class(self.p.decls.get(member).owner)
+        let owner = self.p.decls.get(member).owner;
+        self.local_class(owner)
+            || (self.p.is_virtual(member)
+                && self.p.modules[0].all_items().any(
+                    |id| matches!(self.p.nodes.get(id),Node::Interface{decl,..} if decl == owner),
+                ))
     }
 
     fn local_class(&self, owner: DeclId) -> bool {
@@ -68,11 +73,11 @@ impl Generator<'_> {
         lines: &mut Vec<String>,
     ) -> Code {
         let mut values = vec![];
-        if self.effects.needs(member) {
-            values.push(self.heap.into());
-        }
         if let Some(receiver) = receiver {
             values.push(self.eval(receiver, lines)?)
+        }
+        if self.effects.needs(member) {
+            values.insert(usize::from(self.p.is_virtual(member)), self.heap.into());
         }
         values.extend(self.args(args, lines)?);
         Ok(format!(
@@ -158,19 +163,6 @@ impl Generator<'_> {
     }
 
     pub(super) fn class_def(&self, id: NodeId, decl: DeclId, members: Kids) -> Code {
-        // A marker interface has no dispatch table. Only a concrete class
-        // can be the target of a runtime type test in this subset.
-        if !self.p.decls.supers(decl).iter().all(|&ty| {
-            let Some(parent) = temper_tmpl::analysis::nominal_decl(self.p, ty) else {
-                return false;
-            };
-            self.p.modules[0].items.iter().any(|&item| {
-                matches!(self.p.nodes.get(item),
-                Node::Interface { decl, members } if decl == parent && members.is_empty())
-            })
-        }) {
-            return Err(self.unsupported(id, "class supertypes"));
-        }
         let name = self.names.get(decl);
         if !name.starts_with(|c: char| c.is_ascii_uppercase()) {
             return Err(self.unsupported(id, format!("class name {name}")));

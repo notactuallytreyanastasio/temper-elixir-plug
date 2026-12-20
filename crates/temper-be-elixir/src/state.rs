@@ -46,6 +46,30 @@ pub fn test_op(p: &Program, decl: DeclId) -> Option<&str> {
     .then_some(method)
 }
 
+// Resolve by source name and member kind, before Elixir name escaping.
+// The typed IR has already checked the substituted interface signature.
+pub(crate) fn implementation(
+    p: &Program,
+    members: temper_tmpl::Kids,
+    method: DeclId,
+) -> Option<DeclId> {
+    let expected = p.signature(method)?;
+    let mut matches = p.nodes.list(members).iter().filter_map(|&id| {
+        let Node::Method { decl, .. } = p.nodes.get(id) else {
+            return None;
+        };
+        let d = p.decls.get(decl);
+        (d.kind == p.decls.get(method).kind
+            && p.name(decl) == p.name(method)
+            && !d.facts.contains(Facts::PRIVATE)
+            && !d.facts.contains(Facts::PROTECTED)
+            && p.signature(decl)?.params.len() == expected.params.len())
+        .then_some(decl)
+    });
+    let target = matches.next()?;
+    matches.next().is_none().then_some(target)
+}
+
 impl Effects {
     pub fn analyze(p: &Program, module: &Module) -> Self {
         let mut callers: HashMap<DeclId, Vec<DeclId>> = HashMap::new();
@@ -105,6 +129,33 @@ impl Effects {
                 _ => {}
             });
         }
+        // A virtual call may reach any direct implementation. Propagate
+        // reads, writes and the heap convention through the same call graph.
+        for item in module.all_items() {
+            let Node::Interface { decl, members } = p.nodes.get(item) else {
+                continue;
+            };
+            for &entry in p.nodes.list(members) {
+                let Node::AbstractMethod { decl: method, .. } = p.nodes.get(entry) else {
+                    continue;
+                };
+                access.entry(method).or_default().opaque = true;
+                for class in module.all_items() {
+                    if let Node::Class {
+                        decl: owner,
+                        members,
+                    } = p.nodes.get(class)
+                        && p.decls
+                            .supers(owner)
+                            .iter()
+                            .any(|&ty| nominal_decl(p, ty) == Some(decl))
+                        && let Some(target) = implementation(p, members, method)
+                    {
+                        callers.entry(target).or_default().push(method);
+                    }
+                }
+            }
+        }
         work.extend(test_calls);
         // Propagate field dependencies and non-repeatable calls, including
         // through recursive call cycles. Builtins without bodies include IO.
@@ -144,7 +195,7 @@ impl Effects {
             d.kind == DeclKind::Constructor && owners.contains(&d.owner)
         }));
         // Mutable handles always need a key. This backend admits only
-        // direct marker interfaces, so check those as well as concrete types.
+        // direct interfaces, so check those as well as concrete types.
         let mut effects = Self {
             identity: owners,
             access,

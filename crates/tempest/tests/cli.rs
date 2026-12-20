@@ -4148,6 +4148,70 @@ test("captured binding observes later assignments") { assert(changed() == 6); }
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_protocols_preserve_receiver_order_and_mixed_effects() {
+    let source = r#"export interface Step {
+  public applyTo(delta: Int): Int;
+}
+export class Counter(public var count: Int) extends Step {
+  public applyTo(delta: Int): Int {
+    count = count + delta;
+    count
+  }
+}
+export class Offset(public base: Int) extends Step {
+  public applyTo(delta: Int): Int { base + delta }
+}
+export let runStep(step: Step, delta: Int): Int {
+  step.applyTo(delta)
+}
+export let touch(counter: Counter): Step {
+  counter.applyTo(1);
+  counter
+}
+export let ordered(counter: Counter): Int {
+  touch(counter).applyTo(counter.applyTo(2))
+}
+"#;
+    let tests = r#"test("mixed protocol") {
+  let counter = new Counter(0);
+  assert(ordered(counter) == 6);
+  assert(counter.count == 6);
+  assert(runStep(new Offset(7), 2) == 9);
+  assert(runStep(counter, 1) == 7);
+  assert(runStep(counter, 1) == 8);
+  assert(counter.count == 8);
+}
+"#;
+    with_library(
+        "elixir-protocols",
+        &[("main.temper", source), ("check.test.temper", tests)],
+        |dir| {
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            let text =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+            assert!(text.contains("defprotocol Step do"));
+            assert!(text.contains("defimpl Step, for: Counter do"));
+            assert!(text.contains(
+                "def apply_to(receiver, state, arg1), do: Counter.apply_to(state, receiver, arg1)"
+            ));
+            assert!(text.contains(
+                "def apply_to(receiver, state, arg1), do: {Offset.apply_to(receiver, arg1), state}"
+            ));
+            assert_eq!(text.matches("= touch(state, counter)").count(), 1);
+            assert!(text.contains("Step.apply_to(touch, state, apply_to)"));
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let (code, out, err) =
+                    tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                assert_eq!(code, 0, "{out}{err}");
+                assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_literal_suffix_requires_same_local_and_scalar_count() {
     let source = r#"
 export let exact(s: String): Boolean { s.slice(s.step(s.end, -2), s.end) == "π🐙" }

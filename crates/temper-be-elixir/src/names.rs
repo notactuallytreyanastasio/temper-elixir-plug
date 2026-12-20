@@ -88,7 +88,10 @@ pub const RULES: NamingRules = NamingRules {
     member_reserved: &[RESERVED],
     local_reserved: None,
     case: |kind, _| {
-        if kind == temper_tmpl::DeclKind::Class {
+        if matches!(
+            kind,
+            temper_tmpl::DeclKind::Class | temper_tmpl::DeclKind::Interface
+        ) {
             Case::Pascal
         } else {
             Case::Snake

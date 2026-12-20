@@ -12,6 +12,8 @@ mod expressions;
 mod exunit;
 #[path = "maps.rs"]
 mod maps;
+#[path = "protocols.rs"]
+mod protocols;
 pub(crate) use maps::MapUpdate;
 #[path = "loops.rs"]
 mod loops;
@@ -266,6 +268,10 @@ impl Generator<'_> {
                 {
                     continue;
                 }
+                Node::Interface { decl, members } => {
+                    self.modules.borrow_mut().defined.insert(decl);
+                    defs.push(self.protocol(id, decl, members)?);
+                }
                 Node::Class { decl, members } => {
                     self.modules.borrow_mut().defined.insert(decl);
                     defs.push(self.class_def(id, decl, members)?);
@@ -376,6 +382,11 @@ end"#
                     }
                 }
                 _ => return Err(self.unsupported(id, self.p.nodes.kind(id).name())),
+            }
+        }
+        for &id in items {
+            if let Node::Class { decl, members } = self.p.nodes.get(id) {
+                defs.extend(self.implementations(id, decl, members)?);
             }
         }
         Ok(defs)
