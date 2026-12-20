@@ -140,6 +140,16 @@
       "to_change_id": "c9c4277c-fc2e-4196-ac3f-733b419b3ee7",
       "weight": 1.0
     },
+    "0687aee61997b41f5fad": {
+      "author": "Codex",
+      "created_at": "2026-12-20T10:38:35.823690226+00:00",
+      "edge_id": "0687aee61997b41f5fad",
+      "edge_type": "leads_to",
+      "from_change_id": "41e275c3-b35b-4fd5-9c45-f2cbaca7742d",
+      "rationale": "The generic counter updates now lower before reaching the shared map builder",
+      "to_change_id": "ae09485e-6862-427c-b217-5a175ca83ddf",
+      "weight": 1.0
+    },
     "06ac6c7cf40ec92d439a": {
       "author": "Codex",
       "created_at": "2026-12-20T04:42:49.700753922+00:00",
@@ -1430,6 +1440,16 @@
       "to_change_id": "5e50bdab-42d6-459f-9f2b-dc4803cc675a",
       "weight": 1.0
     },
+    "51666705c8f065836248": {
+      "author": "Codex",
+      "created_at": "2026-12-20T10:37:53.699179703+00:00",
+      "edge_id": "51666705c8f065836248",
+      "edge_type": "leads_to",
+      "from_change_id": "c12a0dd0-2612-4e62-9ba0-cc78de2c44c7",
+      "rationale": "Field writes need the same ordering as local writes plus explicit heap effects",
+      "to_change_id": "41e275c3-b35b-4fd5-9c45-f2cbaca7742d",
+      "weight": 1.0
+    },
     "51edb67d31f634404045": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T23:34:57.533651770+00:00",
@@ -1968,6 +1988,16 @@
       "from_change_id": "24bd384b-3bff-4dfa-bcde-6a0d80190d9f",
       "rationale": "Static direct calls give the compiler ordinary recursive edges for heap analysis",
       "to_change_id": "f2c0d789-bfb2-499b-afad-0ac6507a7ae8",
+      "weight": 1.0
+    },
+    "6ec85c0361100687214f": {
+      "author": "Codex",
+      "created_at": "2026-12-20T10:35:21.523793009+00:00",
+      "edge_id": "6ec85c0361100687214f",
+      "edge_type": "leads_to",
+      "from_change_id": "11c4e9b4-ffd0-474a-9fcd-84ec569f7305",
+      "rationale": "Extend the existing eager operand and short-circuit planner to conditional values",
+      "to_change_id": "c12a0dd0-2612-4e62-9ba0-cc78de2c44c7",
       "weight": 1.0
     },
     "6f8f96d818002e6a60c3": {
@@ -3258,6 +3288,16 @@
       "from_change_id": "26f1f66f-43e6-4946-b647-9be9f9452082",
       "rationale": "The generated operations can now be checked against native implementations.",
       "to_change_id": "3280f2fd-e30a-4093-85be-0cb6e0e9d371",
+      "weight": 1.0
+    },
+    "a865a3916a79be2f9f01": {
+      "author": "Codex",
+      "created_at": "2026-12-20T10:38:36.391012995+00:00",
+      "edge_id": "a865a3916a79be2f9f01",
+      "edge_type": "leads_to",
+      "from_change_id": "ae09485e-6862-427c-b217-5a175ca83ddf",
+      "rationale": "The explicit-parameter experiment isolated the remaining dependency without changing the tracked fixture",
+      "to_change_id": "4d776e98-fe87-4dc3-a212-44ee35718075",
       "weight": 1.0
     },
     "a9209e76a346b9c03dd7": {
@@ -5254,9 +5294,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Generalize explicit sequencing for outer assignments in value blocks",
-      "updated_at": "2026-12-20T10:30:09.817410642+00:00"
+      "updated_at": "2026-12-20T10:35:20.434976632+00:00"
     },
     "12d5155b-c457-4870-947c-3c85dfc97fea": {
       "author": "Codex",
@@ -6583,6 +6623,20 @@
       "title": "Render callback results directly inside lazy cond arms",
       "updated_at": "2026-12-20T06:12:14.890881515+00:00"
     },
+    "41e275c3-b35b-4fd5-9c45-f2cbaca7742d": {
+      "author": "Codex",
+      "change_id": "41e275c3-b35b-4fd5-9c45-f2cbaca7742d",
+      "created_at": "2026-12-20T10:37:52.592733133+00:00",
+      "description": "A local receiver can safely feed the ordinary field writer if its RHS does not rebind that local. Alias identity is preserved by the object-state argument. Test two references to one counter, distinct counters, short circuit, the last failed loop test and ordered reads.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "fe3a28cd3a75b138aeea471bcf51c5f060ca3652"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Keep field updates on the same explicit object state through all operands",
+      "updated_at": "2026-12-20T10:37:53.349992582+00:00"
+    },
     "42890873-bbf8-41a2-8fde-c14a814c21b6": {
       "author": "Codex",
       "change_id": "42890873-bbf8-41a2-8fde-c14a814c21b6",
@@ -6875,6 +6929,19 @@
       "status": "completed",
       "title": "Pass all 41 Conn.Utils doctests and 4016 MIME comparisons",
       "updated_at": "2026-12-20T02:45:20.488666483+00:00"
+    },
+    "4d776e98-fe87-4dc3-a212-44ee35718075": {
+      "author": "Codex",
+      "change_id": "4d776e98-fe87-4dc3-a212-44ee35718075",
+      "created_at": "2026-12-20T10:38:36.117891272+00:00",
+      "description": "Start with a stable local reference to a mutable map builder. Require private functions and known call sites after initialization. Preserve alias identity with an explicit parameter. Reject escapes, rebindings and use before initialization. Check the original generics fixture, typed callback signatures and error paths.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Thread initialized module values into private helper calls",
+      "updated_at": "2026-12-20T10:38:36.117891272+00:00"
     },
     "4df9dff1-6eed-4333-b770-03dd8d18ba69": {
       "author": "Codex",
@@ -9470,6 +9537,20 @@
       "title": "Read type parameters directly from class and interface declarations",
       "updated_at": "2026-12-20T03:23:42.239247020+00:00"
     },
+    "ae09485e-6862-427c-b217-5a175ca83ddf": {
+      "author": "Codex",
+      "change_id": "ae09485e-6862-427c-b217-5a175ca83ddf",
+      "created_at": "2026-12-20T10:38:35.296814384+00:00",
+      "description": "Eight focused CLI tests and strict Clippy passed. Plug token scanner now uses a value branch with cursor and slice updates. Passed 123 tests per backend, 138 Mix tests, 14 checks per profile, 198 comparisons, two runs of 502 tests plus 76 doctests and the controlled BEAM suite. Regenerating Plug after field support produced identical library files. The generics case reached a module binding at line 127. An experimental copy with an explicit tally parameter matched all 17 interpreter lines.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "ae1c5c3045bbbe650e30fa75415d64848f078589"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Check value blocks in Plug and isolate the next generics failure",
+      "updated_at": "2026-12-20T10:38:35.526254620+00:00"
+    },
     "ae2defea-a254-4fbd-a603-b3dddc978d76": {
       "author": "Codex",
       "change_id": "ae2defea-a254-4fbd-a603-b3dddc978d76",
@@ -9964,6 +10045,20 @@
       "status": "completed",
       "title": "Match multipart header and body reads at every split of a two-part binary request",
       "updated_at": "2026-12-20T02:53:53.588075895+00:00"
+    },
+    "c12a0dd0-2612-4e62-9ba0-cc78de2c44c7": {
+      "author": "Codex",
+      "change_id": "c12a0dd0-2612-4e62-9ba0-cc78de2c44c7",
+      "created_at": "2026-12-20T10:35:20.799019730+00:00",
+      "description": "Lower a branch plan only at the original evaluation point. Snapshot earlier operands and preserve lexical declaration identities. Both paths define a local result without a nil initializer. Write directly to the assignment target when the entire right side is the selection. Do not lift through closure or recovery boundaries.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "c06f809a25a7aabaf66094fbfdaf9763fb8558c5"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Sequence straight-line local writes within the chosen value branch",
+      "updated_at": "2026-12-20T10:35:21.211820320+00:00"
     },
     "c168c22a-19bc-4ba0-9ec8-371f44cacff8": {
       "author": "Codex",

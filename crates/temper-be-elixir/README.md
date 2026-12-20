@@ -469,7 +469,41 @@ The compiler generates host-facing callback modules from an optional
   updates locals and the shared state only when selected. In a repeated
   condition, each test performs its own updates. For example, starting
   at zero, `while (i++ < 2) {}` exits with `i == 3`. A `break` skips the
-  next test. General assignments in value-producing blocks remain open.
+  next test. Postfix writes through a local object reference use the same
+  ordering. If `p` and `q` name one counter starting at 2, the expression
+  `p.count++ + q.count++` adds 2 and 3 and leaves the counter at 4.
+
+  A value block can contain initialized locals, expression statements,
+  local assignments and field writes through a local receiver. The compiler
+  keeps those operations inside the chosen arm. For example, the following
+  call passes `1, 3, 2` when `flag` is true and `1, 5, 4` otherwise.
+
+  ```temper
+  var n = 1;
+  pack(n, if (flag) { n = n + 1; n + 1 } else { n = 4; 5 }, n)
+  ```
+
+  ```elixir
+  n = 1
+  before = n
+  {n, selected} = if flag do
+    n = temper_wrap((n + 1), 32)
+    selected = temper_wrap((n + 1), 32)
+    {n, selected}
+  else
+    n = 4
+    selected = 5
+    {n, selected}
+  end
+  pack(before, selected, n)
+  ```
+
+  When the full expression assigns an existing local, each arm can write
+  that local directly. The [Plug token scanner](examples/plug/src/token.temper)
+  uses this form to advance past an escaped character while updating the
+  accumulated text and slice start. The pass leaves closures, recovery
+  boundaries and writes that rebind the receiver during evaluation alone.
+
   Early returns of nullable locals and literals can share a lazy `cond`.
   When an `if` arm ends in a direct return and has no alternative work,
   the compiler can put the remaining statements on the miss path. A

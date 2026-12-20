@@ -18,9 +18,11 @@ for each architectural decision.
 
 ## Next Plug work
 
-1. Extend explicit state threading to outer assignments in value blocks.
-   Test evaluation order, short-circuiting, nested scopes and failed branches
-   against the interpreter before moving more connection logic into Temper.
+1. Pass stable module bindings to private helpers when every call site
+   can supply the initialized value. The shared `generics` case now reaches
+   the module-level `tally` map builder used by `bump`. A scratch copy with
+   an explicit parameter matched all 17 interpreter lines. Verify the
+   unchanged fixture before counting it as supported.
 2. Cover shared mutable captures beyond private accumulators. Keep pure
    callbacks free of runtime state and test aliasing across repeated calls.
 3. Expand to arbitrary binaries, iodata and request-body parsers.
@@ -109,8 +111,16 @@ comparison, two updates in one comparison, a shared log, short-circuit
 gating and early exits. A fourth checks that a labelled `continue`
 reaches the post-test from an inner loop and that `break` skips it.
 The same post-test fixture passed on the interpreter, Elixir, Python
-and Rust. Other lazy value expressions and general assignments inside
-expression blocks remain open.
+and Rust.
+
+Value blocks with straight-line updates now thread outer locals through
+selected branches. CLI regressions check argument snapshots, shadowed
+names, logging order, nested short-circuit paths, the final failed loop
+test and direct assignment. The Plug quoted-token scanner exercises this
+lowering with repeated escapes, a trailing backslash and Unicode input.
+Field updates through local receivers also cover aliases, independent
+objects, skipped writes and reads on both sides of a write. Effectful
+receivers and recovery inside value blocks remain open.
 
 ## Collection coverage
 
