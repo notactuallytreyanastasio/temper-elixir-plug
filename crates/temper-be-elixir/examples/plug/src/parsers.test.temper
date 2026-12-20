@@ -1,0 +1,6 @@
+test("only the exact timeout reason changes the parser exception") {
+  let same: fn (String, String): Boolean = fn (a: String, b: String): Boolean { a == b };
+  assert(readFailure<String, Int>("timeout", "timeout", 408, 400, same) == 408);
+  assert(readFailure<String, Int>("closed", "timeout", 408, 400, same) == 400);
+  assert(readFailure<Int, String>(7, 8, "slow", "bad", fn (a: Int, b: Int): Boolean { a == b }) == "bad");
+}

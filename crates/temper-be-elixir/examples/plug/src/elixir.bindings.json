@@ -149,7 +149,7 @@
   },
   {
     "kind": "json_parser", "module": "Temper.Plug.Parsers.JSON",
-    "function": "jsonParams", "accepts": "acceptsJson", "connection": "Temper.Plug.Conn"
+    "function": "jsonParams", "read_failure": "readFailure", "accepts": "acceptsJson", "connection": "Temper.Plug.Conn"
   },
   {"kind": "plug_application", "module": "Temper.Plug.Application", "keys": "Temper.Plug.Keys"},
   {
@@ -165,7 +165,7 @@
   },
   {
     "kind": "form_parser", "module": "Temper.Plug.Parsers.URLENCODED",
-    "function": "parseForm", "connection": "Temper.Plug.Conn",
+    "function": "parseForm", "read_failure": "readFailure", "connection": "Temper.Plug.Conn",
     "query_module": "Temper.Plug.Conn.Query"
   },
   {

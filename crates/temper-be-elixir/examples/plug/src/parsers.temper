@@ -36,3 +36,9 @@ export let acceptsJson(media: String, subtype: String): Boolean {
 export let jsonParams<T>(value: T, object: Boolean, nestAll: Boolean, wrap: fn (T): T): T {
   if (object && !nestAll) { value } else { wrap(value) }
 }
+
+// Reasons and exception modules are opaque host terms. Only the exact
+// timeout sentinel selects the timeout response.
+export let readFailure<R, T>(reason: R, timeout: R, slow: T, invalid: T, same: fn (R, R): Boolean): T {
+  if (same(reason, timeout)) { slow } else { invalid }
+}
