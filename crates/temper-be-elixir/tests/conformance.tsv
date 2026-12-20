@@ -55,7 +55,7 @@ classes-object-literals	Elixir currently requires one module per library
 control-flow-loops	pass
 interfaces-property-members	pass
 semantics-constness	pass
-casts-as-expr	non-literal or mutable module binding
+casts-as-expr	pass
 types-list-operations	pass
 semantics-broken	Error
 semantics-type-checked-locals	BlockValue

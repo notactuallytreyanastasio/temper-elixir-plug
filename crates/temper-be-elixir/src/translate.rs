@@ -1419,6 +1419,9 @@ end"#
                         self.eval(value, lines)?
                     ));
                 }
+                if let Some(protocol) = self.dispatch_protocol(ty) {
+                    return Ok(format!("(not is_nil({protocol}.impl_for({})))", self.eval(value, lines)?));
+                }
                 let class = self.class_type(id, ty)?;
                 Ok(format!("is_struct({}, {class})", self.eval(value, lines)?))
             }
@@ -1426,6 +1429,19 @@ end"#
                 if let Some(test) = self.index_guard(value, self.p.nodes.ty(id)) {
                     return Ok(format!(
                         "(case {} do temper_result when is_integer(temper_result) and temper_result {test} -> temper_result; _ -> throw(:temper_bubble) end)",
+                        self.eval(value, lines)?
+                    ));
+                }
+                if let Some(protocol) = self.dispatch_protocol(self.p.nodes.ty(id)) {
+                    if matches!(self.p.nodes.get(value), Local { .. }) {
+                        let local = self.eval(value, lines)?;
+                        return Ok(format!(
+                            "(case {protocol}.impl_for({local}) do nil -> throw(:temper_bubble); _ -> {local} end)"
+                        ));
+                    }
+                    // Bind the operand once, including when it has effects.
+                    return Ok(format!(
+                        "(case {} do temper_result -> if is_nil({protocol}.impl_for(temper_result)), do: throw(:temper_bubble), else: temper_result end)",
                         self.eval(value, lines)?
                     ));
                 }

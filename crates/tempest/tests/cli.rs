@@ -7344,15 +7344,57 @@ export let same(a: Reader<Int>?, b: Reader<Int>?): Boolean { a == b }
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_protocol_cast_evaluates_the_operand_once() {
+    let source = r#"
+export interface Formatter { public format(key: String): String; }
+class Label extends Formatter {
+  public format(key: String): String { "label:${key}" }
+}
+let observe(x: AnyValue?): AnyValue? { console.log("once"); x }
+export let accepts(value: AnyValue?): Boolean { value is Formatter }
+export let attempt(value: AnyValue?): String {
+  (observe(value) as Formatter).format("id") orelse "missing"
+}
+console.log("${accepts(new Label())} ${accepts(null)} ${accepts(42)}");
+console.log(attempt(new Label()));
+console.log(attempt(null));
+"#;
+    with_library("elixir-protocol-cast", &[("main.temper", source)], |dir| {
+        for backend in ["interp", "elixir"] {
+            if backend == "elixir" && temper_be_testkit::tool("ELIXIR", "elixir").is_none() {
+                continue;
+            }
+            let (code, out, err) = tempest(&["run", "-w", dir, "--library", "a", "-b", backend]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert_eq!(out, "true false false\nonce\nlabel:id\nonce\nmissing\n");
+            assert!(err.is_empty(), "{err}");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_protocols_allow_exunit_implementations() {
     let source = r#"export interface Formatter { public format(key: String): String; }
 export let render(value: Formatter): String { value.format("id") }
+export let accepts(value: AnyValue?): Boolean { value is Formatter }
+export let attempt(value: AnyValue?): String {
+  (value as Formatter).format("id") orelse "missing"
+}
 "#;
     let tests = r#"interface TestFormatter extends Formatter {}
 class Stub extends TestFormatter {
   public format(key: String): String { "test:${key}" }
 }
-test("test double") { assert(render(new Stub()) == "test:id"); }
+test("test double") {
+  assert(render(new Stub()) == "test:id");
+  assert(accepts(new Stub()));
+  assert(!accepts(null));
+  assert(!accepts("stub"));
+  assert(attempt(new Stub()) == "test:id");
+  assert(attempt(null) == "missing");
+  assert(attempt(42) == "missing");
+}
 "#;
     with_library(
         "elixir-protocol-double",

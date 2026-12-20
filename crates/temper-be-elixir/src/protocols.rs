@@ -7,6 +7,21 @@ use temper_tmpl::{
 };
 
 impl Generator<'_> {
+    // Only ordinary dispatch interfaces emit a protocol. Marker interfaces,
+    // static namespaces and native functions have no impl_for/1 to call.
+    pub(super) fn dispatch_protocol(&self, ty: temper_tmpl::TypeId) -> Option<String> {
+        let target = nominal_decl(self.p, ty)?;
+        self.p.modules[0].all_items().find_map(|id| {
+            let Node::Interface { decl, members } = self.p.nodes.get(id) else {
+                return None;
+            };
+            (target == decl
+                && !self.p.decls.get(decl).facts.contains(Facts::FUN)
+                && !self.static_only(members))
+            .then(|| self.module_name(decl))
+        })
+    }
+
     // Static functions and constants never take a dispatch receiver.
     // A purely static interface needs a module but no protocol or impl.
     pub(super) fn static_only(&self, members: Kids) -> bool {
