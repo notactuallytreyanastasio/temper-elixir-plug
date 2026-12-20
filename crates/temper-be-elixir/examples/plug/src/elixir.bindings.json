@@ -38,6 +38,11 @@
     "function": "jsonParams", "accepts": "acceptsJson", "connection": "Temper.Plug.Conn"
   },
   {
+    "kind": "upload", "module": "Temper.Plug.Upload",
+    "function": "reserveUpload", "transfer": "transferUpload"
+  },
+  {
+    "upload": "Temper.Plug.Upload",
     "kind": "multipart_parser", "module": "Temper.Plug.Parsers.MULTIPART",
     "function": "multipartField", "accepts": "acceptsMultipart", "reader": "readWhile",
     "connection": "Temper.Plug.Conn", "query_module": "Temper.Plug.Conn.Query",

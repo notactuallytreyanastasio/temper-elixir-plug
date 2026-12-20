@@ -3343,6 +3343,14 @@ fn elixir_plug_string_and_branch_semantics() {
             include_str!("../../temper-be-elixir/examples/plug/src/body.temper"),
         ),
         (
+            "uploads.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/uploads.temper"),
+        ),
+        (
+            "uploads.test.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/uploads.test.temper"),
+        ),
+        (
             "sessions.temper",
             include_str!("../../temper-be-elixir/examples/plug/src/sessions.temper"),
         ),
@@ -3487,6 +3495,8 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(adapters.contains("Temper.A.accepts_multipart(type, subtype)"));
         assert!(adapters.contains("Temper.Plug.Conn.read_part_body(current, opts)"));
         assert!(adapters.contains("Temper.Plug.Conn.Query.decode_each({name, body}, acc)"));
+        assert!(adapters.contains(r#"path = Temper.Plug.Upload.random_file!("multipart")"#));
+        assert!(adapters.contains("%Plug.Upload{"));
         assert!(!adapters.contains(":temper_multipart"));
         assert!(!adapters.contains("Temper.A.read_body("));
         assert!(!adapters.contains("Plug.Conn.read_body("));
@@ -3636,7 +3646,7 @@ fn elixir_plug_string_and_branch_semantics() {
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 168 of 168\n"), "{out}{err}");
+            assert!(out.ends_with("Tests passed: 172 of 172\n"), "{out}{err}");
         }
         // Recompile the real cookie encoder with a builder in place of its
         // interpolation. Require the same pure host ABI and exact Elixir.
@@ -3696,6 +3706,7 @@ fn elixir_plug_string_and_branch_semantics() {
         );
         let legacy = manifest
             .lines()
+            .filter(|line| !line.contains(r#""upload":"#))
             .filter(|line| !line.contains(r#""helpers":"#))
             .filter(|line| !line.contains(r#""resolver":"#))
             .filter(|line| !line.contains(r#""multipart":"#) && !line.contains(r#""json":"#))
@@ -3706,11 +3717,17 @@ fn elixir_plug_string_and_branch_semantics() {
         assert_eq!(code, 0, "{out}{err}");
         let legacy =
             fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
+        assert!(legacy.contains(r#"path = Plug.Upload.random_file!("multipart")"#));
         assert!(!legacy.contains("def init_test_session("));
         assert!(legacy.contains("other -> Plug.Session.Store.get(other)"));
         assert!(legacy.contains(r#""MULTIPART" -> Plug.Parsers.MULTIPART"#));
         assert!(legacy.contains(r#""JSON" -> Plug.Parsers.JSON"#));
         for (name, wrong, error) in [
+            (
+                r#""upload": "Temper.Plug.Upload""#,
+                r#""upload": "Temper.Plug.Conn""#,
+                "multipart_parser requires upload",
+            ),
             (
                 "Temper.Plug.Parsers.JSON",
                 "Missing.Json",

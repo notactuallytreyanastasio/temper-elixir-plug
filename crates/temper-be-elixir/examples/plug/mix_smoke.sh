@@ -103,6 +103,20 @@ defmodule ConsumerTest do
     assert Temper.Plug.Conn.get_req_header(clean, "cookie") == []
   end
 
+  test "stopping the generated application cleans its uploads and leaves Plug running" do
+    path = Temper.Plug.Upload.random_file!("owned")
+    upstream = Plug.Upload.random_file!("reference")
+    try do
+      assert :ok = Application.stop(:temper_middleware)
+      refute File.exists?(path)
+      refute File.dir?(Path.dirname(path))
+      assert File.exists?(upstream)
+    after
+      {:ok, _} = Application.ensure_all_started(:temper_middleware)
+    end
+    assert is_pid(Process.whereis(Temper.Plug.Upload))
+  end
+
   test "generated multipart reads resume across a buffered boundary" do
     wire = "--xyz\r\nX-Part: first\r\n\r\nbody\r\n--xyz--\r\n"
     input = Plug.Test.conn(:post, "/", wire)
@@ -121,6 +135,9 @@ defmodule ConsumerTest do
     parsed = Temper.Plug.Parsers.call(input, opts)
     assert %{"pic" => %Plug.Upload{path: path, filename: "photo.bin"}, "keep" => "1"} = parsed.params
     assert File.read!(path) == <<255, 0, 13>>
+    assert is_pid(Process.whereis(Temper.Plug.Upload))
+    assert :ok = Temper.Plug.Upload.give_away(parsed.params["pic"], self())
+    assert {:error, :unknown_path} = Plug.Upload.give_away(path, self())
   end
 
   test "generated transport reads and delivers a request without a Plug.Test payload" do

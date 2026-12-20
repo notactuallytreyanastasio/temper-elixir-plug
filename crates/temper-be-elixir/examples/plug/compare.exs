@@ -212,12 +212,67 @@ defmodule PlugParityTest do
   import Plug.Test
 
   setup_all do
+    unless Process.whereis(Temper.Plug.Upload), do: start_supervised!(Temper.Plug.Upload)
     unless Process.whereis(Plug.Crypto.Application),
       do: Plug.Crypto.Application.start(:normal, [])
 
     unless Process.whereis(Plug.Application), do: Plug.Application.start(:normal, [])
 
     :ok
+  end
+
+  defp wait_for_removal(path, attempts \\ 100)
+  defp wait_for_removal(path, 0), do: refute(File.exists?(path))
+  defp wait_for_removal(path, attempts) do
+    if File.exists?(path) do
+      Process.sleep(10)
+      wait_for_removal(path, attempts - 1)
+    end
+  end
+
+  test "upload transfer rejects unknown paths and stale owners without deleting the file" do
+    for api <- [Plug.Upload, Temper.Plug.Upload] do
+      owner = self()
+      recipient = spawn(fn -> receive do :done -> :ok end end)
+      on_exit(fn -> send(recipient, :done) end)
+      path = api.random_file!("part")
+      assert {:error, :unknown_path} = api.give_away(path <> ".missing", recipient)
+      assert {:error, :unknown_path} = api.give_away(path, owner, recipient)
+      assert :ok = api.give_away(%Plug.Upload{path: path}, recipient)
+      assert {:error, :unknown_path} = api.give_away(path, recipient, owner)
+      assert File.exists?(path)
+      send(recipient, :done)
+      wait_for_removal(path)
+    end
+  end
+
+  test "only one concurrent transfer wins and stale monitor messages cannot delete the upload" do
+    owner = self()
+    path = Temper.Plug.Upload.random_file!("race")
+    assert :ok = Temper.Plug.Upload.give_away(path, owner)
+    recipients = for _ <- 1..12, do: spawn(fn -> receive do :done -> :ok end end)
+    on_exit(fn -> Enum.each(recipients, &send(&1, :done)) end)
+    results = recipients |> Task.async_stream(fn pid ->
+      {pid, Temper.Plug.Upload.give_away(path, pid, owner)}
+    end) |> Enum.map(fn {:ok, result} -> result end)
+    assert [{winner, :ok}] = Enum.filter(results, fn {_, reply} -> reply == :ok end)
+    assert Enum.count(results, fn {_, r} -> r == {:error, :unknown_path} end) == 11
+    send(Temper.Plug.Upload, {:DOWN, make_ref(), :process, winner, :normal})
+    assert :ok = Temper.Plug.Upload.give_away(path, owner, winner)
+    assert File.exists?(path)
+    assert :ok = Temper.Plug.Upload.give_away(path, winner)
+    send(winner, :done)
+    wait_for_removal(path)
+  end
+
+  test "upload paths stay under the generated private directory" do
+    for prefix <- ["../escape", "sub/path", "sub\\path", <<0>>] do
+      assert_raise ArgumentError, fn -> Temper.Plug.Upload.random_file(prefix) end
+    end
+    path = Temper.Plug.Upload.random_file!("part")
+    assert Bitwise.band(File.stat!(Path.dirname(path)).mode, 0o777) == 0o700
+    assert {:error, :unknown_path} = Plug.Upload.give_away(path, self())
+    assert File.exists?(path)
   end
 
   test "ETS hits refresh only the timestamp and misses leave the table empty" do
