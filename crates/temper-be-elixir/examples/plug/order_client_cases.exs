@@ -93,16 +93,17 @@ defmodule Consumer.OrderClientTest do
     {sent.halted, response}
   end
 
+  defp upstream, do: {Plug.Test, Plug.Conn, Plug, &reference/1, &reference_audit/2}
+
+  defp generated do
+    {Temper.Plug.Test, Temper.Plug.Conn, Temper.Plug, &Temper.Orders.require_order/1,
+     &Temper.Orders.audit_order/2}
+  end
+
   test "Temper callbacks capture request labels and update pending responses in LIFO order" do
-    upstream = {Plug.Test, Plug.Conn, Plug, &reference/1, &reference_audit/2}
-
-    generated =
-      {Temper.Plug.Test, Temper.Plug.Conn, Temper.Plug, &Temper.Orders.require_order/1,
-       &Temper.Orders.audit_order/2}
-
     for method <- [:post, :head], ids <- [[], [""], ["A", "B"], ["A-42"]] do
       label = "audit-#{method}-#{length(ids)}"
-      assert audited(generated, method, ids, label) === audited(upstream, method, ids, label)
+      assert audited(generated(), method, ids, label) === audited(upstream(), method, ids, label)
     end
   end
 
@@ -120,5 +121,71 @@ defmodule Consumer.OrderClientTest do
   test "late callback registration preserves the sent response and raises Plug's error" do
     assert late_audit(Temper.Plug.Test, Temper.Plug.Conn, &Temper.Orders.audit_order/2) ===
              late_audit(Plug.Test, Plug.Conn, &reference_audit/2)
+  end
+
+  defp failed_audit({client, api, plug, gate, audit}, method, ids, label) do
+    trace = make_ref()
+
+    observe = fn phase ->
+      fn pending ->
+        send(self(), {trace, phase, pending.status})
+        pending
+      end
+    end
+
+    conn =
+      client.conn(method, "/orders")
+      |> api.prepend_req_headers(Enum.map(ids, &{"x-order-id", &1}))
+      |> api.register_before_send(observe.(:outer))
+      |> audit.(label)
+      |> api.register_before_send(observe.(:inner))
+
+    error =
+      assert_raise Module.concat(conn.__struct__, InvalidHeaderError), fn ->
+        plug.run(conn, [gate, &api.send_resp(&1, 202, "accepted")])
+      end
+
+    assert_received {^trace, :inner, status}
+    refute_received {^trace, _, _}
+    unsent = assert_raise RuntimeError, ~r/no sent response/, fn -> client.sent_resp(conn) end
+    {status, Exception.message(error), Exception.message(unsent)}
+  end
+
+  test "a bad audit value stops remaining callbacks before adapter delivery" do
+    for method <- [:post, :head],
+        {ids, status} <- [{[], 400}, {["A", "B"], 422}, {["A-42"], 202}],
+        label <- ["bad\rvalue", "bad\nvalue"] do
+      expected = failed_audit(upstream(), method, ids, label)
+      assert {^status, _, _} = expected
+      assert failed_audit(generated(), method, ids, label) === expected
+    end
+  end
+
+  defp interleaved({client, api, plug, gate, audit}, first_method, second_method) do
+    prepare = fn method, id ->
+      client.conn(method, "/orders")
+      |> api.put_req_header("x-order-id", id)
+      |> audit.("audit-" <> id)
+    end
+
+    first = prepare.(first_method, "A")
+    second = prepare.(second_method, "B")
+    finish = fn conn -> plug.run(conn, [gate, &api.send_resp(&1, 202, "accepted")]) end
+    finish.(second)
+    assert_raise RuntimeError, ~r/no sent response/, fn -> client.sent_resp(first) end
+    finish.(first)
+
+    for {conn, id} <- [{first, "A"}, {second, "B"}] do
+      {202, headers, _} = response = client.sent_resp(conn)
+      assert {"x-order-id", id} in headers
+      assert {"x-order-audit", "audit-" <> id} in headers
+      response
+    end
+  end
+
+  test "two pending requests completed in reverse order keep their own callbacks and responses" do
+    for {first, second} <- [post: :head, head: :post] do
+      assert interleaved(generated(), first, second) === interleaved(upstream(), first, second)
+    end
   end
 end
