@@ -3576,3 +3576,43 @@ fn elixir_rejects_invalid_header_bindings() {
         }
     });
 }
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_comparisons_and_fixed_width_bits() {
+    let source = r#"
+export let compare(a: Float64, b: Float64): Int { a <=> b }
+export let less(a: Float64, b: Float64): Boolean { a < b }
+export let same(a: Float64, b: Float64): Boolean { a == b }
+export let shift(a: Int64, n: Int): Int64 { a >>> n }
+export let bits(a: Int, b: Int): Int { ((a & b) | (~a)) ^ b }
+test("total ordering of finite floats") {
+  assert(compare(-0.0, 0.0) == -1);
+  assert(compare(0.0, -0.0) == 1);
+  assert(compare(-0.0, -0.0) == 0);
+  assert(less(-0.0, 0.0));
+  assert(!same(-0.0, 0.0));
+  assert(same(2.5, 2.5));
+  assert((false <=> true) == -1);
+}
+test("shift distances wrap and results stay signed") {
+  assert(shift(-1i64, 64) == -1i64);
+  assert(shift(-1i64, -1) == 1i64);
+  assert(shift(-1i64, 1) == 9223372036854775807i64);
+  assert((-7 >> 1) == -4);
+  assert((-1 >>> 32) == -1);
+  assert((-1 >>> 1) == 2147483647);
+  assert((1 << 33) == 2);
+  assert((1 << 31) == -2147483648);
+  assert((1i64 << 63) < 0i64);
+  assert(bits(5, 3) == -8);
+}
+"#;
+    with_library("elixir-bits", &[("ops.temper", source)], |dir| {
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 4 of 4\n"), "{out}{err}");
+        }
+    });
+}

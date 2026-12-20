@@ -964,8 +964,24 @@ impl Generator<'_> {
                         _ => {}
                     }
                 }
-                operation(name, &self.args(args, lines)?, self.needs_wrap)
-                    .ok_or_else(|| self.unsupported(id, name))
+                let args = self.args(args, lines)?;
+                if name.ends_with(".cmp")
+                    || matches!(
+                        name,
+                        "Float64.eq" | "Float64.lt" | "Float64.le" | "Float64.gt" | "Float64.ge"
+                    )
+                {
+                    self.helpers
+                        .borrow_mut()
+                        .insert(include_str!("compare.ex").trim_end());
+                    let cmp = format!("temper_compare({})", args.join(", "));
+                    if name.ends_with(".cmp") {
+                        return Ok(cmp);
+                    }
+                    return operation(name, &[cmp, "0".into()], self.needs_wrap)
+                        .ok_or_else(|| self.unsupported(id, name));
+                }
+                operation(name, &args, self.needs_wrap).ok_or_else(|| self.unsupported(id, name))
             }
             _ => Err(self.unsupported(id, self.p.nodes.kind(id).name())),
         }
@@ -982,6 +998,22 @@ fn operation(name: &str, args: &[String], needs_wrap: &std::cell::Cell<bool>) ->
     let value = match (op, args) {
         ("not", [a]) => return Some(format!("(not {a})")),
         ("neg", [a]) => format!("(-{a})"),
+        ("bitNot", [a]) => format!("Bitwise.bnot({a})"),
+        ("bitAnd", [a, b]) => format!("Bitwise.band({a}, {b})"),
+        ("bitOr", [a, b]) => format!("Bitwise.bor({a}, {b})"),
+        ("bitXor", [a, b]) => format!("Bitwise.bxor({a}, {b})"),
+        ("shl" | "shr" | "ushr", [a, b]) => {
+            let bits = width?;
+            let count = format!("Bitwise.band({b}, {})", bits - 1);
+            match op {
+                "shl" => format!("Bitwise.bsl({a}, {count})"),
+                "shr" => format!("Bitwise.bsr({a}, {count})"),
+                _ => format!(
+                    "Bitwise.bsr(Bitwise.band({a}, {}), {count})",
+                    (1_u128 << bits) - 1
+                ),
+            }
+        }
         ("div" | "divSafe" | "mod" | "modSafe", [a, b]) if width.is_some() => {
             let f = if op.starts_with("div") { "div" } else { "rem" };
             format!("(try do {f}({a}, {b}) rescue ArithmeticError -> throw(:temper_bubble) end)")
@@ -1004,7 +1036,7 @@ fn operation(name: &str, args: &[String], needs_wrap: &std::cell::Cell<bool>) ->
         _ => return None,
     };
     match (width, op) {
-        (Some(bits), "add" | "sub" | "mul" | "neg" | "div" | "divSafe") => {
+        (Some(bits), "add" | "sub" | "mul" | "neg" | "div" | "divSafe" | "shl" | "ushr") => {
             needs_wrap.set(true);
             Some(format!("temper_wrap({value}, {bits})"))
         }

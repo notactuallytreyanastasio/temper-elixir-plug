@@ -52,6 +52,7 @@ pub(super) const RESERVED: &[&str] = &[
     "__info__",
     "module_info",
     "temper_wrap",
+    "temper_compare",
     "temper_get",
     "temper_at",
     "temper_boundary",
