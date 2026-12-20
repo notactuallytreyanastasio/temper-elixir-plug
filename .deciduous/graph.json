@@ -1210,6 +1210,16 @@
       "to_change_id": "7b0825ff-621b-4ffd-bffe-1a0cf0c8e03b",
       "weight": 1.0
     },
+    "237dabcf99cdd08daabe": {
+      "author": "Codex",
+      "created_at": "2026-12-20T21:56:50.534503685+00:00",
+      "edge_id": "237dabcf99cdd08daabe",
+      "edge_type": "leads_to",
+      "from_change_id": "b92a6b77-a8e6-4ad8-ad3b-582601388d1e",
+      "rationale": "Native date matching in the router verifies the values before Elixir serializes them.",
+      "to_change_id": "e7ec84e4-cd6e-42ad-8376-2c50f91f858c",
+      "weight": 1.0
+    },
     "238dd9e9b7323e8821a8": {
       "author": "Codex",
       "created_at": "2026-12-20T21:19:28.179646495+00:00",
@@ -5020,6 +5030,16 @@
       "to_change_id": "447d6883-a591-4073-828c-0ca53dd499dc",
       "weight": 1.0
     },
+    "8ff4346163e4093797f9": {
+      "author": "Codex",
+      "created_at": "2026-12-20T21:54:53.641415022+00:00",
+      "edge_id": "8ff4346163e4093797f9",
+      "edge_type": "leads_to",
+      "from_change_id": "2f899658-dc77-4360-becc-e9317bfd5c34",
+      "rationale": "Compare the shared date program and edge inputs with the interpreter, then exercise serialization, errors and recovery through Cowboy.",
+      "to_change_id": "b92a6b77-a8e6-4ad8-ad3b-582601388d1e",
+      "weight": 1.0
+    },
     "901613280dca808021a2": {
       "author": "Codex",
       "created_at": "2026-12-20T12:32:25.937052633+00:00",
@@ -7478,6 +7498,16 @@
       "from_change_id": "aaf13f8f-ee48-4593-a853-93a7090ce681",
       "rationale": "Avoid raising and catching for every bare key",
       "to_change_id": "32c054f1-b026-48ca-b11c-774bdf9dcc67",
+      "weight": 1.0
+    },
+    "dde4eab394da59e8b433": {
+      "author": "Codex",
+      "created_at": "2026-12-20T21:56:51.644307619+00:00",
+      "edge_id": "dde4eab394da59e8b433",
+      "edge_type": "leads_to",
+      "from_change_id": "e7ec84e4-cd6e-42ad-8376-2c50f91f858c",
+      "rationale": "Extend input handling with structural patterns and compare observed results to the interpreter.",
+      "to_change_id": "913e9163-dbf0-40a3-9c89-4c8977bd05fd",
       "weight": 1.0
     },
     "de6605e10f24120d29c7": {
@@ -10903,9 +10933,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Connect Temper calendar dates to native Elixir Date and verify typed date inputs in Plug",
-      "updated_at": "2026-12-20T21:48:44.780315510+00:00"
+      "updated_at": "2026-12-20T21:56:50.753376605+00:00"
     },
     "2fa1ff48-a8a6-4e30-b778-3d1728fa8af3": {
       "author": "Codex",
@@ -15650,6 +15680,19 @@
       "title": "List operations match all 68 lines and Plug RewriteOn uses a direct reducer",
       "updated_at": "2026-12-20T06:05:30.241349410+00:00"
     },
+    "913e9163-dbf0-40a3-9c89-4c8977bd05fd": {
+      "author": "Codex",
+      "change_id": "913e9163-dbf0-40a3-9c89-4c8977bd05fd",
+      "created_at": "2026-12-20T21:56:51.430286614+00:00",
+      "description": "Start with regex/match and regex/zero-advance in the shared inventory. Exercise found, full matching, Unicode and capture boundaries, plus malformed inputs and same-connection recovery on a route. Keep the connected Date adapter limitation explicit until cross-backend frontend support is verified.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Support std/regex matching and captures through an observable Plug input",
+      "updated_at": "2026-12-20T21:56:51.430286614+00:00"
+    },
     "918b391b-35a6-4b63-8e2e-685c74e6d724": {
       "author": "Codex",
       "change_id": "918b391b-35a6-4b63-8e2e-685c74e6d724",
@@ -17400,6 +17443,19 @@
       "status": "completed",
       "title": "Register Elixir build and run targets",
       "updated_at": "2026-12-19T17:59:01.735040902+00:00"
+    },
+    "b92a6b77-a8e6-4ad8-ad3b-582601388d1e": {
+      "author": "Codex",
+      "change_id": "b92a6b77-a8e6-4ad8-ad3b-582601388d1e",
+      "created_at": "2026-12-20T21:54:53.124660683+00:00",
+      "description": "Use Date.new, Date.utc_today and Date.to_iso8601. Preserve signed Int32 parsing and arithmetic, including the standard minimum-year weekday overflow. Keep wider years in the language. The anniversary route accepts canonical four-digit dates and returns native dates to Plug. Direct JSON date methods work. The frontend intentionally skips deriving Date.jsonAdapter for the connected class, so leave that cross-backend concern separate.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Represent calendar values with native Elixir Date and validate wire spelling in Temper",
+      "updated_at": "2026-12-20T21:54:53.124660683+00:00"
     },
     "b9ee4859-14b3-4497-91e1-71e1b650e6d8": {
       "author": "Codex",
@@ -19534,6 +19590,20 @@
       "status": "completed",
       "title": "All eight multipart task lifecycles match Plug in both Mix consumers",
       "updated_at": "2026-12-20T19:05:35.869777036+00:00"
+    },
+    "e7ec84e4-cd6e-42ad-8376-2c50f91f858c": {
+      "author": "Codex",
+      "change_id": "e7ec84e4-cd6e-42ad-8376-2c50f91f858c",
+      "created_at": "2026-12-20T21:56:50.346480597+00:00",
+      "description": "0f218e4 removes single-producer warnings, b8bbe6a connects calendar dates and direct JSON methods, 334b1a7 tests native Date responses. Of 94 cases, 75 match both backends, one is IR-only and 18 are open with no network deferrals. Verified 16 shared date outputs, 27 boundary and JSON comparisons, 9 CLI tests, 8 backend units, 172 Plug tests per backend, 325 host and 146 native checks, 3 reference and 5 checks per replacement over Cowboy including 720 parser responses and 1440 telemetry events. Precompiled replacement passed 362 exports, 565 tests and 76 doctests. Date.jsonAdapter remains unavailable in frontend-generated schemas.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "334b1a7085a4d7bd88882bfefe0f24356b422db1"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Native Elixir dates pass the full shared date fixture and 216 calendar requests",
+      "updated_at": "2026-12-20T21:56:51.068887890+00:00"
     },
     "e8becf24-e8e9-4d68-a667-b0245d2a238f": {
       "author": "Robert  Grayson",

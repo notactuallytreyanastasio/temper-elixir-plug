@@ -267,6 +267,33 @@ The compiler still rejects captures of functions with optional parameters.
 A dependency may log inside a default expression. Executing a log during
 dependency initialization remains unsupported.
 
+## Calendar dates with std/temporal
+
+Temper dates cross the Elixir boundary as `%Date{}` values in the ISO
+calendar. The constructor uses `Date.new/3` and invalid dates bubble.
+`Date.today()` uses UTC. The day of the week runs from Monday (1)
+through Sunday (7). `Date.yearsBetween` counts anniversaries using the
+month and day and rounds down, including for negative intervals.
+
+| Start | End | Years |
+| --- | --- | --- |
+| 2020-02-29 | 2021-02-28 | 0 |
+| 2020-02-29 | 2021-03-01 | 1 |
+| 2021-03-01 | 2020-02-29 | -2 |
+
+The [Plug example](examples/plug/README.md#calendar-dates-over-cowboy)
+requires canonical four-digit years. Temper’s own `fromIsoString` accepts
+a wider range. It reads a year field of at least four code points followed
+by two two-character fields. Each component uses the standard Int32
+parser. For example, `-001-01-01` formats as `-0001-01-01`.
+The backend preserves Int32 wrapping in year differences and in the
+weekday calculation for the minimum Int32 year.
+
+Direct `Date.decodeFromJson` and `date.encodeToJson` read and write
+JSON strings. The frontend currently reports a missing `Date.jsonAdapter`
+when deriving an `@json` record with a Date field. The Plug example
+parses strings in Temper and returns native dates for Elixir to encode.
+
 ## Writing JSON with std/json
 
 The [profile response](examples/plug/src/profile.temper) uses two

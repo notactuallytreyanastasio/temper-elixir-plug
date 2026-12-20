@@ -30,7 +30,7 @@ compiler path supplied in `TEMPER`.
 It checks SHA-256 digests of nine Hex archives and the upstream source
 archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
-loads the compiled middleware application and runs its 170 generated tests
+loads the compiled middleware application and runs its 172 generated tests
 plus two [request pipeline checks](request_pipeline_cases.exs),
 six [custom parser checks](parser_chain_cases.exs),
 seven [multipart pipeline checks](upload_pipeline_cases.exs),
@@ -701,6 +701,29 @@ The client checks the JSON error object, status, content type, length,
 request ID and telemetry for failures. The 216 subscription responses
 across three builds are included in the parser totals below.
 
+### Calendar dates over Cowboy
+
+The next twelve POST requests exercise `/anniversaries`. The router
+takes `start` and `asOf` from JSON body parameters. A competing query
+value for `start` cannot override them. The [Temper handler](src/anniversary.temper)
+accepts canonical `YYYY-MM-DD` dates, including year zero. The router
+matches two native Elixir `%Date{}` values before encoding the response.
+The upstream reference uses Elixir's ISO parser directly.
+
+A request with `{"start":"2020-02-29","asOf":"2021-02-28"}` returns
+200 with the following JSON fields.
+
+```json
+{"start":"2020-02-29","asOf":"2021-02-28","weekday":6,"years":0}
+```
+
+March 1 raises the year count to one. The reverse interval returns
+negative two. Tests also cover a two-digit year padded with zeroes,
+year zero, the leap centuries 2000 and 2400, and a successful request
+after failures. Invalid leap days in 1900 and 2100, a short month,
+a timestamp and a null start each return 422. The 216 calendar exchanges
+across the three builds are included in the totals below.
+
 ### Multipart uploads over Cowboy
 
 On the same socket the client sends six multipart requests to
@@ -720,32 +743,32 @@ query value, without relying on a particular temporary path.
 | Empty filename | No file parameter and the caption intact |
 
 A final JSON request to `/json/after` returns only its own route ID.
-The 28 requests run on each of three connections over cleartext and
+The 40 requests run on each of three connections over cleartext and
 verified TLS. HTTP/1.1 uses one connection with content lengths and
 another with chunked requests. HTTP/2 uses successive streams and retains
 header compression state. The large upload spans multiple request and
 response DATA frames.
 
 Plug 1.18.1 and both replacement builds (precompiled and Mix-built
-plug_cowboy) each run 168 exchanges. Across all builds this gives 162 initial
-JSON and error cases, 216 subscription cases, 108 multipart cases and
-18 follow-ups. Of these 504 requests, 336 use HTTP/1.1 and 168 use HTTP/2. The in-process matrix and
+plug_cowboy) each run 240 exchanges. Across all builds this gives 162 initial
+JSON and error cases, 216 subscription cases, 216 calendar cases, 108 multipart
+cases and 18 follow-ups. Of these 720 requests, 480 use HTTP/1.1 and 240 use HTTP/2. The in-process matrix and
 streaming scenarios below are counted separately.
 
 ### Request IDs over Cowboy
 
-The 504 parser exchanges above also check request correlation. Each
-28-request connection cycles through no ID, a client ID, a short ID and
+The 720 parser exchanges above also check request correlation. Each
+40-request connection cycles through no ID, a client ID, a short ID and
 a 200-byte client ID. TLS shifts that cycle by one place so every input,
 including each 400, 415 and 422, runs with a supplied and a generated ID.
-The client checks all 28 IDs are distinct on the connection.
+The client checks all 40 IDs are distinct on the connection.
 
 The router runs RequestId and Telemetry before parsing. For every response
 the test compares the single wire header with the connection assign and
 Logger metadata captured by the request process at both start and stop.
 Both events must name the same process and path. The stop status must
-match the wire status. Across all three builds this checks 252 supplied IDs,
-252 generated IDs and 1,008 telemetry events without adding any requests.
+match the wire status. Across all three builds this checks 360 supplied IDs,
+360 generated IDs and 1,440 telemetry events without adding any requests.
 
 ### Cancelling multipart uploads over Cowboy
 
@@ -766,7 +789,7 @@ The worker must exit with `:shutdown` without a response stop event.
 The test waits for both paths to disappear before the follow-up. Across
 cleartext and verified TLS on upstream Plug and the two replacement
 builds, this covers 12 HTTP/1.1 disconnects, six HTTP/2 resets and 36
-file removals. These interrupted requests are separate from the 504
+file removals. These interrupted requests are separate from the 720
 completed parser exchanges.
 
 ### Static files over Cowboy
