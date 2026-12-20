@@ -6,6 +6,8 @@ Application.put_env(:plug, :validate_header_keys_during_test, true)
 
 defmodule Upstream do
   @files %{
+    "plug/parsers/json_test" =>
+      "76800492755f0ac391e7f1a5f05e156e29ad03bdbe8da0669322f67ff0451c06",
     "plug/conn/utils_test" => "27e477015cf6b1ff71ee1f75221230e39c05706fa38e538be59a736c2e947344",
     "lib/plug/conn/utils.ex" =>
       "c8941f164a0b48895cd81bae73f186d6a27538c6a656d10771695eb4ebd8fe29",
@@ -251,7 +253,8 @@ defmodule Upstream do
   defp redirect(form, suite) do
     Macro.prewalk(form, fn
       {{:., dot, [{:__aliases__, meta, parts}, name]}, call, args}
-      when suite in ["conn", "parsers"] and parts in [[:Plug, :Conn], [:Conn]] and is_list(args) and
+      when suite in ["conn", "parsers", "parsers/json"] and parts in [[:Plug, :Conn], [:Conn]] and
+             is_list(args) and
              {name, length(args)} in @conn ->
         {{:., dot, [{:__aliases__, meta, [:Temper, :Plug, :Conn]}, name]}, call, args}
 
@@ -261,7 +264,7 @@ defmodule Upstream do
       {:__aliases__, meta, [:Plug, module]} when module in [:Head, :MethodOverride, :Session] ->
         {:__aliases__, meta, [:Temper, :Plug, module]}
 
-      {:__aliases__, meta, [:Plug, :Parsers]} when suite == "parsers" ->
+      {:__aliases__, meta, [:Plug, :Parsers]} when suite in ["parsers", "parsers/json"] ->
         {:__aliases__, meta, [:Temper, :Plug, :Parsers]}
 
       {:__aliases__, meta, [:Plug, :Conn, :Query]} when suite in ["conn/query", "parsers"] ->
@@ -298,7 +301,7 @@ defmodule Upstream do
         "html" ->
           {Plug.HTML, Temper.Plug.HTML, [html_escape: 1, html_escape_to_iodata: 1]}
 
-        "parsers" ->
+        suite when suite in ["parsers", "parsers/json"] ->
           {Plug.Conn, Temper.Plug.Conn, [put_req_header: 3]}
 
         "dispatcher" ->
@@ -424,6 +427,21 @@ defmodule Upstream do
           dispatcher_module.init(parsers: [name])
       end
 
+      for name <- [:json, Plug.Parsers.JSON] do
+        {[
+           {Temper.Plug.Parsers.JSON,
+            {{Temper.Plug.Conn, :read_body, []}, {String, :upcase, []}, []}}
+         ], [], 1_000_000,
+         true} =
+          dispatcher_module.init(parsers: [name], json_decoder: {String, :upcase, []})
+      end
+
+      {_, json} = List.keyfind(modules, Temper.Plug.Parsers.JSON, 0)
+      {:ok, {_, [imports: json_calls]}} = :beam_lib.chunks(json, [:imports])
+      true = {Temper.Middleware, :accepts_json, 2} in json_calls
+      true = {Temper.Middleware, :json_params, 4} in json_calls
+      false = Enum.any?(json_calls, fn {mod, _, _} -> mod in [Plug.Conn, Plug.Parsers.JSON] end)
+
       for name <- [:multipart, Plug.Parsers.MULTIPART] do
         {[
            {Temper.Plug.Parsers.MULTIPART,
@@ -547,6 +565,7 @@ defmodule Upstream do
             "conn/query",
             "conn/utils",
             "parsers",
+            "parsers/json",
             "plug"
           ] do
         {path, {:defmodule, meta, [module, [do: {:__block__, block, forms}]]}} =
@@ -585,8 +604,8 @@ defmodule Upstream do
         {compiled, beam} = List.keyfind(modules, Module.concat(parts), 0)
         verify_imports!(name, mode, beam)
 
-        if name == "parsers" do
-          {_, reader} = List.keyfind(modules, Plug.ParsersTest.BodyReader, 0)
+        if name in ["parsers", "parsers/json"] do
+          {_, reader} = List.keyfind(modules, Module.concat(compiled, BodyReader), 0)
           verify_imports!("parser_reader", mode, reader)
 
           verify_imports!("dispatcher", mode, beam)
@@ -602,7 +621,7 @@ defmodule Upstream do
         count
       end
 
-    [3, 8, 8, 126, 13, 12, 16, 29, 41, 32, 6] = counts
+    [3, 8, 8, 126, 13, 12, 16, 29, 41, 32, 16, 6] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = ExUnit.run()
     true = total == Enum.sum(counts)
   end

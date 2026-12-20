@@ -33,6 +33,11 @@ echo 'ExUnit.start()' >test/test_helper.exs
 cat >test/consumer_test.exs <<'TEST'
 Code.require_file("test/main_test.exs", System.fetch_env!("TEMPER_MIDDLEWARE"))
 
+defmodule Consumer.JsonPipeline do
+  use Plug.Builder
+  plug Temper.Plug.Parsers, parsers: [:urlencoded, :multipart, :json], json_decoder: JSON
+end
+
 defmodule ConsumerTest do
   use ExUnit.Case
 
@@ -92,6 +97,14 @@ defmodule ConsumerTest do
     parsed = Temper.Plug.Parsers.call(input, opts)
     assert %{"pic" => %Plug.Upload{path: path, filename: "photo.bin"}, "keep" => "1"} = parsed.params
     assert File.read!(path) == <<255, 0, 13>>
+  end
+
+  test "compiled dispatcher decodes structured JSON through Plug.Builder" do
+    input = Plug.Test.conn(:post, "/?id=1", ~s({"id":2,"tags":[null,"π"]}))
+            |> Plug.Conn.put_req_header("content-type", "application/vnd.api+json")
+    output = Consumer.JsonPipeline.call(input, [])
+    assert output.params == %{"id" => 2, "tags" => [nil, "π"]}
+    assert output.query_params == %{"id" => "1"}
   end
 
   test "compiled dispatcher merges form, query and path fields" do

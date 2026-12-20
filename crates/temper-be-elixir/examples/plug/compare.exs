@@ -848,6 +848,131 @@ defmodule PlugParityTest do
     end
   end
 
+  @json_apis [Plug.Parsers.JSON, Temper.Plug.Parsers.JSON]
+
+  test "JSON dispatch handles real objects, nulls, structured suffixes and query precedence" do
+    for type <- [
+          "application/json",
+          "application/vnd.api+json; charset=UTF-8",
+          "application/a+json+json"
+        ],
+        body <- [
+          ~s({"k":2,"a":[null,false,1.5,"π"]}),
+          "[true,null]",
+          "null",
+          "false",
+          "17",
+          "\"\"",
+          ""
+        ],
+        nest <- [true, false] do
+      input = conn(:post, "/?k=1&keep=3", body) |> Plug.Conn.put_req_header("content-type", type)
+      opts = [parsers: [:urlencoded, :multipart, :json], json_decoder: JSON, nest_all_json: nest]
+      reference = Plug.Parsers.call(input, Plug.Parsers.init(opts))
+      assert Temper.Plug.Parsers.call(input, Temper.Plug.Parsers.init(opts)) === reference
+    end
+  end
+
+  def decode_probe(body, ref, value) do
+    send(self(), {ref, :decoded, body})
+    value
+  end
+
+  test "JSON readers and decoders receive options once and preserve arbitrary values" do
+    input = conn(:post, "/")
+    next = Plug.Conn.assign(input, :updated, true)
+
+    for api <- @json_apis,
+        value <- [nil, false, make_ref(), {:opaque, self()}, %{k: [1]}, %URI{}],
+        nest <- [true, false, :other] do
+      ref = make_ref()
+      reader = {FormReader, :read, [ref, fn ^input -> {:ok, "raw", next} end]}
+      decoder = {__MODULE__, :decode_probe, [ref, value]}
+      opts = [nest_all_json: nest, read_timeout: 14]
+      config = api.init([body_reader: reader, json_decoder: decoder] ++ opts)
+      expected = if is_map(value) and nest === false, do: value, else: %{"_json" => value}
+      assert {:ok, ^expected, ^next} = api.parse(input, "application", "+json", %{}, config)
+      assert_received {^ref, ^input, ^opts}
+      assert_received {^ref, :decoded, "raw"}
+      refute_received {^ref, _, _}
+    end
+  end
+
+  test "JSON fallthrough, empty bodies and read errors bypass the decoder" do
+    input = conn(:post, "/")
+
+    for api <- @json_apis do
+      ref = make_ref()
+      decoder = {__MODULE__, :decode_probe, [ref, :unexpected]}
+      reader = {FormReader, :read, [ref, fn _ -> raise "unexpected read" end]}
+      config = api.init(json_decoder: decoder, body_reader: reader)
+
+      for {type, subtype} <- [
+            {"text", "json"},
+            {"application", "json+xml"},
+            {"application", "vnd.json"},
+            {"application", "JSON"}
+          ] do
+        assert {:next, ^input} = api.parse(input, type, subtype, %{}, config)
+      end
+
+      refute_received {^ref, _, _}
+
+      for {reply, expected} <- [
+            {{:ok, "", input}, {:ok, %{}, input}},
+            {{:more, "partial", input}, {:error, :too_large, input}},
+            {{:error, :timeout}, Plug.TimeoutError},
+            {{:error, :closed}, Plug.BadRequestError}
+          ] do
+        config =
+          api.init(
+            json_decoder: decoder,
+            body_reader: {FormReader, :read, [ref, fn _ -> reply end]}
+          )
+
+        parse = fn -> api.parse(input, "application", "json", %{}, config) end
+
+        if is_atom(expected),
+          do: assert_raise(expected, parse),
+          else: assert(parse.() === expected)
+
+        assert_received {^ref, ^input, []}
+        refute_received {^ref, _, _}
+      end
+    end
+  end
+
+  test "invalid JSON configuration and syntax match Plug errors" do
+    for decoder <- [
+          nil,
+          [],
+          "decoder",
+          {String, :upcase, 42},
+          {JSON, :decode!, [1, 2, 3, 4]},
+          MissingDecoder
+        ] do
+      ref = assert_raise ArgumentError, fn -> Plug.Parsers.JSON.init(json_decoder: decoder) end
+
+      assert_raise ArgumentError, ref.message, fn ->
+        Temper.Plug.Parsers.JSON.init(json_decoder: decoder)
+      end
+    end
+
+    for body <- ["{", "true false", <<255>>] do
+      input = conn(:post, "/", body)
+
+      parse = fn api ->
+        api.parse(input, "application", "json", %{}, api.init(json_decoder: JSON))
+      end
+
+      ref = assert_raise Plug.Parsers.ParseError, fn -> parse.(Plug.Parsers.JSON) end
+
+      assert_raise Plug.Parsers.ParseError, Exception.message(ref), fn ->
+        parse.(Temper.Plug.Parsers.JSON)
+      end
+    end
+  end
+
   @form_parsers [Plug.Parsers.URLENCODED, Temper.Plug.Parsers.URLENCODED]
 
   test "URL-encoded parser forwards options once and uses the returned connection" do
