@@ -11,6 +11,23 @@ metadata = :no_line_info not in options
 Code.compiler_options(ignore_module_conflict: true, docs: metadata, debug_info: metadata)
 
 defmodule BeamComparison do
+  # A pinned file can contain several top-level modules. Slice the original
+  # source by parser positions and preserve the original line numbers.
+  def source(module, source) do
+    case Code.string_to_quoted!(source, token_metadata: true) do
+      {:__block__, _, forms} ->
+        [meta] = for {:defmodule, meta, [{:__aliases__, _, parts}, _]} <- forms,
+                     Module.concat(parts) == module, do: meta
+        first = Keyword.fetch!(meta, :line)
+        last = Keyword.fetch!(meta[:end], :line)
+        lines = String.split(source, "\n")
+        String.duplicate("\n", first - 1) <> Enum.join(Enum.slice(lines, (first - 1)..(last - 1)), "\n")
+
+      {:defmodule, _, _} ->
+        source
+    end
+  end
+
   def compile(module, source, path) do
     [{^module, beam}] = Code.compile_string(source, path)
     [{^module, ^beam}] = Code.compile_string(source, path)
@@ -38,11 +55,13 @@ defmodule BeamComparison do
         "changed=[#{Enum.join(changed, ",")}]"
     )
 
-    if module == Plug.Head do
-      allowed = if metadata, do: [~c"Dbgi", ~c"Docs", ~c"Line"], else: []
+    if module in [Plug.Head, Plug.BadRequestError, Plug.TimeoutError,
+                  Plug.Router.InvalidSpecError, Plug.Router.MalformedURIError] do
+      exact = not metadata or module == Plug.Router.InvalidSpecError
+      allowed = if exact, do: [], else: [~c"Dbgi", ~c"Docs", ~c"Line"]
 
-      unless changed -- allowed == [] and (metadata or upstream.beam == generated.beam) do
-        raise "Plug.Head parity regression"
+      unless changed -- allowed == [] and (not exact or upstream.beam == generated.beam) do
+        raise "#{inspect(module)} parity regression"
       end
     end
   end
@@ -58,13 +77,17 @@ for {module, file} <- [
       {Plug.Head, "head"},
       {Plug.MethodOverride, "method_override"},
       {Plug.HTML, "html"},
-      {Plug.BasicAuth, "basic_auth"}
+      {Plug.BasicAuth, "basic_auth"},
+      {Plug.BadRequestError, "exceptions"},
+      {Plug.TimeoutError, "exceptions"},
+      {Plug.Router.InvalidSpecError, "router/utils"},
+      {Plug.Router.MalformedURIError, "router/utils"}
     ] do
   path = "lib/plug/#{file}.ex"
   prefix = "Temper.#{inspect(module)} do"
   [source] = Enum.filter(sources, &String.starts_with?(&1, prefix))
   generated = "defmodule " <> String.replace_prefix(source, "Temper.", "")
-  upstream = File.read!(Path.join(root, path))
+  upstream = BeamComparison.source(module, File.read!(Path.join(root, path)))
 
   BeamComparison.compare(
     module,
