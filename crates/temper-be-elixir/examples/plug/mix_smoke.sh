@@ -71,13 +71,13 @@ defmodule ConsumerTest do
     end
 
     first =
-      Plug.Test.conn(:get, "/")
-      |> load.()
-      |> Temper.Plug.Conn.put_session(:visits, 1)
+      Temper.Plug.Test.conn(:get, "/")
+      |> Temper.Plug.Session.call(config)
+      |> Temper.Plug.Test.init_test_session(visits: 1)
       |> Temper.Plug.Conn.send_resp(200, "created")
 
     sid = first.resp_cookies["example"].value
-    next = Plug.Test.conn(:get, "/") |> Plug.Test.recycle_cookies(first) |> load.()
+    next = Temper.Plug.Test.conn(:get, "/") |> Temper.Plug.Test.recycle_cookies(first) |> load.()
     assert Temper.Plug.Conn.get_session(next, "visits") == 1
 
     renewed =
@@ -91,14 +91,16 @@ defmodule ConsumerTest do
     assert :ets.member(table, fresh)
 
     dropped =
-      Plug.Test.conn(:get, "/")
-      |> Plug.Test.recycle_cookies(renewed)
+      Temper.Plug.Test.conn(:get, "/")
+      |> Temper.Plug.Test.recycle_cookies(renewed)
       |> load.()
       |> Temper.Plug.Conn.configure_session(drop: true)
       |> Temper.Plug.Conn.send_resp(200, "dropped")
 
     assert dropped.resp_cookies["example"].max_age == 0
     assert :ets.info(table, :size) == 0
+    clean = Temper.Plug.Test.conn(:get, "/") |> Temper.Plug.Test.recycle_cookies(dropped)
+    assert Temper.Plug.Conn.get_req_header(clean, "cookie") == []
   end
 
   test "generated multipart reads resume across a buffered boundary" do

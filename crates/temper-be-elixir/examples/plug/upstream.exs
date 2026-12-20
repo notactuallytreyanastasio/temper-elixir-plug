@@ -232,17 +232,9 @@ defmodule Upstream do
     end
   end
 
-  defp redirect({:import, _, [{:__aliases__, _, [:Plug, :Test]}]}, "conn") do
-    calls = [conn: 2, conn: 3, sent_resp: 1, sent_informs: 1, sent_upgrades: 1, put_http_protocol: 2]
-    quote do
-      import Plug.Test, except: unquote(calls)
-      import Temper.Plug.Test, only: unquote(calls)
-    end
-  end
-
   defp redirect(form, suite) do
     Macro.prewalk(form, fn
-      {:__aliases__, meta, [:Plug, :Test]} when suite == "adapters/test/conn" ->
+      {:__aliases__, meta, [:Plug, :Test]} when suite in ["conn", "session", "adapters/test/conn"] ->
         {:__aliases__, meta, [:Temper, :Plug, :Test]}
 
       # The inspection and upgrade error assertions include the adapter module name.
@@ -404,7 +396,10 @@ defmodule Upstream do
 
         "conn_helpers" ->
           {Plug.Test, Temper.Plug.Test, [conn: 2, conn: 3, sent_resp: 1, sent_informs: 1,
-            sent_upgrades: 1, put_http_protocol: 2]}
+            sent_upgrades: 1, put_http_protocol: 2, put_req_cookie: 3, delete_req_cookie: 2, recycle_cookies: 2]}
+
+        "session_helpers" ->
+          {Plug.Test, Temper.Plug.Test, [conn: 2, init_test_session: 2, recycle_cookies: 2]}
 
         "conn_setup" ->
           {Plug.Adapters.Test.Conn, Temper.Plug.Adapters.Test.Conn, [conn: 4]}
@@ -614,6 +609,16 @@ defmodule Upstream do
 
       {{Temper.Plug.Conn, :read_body, []}, [length: 1_000_000]} =
         parser_module.init([])
+
+      {_, client} = List.keyfind(modules, Temper.Plug.Test, 0)
+      {:ok, {_, [imports: helpers]}} = :beam_lib.chunks(client, [:imports])
+      for {name, arity} <- [delete_request_cookie: 2, response_cookies: 2, init_test_session: 4] do
+        true = {Temper.Middleware, name, arity} in helpers
+      end
+      for {name, arity} <- [fetch_cookies: 1, get_resp_cookies: 1, put_private: 3, fetch_session: 1, put_session: 3] do
+        true = {Temper.Plug.Conn, name, arity} in helpers
+      end
+      false = Enum.any?(helpers, fn {mod, _, _} -> mod in [Plug.Test, Plug.Conn] end)
 
       {_, transport} = List.keyfind(modules, Temper.Plug.Adapters.Test.Conn, 0)
       {:ok, {_, [imports: callbacks]}} = :beam_lib.chunks(transport, [:imports])
@@ -827,7 +832,10 @@ defmodule Upstream do
           verify_imports!("test_metadata", mode, beam)
         end
 
-        if name == "session", do: verify_imports!("session/store", mode, beam)
+        if name == "session" do
+          verify_imports!("session/store", mode, beam)
+          verify_imports!("session_helpers", mode, beam)
+        end
 
         if name == "plug" do
           {_, forward} = List.keyfind(modules, PlugTest.Forward, 0)

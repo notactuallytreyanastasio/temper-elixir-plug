@@ -254,6 +254,49 @@ defmodule PlugParityTest do
     assert [{:available, :new}] == :ets.lookup(table, :available)
   end
 
+  test "test request cookies preserve duplicate, short and unrelated header values" do
+    for key <- ["id", "id2", "", "π", <<255>>] do
+      headers = [
+        {"cookie", key <> "=old"}, {"cookie", ""}, {"cookie", key <> "2=keep"},
+        {"cookie", "other=" <> key <> "=keep"}, {"x", key <> "=keep"},
+        {"cookie", key <> "="}, {"Cookie", key <> "=keep"}
+      ]
+      request = %{conn(:get, "/") | req_headers: headers}
+      assert Temper.Plug.Test.delete_req_cookie(request, key) === Plug.Test.delete_req_cookie(request, key)
+      assert Temper.Plug.Test.put_req_cookie(request, key, "new") === Plug.Test.put_req_cookie(request, key, "new")
+    end
+  end
+
+  test "fetched request cookies reject both mutation helpers" do
+    request = conn(:get, "/") |> Temper.Plug.Conn.fetch_cookies()
+    for client <- [Plug.Test, Temper.Plug.Test] do
+      assert_raise ArgumentError, ~r/after cookies were fetched/, fn -> client.delete_req_cookie(request, "a") end
+      assert_raise ArgumentError, ~r/after cookies were fetched/, fn -> client.put_req_cookie(request, "a", "b") end
+    end
+  end
+
+  test "recycling uses raw cookie values even if the fetched map was transformed" do
+    origin = conn(:get, "/") |> Plug.Test.put_req_cookie("a", "raw") |> Plug.Test.put_req_cookie("b", "old")
+    previous = %{Temper.Plug.Conn.fetch_cookies(origin) |
+      cookies: %{"a" => :decoded}, resp_cookies: %{"b" => %{max_age: 0}, "c" => %{value: ""}}}
+    next = conn(:get, "/") |> Plug.Test.put_req_cookie("d", "existing")
+    actual = Temper.Plug.Test.recycle_cookies(next, previous)
+    assert actual === Plug.Test.recycle_cookies(next, previous)
+    assert Temper.Plug.Conn.fetch_cookies(actual).req_cookies == %{"a" => "raw", "c" => "", "d" => "existing"}
+  end
+
+  test "test sessions merge repeated keys and preserve nil and opaque values" do
+    request = conn(:get, "/")
+    entries = [foo: 1, foo: 2, keep: make_ref()]
+    init = fn client ->
+      request |> client.init_test_session(entries) |> client.init_test_session(%{"foo" => nil})
+    end
+    actual = init.(Temper.Plug.Test)
+    assert actual === init.(Plug.Test)
+    assert Temper.Plug.Conn.get_session(actual, :foo, :absent) == nil
+    assert Temper.Plug.Conn.get_session(actual, :keep) == entries[:keep]
+  end
+
   test "generated test connections match Plug across raw and structured inputs" do
     snapshot = fn %{adapter: {_, state}} = request ->
       %{request | adapter: {:transport, Map.delete(state, :ref)}}
