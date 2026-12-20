@@ -24,6 +24,10 @@ defmodule Upstream do
     "plug/html_test" => "6e0494afea4dfca41e5609c9d118f09e873a5600c67bb2bd39034a0ffe8f01b0"
   }
   @conn [
+    put_resp_cookie: 3,
+    put_resp_cookie: 4,
+    delete_resp_cookie: 2,
+    delete_resp_cookie: 3,
     fetch_cookies: 1,
     fetch_cookies: 2,
     get_cookies: 1,
@@ -258,6 +262,7 @@ defmodule Upstream do
       false = Enum.any?(calls, &match?({Plug, name, _} when name in [:run, :forward], &1))
       {_, sender} = List.keyfind(modules, Temper.Plug.Conn, 0)
       {:ok, {_, [imports: imports]}} = :beam_lib.chunks(sender, [:imports])
+      true = {Temper.Middleware, :cookie_options, 4} in imports
       true = {Temper.Middleware, :request_cookies, 1} in imports
       true = {Temper.Middleware, :response_cookies, 2} in imports
       false = {Plug.Conn.Cookies, :decode, 1} in imports

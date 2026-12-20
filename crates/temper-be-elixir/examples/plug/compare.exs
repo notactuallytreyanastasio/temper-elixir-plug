@@ -106,6 +106,15 @@ defmodule PlugParityTest do
   use ExUnit.Case, async: true
   import Plug.Test
 
+  setup_all do
+    unless Process.whereis(Plug.Crypto.Application),
+      do: Plug.Crypto.Application.start(:normal, [])
+
+    unless Process.whereis(Plug.Application), do: Plug.Application.start(:normal, [])
+
+    :ok
+  end
+
   test "connection maps retain arbitrary values and enforce atom keys on single writes" do
     base =
       conn(:get, "/")
@@ -650,6 +659,79 @@ defmodule PlugParityTest do
     end
   end
 
+  test "response options and deletion agree across schemes and fetched states" do
+    for scheme <- [:http, :https],
+        fetched <- [true, false],
+        state <- [:unset, :set, :set_chunked, :set_file, :sent, :chunked, :file, :upgraded],
+        opts <- [
+          [],
+          [secure: false],
+          [secure: nil],
+          [secure: true, secure: false],
+          [path: "/old", path: "/new"],
+          [max_age: 33, universal_time: :ignored],
+          [value: "wire only"],
+          [domain: ["a", ".test"], extra: "extra"]
+        ] do
+      base = %{
+        conn(:get, "/")
+        | scheme: scheme,
+          state: state,
+          req_headers: [{"cookie", "x=old;other=keep"}],
+          resp_cookies: %{"y" => %{value: "stay"}}
+      }
+
+      input = if fetched, do: Plug.Conn.fetch_cookies(base), else: base
+
+      for {op, args} <- [
+            put_resp_cookie: [input, "x", "new", opts],
+            delete_resp_cookie: [input, "x", opts]
+          ] do
+        assert prepare(Temper.Plug.Conn, op, args) === prepare(Plug.Conn, op, args),
+               inspect({op, scheme, fetched, state, opts})
+      end
+    end
+  end
+
+  test "cookie validation precedes already-sent checks" do
+    for state <- [:unset, :sent] do
+      input = %{conn(:get, "/") | state: state}
+
+      for {op, args} <- [
+            put_resp_cookie: [input, "x", :invalid],
+            put_resp_cookie: [input, "x", %{}, [encrypt: true, sign: true]],
+            put_resp_cookie: [input, :invalid, "ok", []],
+            put_resp_cookie: [input, "x", "ok", %{}],
+            delete_resp_cookie: [input, :invalid, []],
+            delete_resp_cookie: [input, "x", %{}]
+          ] do
+        assert prepare(Temper.Plug.Conn, op, args) === prepare(Plug.Conn, op, args)
+      end
+    end
+  end
+
+  test "signed and encrypted writes keep the original term and interoperate in both directions" do
+    base = %{conn(:get, "/") | secret_key_base: String.duplicate("test", 16)}
+    value = {:term, [nil, false, "test"]}
+
+    for {writer, reader} <- [{Temper.Plug.Conn, Plug.Conn}, {Plug.Conn, Temper.Plug.Conn}],
+        {write, read} <- [sign: :signed, encrypt: :encrypted] do
+      written =
+        base |> writer.fetch_cookies() |> writer.put_resp_cookie("x", value, [{write, true}])
+
+      assert writer.get_cookies(written)["x"] === value
+      wire = writer.get_resp_cookies(written)["x"].value
+      assert is_binary(wire)
+
+      fetched =
+        reader.fetch_cookies(%{base | req_headers: [{"cookie", "x=" <> wire}]}, [{read, "x"}])
+
+      assert fetched.req_cookies["x"] === wire
+      assert fetched.cookies["x"] === value
+      assert writer.delete_resp_cookie(written, "x").cookies == %{}
+    end
+  end
+
   test "cookie fetching separates header precedence from response overlays" do
     headers = ["", "a=1;a=2;b=keep", "a=;broken", "b=changed;a=3", <<"a=", 255>>]
 
@@ -673,11 +755,6 @@ defmodule PlugParityTest do
   end
 
   test "unfetched cookie errors and failed verification match Plug" do
-    unless Process.whereis(Plug.Crypto.Application),
-      do: Plug.Crypto.Application.start(:normal, [])
-
-    unless Process.whereis(Plug.Application), do: Plug.Application.start(:normal, [])
-
     input = %{
       conn(:get, "/")
       | req_headers: [{"cookie", "bad=not-a-token;ok=keep"}],
@@ -753,7 +830,7 @@ defmodule PlugParityTest do
       run = fn sender, cookies ->
         sent =
           conn(method, "/")
-          |> Plug.Conn.put_resp_cookie("token", "x=y",
+          |> sender.put_resp_cookie("token", "x=y",
             path: "/page",
             secure: true,
             same_site: "Lax"
@@ -841,9 +918,9 @@ defmodule PlugParityTest do
         sent =
           conn(method, "/")
           |> Plug.Conn.resp(202, ["a", [98], "c"])
-          |> Plug.Conn.put_resp_cookie("a", String.duplicate("v", size))
+          |> module.put_resp_cookie("a", String.duplicate("v", size))
           |> module.register_before_send(fn c ->
-            Plug.Conn.put_resp_cookie(c, "b", "two", secure: true)
+            module.put_resp_cookie(c, "b", "two", secure: true)
           end)
           |> module.send_resp()
 
