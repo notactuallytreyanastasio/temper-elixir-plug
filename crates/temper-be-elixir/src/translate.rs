@@ -524,6 +524,23 @@ end"#
         if main && self.threaded {
             lines.push(format!("{} = %{{}}", self.heap));
         }
+        // Keep effects of unused module initializers without introducing
+        // an unread variable or caching a value under a discarded name.
+        let mut reads = HashSet::new();
+        if main {
+            walk(
+                self.p,
+                self.p.modules[0].init,
+                &mut |id| match self.p.nodes.get(id) {
+                    Node::GetModuleLet { target }
+                    | Node::Local { local: target }
+                    | Node::Assign { local: target, .. } => {
+                        reads.insert(target);
+                    }
+                    _ => {}
+                },
+            );
+        }
         let mut tail = self.result("nil");
         for (i, &id) in stmts.iter().enumerate() {
             if let Node::Return { value } = self.p.nodes.get(id) {
@@ -536,11 +553,26 @@ end"#
             {
                 continue;
             }
+            if let Node::InitLet { target, .. } = self.p.nodes.get(id)
+                && !self.main_local(target)
+            {
+                continue;
+            }
+            if main
+                && let Node::InitLet { target, value }
+                | Node::Let {
+                    local: target,
+                    init: Some(value),
+                } = self.p.nodes.get(id)
+                && !reads.contains(&target)
+            {
+                let ignored = self.expression(value, &mut lines)?;
+                lines.push(ignored.bind("_", self.heap));
+                continue;
+            }
             if let Node::InitLet { target, value } = self.p.nodes.get(id) {
-                if self.main_local(target) {
-                    let binding = self.bind_local(target, value, &mut lines)?;
-                    lines.push(binding);
-                }
+                let binding = self.bind_local(target, value, &mut lines)?;
+                lines.push(binding);
                 continue;
             }
             // A final conditional returns its selected branch directly,

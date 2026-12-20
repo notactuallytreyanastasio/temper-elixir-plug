@@ -49,7 +49,7 @@ types-connected	Elixir host implementation required for @connected Counter
 types-connected-no-connected	pass
 types-int-shifty	pass
 types-list-reduce	pass
-types-map	core.type Mapped.toList()
+types-map	pass
 algos-myers-diff	New
 classes-object-literals	Elixir currently requires one module per library
 control-flow-loops	BlockValue

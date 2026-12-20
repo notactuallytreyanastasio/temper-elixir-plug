@@ -6025,6 +6025,31 @@ test("lookup keeps last value and traversal keeps first position") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_unused_module_initializers_keep_effects_without_bindings() {
+    let source = r#"
+let record(value: Int): Int { console.log("record ${value}"); value }
+let unused = record(1);
+var unusedVar = record(2);
+let items = new MapBuilder<Int, Int>();
+items[1] = 3;
+var discarded = items.remove(1) orelse -1;
+console.log("size ${items.length}");
+"#;
+    with_library("elixir-unused-init", &[("effects.temper", source)], |dir| {
+        for backend in ["interp", "elixir"] {
+            if backend == "elixir" && temper_be_testkit::tool("ELIXIR", "elixir").is_none() {
+                continue;
+            }
+            let (code, out, err) = tempest(&["run", "-w", dir, "--library", "a", "-b", backend]);
+            assert_eq!(code, 0, "{backend}: {out}{err}");
+            assert_eq!(out, "record 1\nrecord 2\nsize 0\n", "{backend}: {err}");
+            assert!(!err.contains("unused"), "{err}");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_map_callbacks_snapshot_the_source_and_carry_live_state() {
     let source = r#"
 let items = new MapBuilder<String, Int>();
