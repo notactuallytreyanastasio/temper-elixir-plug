@@ -670,6 +670,16 @@
       "to_change_id": "959c25b2-aa8b-4fc1-b43f-82831d6378fd",
       "weight": 1.0
     },
+    "1cd4764ca32f9138121a": {
+      "author": "Codex",
+      "created_at": "2026-12-20T15:58:16.334851089+00:00",
+      "edge_id": "1cd4764ca32f9138121a",
+      "edge_type": "leads_to",
+      "from_change_id": "68256259-0ac4-480b-97df-22878ea99cdf",
+      "rationale": "Preserve both evaluation order and state on failure",
+      "to_change_id": "ca07b8e2-beb2-4244-87bc-54461d5a0cf2",
+      "weight": 1.0
+    },
     "1d50ef5068cfd0ab39a3": {
       "author": "Codex",
       "created_at": "2026-12-20T00:37:44.573043915+00:00",
@@ -2428,6 +2438,16 @@
       "from_change_id": "17e88de0-5dc4-415a-86d9-1ceada224383",
       "rationale": "Both pipelines agree after distinguishing the response body from the method.",
       "to_change_id": "33f3202e-5ebd-4abe-87a0-6eb66bbb0065",
+      "weight": 1.0
+    },
+    "6b1be5e20bbd19a10bd1": {
+      "author": "Codex",
+      "created_at": "2026-12-20T15:59:03.036434311+00:00",
+      "edge_id": "6b1be5e20bbd19a10bd1",
+      "edge_type": "leads_to",
+      "from_change_id": "40064c5f-4922-4467-8159-7e4489bcc3c1",
+      "rationale": "Return to the primary Plug benchmark after the complete libraries fixture",
+      "to_change_id": "88d7d226-6bf1-4696-903e-1b3e4922817a",
       "weight": 1.0
     },
     "6b3c0864d842c2557319": {
@@ -4378,6 +4398,16 @@
       "from_change_id": "2f166a49-4cc7-4dbd-9c0d-97b0e8d7551a",
       "rationale": "Retest after split optimization",
       "to_change_id": "36237808-7116-4a1f-83bd-01ff0bf54a20",
+      "weight": 1.0
+    },
+    "b3120d0c3cd2e0829e69": {
+      "author": "Codex",
+      "created_at": "2026-12-20T15:59:02.138887395+00:00",
+      "edge_id": "b3120d0c3cd2e0829e69",
+      "edge_type": "leads_to",
+      "from_change_id": "ca07b8e2-beb2-4244-87bc-54461d5a0cf2",
+      "rationale": "Conformance and integration evidence",
+      "to_change_id": "40064c5f-4922-4467-8159-7e4489bcc3c1",
       "weight": 1.0
     },
     "b3139b213eb97cdace4e": {
@@ -8371,6 +8401,20 @@
       "title": "Keep collision limits and conditional touches portable across record stores",
       "updated_at": "2026-12-20T04:19:48.190758849+00:00"
     },
+    "40064c5f-4922-4467-8159-7e4489bcc3c1": {
+      "author": "Codex",
+      "change_id": "40064c5f-4922-4467-8159-7e4489bcc3c1",
+      "created_at": "2026-12-20T15:59:01.738627540+00:00",
+      "description": "Full shared matrix 57 runtime matches, one IR-only, 36 translation gaps, zero network deferrals. Six backend unit and nine CLI tests passed. Strict stateful parse fixture retained all six attempts including three failures. Strict Plug 150 tests per target with identical generated library files. Formatting and Clippy clean.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "9e23c4d017e7cd18f60fb55cce1f4f162567897a"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Shared libraries matches all 22 interpreter lines and Plug output stays identical",
+      "updated_at": "2026-12-20T15:59:02.402803822+00:00"
+    },
     "400ce219-0d1d-4ce2-bb51-d36aaec6f19a": {
       "author": "Codex",
       "change_id": "400ce219-0d1d-4ce2-bb51-d36aaec6f19a",
@@ -9770,9 +9814,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Preserve successful assignments inside orelse continue in both loop forms",
-      "updated_at": "2026-12-20T15:53:45.557427787+00:00"
+      "updated_at": "2026-12-20T15:59:02.612395429+00:00"
     },
     "685ee4e5-2c52-42a0-801c-bb8b6f269928": {
       "author": "Codex",
@@ -10839,6 +10883,19 @@
       "status": "completed",
       "title": "Recognize private first-match replacement and append with List.keystore",
       "updated_at": "2026-12-20T01:04:42.015708299+00:00"
+    },
+    "88d7d226-6bf1-4696-903e-1b3e4922817a": {
+      "author": "Codex",
+      "change_id": "88d7d226-6bf1-4696-903e-1b3e4922817a",
+      "created_at": "2026-12-20T15:59:02.800395311+00:00",
+      "description": "Use Plug 1.18.1 as the benchmark. Compare the upstream raise_unfetched operation tuple and local hint logic with the generated unavailable atom and portable formatter call. Move Access callback generation toward reusable compiler support. Retain portable atom versus binary handling, updater laziness, public types and native upstream checks. Compare deterministic lean and full package chunks separately. Track functions-named-args core.empty() next for conformance.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Replace the Unfetched Access callback template and measure the BEAM differences",
+      "updated_at": "2026-12-20T15:59:02.800395311+00:00"
     },
     "8952cd30-c864-404e-96eb-9544f287b476": {
       "author": "Codex",
@@ -13090,6 +13147,20 @@
       "status": "completed",
       "title": "Replace Plug UTF-8 validation and nested assembly in generated query decoding",
       "updated_at": "2026-12-20T02:24:44.373093455+00:00"
+    },
+    "ca07b8e2-beb2-4244-87bc-54461d5a0cf2": {
+      "author": "Codex",
+      "change_id": "ca07b8e2-beb2-4244-87bc-54461d5a0cf2",
+      "created_at": "2026-12-20T15:58:16.169864035+00:00",
+      "description": "Only fold an adjacent null seed and a single independent assignment with a void fallback. Keep the RHS inside the handler so a failed parse retains prior state. A branch ending in a jump needs no join tuple, including an indexed increment wrapped in a block. Escape Unicode directional controls in generated source to compile the complete fixture.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "1b3773d2b49c4addbc036d797e533e201957dcab"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Recover a single fallible assignment as a nullable binding and keep loop jumps explicit",
+      "updated_at": "2026-12-20T15:58:16.527112609+00:00"
     },
     "cac0751e-475f-4ef5-96ba-b487b95b588c": {
       "author": "Codex",
