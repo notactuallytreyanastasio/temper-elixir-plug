@@ -50,5 +50,7 @@ MIX
 mix deps.get
 mix deps.tree
 mix compile --warnings-as-errors
+export PLUG_TMPDIR="$work/uploads"
+mkdir "$PLUG_TMPDIR"
 export COWBOY_TRANSPORT="$work/_build/prod/lib"
 mix run --no-compile "$fixture/cowboy_mix.exs" replacement

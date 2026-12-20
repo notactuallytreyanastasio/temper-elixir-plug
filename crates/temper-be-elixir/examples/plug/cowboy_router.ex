@@ -31,6 +31,12 @@ defmodule EchoRouter do
              json_decoder: JSON,
              pass: ["application/octet-stream"]
            )
+  # Read small headers before the client supplies the closing boundary.
+  @pending Plug.Parsers.init(
+             parsers: [:multipart],
+             headers: [length: 16, read_length: 16],
+             read_length: 16
+           )
   @prefix Plug.Parsers.init(
             parsers: [{EchoPrefixParser, step: :prefix}, {EchoPrefixParser, step: :decide}],
             pass: ["application/decline"]
@@ -55,7 +61,13 @@ defmodule EchoRouter do
   end
 
   defp parse_request(conn, _) do
-    options = if conn.path_info == ["prefix"], do: @prefix, else: @parsers
+    options =
+      case conn.path_info do
+        ["prefix"] -> @prefix
+        ["upload", "pending"] -> @pending
+        _ -> @parsers
+      end
+
     Plug.Parsers.call(conn, options)
   rescue
     error in [

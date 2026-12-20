@@ -1,10 +1,24 @@
 # Keep the real transport in a separate VM from the missing-dependency tests.
+# Mix starts Plug before loading this script and sets its own private root.
+ExUnit.start()
+
+unless Application.spec(:plug) do
+  root =
+    Path.join(
+      System.tmp_dir!(),
+      "temper-wire-" <> Base.url_encode64(:crypto.strong_rand_bytes(12))
+    )
+
+  File.mkdir!(root)
+  System.put_env("PLUG_TMPDIR", root)
+  ExUnit.after_suite(fn _ -> File.rm_rf!(root) end)
+end
+
 for app <- [:plug, :cowboy, :cowboy_telemetry] do
   {:ok, _} = Application.ensure_all_started(app)
 end
 
 unless Application.spec(:plug_cowboy), do: {:ok, _} = Plug.Cowboy.start(:normal, [])
-ExUnit.start()
 
 case System.argv() do
   ["replacement"] ->
@@ -116,6 +130,7 @@ defmodule CowboyHTTPTest do
             consume_http1(transport, client, port, framing, true)
             disconnect(transport, client, port, framing)
             failed_producer_http1(transport, client, port, framing)
+            cancel_multipart_http1(transport, client, port, framing)
 
             assert post(transport, client, port, "/echo/42") ==
                      {"HTTP/1.1 201 Created", "42:hello world"}
@@ -125,6 +140,7 @@ defmodule CowboyHTTPTest do
           http2_connection(scheme, transport, client, port, &assets_http2/2)
           http2_connection(scheme, transport, client, port, &parser_http2/2)
           http2_connection(scheme, transport, client, port, &prefix_http2/2)
+          http2_connection(scheme, transport, client, port, &cancel_multipart_http2/2)
           http2_connection(scheme, transport, client, port, &http2_reset/2)
           http2_connection(scheme, transport, client, port, &failed_producer_http2/2)
           http2_connection(scheme, transport, client, port, &http2_drain/2)
@@ -816,8 +832,128 @@ defmodule CowboyHTTPTest do
     end)
   end
 
+  @pending_path "/upload/pending"
+  @multipart_type "multipart/form-data; boundary=temper"
+  @stored <<0, 255, 13, 10, 42>>
+
+  defp unfinished_parts do
+    file_part(~s(filename="first.bin"), @stored) <>
+      file_part(~s(filename="second.bin"), :binary.copy(<<128, 0>>, 128))
+  end
+
+  defp upload_files do
+    System.fetch_env!("PLUG_TMPDIR")
+    |> Path.join("*/multipart-*")
+    |> Path.wildcard()
+    |> Enum.filter(&File.regular?/1)
+  end
+
+  # The upload service handles worker DOWN independently of the client.
+  defp await_files(check, attempts \\ 500) do
+    case check.() do
+      :wait when attempts > 0 ->
+        Process.sleep(10)
+        await_files(check, attempts - 1)
+
+      :wait ->
+        flunk("upload files did not reach expected state: #{inspect(upload_files())}")
+
+      result ->
+        result
+    end
+  end
+
+  defp pending_files(previous) do
+    assert_receive {:parser_event, :start, worker, @pending_path, nil, id, id}, 5000
+    monitor = monitor_worker(worker)
+
+    paths =
+      await_files(fn ->
+        case upload_files() -- previous do
+          [_, _] = paths -> paths
+          _ -> :wait
+        end
+      end)
+
+    assert Enum.sort(Enum.map(paths, &File.read!/1)) == ["", @stored]
+    {monitor, paths}
+  end
+
+  defp assert_cancelled({{worker, monitor}, paths}) do
+    assert_receive {:DOWN, ^monitor, :process, ^worker, :shutdown}, 5000
+    refute_received {:parser_event, :stop, ^worker, _, _, _, _}
+
+    await_files(fn ->
+      if Enum.all?(paths, &(File.stat(&1) == {:error, :enoent})), do: :ok, else: :wait
+    end)
+  end
+
+  defp cancel_multipart_http1(transport, client, port, framing) do
+    bytes = unfinished_parts()
+
+    payload =
+      case framing do
+        :fixed ->
+          ["content-length: #{byte_size(bytes) + 12}\r\n\r\n", bytes]
+
+        :chunked ->
+          [
+            "transfer-encoding: chunked\r\n\r\n",
+            Integer.to_string(byte_size(bytes), 16),
+            "\r\n",
+            bytes,
+            "\r\n"
+          ]
+      end
+
+    previous = upload_files()
+    {:ok, socket} = transport.connect(@localhost, port, [:binary, active: false] ++ client, 5000)
+
+    pending =
+      try do
+        :ok =
+          transport.send(socket, [
+            "POST #{@pending_path} HTTP/1.1\r\nhost: localhost\r\n",
+            "content-type: #{@multipart_type}\r\n",
+            payload
+          ])
+
+        pending_files(previous)
+      after
+        transport.close(socket)
+      end
+
+    assert_cancelled(pending)
+  end
+
+  defp cancel_multipart_http2({transport, socket} = conn, headers) do
+    previous = upload_files()
+    request = headers ++ [{":path", @pending_path}, {"content-type", @multipart_type}]
+    {block, encoder} = :cow_hpack.encode(request)
+
+    :ok =
+      transport.send(socket, [
+        "PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n",
+        :cow_http2.settings(%{}),
+        :cow_http2.headers(1, :nofin, block),
+        :cow_http2.data(1, :nofin, unfinished_parts())
+      ])
+
+    {{worker, _}, paths} = pending = pending_files(previous)
+    tables = http2_form(conn, headers, 3, {encoder, :cow_hpack.init()})
+    assert Process.alive?(worker)
+    assert Enum.all?(paths, &File.regular?/1)
+    :ok = transport.send(socket, :cow_http2.rst_stream(1, :cancel))
+    assert_cancelled(pending)
+    http2_form(conn, headers, 5, tables)
+  end
+
   defp monitor_upload(ref) do
     assert_receive {^ref, worker}, 5000
+    monitor_worker(worker)
+  end
+
+  defp monitor_worker(worker) do
     monitor = Process.monitor(worker)
     # The monitor signal is asynchronous. Confirm registration on the
     # worker before closing the socket or sending RST_STREAM. An alive?
