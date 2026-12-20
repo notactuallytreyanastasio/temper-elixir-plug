@@ -9,7 +9,7 @@ for each architectural decision.
 | Area | Current evidence | Remaining release criterion |
 | --- | --- | --- |
 | Language semantics | [94 shared cases](tests/conformance.tsv) with 30 interpreter and Elixir matches including all seven mandatory cases, one IR-only match and 63 translation gaps | Resolve or justify each gap, then check coverage beyond this testkit inventory. |
-| Plug interop | Twelve generated host modules, 55 portable functions, 110 local comparisons, 230 upstream tests and 64 doctests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
+| Plug interop | Thirteen generated host modules, 57 portable functions, 115 local comparisons, 230 upstream tests and 64 doctests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
 | Types and control flow | Sealed struct clauses, checked host arguments and results, callback diagnostics | Cover protocols, general dispatch, typed cross-module imports, stateful callbacks and errors. Test warnings on supported Elixir releases. |
 | OTP | Opt-in local actor demo with registry and lifecycle tests | Map supported semantics to RFC 665 and test lifecycle and failure cases under concurrency. |
 | Code generation | Local value replacement, explicit shared state, native ExUnit | Verify aliasing and exceptional paths against the interpreter. Compare generated code with idiomatic Elixir. |
@@ -18,10 +18,10 @@ for each architectural decision.
 
 ## Next Plug work
 
-1. Port `Plug.Parsers.MULTIPART` on top of generated connection reads.
-   Cover disposition and filename precedence, uploads, size limits,
-   custom parameter conversion and query assembly. The Erlang boundary
-   scanner remains an upstream dependency.
+1. Port `Plug.Parsers.JSON` using generated connection reads and a
+   configurable host decoder. Exercise upstream JSON tests, structured
+   suffixes, custom readers, nesting and failure behavior. Multipart still
+   depends on the Erlang boundary scanner and Plug.Upload lifecycle.
    The deprecated query decode_pair/2 API remains a separate gap.
 2. Move more connection transitions out of Elixir templates. Support
    shared mutable captures and outer assignments in block expressions

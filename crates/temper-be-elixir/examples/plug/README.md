@@ -23,9 +23,10 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 50 generated tests
-plus four integration tests covering pipeline dispatch, buffered multipart
-reads, form decoding with path precedence and an ETS session round trip through creation, renewal and deletion. The reference VM sees only dependency BEAMs.
+loads the compiled middleware application and runs its 52 generated tests
+plus five integration tests covering pipeline dispatch, buffered multipart
+reads, streamed uploads, form decoding with path precedence and an ETS
+session round trip through creation, renewal and deletion. The reference VM sees only dependency BEAMs.
 
 For offline runs pass an archive directory to `./verify.sh` containing
 `plug-1.18.1.tar`, `mime-2.0.6.tar`, `plug_crypto-2.1.1.tar`,
@@ -55,14 +56,14 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | method_override_test.exs | 8 | All tests |
 | html_test.exs | 8 | Both tests and all six doctests |
 | conn_test.exs | 126 | Top-level tests with a supported call and all five nested signed and encrypted cookie tests |
-| parsers_test.exs | 32 | All dispatcher tests, including fallthrough, pass rules and multipart with the upstream multipart parser |
+| parsers_test.exs | 32 | All dispatcher tests, including fallthrough, pass rules and multipart uploads with the generated parser |
 | session_test.exs | 13 | All middleware tests, excluding the separate Plug.Session.Store doctests |
 | conn/cookies_test.exs | 16 | All 13 tests and three doctests |
 | conn/utils_test.exs | 41 | All doctests for media types, content types, parameters, tokens and lists |
 | conn/query_test.exs | 29 | All 15 tests and 14 doctests |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 230 tests and 64 doctests are separate from the 110 local comparisons.
+These 230 tests and 64 doctests are separate from the 115 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. It does not cover the deprecated `Plug.Conn.Query.decode_pair/2`,
 which remains unimplemented. The selection omits nine connection tests,
@@ -93,6 +94,7 @@ assertions. Passing these tests establishes no BEAM byte parity.
 | Plug.Conn.put_status/2 | isUnsent | Update status without changing response state |
 | Plug.Conn.resp/3 | isUnsent | Prepare the status, body and state together |
 | Plug.Parsers.init/1, call/2 | parsesBody, runSteps, acceptsMedia, parserParams | Try parsers in order, stop on success or error and merge parameters |
+| Plug.Parsers.MULTIPART.init/1, parse/5, multipart_to_params/3 | acceptsMultipart, multipartField, readWhile | Select fields and files, stream bytes and assemble parameters with the generated decoder |
 | Plug.Parsers.URLENCODED.init/1, parse/5 | parseForm | Check the media type, call the configured reader and decode successful bodies with the generated query module |
 | Plug.Conn.Query.encode/1,2 | queryFields | Build field paths in Temper and convert nested iodata to a binary at the boundary |
 | Plug.Conn.Query.decode/1,2,3,4 | queryPairs | Split raw pairs before form decoding and validate UTF-8 with native binary patterns |
@@ -389,7 +391,7 @@ before passing opaque host values into generated code.
   from query to existing values, body and finally path. The runner checks
   BEAM imports for dispatch and policy calls and checks both the shorthand
   and explicit URL-encoded module at initialization. Plug still supplies
-  the high-level multipart parser, exceptions and connection structs.
+  the Erlang boundary scanner, upload management, exceptions and connection structs.
   Parser names come from trusted application configuration.
 
 * `media_type` accepts a generic fallback and a success callback taking
@@ -496,8 +498,22 @@ before passing opaque host values into generated code.
   chunk. A partial result can therefore exceed the requested length.
   Tests compare complete connections at every split of a two-part request
   for three length limits. Other cases exercise one-byte chunks, skipped
-  parts, missing boundaries, premature EOF and adapter errors. The upstream
-  parser tests still use Plug's high-level multipart implementation.
+  parts, missing boundaries, premature EOF and adapter errors.
+
+* `multipart_parser` binds [media selection and field policy](src/multipart.temper)
+  to [the host callbacks](../../src/multipart_parser.ex). The binding requires
+  a matching multipart reader, query decoder and UTF-8 validator. Both the
+  outer part loop and chunk loop use the generated `read_while/3`.
+  A plain filename takes precedence over an extended filename. Empty
+  filenames skip the part. Only a lowercase `utf-8''` prefix triggers
+  percent decoding. Files stream to paths managed by `Plug.Upload` and
+  close in an `after` clause. Text fields accumulate as reversed chunks
+  and flatten once for validation. The final byte budget must be positive.
+  Custom converters receive parts in reverse order, including unnamed
+  fields. The default converter restores wire order and skips unnamed
+  fields before query assembly. The dispatcher's optional `multipart`
+  setting redirects both `:multipart` and `Plug.Parsers.MULTIPART`.
+  Without that setting the upstream module remains the default.
 
 * `read_body` specializes [readBody](src/body.temper) when the reader
   receives the original state, options and a continuation that updates
@@ -664,6 +680,6 @@ result type before writing files.
    to safely carry state and model response lifecycle errors.
 3. Port request and response operations, then compose pipelines with
    before-send callbacks. Test each transition against the host adapter.
-4. Expand to routing, custom parsers, multipart parsing, session stores and the
+4. Expand to routing, JSON parsing, upload management, session stores and the
    remaining library modules. Keep using established host cryptographic
    libraries for signing and encryption.

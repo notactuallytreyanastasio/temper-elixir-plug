@@ -210,6 +210,16 @@
       "to_change_id": "ff767361-299d-4268-ade9-5b880a1dd67e",
       "weight": 1.0
     },
+    "133bcf0d56feb169a0b9": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:59:45.647245329+00:00",
+      "edge_id": "133bcf0d56feb169a0b9",
+      "edge_type": "leads_to",
+      "from_change_id": "6c3c700c-ef07-497b-a5be-4eb10c9cff86",
+      "rationale": "Compare chunked files, strict limits, UTF-8 errors and converter input against Plug.",
+      "to_change_id": "23c2f6e8-12c3-43e1-a575-6aa5e4c9f3f5",
+      "weight": 1.0
+    },
     "139e3861bf40bda0a05f": {
       "author": "Codex",
       "created_at": "2026-12-20T00:31:04.801425512+00:00",
@@ -1570,6 +1580,16 @@
       "to_change_id": "4fa31ca1-40a8-4d3a-9218-b710a23f0663",
       "weight": 1.0
     },
+    "b504f21d4dfca388ba2f": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:59:13.456885581+00:00",
+      "edge_id": "b504f21d4dfca388ba2f",
+      "edge_type": "leads_to",
+      "from_change_id": "06cdd01a-4c04-4b63-94ef-aba9a64e3692",
+      "rationale": "Reuse checked readers and avoid materializing uploaded files as strings.",
+      "to_change_id": "6c3c700c-ef07-497b-a5be-4eb10c9cff86",
+      "weight": 1.0
+    },
     "b6ecfd3708be7513a4a5": {
       "author": "Codex",
       "created_at": "2026-12-20T00:48:32.533154797+00:00",
@@ -1798,6 +1818,16 @@
       "from_change_id": "e00acb8e-83db-409e-811d-0a89f39916c2",
       "rationale": "Check actual BEAM imports and direct failure precedence",
       "to_change_id": "d33a8c6e-de33-4076-8cfe-2a0673300d72",
+      "weight": 1.0
+    },
+    "d4bbfa2e62daf9a6f1d4": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:59:45.962843379+00:00",
+      "edge_id": "d4bbfa2e62daf9a6f1d4",
+      "edge_type": "leads_to",
+      "from_change_id": "23c2f6e8-12c3-43e1-a575-6aa5e4c9f3f5",
+      "rationale": "Cover the remaining built-in Plug parser.",
+      "to_change_id": "a26e87dd-284f-4aa5-984a-b57290e33d76",
       "weight": 1.0
     },
     "d828935d3cb9d97cb1b6": {
@@ -2248,9 +2278,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Port Plug.Parsers.MULTIPART with generated connection reads and portable field policy",
-      "updated_at": "2026-12-20T02:53:53.812931761+00:00"
+      "updated_at": "2026-12-20T02:59:13.070434842+00:00"
     },
     "0741d559-5bde-469d-948e-41b476460b42": {
       "author": "Robert  Grayson",
@@ -2619,6 +2649,20 @@
       "status": "completed",
       "title": "Pass state only through affected calls",
       "updated_at": "2026-12-19T17:59:07.972012407+00:00"
+    },
+    "23c2f6e8-12c3-43e1-a575-6aa5e4c9f3f5": {
+      "author": "Codex",
+      "change_id": "23c2f6e8-12c3-43e1-a575-6aa5e4c9f3f5",
+      "created_at": "2026-12-20T02:59:45.407403897+00:00",
+      "description": "52 tests per portable target, 57 Mix consumer tests and 115 local comparisons passed. Both upstream runs passed 230 tests and 64 doctests. Checked shorthand and explicit registrations plus BEAM imports for field policy, connection reads, query decoding and validation. Erlang scanner and upload lifecycle remain upstream.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "72d4f01372cab6d478129f95a301dcdd0da53e6f"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Pass multipart dispatch, upload and size-limit parity with generated BEAM targets",
+      "updated_at": "2026-12-20T02:59:45.489973536+00:00"
     },
     "24384464-48a3-425b-8bc0-3253d6cd8e21": {
       "author": "Robert  Grayson",
@@ -3547,6 +3591,20 @@
       "title": "Compile UTF-8 traversal and literal membership for HTTP processing",
       "updated_at": "2026-12-19T23:27:53.317108546+00:00"
     },
+    "6c3c700c-ef07-497b-a5be-4eb10c9cff86": {
+      "author": "Codex",
+      "change_id": "6c3c700c-ef07-497b-a5be-4eb10c9cff86",
+      "created_at": "2026-12-20T02:59:13.222231273+00:00",
+      "description": "Temper controls subtype acceptance, filename precedence and field classification. Generated callbacks use readWhile for parts and chunks, the generated validator and query decoder, and Plug.Upload for managed temporary paths. Close file handles even on exceptional reads. Preserve legacy dispatcher defaults when multipart is omitted.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "24af3f09f21d0394446813170078e9cdd2a2f2bf"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Keep multipart field policy in Temper and stream through two generic cursor loops",
+      "updated_at": "2026-12-20T02:59:13.334499178+00:00"
+    },
     "6de3fb3b-16cf-49d5-b101-f6d1595deac6": {
       "author": "Robert  Grayson",
       "change_id": "6de3fb3b-16cf-49d5-b101-f6d1595deac6",
@@ -4109,6 +4167,19 @@
       "status": "completed",
       "title": "Codex discovers all four hooks",
       "updated_at": "2026-12-19T18:04:08.560989336+00:00"
+    },
+    "a26e87dd-284f-4aa5-984a-b57290e33d76": {
+      "author": "Codex",
+      "change_id": "a26e87dd-284f-4aa5-984a-b57290e33d76",
+      "created_at": "2026-12-20T02:59:45.832176961+00:00",
+      "description": "Add pinned parsers/json_test.exs, suffix selection in Temper, module and MFA validation, arbitrary decoded terms, nesting, read errors and real dispatch. Track reusable compiler support for mapping tagged callback results.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Compile Plug.Parsers.JSON with the generated body reader and configurable host decoder",
+      "updated_at": "2026-12-20T02:59:45.832176961+00:00"
     },
     "a32b678c-cad6-4539-ab6f-391ab42202eb": {
       "author": "Codex",
