@@ -1650,6 +1650,16 @@
       "to_change_id": "752a668c-389b-42b6-9ac5-6c8eda2550f2",
       "weight": 1.0
     },
+    "38e23875d233e2ac7e90": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:00:26.519381019+00:00",
+      "edge_id": "38e23875d233e2ac7e90",
+      "edge_type": "leads_to",
+      "from_change_id": "aa217cf8-cd38-4079-8ce5-e6d16258afb6",
+      "rationale": "Cover error, throw and exit with both response formats",
+      "to_change_id": "f83d73c4-f8b3-4bad-b4f4-08b2be17e4ec",
+      "weight": 1.0
+    },
     "3a05e9ee94757fb77f29": {
       "author": "Codex",
       "created_at": "2026-12-20T04:42:50.612499523+00:00",
@@ -6248,6 +6258,16 @@
       "from_change_id": "04c07bbb-4100-498e-8a24-1e7e353d3235",
       "rationale": "Measured compiled contracts, native source compatibility and outstanding function specs separately",
       "to_change_id": "c6bea549-08cb-4387-99ae-e86e5ccea937",
+      "weight": 1.0
+    },
+    "d54af192f90169de9257": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:01:34.250231892+00:00",
+      "edge_id": "d54af192f90169de9257",
+      "edge_type": "leads_to",
+      "from_change_id": "f83d73c4-f8b3-4bad-b4f4-08b2be17e4ec",
+      "rationale": "Exercise both content types and delivery states",
+      "to_change_id": "8e84a7ca-1244-4952-9539-23df18204504",
       "weight": 1.0
     },
     "d56eebbd49145fcc77b8": {
@@ -13307,6 +13327,20 @@
       "title": "Five CSRF state and configuration exports pass isolated and packaged checks",
       "updated_at": "2026-12-20T12:16:00.492885188+00:00"
     },
+    "8e84a7ca-1244-4952-9539-23df18204504": {
+      "author": "Codex",
+      "change_id": "8e84a7ca-1244-4952-9539-23df18204504",
+      "created_at": "2026-12-20T19:01:33.975673747+00:00",
+      "description": "266 host and 104 native checks passed. The caller receives the exact normalized failure and original stack. Verify 429 and 500 responses plus preservation of 202 with one notification.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "0772e51af3360c377fab6e6c33abc254498af627"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "All sixteen debugger endpoint cases agree with Plug in each consumer",
+      "updated_at": "2026-12-20T19:01:34.938441003+00:00"
+    },
     "8ece1b34-9b34-47bb-9886-772e60db8f78": {
       "author": "Codex",
       "change_id": "8ece1b34-9b34-47bb-9886-772e60db8f78",
@@ -14406,9 +14440,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Verify endpoint status selection and exception propagation",
-      "updated_at": "2026-12-20T18:59:38.418019107+00:00"
+      "updated_at": "2026-12-20T19:01:35.271739914+00:00"
     },
     "aa5f93d3-cc31-4f43-b0c2-c1272b29235b": {
       "author": "Codex",
@@ -17542,6 +17576,19 @@
       "status": "completed",
       "title": "Use bounded scalar alignment for borrowed offsets and retain invalid host bytes",
       "updated_at": "2026-12-20T01:31:42.900475851+00:00"
+    },
+    "f83d73c4-f8b3-4bad-b4f4-08b2be17e4ec": {
+      "author": "Codex",
+      "change_id": "f83d73c4-f8b3-4bad-b4f4-08b2be17e4ec",
+      "created_at": "2026-12-20T19:00:26.302489281+00:00",
+      "description": "Raise with shared frames so caller-visible reasons and stacks and full responses can be compared. Verify one delivery per request and preserve prior 202 responses.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Run matching debugger endpoints before and after a response is sent",
+      "updated_at": "2026-12-20T19:00:26.302489281+00:00"
     },
     "f88d76bd-50d4-47c5-9888-8a378a8e0e2f": {
       "author": "Codex",
