@@ -3709,6 +3709,19 @@ fn elixir_plug_string_and_branch_semantics() {
         for hook in ["ssl_missing_option", "ssl_session_defaults", "ssl_ciphers"] {
             assert!(adapters.contains(&format!("Temper.A.{hook}(")), "{hook}");
         }
+        let credentials = text
+            .split_once("def ssl_missing_option(")
+            .unwrap()
+            .1
+            .split_once("\n  end")
+            .unwrap()
+            .0;
+        assert!(
+            credentials.contains("cond do")
+                && credentials.contains("(sni or pairs) -> nil")
+                && !credentials.contains(":temper_return"),
+            "{credentials}"
+        );
         let ssl = text
             .split_once("def secure_request(")
             .unwrap()
@@ -7237,10 +7250,19 @@ export let select(first: Boolean, later: fn (): Boolean): Int {
   if (later()) { return 2; }
   3
 }
+export let maybe(first: Boolean, later: fn (): Boolean, value: Boolean): Boolean? {
+  if (first) { return value; }
+  if (later()) { return null; }
+  false
+}
 "#;
     let checks = r#"
 test("later conditions run only on fallthrough") {
   let skipped: fn (): Boolean = fn (): Boolean { console.log("should never run"); false };
+  assert(maybe(true, skipped, false) == false);
+  assert(maybe(true, skipped, true) == true);
+  assert(maybe(false, fn (): Boolean { true }, false) == null);
+  assert(maybe(false, fn (): Boolean { false }, true) == false);
   assert(select(true, skipped) == 1);
   assert(select(false, fn (): Boolean { true }) == 2);
   assert(select(false, fn (): Boolean { false }) == 3);
@@ -7256,6 +7278,9 @@ test("later conditions run only on fallthrough") {
                 fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
             assert!(
                 generated.contains("cond do")
+                    && generated.contains("first -> value")
+                    && generated.contains("later.() -> nil")
+                    && generated.contains("true -> false")
                     && generated.contains("later.() -> 2")
                     && !generated.contains(":temper_return"),
                 "{generated}"

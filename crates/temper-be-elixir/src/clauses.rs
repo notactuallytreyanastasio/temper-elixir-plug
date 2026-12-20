@@ -504,9 +504,15 @@ impl Generator<'_> {
         let guards = stmts.len() > 1;
         let simple = |id| matches!(n.get(id), Local { .. }) || self.scalar_literal(id);
         let returned = |id| match n.get(id) {
+            // Widening a local or literal to nullable changes only its type.
+            // Keep calls and other work subject to their usual branch checks.
             Return {
                 value: Some(result),
-            } if simple(result) => self.render(result, &mut vec![]).ok(),
+            } if simple(result)
+                || matches!(n.get(result), AsNullable { value } if simple(value)) =>
+            {
+                self.render(result, &mut vec![]).ok()
+            }
             // An ordinary callback can stay in the selected arm. Isolate
             // speculative bindings from later arms and the fallback path.
             Return {
