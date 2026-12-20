@@ -75,7 +75,7 @@ types-netresponse-not-found	another library's name: std/net.type NetResponse, wi
 classes	pass
 nullables	pass
 generics	pass
-functions	function literal capturing a reassigned or recursive binding
+functions	core.type SafeGenerator.nextSafe()
 defaults	pass
 module-state	non-literal or mutable module binding
 operators	pass

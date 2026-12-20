@@ -199,3 +199,77 @@ fn registration(
     }
     Some(decl)
 }
+
+// A private @fun interface gives every producer and consumer a common
+// calling convention. Do not change it if a plain function can cross the
+// boundary, or if a capture also belongs to an unrelated callback ABI.
+pub(super) fn captures(p: &Program, module: &Module, g: &Generator) -> Effects {
+    use std::collections::HashSet;
+    let mut result = Effects::default();
+    if p.modules.len() != 1 || g.unstable.is_empty() {
+        return result;
+    }
+    let n = &p.nodes;
+    let interface = |id| {
+        nominal_decl(p, n.ty(id)).filter(|&d| {
+            let facts = p.decls.get(d).facts;
+            facts.contains(Facts::FUN) && !facts.contains(Facts::EXPORTED)
+        })
+    };
+    let mut cells = HashSet::new();
+    let mut blocked = HashSet::new();
+    let mut literals = vec![];
+    let mut calls = vec![];
+    for root in module.roots() {
+        walk(p, root, &mut |id| match n.get(id) {
+            Let {
+                local,
+                init: Some(_),
+            } if g.unstable.contains(&local)
+                && matches!(
+                    p.decls.get(local).ty,
+                    TypeId::BOOLEAN
+                        | TypeId::INT32
+                        | TypeId::INT64
+                        | TypeId::FLOAT64
+                        | TypeId::STRING
+                ) =>
+            {
+                cells.insert(local);
+            }
+            FunctionLiteral { decl, .. } => literals.push((decl, interface(id))),
+            ToFun { .. } | FunctionRef { .. } => blocked.extend(interface(id)),
+            FromFun { value } => blocked.extend(interface(value)),
+            CallValue { callee, .. } => calls.push((id, interface(callee))),
+            _ => {}
+        });
+    }
+    for &(decl, ty) in &literals {
+        if ty.is_none() || ty.is_some_and(|d| blocked.contains(&d)) {
+            for c in p.decls.captures(decl) {
+                cells.remove(c);
+            }
+        }
+    }
+    let mut threaded = HashSet::new();
+    for &(decl, ty) in &literals {
+        for &c in p.decls.captures(decl) {
+            if cells.contains(&c) {
+                threaded.extend(ty);
+                result.cells.insert(c);
+            }
+        }
+    }
+    for (decl, ty) in literals {
+        if ty.is_some_and(|d| threaded.contains(&d)) {
+            result.handlers.insert(decl);
+            result.threaded.insert(decl);
+        }
+    }
+    for (id, ty) in calls {
+        if ty.is_some_and(|d| threaded.contains(&d)) {
+            result.handler_calls.insert(id);
+        }
+    }
+    result
+}

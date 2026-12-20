@@ -846,6 +846,7 @@ end"#
                     value: rhs,
                 } = nodes.get(id)
                 && local == bound
+                && !self.effects.cells.contains(&local)
             {
                 // A captured map needs a statement boundary for its second output.
                 if let Some(binding) = self.bind_accumulating_map(bound, rhs, Some(rest), lines) {
@@ -987,7 +988,7 @@ end"#
             Node::Let { local, .. } => declared.push(local),
             _ => {}
         });
-        assigned.retain(|d| !declared.contains(d));
+        assigned.retain(|d| !declared.contains(d) && !self.effects.cells.contains(d));
         // A loop index may only be needed during iteration. Avoid binding
         // it again at the exit when the rest of the function never reads it.
         let mut read = std::collections::HashSet::new();
@@ -1055,6 +1056,26 @@ end"#
         use Node::*;
         let mut lines = vec![];
         let stmt: Code = match self.p.nodes.get(id) {
+            Let {
+                local,
+                init: Some(value),
+            }
+            | Assign { local, value }
+                if self.effects.cells.contains(&local) =>
+            {
+                let value = self.eval(value, &mut lines)?;
+                let key = self.names.get(local);
+                let state = self.heap;
+                if matches!(self.p.nodes.get(id), Let { .. }) {
+                    lines.push(format!("{key} = make_ref()"));
+                    Ok(format!(
+                        "{state} = {}Map.put({state}, {key}, {value})",
+                        self.module_prefix("Map")
+                    ))
+                } else {
+                    Ok(format!("{state} = %{{{state} | {key} => {value}}}"))
+                }
+            }
             Let {
                 local,
                 init: Some(value),

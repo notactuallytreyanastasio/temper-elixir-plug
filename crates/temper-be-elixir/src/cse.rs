@@ -101,6 +101,11 @@ impl Pass {
         use Node::*;
         let nodes = &p.nodes;
         let node = nodes.get(id);
+        // A callback can mutate fields through aliases unknown to the caller.
+        if effects.handler_calls.contains(&id) {
+            self.flow.available.clear();
+            return id;
+        }
         match node {
             If { cond, then, els } => {
                 self.visit(p, effects, cond);
@@ -149,6 +154,7 @@ impl Pass {
                 self.bound.insert(local, value);
                 return id;
             }
+            Local { local } if effects.cells.contains(&local) => return id,
             Local { local } => {
                 inputs.extend(self.flow.written.get(&local));
                 false

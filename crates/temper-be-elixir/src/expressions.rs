@@ -251,6 +251,15 @@ defp temper_string_operand(value), do: to_string(value)"#,
         }
         let state = self.heap;
         let nodes = &self.p.nodes;
+        if let Local { local } = nodes.get(id)
+            && self.effects.cells.contains(&local)
+        {
+            return Ok(Value::Ordered(format!(
+                "{}Map.fetch!({state}, {})",
+                self.module_prefix("Map"),
+                self.names.get(local)
+            )));
+        }
         if let GetModuleLet { target } = nodes.get(id)
             && self.effects.slots.contains(&target)
         {

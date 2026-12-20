@@ -24,6 +24,7 @@ pub struct Effects {
     pub(super) handlers: HashSet<DeclId>,
     pub(super) handler_calls: HashSet<temper_tmpl::NodeId>,
     identity: HashSet<DeclId>,
+    pub cells: HashSet<DeclId>,
     pub slots: HashSet<DeclId>,
     pub immutable_params: HashSet<DeclId>,
     pub map_calls: HashSet<temper_tmpl::NodeId>,
@@ -156,6 +157,7 @@ impl Effects {
         } else {
             HashSet::new()
         };
+        let captures = handlers::captures(p, module, generator);
         let mut callers: HashMap<DeclId, Vec<DeclId>> = HashMap::new();
         let mut work = vec![];
         let mut access = HashMap::<DeclId, Access>::new();
@@ -167,6 +169,10 @@ impl Effects {
         let mut scan = |decl, body, private_list: bool, private_map: bool| {
             let summary = access.entry(decl).or_default();
             walk(p, body, &mut |id| {
+                if !captures.cells.is_empty() && captures.uses_state(p, id) {
+                    summary.opaque = true;
+                    collection_users.insert(decl);
+                }
                 match p.nodes.get(id) {
                     Node::GetModuleLet { target } if slots.contains(&target) => {
                         summary.reads.insert(target);
@@ -340,7 +346,7 @@ impl Effects {
             map_calls,
             list_calls,
             access,
-            ..Self::default()
+            ..captures
         };
         for item in module.all_items() {
             if let Node::Class { decl, .. } = p.nodes.get(item)
@@ -385,6 +391,7 @@ impl Effects {
             || self.map_calls.contains(&id)
             || self.list_calls.contains(&id)
             || self.handler_calls.contains(&id)
+            || matches!(p.nodes.get(id),Node::Local{local}|Node::Let{local,..}|Node::Assign{local,..} if self.cells.contains(&local))
             || called(p.nodes.get(id)).is_some_and(|d| self.needs(d))
     }
 

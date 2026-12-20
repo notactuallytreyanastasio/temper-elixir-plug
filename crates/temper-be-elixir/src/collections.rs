@@ -648,7 +648,11 @@ impl Generator<'_> {
         escaping: bool,
     ) -> Result<(), String> {
         let captures = self.p.decls.captures(decl);
-        if escaping && captures.iter().any(|c| self.unstable.contains(c)) {
+        if escaping
+            && captures
+                .iter()
+                .any(|c| self.unstable.contains(c) && !self.effects.cells.contains(c))
+        {
             return Err(self.unsupported(
                 callback,
                 "function literal capturing a reassigned or recursive binding",
@@ -659,7 +663,7 @@ impl Generator<'_> {
         let mut safe = true;
         walk(self.p, body, &mut |id| {
             let node = self.p.nodes.get(id);
-            if matches!(node, Node::Assign {local, ..} if captures.contains(&local))
+            if matches!(node, Node::Assign {local, ..} if captures.contains(&local) && !self.effects.cells.contains(&local))
                 || (!threaded && self.uses_state(id))
             {
                 safe = false;

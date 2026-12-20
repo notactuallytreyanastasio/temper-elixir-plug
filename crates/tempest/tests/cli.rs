@@ -7963,6 +7963,96 @@ export let pipeline(): Pipeline { new Pipeline(twice<Int>(Scaler.triple)) }
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_counter_factories_preserve_shared_and_independent_writes() {
+    let source = r#"@fun interface Counter(): Int;
+let makeCounter(start: Int): Counter {
+  var count = start;
+  fn (): Int { count += 1; count }
+}
+class Button(public onPress: Counter) {
+  public press(): Int { onPress() }
+}
+let invoke(f: Counter): Int { f() }
+test("independent factories and aliases") {
+  let first = makeCounter(10);
+  let alias = first;
+  let second = makeCounter(0);
+  let button = new Button(first);
+  first();
+  assert(alias() == 12);
+  assert(second() == 1);
+  assert(button.press() == 13);
+  assert(invoke(first) * 100 + first() == 1415);
+}
+test("shared writes") {
+  var n = 0;
+  let peek: Counter = fn (): Int { n };
+  let next: Counter = fn (): Int { n += 1; n };
+  n = 4;
+  assert(peek() == 4);
+  assert(n * 100 + next() == 405);
+  assert(n == 5);
+  assert(peek() == 5);
+}
+test("loop closures") {
+  let fs = new ListBuilder<Counter>();
+  for (var i = 0; i < 3; i += 1) {
+    var k = i * 10;
+    fs.add(fn (): Int { k += 1; k });
+  }
+  assert(fs[0]() == 1);
+  assert(fs[2]() == 21);
+  assert(fs[0]() == 2);
+  assert(fs[1]() == 11);
+}
+@fun interface Change(delta: Int): Int;
+test("siblings commit conditional writes before early returns") {
+  var state = 4;
+  let change: Change = fn (delta: Int): Int {
+    if (delta < 0) { state = 0; return -1; }
+    state += delta;
+    state
+  };
+  let peek: Counter = fn (): Int { state };
+  assert(change(3) == 7);
+  assert(peek() == 7);
+  assert(change(-2) == -1);
+  assert(peek() == 0);
+  assert(change(10) == 10);
+  assert(state == 10);
+}
+"#;
+    with_library("elixir-counter", &[("main.temper", source)], |dir| {
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 8 of 8\n"), "{out}{err}");
+        }
+        // A plain reference also used as Counter still has arity zero.
+        fs::write(
+            Path::new(dir).join("main.temper"),
+            r#"@fun interface Counter(): Int;
+let makeCounter(start: Int): Counter {
+  var count = start;
+  fn (): Int { count += 1; count }
+}
+let one(): Int { 1 }
+let call(c: Counter): Int { c() }
+console.log("${call(makeCounter(3))} ${call(one)}");
+"#,
+        )
+        .unwrap();
+        let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_ne!(code, 0);
+        assert!(
+            format!("{out}{err}").contains("reassigned or recursive binding"),
+            "{out}{err}"
+        );
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_escaping_callbacks_capture_only_stable_values() {
     let source = r#"
 export let offset(base: Int): fn (Int): Int {
