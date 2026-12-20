@@ -14,7 +14,14 @@ pub fn project(
     // The validated module alias is ASCII. Prefix applications to avoid
     // shadowing host applications such as :plug, :mix or :logger.
     let library = alias.strip_prefix("Temper.").unwrap();
-    let app = naming::snake_case(library);
+    let replacement = host
+        .and_then(|h| h.application.as_ref())
+        .is_some_and(|app| app.replace_plug);
+    let app = if replacement {
+        "plug".to_owned()
+    } else {
+        format!("temper_{}", naming::snake_case(library))
+    };
     let version = string(&version::respell(
         if version.is_empty() { "0.0.0" } else { version },
         Spelling::SemVer,
@@ -51,6 +58,11 @@ pub fn project(
     } else {
         String::new()
     };
+    let env = if replacement {
+        ", env: [validate_header_keys_during_test: true]"
+    } else {
+        ""
+    };
     let consolidation = if late_protocols {
         "      consolidate_protocols: Mix.env() != :test,\n"
     } else {
@@ -62,14 +74,14 @@ pub fn project(
 
   def project do
     [
-      app: :temper_{app},
+      app: :{app},
       version: {version},
       elixir: "~> 1.18",
 {consolidation}      deps: {deps}
     ]
   end
 
-  def application, do: [extra_applications: {applications}{startup}]
+  def application, do: [extra_applications: {applications}{startup}{env}]
 end
 "#
     )

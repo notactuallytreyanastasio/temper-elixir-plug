@@ -11185,7 +11185,22 @@ fn elixir_upload_validates_policies_and_only_supervises_opted_in_services() {
         assert!(supervisor.contains("defmodule Temper.Site do"));
         assert!(supervisor.contains(":ets.new(Temper.Keys,"));
         assert!(supervisor.contains("name: __MODULE__"));
+        let replacement = r#"{"kind":"plug_application","module":"Plug.Application","keys":"Plug.Keys","replace_plug":true}"#;
+        let connection = r#"{"kind":"connection_struct","module":"Plug.Conn","unfetched":"Plug.Conn.Unfetched"}"#;
         for (invalid, reason) in [
+            (
+                replacement.to_owned(),
+                "requires Plug.Application, Plug.Keys and a native Plug.Conn",
+            ),
+            (
+                format!("{replacement},{connection}"),
+                "requires Plug and Plug.Conn.Adapter providers",
+            ),
+            (
+                format!("{replacement},{connection}")
+                    .replace(r#""unfetched":"#, r#""optional_plug":true,"unfetched":"#),
+                "without optional_plug",
+            ),
             (app.to_owned(), "requires an upload binding"),
             (
                 format!("{app},{app},{upload}"),

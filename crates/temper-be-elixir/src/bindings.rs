@@ -139,6 +139,8 @@ struct SslOptions {
 #[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct PlugApplication {
+    #[serde(default)]
+    pub replace_plug: bool,
     pub module: String,
     pub keys: String,
 }
@@ -849,8 +851,39 @@ fn check_name(name: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn module_name(name: &str) -> bool {
-    name.starts_with("Temper.") && alias_name(name)
+fn binding_module(name: &str, replacement: bool) -> bool {
+    if !replacement {
+        return name.starts_with("Temper.") && alias_name(name);
+    }
+    // A replacement owns the Plug application, never its dependencies.
+    let mut parts = name.split('.');
+    parts.next() == Some("Plug")
+        && !matches!(parts.next(), Some("Crypto" | "Cowboy" | "MissingAdapter"))
+        && alias_name(name)
+}
+
+#[test]
+fn replacement_names_do_not_overlap_other_packages() {
+    for name in ["Plug", "Plug.Conn", "Plug.Adapters.Cowboy"] {
+        assert!(binding_module(name, true));
+        assert!(!binding_module(name, false));
+    }
+    for name in [
+        "Plug.Cowboy",
+        "Plug.Cowboy.Conn",
+        "Plug.Crypto",
+        "Plug.Crypto.KeyGenerator",
+        "Plug.MissingAdapter",
+        "Plug.bad",
+        "Plug.",
+        "PlugExtra",
+        "Elixir.Plug",
+        "Kernel",
+    ] {
+        assert!(!binding_module(name, true));
+    }
+    assert!(!binding_module("Temper.Plug", true));
+    assert!(binding_module("Temper.Plug", false));
 }
 
 fn alias_name(name: &str) -> bool {
@@ -940,6 +973,27 @@ impl Generator<'_> {
                 }
             }
         }
+        let replacement = application.is_some_and(|app| app.replace_plug);
+        if replacement {
+            if optional_plug
+                || conn_type != "Plug.Conn"
+                || native.is_none()
+                || !application
+                    .is_some_and(|app| app.module == "Plug.Application" && app.keys == "Plug.Keys")
+            {
+                return Err(format!(
+                    "{FILE}: replace_plug requires Plug.Application, Plug.Keys and a native Plug.Conn without optional_plug"
+                ));
+            }
+            if behaviours.owner("Plug") != Some("Plug")
+                || behaviours.owner("Plug.Conn.Adapter") != Some("Plug.Conn.Adapter")
+            {
+                return Err(format!(
+                    "{FILE}: replace_plug requires Plug and Plug.Conn.Adapter providers"
+                ));
+            }
+        }
+        let module_name = |name: &str| binding_module(name, replacement);
         // Resolve once, before emitting shared header helpers. Prepending
         // and cookie delivery can precede put_header in the manifest.
         let mut predicates = BTreeMap::new();
@@ -974,7 +1028,12 @@ impl Generator<'_> {
         let marker_types = format!(
             "[{}]",
             std::iter::once("Plug.Conn.Unfetched")
-                .chain(markers.iter().copied())
+                .chain(
+                    markers
+                        .iter()
+                        .copied()
+                        .filter(|name| *name != "Plug.Conn.Unfetched")
+                )
                 .collect::<Vec<_>>()
                 .join(", ")
         );
@@ -1364,8 +1423,12 @@ impl Generator<'_> {
                         None
                     };
                     let mut passthrough = vec!["Plug.UploadError", "Plug.Parsers.BadEncodingError"];
-                    passthrough.extend(upload_error);
-                    passthrough.extend(bad_encoding.as_deref());
+                    passthrough.extend(upload_error.filter(|name| *name != "Plug.UploadError"));
+                    passthrough.extend(
+                        bad_encoding
+                            .as_deref()
+                            .filter(|name| *name != "Plug.Parsers.BadEncodingError"),
+                    );
                     body = body
                         .replace(":temper_passthrough", &passthrough.join(", "))
                         .replace(
@@ -1800,7 +1863,9 @@ impl Generator<'_> {
                 if header_checks.insert((module, "case")) {
                     let mut adapters = vec!["Plug.Adapters.Test.Conn"];
                     for binding in &bindings {
-                        if let Binding::TestTransport { module, .. } = binding {
+                        if let Binding::TestTransport { module, .. } = binding
+                            && module != "Plug.Adapters.Test.Conn"
+                        {
                             adapters.push(module);
                         }
                     }
@@ -2644,7 +2709,12 @@ end"#
                     "{FILE}: expected exception status selector (Boolean, fn (): Int): Int"
                 ));
             }
-            let body = include_str!("exception_fallback.ex")
+            let fallback = if replacement {
+                include_str!("exception_local.ex")
+            } else {
+                include_str!("exception_fallback.ex")
+            };
+            let body = fallback
                 .trim_end()
                 .replace(
                     "Temper.Portable.exception_status",
@@ -2705,7 +2775,7 @@ end"#
             .join("\n");
         Ok(Some(HostModule {
             text,
-            needs_plug,
+            needs_plug: needs_plug && !replacement,
             optional_plug,
             needs_telemetry,
             needs_mime: bindings.iter().any(|b| {
@@ -3384,7 +3454,16 @@ end"#
         application: Option<&PlugApplication>,
         profile: Connection<'_>,
     ) -> Result<(String, usize, String), String> {
+        let replacement = application.is_some_and(|app| app.replace_plug);
+        let module_name = |name: &str| binding_module(name, replacement);
         let conn_type = profile.module;
+        let wrapper_types = |wrapper: &str| {
+            if wrapper == "Plug.Conn.WrapperError" {
+                "[Plug.Conn.WrapperError]".to_owned()
+            } else {
+                format!("[{wrapper}, Plug.Conn.WrapperError]")
+            }
+        };
         let cookie_cache = |fallback: &str| match application {
             Some(config) => format!("cache: {}", config.keys),
             None => format!("{fallback}: Plug.Keys"),
@@ -3990,6 +4069,9 @@ end"
                 }
                 let code = include_str!("upload.ex")
                     .trim_end()
+                    .replace("# :temper_host_upload\n", if replacement { "" } else {
+                        "def give_away(%{__struct__: Plug.Upload, path: path}, to, from), do: give_away(path, to, from)\n"
+                    })
                     .replace("Temper.Portable.reserve_upload", &target)
                     .replace(
                         "Temper.Portable.transfer_upload",
@@ -4860,7 +4942,10 @@ end"
                         "Temper.Escape.html_escape(",
                         &format!("{escape}.html_escape("),
                     )
-                    .replace("[Temper.Wrapper,", &format!("[{wrapper},"))
+                    .replace(
+                        "[Temper.Wrapper, Plug.Conn.WrapperError]",
+                        &wrapper_types(wrapper),
+                    )
                     .replace(":temper_unfetched_types", marker_types);
                 return Ok(("__catch__".into(), 5, code));
             }
@@ -4902,7 +4987,10 @@ end"
                                 .map_or("Plug.Exception", |p| p.module.as_str())
                         ),
                     )
-                    .replace("[Temper.Wrapper,", &format!("[{wrapper},"));
+                    .replace(
+                        "[Temper.Wrapper, Plug.Conn.WrapperError]",
+                        &wrapper_types(wrapper),
+                    );
                 return Ok(("__catch__".into(), 6, code));
             }
             Binding::ExceptionWrapper { .. } => {
@@ -4920,6 +5008,14 @@ end"
                 }
                 let code = include_str!("exception_wrapper.ex")
                     .trim_end()
+                    .replace(
+                        "[__MODULE__, Plug.Conn.WrapperError]",
+                        if replacement {
+                            "[__MODULE__]"
+                        } else {
+                            "[__MODULE__, Plug.Conn.WrapperError]"
+                        },
+                    )
                     .replace("Temper.Portable.exception_for_reraise", &target);
                 return Ok(("reraise".into(), 4, code));
             }

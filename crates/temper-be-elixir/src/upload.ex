@@ -38,7 +38,7 @@ end
 @spec give_away(t() | binary(), pid(), pid()) :: :ok | {:error, :unknown_path}
 def give_away(upload, to, from \\ self())
 def give_away(%__MODULE__{path: path}, to, from), do: give_away(path, to, from)
-def give_away(%{__struct__: Plug.Upload, path: path}, to, from), do: give_away(path, to, from)
+# :temper_host_upload
 
 def give_away(path, to, from) when is_binary(path) and is_pid(to) and is_pid(from),
   do: GenServer.call(__MODULE__, {:transfer, path, from, to})
