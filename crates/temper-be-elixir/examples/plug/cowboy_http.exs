@@ -111,7 +111,8 @@ defmodule CowboyHTTPTest do
                      {"HTTP/1.1 201 Created", "42:hello world"}
           end
 
-          http2_reset(scheme, transport, client, port)
+          http2_connection(scheme, transport, client, port, &http2_reset/2)
+          http2_connection(scheme, transport, client, port, &http2_drain/2)
 
           assert post(transport, client, port, "/bad-query") ==
                    {"HTTP/1.1 400 Bad Request", "bad query"}
@@ -174,7 +175,7 @@ defmodule CowboyHTTPTest do
     {worker, monitor}
   end
 
-  defp http2_reset(scheme, transport, client, port) do
+  defp http2_connection(scheme, transport, client, port, run) do
     opts = if scheme == :https, do: [alpn_advertised_protocols: ["h2"]], else: []
 
     {:ok, socket} =
@@ -190,45 +191,122 @@ defmodule CowboyHTTPTest do
         {":authority", "localhost"}
       ]
 
-      {upload, encoder} =
-        :cow_hpack.encode(
-          headers ++ [{":path", "/stream"}, {"content-type", "application/octet-stream"}]
-        )
-
-      tables =
-        observe_upload(fn ref ->
-          :ok =
-            transport.send(socket, [
-              "PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n",
-              :cow_http2.settings(%{initial_window_size: 0}),
-              :cow_http2.headers(1, :nofin, upload),
-              :cow_http2.data(1, :nofin, <<0, 255>>)
-            ])
-
-          assert {:headers, 1, :nofin, :head_fin, block} = next_frame(conn)
-          {fields, decoder} = :cow_hpack.decode(block)
-          assert {":status", "200"} in fields
-          {worker, monitor} = monitor_upload(ref)
-
-          # The router has queued its echo. Synchronize with Cowboy without
-          # relying on a sleep or a negative socket timeout.
-          :ok = transport.send(socket, :cow_http2.ping(42))
-          assert {:ping_ack, 42} = next_frame(conn)
-          # A stalled response must not block an independent stream.
-          tables = http2_form(conn, headers, 3, {encoder, decoder})
-          assert Process.alive?(worker)
-          :ok = transport.send(socket, :cow_http2.window_update(1, 2))
-          assert {:data, 1, :nofin, <<0, 255>>} = next_frame(conn)
-
-          :ok = transport.send(socket, :cow_http2.rst_stream(1, :cancel))
-          assert_receive {:DOWN, ^monitor, :process, ^worker, :shutdown}, 5000
-          tables
-        end)
-
-      # Keep both HPACK tables and the socket across the stream reset.
-      http2_form(conn, headers, 5, tables)
+      run.(conn, headers)
     after
       transport.close(socket)
+    end
+  end
+
+  defp start_upload({transport, socket} = conn, headers, stream_window) do
+    request = headers ++ [{":path", "/stream"}, {"content-type", "application/octet-stream"}]
+    {first, encoder} = :cow_hpack.encode(request)
+
+    :ok =
+      transport.send(socket, [
+        "PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n",
+        :cow_http2.settings(%{initial_window_size: stream_window}),
+        :cow_http2.headers(1, :nofin, first),
+        :cow_http2.data(1, :nofin, <<0, 255>>)
+      ])
+
+    assert {:headers, 1, :nofin, :head_fin, block} = next_frame(conn)
+    {fields, decoder} = :cow_hpack.decode(block)
+    assert {":status", "200"} in fields
+    {request, encoder, decoder}
+  end
+
+  defp http2_reset({transport, socket} = conn, headers) do
+    tables =
+      observe_upload(fn ref ->
+        {_, encoder, decoder} = start_upload(conn, headers, 0)
+        {worker, monitor} = monitor_upload(ref)
+
+        # The router has queued its echo. Synchronize with Cowboy without
+        # relying on a sleep or a negative socket timeout.
+        :ok = transport.send(socket, :cow_http2.ping(42))
+        assert {:ping_ack, 42} = next_frame(conn)
+        # A stalled response must not block an independent stream.
+        tables = http2_form(conn, headers, 3, {encoder, decoder})
+        assert Process.alive?(worker)
+        :ok = transport.send(socket, :cow_http2.window_update(1, 2))
+        assert {:data, 1, :nofin, <<0, 255>>} = next_frame(conn)
+
+        :ok = transport.send(socket, :cow_http2.rst_stream(1, :cancel))
+        assert_receive {:DOWN, ^monitor, :process, ^worker, :shutdown}, 5000
+        tables
+      end)
+
+    # Keep both HPACK tables and the socket across the stream reset.
+    http2_form(conn, headers, 5, tables)
+  end
+
+  # Stream 1 consumes 65,534 bytes of connection credit. Leave one byte
+  # for stream 3 so Cowboy can first flush stream 1's empty END_STREAM.
+  defp http2_drain({transport, socket} = conn, headers) do
+    {request, encoder, decoder} = start_upload(conn, headers, 2 * 65_535)
+    assert {:data, 1, :nofin, <<0, 255>>} = next_frame(conn)
+
+    # Two bytes already echoed, two more appended by the router.
+    tail = binary_part(:binary.copy(<<1, 2, 3, 4>>, 16_384), 0, 65_534 - 4)
+    <<chunks::binary-size(3 * 16_384), last::binary>> = tail
+
+    :ok =
+      transport.send(socket, [
+        for(<<part::binary-size(16_384) <- chunks>>, do: :cow_http2.data(1, :nofin, part)),
+        :cow_http2.data(1, :fin, last)
+      ])
+
+    expect_data(conn, 1, tail <> <<0, 255>>)
+
+    observe_upload(fn ref ->
+      {second, _} = :cow_hpack.encode(request, encoder)
+
+      :ok =
+        transport.send(socket, [
+          :cow_http2.headers(3, :nofin, second),
+          :cow_http2.data(3, :nofin, "ok")
+        ])
+
+      assert {:headers, 3, :nofin, :head_fin, block} = next_frame(conn)
+      {fields, _} = :cow_hpack.decode(block, decoder)
+      assert {":status", "200"} in fields
+      {worker, monitor} = monitor_upload(ref)
+      assert {:data, 3, :nofin, "o"} = next_frame(conn)
+      # Extra stream credit cannot release "k". Synchronize on the PING
+      # before granting exactly one byte to the connection.
+      :ok = transport.send(socket, [:cow_http2.window_update(3, 1), :cow_http2.ping(43)])
+      assert {:ping_ack, 43} = next_frame(conn)
+      :ok = transport.send(socket, :cow_http2.window_update(1))
+      assert {:data, 3, :nofin, "k"} = next_frame(conn)
+
+      # No server-initiated streams were accepted. Cowboy acknowledges
+      # client stream 3 and must let its pending upload finish.
+      :ok = transport.send(socket, :cow_http2.goaway(0, :no_error, ""))
+      assert {:goaway, 3, :no_error, ""} = next_frame(conn)
+      assert Process.alive?(worker)
+
+      :ok =
+        transport.send(socket, [
+          # Three payload bytes plus room to flush the empty END_STREAM.
+          :cow_http2.window_update(4),
+          :cow_http2.data(3, :fin, "!")
+        ])
+
+      expect_data(conn, 3, <<?!, 0, 255>>)
+      assert_receive {:DOWN, ^monitor, :process, ^worker, :normal}, 5000
+      assert {:error, :closed} = transport.recv(socket, 1, 5000)
+    end)
+  end
+
+  # Cowboy may end the response with a separate empty DATA frame.
+  defp expect_data(conn, id, expected) do
+    assert {:data, ^id, fin, bytes} = next_frame(conn)
+    size = byte_size(bytes)
+    assert <<^bytes::binary-size(size), rest::binary>> = expected
+
+    case fin do
+      :fin -> assert rest == ""
+      :nofin -> expect_data(conn, id, rest)
     end
   end
 
