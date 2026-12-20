@@ -344,6 +344,12 @@ enum Binding {
         function: String,
         reply: Option<AdapterReply>,
     },
+    MultipartContent {
+        module: String,
+        function: String,
+        parameter: String,
+        form: String,
+    },
     MultipartBuilder {
         module: String,
         function: String,
@@ -886,6 +892,9 @@ impl Generator<'_> {
                 | Binding::UpgradeAdapter {
                     module, function, ..
                 }
+                | Binding::MultipartContent {
+                    module, function, ..
+                }
                 | Binding::MultipartBuilder {
                     module, function, ..
                 }
@@ -1189,6 +1198,16 @@ impl Generator<'_> {
                     }
                     &[("fetch_query_params", 1)]
                 }
+                Binding::MultipartContent { .. } => &[
+                    ("parse_content_transfer_encoding", 1),
+                    ("parse_content_type", 1),
+                    ("form_data", 1),
+                    ("content", 2),
+                    ("invalid_content", 0),
+                    ("lower", 3),
+                    ("parameters", 4),
+                    ("unescape", 2),
+                ],
                 Binding::MultipartBuilder { .. } => {
                     &[("boundary", 0), ("part", 2), ("close", 1), ("frame", 4)]
                 }
@@ -2112,6 +2131,7 @@ end"#
                     | Binding::BinaryList { .. }
                     | Binding::LegacyMime { .. }
                     | Binding::MultipartBuilder { .. }
+                    | Binding::MultipartContent { .. }
                     | Binding::MultipartHeaders { .. }
                     | Binding::MultipartBody { .. }
                     | Binding::MediaType { .. }
@@ -2925,6 +2945,7 @@ end"#
                 | Binding::AdapterConn { .. }
                 | Binding::UpgradeAdapter { .. }
                 | Binding::MultipartBuilder { .. }
+                | Binding::MultipartContent { .. }
                 | Binding::MultipartHeaders { .. }
                 | Binding::MultipartBody { .. }
                 | Binding::MultipartReader { .. }
@@ -3789,6 +3810,57 @@ end"
                         conn_type,
                     ),
                 ));
+            }
+            Binding::MultipartContent {
+                parameter, form, ..
+            } => {
+                let (param, _, _, scan) = exported(parameter)?;
+                let (fields, _, _, extract) = exported(form)?;
+                let byte_at = |f| self.matches_callback(f, &[TypeId::INT64], TypeId::INT32);
+                let generic =
+                    |id, result| matches!(self.p.decls.type_params(id), [t] if opaque(result, *t));
+                if !generic(decl, sig.result)
+                    || !matches!(sig.params, [TypeId::BOOLEAN, TypeId::INT64, byte, invalid, accept]
+                        if byte_at(*byte) && self.matches_callback(*invalid, &[], sig.result)
+                        && self.matches_callback(*accept, &[TypeId::INT64; 2], sig.result))
+                {
+                    return Err(
+                        "expected multipart content policy with byte lookup and token offsets"
+                            .into(),
+                    );
+                }
+                if !generic(param, scan.result)
+                    || !matches!(scan.params, [TypeId::INT64, TypeId::INT64, byte, done, invalid, emit]
+                        if byte_at(*byte) && *done == scan.result
+                        && self.matches_callback(*invalid, &[], scan.result)
+                        && self.matches_callback(*emit, &[TypeId::INT64, TypeId::INT64, TypeId::INT64, TypeId::INT64, TypeId::BOOLEAN], scan.result))
+                {
+                    return Err(
+                        "expected multipart parameter policy with byte ranges and quoting flag"
+                            .into(),
+                    );
+                }
+                if !generic(fields, extract.result)
+                    || !matches!(extract.params, [TypeId::STRING, filename, header, data, file]
+                        if self.p.types.nullable_of(TypeId::STRING) == Some(*filename)
+                        && self.matches_callback(*header, &[TypeId::STRING; 2], TypeId::STRING)
+                        && self.matches_callback(*data, &[TypeId::STRING], extract.result)
+                        && self.matches_callback(*file, &[TypeId::STRING; 4], extract.result))
+                {
+                    return Err("expected multipart form policy with nullable filename and data/file callbacks".into());
+                }
+                let code = include_str!("multipart_content.ex")
+                    .trim_end()
+                    .replace("Temper.Portable.multipart_content", &target)
+                    .replace(
+                        "Temper.Portable.multipart_parameter",
+                        &format!("{}.{}", self.root, self.names.get(param)),
+                    )
+                    .replace(
+                        "Temper.Portable.multipart_form",
+                        &format!("{}.{}", self.root, self.names.get(fields)),
+                    );
+                return Ok(("parse_content_disposition".into(), 1, code));
             }
             Binding::MultipartBuilder { boundary, .. } => {
                 let (random, _, _, generator) = exported(boundary)?;
