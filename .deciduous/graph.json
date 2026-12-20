@@ -970,6 +970,16 @@
       "to_change_id": "de936545-1c63-452d-b845-3ff24f6cbb12",
       "weight": 1.0
     },
+    "45944506a8dc1273b8f8": {
+      "author": "Codex",
+      "created_at": "2026-12-20T07:02:20.086861876+00:00",
+      "edge_id": "45944506a8dc1273b8f8",
+      "edge_type": "leads_to",
+      "from_change_id": "b21c4f49-7f61-4cc0-a4a7-27f69af0b4b0",
+      "rationale": "Eliminate scalar iteration and bound temporary allocation",
+      "to_change_id": "5d9aa3d1-3425-4874-be3e-b8bfc2337a62",
+      "weight": 1.0
+    },
     "465ad2c329c5f1d8604f": {
       "author": "Codex",
       "created_at": "2026-12-20T05:16:23.904808755+00:00",
@@ -1388,6 +1398,16 @@
       "from_change_id": "d753e975-0ecb-4e25-83fa-aa63e50a90f3",
       "rationale": "Use the general lowering in generated request helpers",
       "to_change_id": "2fa1ff48-a8a6-4e30-b778-3d1728fa8af3",
+      "weight": 1.0
+    },
+    "62893bd21192def4804a": {
+      "author": "Codex",
+      "created_at": "2026-12-20T07:03:56.251328060+00:00",
+      "edge_id": "62893bd21192def4804a",
+      "edge_type": "leads_to",
+      "from_change_id": "baa08978-febc-42b8-9396-088edd5a4122",
+      "rationale": "Advance shared language coverage after Plug optimization",
+      "to_change_id": "1f00d8e6-942a-4820-b56d-21d41b83270d",
       "weight": 1.0
     },
     "63ce88e99573f6d76db8": {
@@ -2728,6 +2748,16 @@
       "from_change_id": "b4b443a2-414d-4402-8494-772e14fb4805",
       "rationale": "Check success, unsupported protocols, malformed responses and state gating",
       "to_change_id": "fe63c45d-6d86-4d36-acef-7d7d337152bb",
+      "weight": 1.0
+    },
+    "b0845b351177b883d6af": {
+      "author": "Codex",
+      "created_at": "2026-12-20T07:03:56.089441117+00:00",
+      "edge_id": "b0845b351177b883d6af",
+      "edge_type": "leads_to",
+      "from_change_id": "5d9aa3d1-3425-4874-be3e-b8bfc2337a62",
+      "rationale": "Compare benchmark and whole connections",
+      "to_change_id": "baa08978-febc-42b8-9396-088edd5a4122",
       "weight": 1.0
     },
     "b0a9e51484c6d7061266": {
@@ -4496,6 +4526,19 @@
       "title": "Generate ExUnit suites and feed native results to the Temper CLI",
       "updated_at": "2026-12-19T22:06:17.783516601+00:00"
     },
+    "1f00d8e6-942a-4820-b56d-21d41b83270d": {
+      "author": "Codex",
+      "change_id": "1f00d8e6-942a-4820-b56d-21d41b83270d",
+      "created_at": "2026-12-20T07:03:56.171200973+00:00",
+      "description": "A discarded block containing a single assignment and Void terminal prevents constness translation. Preserve assignment position, handle uninitialized local bindings and pass live loop values through nested blocks.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Recover assignment statements from discarded Void block values",
+      "updated_at": "2026-12-20T07:03:56.171200973+00:00"
+    },
     "1f9f688e-01da-4d48-bed7-db4630a0ce4b": {
       "author": "Codex",
       "change_id": "1f9f688e-01da-4d48-bed7-db4630a0ce4b",
@@ -5776,6 +5819,20 @@
       "status": "rejected",
       "title": "Discard all new keys on a scalar return",
       "updated_at": "2026-12-19T18:36:42.523325380+00:00"
+    },
+    "5d9aa3d1-3425-4874-be3e-b8bfc2337a62": {
+      "author": "Codex",
+      "change_id": "5d9aa3d1-3425-4874-be3e-b8bfc2337a62",
+      "created_at": "2026-12-20T07:02:18.500831746+00:00",
+      "description": "Verify exact lockstep index, lowercase range, subtraction, equality and exhaustion logic. Require a private uncaptured function receiving only literal ASCII targets up to 64 bytes. Check equal byte sizes before ASCII uppercasing and request inlining. Other comparisons keep full scalar handling.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "8b91e1c4975b2afa643e401aefb4ef382ed494f2"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Select bounded ASCII comparison loops by structure and call graph",
+      "updated_at": "2026-12-20T07:02:19.506799353+00:00"
     },
     "5d9efe14-7537-4ae8-b034-01fb4b527121": {
       "author": "Codex",
@@ -7614,9 +7671,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Optimize bounded ASCII comparisons for short MethodOverride requests",
-      "updated_at": "2026-12-20T06:56:51.624474206+00:00"
+      "updated_at": "2026-12-20T07:02:17.914610798+00:00"
     },
     "b22a1fdf-38fb-492c-85b3-7978bea23138": {
       "author": "Codex",
@@ -7777,6 +7834,20 @@
       "status": "completed",
       "title": "Register Elixir build and run targets",
       "updated_at": "2026-12-19T17:59:01.735040902+00:00"
+    },
+    "baa08978-febc-42b8-9396-088edd5a4122": {
+      "author": "Codex",
+      "change_id": "baa08978-febc-42b8-9396-088edd5a4122",
+      "created_at": "2026-12-20T07:03:55.926666647+00:00",
+      "description": "Generated GET stays at 4, short POST is 32.02 vs 27.06 upstream. Long POST miss 4106.01 vs 9134.72. All 104 ASCII spellings, 3584 byte substitutions, Unicode and long misses compared. 148 CLI, 99 portable per backend, 111 Mix, 176 local, 469 upstream plus 76 doctests. Head exact comparison still passes. 47 shared matches.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "48e654e4ffa83081ed761be483d73f9b6683ea20"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Short mixed-case POST drops from 170.24 to 32.02 reductions",
+      "updated_at": "2026-12-20T07:03:56.009770787+00:00"
     },
     "baa79150-4d2c-4c18-8797-eec697015b61": {
       "author": "Codex",

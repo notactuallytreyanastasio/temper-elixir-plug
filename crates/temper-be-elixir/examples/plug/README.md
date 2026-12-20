@@ -87,7 +87,7 @@ still run concurrently.
 | conn/wrapper_error_test.exs | 2 | All tests including throw and exit |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 469 tests and 76 doctests are separate from the 175 local comparisons.
+These 469 tests and 76 doctests are separate from the 176 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
 `Plug.Conn.Query.decode_pair/2` directly. The selection omits three test files, the 13 SSL configuration tests and
@@ -800,13 +800,34 @@ OTP 27 over nine samples of 20,000 calls were as follows.
 | --- | --- | ---: | ---: |
 | GET | `pAtCh` | 4 | 4 |
 | GET | 4,096 lowercase z characters | 4 | 4 |
-| POST | `pAtCh` | 27.06 | 170.24 |
-| POST | 4,096 lowercase z characters | 9,134.72 | 4,175.13 |
+| POST | `pAtCh` | 27.06 | 32.02 |
+| POST | 4,096 lowercase z characters | 9,134.72 | 4,106.01 |
 
-GET skips validation for both sizes. A short successful POST still pays
-for the portable scalar loop. On the long miss, the generated policy
-can stop comparing each verb early, but the host still validates the
-whole binary. These measurements cover the four inputs shown.
+GET skips validation for both sizes. The short successful POST fell from
+170.24 reductions with the scalar loop to 36.02 after lowering and 32.02
+with inlining. On a long miss the generated comparison rejects each verb
+by byte length, although the host still validates the whole binary. The
+measurements cover only the four inputs shown.
+
+The compiler generates this private helper from the scalar loop in
+[the portable middleware](src/middleware.temper).
+
+```elixir
+@compile {:inline, [matches_verb: 2]}
+defp matches_verb(value, verb) do
+  byte_size(value) == byte_size(verb) and String.upcase(value, :ascii) === verb
+end
+```
+
+The compiler verifies both index advances, the exact ASCII range and
+offset, the equality update, and the final exhaustion checks. Every call
+must supply a literal ASCII target of at most 64 bytes. This bounds the
+temporary uppercase binary. Escaped functions and dynamic targets keep
+the original loop. The integration suite compares all 104 ASCII case
+variants of the three verbs, all 3,584 single-byte substitutions, Unicode
+lookalikes and a long miss against upstream Plug.
+
+### Additional comparisons
 
 The comparison exercises all ASCII pairs for escaping and both quoted and
 unquoted tokens, mixed Unicode, raw URL queries and 1,000 header lists.
