@@ -810,6 +810,16 @@
       "to_change_id": "9054d6d9-7908-4d55-9280-e5978614eab8",
       "weight": 1.0
     },
+    "1951712d8d6d540940f5": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:57:07.919740307+00:00",
+      "edge_id": "1951712d8d6d540940f5",
+      "edge_type": "leads_to",
+      "from_change_id": "fc77006d-ca3b-471f-9dd4-0ba11b07d858",
+      "rationale": "Verify listener outcomes over TCP and TLS",
+      "to_change_id": "7dbc09a9-d979-4663-9625-0f60b28172a6",
+      "weight": 1.0
+    },
     "19a867400479656bc66b": {
       "author": "Codex",
       "created_at": "2026-12-20T16:31:57.277885179+00:00",
@@ -1138,6 +1148,16 @@
       "from_change_id": "7ba584ac-dcbc-4c84-9cd8-c2ef478263af",
       "rationale": "Controlled module comparison after behavioral verification",
       "to_change_id": "94792105-a7fb-4ddc-91c1-18f6eb60516e",
+      "weight": 1.0
+    },
+    "2983a7bf5bca48b36be9": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:57:08.855994015+00:00",
+      "edge_id": "2983a7bf5bca48b36be9",
+      "edge_type": "leads_to",
+      "from_change_id": "7dbc09a9-d979-4663-9625-0f60b28172a6",
+      "rationale": "Extend independent upload coverage across protocols",
+      "to_change_id": "b2533635-0822-4f83-9128-3789cc98dbc3",
       "weight": 1.0
     },
     "298b17380d0654ff98d4": {
@@ -1608,6 +1628,16 @@
       "from_change_id": "99d2c498-7f6f-4c11-b38b-bf8b2009fbef",
       "rationale": "Two scanner exports complete, eight multipart exports remain",
       "to_change_id": "79de6d60-a4d6-4a48-bc40-47fb9133fbea",
+      "weight": 1.0
+    },
+    "38d63225ac9bed5f0c30": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:53:58.860967111+00:00",
+      "edge_id": "38d63225ac9bed5f0c30",
+      "edge_type": "leads_to",
+      "from_change_id": "e686e424-0a67-4882-b9fa-464e45b12628",
+      "rationale": "Verify normal exits and listener wait before testing timeout",
+      "to_change_id": "752a668c-389b-42b6-9ac5-6c8eda2550f2",
       "weight": 1.0
     },
     "3a05e9ee94757fb77f29": {
@@ -2808,6 +2838,16 @@
       "from_change_id": "0bc81789-02d5-4e55-a62b-76cb90cb3725",
       "rationale": "Exercise independently selected parser failures through real HTTP middleware",
       "to_change_id": "c287b018-a3b2-475b-9f7e-192c7fb2214a",
+      "weight": 1.0
+    },
+    "636fb27695fdd36bc982": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:53:18.963079354+00:00",
+      "edge_id": "636fb27695fdd36bc982",
+      "edge_type": "leads_to",
+      "from_change_id": "6a94e970-dded-4948-8969-a3171f470cf1",
+      "rationale": "Observe both workers and both wire responses",
+      "to_change_id": "e686e424-0a67-4882-b9fa-464e45b12628",
       "weight": 1.0
     },
     "63ce88e99573f6d76db8": {
@@ -5558,6 +5598,16 @@
       "from_change_id": "6a543aab-b5e6-4df5-a770-053c7e572814",
       "rationale": "Move the successful isolated namespace experiment into safe compiler and package support.",
       "to_change_id": "a277bcae-e0f9-41fb-850a-101516a46e33",
+      "weight": 1.0
+    },
+    "bf407346beaf26237dbd": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:53:59.452313263+00:00",
+      "edge_id": "bf407346beaf26237dbd",
+      "edge_type": "leads_to",
+      "from_change_id": "752a668c-389b-42b6-9ac5-6c8eda2550f2",
+      "rationale": "Compare normal drain with expiry",
+      "to_change_id": "fc77006d-ca3b-471f-9dd4-0ba11b07d858",
       "weight": 1.0
     },
     "bf8b7312c855cb2df1a0": {
@@ -11753,9 +11803,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Verify listener shutdown with concurrent HTTP/2 connections",
-      "updated_at": "2026-12-20T18:52:45.499272764+00:00"
+      "updated_at": "2026-12-20T18:57:08.423782058+00:00"
     },
     "6aac68c4-3a8a-4490-b61c-a325a8c28cac": {
       "author": "Codex",
@@ -12138,6 +12188,20 @@
       "status": "completed",
       "title": "Verified 101 native and 100 host upstream typed exports with all compiled overloads",
       "updated_at": "2026-12-20T14:03:03.946479150+00:00"
+    },
+    "752a668c-389b-42b6-9ac5-6c8eda2550f2": {
+      "author": "Codex",
+      "change_id": "752a668c-389b-42b6-9ac5-6c8eda2550f2",
+      "created_at": "2026-12-20T18:53:58.677923274+00:00",
+      "description": "Upstream Plug 1.18.1 cleartext and TLS pass with two independent GOAWAY sequences and distinct final payloads. Replacement builds pending.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "8737d8a38ca220b4e3b9677ac8929dc44736629c"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Both uploads finish independently on the upstream HTTP/2 listener",
+      "updated_at": "2026-12-20T18:53:59.056578862+00:00"
     },
     "7553e5b3-9ee7-4563-a1d9-5a6b69f0cef1": {
       "author": "Robert  Grayson",
@@ -12545,6 +12609,20 @@
       "status": "completed",
       "title": "Lower proven synchronous callback iteration with explicit captured accumulators",
       "updated_at": "2026-12-20T15:38:54.483855450+00:00"
+    },
+    "7dbc09a9-d979-4663-9625-0f60b28172a6": {
+      "author": "Codex",
+      "change_id": "7dbc09a9-d979-4663-9625-0f60b28172a6",
+      "created_at": "2026-12-20T18:57:07.604865319+00:00",
+      "description": "Pinned Plug 1.18.1, precompiled and downstream plug_cowboy consumers, cleartext and verified TLS. 12 completed uploads across six paired drains and six expired uploads. 48 HTTP/2 streams on 30 connections in this group. 3 reference checks, 5 per replacement, 362 exports, 565 upstream tests and 76 doctests passed.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "2eec6652281dba651fc805b25f9b41a8d5a6fdde"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Two uploads drain independently and unfinished uploads expire in all three Cowboy builds",
+      "updated_at": "2026-12-20T18:57:08.244205226+00:00"
     },
     "7e15a12f-967d-40a7-a74c-48e15434d794": {
       "author": "Codex",
@@ -14588,6 +14666,19 @@
       "status": "completed",
       "title": "Inventory shared conformance beyond the seven mandatory cases",
       "updated_at": "2026-12-20T00:21:34.130705205+00:00"
+    },
+    "b2533635-0822-4f83-9128-3789cc98dbc3": {
+      "author": "Codex",
+      "change_id": "b2533635-0822-4f83-9128-3789cc98dbc3",
+      "created_at": "2026-12-20T18:57:08.677695785+00:00",
+      "description": "Keep a chunked keep-alive HTTP/1.1 upload active on the same listener as the HTTP/2 pair. Require the listener to wait until the last upload finishes.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Verify mixed HTTP/1.1 and HTTP/2 uploads during listener shutdown",
+      "updated_at": "2026-12-20T18:57:08.677695785+00:00"
     },
     "b2c28c7c-4240-4fdc-aedb-d52e1f436757": {
       "author": "Codex",
@@ -16653,6 +16744,19 @@
       "title": "Compile single-state callback while loops to named tail recursion",
       "updated_at": "2026-12-20T02:52:44.600451420+00:00"
     },
+    "e686e424-0a67-4882-b9fa-464e45b12628": {
+      "author": "Codex",
+      "change_id": "e686e424-0a67-4882-b9fa-464e45b12628",
+      "created_at": "2026-12-20T18:53:18.741399066+00:00",
+      "description": "Keep an upload active on each socket before shutdown. Wait for both GOAWAY sequences. Complete with distinct tails and require the second worker and shutdown task to stay alive after the first socket closes. Verify normal exits and clean closure without sleeps.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Check two independent Cowboy connections during the same listener shutdown",
+      "updated_at": "2026-12-20T18:53:19.192444759+00:00"
+    },
     "e6a9c0b1-3c3f-4901-bcd6-df5b83d02c65": {
       "author": "Codex",
       "change_id": "e6a9c0b1-3c3f-4901-bcd6-df5b83d02c65",
@@ -17445,6 +17549,19 @@
       "status": "completed",
       "title": "Verify generated cookie encoding on fixed clocks, iodata and all three delivery paths",
       "updated_at": "2026-12-20T01:26:05.323504898+00:00"
+    },
+    "fc77006d-ca3b-471f-9dd4-0ba11b07d858": {
+      "author": "Codex",
+      "change_id": "fc77006d-ca3b-471f-9dd4-0ba11b07d858",
+      "created_at": "2026-12-20T18:53:59.253323047+00:00",
+      "description": "Keep production timeouts unchanged. Use the adapter protocol options to shorten both phases for this scenario only. Require both GOAWAY frames, worker shutdown, no final response bytes, closed socket and successful listener stop.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Test an unfinished upload on a dedicated listener with a bounded GOAWAY completion interval",
+      "updated_at": "2026-12-20T18:53:59.707998772+00:00"
     },
     "fd2826ad-efab-4061-8404-526169a10b06": {
       "author": "Codex",
