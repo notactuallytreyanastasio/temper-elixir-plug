@@ -577,7 +577,17 @@ pub fn hints(p: &Program, expr: NodeId) -> Vec<String> {
 /// doesn't cover yet: an export's that clashes, or another library's
 /// that no interface gives.
 pub fn assign_checked(p: &Program, rules: &NamingRules) -> Result<NameMap, String> {
-    let names = assign(p, rules);
+    checked(assign(p, rules))
+}
+
+/// Like [`assign_checked`] for backends that always qualify references
+/// to sibling modules. Their exports do not occupy local declaration names.
+/// External library names and clashes within a module are still checked.
+pub fn assign_qualified(p: &Program, rules: &NamingRules) -> Result<NameMap, String> {
+    checked(assign_impl(p, rules, true))
+}
+
+fn checked(names: NameMap) -> Result<NameMap, String> {
     if let Some(clash) = names.clashes().first() {
         return Err(format!("renaming an export: {clash}"));
     }
@@ -589,6 +599,10 @@ pub fn assign_checked(p: &Program, rules: &NamingRules) -> Result<NameMap, Strin
 
 /// Gives every declaration of the program's own a name, by `rules`.
 pub fn assign(p: &Program, rules: &NamingRules) -> NameMap {
+    assign_impl(p, rules, false)
+}
+
+fn assign_impl(p: &Program, rules: &NamingRules, qualified: bool) -> NameMap {
     let mut map = NameMap {
         names: vec![String::new(); p.decls.len()],
         ..NameMap::default()
@@ -668,8 +682,8 @@ pub fn assign(p: &Program, rules: &NamingRules) -> NameMap {
         name_module(
             p,
             rules,
-            [&reserved, &local_reserved],
-            &member_reserved,
+            [&reserved, &local_reserved, &member_reserved],
+            qualified,
             module,
             &shared,
             &mut map,
@@ -802,8 +816,8 @@ fn choose(
 fn name_module(
     p: &Program,
     rules: &NamingRules,
-    [reserved, local_reserved]: [&HashSet<&str>; 2],
-    member_reserved: &HashSet<&str>,
+    [reserved, local_reserved, member_reserved]: [&HashSet<&str>; 3],
+    qualified: bool,
     module: &Module,
     shared: &HashSet<String>,
     map: &mut NameMap,
@@ -854,6 +868,9 @@ fn name_module(
         .into_iter()
         .chain(test_imports(p, module))
     {
+        if qualified && p.modules.iter().any(|m| m.decl == import.from) {
+            continue;
+        }
         for d in import.decls {
             taken.insert(map.names[d.index()].clone());
         }

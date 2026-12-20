@@ -462,3 +462,30 @@ module t#0 {
     assert_eq!((name(2), name(1)), ("_foo_bar", "_foo_bar2"));
     assert_eq!((name(4), name(3)), ("_baz_qux", "_baz_qux2"));
 }
+
+#[test]
+fn qualified_imports_allow_equal_exports_only_in_different_modules() {
+    use temper_tmpl::naming::{assign_checked, assign_qualified};
+    let source = "tmpl 1 model 1 library demo 0.0.0
+module helper#0 {
+  export fn adjust#1(): Int32 { return 42; }
+  init {}
+}
+module demo#2 {
+  export fn adjust#3(): Int32 { return adjust#1(); }
+  init {}
+}
+";
+    let p = text::read(source).unwrap();
+    assert!(assign_checked(&p, &RULES).is_err());
+    let names = assign_qualified(&p, &RULES).unwrap();
+    assert_eq!(names.get(DeclId(1)), "adjust");
+    assert_eq!(names.get(DeclId(3)), "adjust");
+
+    let collision = source.replace(
+        "return adjust#1(); }",
+        "return adjust#1(); }
+      export fn adjust#4(): Int32 { return 1; }",
+    );
+    assert!(assign_qualified(&text::read(&collision).unwrap(), &RULES).is_err());
+}
