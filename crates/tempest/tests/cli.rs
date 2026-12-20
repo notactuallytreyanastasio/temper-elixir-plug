@@ -2841,6 +2841,52 @@ console.log(((reused.toJsonSyntaxTree() orelse null) == null).toString());
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_json_normalization_keeps_order_and_completed_prefixes() {
+    if temper_be_testkit::tool("ELIXIR", "elixir").is_none() {
+        return temper_be_testkit::missing("elixir");
+    }
+    let source = r#"
+let {JsonTextProducer, parseJsonToProducer} = import("std/json");
+for (let s of ["[", "[1,]", "true x", "[]]", "null", "invalid",
+               "[1e3,-0,1.20,1e999]", '{"b":1,"a":2,"b":3}']) {
+  let p = new JsonTextProducer();
+  parseJsonToProducer(s, p);
+  console.log(p.toJsonString() orelse "bad");
+}
+for (let s of [" [", "[1,]", '{"a":', "invalid"]) {
+  let parent = new JsonTextProducer();
+  parent.startArray();
+  parseJsonToProducer(s, parent);
+  parent.endArray();
+  console.log(parent.toJsonString() orelse "bad");
+}
+let out = new JsonTextProducer();
+out.startArray();
+parseJsonToProducer('{"tea":["茶",true,null]}', out);
+parseJsonToProducer("42", out);
+out.endArray();
+console.log(out.toJsonString());
+"#;
+    with_library(
+        "elixir-json-normalize",
+        &[("normalize.temper", source)],
+        |dir| {
+            let run = |backend| {
+                let (code, out, err) =
+                    tempest(&["run", "-w", dir, "--library", "a", "-b", backend]);
+                assert_eq!(code, 0, "{out}{err}");
+                out
+            };
+            let expected = run("interp");
+            assert_eq!(expected.lines().count(), 13);
+            assert!(expected.contains(r#"{"b":1,"a":2,"b":3}"#));
+            assert_eq!(run("elixir"), expected);
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_json_numbers_keep_type_precision_and_exponent_spelling() {
     if temper_be_testkit::tool("ELIXIR", "elixir").is_none() {
         return temper_be_testkit::missing("elixir");

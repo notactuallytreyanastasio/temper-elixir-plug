@@ -1,4 +1,4 @@
-defp temper_json_parse(text) do
+defp temper_json_parse(text, mode) do
   start = fn {_, source} -> {[], source} end
   decoders = %{
     integer: &temper_json_integer/1,
@@ -18,14 +18,18 @@ defp temper_json_parse(text) do
     end,
     object_finish: fn {pairs, source}, {parent, _} ->
       # Prepending repeated values restores their source order.
-      properties = :lists.foldl(fn {key, value}, acc ->
-        Elixir.Map.update(acc, key, [value], &[value | &1])
-      end, %{}, pairs)
+      properties = if mode == :text do
+        :lists.reverse(pairs)
+      else
+        :lists.foldl(fn {key, value}, acc ->
+          Elixir.Map.update(acc, key, [value], &[value | &1])
+        end, %{}, pairs)
+      end
       {{:json_object, make_ref(), properties}, {parent, source}}
     end
   }
   case :json.decode(text, {[], text}, decoders) do
-    {value, {[], source}, ""} -> elem(temper_json_node(value, source), 0)
+    {value, {[], source}, rest} when rest == "" or mode == :text -> elem(temper_json_node(value, source), 0)
     _ -> throw(:temper_bubble)
   end
 catch

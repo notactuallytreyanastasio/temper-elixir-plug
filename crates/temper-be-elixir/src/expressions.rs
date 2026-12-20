@@ -302,6 +302,25 @@ defp temper_string_operand(value), do: to_string(value)"#,
             if self.effects.list_calls.contains(&id) {
                 return self.list_method(id, &q, receiver, args, lines);
             }
+            if q == "std/json.type OrNullJsonAdapter.encodeToJson()"
+                && let [value, target] = args
+                && self.core_type(
+                    nodes.ty(self.json_concrete(*target)),
+                    "std/json.type JsonTextProducer",
+                )
+            {
+                let adapter = self.eval(receiver, lines)?;
+                let value = self.eval(*value, lines)?;
+                let key = self.eval(self.json_concrete(*target), lines)?;
+                self.helpers.borrow_mut().extend([
+                    include_str!("json_emit.ex").trim_end(),
+                    include_str!("json_nullable.ex").trim_end(),
+                ]);
+                return Ok(Value::State(format!(
+                    "temper_json_emit({}, {key}, {{:value, temper_json_nullable({adapter}, {value})}})",
+                    self.heap
+                )));
+            }
             if let Some(method) = q.strip_prefix("std/json.type JsonSyntaxTreeProducer.")
                 && args.is_empty()
             {

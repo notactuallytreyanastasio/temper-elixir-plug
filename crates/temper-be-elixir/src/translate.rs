@@ -1590,6 +1590,19 @@ end"#
                 Ok(self.new_list_builder("[]"))
             }
             New { ctor, args, .. }
+                if self.qname(ctor) == "std/json.type OrNullJsonAdapter.constructor()"
+                    && let [adapter] = self.method_args(args)
+                    && let CallFunction { callee, args, .. } = self.p.nodes.get(*adapter)
+                    && self.p.nodes.list(args).is_empty() =>
+            {
+                let width = match self.qname(callee).as_str() {
+                    "std/json.int32JsonAdapter()" => 32,
+                    "std/json.int64JsonAdapter()" => 64,
+                    _ => return Err(self.unsupported(id, self.qname(callee))),
+                };
+                Ok(format!("{{:json_nullable_integer, make_ref(), {width}}}"))
+            }
+            New { ctor, args, .. }
                 if self.qname(ctor) == "std/json.type JsonSyntaxTreeProducer.constructor()"
                     && self.method_args(args).is_empty() =>
             {
@@ -1597,7 +1610,7 @@ end"#
             }
             New { ctor, args, .. }
                 if self.qname(ctor) == "std/json.type JsonTextProducer.constructor()"
-                    && self.method_args(args).is_empty() =>
+                    && self.json_default_context(self.method_args(args)) =>
             {
                 Ok(self.new_json())
             }
@@ -1904,7 +1917,10 @@ end"#
                 self.helpers
                     .borrow_mut()
                     .insert(include_str!("json_parse.ex").trim_end());
-                Ok(format!("temper_json_parse({})", self.eval(*text, lines)?))
+                Ok(format!(
+                    "temper_json_parse({}, :tree)",
+                    self.eval(*text, lines)?
+                ))
             }
             CallFunction { callee, .. } => Err(self.unsupported(id, self.qname(callee))),
             CallMethod {
@@ -1921,6 +1937,19 @@ end"#
                     return self.test_call(id, receiver, op, args, lines);
                 }
                 match (q.as_str(), args) {
+                    ("std/json.type OrNullJsonAdapter.decodeFromJson()", [tree, context])
+                        if self.json_default_context(&[*context]) =>
+                    {
+                        let adapter = self.eval(receiver, lines)?;
+                        let node = self.eval(*tree, lines)?;
+                        self.helpers.borrow_mut().extend([
+                            include_str!("float_checked.ex").trim_end(),
+                            include_str!("json_integer.ex").trim_end(),
+                        ]);
+                        Ok(format!(
+                            "(case {node} do {{:json_null, _, _}} -> nil; value -> temper_json_as_integer(value, elem({adapter}, 2)) end)"
+                        ))
+                    }
                     (
                         "std/json.type JsonObject.propertyValueOrNull()"
                         | "std/json.type JsonObject.propertyValueOrBubble()",

@@ -15,6 +15,25 @@ const FINISH: &str = r#"defp temper_json_finish(state, key) do
 end"#;
 
 impl Generator<'_> {
+    pub(super) fn json_default_context(&self, args: &[NodeId]) -> bool {
+        match args {
+            [] => true,
+            [arg] => {
+                matches!(self.p.nodes.get(self.json_concrete(*arg)), super::Node::GetStatic {target} if self.qname(target) == "std/json.type NullInterchangeContext.instance")
+            }
+            _ => false,
+        }
+    }
+
+    pub(super) fn json_concrete(&self, arg: NodeId) -> NodeId {
+        match self.p.nodes.get(arg) {
+            super::Node::Upcast { value } | super::Node::AsNullable { value } => {
+                self.json_concrete(value)
+            }
+            _ => arg,
+        }
+    }
+
     pub(super) fn new_json(&self) -> String {
         self.helpers.borrow_mut().insert(NEW);
         format!("temper_json_new({})", self.heap)
@@ -191,14 +210,25 @@ impl Generator<'_> {
         target: NodeId,
         lines: &mut Vec<String>,
     ) -> Result<Value, String> {
-        let receiver = match self.p.nodes.get(target) {
-            super::Node::Upcast { value } => value,
-            _ => target,
-        };
-        if !self.core_type(
-            self.p.nodes.ty(receiver),
-            "std/json.type JsonSyntaxTreeProducer",
-        ) {
+        let receiver = self.json_concrete(target);
+        let ty = self.p.nodes.ty(receiver);
+        if self.core_type(ty, "std/json.type JsonTextProducer") {
+            let text = self.eval(source, lines)?;
+            let key = self.eval(receiver, lines)?;
+            self.helpers.borrow_mut().extend([
+                include_str!("json_parse.ex").trim_end(),
+                include_str!("json_normalize.ex").trim_end(),
+                include_str!("json_emit.ex").trim_end(),
+                include_str!("json_quote.ex").trim_end(),
+                include_str!("float_string.ex").trim_end(),
+                include_str!("json_number_text.ex").trim_end(),
+            ]);
+            return Ok(Value::State(format!(
+                "temper_json_normalize({}, {text}, {key})",
+                self.heap
+            )));
+        }
+        if !self.core_type(ty, "std/json.type JsonSyntaxTreeProducer") {
             return Err(self.unsupported(id, "parseJsonToProducer target"));
         }
         let text = self.eval(source, lines)?;
