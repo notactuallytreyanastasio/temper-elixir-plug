@@ -4097,7 +4097,13 @@ export let reversed(items: List<Int>): Int {
 export let repeated(items: List<Int>): Int {
   items.reduceFrom(10) { (acc: Int, i: Int): Int => subtract(acc, acc) }
 }
+export let fold(items: List<Int>, step: fn (Int, Int): Int): Int {
+  items.reduceFrom(10, step)
+}
 test("fold from the seed in list order") {
+  assert(fold([2, 3], subtract) == 5);
+  assert([2, 3].reduceFrom(10, subtract) == 5);
+  assert([10, 2, 3].reduce(subtract) == 5);
   assert(reversed([2, 3]) == 11);
   assert(repeated([2, 3]) == 0);
   assert(digits([1, -1, 2], 3, 10) == 312);

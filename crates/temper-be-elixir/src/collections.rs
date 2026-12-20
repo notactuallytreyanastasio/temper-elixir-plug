@@ -474,14 +474,32 @@ impl Generator<'_> {
                 self.names.get(key)
             ));
         }
-        let Node::FunctionLiteral { decl, params, body } = self.p.nodes.get(callback) else {
-            return Err(self.unsupported(callback, "expected a collection function literal"));
+        let nodes = &self.p.nodes;
+        let list = self.list_snapshot(receiver, self.eval(receiver, lines)?);
+        let seed = initial.map(|id| self.eval(id, lines)).transpose()?;
+        let inputs = match &seed {
+            Some(value) => format!("{list}, {value}"),
+            None => list,
+        };
+        let Node::FunctionLiteral { decl, params, body } = nodes.get(callback) else {
+            // Ordinary function values already use the Elixir calling convention.
+            // Bind captures before reversing arguments to avoid nested & syntax.
+            let mut function = self.eval(callback, lines)?;
+            if op == "reduce" {
+                if !matches!(nodes.get(callback), Node::Local { .. }) {
+                    let name = self.fresh_local("step");
+                    lines.push(format!("{name} = {function}"));
+                    function = name;
+                }
+                function = format!("&{function}.(&2, &1)");
+            }
+            return Ok(format!(
+                "{}Enum.{op}({inputs}, {function})",
+                self.module_prefix("Enum")
+            ));
         };
         self.check_callback(callback, decl, body, false)?;
-        let list = self.list_snapshot(receiver, self.eval(receiver, lines)?);
-        let nodes = &self.p.nodes;
-        let inputs = if let Some(seed) = initial {
-            let initial = self.eval(seed, lines)?;
+        if seed.is_some() {
             // Temper passes the accumulator first. Enum.reduce passes
             // the element first. A direct application needs no wrapper.
             if op == "reduce"
@@ -520,15 +538,12 @@ impl Generator<'_> {
                 };
                 if let Some(capture) = capture {
                     return Ok(format!(
-                        "{}Enum.reduce({list}, {initial}, {capture})",
+                        "{}Enum.reduce({inputs}, {capture})",
                         self.module_prefix("Enum")
                     ));
                 }
             }
-            format!("{list}, {initial}")
-        } else {
-            list
-        };
+        }
         // A unary forwarding closure can use an ordinary function capture.
         if let ([param], [stmt]) = (nodes.list(params), nodes.kids(body))
             && let Node::Param { decl: arg } = nodes.get(*param)
