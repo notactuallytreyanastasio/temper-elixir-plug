@@ -25,7 +25,7 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 108 generated tests
+loads the compiled middleware application and runs its 109 generated tests
 plus twelve integration tests covering both generated and reference transports,
 error handling, binary file ranges, nested routing, pipeline dispatch, structured JSON, buffered multipart
 reads, streamed uploads, supervised shutdown, form decoding with path precedence and an ETS
@@ -88,7 +88,7 @@ still run concurrently.
 | conn/wrapper_error_test.exs | 2 | All tests including throw and exit |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 502 tests and 76 doctests are separate from the 182 local comparisons.
+These 502 tests and 76 doctests are separate from the 183 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
 `Plug.Conn.Query.decode_pair/2` directly. The selection omits two test files and
@@ -373,10 +373,10 @@ end
 | Plug.Conn.read_part_headers/1,2 and read_part_body/2 | readWhile | Resume from the connection buffer and return the latest adapter state |
 | Plug.Conn.read_body/1,2 | readBody | Forward options and replace the adapter state only for successful or partial reads |
 | Plug.Conn.send_resp/3 | sendResponse | Call generated resp/3 and send_resp/1 |
-| Plug.Conn.send_file/3,4,5 | invalidFilePath, sendResponse | Reject NUL paths and pass the unchanged range to the original adapter |
-| Plug.Conn.send_chunked/2 | sendResponse | Clear the initial body, run callbacks in `:set_chunked`, and open an adapter stream |
+| Plug.Conn.send_file/3,4,5 | invalidFilePath, deliveryMode, sendResponse | Reject NUL paths and pass the unchanged range to the original adapter |
+| Plug.Conn.send_chunked/2 | deliveryMode, sendResponse | Clear the initial body, run callbacks in `:set_chunked`, and open an adapter stream |
 | Plug.Conn.chunk/2 | Elixir template | Skip empty iodata and propagate adapter replies without flattening the data |
-| Plug.Conn.send_resp/1 | sendAction, sendResponse | Deliver a prepared response and notify its original owner |
+| Plug.Conn.send_resp/1 | sendAction, deliveryMode, sendResponse | Deliver a prepared response and notify its original owner |
 | Plug.Conn.halt | halt | Set halted in any response state |
 | Plug.Conn.request_url | requestUrl | Project the scheme, host, port, path and query |
 | Plug.Conn.assign, put_private | setEntry | Require an atom key and update one connection map |
@@ -896,6 +896,26 @@ modules and host adapters. The generated source contained 40 explicit
 `throw({:temper_return, ...})` sites before this change and 15 after it.
 Returns from inside loops can still need a nonlocal exit.
 
+### Delivery selector benchmark
+
+The same script also measures the three prepared modes and an unknown
+state when `delivery_mode/5` is present. The table compares the same
+Temper sources on Elixir 1.18.3 and OTP 27. Only `delivery_mode/5` and
+`send_action/4` changed in the portable module.
+
+| Generated selectors | Root BEAM `Code` bytes | Median reductions per call on each path |
+| --- | ---: | ---: |
+| Nested comparisons (`34f23d7`) | 17,127 | 4.00 |
+| Literal binary patterns (`4ad13ff`) | 17,292 | 4.01 |
+| Guarded function heads (`38fe36a`) | 17,127 | 4.00 |
+
+The compiler uses exact equality guards to retain the smaller code size.
+The adapter path specializes the selector separately. Its generated
+`bindings.ex` was byte-identical to the 111,553-byte file before the
+delivery policy moved into Temper. This comparison covers generated
+source within the port. See the [upstream BEAM comparisons](#comparing-upstream-beam-files) for
+differences between the port and Plug.
+
 ### Additional comparisons
 
 The comparison exercises all ASCII pairs for escaping and both quoted and
@@ -1304,6 +1324,56 @@ before passing opaque host values into generated code.
   def send_resp(%Plug.Conn{}), do: raise(Plug.Conn.AlreadySentError)
   ```
 
+  After callbacks run, the optional `delivery` field selects a second
+  policy. It chooses the transport from the original prepared state.
+  The example exports this function in [callbacks.temper](src/callbacks.temper).
+
+  ```temper
+  export let deliveryMode<T>(state: String, response: T, chunked: T, file: T, invalid: T): T {
+    if (state == "set") {
+      response
+    } else if (state == "set_chunked") {
+      chunked
+    } else if (state == "set_file") {
+      file
+    } else { invalid }
+  }
+  ```
+
+  The standalone library emits guarded function clauses.
+
+  ```elixir
+  def delivery_mode(state, response, _, _, _) when state === "set", do: response
+  def delivery_mode(state, _, chunked, _, _) when state === "set_chunked", do: chunked
+  def delivery_mode(state, _, _, file, _) when state === "set_file", do: file
+  def delivery_mode(_, _, _, _, invalid), do: invalid
+  ```
+
+  The Plug binding specializes that selection to the following atom
+  patterns. No state string or callback closures are allocated for the
+  selection. Only the chosen operation evaluates its arguments.
+
+  ```elixir
+  case expected do
+    :set ->
+      {:sent, adapter.send_resp(payload, ready.status, headers, ready.resp_body)}
+
+    :set_chunked ->
+      {:chunked, adapter.send_chunked(payload, ready.status, headers)}
+
+    :set_file ->
+      {path, offset, length} = file_range
+      {:file, adapter.send_file(payload, ready.status, headers, path, offset, length)}
+  end
+  ```
+
+  The compiler checks the opaque result type, complete coverage, unique
+  states, direct parameter returns and rejection of unknown states. Each
+  state must match its adapter contract. Only a file send has a range.
+  An unexpected atom still raises `CaseClauseError`. Older manifests
+  without `delivery` keep the same three operations and clause order.
+  The ABI-specific calls and completed state tags remain in the backend.
+
   The optional `unsent` field names an exported `(String): Boolean`
   predicate. The compiler accepts only a direct comparison or disjunction
   comparing the argument to known Plug state names. The example's
@@ -1360,8 +1430,9 @@ before passing opaque host values into generated code.
   Empty binaries and nested empty lists produce no adapter call.
   A nonempty chunk preserves the original iodata, including binary tails.
   Tests cover `:ok`, updated payloads and `{:error, reason}` replies.
-  Adapter dispatch, cookie handling and chunk processing still use
-  Elixir templates and remain candidates for portable lowering.
+  A failing callback prevents adapter dispatch and owner notification
+  in all three modes. Cookie handling and chunk processing still use
+  Elixir templates.
 
 * `conn_session` checks both [session functions](src/sessions.temper)
   and requires generated cookie fetching in the same module. The

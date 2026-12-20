@@ -9,7 +9,7 @@ for each architectural decision.
 | Area | Current evidence | Remaining release criterion |
 | --- | --- | --- |
 | Language semantics | [94 shared cases](tests/conformance.tsv) with 50 interpreter and Elixir matches including all seven mandatory cases, one IR-only match and 43 translation gaps | Resolve or justify each gap, then check coverage beyond this testkit inventory. |
-| Plug interop | 33 generated host modules, 104 portable functions, 182 local comparisons, 502 upstream tests and 76 doctests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
+| Plug interop | 33 generated host modules, 105 portable functions, 183 local comparisons, 502 upstream tests and 76 doctests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
 | Types and control flow | Sealed struct clauses, protocols with inherited properties and default methods, native functional interfaces, shared checks for nested host callbacks | Cover optional and bubbling callbacks, general dispatch, typed cross-module imports, stateful callbacks and errors. Test warnings on supported Elixir releases. |
 | OTP | Opt-in local actor demo and a supervised Plug upload service with ownership transfer and cleanup tests | Map supported semantics to RFC 665 and test lifecycle and failure cases under concurrency. |
 | Code generation | Local value replacement, branch bounds for integer offsets, explicit shared state, native ExUnit | Verify aliasing and exceptional paths against the interpreter. Compare generated code with idiomatic Elixir. |
@@ -18,9 +18,13 @@ for each architectural decision.
 
 ## Next Plug work
 
-1. Move response delivery mode selection from `send_resp.ex` into
-   Temper. Exercise ordinary, chunked and file sends. Verify adapter
-   choice, callback failure and owner notification against Plug.
+1. Move the response cookie fold out of `send_resp.ex`. Preserve the
+   adapter’s traversal order, cookie validation, prepended headers and
+   failure timing. Keep encoded values opaque for arbitrary binaries.
+   On Elixir 1.18.3 and OTP 27, converting the response map with
+   `Enum.to_list/1` before folding changed the header order at 33, 64
+   and 129 entries. Direct `Enum.reduce/3` preserved it. Test both
+   sides of the 32-entry boundary.
 2. Move more connection transitions out of Elixir templates. Support
    shared mutable captures and outer assignments in block expressions
    beyond the private accumulator cases.
@@ -59,21 +63,23 @@ does not include live TLS negotiation.
 ## Response delivery
 
 The [Temper selectors](examples/plug/src/callbacks.temper) distinguish
-registration, callback execution and normal response delivery. Literal
-state comparisons generate Elixir guards and struct clauses. A CLI test
-changes the selector and checks that the resulting clauses change with it.
+registration, callback execution and delivery mode. Literal state
+comparisons generate Elixir guards, struct clauses and adapter selection
+for ordinary, chunked and file sends. CLI tests reorder the selectors,
+check the emitted clauses and reject incomplete or unsafe mappings.
 Local comparisons verify callback order, unknown states, successful sends
 and adapter failures. The [Temper cookie predicate](examples/plug/src/cookies.temper)
 sets the encoded byte limit. The generated guard handles arbitrary binaries
-and raises overflow before checking control bytes. Adapter calls, cookie
-assembly and owner notification still use [host code](src/send_resp.ex).
+and raises overflow before checking control bytes. Adapter argument
+lists and result tags stay in the [binding generator](src/bindings.rs).
+Cookie assembly and owner notification still use [host code](src/send_resp.ex).
 
 ## Early returns
 
 Nullable credential errors compile to a lazy `cond`. The route segment
 parser uses direct returns and keeps later work on the miss path.
 The [guard benchmark](examples/plug/README.md#early-return-benchmark)
-covers six paths. The CLI also checks that state updated by a condition
+covers six guard paths and four delivery selections. The CLI also checks that state updated by a condition
 reaches both the selected branch and fallthrough without executing when
 an earlier test succeeds.
 

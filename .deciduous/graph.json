@@ -1990,6 +1990,16 @@
       "to_change_id": "2b5b2faa-d8d2-48d5-9bc4-eb214ebbb1f0",
       "weight": 1.0
     },
+    "77dae9bf9f84b4f21cce": {
+      "author": "Codex",
+      "created_at": "2026-12-20T08:39:04.433749311+00:00",
+      "edge_id": "77dae9bf9f84b4f21cce",
+      "edge_type": "leads_to",
+      "from_change_id": "1e751640-7f95-4096-8d08-94827789b286",
+      "rationale": "Avoid allocating transport closures or converting atoms to strings at runtime",
+      "to_change_id": "362eb52f-3e06-484c-9c22-991c6280545c",
+      "weight": 1.0
+    },
     "79d5c26fee020c95d142": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:10.155193122+00:00",
@@ -2648,6 +2658,16 @@
       "from_change_id": "862259e2-940d-41d1-a6cd-ca7215f1d4f3",
       "rationale": "Use checked utility clauses to drive real routing",
       "to_change_id": "bcefe59f-1dfc-4af4-8d9f-a31a2cb9f0cf",
+      "weight": 1.0
+    },
+    "950c450b0ae4d56a21a6": {
+      "author": "Codex",
+      "created_at": "2026-12-20T08:42:01.725899332+00:00",
+      "edge_id": "950c450b0ae4d56a21a6",
+      "edge_type": "leads_to",
+      "from_change_id": "362eb52f-3e06-484c-9c22-991c6280545c",
+      "rationale": "Apply the pure selector proof to the portable module independently from the Plug adapter",
+      "to_change_id": "dcc2216e-936a-43f7-aa03-88435cdd424f",
       "weight": 1.0
     },
     "9598a3fce30441c507a9": {
@@ -4170,6 +4190,16 @@
       "to_change_id": "c0e42b7e-3456-4771-9019-f64724796d53",
       "weight": 1.0
     },
+    "f4ddfd9c9ca747b70d51": {
+      "author": "Codex",
+      "created_at": "2026-12-20T08:47:49.890223013+00:00",
+      "edge_id": "f4ddfd9c9ca747b70d51",
+      "edge_type": "leads_to",
+      "from_change_id": "86018918-77d7-43ba-ad32-4ad8ad15e048",
+      "rationale": "Cookie assembly remains in host response delivery",
+      "to_change_id": "30c3c7ea-90e9-4a7e-955c-df5b4eb4f746",
+      "weight": 1.0
+    },
     "f4ed00b3d0d52b8558a6": {
       "author": "Codex",
       "created_at": "2026-12-20T02:52:45.104789135+00:00",
@@ -4308,6 +4338,16 @@
       "from_change_id": "779076de-4ae9-4de2-9a21-675fc5d13c14",
       "rationale": "Full fixture promoted and ignored final log checked independently",
       "to_change_id": "2f2a6ccb-0b9a-45e4-9ff2-e3090d9235f2",
+      "weight": 1.0
+    },
+    "fc6269ef11d0bffa4737": {
+      "author": "Codex",
+      "created_at": "2026-12-20T08:47:49.604804189+00:00",
+      "edge_id": "fc6269ef11d0bffa4737",
+      "edge_type": "leads_to",
+      "from_change_id": "dcc2216e-936a-43f7-aa03-88435cdd424f",
+      "rationale": "Measured compact guard dispatch and verified delivery",
+      "to_change_id": "86018918-77d7-43ba-ad32-4ad8ad15e048",
       "weight": 1.0
     },
     "fdd838a727aa62efe435": {
@@ -4964,9 +5004,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Move Plug response delivery mode selection into Temper",
-      "updated_at": "2026-12-20T08:31:29.071758439+00:00"
+      "updated_at": "2026-12-20T08:39:03.000332013+00:00"
     },
     "1e9c479d-18a6-4298-889b-d7e0d2f4d161": {
       "author": "Robert  Grayson",
@@ -5414,6 +5454,19 @@
       "title": "Select the session source lazily and remove all matching cookie headers in Temper",
       "updated_at": "2026-12-20T04:49:14.176724319+00:00"
     },
+    "30c3c7ea-90e9-4a7e-955c-df5b4eb4f746": {
+      "author": "Codex",
+      "change_id": "30c3c7ea-90e9-4a7e-955c-df5b4eb4f746",
+      "created_at": "2026-12-20T08:47:49.725065217+00:00",
+      "description": "Direct Enum.reduce matches Plug. Materializing a map as a list first changed order at 33, 64 and 129 entries. Prove direct traversal before accepting native maps at a list boundary and preserve per-entry callback failure timing.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Port the response cookie header fold preserving map enumeration order",
+      "updated_at": "2026-12-20T08:47:49.725065217+00:00"
+    },
     "3104e19d-b99a-4dff-bd47-4165bf64de82": {
       "author": "Codex",
       "change_id": "3104e19d-b99a-4dff-bd47-4165bf64de82",
@@ -5589,6 +5642,20 @@
       "status": "completed",
       "title": "Generated adapter passes native request construction and JSON delivery",
       "updated_at": "2026-12-20T04:34:35.981068103+00:00"
+    },
+    "362eb52f-3e06-484c-9c22-991c6280545c": {
+      "author": "Codex",
+      "change_id": "362eb52f-3e06-484c-9c22-991c6280545c",
+      "created_at": "2026-12-20T08:39:03.593077773+00:00",
+      "description": "An optional delivery binding reads deliveryMode via literal_actions. Check complete prepared-state coverage, correct adapter arity and action, direct parameter returns and invalid fallback. Preserve the legacy manifest dispatch and implicit CaseClauseError. Keep result tags, file range and native operations at the host boundary.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "34f23d7b48cd0d7f71191ace49a2d1c5ac9439a0"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Specialize a checked Temper transport selector to Plug adapter operations",
+      "updated_at": "2026-12-20T08:39:03.994093842+00:00"
     },
     "3684c1d4-728e-45e9-bd13-3711567c918e": {
       "author": "Codex",
@@ -7388,6 +7455,20 @@
       "status": "completed",
       "title": "Lower guarded list head access and port Plug response content type handling",
       "updated_at": "2026-12-20T01:09:47.813137999+00:00"
+    },
+    "86018918-77d7-43ba-ad32-4ad8ad15e048": {
+      "author": "Codex",
+      "change_id": "86018918-77d7-43ba-ad32-4ad8ad15e048",
+      "created_at": "2026-12-20T08:47:49.376905823+00:00",
+      "description": "164 CLI tests passed. Both backends passed 109 portable tests each. Mix passed 121 tests, 183 comparisons and 502 upstream tests plus 76 doctests on both builds. Plug.Head matched 2316 bytes with metadata disabled. Guarded selector Code chunk 17127 bytes versus 17292 with literal heads.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "38fe36aeaf8ac3e34e00f1f0246e5f03c3fbd996"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Guarded selectors preserve response behavior and compact code",
+      "updated_at": "2026-12-20T08:47:49.484305570+00:00"
     },
     "862259e2-940d-41d1-a6cd-ca7215f1d4f3": {
       "author": "Codex",
@@ -9469,6 +9550,20 @@
       "status": "completed",
       "title": "Represent shared map builders as explicit state handles with persistent snapshots",
       "updated_at": "2026-12-20T06:28:51.448223618+00:00"
+    },
+    "dcc2216e-936a-43f7-aa03-88435cdd424f": {
+      "author": "Codex",
+      "change_id": "dcc2216e-936a-43f7-aa03-88435cdd424f",
+      "created_at": "2026-12-20T08:42:01.162755859+00:00",
+      "description": "A pure chain of at least two distinct first-argument string comparisons can return parameter values through function heads. Keep repeated literals, optional inputs and branches with extra work on the general path. Controlled OTP 27 measurement for two selectors yielded 17127 root Code bytes and 4.00 median reductions for nested comparisons and guards. Literal patterns in 4ad13ff and an experimental case used 17292 bytes and 4.01 reductions. Guarded clauses retain a compact body and the explicit match structure.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "38fe36aeaf8ac3e34e00f1f0246e5f03c3fbd996"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Use exact guards on portable string selector clauses",
+      "updated_at": "2026-12-20T08:42:01.439147538+00:00"
     },
     "dcdf7f71-10a7-4fd6-9c17-6fc0541cea4b": {
       "author": "Robert  Grayson",
