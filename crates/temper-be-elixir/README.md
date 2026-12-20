@@ -312,6 +312,13 @@ The compiler generates host-facing callback modules from an optional
   List slices clamp both endpoints. A private builder with one append-all
   and an immediate snapshot becomes native list concatenation when both
   lists are local. A singleton literal on the left uses a native prepend.
+- Immutable maps support construction, length, membership, lookup and
+  lookup with a default. A missing key bubbles on indexed access. A
+  present null value stays null even with a default. A private builder
+  with one insertion and an immediate snapshot becomes `Map.put/3`.
+  A fold inserting each pair unchanged becomes `Enum.into/2`. Native
+  maps lack insertion order and object identity, so ordered traversal
+  and direct map identity comparisons remain unsupported.
 - Named functions without mutable heap parameters, optional arguments
   or bubbles can be captured by arity. Indirect calls use Elixir function
   invocation and prevent common subexpression elimination of enclosing calls.

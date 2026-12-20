@@ -23,7 +23,7 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 18 generated tests
+loads the compiled middleware application and runs its 19 generated tests
 plus one integration test. The reference VM sees only dependency BEAMs.
 
 For offline runs pass an archive directory to `./verify.sh` containing
@@ -53,11 +53,11 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | head_test.exs | 3 | All tests |
 | method_override_test.exs | 8 | All tests |
 | html_test.exs | 8 | Both tests and all six doctests |
-| conn_test.exs | 52 | Top-level tests with direct calls to a supported imported name and arity |
+| conn_test.exs | 56 | Top-level tests with direct calls to a supported imported name and arity |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 83 tests and six doctests are separate from the 32 local comparisons. The selection
-omits 83 connection tests, non-HTML doctests and 25 other
+These 87 tests and six doctests are separate from the 34 local comparisons. The selection
+omits 79 connection tests, non-HTML doctests and 25 other
 test files. A mixed test can still use upstream operations for setup or
 assertions. Passing these tests establishes no BEAM byte parity.
 
@@ -197,6 +197,15 @@ no bubbles and no explicitly threaded mutable heap. Only `before_send`,
 * `plug` generates `@behaviour Plug`, `init([])` and `call(conn, [])`.
   The function result replaces the single `update` field on the existing
   struct, preserving the adapter and every unmentioned field.
+* `conn_map` binds the [generic map operations](src/maps.temper) to
+  `assigns` or `private`. A single insertion generates `assign/3` or
+  `put_private/3` with an atom key guard. An entry fold generates
+  `merge_assigns/2` or `merge_private/2` with no key guard. Both preserve
+  the connection state, including after sending a response. The compiler
+  verifies the generic signature and the entire operation before accepting
+  host keys or lazy enumerables. This ensures that the generated code
+  passes host values straight to `Map.put/3` or `Enum.into/2` without
+  converting keys or traversing an input twice.
 * `conn` projects ordered `inputs` from a connection and returns the
   function result directly by default. An optional `update` of `req_headers`
   or `resp_headers` requires a result of type `List<Pair<String, String>>`.
@@ -326,7 +335,7 @@ result type before writing files.
 
 1. Extend the current single-field projection to typed host updates
    and configurable initialization.
-2. Add maps, binary data and iodata. Extend callbacks
+2. Add ordered map traversal, binary data and iodata. Extend callbacks
    to safely carry state and model response lifecycle errors.
 3. Port request and response operations, then compose pipelines with
    before-send callbacks. Test each transition against the host adapter.
