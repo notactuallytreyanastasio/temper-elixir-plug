@@ -976,6 +976,23 @@ The first expression reads zero before the call increments the count.
 The second calls `tick` first, then reads two. Both targets print `1 4`.
 A caught failure keeps earlier writes. Each new run starts from zero.
 
+Private helpers can read or update a slot through a default argument.
+For `let g(x: Int = f()): Int { x }`, where `f` increments a private
+counter, the compiler emits the following function.
+
+```elixir
+defp g(state, x) do
+  if is_nil(x) do
+    f(state)
+  else
+    {x, state}
+  end
+end
+```
+
+An omitted argument and a computed null each call `f` once. An explicit
+integer preserves the state after evaluating the argument.
+
 The compiler checks callers transitively, including recursive calls.
 Calls before initialization, escaping functions and exported helpers
 prevent this lowering. A module variable used only in the initializer

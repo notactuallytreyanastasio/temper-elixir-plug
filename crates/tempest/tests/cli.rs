@@ -8821,7 +8821,8 @@ console.log("${changeMessage()} ${changeRepeat()} ${changeMessage()}");
             text.contains("defp tick(state)") && text.contains("%{state | ticks:"),
             "{text}"
         );
-        let expected = "1 4\n2 3 3\nfalse 3 true 4\n3 10\n11 11 50 12\n13 99 13 16 16\nfalse Namaste! true\n";
+        let expected =
+            "1 4\n2 3 3\nfalse 3 true 4\n3 10\n11 11 50 12\n13 99 13 16 16\nfalse Namaste! true\n";
         let (code, out, err) = tempest(&["run", "-w", dir, "--library", "a", "-b", "interp"]);
         assert_eq!(code, 0, "{out}{err}");
         assert_eq!(out, expected);
