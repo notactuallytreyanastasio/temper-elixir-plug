@@ -146,6 +146,7 @@ defmodule CowboyHTTPTest do
 
           for framing <- [:fixed, :chunked] do
             for last <- ["", <<255>>], do: relay_http1(transport, client, port, framing, last)
+            for count <- [2, 4], do: cancel_relay_http1(transport, client, port, framing, count)
             parser_http1(transport, client, port, framing)
             prefix_http1(transport, client, port, framing)
             consume_http1(transport, client, port, framing, false)
@@ -160,6 +161,10 @@ defmodule CowboyHTTPTest do
 
           for last <- ["", <<255>>] do
             http2_connection(scheme, transport, client, port, &relay_http2(&1, &2, last))
+          end
+
+          for count <- [2, 4] do
+            http2_connection(scheme, transport, client, port, &cancel_relay_http2(&1, &2, count))
           end
 
           assets_http1(transport, client, port)
@@ -764,11 +769,7 @@ defmodule CowboyHTTPTest do
     body = IO.iodata_to_binary([@fragments, last])
 
     with_stream(transport, client, port, framing, body, "close", "/relay", fn socket, _ ->
-      for data <- @fragments do
-        frame = <<"2\r\n", data::binary, "\r\n">>
-        :ok = transport.send(socket, if(framing == :fixed, do: data, else: frame))
-        assert read_prefix(transport, socket, "", byte_size(frame)) == frame
-      end
+      echo_http1(transport, socket, framing, @fragments)
 
       if framing == :chunked or last != "" do
         :ok = transport.send(socket, if(framing == :fixed, do: last, else: request_chunks(last)))
@@ -782,14 +783,100 @@ defmodule CowboyHTTPTest do
     {_, encoder, decoder} = start_upload(conn, headers, 65_535, "/relay")
     assert {:data, 1, :nofin, <<0, 255>>} = next_frame(conn)
 
-    for data <- @fragments do
-      :ok = transport.send(socket, :cow_http2.data(1, :nofin, data))
-      assert {:data, 1, :nofin, ^data} = next_frame(conn)
-    end
+    echo_http2(conn, @fragments)
 
     :ok = transport.send(socket, :cow_http2.data(1, :fin, last))
     assert response_data(conn, 1, "") == last
     http2_form(conn, headers, 3, {encoder, decoder})
+  end
+
+  defp echo_http1(transport, socket, framing, fragments) do
+    for data <- fragments do
+      frame = <<"2\r\n", data::binary, "\r\n">>
+      :ok = transport.send(socket, if(framing == :fixed, do: data, else: frame))
+      assert read_prefix(transport, socket, "", byte_size(frame)) == frame
+    end
+  end
+
+  defp echo_http2({transport, socket} = conn, fragments) do
+    for data <- fragments do
+      :ok = transport.send(socket, :cow_http2.data(1, :nofin, data))
+      assert {:data, 1, :nofin, ^data} = next_frame(conn)
+    end
+  end
+
+  def observe_relay(_, _, %{worker: worker, operation: op}, {observer, ref}) do
+    send(observer, {ref, worker, op})
+  end
+
+  defp with_relay_trace(run) do
+    ref = make_ref()
+    :ok = :telemetry.attach(ref, [:echo_router, :relay], &__MODULE__.observe_relay/4, {self(), ref})
+
+    try do
+      run.(ref)
+    after
+      :ok = :telemetry.detach(ref)
+    end
+  end
+
+  # Consume in arrival order, including the read that is waiting for bytes
+  # the client will never send. Matching only the desired operation in
+  # receive could skip an unexpected write from the same worker.
+  defp pending_relay(ref, echoed) do
+    assert_receive {^ref, worker, first}, 5000
+    assert first == :read
+
+    for data <- echoed do
+      assert_receive {^ref, ^worker, write}, 5000
+      assert write == {:write, data}
+      assert_receive {^ref, ^worker, read}, 5000
+      assert read == :read
+    end
+
+    monitor_worker(worker)
+  end
+
+  defp relay_stopped(ref, {worker, monitor}) do
+    assert_receive {:DOWN, ^monitor, :process, ^worker, :shutdown}, 5000
+    # The synchronous telemetry handler sends from the monitored worker.
+    # DOWN therefore bounds the entire trace without a sleep.
+    refute_received {^ref, _, _}
+  end
+
+  defp cancel_relay_http1(transport, client, port, framing, count) do
+    fragments = Enum.take(@fragments, count - 1)
+
+    with_relay_trace(fn ref ->
+      body = IO.iodata_to_binary([fragments, "unsent"])
+
+      pending =
+        with_stream(transport, client, port, framing, body, "close", "/relay", fn socket, _ ->
+          echo_http1(transport, socket, framing, fragments)
+          pending_relay(ref, [<<255, 1>> | fragments])
+        end)
+
+      relay_stopped(ref, pending)
+    end)
+
+    assert post(transport, client, port, "/echo/next") ==
+             {"HTTP/1.1 201 Created", "next:hello world"}
+  end
+
+  defp cancel_relay_http2({transport, socket} = conn, headers, count) do
+    fragments = Enum.take(@fragments, count - 1)
+
+    with_relay_trace(fn ref ->
+      {_, encoder, decoder} = start_upload(conn, headers, 65_535, "/relay")
+      assert {:data, 1, :nofin, <<0, 255>>} = next_frame(conn)
+      echo_http2(conn, fragments)
+      {worker, _} = pending = pending_relay(ref, [<<0, 255>> | fragments])
+      tables = http2_form(conn, headers, 3, {encoder, decoder})
+      assert Process.alive?(worker)
+      :ok = transport.send(socket, :cow_http2.rst_stream(1, :cancel))
+      relay_stopped(ref, pending)
+      http2_form(conn, headers, 5, tables)
+    end)
   end
 
   defp stream(transport, client, port, framing, payload) do

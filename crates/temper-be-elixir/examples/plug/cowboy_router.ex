@@ -131,8 +131,20 @@ defmodule EchoRouter do
       |> Plug.Conn.put_resp_header("content-type", "application/octet-stream")
       |> Plug.Conn.send_chunked(200)
 
-    read = fn {:ok, current} -> Plug.Conn.read_body(current, length: 1, read_length: 2) end
-    write = fn {_, data, current} -> Plug.Conn.chunk(current, data) end
+    observe = fn operation ->
+      :telemetry.execute([:echo_router, :relay], %{}, %{worker: self(), operation: operation})
+    end
+
+    read = fn {:ok, current} ->
+      observe.(:read)
+      Plug.Conn.read_body(current, length: 1, read_length: 2)
+    end
+
+    write = fn {_, data, current} ->
+      observe.({:write, data})
+      Plug.Conn.chunk(current, data)
+    end
+
     {:ok, conn} = EchoStream.relay(ready, read, write)
     conn
   end
