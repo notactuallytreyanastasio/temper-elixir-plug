@@ -31,7 +31,7 @@ It checks SHA-256 digests of nine Hex archives and the upstream source
 archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
 loads the compiled middleware application and runs its 153 generated tests
-plus three [Cowboy checks](cowboy_cases.exs), five [router checks](router_cases.exs), two [MIME checks](mime_cases.exs),
+plus two [request pipeline checks](request_pipeline_cases.exs), three [Cowboy checks](cowboy_cases.exs), five [router checks](router_cases.exs), two [MIME checks](mime_cases.exs),
 two [multipart budget checks](multipart_budget_cases.exs),
 three [multipart body checks](multipart_body_cases.exs),
 four [multipart header checks](multipart_header_cases.exs),
@@ -49,7 +49,7 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 69 tests include the same three Cowboy checks, five router checks,
+status overrides for 418 and 998. Its 71 tests include the same two request pipeline checks, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, seventeen Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
@@ -420,9 +420,11 @@ iex> Temper.Plug.Multipart.parse_body("\r\n--abc--", "abc")
 of four boundaries and streams of zero through six bytes drawn from CR,
 LF, dash and 0xFF. Separate cases resume at every split of sixteen fixtures
 and exercise a 1 MiB binary. The upstream harness checks the reader's
-compiled import and verifies the scanner calls the Temper policy and
-`:binary.match/3` directly. Neither the reader nor the scanner imports
-`:plug_multipart` in these builds.
+compiled import and direct binary searches. The compiler emits the Temper
+policy as a private function in the scanner when its operations are local
+and each signed arithmetic intermediate fits Int64 for binary lengths.
+The public function retains signed wraparound. Policies calling external
+helpers or requiring unchecked bounds keep the ordinary module call.
 
 ### Streaming multipart headers
 
@@ -512,18 +514,16 @@ order. These are median BEAM reductions per call over nine samples of
 built outside the measured loop. Each body contains 1,024 bytes plus any
 delimiter fragment. The immediate case starts at the boundary.
 
-| Input | Plug | Generated |
-| --- | ---: | ---: |
-| Immediate boundary | 4.01 | 5.03 |
-| Whole chunk | 18.03 | 29.07 |
-| Partial delimiter | 18.05 | 30.09 |
-| Complete delimiter | 18.04 | 23.06 |
+| Input | Plug | Before | With inline policy |
+| --- | ---: | ---: | ---: |
+| Immediate boundary | 4.01 | 5.03 | 4.01 |
+| Whole chunk | 18.03 | 29.07 | 22.03 |
+| Partial delimiter | 18.05 | 30.09 | 23.05 |
+| Complete delimiter | 18.04 | 23.06 | 21.04 |
 
-The generated scanner uses more reductions in each case. On a miss it calls
-both search functions and performs checked-width arithmetic. A future
-optimization can specialize these callbacks once it proves that search
-order, offset bounds and lazy execution are preserved. The measurement
-excludes adapter reads and file writes.
+These measurements exclude adapter reads and file writes. Repeating
+the reader benchmark with the inline policy at `1eab8c8` used 20,137
+reductions and 31,840 heap words for the 256-byte chunk case.
 
 ### Multipart reader benchmark
 
@@ -830,6 +830,28 @@ seven samples, rounded to the nearest reduction. The baseline is
 | 2,048 | First | 307 | 175 | 46 |
 | 2,048 | Last | 2,115,025 | 8,362 | 8,234 |
 | 2,048 | None | 2,114,960 | 8,363 | 8,235 |
+
+## Request and response coverage
+
+Both Mix consumers run the [same request matrix](request_pipeline_cases.exs)
+against upstream Plug 1.18.1 and the generated library. Each side uses its
+own test connection, HEAD middleware, parsers, method override and response
+adapter. Every request carries a query string with repeated tags and a
+route parameter that conflicts with the query. Successful requests return
+the merged parameters as JSON and expose the effective method in a header.
+
+| Inputs per consumer | Cases | What callers observe |
+| --- | ---: | --- |
+| Seven HTTP methods × twelve content types or bodies | 84 | Empty HEAD response, method overrides, path precedence, nested fields, repeated keys, multipart fields, vendor JSON, invalid encoding and unsupported media |
+| CSV with three pass rules | 3 | Rejection or successful pass through |
+| Form and JSON with limits below, at and above the UTF-8 byte count | 6 | 413 or successful response |
+| Four JSON shapes with nesting enabled and disabled | 8 | Scalar, null, array and object placement under `_json` |
+
+The 101 comparisons check status, headers, response body, method, query
+and merged parameters on success. For failures they compare exception
+status and message. Separate assertions pin 400, 413 and 415 responses,
+HEAD suppression, PATCH, PUT and DELETE overrides and selected field values.
+These are in-process requests. Cowboy transport tests run separately.
 
 ## Compiling pipelines
 
