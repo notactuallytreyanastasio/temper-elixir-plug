@@ -1,3 +1,5 @@
+@type headers :: [{iodata(), iodata()}]
+
 @spec boundary() :: binary()
 def boundary do
   Temper.Portable.multipart_boundary(fn count ->
@@ -5,10 +7,10 @@ def boundary do
   end)
 end
 
-@spec first_part(binary(), [{binary(), binary()}]) :: iodata()
+@spec first_part(binary(), headers()) :: iodata()
 def first_part(boundary, headers), do: frame(boundary, headers, true, false)
 
-@spec part(binary(), [{binary(), binary()}]) :: iodata()
+@spec part(binary(), headers()) :: iodata()
 def part(boundary, headers), do: frame(boundary, headers, false, false)
 
 @spec close(binary()) :: iodata()

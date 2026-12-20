@@ -1,3 +1,5 @@
+@opaque decoder() :: map()
+
 def decode(query, initial \\ [], exception \\ Plug.Conn.InvalidQueryError, validate \\ true)
 
 def decode("", initial, _, _), do: Map.new(initial)

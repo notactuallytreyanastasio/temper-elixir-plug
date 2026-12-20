@@ -7,7 +7,20 @@
 @type headers :: [{binary(), binary()}]
 @type state :: :unset | :set | :set_chunked | :set_file | :file | :chunked | :sent | :upgraded
 @type params :: %{optional(binary()) => term()}
-@type assigns :: %{optional(atom()) => term()}
+@type assigns :: %{optional(atom()) => any()}
+@type req_cookies :: %{optional(binary()) => binary()}
+@type cookies :: %{optional(binary()) => term()}
+@type halted :: boolean()
+@type host :: binary()
+@type owner :: pid()
+@type query_param :: binary() | %{optional(binary()) => query_param()} | [query_param()]
+@type query_params :: %{optional(binary()) => query_param()}
+@type port_number :: :inet.port_number()
+@type query_string :: String.t()
+@type resp_cookies :: %{optional(binary()) => map()}
+@type scheme :: :http | :https
+@type secret_key_base :: binary() | nil
+@type segments :: [binary()]
 
 defstruct adapter: {Plug.MissingAdapter, nil},
           assigns: %{},
@@ -41,30 +54,30 @@ defstruct adapter: {Plug.MissingAdapter, nil},
         adapter: adapter(),
         assigns: assigns(),
         body_params: params() | Temper.Marker.t(),
-        cookies: params() | Temper.Marker.t(),
-        halted: boolean(),
-        host: binary(),
+        cookies: cookies() | Temper.Marker.t(),
+        halted: halted(),
+        host: host(),
         method: method(),
-        owner: pid() | nil,
+        owner: owner(),
         params: params() | Temper.Marker.t(),
-        path_info: [binary()],
-        path_params: params(),
+        path_info: segments(),
+        path_params: query_params(),
         port: :inet.port_number(),
         private: assigns(),
-        query_params: params() | Temper.Marker.t(),
-        query_string: binary(),
-        remote_ip: :inet.ip_address() | nil,
-        req_cookies: %{optional(binary()) => binary()} | Temper.Marker.t(),
+        query_params: query_params() | Temper.Marker.t(),
+        query_string: query_string(),
+        remote_ip: :inet.ip_address(),
+        req_cookies: req_cookies() | Temper.Marker.t(),
         req_headers: headers(),
         request_path: binary(),
-        resp_body: iodata() | nil,
-        resp_cookies: %{optional(binary()) => map()},
+        resp_body: body() | nil,
+        resp_cookies: resp_cookies(),
         resp_headers: headers(),
-        scheme: :http | :https,
-        script_name: [binary()],
-        secret_key_base: binary() | nil,
+        scheme: scheme(),
+        script_name: segments(),
+        secret_key_base: secret_key_base(),
         state: state(),
-        status: non_neg_integer() | nil
+        status: int_status()
       }
 
 defimpl Inspect do

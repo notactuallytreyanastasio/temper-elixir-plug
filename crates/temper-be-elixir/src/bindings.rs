@@ -2272,6 +2272,22 @@ end"#
                     "{FILE}: connection_struct requires assign/3 and send_resp/1 in {module}"
                 ));
             }
+            if matches!(
+                definitions.get(&(module, "first_part".into(), 2)),
+                Some(Binding::MultipartBuilder { .. })
+            ) {
+                return Err(format!(
+                    "{FILE}: conflicting connection and multipart headers types in {module}"
+                ));
+            }
+            if matches!(
+                definitions.get(&(module, "media_type".into(), 1)),
+                Some(Binding::MediaType { .. })
+            ) {
+                return Err(format!(
+                    "{FILE}: conflicting connection and media params types in {module}"
+                ));
+            }
             if !markers.contains(&marker.as_str()) {
                 return Err(format!(
                     "{FILE}: connection_struct requires an unfetched binding in {marker}"
@@ -5365,6 +5381,7 @@ end"#
                 let code = [("media_type",true),("content_type",false)].map(|(name,wildcards)| format!(
                     "def {name}(text) when is_binary(text), do: {target}(text, {wildcards}, :error, &{{:ok, &1, &2, &3}})"
                 )).join("\n\n");
+                let code = format!("@type params :: %{{optional(binary()) => binary()}}\n\n{code}");
                 return Ok(("media_type".into(), 1, code));
             }
             Binding::BinaryList { .. } => {

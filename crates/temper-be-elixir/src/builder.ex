@@ -1,3 +1,5 @@
+@type plug :: module() | atom()
+
 defmacro __using__(options) do
   quote do
     @behaviour Plug

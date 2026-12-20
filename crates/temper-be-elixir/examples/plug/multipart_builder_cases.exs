@@ -16,6 +16,7 @@ defmodule Consumer.MultipartBuilderTest do
       for headers <- [
             [],
             [{"", ""}],
+            [{["x-", [65]], ["v", [0, 255]]}],
             [{"X", bytes}, {"X", "two"}, {bytes, bytes}],
             List.duplicate({"key", "value"}, 4096)
           ] do
