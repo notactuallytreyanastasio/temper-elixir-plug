@@ -192,3 +192,16 @@ test("prepend keeps new and existing duplicate headers in wire order") {
   assert(result[3].value == "older");
   assert(original.length == 2);
 }
+
+test("put replaces the first match in place or appends an absent key") {
+  let original = [new Pair("y", "first"), new Pair("x", "old"), new Pair("x", "older")];
+  let changed = putHeader(original, "x", "new");
+  assert(changed.length == 3);
+  assert(changed[0].value == "first");
+  assert(changed[1].value == "new");
+  assert(changed[2].value == "older");
+  assert(original[1].value == "old");
+  let added = putHeader(original, "X", "last");
+  assert(added.length == 4);
+  assert(added[3].key == "X");
+}

@@ -79,7 +79,7 @@ impl Generator<'_> {
         .then_some(key)
     }
 
-    fn filter_body(&self, call: NodeId) -> Option<(NodeId, DeclId, NodeId)> {
+    fn transform_body(&self, call: NodeId, expected: &str) -> Option<(NodeId, DeclId, NodeId)> {
         let nodes = &self.p.nodes;
         let Node::CallMethod {
             method,
@@ -93,7 +93,7 @@ impl Generator<'_> {
         let [filter] = nodes.list(args) else {
             return None;
         };
-        if self.qname(method) != "core.type Listed.filter()" {
+        if self.qname(method) != expected {
             return None;
         }
         let (entry, stmt) = self.unary_body(*filter)?;
@@ -104,7 +104,7 @@ impl Generator<'_> {
     // effects, so a single comprehension can perform both operations.
     fn pair_lookup(&self, receiver: NodeId, mapper: NodeId) -> Option<(NodeId, DeclId)> {
         let nodes = &self.p.nodes;
-        let (list, entry, filter) = self.filter_body(receiver)?;
+        let (list, entry, filter) = self.transform_body(receiver, "core.type Listed.filter()")?;
         let (item, map) = self.unary_body(mapper)?;
         let Node::Return {
             value: Some(predicate),
@@ -123,10 +123,9 @@ impl Generator<'_> {
             .then_some((list, key))
     }
 
-    // An unobserved list builder with a single append-all and snapshot
-    // becomes concatenation or cons. Require local operands and no insertion
-    // index, so neither side can observe the builder or reorder effects.
-    pub(crate) fn concat_operands(&self, stmts: &[NodeId]) -> Option<(NodeId, DeclId)> {
+    // Require a single append without an insertion index, then a snapshot.
+    // Callers check that the operands cannot observe the private builder.
+    fn append_snapshot(&self, stmts: &[NodeId], operation: &str) -> Option<(NodeId, NodeId)> {
         use Node::*;
         let n = &self.p.nodes;
         let [init, append, ret] = stmts else {
@@ -163,28 +162,35 @@ impl Generator<'_> {
         let (literal, []) = method(make, "core.type List.toListBuilder()")? else {
             return None;
         };
-        let (dest, [items, index]) = method(expr, "core.type ListBuilder.addAll()")? else {
+        let (dest, [items, index]) = method(expr, operation)? else {
             return None;
         };
         let (source, []) = method(finish, "core.type ListBuilder.toList()")? else {
             return None;
         };
-        let tail = match n.get(*items) {
-            Upcast { value } => value,
-            _ => *items,
-        };
-        let Local { local: rest } = n.get(tail) else {
-            return None;
-        };
         if !matches!(n.get(*index), Omitted {})
-            || !self.core_type(n.ty(tail), "core.type List")
             || ![source, dest]
                 .iter()
                 .all(|&id| matches!(n.get(id), Local {local} if local == builder))
         {
             return None;
         }
-        Some((literal, rest))
+        Some((literal, *items))
+    }
+
+    pub(crate) fn concat_operands(&self, stmts: &[NodeId]) -> Option<(NodeId, DeclId)> {
+        use Node::*;
+        let n = &self.p.nodes;
+        let (literal, items) = self.append_snapshot(stmts, "core.type ListBuilder.addAll()")?;
+        let tail = match n.get(items) {
+            Upcast { value } => value,
+            _ => items,
+        };
+        let Local { local: rest } = n.get(tail) else {
+            return None;
+        };
+        self.core_type(n.ty(tail), "core.type List")
+            .then_some((literal, rest))
     }
 
     pub(super) fn concatenate(&self, stmts: &[NodeId]) -> Option<String> {
@@ -207,24 +213,21 @@ impl Generator<'_> {
         }
     }
 
-    // Match the whole body. The false flag is private, becomes true only
-    // on the first match, and cannot be read after the filter returns.
-    pub(super) fn pair_delete(&self, stmts: &[NodeId]) -> Option<String> {
+    // Match a flag that switches once. Callers verify both callback
+    // returns and every use of the flag after iteration.
+    fn first_match(
+        &self,
+        init: NodeId,
+        entry: DeclId,
+        stmt: NodeId,
+    ) -> Option<(DeclId, DeclId, NodeId, NodeId)> {
         use Node::*;
         let nodes = &self.p.nodes;
-        let [init, ret] = stmts else { return None };
         let Let {
             local: flag,
             init: Some(start),
-        } = nodes.get(*init)
+        } = nodes.get(init)
         else {
-            return None;
-        };
-        let Return { value: Some(call) } = nodes.get(*ret) else {
-            return None;
-        };
-        let (receiver, entry, stmt) = self.filter_body(call)?;
-        let Local { local: list } = nodes.get(receiver) else {
             return None;
         };
         let If {
@@ -251,19 +254,32 @@ impl Generator<'_> {
         let Assign { local, value } = nodes.get(*set) else {
             return None;
         };
-        let returns = |stmt, expected| {
-            matches!(nodes.get(stmt), Return {value: Some(v)}
-            if matches!(nodes.get(v), BoolLit { value } if value == expected))
-        };
         (key != flag
             && local == flag
             && op.info()?.name == "Boolean.not"
             && matches!(nodes.get(*read), Local { local } if local == flag)
             && matches!(nodes.get(start), BoolLit { value: false })
-            && matches!(nodes.get(value), BoolLit { value: true })
-            && returns(*drop, false)
-            && returns(*keep, true))
-        .then(|| {
+            && matches!(nodes.get(value), BoolLit { value: true }))
+        .then_some((flag, key, *drop, *keep))
+    }
+
+    pub(super) fn pair_delete(&self, stmts: &[NodeId]) -> Option<String> {
+        use Node::*;
+        let nodes = &self.p.nodes;
+        let [init, ret] = stmts else { return None };
+        let Return { value: Some(call) } = nodes.get(*ret) else {
+            return None;
+        };
+        let (receiver, entry, stmt) = self.transform_body(call, "core.type Listed.filter()")?;
+        let Local { local: list } = nodes.get(receiver) else {
+            return None;
+        };
+        let (_, key, drop, keep) = self.first_match(*init, entry, stmt)?;
+        let returns = |stmt, expected| {
+            matches!(nodes.get(stmt), Return {value: Some(v)}
+            if matches!(nodes.get(v), BoolLit { value } if value == expected))
+        };
+        (returns(drop, false) && returns(keep, true)).then(|| {
             format!(
                 "{}List.keydelete({}, {}, 0)",
                 self.module_prefix("List"),
@@ -271,6 +287,67 @@ impl Generator<'_> {
                 self.names.get(key)
             )
         })
+    }
+
+    // Match both the replacement and the miss path. The same two
+    // parameters must construct the pair in both places, and the flag
+    // and builder must be private to this function.
+    pub(crate) fn pair_store(&self, params: super::Kids, body: NodeId) -> bool {
+        use Node::*;
+        let n = &self.p.nodes;
+        let [list, key, value] = n.list(params) else {
+            return false;
+        };
+        let (Param { decl: list }, Param { decl: key }, Param { decl: value }) =
+            (n.get(*list), n.get(*key), n.get(*value))
+        else {
+            return false;
+        };
+        let [init, transform, finish] = n.kids(body) else {
+            return false;
+        };
+        let Let {
+            local: changed,
+            init: Some(call),
+        } = n.get(*transform)
+        else {
+            return false;
+        };
+        let Some((receiver, entry, stmt)) = self.transform_body(call, "core.type Listed.map()")
+        else {
+            return false;
+        };
+        let Some((flag, matched, hit, skip)) = self.first_match(*init, entry, stmt) else {
+            return false;
+        };
+        let If {
+            cond,
+            then,
+            els: Some(els),
+        } = n.get(*finish)
+        else {
+            return false;
+        };
+        let [ret] = n.kids(then) else { return false };
+        let Some((source, added)) =
+            self.append_snapshot(n.kids(els), "core.type ListBuilder.add()")
+        else {
+            return false;
+        };
+        let read = |id, expected| matches!(n.get(id), Local {local} if local == expected);
+        let pair = |id| {
+            matches!(n.get(id), New {ctor,args,..}
+            if self.qname(ctor) == "core.type Pair.constructor()"
+            && matches!(n.list(args), [k, v] if read(*k, key) && read(*v, value)))
+        };
+        read(receiver, list)
+            && matched == key
+            && read(cond, flag)
+            && matches!(n.get(hit), Return {value: Some(v)} if pair(v))
+            && matches!(n.get(skip), Return {value: Some(v)} if read(v, entry))
+            && matches!(n.get(*ret), Return {value: Some(v)} if read(v, changed))
+            && read(source, changed)
+            && pair(added)
     }
 
     pub(super) fn enumerate(

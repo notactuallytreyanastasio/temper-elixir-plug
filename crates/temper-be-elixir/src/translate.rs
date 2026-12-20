@@ -296,7 +296,17 @@ impl Generator<'_> {
                         args.insert(0, function.heap.into());
                     }
                     let head = format!("{visibility} {}", self.names.get(decl));
-                    if !function.threaded
+                    if !function.threaded && self.pair_store(params, body) {
+                        defs.push(format!(
+                            "{head}({}), do: {}List.keystore({}, {}, 0, {{{}, {}}})",
+                            args.join(", "),
+                            self.module_prefix("List"),
+                            args[0],
+                            args[1],
+                            args[1],
+                            args[2]
+                        ));
+                    } else if !function.threaded
                         && let Some(update) = self.map_update(params, body)
                     {
                         let expr = match update {

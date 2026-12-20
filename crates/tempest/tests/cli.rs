@@ -3034,6 +3034,9 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(!text.contains("Plug.Conn"));
         assert!(text.contains("List.keydelete(headers, key, 0)"));
         assert!(text.contains("(incoming ++ current)"));
+        assert!(text.contains(
+            "def put_header(headers, key, value), do: List.keystore(headers, key, 0, {key, value})"
+        ));
         assert!(text.contains("[callback | callbacks]"));
         assert!(text.contains("Enum.reduce(callbacks, initial, & &1.(&2))"));
         assert!(text.contains("def run_steps(current, [], _, _), do: current"));
@@ -3045,20 +3048,32 @@ fn elixir_plug_string_and_branch_semantics() {
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 40 of 40\n"), "{out}{err}");
+            assert!(out.ends_with("Tests passed: 42 of 42\n"), "{out}{err}");
         }
     });
 }
 
 #[cfg(feature = "elixir")]
 #[test]
-fn elixir_pair_delete_requires_a_private_first_match_flag() {
+fn elixir_pair_updates_require_a_private_first_match_flag() {
     let source = include_str!("../../temper-be-elixir/examples/plug/src/headers.temper");
     with_library("elixir-delete", &[], |dir| {
         for variant in [
             source.replace("removed = true", "removed = false"),
             source.replace("entry.key == key", "entry.value == key"),
             source.replace("var removed = false", "var removed = true"),
+            source.replace("replaced = true", "replaced = false"),
+            source.replace("if (replaced)", "if (!replaced)"),
+            source.replacen("new Pair(key, value)", "new Pair(value, key)", 1),
+            source.replace(
+                "result.add(new Pair(key, value))",
+                "result.add(new Pair(key, key))",
+            ),
+            source.replace("changed.toListBuilder()", "headers.toListBuilder()"),
+            source.replace(
+                "result.add(new Pair(key, value))",
+                "result.add(new Pair(key, value), 0)",
+            ),
         ] {
             fs::write(Path::new(dir).join("headers.temper"), variant).unwrap();
             let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);

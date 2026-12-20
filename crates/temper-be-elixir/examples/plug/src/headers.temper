@@ -24,3 +24,25 @@ export let prependHeaders(
   result.addAll(current);
   result.toList()
 }
+
+// Replace only the first matching pair. Append when no key matched.
+export let putHeader(
+  headers: List<Pair<String, String>>, key: String, value: String,
+): List<Pair<String, String>> {
+  var replaced = false;
+  let changed = headers.map { (entry: Pair<String, String>): Pair<String, String> =>
+    if (!replaced && entry.key == key) {
+      replaced = true;
+      new Pair(key, value)
+    } else {
+      entry
+    }
+  };
+  if (replaced) {
+    changed
+  } else {
+    let result = changed.toListBuilder();
+    result.add(new Pair(key, value));
+    result.toList()
+  }
+}
