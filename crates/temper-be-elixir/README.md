@@ -289,9 +289,14 @@ an empty match while preserving that character in the output. For
 `/a*/` on `🌍a`, replacing each match with a dash gives `-🌍-`.
 Splitting gives `["", "🌍", "", ""]`.
 
-The shared match and zero-advance cases and the CLI regression cover
+When a program enumerates `groups`, names appear in pattern order,
+including outer captures before nested ones. A repeated name takes
+the position of its first participating capture and the value of its
+last participating capture. See the [ordered deployment tag response](examples/plug/README.md#deployment-tags-over-cowboy).
+
+The shared match and zero-advance cases and CLI regressions cover
 this subset. Closed module patterns are rebuilt on access. Stateful
-replacement callbacks, capture map iteration order, invalid dynamic
+replacement callbacks, invalid dynamic
 patterns and engine limits on repetition still need parity checks.
 
 ## Calendar dates with std/temporal

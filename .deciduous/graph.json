@@ -2930,6 +2930,16 @@
       "to_change_id": "92c4dd98-1538-4dd4-aaa4-4d1a3f67b29f",
       "weight": 1.0
     },
+    "56034521b87172eee0f5": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:10:24.402729318+00:00",
+      "edge_id": "56034521b87172eee0f5",
+      "edge_type": "leads_to",
+      "from_change_id": "80cff791-4806-4c7f-a293-147aecba003f",
+      "rationale": "Next observable translation gap",
+      "to_change_id": "04214cb3-292f-4651-a303-eda441fb865e",
+      "weight": 1.0
+    },
     "562f98b1703417e6ac27": {
       "author": "Codex",
       "created_at": "2026-12-20T16:27:37.707681838+00:00",
@@ -6340,6 +6350,16 @@
       "to_change_id": "4a6203d3-8237-4b88-9025-48ba630034f6",
       "weight": 1.0
     },
+    "b62c1582e2e3a0ddbafd": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:09:32.307194105+00:00",
+      "edge_id": "b62c1582e2e3a0ddbafd",
+      "edge_type": "leads_to",
+      "from_change_id": "ba6e33b7-9a28-47f0-b43a-764c947cea30",
+      "rationale": "The interpreter probe established the duplicate-key rule",
+      "to_change_id": "6dfde2d4-094d-4c6e-9645-62dd1df591b6",
+      "weight": 1.0
+    },
     "b67f990e5876a812f082": {
       "author": "Codex",
       "created_at": "2026-12-20T20:53:37.857645362+00:00",
@@ -8510,6 +8530,16 @@
       "to_change_id": "e4358530-1e22-49b5-b178-d85945fb3c00",
       "weight": 1.0
     },
+    "f738f98be6a6d6f387ac": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:10:23.763389597+00:00",
+      "edge_id": "f738f98be6a6d6f387ac",
+      "edge_type": "leads_to",
+      "from_change_id": "6dfde2d4-094d-4c6e-9645-62dd1df591b6",
+      "rationale": "Wire arrays preserve order and leading zeroes",
+      "to_change_id": "80cff791-4806-4c7f-a293-147aecba003f",
+      "weight": 1.0
+    },
     "f78062b808b3450448c8": {
       "author": "Codex",
       "created_at": "2026-12-20T22:05:34.120254464+00:00",
@@ -8989,6 +9019,19 @@
       "status": "completed",
       "title": "Recognize exact scalar prefix slices alongside suffixes",
       "updated_at": "2026-12-20T04:27:24.818712660+00:00"
+    },
+    "04214cb3-292f-4651-a303-eda441fb865e": {
+      "author": "Codex",
+      "change_id": "04214cb3-292f-4651-a303-eda441fb865e",
+      "created_at": "2026-12-20T22:10:24.243504254+00:00",
+      "description": "Moving unitVecs inline in a probe reproduced all four results. Verify the original module-level list using known immutable constructor layouts.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Run the shared assertion fixture through ExUnit and compare failure details",
+      "updated_at": "2026-12-20T22:10:24.243504254+00:00"
     },
     "047e31d3-0a69-4577-a246-fdf3c08ca58f": {
       "author": "Codex",
@@ -14046,6 +14089,19 @@
       "title": "All seven converter outcomes agree with Plug on both subtypes and task exit modes",
       "updated_at": "2026-12-20T19:19:38.503805722+00:00"
     },
+    "6dfde2d4-094d-4c6e-9645-62dd1df591b6": {
+      "author": "Codex",
+      "change_id": "6dfde2d4-094d-4c6e-9645-62dd1df591b6",
+      "created_at": "2026-12-20T22:09:32.143901814+00:00",
+      "description": "Reuse ordered map projections and read each match once. Preserve the first participating position and last participating value of a duplicate key. Use ordered JSON pairs for deployment tags to detect lost order, missing optional fields and reformatted builds.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Keep participating capture keys beside the native group map",
+      "updated_at": "2026-12-20T22:09:32.143901814+00:00"
+    },
     "6f09af26-ca43-4ffe-bc76-7400ae69abbd": {
       "author": "Codex",
       "change_id": "6f09af26-ca43-4ffe-bc76-7400ae69abbd",
@@ -14823,6 +14879,20 @@
       "status": "completed",
       "title": "Match 31 session load scenarios per consumer and preserve legacy manifests",
       "updated_at": "2026-12-20T20:43:13.878858408+00:00"
+    },
+    "80cff791-4806-4c7f-a293-147aecba003f": {
+      "author": "Codex",
+      "change_id": "80cff791-4806-4c7f-a293-147aecba003f",
+      "created_at": "2026-12-20T22:10:23.608960698+00:00",
+      "description": "af7b2a1 bfbf9bf 448aa90 f4cfedf. CLI parity for nested, optional, empty and duplicate captures and one input evaluation. 176 Plug tests per backend, 329 host and 146 native Mix checks. 1080 parser exchanges. Cowboy 3/5/5, 362 exports, 565 tests and 76 doctests pass. 77 shared matches, no network deferrals. Stateful callbacks and invalid dynamic patterns remain open.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "f4cfedf8aff45a0d854eb7c8c26ef904c7069a65"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Ordered deployment tags agree across 144 HTTP requests",
+      "updated_at": "2026-12-20T22:10:24.084062733+00:00"
     },
     "80d43c73-5b63-4742-9a03-a2be8834c064": {
       "author": "Codex",
@@ -17551,9 +17621,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Preserve capture order when enumerating Match.groups",
-      "updated_at": "2026-12-20T22:05:35.097329221+00:00"
+      "updated_at": "2026-12-20T22:10:23.928090037+00:00"
     },
     "ba9f31c9-cac3-45fa-94d6-99628dd361e3": {
       "author": "Codex",
