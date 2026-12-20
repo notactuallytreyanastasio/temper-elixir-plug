@@ -852,6 +852,12 @@ defmodule Upstream do
       true = {Temper.Middleware, :query_path, 1} in query_calls
       false = Enum.any?(query_calls, &match?({Plug.Conn.Query, _, _}, &1))
       true = {Temper.Middleware, :inform_action, 7} in imports
+      true = {Temper.Middleware, :push_action, 6} in imports
+      true = {MIME, :from_path, 1} in imports
+      true = {Task, :async, 1} in imports
+      true = {Task, :await, 2} in imports
+      false = Enum.any?(imports, &match?({Plug.Conn, op, _}
+        when op in [:push, :push!, :async_assign, :await_assign], &1))
       false = {Temper.Middleware, :upgrade_adapter, 6} in imports
       false = {Temper.Middleware, :query_adapter, 2} in imports
       false = {Temper.Middleware, :read_body, 5} in imports

@@ -88,6 +88,22 @@ defmodule Consumer.Router do
   match _, do: Temper.Plug.Conn.send_resp(conn, 404, "missing")
 end
 
+defmodule Consumer.LegacyPipeline do
+  use Temper.Plug.Builder
+  plug :prepare
+  plug :finish
+
+  defp prepare(conn, _) do
+    apply(Temper.Plug.Conn, :async_assign, [conn, :asset, fn -> "/site.css" end])
+  end
+
+  defp finish(conn, _) do
+    ready = apply(Temper.Plug.Conn, :await_assign, [conn, :asset])
+    pushed = apply(Temper.Plug.Conn, :push!, [ready, ready.assigns.asset])
+    Temper.Plug.Conn.send_resp(pushed, 200, pushed.assigns.asset)
+  end
+end
+
 defmodule Consumer.Assets do
   use Temper.Plug.Builder
   plug Temper.Plug.Static, at: "/assets", from: Path.dirname(__ENV__.file), only: ["sample.bin"]
@@ -98,6 +114,12 @@ end
 
 defmodule ConsumerTest do
   use ExUnit.Case
+
+  test "a legacy pipeline can await an assign, push an asset and send the response" do
+    conn = Temper.Plug.Test.conn(:get, "/") |> Consumer.LegacyPipeline.call([])
+    assert Temper.Plug.Test.sent_pushes(conn) == [{"/site.css", [{"accept", "text/css"}]}]
+    assert {200, _, "/site.css"} = Temper.Plug.Test.sent_resp(conn)
+  end
 
   test "legacy test clients import both generated APIs and warn about migration" do
     {_, diagnostics} = Code.with_diagnostics(fn ->
