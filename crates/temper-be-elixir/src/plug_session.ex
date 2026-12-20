@@ -3,7 +3,7 @@
 
 @impl true
 def init(opts) do
-  store = Plug.Session.Store.get(Keyword.fetch!(opts, :store))
+  store = Temper.Store.resolve(opts)
   key = Keyword.fetch!(opts, :key)
   {cookies, store_opts} = Keyword.split(opts, @cookie_options)
 

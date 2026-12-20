@@ -26,6 +26,11 @@ pub fn project(
     } else {
         "[]"
     };
+    let applications = if host.is_some_and(|h| h.needs_crypto) {
+        "[:logger, :crypto]"
+    } else {
+        "[:logger]"
+    };
     let consolidation = if late_protocols {
         "      consolidate_protocols: Mix.env() != :test,\n"
     } else {
@@ -44,7 +49,7 @@ pub fn project(
     ]
   end
 
-  def application, do: [extra_applications: [:logger]]
+  def application, do: [extra_applications: {applications}]
 end
 "#
     )

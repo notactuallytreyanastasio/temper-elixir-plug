@@ -6493,6 +6493,50 @@ fn elixir_request_id_checks_callback_and_connection_ownership() {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_ets_store_validates_policy_callbacks_and_declares_crypto() {
+    let source = include_str!("../../temper-be-elixir/examples/plug/src/ets.temper");
+    let store = r#"{"kind":"ets_store","module":"Temper.Store","function":"reserveRecord","load":"loadRecord"}"#;
+    with_library("elixir-ets", &[("ets.temper", source)], |dir| {
+        let root = Path::new(dir);
+        let build = |manifest: &str| {
+            fs::write(root.join("elixir.bindings.json"), format!("[{manifest}]")).unwrap();
+            tempest(&["build", "-w", dir, "-b", "elixir"])
+        };
+        let (status, out, err) = build(store);
+        assert_eq!(status, 0, "{out}{err}");
+        let project = root.join("temper.out/elixir/a");
+        let mix = fs::read_to_string(project.join("mix.exs")).unwrap();
+        assert!(mix.contains("[:logger, :crypto]"), "{mix}");
+        let code = fs::read_to_string(project.join("lib/bindings.ex")).unwrap();
+        for hook in [
+            "Temper.A.reserve_record(",
+            "Temper.A.load_record(",
+            "@behaviour Plug.Session.Store",
+        ] {
+            assert!(code.contains(hook), "{code}");
+        }
+        for (invalid, reason) in [
+            (
+                store.replace("reserveRecord", "loadRecord"),
+                "expected opaque record reservation",
+            ),
+            (
+                store.replace("loadRecord", "reserveRecord"),
+                "expected nullable record lookup",
+            ),
+            (format!("{store},{store}"), "duplicate definition"),
+        ] {
+            let (status, out, err) = build(&invalid);
+            assert!(
+                status != 0 && format!("{out}{err}").contains(reason),
+                "{reason}: {out}{err}"
+            );
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_session_bindings_check_metadata_callback_and_cookie_dependency() {
     let sessions = include_str!("../../temper-be-elixir/examples/plug/src/sessions.temper");
     let maps = include_str!("../../temper-be-elixir/examples/plug/src/maps.temper");
@@ -6510,6 +6554,20 @@ fn elixir_session_bindings_check_metadata_callback_and_cookie_dependency() {
                 (
                     middleware.replace("Temper.Conn", "invalid"),
                     "invalid session connection module",
+                ),
+                (
+                    middleware.replace(
+                        r#""connection":"Temper.Conn""#,
+                        r#""connection":"Temper.Conn","ets":"Temper.Missing""#,
+                    ),
+                    "plug_session requires ets_store",
+                ),
+                (
+                    middleware.replace(
+                        r#""connection":"Temper.Conn""#,
+                        r#""connection":"Temper.Conn","ets":"bad""#,
+                    ),
+                    "invalid ETS store module",
                 ),
                 (middleware.to_owned(), "plug_session requires put_private/3"),
                 (

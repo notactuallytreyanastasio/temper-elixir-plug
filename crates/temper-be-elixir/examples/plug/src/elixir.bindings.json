@@ -96,7 +96,12 @@
   },
   {
     "kind": "plug_session", "module": "Temper.Plug.Session",
-    "function": "commitSession", "connection": "Temper.Plug.Conn"
+    "function": "commitSession", "connection": "Temper.Plug.Conn",
+    "ets": "Temper.Plug.Session.ETS"
+  },
+  {
+    "kind": "ets_store", "module": "Temper.Plug.Session.ETS",
+    "function": "reserveRecord", "load": "loadRecord"
   },
   {
     "kind": "conn_session", "module": "Temper.Plug.Conn",

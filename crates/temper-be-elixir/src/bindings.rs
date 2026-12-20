@@ -197,7 +197,13 @@ enum Binding {
         function: String,
         connection: String,
     },
+    EtsStore {
+        module: String,
+        function: String,
+        load: String,
+    },
     PlugSession {
+        ets: Option<String>,
         module: String,
         function: String,
         connection: String,
@@ -311,6 +317,7 @@ pub(crate) struct HostModule {
     pub text: String,
     pub needs_plug: bool,
     pub needs_telemetry: bool,
+    pub needs_crypto: bool,
 }
 
 // Manifests without portable checks retain the native byte tests.
@@ -383,6 +390,9 @@ impl Generator<'_> {
                     module, function, ..
                 }
                 | Binding::RequestId {
+                    module, function, ..
+                }
+                | Binding::EtsStore {
                     module, function, ..
                 }
                 | Binding::PlugSession {
@@ -738,6 +748,7 @@ impl Generator<'_> {
                 Binding::Logger { .. } | Binding::Telemetry { .. } => &[("init", 1)],
                 Binding::RewriteOn { .. } => &[("init", 1), ("apply_rule", 2), ("rewrite", 3)],
                 Binding::RequestId { .. } => &[("init", 1), ("generate_request_id", 0)],
+                Binding::EtsStore { .. } => &[("init", 1), ("get", 3), ("delete", 3)],
                 Binding::PlugSession { .. } => {
                     &[("init", 1), ("load_session", 2), ("commit_session", 3)]
                 }
@@ -961,7 +972,20 @@ impl Generator<'_> {
                     "{FILE}: instrumentation requires register_before_send/2 in {connection}"
                 ));
             }
-            if let Binding::PlugSession { connection, .. } = binding {
+            if let Binding::PlugSession {
+                connection, ets, ..
+            } = binding
+            {
+                if let Some(store) = ets
+                    && !matches!(
+                        definitions.get(&(store, "put".to_owned(), 4)),
+                        Some(Binding::EtsStore { .. })
+                    )
+                {
+                    return Err(format!(
+                        "{FILE}: plug_session requires ets_store in {store}"
+                    ));
+                }
                 for (name, arity) in [
                     ("put_private", 3),
                     ("get_cookies", 1),
@@ -991,6 +1015,9 @@ impl Generator<'_> {
                 }
             }
         }
+        let needs_crypto = bindings
+            .iter()
+            .any(|b| matches!(b, Binding::EtsStore { .. }));
         let needs_telemetry = bindings
             .iter()
             .any(|b| matches!(b, Binding::Telemetry { .. }));
@@ -1027,6 +1054,7 @@ impl Generator<'_> {
             text,
             needs_plug,
             needs_telemetry,
+            needs_crypto,
         }))
     }
 
@@ -1508,6 +1536,7 @@ impl Generator<'_> {
                 | Binding::Logger { .. }
                 | Binding::Telemetry { .. }
                 | Binding::RewriteOn { .. }
+                | Binding::EtsStore { .. }
                 | Binding::PlugSession { .. }
                 | Binding::ConnMap { .. }
                 | Binding::ConnSession { .. }
@@ -2299,7 +2328,39 @@ end"
                     .replace("Temper.Connection", connection);
                 return Ok(("call".into(), 2, code));
             }
-            Binding::PlugSession { connection, .. } => {
+            Binding::EtsStore { load, .. } => {
+                if !matches!((self.p.decls.type_params(decl), sig.params),
+                    ([t], [candidate, claim, exhausted]) if opaque(sig.result, *t)
+                    && self.matches_callback(*candidate, &[], sig.result)
+                    && self.matches_callback(*claim, &[sig.result], TypeId::BOOLEAN)
+                    && self.matches_callback(*exhausted, &[], sig.result))
+                {
+                    return Err("expected opaque record reservation with candidate, claim and exhaustion callbacks".into());
+                }
+                let (read, _, _, lookup) = exported(load)?;
+                if !matches!((self.p.decls.type_params(read), lookup.params),
+                    ([t], [record, missing, touch]) if opaque(lookup.result, *t)
+                    && *missing == lookup.result
+                    && self.p.types.nullable_of(*missing) == Some(*record)
+                    && self.matches_callback(*touch, &[], TypeId::VOID))
+                {
+                    return Err(
+                        "expected nullable record lookup with a fallback and timestamp callback"
+                            .into(),
+                    );
+                }
+                let code = include_str!("ets_store.ex")
+                    .trim_end()
+                    .replace("Temper.Portable.reserve_record", &target)
+                    .replace(
+                        "Temper.Portable.load_record",
+                        &format!("{}.{}", self.root, self.names.get(read)),
+                    );
+                return Ok(("put".into(), 4, code));
+            }
+            Binding::PlugSession {
+                connection, ets, ..
+            } => {
                 let boolean = TypeId::BOOLEAN;
                 if !matches!((self.p.decls.type_params(decl), sig.params),
                     ([param], [conn, has_id, drop, renew, remove, expire, save])
@@ -2318,10 +2379,18 @@ end"
                 if !module_name(connection) {
                     return Err("invalid session connection module".into());
                 }
+                let store = match ets {
+                    Some(module) if module_name(module) => format!(
+                        "case Keyword.fetch!(opts, :store) do\n    :ets -> {module}\n    other -> Plug.Session.Store.get(other)\n  end"
+                    ),
+                    Some(_) => return Err("invalid ETS store module".into()),
+                    None => "Plug.Session.Store.get(Keyword.fetch!(opts, :store))".into(),
+                };
                 let code = include_str!("plug_session.ex")
                     .trim_end()
                     .replace("Temper.Connection", connection)
-                    .replace("Temper.Portable.commit_session", &target);
+                    .replace("Temper.Portable.commit_session", &target)
+                    .replace("Temper.Store.resolve(opts)", &store);
                 return Ok(("call".into(), 2, code));
             }
             Binding::ConnSession { action, .. } => {
