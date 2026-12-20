@@ -804,12 +804,32 @@ without completing the upload.
 Cowboy must stop the worker with `:shutdown` within five seconds. A fresh
 form POST to the same port must return 201 with the expected body.
 
+#### Server failure after the first chunk
+
+The upstream application and both generated builds run the same
+`/stream?fail=after_echo` request over cleartext and verified TLS. The
+client reads the first two echoed bytes and confirms that the worker
+monitor is active. Only then does it send the remaining request bytes,
+letting the worker exit with `:producer_failed`. The client checks the
+exit reason and sends another form POST on the **same socket**.
+
+| Protocol | Failure cases | What arrives after the echo | Follow-up |
+| --- | ---: | --- | --- |
+| HTTP/1.1 with fixed or chunked uploads | 12 | A single terminating zero chunk | 201 and `next:ok` |
+| HTTP/2 | 6 | `RST_STREAM(INTERNAL_ERROR)` on stream 1 | 201 and `3:hello world` on stream 3 |
+
+With Cowboy 2.12 the HTTP/1.1 response looks complete to the client
+even though the application failed before sending its final payload.
+HTTP/2 signals the failed stream explicitly. The follow-up uses the
+existing HPACK tables. These 18 failures and 18 successful follow-ups
+are counted separately from cancellation and flow control below.
+
 ### HTTP/2 flow control and cancellation
 
 The same three builds accept cleartext HTTP/2 with prior knowledge and
 verified TLS with `h2` negotiated via ALPN. Each build runs four scenarios
 over each transport. Five connections carry eight request streams per run,
-for 30 connections and 48 streams across all six runs. The parser and static file connections are counted separately.
+for 30 connections and 48 streams across all six runs. Parser, static file and server failure connections are counted separately.
 The [wire client](cowboy_http.exs) uses the pinned Cowlib frame and header
 codecs. It keeps both HPACK tables across streams on the same socket and
 reads frame lengths independently of TCP and TLS boundaries.
