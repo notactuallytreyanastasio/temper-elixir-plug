@@ -98,6 +98,7 @@
     "kind": "json_parser", "module": "Temper.Plug.Parsers.JSON",
     "function": "jsonParams", "accepts": "acceptsJson", "connection": "Temper.Plug.Conn"
   },
+  {"kind": "plug_application", "module": "Temper.Plug.Application", "keys": "Temper.Plug.Keys"},
   {
     "kind": "upload", "module": "Temper.Plug.Upload",
     "function": "reserveUpload", "transfer": "transferUpload"

@@ -22,7 +22,7 @@ end
 defp read_cookie_values(cookies, conn, names, read) do
   Enum.reduce(List.wrap(names), cookies, fn name, acc ->
     if value = conn.req_cookies[name] do
-      case read.(conn.secret_key_base, name <> "_cookie", value, keys: Plug.Keys) do
+      case read.(conn.secret_key_base, name <> "_cookie", value, :temper_cookie_cache) do
         {:ok, decoded} -> Map.put(acc, name, decoded)
         {_, _} -> Map.delete(acc, name)
       end

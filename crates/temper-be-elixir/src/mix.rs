@@ -43,8 +43,9 @@ pub fn project(
         applications.push(":ssl");
     }
     let applications = format!("[{}]", applications.join(", "));
-    let startup = if host.is_some_and(|h| !h.children.is_empty()) {
-        format!(", mod: {{TemperMix.{library}.Application, []}}")
+    let startup = if let Some(host) = host.filter(|h| !h.children.is_empty()) {
+        let module = application_module(alias, host);
+        format!(", mod: {{{module}, []}}")
     } else {
         String::new()
     };
@@ -72,16 +73,35 @@ end
     )
 }
 
-pub fn application(alias: &str, children: &[String]) -> String {
+fn application_module(alias: &str, host: &crate::bindings::HostModule) -> String {
+    if let Some(config) = &host.application {
+        return config.module.clone();
+    }
     let library = alias.strip_prefix("Temper.").unwrap();
-    let children = children.join(", ");
+    format!("TemperMix.{library}.Application")
+}
+
+pub fn application(alias: &str, host: &crate::bindings::HostModule) -> String {
+    let module = application_module(alias, host);
+    let children = host.children.join(", ");
+    let (setup, name) = if let Some(config) = &host.application {
+        let keys = &config.keys;
+        (
+            format!(
+                "    {keys} = :ets.new({keys}, [:named_table, :public, read_concurrency: true])\n"
+            ),
+            "name: __MODULE__, ",
+        )
+    } else {
+        (String::new(), "")
+    };
     format!(
-        r#"defmodule TemperMix.{library}.Application do
+        r#"defmodule {module} do
   use Application
 
   @impl true
   def start(_type, _args) do
-    Supervisor.start_link([{children}], strategy: :one_for_one)
+{setup}    Supervisor.start_link([{children}], {name}strategy: :one_for_one)
   end
 end
 "#

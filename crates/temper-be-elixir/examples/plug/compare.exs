@@ -1,6 +1,7 @@
 unless Code.ensure_loaded?(Plug.Conn), do: Mix.install([{:plug, "1.18.1"}])
 Code.require_file("temper.out/elixir/middleware/lib/main.ex", __DIR__)
 Code.require_file("temper.out/elixir/middleware/lib/bindings.ex", __DIR__)
+Code.require_file("temper.out/elixir/middleware/lib/application.ex", __DIR__)
 
 defmodule Pipeline do
   use Temper.Plug.Builder
@@ -333,7 +334,8 @@ defmodule PlugParityTest do
   import Plug.Test
 
   setup_all do
-    unless Process.whereis(Temper.Plug.Upload), do: start_supervised!(Temper.Plug.Upload)
+    unless Process.whereis(Temper.Plug.Application),
+      do: {:ok, _} = Temper.Plug.Application.start(:normal, [])
     unless Process.whereis(Plug.Crypto.Application),
       do: Plug.Crypto.Application.start(:normal, [])
 

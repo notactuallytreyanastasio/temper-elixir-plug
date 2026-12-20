@@ -63,7 +63,7 @@ defp profile(opts) do
     iterations: Keyword.get(opts, :key_iterations, 1000),
     length: Keyword.get(opts, :key_length, 32),
     digest: Keyword.get(opts, :key_digest, :sha256),
-    cache: Plug.Keys
+    :temper_cookie_cache
   ]
 
   prepare = fn

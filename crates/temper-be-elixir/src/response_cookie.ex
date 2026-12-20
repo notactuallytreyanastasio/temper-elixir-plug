@@ -31,7 +31,7 @@ def delete_resp_cookie(%Plug.Conn{} = conn, key, opts \\ [])
   write_cookie(conn, key, opts, expiry, &Map.delete(&1, key))
 end
 
-defp cookie_age(opts), do: [keys: Plug.Keys, max_age: Keyword.get(opts, :max_age) || 86_400]
+defp cookie_age(opts), do: [:temper_cookie_cache, max_age: Keyword.get(opts, :max_age) || 86_400]
 
 defp write_cookie(conn, key, options, required, update) do
   attrs =

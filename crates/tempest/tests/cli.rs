@@ -3566,6 +3566,8 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(adapters.contains("Temper.Plug.Conn.Query.decode_each({name, body}, acc)"));
         assert!(adapters.contains(r#"path = Temper.Plug.Upload.random_file!("multipart")"#));
         assert!(adapters.contains("%Plug.Upload{"));
+        assert_eq!(adapters.matches("cache: Temper.Plug.Keys").count(), 3);
+        assert!(!adapters.contains(" Plug.Keys"));
         assert!(!adapters.contains(":temper_multipart"));
         assert!(!adapters.contains("Temper.A.read_body("));
         assert!(!adapters.contains("Plug.Conn.read_body("));
@@ -3866,6 +3868,7 @@ fn elixir_plug_string_and_branch_semantics() {
         );
         let legacy = manifest
             .lines()
+            .filter(|line| !line.contains(r#""kind": "plug_application""#))
             .filter(|line| !line.contains(r#""builder":"#))
             .filter(|line| !line.contains(r#""upload":"#))
             .filter(|line| !line.contains(r#""helpers":"#))
@@ -3879,6 +3882,8 @@ fn elixir_plug_string_and_branch_semantics() {
         let legacy =
             fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
         assert!(legacy.contains(r#"path = Plug.Upload.random_file!("multipart")"#));
+        assert_eq!(legacy.matches("keys: Plug.Keys").count(), 2);
+        assert!(legacy.contains("cache: Plug.Keys"));
         assert!(legacy.contains("use Plug.Builder, unquote(options)"));
         assert!(!legacy.contains("def init_test_session("));
         assert!(legacy.contains("other -> Plug.Session.Store.get(other)"));
@@ -10125,6 +10130,40 @@ fn elixir_upload_validates_policies_and_only_supervises_opted_in_services() {
         assert!(code.contains("Temper.A.reserve_upload("));
         assert!(code.contains("Temper.A.transfer_upload("));
         assert!(!code.contains("Plug.Upload.random_file"));
+        let app = r#"{"kind":"plug_application","module":"Temper.Site","keys":"Temper.Keys"}"#;
+        let (status, out, err) = build(&format!("{app},{upload}"));
+        assert_eq!(status, 0, "{out}{err}");
+        let mix = fs::read_to_string(project.join("mix.exs")).unwrap();
+        assert!(mix.contains("mod: {Temper.Site, []}"));
+        let supervisor = fs::read_to_string(project.join("lib/application.ex")).unwrap();
+        assert!(supervisor.contains("defmodule Temper.Site do"));
+        assert!(supervisor.contains(":ets.new(Temper.Keys,"));
+        assert!(supervisor.contains("name: __MODULE__"));
+        for (invalid, reason) in [
+            (app.to_owned(), "requires an upload binding"),
+            (
+                format!("{app},{app},{upload}"),
+                "duplicate plug_application",
+            ),
+            (
+                format!("{app},{upload}").replace("Temper.Site", "Temper.Files"),
+                "conflicting plug_application",
+            ),
+            (
+                format!("{app},{upload}").replace("Temper.Keys", "Plug.Keys"),
+                "conflicting plug_application",
+            ),
+            (
+                format!("{app},{upload}").replace("Temper.Keys", "Temper.Site"),
+                "conflicting plug_application",
+            ),
+        ] {
+            let (status, out, err) = build(&invalid);
+            assert!(
+                status != 0 && format!("{out}{err}").contains(reason),
+                "{out}{err}"
+            );
+        }
         fs::write(
             root.join("exceptions.temper"),
             include_str!("../../temper-be-elixir/examples/plug/src/exceptions.temper"),

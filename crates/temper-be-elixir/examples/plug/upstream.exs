@@ -891,7 +891,8 @@ defmodule Upstream do
     {:ok, _} = Plug.Crypto.Application.start(:normal, [])
     {:ok, _} = Plug.Application.start(:normal, [])
     if mode == "generated" do
-      {:ok, _} = Supervisor.start_link([Temper.Plug.Upload], strategy: :one_for_one)
+      Code.require_file("temper.out/elixir/middleware/lib/application.ex", __DIR__)
+      {:ok, _} = apply(Temper.Plug.Application, :start, [:normal, []])
     end
     ExUnit.start(autorun: false)
     Code.compile_quoted(helper, path)

@@ -178,16 +178,16 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
             ),
         },
     ];
-    if let Some(bindings::HostModule { text, children, .. }) = host {
-        if !children.is_empty() {
+    if let Some(host) = host {
+        if !host.children.is_empty() {
             files.push(OutFile {
                 path: format!("{name}/lib/application.ex"),
-                text: mix::application(&alias, &children),
+                text: mix::application(&alias, &host),
             });
         }
         files.push(OutFile {
             path: format!("{name}/lib/bindings.ex"),
-            text,
+            text: host.text,
         });
     }
     if !module.tests.is_empty() {

@@ -134,9 +134,17 @@ struct SslOptions {
     ciphers: String,
 }
 
+#[derive(Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct PlugApplication {
+    pub module: String,
+    pub keys: String,
+}
+
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 enum Binding {
+    PlugApplication(PlugApplication),
     ByteEscape {
         module: String,
         function: String,
@@ -625,6 +633,7 @@ pub(crate) struct HostModule {
     pub needs_plug_crypto: bool,
     pub needs_ssl: bool,
     pub children: Vec<String>,
+    pub application: Option<PlugApplication>,
 }
 
 // Manifests without portable checks retain the native byte tests.
@@ -648,6 +657,14 @@ impl Generator<'_> {
         };
         let bindings: Vec<Binding> =
             serde_json::from_str(&file.text).map_err(|e| format!("{FILE}: {e}"))?;
+        let mut application = None;
+        for binding in &bindings {
+            if let Binding::PlugApplication(config) = binding {
+                if application.replace(config).is_some() {
+                    return Err(format!("{FILE}: duplicate plug_application"));
+                }
+            }
+        }
         // Resolve once, before emitting shared header helpers. Prepending
         // and cookie delivery can precede put_header in the manifest.
         let mut predicates = BTreeMap::new();
@@ -689,6 +706,7 @@ impl Generator<'_> {
         let mut modules = BTreeMap::<&str, Vec<String>>::new();
         for (index, binding) in bindings.iter().enumerate() {
             let (module, function) = match binding {
+                Binding::PlugApplication(_) => continue,
                 Binding::ByteEscape {
                     module, function, ..
                 }
@@ -845,7 +863,7 @@ impl Generator<'_> {
                 ));
             }
             let (name, arity, mut body) = self
-                .binding(m, function, binding, &marker_types)
+                .binding(m, function, binding, &marker_types, application)
                 .map_err(|e| format!("{context}: {e}"))?;
             let iodata;
             let merge;
@@ -1954,6 +1972,24 @@ end"#
         });
         // Reserve both names after all implicit client modules have been added.
         let mut reserved: HashSet<String> = modules.keys().map(|name| name.to_string()).collect();
+        if let Some(config) = application {
+            if children.is_empty() {
+                return Err(format!(
+                    "{FILE}: plug_application requires an upload binding"
+                ));
+            }
+            for name in [&config.module, &config.keys] {
+                if !module_name(name)
+                    || name == self.root
+                    || name.starts_with(&format!("{}.", self.root))
+                    || !reserved.insert(name.clone())
+                {
+                    return Err(format!(
+                        "{FILE}: invalid or conflicting plug_application name {name:?}"
+                    ));
+                }
+            }
+        }
         let mut protocols = Vec::new();
         for binding in &bindings {
             let Binding::ErrorHandler {
@@ -2044,6 +2080,7 @@ end"#
                 )
             }),
             children,
+            application: application.cloned(),
         }))
     }
 
@@ -2664,7 +2701,12 @@ end"#
         function: &str,
         binding: &Binding,
         marker_types: &str,
+        application: Option<&PlugApplication>,
     ) -> Result<(String, usize, String), String> {
+        let cookie_cache = |fallback: &str| match application {
+            Some(config) => format!("cache: {}", config.keys),
+            None => format!("{fallback}: Plug.Keys"),
+        };
         let exported = |function: &str| self.exported_binding(m, function);
         let path_splitter = |split: &str| -> Result<String, String> {
             let (path, _, _, parts) = exported(split)?;
@@ -2742,6 +2784,7 @@ end"#
                 && matches!(self.p.types.get(ty), temper_tmpl::TypeData::TypeParam { decl } if decl == param)
         };
         let (inputs, update) = match binding {
+            Binding::PlugApplication(_) => unreachable!("rendered in application.ex"),
             Binding::ResponseHeader {
                 name,
                 header,
@@ -3711,6 +3754,7 @@ end"
                 }
                 let code = include_str!("response_cookie.ex")
                     .trim_end()
+                    .replace(":temper_cookie_cache", &cookie_cache("keys"))
                     .replace("Temper.Portable.cookie_options", &target)
                     .replace(":temper_unfetched_types", marker_types);
                 return Ok(("put_resp_cookie".into(), 4, code));
@@ -4047,6 +4091,7 @@ end"#
                 }
                 let code = include_str!("cookie_store.ex")
                     .trim_end()
+                    .replace(":temper_cookie_cache", &cookie_cache("cache"))
                     .replace("Temper.Portable.read_stored_cookie", &target)
                     .replace(
                         "Temper.Portable.write_stored_cookie",
@@ -4206,6 +4251,7 @@ end"#
                 }
                 let code = include_str!("fetch_cookies.ex")
                     .trim_end()
+                    .replace(":temper_cookie_cache", &cookie_cache("keys"))
                     .replace("Temper.Portable.request_cookies", &target)
                     .replace(
                         "Temper.Portable.response_cookies",
