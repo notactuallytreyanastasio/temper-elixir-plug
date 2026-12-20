@@ -11873,6 +11873,23 @@ fn elixir_parser_read_errors_require_matching_exception_bindings() {
             let original = fs::read_to_string(&file).unwrap();
             assert!(original.contains("raise Plug.TimeoutError"));
             assert!(original.contains("raise(Plug.BadRequestError)"));
+            let mut portable = manifest.clone();
+            for i in [0, 1] {
+                portable[i]["read_failure"] = "jsonParams".into();
+                let (code, out, err) = build(&portable);
+                assert!(
+                    code != 0 && format!("{out}{err}").contains("expected read failure policy"),
+                    "{out}{err}"
+                );
+                portable[i]["read_failure"] = "readFailure".into();
+            }
+            let (code, out, err) = build(&portable);
+            assert_eq!(code, 0, "{out}{err}");
+            let generated = fs::read_to_string(&file).unwrap();
+            assert_eq!(
+                generated.matches("read_failure(reason, :timeout, Plug.TimeoutError, Plug.BadRequestError, &Kernel.===/2)").count(),
+                2
+            );
             for i in [0, 1] {
                 manifest[i]["read_errors"] = serde_json::json!({"bad_request":"Temper.ConnectionFailure","timeout":"Temper.Slow"});
                 for (field, value, diagnostic) in [

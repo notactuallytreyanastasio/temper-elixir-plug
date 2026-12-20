@@ -65,21 +65,6 @@ struct ReadErrors {
     timeout: String,
 }
 
-impl ReadErrors {
-    fn emit(template: &str, errors: Option<&Self>) -> String {
-        template
-            .trim_end()
-            .replace(
-                ":temper_bad_request",
-                errors.map_or("Plug.BadRequestError", |e| e.bad_request.as_str()),
-            )
-            .replace(
-                ":temper_timeout",
-                errors.map_or("Plug.TimeoutError", |e| e.timeout.as_str()),
-            )
-    }
-}
-
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ExceptionProtocol {
@@ -229,6 +214,7 @@ enum Binding {
     JsonParser {
         parse_error: Option<String>,
         read_errors: Option<ReadErrors>,
+        read_failure: Option<String>,
         module: String,
         function: String,
         accepts: String,
@@ -294,6 +280,7 @@ enum Binding {
     FormParser {
         bad_encoding: Option<String>,
         read_errors: Option<ReadErrors>,
+        read_failure: Option<String>,
         module: String,
         function: String,
         connection: String,
@@ -3587,6 +3574,37 @@ end"#
             self.p.decls.supers(param).is_empty()
                 && matches!(self.p.types.get(ty), temper_tmpl::TypeData::TypeParam { decl } if decl == param)
         };
+        let parser_errors = |template: String,
+                             errors: Option<&ReadErrors>,
+                             policy: Option<&str>|
+         -> Result<String, String> {
+            let bad = errors.map_or("Plug.BadRequestError", |e| e.bad_request.as_str());
+            let timeout = errors.map_or("Plug.TimeoutError", |e| e.timeout.as_str());
+            let helper = if let Some(policy) = policy {
+                let (func, _, _, sig) = exported(policy)?;
+                if !matches!((self.p.decls.type_params(func), sig.params),
+                    ([r, t], [reason, sentinel, slow, invalid, same])
+                    if opaque(*reason, *r) && reason == sentinel && opaque(*slow, *t)
+                    && slow == invalid && sig.result == *slow
+                    && self.matches_callback(*same, &[*reason, *reason], TypeId::BOOLEAN))
+                {
+                    return Err(
+                        "expected read failure policy <R, T>(R, R, T, T, fn (R, R): Boolean): T"
+                            .into(),
+                    );
+                }
+                format!(
+                    "defp read_error(reason) do\n  raise {}.{}(reason, :timeout, {timeout}, {bad}, &Kernel.===/2)\nend",
+                    self.root,
+                    self.names.get(func)
+                )
+            } else {
+                format!(
+                    "defp read_error(:timeout), do: raise {timeout}\ndefp read_error(_), do: raise({bad})"
+                )
+            };
+            Ok(format!("{}\n\n{helper}", template.trim_end()))
+        };
         let (inputs, update) = match binding {
             Binding::PlugApplication(_) | Binding::ConnectionStruct { .. } => {
                 unreachable!("handled separately")
@@ -3883,6 +3901,7 @@ end"
             Binding::JsonParser {
                 parse_error,
                 read_errors,
+                read_failure,
                 connection,
                 accepts,
                 ..
@@ -3906,10 +3925,11 @@ end"
                         "Temper.Portable.accepts_json",
                         &media_predicate(accepts, "JSON")?,
                     );
-                let code = ReadErrors::emit(&code, read_errors.as_ref()).replace(
-                    ":temper_parse_error",
-                    parse_error.as_deref().unwrap_or("Plug.Parsers.ParseError"),
-                );
+                let code = parser_errors(code, read_errors.as_ref(), read_failure.as_deref())?
+                    .replace(
+                        ":temper_parse_error",
+                        parse_error.as_deref().unwrap_or("Plug.Parsers.ParseError"),
+                    );
                 return Ok(("parse".into(), 5, code));
             }
             Binding::PlugStatic {
@@ -4224,6 +4244,7 @@ end"
             }
             Binding::FormParser {
                 read_errors,
+                read_failure,
                 bad_encoding,
                 connection,
                 query_module,
@@ -4243,12 +4264,13 @@ end"
                 let code = include_str!("form_parser.ex")
                     .replace("Temper.Connection", connection)
                     .replace("Temper.Decoder.decode", &format!("{query_module}.decode"));
-                let code = ReadErrors::emit(&code, read_errors.as_ref()).replace(
-                    ":temper_bad_encoding",
-                    bad_encoding
-                        .as_deref()
-                        .unwrap_or("Plug.Parsers.BadEncodingError"),
-                );
+                let code = parser_errors(code, read_errors.as_ref(), read_failure.as_deref())?
+                    .replace(
+                        ":temper_bad_encoding",
+                        bad_encoding
+                            .as_deref()
+                            .unwrap_or("Plug.Parsers.BadEncodingError"),
+                    );
                 return Ok(("parse".into(), 5, code));
             }
             Binding::QueryPair { .. } => {

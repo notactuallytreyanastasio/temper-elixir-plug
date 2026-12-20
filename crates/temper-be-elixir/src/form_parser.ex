@@ -18,11 +18,8 @@ def parse(conn, "application", "x-www-form-urlencoded", _, {{mod, fun, args}, op
     {:more, _, next} ->
       {:error, :too_large, next}
 
-    {:error, :timeout} ->
-      raise :temper_timeout
-
-    {:error, _} ->
-      raise :temper_bad_request
+    {:error, reason} ->
+      read_error(reason)
   end
 end
 

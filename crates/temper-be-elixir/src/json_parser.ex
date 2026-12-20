@@ -60,5 +60,4 @@ defp decode({:ok, body, conn}, {mod, fun, args}, opts) do
 end
 
 defp decode({:more, _, conn}, _, _), do: {:error, :too_large, conn}
-defp decode({:error, :timeout}, _, _), do: raise(:temper_timeout)
-defp decode({:error, _}, _, _), do: raise(:temper_bad_request)
+defp decode({:error, reason}, _, _), do: read_error(reason)
