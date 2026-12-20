@@ -11,6 +11,10 @@ pub(super) struct Imports {
 }
 
 impl Imports {
+    pub fn contains_module(&self, name: &str) -> bool {
+        self.modules.contains(name)
+    }
+
     pub fn dependency(
         &mut self,
         p: &Program,

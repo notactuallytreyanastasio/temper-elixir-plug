@@ -1770,11 +1770,17 @@ export let adjust(x: Int): Int { scale(x) + 1 }
 "#,
         ),
         (
+            "temperTests/subtract.temper",
+            "export let subtract(acc: Int, n: Int): Int { acc - n }",
+        ),
+        (
             "main.temper",
             r#"let { adjust as change } = import("./math");
+let { subtract } = import("./temperTests");
 let { scale } = import("./math/deep");
 export let adjust(x: Int): Int { change(x) - 2 }
 export let callback(): fn (Int): Int { scale }
+export let fold(xs: Listed<Int>): Int { xs.reduceFrom(0, subtract) }
 console.log("${adjust(4)} ${callback()(5)}");
 "#,
         ),
@@ -1784,6 +1790,7 @@ console.log("${adjust(4)} ${callback()(5)}");
   assert(adjust(4) == 7);
   assert(callback()(5) == 10);
   assert(change(4) == 9);
+  assert(fold([1, 2, 3]) == -6);
 }
 "#,
         ),
@@ -1798,11 +1805,17 @@ console.log("${adjust(4)} ${callback()(5)}");
             "Temper.A.Math.Deep.scale(x)",
             "Temper.A.Math.adjust(x)",
             "&Temper.A.Math.Deep.scale/1",
+            "&Temper.A.TemperTests.subtract(&2, &1)",
         ] {
             assert!(text.contains(expected), "{text}");
         }
         assert_eq!(text.matches("def temper_main()").count(), 1);
         assert_eq!(text.matches("defmodule Temper.A.Math.Deep do").count(), 1);
+        let tests = fs::read_to_string(root.join("test/main_test.exs")).unwrap();
+        assert!(
+            tests.contains("defmodule Temper.A.TemperTestsTest do"),
+            "{tests}"
+        );
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");

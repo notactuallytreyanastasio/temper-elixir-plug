@@ -20,7 +20,11 @@ enum Part<'a> {
 impl Generator<'_> {
     fn test_name(&self, preferred: &str) -> String {
         let mut name = preferred.to_owned();
-        while self.names.has_name(&name) {
+        while self.names.has_name(&name)
+            || self
+                .imports
+                .contains_module(&format!("{}.{}", self.root, name))
+        {
             name.push_str("Test");
         }
         name
