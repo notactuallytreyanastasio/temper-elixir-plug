@@ -80,6 +80,16 @@
       "to_change_id": "7b358c51-e42f-4889-be41-7b3f7b36a543",
       "weight": 1.0
     },
+    "0435907532e9d228e198": {
+      "author": "Codex",
+      "created_at": "2026-12-20T09:12:00.219723678+00:00",
+      "edge_id": "0435907532e9d228e198",
+      "edge_type": "leads_to",
+      "from_change_id": "1823e56c-294f-4eb3-9fdd-20678ee694cb",
+      "rationale": "Verify behavior and measure the callback cost separately",
+      "to_change_id": "c85c7cf3-d38b-487f-b8dd-d94d6ca8fa15",
+      "weight": 1.0
+    },
     "04be92e97727b10903c7": {
       "author": "Codex",
       "created_at": "2026-12-20T00:31:04.636422600+00:00",
@@ -760,6 +770,16 @@
       "to_change_id": "5123b941-3722-4432-b7c2-ede5efd686e5",
       "weight": 1.0
     },
+    "2d4c8c191b282bcfabca": {
+      "author": "Codex",
+      "created_at": "2026-12-20T09:15:24.783517880+00:00",
+      "edge_id": "2d4c8c191b282bcfabca",
+      "edge_type": "leads_to",
+      "from_change_id": "0e7f23df-63d2-4c9f-8ead-23f7136b3633",
+      "rationale": "Test effect sequencing against the interpreter",
+      "to_change_id": "0bd44ba7-38b0-4337-89a0-aa866e9b59a2",
+      "weight": 1.0
+    },
     "2dfa08ef1a4d3078c7c9": {
       "author": "Codex",
       "created_at": "2026-12-20T05:36:17.435851962+00:00",
@@ -848,6 +868,16 @@
       "from_change_id": "7bb4b5dc-5464-4eaa-ae85-4fbf4a210d80",
       "rationale": "The small example established a byte comparison but did not use the real Plug connection.",
       "to_change_id": "d070ee1b-23be-42fc-8a5b-762d5c9b6ee0",
+      "weight": 1.0
+    },
+    "33fce36f175a2938eed0": {
+      "author": "Codex",
+      "created_at": "2026-12-20T09:12:04.442674105+00:00",
+      "edge_id": "33fce36f175a2938eed0",
+      "edge_type": "leads_to",
+      "from_change_id": "c85c7cf3-d38b-487f-b8dd-d94d6ca8fa15",
+      "rationale": "Extend the compiler support for repeated conditions needed by portable traversals",
+      "to_change_id": "0e7f23df-63d2-4c9f-8ead-23f7136b3633",
       "weight": 1.0
     },
     "34f0c3c8b86c47efcc4f": {
@@ -1878,6 +1908,16 @@
       "from_change_id": "18b7b973-4b30-43ff-9ca3-c46f5716fbfb",
       "rationale": "Only proven forwarding preserves opaque keys and stream semantics",
       "to_change_id": "5062317a-389d-41b3-9378-2605646e63db",
+      "weight": 1.0
+    },
+    "7293184f3f2001f02d05": {
+      "author": "Codex",
+      "created_at": "2026-12-20T09:15:25.078193856+00:00",
+      "edge_id": "7293184f3f2001f02d05",
+      "edge_type": "leads_to",
+      "from_change_id": "0bd44ba7-38b0-4337-89a0-aa866e9b59a2",
+      "rationale": "Post-tested break works but the frontend still rejects continue",
+      "to_change_id": "a667fed7-6552-415b-aeec-fc71ac71bf83",
       "weight": 1.0
     },
     "7327037f353ed79d1bbc": {
@@ -2980,6 +3020,16 @@
       "to_change_id": "13a1a12a-831d-46d7-bb37-0fd207e7582b",
       "weight": 1.0
     },
+    "a920ec2e4442dbafdb02": {
+      "author": "Codex",
+      "created_at": "2026-12-20T09:12:02.237273711+00:00",
+      "edge_id": "a920ec2e4442dbafdb02",
+      "edge_type": "leads_to",
+      "from_change_id": "c85c7cf3-d38b-487f-b8dd-d94d6ca8fa15",
+      "rationale": "Adapter reply handling remains in the host",
+      "to_change_id": "8a431323-3f42-466b-9d3a-bb6ce42b158a",
+      "weight": 1.0
+    },
     "aa07956f5beec9aa4ae6": {
       "author": "Codex",
       "created_at": "2026-12-20T08:53:39.539170043+00:00",
@@ -3698,6 +3748,16 @@
       "from_change_id": "618f4db0-fba3-4132-94ae-644aa985510e",
       "rationale": "Separate decision logic from BEAM binary operations",
       "to_change_id": "6681620a-f9a6-4b11-b72f-27ecb7263d57",
+      "weight": 1.0
+    },
+    "d7e720108b7d8a7a3bc0": {
+      "author": "Codex",
+      "created_at": "2026-12-20T09:07:14.720948463+00:00",
+      "edge_id": "d7e720108b7d8a7a3bc0",
+      "edge_type": "leads_to",
+      "from_change_id": "c5d85d61-b0ed-440d-bc5e-edbfe50a4e58",
+      "rationale": "Avoid callback dispatch at each list cell while preserving short circuit and binary tails",
+      "to_change_id": "1823e56c-294f-4eb3-9fdd-20678ee694cb",
       "weight": 1.0
     },
     "d828935d3cb9d97cb1b6": {
@@ -4629,6 +4689,33 @@
       "title": "Complete the production Temper Elixir backend",
       "updated_at": "2026-12-19T23:34:57.361143937+00:00"
     },
+    "0bd44ba7-38b0-4337-89a0-aa866e9b59a2": {
+      "author": "Codex",
+      "change_id": "0bd44ba7-38b0-4337-89a0-aa866e9b59a2",
+      "created_at": "2026-12-20T09:15:24.535575176+00:00",
+      "description": "Three strict CLI regression groups passed with interpreter and Elixir. Counted two updates in one comparison, continued and broken pre-test loops, post-test break, skipped increments and a shared builder ending in the failed test. Full 94 case inventory stable with 50 matches, 1 IR-only case and 43 gaps. Zero network cases deferred. Clippy clean.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "fc17da8e252facd4af1cdd6d7a43b1cc56925619"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Repeated postfix tests agree on failed comparisons, early exits and shared writes",
+      "updated_at": "2026-12-20T09:15:24.651531972+00:00"
+    },
+    "0e7f23df-63d2-4c9f-8ead-23f7136b3633": {
+      "author": "Codex",
+      "change_id": "0e7f23df-63d2-4c9f-8ead-23f7136b3633",
+      "created_at": "2026-12-20T09:12:03.105990794+00:00",
+      "description": "Planning eagerly before the loop would update the counter only once. Wrap the per-test plan in a BlockValue and emit it before the conditional inside the tail-recursive function. Include the final miss, exclude break and preserve skipped updates and the threaded log.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Keep postfix effects inside each repeated loop test",
+      "updated_at": "2026-12-20T09:15:24.428984263+00:00"
+    },
     "0e8d9f7d-98bf-43b0-8dca-7971fbd98efb": {
       "author": "Codex",
       "change_id": "0e8d9f7d-98bf-43b0-8dca-7971fbd98efb",
@@ -4932,6 +5019,20 @@
       "status": "completed",
       "title": "HEAD becomes GET downstream and still sends an empty body",
       "updated_at": "2026-12-19T23:28:28.830210331+00:00"
+    },
+    "1823e56c-294f-4eb3-9fdd-20678ee694cb": {
+      "author": "Codex",
+      "change_id": "1823e56c-294f-4eb3-9fdd-20678ee694cb",
+      "created_at": "2026-12-20T09:07:14.300745505+00:00",
+      "description": "Validate the two opaque types and prove the write consumes the original data only on a nonempty input. Require a recursive predicate with unchanged callbacks and a false short-circuit fallback. Source order determines the disjoint base and cons clauses. Keep result decoding with the host adapter. Legacy senders use the same defaults.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "90d49c3e3faf152d2df0561a9f2fa62ba47b292b"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Specialize lazy chunk delivery to head-first Elixir list patterns",
+      "updated_at": "2026-12-20T09:07:15.728008953+00:00"
     },
     "18b7b973-4b30-43ff-9ca3-c46f5716fbfb": {
       "author": "Codex",
@@ -7636,6 +7737,19 @@
       "title": "Run 116 selected connection tests with generated adapter queries",
       "updated_at": "2026-12-20T02:07:41.115028353+00:00"
     },
+    "8a431323-3f42-466b-9d3a-bb6ce42b158a": {
+      "author": "Codex",
+      "change_id": "8a431323-3f42-466b-9d3a-bb6ce42b158a",
+      "created_at": "2026-12-20T09:12:00.810675099+00:00",
+      "description": "Preserve :ok, {:error, reason} and {:ok, body, next} responses. Do not flatten data, re-run the write or change the exception for unknown returns. Check payload advancement with the stateful delivery probe.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Move reply selection for chunk writes into Temper",
+      "updated_at": "2026-12-20T09:12:00.810675099+00:00"
+    },
     "8a88946a-b487-4d18-a3ef-1f59a67f020e": {
       "author": "Codex",
       "change_id": "8a88946a-b487-4d18-a3ef-1f59a67f020e",
@@ -8349,6 +8463,19 @@
       "status": "completed",
       "title": "Direct and nested local mapper outputs match the interpreter",
       "updated_at": "2026-12-20T08:15:22.772717919+00:00"
+    },
+    "a667fed7-6552-415b-aeec-fc71ac71bf83": {
+      "author": "Codex",
+      "change_id": "a667fed7-6552-415b-aeec-fc71ac71bf83",
+      "created_at": "2026-12-20T09:15:24.922636971+00:00",
+      "description": "The Elixir emitter already catches continue before the post-test, but to_tmpl rejects this source first. Check a shared lowering to a first-iteration flag and a top-tested while loop preserving the original label, since Python explicitly rejects raw DoWhile with Continue. Test nested jumps and effectful conditions against the interpreter.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Handle source continue in post-tested loops in the shared frontend",
+      "updated_at": "2026-12-20T09:15:24.922636971+00:00"
     },
     "a687f318-1151-4f62-8877-e89b476ab099": {
       "author": "Codex",
@@ -9151,9 +9278,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Specialize the portable empty iodata walk and lazy chunk send",
-      "updated_at": "2026-12-20T08:59:30.110576421+00:00"
+      "updated_at": "2026-12-20T09:11:58.188013530+00:00"
     },
     "c608941a-75ab-4911-b508-7aa64ba3d441": {
       "author": "Codex",
@@ -9213,6 +9340,20 @@
       "status": "completed",
       "title": "Require exact shared case outcomes and reject missing Elixir host bindings",
       "updated_at": "2026-12-20T00:21:34.696123089+00:00"
+    },
+    "c85c7cf3-d38b-487f-b8dd-d94d6ca8fa15": {
+      "author": "Codex",
+      "change_id": "c85c7cf3-d38b-487f-b8dd-d94d6ca8fa15",
+      "created_at": "2026-12-20T09:11:58.615898447+00:00",
+      "description": "Elixir 1.18.3 and OTP 27. 113 portable tests per backend, 125 Mix tests, 187 comparisons, 502 tests plus 76 doctests on generated and reference libraries. Long empty lists, deep nesting and opaque tails with updated adapter state passed. Original Plug and generated reductions matched at 6.01, 201.01, 10.01, 203.01. Exact controlled bytes still only for Plug.Head. Shared inventory 50 matches and no network deferrals.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "0bf96aac36c63c2a5c866aae02fda4d8e21f8228"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Chunked writes preserve Plug results and match reductions in four checked scenarios",
+      "updated_at": "2026-12-20T09:11:59.616090983+00:00"
     },
     "c881e7d2-6c0f-4ac3-933d-75a525b0ef28": {
       "author": "Codex",

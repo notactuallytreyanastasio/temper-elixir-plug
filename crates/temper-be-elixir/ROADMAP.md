@@ -101,8 +101,11 @@ builder write after the loop. The shared labelled-loop fixture matches
 all 30 interpreter lines under the same strict compiler check. Two CLI
 regressions exercise eager argument snapshots, successive increments
 and decrements, and nested short-circuit updates with a shared log.
-Postfix effects inside repeated conditions, other lazy value expressions
-and general assignments inside expression blocks remain open.
+A third regression exercises repeated tests, including the final failed
+comparison, two updates in one comparison, a shared log, short-circuit
+gating and early exits. The frontend still rejects `continue` in a
+source `do … while` loop. Other lazy value expressions and general
+assignments inside expression blocks remain open.
 
 ## Collection coverage
 

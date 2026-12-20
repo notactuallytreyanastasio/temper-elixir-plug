@@ -453,8 +453,8 @@ The compiler generates host-facing callback modules from an optional
   Private variables confined to initialization become ordinary locals.
 - Local assignments, conditionals, early returns, `while` and `do … while`
   are supported. Tail-recursive loops carry updated bindings. Labelled
-  jumps preserve the target loop’s state. A `continue` in a post-tested
-  loop still evaluates the condition. A discarded block expression
+  jumps preserve the target loop’s state. The shared frontend still
+  rejects `continue` in a source `do … while` loop. A discarded block expression
   containing just an assignment and a final Void literal becomes the
   assignment at the same position. An uninitialized declaration followed
   immediately by a write can use the right-hand side as its initializer
@@ -463,8 +463,10 @@ The compiler generates host-facing callback modules from an optional
   Local integer postfix updates in eager operands save earlier reads and
   calls in source order. For example, in `pack(n, n++, n++, n)` starting
   at 2, the arguments are 2, 2, 3 and 4. The right side of `&&` or `||`
-  updates locals and the shared state only when selected. This lowering
-  excludes repeated loop conditions and general value-producing blocks.
+  updates locals and the shared state only when selected. In a repeated
+  condition, each test performs its own updates. For example, starting
+  at zero, `while (i++ < 2) {}` exits with `i == 3`. A `break` skips the
+  next test. General assignments in value-producing blocks remain open.
   Early returns of nullable locals and literals can share a lazy `cond`.
   When an `if` arm ends in a direct return and has no alternative work,
   the compiler can put the remaining statements on the miss path. A
