@@ -53,11 +53,11 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | head_test.exs | 3 | All tests |
 | method_override_test.exs | 8 | All tests |
 | html_test.exs | 8 | Both tests and all six doctests |
-| conn_test.exs | 81 | Top-level tests with direct calls to a supported imported name and arity |
+| conn_test.exs | 92 | Top-level tests with a supported imported or qualified call and arity |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 112 tests and six doctests are separate from the 39 local comparisons. The selection
-omits 54 connection tests, non-HTML doctests and 25 other
+These 123 tests and six doctests are separate from the 42 local comparisons. The selection
+omits 43 connection tests, non-HTML doctests and 25 other
 test files. A mixed test can still use upstream operations for setup or
 assertions. Passing these tests establishes no BEAM byte parity.
 
@@ -77,6 +77,8 @@ assertions. Passing these tests establishes no BEAM byte parity.
 | Plug.Conn.put_status/2 | isUnsent | Update status without changing response state |
 | Plug.Conn.resp/3 | isUnsent | Prepare the status, body and state together |
 | Plug.Conn.send_resp/3 | sendResponse | Call generated resp/3 and send_resp/1 |
+| Plug.Conn.send_chunked/2 | sendResponse | Clear the initial body, run callbacks in `:set_chunked`, and open an adapter stream |
+| Plug.Conn.chunk/2 | Elixir template | Skip empty iodata and propagate adapter replies without flattening the data |
 | Plug.Conn.send_resp/1 | sendResponse | Deliver a prepared response and notify its original owner |
 | Plug.Conn.halt | halt | Set halted in any response state |
 | Plug.Conn.request_url | requestUrl | Project the scheme, host, port, path and query |
@@ -334,8 +336,8 @@ no bubbles and no explicitly threaded mutable heap. Only `before_send`,
   end
   ```
 
-  The file and chunked comparisons install this runner as one callback in
-  the upstream sender. Ordinary responses use the generated sender directly.
+  File comparisons install this runner as one callback in the upstream
+  sender. Ordinary and chunked comparisons call the generated sender directly.
 
 * `send_resp` requires `<T>(List<fn (T): T>, T, fn (T): T, fn (): Void): T`.
   Temper controls the order of effects. A callback or adapter failure
@@ -374,7 +376,14 @@ no bubbles and no explicitly threaded mutable heap. Only `before_send`,
   replaces the body and adapter payload. A successful send notifies the
   original owner once. Tests cover callbacks changing the owner or adapter,
   malformed cookies, duplicate sends, adapter errors, HEAD and iodata.
-  This template still contains Plug-specific logic to move into Temper.
+  The same Temper sequence opens a chunked response. The original
+  adapter and owner are captured before callbacks. A successful stream
+  starts in `:chunked` with the adapter's returned body and payload.
+  Empty binaries and nested empty lists produce no adapter call.
+  A nonempty chunk preserves the original iodata, including binary tails.
+  Tests cover `:ok`, updated payloads and `{:error, reason}` replies.
+  Adapter dispatch, cookie handling and chunk processing still use
+  Elixir templates and remain candidates for portable lowering.
 
 * `status` accepts an exported nullary function returning a literal
   `List<Pair<Int, String>>` of unique codes in 100..999. The compiler

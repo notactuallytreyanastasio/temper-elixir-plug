@@ -285,7 +285,7 @@ Plug.Builder pipelines and compares it with Plug 1.18.1. It includes
 HEAD handling, method overrides, request URLs, binary and iodata HTML escaping, header
 tokens and lists, ordered header lookup and deletion, module and function
 dispatch with halt logging, forwarded path scoping,
-before-send registration and execution, and ordinary response delivery.
+before-send registration and execution, and ordinary and chunked delivery.
 The compiler generates host-facing callback modules from an optional
 [checked manifest](examples/plug/src/elixir.bindings.json).
 
@@ -336,6 +336,11 @@ The compiler generates host-facing callback modules from an optional
   Lazy branches and `orelse` keep effects in the selected arm. A list fold
   with an immediate break before its update can use `Enum.reduce_while/3`
   when the compiler proves the index and length are unobservable.
+  Single-accumulator traversals can become nested `Enum.reduce/3` calls
+  when each step is a total expression. A discarded filter with just
+  that write and a literal predicate can use the same reduction.
+  Returning the first matching item with a cheap, effect-free fallback
+  can use `Enum.find/3`. A callback fallback remains lazy.
   Direct stop and step callbacks can instead use tail-recursive clauses.
   The Plug binding specializes these clauses only after matching the
   complete traversal and both callback argument lists.

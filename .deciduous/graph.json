@@ -210,6 +210,16 @@
       "to_change_id": "a48624b9-ad1a-4a3f-b405-bd85d5e53b0d",
       "weight": 1.0
     },
+    "1f8ae8f8ebc89441c78c": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:15:34.019318199+00:00",
+      "edge_id": "1f8ae8f8ebc89441c78c",
+      "edge_type": "leads_to",
+      "from_change_id": "b2c28c7c-4240-4fdc-aedb-d52e1f436757",
+      "rationale": "Reuse the checked callback fold for the next Plug lifecycle",
+      "to_change_id": "b798c957-5f00-4e52-9a0e-27267a936527",
+      "weight": 1.0
+    },
     "24ebb2ae89a3d00559db": {
       "author": "Codex",
       "created_at": "2026-12-20T00:59:39.340216921+00:00",
@@ -350,6 +360,16 @@
       "to_change_id": "150f8802-e9df-4cee-883e-411714271a3d",
       "weight": 1.0
     },
+    "4548a45b99cfb681764c": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:15:51.434745775+00:00",
+      "edge_id": "4548a45b99cfb681764c",
+      "edge_type": "leads_to",
+      "from_change_id": "51007122-285a-4067-bba5-7973c29e9467",
+      "rationale": "File responses are the remaining upstream sender used by the callback lifecycle comparison",
+      "to_change_id": "de936545-1c63-452d-b845-3ff24f6cbb12",
+      "weight": 1.0
+    },
     "4c67865ee409d6d5db4c": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:04.700468423+00:00",
@@ -398,6 +418,16 @@
       "from_change_id": "07be3f18-d4b7-4de6-964e-d06aec32846c",
       "rationale": "Expand verification beyond local comparisons",
       "to_change_id": "4a712bf5-27cb-4785-9599-fdcfa63116d9",
+      "weight": 1.0
+    },
+    "58e50e931233f3e4f21b": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:15:51.311424620+00:00",
+      "edge_id": "58e50e931233f3e4f21b",
+      "edge_type": "leads_to",
+      "from_change_id": "b798c957-5f00-4e52-9a0e-27267a936527",
+      "rationale": "Verify owner messages, empty and improper iodata, HEAD, errors and adapter payloads",
+      "to_change_id": "51007122-285a-4067-bba5-7973c29e9467",
       "weight": 1.0
     },
     "594245fc3c6daefd15ba": {
@@ -638,6 +668,16 @@
       "from_change_id": "230e453f-c7a7-45ad-a167-7c6dec1c37aa",
       "rationale": "Calling code chooses which snapshot to pass forward.",
       "to_change_id": "78ef6923-dc4e-432f-bbc1-6d329f46e810",
+      "weight": 1.0
+    },
+    "895c763623cdc825c5af": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:15:33.848362227+00:00",
+      "edge_id": "895c763623cdc825c5af",
+      "edge_type": "leads_to",
+      "from_change_id": "b2c28c7c-4240-4fdc-aedb-d52e1f436757",
+      "rationale": "The shared interpreter case exposes a write through a synchronous filter",
+      "to_change_id": "ac98f031-bf6d-4b8c-b038-d69d700241e2",
       "weight": 1.0
     },
     "8a062230658a7bfb2217": {
@@ -1228,6 +1268,16 @@
       "from_change_id": "f0fb8284-5fae-4540-a142-231e8d1f798e",
       "rationale": "Independent upstream behavior checks remained green.",
       "to_change_id": "a81d8c81-8f0f-44f4-869a-4970a409d185",
+      "weight": 1.0
+    },
+    "f3577f792e5dd2e05976": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:15:51.266184120+00:00",
+      "edge_id": "f3577f792e5dd2e05976",
+      "edge_type": "leads_to",
+      "from_change_id": "ac98f031-bf6d-4b8c-b038-d69d700241e2",
+      "rationale": "Full interpreter parity for the promoted case and regression tests for negative paths",
+      "to_change_id": "51007122-285a-4067-bba5-7973c29e9467",
       "weight": 1.0
     },
     "f5bbd72f6b877f5fe153": {
@@ -1974,6 +2024,20 @@
       "status": "completed",
       "title": "Expose host keys and streams only for verified generic map functions",
       "updated_at": "2026-12-20T00:54:42.399788114+00:00"
+    },
+    "51007122-285a-4067-bba5-7973c29e9467": {
+      "author": "Codex",
+      "change_id": "51007122-285a-4067-bba5-7973c29e9467",
+      "created_at": "2026-12-20T01:15:51.164604968+00:00",
+      "description": "85 CLI cases, 46 portable checks, strict Clippy, 24 Mix tests and 42 comparisons passed. Both upstream variants passed 123 tests plus six doctests. BEAM checks caught qualified calls in the empty-chunk case. Redirect supported aliases and skip nested module declarations during selection. Full shared inventory has 29 matches, one IR-only case and 64 translation gaps.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "7f4c3fa197f8025542d187632a78a3ad40dfb718"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Confirm 29 shared matches and exercise chunked sends against Plug",
+      "updated_at": "2026-12-20T01:15:51.209017519+00:00"
     },
     "52122e40-7a71-4747-8c6f-94d70ca7462b": {
       "author": "Robert  Grayson",
@@ -2732,6 +2796,23 @@
       "title": "Summarize the backend in a standalone SVG",
       "updated_at": "2026-12-19T21:20:17.889187087+00:00"
     },
+    "ac98f031-bf6d-4b8c-b038-d69d700241e2": {
+      "author": "Codex",
+      "change_id": "ac98f031-bf6d-4b8c-b038-d69d700241e2",
+      "created_at": "2026-12-20T01:15:33.737483840+00:00",
+      "description": "Share checked index traversal with stopping folds. Reject visible indexes, intervening effects and retained filters. Preserve nested order and fixed-width arithmetic in Enum.reduce. Restrict Enum.find to exact early returns and cheap effect-free defaults.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "0dbe1536bbee7c82fdc3e1d2c773d2158748dbb3",
+        "files": [
+          "crates/temper-be-elixir/src/loops.rs"
+        ]
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Recover linear reductions only for private accumulator updates and discarded literal filters",
+      "updated_at": "2026-12-20T01:15:33.794920833+00:00"
+    },
     "ae2defea-a254-4fbd-a603-b3dddc978d76": {
       "author": "Codex",
       "change_id": "ae2defea-a254-4fbd-a603-b3dddc978d76",
@@ -2771,9 +2852,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Resolve synchronous accumulator writes in control-flow-for-of-folded",
-      "updated_at": "2026-12-20T01:09:48.070618682+00:00"
+      "updated_at": "2026-12-20T01:15:51.095281363+00:00"
     },
     "b3507ad6-2524-4b44-b287-9cc828ad90eb": {
       "author": "Codex",
@@ -2805,6 +2886,23 @@
       "status": "completed",
       "title": "Verify six more header operations and real parser and response pipelines",
       "updated_at": "2026-12-20T01:05:08.690727286+00:00"
+    },
+    "b798c957-5f00-4e52-9a0e-27267a936527": {
+      "author": "Codex",
+      "change_id": "b798c957-5f00-4e52-9a0e-27267a936527",
+      "created_at": "2026-12-20T01:15:33.909130765+00:00",
+      "description": "Preserve original owner and adapter across callbacks. Clear the body before callbacks, require set_chunked afterward and notify only after successful delivery. Keep raw iodata and adapter reply handling in the host pending portable lowering.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "d29e0dc1be8018c251d434792482391f2296f2fe",
+        "files": [
+          "crates/temper-be-elixir/src/send_resp.ex"
+        ]
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Route chunked responses through the same Temper callback and notification sequence as ordinary sends",
+      "updated_at": "2026-12-20T01:15:33.966386239+00:00"
     },
     "b8b3d40b-73fc-46e4-9ef2-1e972e689f82": {
       "author": "Robert  Grayson",
@@ -3066,6 +3164,19 @@
       "status": "completed",
       "title": "Two counters independently reached 5 and 11",
       "updated_at": "2026-12-19T17:59:05.391791477+00:00"
+    },
+    "de936545-1c63-452d-b845-3ff24f6cbb12": {
+      "author": "Codex",
+      "change_id": "de936545-1c63-452d-b845-3ff24f6cbb12",
+      "created_at": "2026-12-20T01:15:51.390811713+00:00",
+      "description": "Reuse sendResponse sequencing, cover all default arities, restore original adapter and notify original owner, validate null bytes and status ordering, test byte offsets and failure effects. Remove the file runner workaround. Track template logic still requiring portable lowering.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Replace upstream send_file with checked generated file delivery",
+      "updated_at": "2026-12-20T01:15:51.390811713+00:00"
     },
     "e00acb8e-83db-409e-811d-0a89f39916c2": {
       "author": "Codex",
