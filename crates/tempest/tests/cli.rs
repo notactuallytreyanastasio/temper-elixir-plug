@@ -8943,6 +8943,31 @@ console.log("${use(size)}");
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_widened_constants_do_not_replay_initializers() {
+    let source = r#"
+export let flag: AnyValue = false;
+export let count: Int? = 42;
+"#;
+    with_library("elixir-widened", &[("main.temper", source)], |dir| {
+        let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_eq!(code, 0, "{out}{err}");
+        let text =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        assert!(text.contains("def flag(), do: false"), "{text}");
+        assert!(text.contains("def count(), do: 42"), "{text}");
+        let computed = r#"
+let next(): Int { console.log("once"); 42 }
+export let count: AnyValue = next();
+"#;
+        fs::write(Path::new(dir).join("main.temper"), computed).unwrap();
+        let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_ne!(code, 0);
+        assert!(format!("{out}{err}").contains("non-literal or mutable module binding"));
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_module_map_constants_require_literal_entries() {
     let source = r#"
 let statuses = new Map([new Pair(404, "missing"), new Pair(200, "OK"), new Pair(404, "absent")]);

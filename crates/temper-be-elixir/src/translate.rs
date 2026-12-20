@@ -194,6 +194,17 @@ impl Generator<'_> {
         )
     }
 
+    // Widening a scalar to an interface or nullable type adds no work at
+    // runtime. Stop at any other operation, including a checked cast.
+    fn module_scalar(&self, mut value: NodeId) -> bool {
+        while let Node::Upcast { value: inner } | Node::AsNullable { value: inner } =
+            self.p.nodes.get(value)
+        {
+            value = inner;
+        }
+        self.scalar_literal(value)
+    }
+
     // Literal scalar lists can be emitted as BEAM constants. Do not
     // replay a computed element or allocate a fresh object on each read.
     fn literal_list(&self, value: NodeId) -> bool {
@@ -356,7 +367,7 @@ impl Generator<'_> {
                         .ok_or_else(|| self.unsupported(id, "uninitialized module binding"))?;
                     let literal = if self.p.decls.get(decl).facts.contains(Facts::VAR) {
                         None
-                    } else if self.scalar_literal(value) || self.literal_list(value) {
+                    } else if self.module_scalar(value) || self.literal_list(value) {
                         Some(self.render(value, &mut vec![])?)
                     } else {
                         self.constant_map(value).map(|(_, table)| table)
