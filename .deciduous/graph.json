@@ -790,6 +790,16 @@
       "to_change_id": "6611c592-ab1d-40a4-94d9-8073a50f53c6",
       "weight": 1.0
     },
+    "1f1bf21d64cef9c6f971": {
+      "author": "Codex",
+      "created_at": "2026-12-20T17:11:46.419885690+00:00",
+      "edge_id": "1f1bf21d64cef9c6f971",
+      "edge_type": "leads_to",
+      "from_change_id": "381aa9d0-d18d-4124-ba87-9dc80730a30a",
+      "rationale": "Keep owner and identity semantics consistent for callers",
+      "to_change_id": "2e94dadb-4247-4141-a1bc-7dfc71fe1e0a",
+      "weight": 1.0
+    },
     "1f886a05d9445f90b935": {
       "author": "Codex",
       "created_at": "2026-12-20T12:46:08.571061785+00:00",
@@ -2140,6 +2150,16 @@
       "to_change_id": "a687f318-1151-4f62-8877-e89b476ab099",
       "weight": 1.0
     },
+    "55f640be30f61c1884ed": {
+      "author": "Codex",
+      "created_at": "2026-12-20T17:15:34.292594065+00:00",
+      "edge_id": "55f640be30f61c1884ed",
+      "edge_type": "leads_to",
+      "from_change_id": "2e94dadb-4247-4141-a1bc-7dfc71fe1e0a",
+      "rationale": "Extend checked constructors to factories and typed calls",
+      "to_change_id": "92c4dd98-1538-4dd4-aaa4-4d1a3f67b29f",
+      "weight": 1.0
+    },
     "562f98b1703417e6ac27": {
       "author": "Codex",
       "created_at": "2026-12-20T16:27:37.707681838+00:00",
@@ -2878,6 +2898,16 @@
       "from_change_id": "91a48eb1-fac4-4002-9d3b-8d198f6019c7",
       "rationale": "The VM supplies wire byte length and time while Temper controls first-match selection and laziness.",
       "to_change_id": "e3b02656-39ff-4046-9d3d-59c87a54d8d3",
+      "weight": 1.0
+    },
+    "723d4e3048f3a80e0d15": {
+      "author": "Codex",
+      "created_at": "2026-12-20T17:15:47.367729492+00:00",
+      "edge_id": "723d4e3048f3a80e0d15",
+      "edge_type": "leads_to",
+      "from_change_id": "92c4dd98-1538-4dd4-aaa4-4d1a3f67b29f",
+      "rationale": "Verify generated classes, typed signatures and Plug stability",
+      "to_change_id": "01a2f3c7-6e68-4ef4-b8e8-b01d21c8b096",
       "weight": 1.0
     },
     "72414eeb57b657a26628": {
@@ -6390,6 +6420,16 @@
       "to_change_id": "164f92e8-37c6-47af-8329-14ad17d38b37",
       "weight": 1.0
     },
+    "f50bb3e99ecae7103085": {
+      "author": "Codex",
+      "created_at": "2026-12-20T17:15:48.056993142+00:00",
+      "edge_id": "f50bb3e99ecae7103085",
+      "edge_type": "leads_to",
+      "from_change_id": "01a2f3c7-6e68-4ef4-b8e8-b01d21c8b096",
+      "rationale": "The defaults fixture now reaches the checked signature of wrap",
+      "to_change_id": "74a8d4a5-9823-40f3-a1bd-9393ef14fd8e",
+      "weight": 1.0
+    },
     "f52d4be3f1b1c1aef784": {
       "author": "Codex",
       "created_at": "2026-12-20T07:20:59.103686379+00:00",
@@ -6664,6 +6704,20 @@
       "status": "completed",
       "title": "Implement Plug.Conn multipart reads with explicit buffers and adapter state",
       "updated_at": "2026-12-20T02:52:44.111705007+00:00"
+    },
+    "01a2f3c7-6e68-4ef4-b8e8-b01d21c8b096": {
+      "author": "Codex",
+      "change_id": "01a2f3c7-6e68-4ef4-b8e8-b01d21c8b096",
+      "created_at": "2026-12-20T17:15:47.182365687+00:00",
+      "description": "63 interpreter + Elixir matches, 1 IR-only, 30 gaps, zero deferred. Passed eight backend unit checks, nine CLI checks, formatting and Clippy. Three generated Mix projects compiled with warnings as errors, including two test suites. Plug passed 302 checks and 207 comparisons. Rebuilt generated Plug library sources identical to previous milestone. No new BEAM parity claim.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "117743bbd3c4f728f59b41639bc243c9ca71c8fe"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Class imports match the interpreter with owner-specific identity and equality",
+      "updated_at": "2026-12-20T17:15:47.552540785+00:00"
     },
     "01d9629b-9e1f-4c9b-96d7-fdca073f22da": {
       "author": "Codex",
@@ -8267,6 +8321,20 @@
       "title": "Opt into generated parser failures while keeping legacy rescue behavior",
       "updated_at": "2026-12-20T09:51:55.477441325+00:00"
     },
+    "2e94dadb-4247-4141-a1bc-7dfc71fe1e0a": {
+      "author": "Codex",
+      "change_id": "2e94dadb-4247-4141-a1bc-7dfc71fe1e0a",
+      "created_at": "2026-12-20T17:11:45.995487997+00:00",
+      "description": "Reserve nested class names alongside directory paths. Expose immutable classes through their exported declaration IDs. Scan Identical across modules and test roots before deciding which structs need temper_id. Retain backend diagnostics for mutable fields, hidden members, inheritance and stateful calls.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "76a2a8b5f3dcb4ee5d678b33efa3444d4662dac6"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Qualify imported structs by owner and collect identity observations library-wide",
+      "updated_at": "2026-12-20T17:11:46.859446449+00:00"
+    },
     "2e992418-10fb-4ec4-a6f6-2111c012fd40": {
       "author": "Codex",
       "change_id": "2e992418-10fb-4ec4-a6f6-2111c012fd40",
@@ -8684,9 +8752,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Resolve immutable class imports across directory modules",
-      "updated_at": "2026-12-20T17:07:05.422030202+00:00"
+      "updated_at": "2026-12-20T17:15:47.739859641+00:00"
     },
     "394187d3-702f-4184-a4fe-07582f7e6471": {
       "author": "Codex",
@@ -10861,6 +10929,19 @@
       "title": "Merge sorted runs in passes to preserve observable comparator calls",
       "updated_at": "2026-12-20T05:16:23.651083645+00:00"
     },
+    "74a8d4a5-9823-40f3-a1bd-9393ef14fd8e": {
+      "author": "Codex",
+      "change_id": "74a8d4a5-9823-40f3-a1bd-9393ef14fd8e",
+      "created_at": "2026-12-20T17:15:47.920046572+00:00",
+      "description": "Check lazy optional parameter handling across function, class constructor and method boundaries for wrap and Pad. Preserve omitted arguments, computed null, parameter order and single execution of next. Keep unsupported captures explicit. Investigate root state and constructor defaults independently. Track imported protocols and shared mutable storage separately.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Support imported optional parameters in the shared defaults program",
+      "updated_at": "2026-12-20T17:15:47.920046572+00:00"
+    },
     "74faf213-bd48-4529-b9ac-2c715414674c": {
       "author": "Codex",
       "change_id": "74faf213-bd48-4529-b9ac-2c715414674c",
@@ -11882,6 +11963,20 @@
       "status": "completed",
       "title": "Local games accumulate in the returned map",
       "updated_at": "2026-12-19T17:59:10.475020568+00:00"
+    },
+    "92c4dd98-1538-4dd4-aaa4-4d1a3f67b29f": {
+      "author": "Codex",
+      "change_id": "92c4dd98-1538-4dd4-aaa4-4d1a3f67b29f",
+      "created_at": "2026-12-20T17:15:34.091818418+00:00",
+      "description": "Permit exported class types validated in the defining module or found in the dependency registry. A factory can return a struct that another module consumes, preserving generated field equality through the owning class method. Keep classes with private visibility out of the public signature set.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "1cd625a998126546f455b9e53f9888d5ddde8aa0"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Use exported nominal types in stateless function signatures",
+      "updated_at": "2026-12-20T17:15:34.467590832+00:00"
     },
     "942deca1-00d3-495c-8650-f2895421e9d9": {
       "author": "Codex",
