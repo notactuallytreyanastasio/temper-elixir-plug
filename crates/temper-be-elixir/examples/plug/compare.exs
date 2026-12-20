@@ -5,7 +5,7 @@ Code.require_file("temper.out/elixir/middleware/lib/bindings.ex", __DIR__)
 defmodule Pipeline do
   use Plug.Builder
   plug(Temper.Plug.Head)
-  plug(Plug.Parsers, parsers: [Temper.Plug.Parsers.URLENCODED])
+  plug(Temper.Plug.Parsers, parsers: [:urlencoded])
   plug(Temper.Plug.MethodOverride)
   plug(:finish)
 
@@ -91,6 +91,25 @@ defmodule MetadataProbe do
     def unquote(name)({ref, reply}) do
       send(self(), {ref, unquote(name)})
       reply.()
+    end
+  end
+end
+
+defmodule ParserProbe do
+  def init(opts) do
+    send(self(), {:init, opts})
+    Keyword.fetch!(opts, :step)
+  end
+
+  def parse(conn, type, subtype, params, step) do
+    send(self(), {:parse, step, type, subtype, params, conn.assigns})
+
+    case step do
+      :next -> {:next, Plug.Conn.assign(conn, :passed, true)}
+      :ok -> {:ok, %{"body" => 2, "path" => 2}, Plug.Conn.assign(conn, :parsed, true)}
+      :large -> {:error, :too_large, conn}
+      :invalid -> :invalid
+      :unexpected -> raise "unexpected parser invocation"
     end
   end
 end
@@ -745,6 +764,78 @@ defmodule PlugParityTest do
 
     refute_received {:saved, _}
     refute_received :expired
+  end
+
+  @dispatchers [Plug.Parsers, Temper.Plug.Parsers]
+
+  test "parser configuration and fallthrough preserve options, media parameters and state" do
+    base =
+      conn(:patch, "/?body=q&existing=q&query=q")
+      |> Plug.Conn.put_req_header("content-type", "Text/Plain; charset=UTF-8")
+
+    input = %{base | params: %{"existing" => 1, "body" => 1}, path_params: %{"path" => 3}}
+
+    for api <- @dispatchers do
+      opts =
+        api.init(
+          parsers: [ParserProbe, {ParserProbe, step: :ok}, {ParserProbe, step: :unexpected}],
+          pass: [],
+          query_string_length: 100,
+          step: :next,
+          validate_utf8: false
+        )
+
+      assert_received {:init, [step: :next, validate_utf8: false]}
+      assert_received {:init, [validate_utf8: false, step: :ok]}
+      assert_received {:init, [validate_utf8: false, step: :unexpected]}
+      output = api.call(input, opts)
+      assert output.assigns == %{passed: true, parsed: true}
+      assert output.params == %{"existing" => 1, "body" => 2, "path" => 3, "query" => "q"}
+      assert output.body_params == %{"body" => 2, "path" => 2}
+      assert_received {:parse, :next, "text", "plain", %{"charset" => "UTF-8"}, %{}}
+      assert_received {:parse, :ok, "text", "plain", %{"charset" => "UTF-8"}, %{passed: true}}
+      refute_received {:parse, _, _, _, _, _}
+    end
+  end
+
+  test "pass preserves unfetched bodies, even after a parser changes the connection" do
+    for api <- @dispatchers,
+        {raw, pass} <- [
+          {"text/plain", ["text/*"]},
+          {"invalid", ["invalid/"]},
+          {"invalid", ["*/*"]}
+        ] do
+      input = conn(:delete, "/?a=b") |> Plug.Conn.put_req_header("content-type", raw)
+      output = api.call(input, api.init(parsers: [{ParserProbe, step: :next}], pass: pass))
+      assert output.body_params === input.body_params
+      assert output.assigns == %{passed: true}
+      assert output.params == %{"a" => "b"}
+
+      assert_raise Plug.Parsers.UnsupportedMediaTypeError, fn ->
+        api.call(input, api.init(parsers: [], pass: ["*/*", "image/png"]))
+      end
+    end
+  end
+
+  test "query failures, cached bodies and parser errors stop dispatch" do
+    input = conn(:post, "/?a=b") |> Plug.Conn.put_req_header("content-type", "text/plain")
+
+    for api <- @dispatchers do
+      assert_raise ArgumentError, fn -> api.init([]) end
+      opts = api.init(parsers: [{ParserProbe, step: :unexpected}], query_string_length: 2)
+      assert_raise Plug.Conn.InvalidQueryError, fn -> api.call(input, opts) end
+      cached = Plug.Conn.fetch_query_params(input)
+      assert api.call(%{cached | method: "GET"}, opts).body_params == %{}
+      assert api.call(%{cached | body_params: %{"a" => 1}}, opts).params == %{"a" => 1}
+
+      for {step, exception} <- [
+            large: Plug.Parsers.RequestTooLargeError,
+            invalid: CaseClauseError
+          ] do
+        opts = api.init(parsers: [{ParserProbe, step: step}, {ParserProbe, step: :unexpected}])
+        assert_raise exception, fn -> api.call(input, opts) end
+      end
+    end
   end
 
   @form_parsers [Plug.Parsers.URLENCODED, Temper.Plug.Parsers.URLENCODED]

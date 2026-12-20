@@ -1,6 +1,5 @@
 # Invoke via upstream.sh with a Plug 1.18.1 source checkout.
-# Keep upstream assertions intact. Redirect imports, aliases and the
-# parser shorthand that Plug resolves to a module at runtime.
+# Keep upstream assertions intact. Redirect imports and aliases.
 unless Code.ensure_loaded?(Plug.Conn), do: Mix.install([{:plug, "1.18.1"}])
 {:ok, _} = Application.ensure_all_started(:telemetry)
 Application.put_env(:plug, :validate_header_keys_during_test, true)
@@ -130,39 +129,6 @@ defmodule Upstream do
   # exercise the upstream dependency rather than this middleware.
   defp body("session", forms), do: Enum.reject(forms, &match?({:doctest, _, _}, &1))
 
-  # POST cases exercising the form parser or its fallthrough. The
-  # upstream dispatcher still controls multipart, pass and merge policy.
-  defp body("parsers", forms) do
-    Enum.filter(forms, fn
-      {:test, _, _} = test ->
-        {_, selected} =
-          Macro.prewalk(test, {false, false}, fn
-            {:conn, _, [:post | _]} = node, {_, type} ->
-              {node, {true, type}}
-
-            {:put_req_header, _, ["content-type", type]} = node, {post, _}
-            when type in [
-                   "application/x-www-form-urlencoded",
-                   "application/json",
-                   "text/plain",
-                   "invalid"
-                 ] ->
-              {node, {post, true}}
-
-            node, acc ->
-              {node, acc}
-          end)
-
-        selected == {true, true}
-
-      {kind, _, _} when kind in [:use, :import, :defmodule, :def] ->
-        true
-
-      _ ->
-        false
-    end)
-  end
-
   defp body("conn", forms) do
     Enum.filter(forms, fn
       {:test, _, _} = test -> selected?(test)
@@ -269,13 +235,10 @@ defmodule Upstream do
       {:__aliases__, meta, [:Plug, module]} when module in [:Head, :MethodOverride, :Session] ->
         {:__aliases__, meta, [:Temper, :Plug, module]}
 
-      {:__aliases__, meta, [:Plug, :Parsers, :URLENCODED]} when suite == "parsers" ->
-        {:__aliases__, meta, [:Temper, :Plug, :Parsers, :URLENCODED]}
+      {:__aliases__, meta, [:Plug, :Parsers]} when suite == "parsers" ->
+        {:__aliases__, meta, [:Temper, :Plug, :Parsers]}
 
-      :urlencoded when suite == "parsers" ->
-        Temper.Plug.Parsers.URLENCODED
-
-      {:__aliases__, meta, [:Plug, :Conn, :Query]} when suite == "conn/query" ->
+      {:__aliases__, meta, [:Plug, :Conn, :Query]} when suite in ["conn/query", "parsers"] ->
         {:__aliases__, meta, [:Temper, :Plug, :Conn, :Query]}
 
       {:__aliases__, meta, [:Plug, :Conn, :Status]} ->
@@ -311,6 +274,9 @@ defmodule Upstream do
 
         "parsers" ->
           {Plug.Conn, Temper.Plug.Conn, [put_req_header: 3]}
+
+        "dispatcher" ->
+          {Plug.Parsers, Temper.Plug.Parsers, [init: 1, call: 2]}
 
         "parser_reader" ->
           {Plug.Conn, Temper.Plug.Conn, [read_body: 2]}
@@ -406,6 +372,21 @@ defmodule Upstream do
       false = {Temper.Middleware, :run_steps, 4} in calls
       true = {Temper.Middleware, :forward_path, 3} in calls
       false = Enum.any?(calls, &match?({Plug, name, _} when name in [:run, :forward], &1))
+      {dispatcher_module, dispatcher} = List.keyfind(modules, Temper.Plug.Parsers, 0)
+      {:ok, {_, [imports: dispatch]}} = :beam_lib.chunks(dispatcher, [:imports])
+      true = {Temper.Plug.Conn, :fetch_query_params, 2} in dispatch
+
+      for {function, arity} <- [parses_body: 1, accepts_media: 3, parser_params: 4] do
+        true = {Temper.Middleware, function, arity} in dispatch
+      end
+
+      false = Enum.any?(dispatch, fn {mod, _, _} -> mod in [Plug.Conn, Plug.Parsers] end)
+
+      for name <- [:urlencoded, Plug.Parsers.URLENCODED] do
+        {[{Temper.Plug.Parsers.URLENCODED, _}], [], 1_000_000, true} =
+          dispatcher_module.init(parsers: [name])
+      end
+
       {parser_module, parser} = List.keyfind(modules, Temper.Plug.Parsers.URLENCODED, 0)
       {:ok, {_, [imports: parser_calls]}} = :beam_lib.chunks(parser, [:imports])
       true = {Temper.Plug.Conn.Query, :decode, 4} in parser_calls
@@ -526,23 +507,7 @@ defmodule Upstream do
           {_, reader} = List.keyfind(modules, Plug.ParsersTest.BodyReader, 0)
           verify_imports!("parser_reader", mode, reader)
 
-          parser =
-            if mode == "generated",
-              do: Temper.Plug.Parsers.URLENCODED,
-              else: Plug.Parsers.URLENCODED
-
-          # Both the default parser list and the explicit parser option.
-          {_, 2} =
-            Macro.prewalk(forms, 0, fn
-              {:__aliases__, _, parts} = node, n ->
-                {node, n + if(Module.concat(parts) == parser, do: 1, else: 0)}
-
-              node, n when node == parser or node == :urlencoded ->
-                {node, n + 1}
-
-              node, n ->
-                {node, n}
-            end)
+          verify_imports!("dispatcher", mode, beam)
         end
 
         if name == "plug" do
@@ -555,7 +520,7 @@ defmodule Upstream do
         count
       end
 
-    [3, 8, 8, 126, 13, 12, 16, 29, 19, 6] = counts
+    [3, 8, 8, 126, 13, 12, 16, 29, 32, 6] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = ExUnit.run()
     true = total == Enum.sum(counts)
   end

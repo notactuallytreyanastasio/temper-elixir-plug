@@ -74,6 +74,15 @@ defmodule ConsumerTest do
     assert :ets.info(table, :size) == 0
   end
 
+  test "compiled dispatcher merges form, query and path fields" do
+    conn = Plug.Test.conn(:post, "/?id=query&keep=1", "id=body&tags[]=one&tags[]=two")
+           |> Plug.Conn.put_req_header("content-type", "application/x-www-form-urlencoded")
+    opts = Temper.Plug.Parsers.init(parsers: [:urlencoded])
+    parsed = Temper.Plug.Parsers.call(%{conn | path_params: %{"id" => "path"}}, opts)
+    assert parsed.params == %{"id" => "path", "keep" => "1", "tags" => ["one", "two"]}
+    assert parsed.body_params["id"] == "body"
+  end
+
   test "compiled dependency runs module and function plugs" do
     assert :application.get_application(Temper.Plug) == {:ok, :temper_middleware}
     input = Plug.Test.conn(:head, "/")
