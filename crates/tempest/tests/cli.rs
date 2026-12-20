@@ -5943,6 +5943,47 @@ new Map<String, Int>([]).forEach { k, v => console.log("unexpected"); }
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_module_map_constants_require_literal_entries() {
+    let source = r#"
+let statuses = new Map([new Pair(404, "missing"), new Pair(200, "OK"), new Pair(404, "absent")]);
+export let label(code: Int): String { statuses.getOr(code, "unknown") }
+export let codes(): String { statuses.keys().join(",") { k => k.toString() } }
+test("lookup keeps last value and traversal keeps first position") {
+  assert(label(404) == "absent");
+  assert(codes() == "404,200");
+}
+"#;
+    with_library(
+        "elixir-map-constants",
+        &[("status.temper", source)],
+        |dir| {
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let (code, out, err) =
+                    tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                assert_eq!(code, 0, "{out}{err}");
+                assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+            }
+            let file = Path::new(dir).join("status.temper");
+            fs::write(
+                file,
+                format!(
+                    "let init(): String {{ console.log(\"once\"); \"OK\" }}\n{}",
+                    source.replace(r#""OK""#, "init()")
+                ),
+            )
+            .unwrap();
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_ne!(code, 0);
+            assert!(
+                format!("{out}{err}").contains("non-literal or mutable module binding"),
+                "{out}{err}"
+            );
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_shared_map_builders_preserve_order_aliases_and_snapshots() {
     let source = r#"
 let read(values: Mapped<String, Int>): String {

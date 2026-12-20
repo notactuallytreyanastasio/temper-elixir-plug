@@ -52,6 +52,47 @@ impl Generator<'_> {
         (self.qname(ctor) == "core.type Map.constructor()").then_some(*pairs)
     }
 
+    // Module constants must be safe to read without re-running the source
+    // initializer. Only fold literal pairs of scalars, with Int or String keys.
+    pub(super) fn constant_map(&self, value: NodeId) -> Option<(String, String)> {
+        let n = &self.p.nodes;
+        if !self.core_type(n.ty(value), "core.type Map") {
+            return None;
+        }
+        let Node::ListLit { items } = n.get(self.map_pairs(value)?) else {
+            return None;
+        };
+        let mut keys = Vec::new();
+        let mut values = std::collections::HashMap::new();
+        for &item in n.list(items) {
+            let Node::New { ctor, args, .. } = n.get(item) else {
+                return None;
+            };
+            let [key, value] = n.list(args) else {
+                return None;
+            };
+            if self.qname(ctor) != "core.type Pair.constructor()"
+                || !matches!(n.get(*key), Node::StringLit { .. } | Node::Int32Lit { .. })
+                || !self.scalar_literal(*value)
+            {
+                return None;
+            }
+            let key = self.render(*key, &mut vec![]).ok()?;
+            let value = self.render(*value, &mut vec![]).ok()?;
+            if values.insert(key.clone(), value).is_none() {
+                keys.push(key);
+            }
+        }
+        let pairs = keys
+            .iter()
+            .map(|key| format!("{key} => {}", values[key]))
+            .collect::<Vec<_>>();
+        Some((
+            format!("[{}]", keys.join(", ")),
+            format!("%{{{}}}", pairs.join(", ")),
+        ))
+    }
+
     fn map_local(&self, receiver: NodeId) -> Option<DeclId> {
         match self.p.nodes.get(self.uncast(receiver)) {
             Node::Local { local } | Node::GetModuleLet { target: local } => Some(local),
@@ -92,6 +133,11 @@ impl Generator<'_> {
             && self.ordered_maps.contains(&local)
         {
             Ok(self.names.get(local).to_owned())
+        } else if let Node::GetModuleLet { target } = self.p.nodes.get(value)
+            && !self.main_local(target)
+            && let Some((keys, _)) = self.initializer(target).and_then(|v| self.constant_map(v))
+        {
+            Ok(format!("{{{keys}, {}()}}", self.root_name(target)))
         } else if let Some(source) = self.snapshot_source(value) {
             self.ordered_receiver(id, source, method, lines)
         } else {

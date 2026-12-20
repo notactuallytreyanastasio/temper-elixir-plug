@@ -97,7 +97,9 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
     let mut unstable = temper_tmpl::analysis::assigned_captures(&p);
     for root in module.roots() {
         temper_tmpl::analysis::walk(&p, root, &mut |id| {
-            if let temper_tmpl::Node::Assign { local, .. } = p.nodes.get(id) {
+            if let temper_tmpl::Node::Assign { local, .. }
+            | temper_tmpl::Node::SetModuleLet { target: local, .. } = p.nodes.get(id)
+            {
                 assigned.insert(local);
             }
             if let temper_tmpl::Node::Block { stmts }

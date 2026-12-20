@@ -166,7 +166,7 @@ impl Generator<'_> {
     fn main_local(&self, decl: DeclId) -> bool {
         let facts = self.p.decls.get(decl).facts;
         !facts.contains(Facts::EXPORTED)
-            && !facts.contains(Facts::VAR)
+            && !self.assigned.contains(&decl)
             && !self.from_functions.contains(&decl)
             && !self.console(decl)
             && self
@@ -302,16 +302,19 @@ impl Generator<'_> {
                     let value = self
                         .initializer(decl)
                         .ok_or_else(|| self.unsupported(id, "uninitialized module binding"))?;
-                    if self.p.decls.get(decl).facts.contains(Facts::VAR)
-                        || !self.scalar_literal(value)
-                    {
-                        return Err(self.unsupported(id, "non-literal or mutable module binding"));
+                    let literal = if self.p.decls.get(decl).facts.contains(Facts::VAR) {
+                        None
+                    } else if self.scalar_literal(value) {
+                        Some(self.render(value, &mut vec![])?)
+                    } else {
+                        self.constant_map(value).map(|(_, table)| table)
                     }
+                    .ok_or_else(|| self.unsupported(id, "non-literal or mutable module binding"))?;
                     defs.push(format!(
                         "{} {}(), do: {}",
                         self.visibility(decl),
                         self.names.get(decl),
-                        self.render(value, &mut vec![])?
+                        literal
                     ));
                 }
                 Node::Function { decl, params, body } => {
