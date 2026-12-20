@@ -240,6 +240,16 @@
       "to_change_id": "212a527f-c779-4818-aed0-de7a29861a77",
       "weight": 1.0
     },
+    "07f52c2f93500115206b": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:11:31.025530491+00:00",
+      "edge_id": "07f52c2f93500115206b",
+      "edge_type": "leads_to",
+      "from_change_id": "f4d09679-8b9d-4558-9a0a-7ca1aa7774b1",
+      "rationale": "Run the shared wire assertions in all three builds",
+      "to_change_id": "1904bebe-6f06-4abc-95cf-0c0bd3898caa",
+      "weight": 1.0
+    },
     "07f7ccd27a5d3f1442d3": {
       "author": "Codex",
       "created_at": "2026-12-20T00:21:34.890676129+00:00",
@@ -1098,6 +1108,16 @@
       "from_change_id": "ea7789e6-0efd-46d7-a58b-5d79d2a3d1d5",
       "rationale": "Private module state is the next diagnostic in libraries",
       "to_change_id": "4189bf16-9f1f-4d26-b90c-b9020558fe92",
+      "weight": 1.0
+    },
+    "2afc8b8da3814ef69a7b": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:11:31.564727976+00:00",
+      "edge_id": "2afc8b8da3814ef69a7b",
+      "edge_type": "leads_to",
+      "from_change_id": "1904bebe-6f06-4abc-95cf-0c0bd3898caa",
+      "rationale": "Move multipart behavior beyond in-process adapters",
+      "to_change_id": "11c452f0-188f-480f-83f2-d11029c8ab46",
       "weight": 1.0
     },
     "2b00720e4eee613d5688": {
@@ -3768,6 +3788,16 @@
       "from_change_id": "0efdef68-7aae-4b51-bd80-697c68308f05",
       "rationale": "Exercise the generated update through native module and function pipelines",
       "to_change_id": "6f81a274-c490-4aa3-872d-f0491f6a99ba",
+      "weight": 1.0
+    },
+    "87e8c207c3b1e2af4728": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:10:48.664882369+00:00",
+      "edge_id": "87e8c207c3b1e2af4728",
+      "edge_type": "leads_to",
+      "from_change_id": "2e29e3dc-d9ea-4e24-8558-377d3d6e25ea",
+      "rationale": "Require successful requests after malformed bodies on the same connection",
+      "to_change_id": "f4d09679-8b9d-4558-9a0a-7ca1aa7774b1",
       "weight": 1.0
     },
     "87fbaeda1d40cb4f52e1": {
@@ -7512,6 +7542,19 @@
       "title": "Reuse constructor layout proofs before emitting literal static structs",
       "updated_at": "2026-12-20T04:01:06.624449337+00:00"
     },
+    "11c452f0-188f-480f-83f2-d11029c8ab46": {
+      "author": "Codex",
+      "change_id": "11c452f0-188f-480f-83f2-d11029c8ab46",
+      "created_at": "2026-12-20T18:11:31.428110285+00:00",
+      "description": "Extend the shared router and persistent connection tests for repeated text fields and binary file uploads with deterministic application output. Compare every response with pinned Plug behavior and verify subsequent requests still succeed. Keep JSON recovery and flow-control coverage.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Verify multipart uploads and repeated fields over actual Cowboy transports",
+      "updated_at": "2026-12-20T18:11:31.428110285+00:00"
+    },
     "11c4e9b4-ffd0-474a-9fcd-84ec569f7305": {
       "author": "Codex",
       "change_id": "11c4e9b4-ffd0-474a-9fcd-84ec569f7305",
@@ -7865,6 +7908,20 @@
       "status": "completed",
       "title": "Use native BEAM maps for key operations and proven snapshot updates",
       "updated_at": "2026-12-20T00:54:41.643926020+00:00"
+    },
+    "1904bebe-6f06-4abc-95cf-0c0bd3898caa": {
+      "author": "Codex",
+      "change_id": "1904bebe-6f06-4abc-95cf-0c0bd3898caa",
+      "created_at": "2026-12-20T18:11:30.802141463+00:00",
+      "description": "Nine requests per connection including two 400s and one 415, each followed by a successful request. Six sockets per build across fixed and chunked HTTP/1.1 and HTTP/2, each cleartext and verified TLS. Reference 3 checks and both replacement builds 5 each passed. Isolated replacement also passed 565 upstream tests and 76 doctests, matching all 362 exports. Errors are rendered by the shared test application.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "27845994eabac7e81afa11269e88e922b4ebb5f0"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "162 Cowboy JSON responses match the expected status, media type, size and decoded payload",
+      "updated_at": "2026-12-20T18:11:31.159034175+00:00"
     },
     "193d788d-a2f1-4113-b3b7-885a14754f7a": {
       "author": "Codex",
@@ -8723,9 +8780,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Check JSON request and response behavior over actual Cowboy connections",
-      "updated_at": "2026-12-20T18:08:35.259913749+00:00"
+      "updated_at": "2026-12-20T18:11:31.303072937+00:00"
     },
     "2e94dadb-4247-4141-a1bc-7dfc71fe1e0a": {
       "author": "Codex",
@@ -16220,6 +16277,19 @@
       "status": "completed",
       "title": "Thread current builder state through stored event handlers",
       "updated_at": "2026-12-20T08:28:02.625041914+00:00"
+    },
+    "f4d09679-8b9d-4558-9a0a-7ca1aa7774b1": {
+      "author": "Codex",
+      "change_id": "f4d09679-8b9d-4558-9a0a-7ca1aa7774b1",
+      "created_at": "2026-12-20T18:10:48.479986009+00:00",
+      "description": "Use the same application and nine ordered requests for Plug and both replacement builds, with fixed and chunked HTTP/1.1 and sequential HTTP/2 streams on cleartext and verified TLS. Allow Plug.Exception to determine parser error status. Compare expected decoded response, status, content type, declared size and next successful response. Reuse HPACK state across streams.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Exercise JSON and parser recovery with a persistent Cowboy client",
+      "updated_at": "2026-12-20T18:10:48.819218058+00:00"
     },
     "f5ba2640-04d5-4fcb-bea6-5d501705d37e": {
       "author": "Codex",
