@@ -737,6 +737,23 @@ defp mutual_recursion_putter(state, i, out, x) do
 end
 ```
 
+## Recovering from invalid expressions
+
+The frontend still reports diagnostics. If a type error retains an
+executable value, Elixir evaluates it in place, as the interpreter does.
+For example, a function declared to return a string can still return
+the integer `3`. String assembly handles that value and spells a null
+operand `null`. The [regression](tests/functional.rs) checks that an
+effectful producer logs exactly once.
+
+An unresolved expression with no value bubbles when reached. For a
+statement such as `do { n = next; bubble(); } orelse console.log("${n}");`,
+both the fallback and the following code see the updated local. This
+lowering covers a leading sequence of declarations and assignments from
+literals and locals. It stops before calls and other operations that
+could fail. Arbitrary writes interleaved with failing calls and rendering
+arbitrary objects after a type error remain outside this guarantee.
+
 ## Recovering inside a loop
 
 In [the shared libraries program](../temper-be-testkit/programs/libraries.temper.md),
