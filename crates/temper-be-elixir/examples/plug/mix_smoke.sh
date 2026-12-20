@@ -2,7 +2,15 @@
 # Compile the generated project as an ordinary path dependency. An optional
 # directory of unpacked source trees lets CI run without registry access.
 set -eu
-export TEMPER_MIDDLEWARE="$(cd "$(dirname "$0")/temper.out/elixir/middleware" && pwd)"
+fixture=$(cd "$(dirname "$0")" && pwd)
+native=false
+if [ "${1:-}" = "--connection" ]; then
+    native=true
+    export TEMPER_MIDDLEWARE="$(cd "$2/temper.out/elixir/middleware" && pwd)"
+    shift 2
+else
+    export TEMPER_MIDDLEWARE="$fixture/temper.out/elixir/middleware"
+fi
 test -f "$TEMPER_MIDDLEWARE/mix.exs"
 if [ "$#" -eq 1 ]; then
     export PLUG_SOURCES="$(cd "$1" && pwd)"
@@ -50,6 +58,40 @@ defmodule Consumer.MixProject do
 end
 MIX
 echo 'ExUnit.start()' >test/test_helper.exs
+if [ "$native" = true ]; then
+    cp "$fixture/native_connection_cases.exs" test/native_connection_test.exs
+    cat >test/consumer_test.exs <<'NATIVE'
+defmodule Consumer.NativeTest do
+  use ExUnit.Case
+
+  test "Elixir diagnoses a host struct crossing the native connection boundary" do
+    {_, diagnostics} =
+      Code.with_diagnostics(fn ->
+        Code.compile_string("""
+        defmodule Consumer.InvalidAssign do
+          def run, do: Temper.Plug.Conn.assign(%Plug.Conn{}, :item, "42")
+        end
+        """)
+      end)
+
+    assert [%{severity: :warning, message: message}] = diagnostics
+    assert message =~ "incompatible types"
+    assert message =~ "Temper.Plug.Conn.assign/3"
+    assert_raise FunctionClauseError, fn -> apply(Consumer.InvalidAssign, :run, []) end
+  end
+
+  test "consolidated Inspect selects the packaged implementation for each struct" do
+    assert Protocol.consolidated?(Inspect)
+    assert Inspect.impl_for!(%Plug.Conn{}) == Inspect.Plug.Conn
+    assert Inspect.impl_for!(%Temper.Plug.Conn{}) == Inspect.Temper.Plug.Conn
+
+    for module <- [Temper.Plug.Conn, Inspect.Temper.Plug.Conn] do
+      assert :application.get_application(module) == {:ok, :temper_middleware}
+    end
+  end
+end
+NATIVE
+else
 cat >test/consumer_test.exs <<'TEST'
 Code.require_file("test/main_test.exs", System.fetch_env!("TEMPER_MIDDLEWARE"))
 
@@ -382,6 +424,7 @@ defmodule ConsumerTest do
   end
 end
 TEST
+fi
 export MIX_ENV=test
 mix deps.get
 mix compile --warnings-as-errors
