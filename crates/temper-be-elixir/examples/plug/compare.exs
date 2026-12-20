@@ -701,6 +701,35 @@ defmodule PlugParityTest do
     end
   end
 
+  test "SSL rewrites precede host exclusions and lazy redirect host selection" do
+    for host <- ["localhost", "secure.example"], proto <- ["http", "https"] do
+      headers = [{"x-forwarded-host", host}, {"x-forwarded-proto", proto}]
+      input = %{conn(:get, "/") | req_headers: headers}
+      # A host provider must never run on either bypass path.
+      opts = [rewrite_on: [:x_forwarded_host, :x_forwarded_proto], log: false,
+              host: {Map, :fetch!, [%{}, :unexpected]}]
+      if host == "localhost" or proto == "https" do
+        expected = Plug.SSL.call(input, Plug.SSL.init(opts))
+        assert Temper.Plug.run(input, [{Temper.Plug.SSL, opts}]) === expected
+      else
+        assert_raise KeyError, fn -> Temper.Plug.run(input, [{Temper.Plug.SSL, opts}]) end
+      end
+    end
+  end
+
+  test "SSL redirects preserve path and query bytes and halt the pipeline" do
+    for method <- [:get, :head, :patch], query <- ["", "a=1&a=%20+b", <<255>>] do
+      opts = [host: "cdn.example:8443", log: false]
+      run = fn api ->
+        input = %{conn(method, "http://example.com/%2F") | query_string: query}
+        output = api.run(input, [{Module.concat(api, SSL), opts}, fn _ -> flunk("continued") end])
+        assert output.halted
+        {output.status, output.resp_headers, output.state, sent_resp(output)}
+      end
+      assert run.(Temper.Plug) === run.(Plug)
+    end
+  end
+
   test "proxy rewrites preserve ordering, duplicate values and nonstandard ports" do
     proto = :x_forwarded_proto
     port = :x_forwarded_port

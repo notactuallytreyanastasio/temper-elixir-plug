@@ -41,6 +41,7 @@ defmodule Upstream do
     "plug/error_handler_test" => "5c90cf0a23d79b137fc9b293f4657116b7a16fa42cfbb99dbf2111937ad5eb6b",
     "plug/logger_test" => "a5298ef40ce205804db1ad4aea3a4112b691e84385d1500f2109f5df1a563a80",
     "plug/telemetry_test" => "39a3ce076fdb84256d425ef12ac0bbe894a7511b0614ebea229c2b1d3eaab4f6",
+    "plug/ssl_test" => "bb37b0b7c7796a837270f3244f14f367c0b3e41c1d2f78391d0fb89806e684ec",
     "plug/rewrite_on_test" => "a582880d09ff5023e1eeeb68a0143442ba5e4d6725ab1c52277e953d6fe7b644",
     "plug/request_id_test" => "8f8b3ad371b2ff8a15a1467639c6caa837ddf46f0c7db390a0615d8c329e4132",
     "plug/method_override_test" =>
@@ -257,6 +258,9 @@ defmodule Upstream do
 
   defp redirect(form, suite) do
     Macro.prewalk(form, fn
+      {:__aliases__, meta, [:Plug, :SSL]} when suite == "ssl" ->
+        {:__aliases__, meta, [:Temper, :Plug, :SSL]}
+
       {:__aliases__, meta, [:Plug, :Static]} when suite == "static" ->
         {:__aliases__, meta, [:Temper, :Plug, :Static]}
 
@@ -362,6 +366,9 @@ defmodule Upstream do
 
         "instrumented_pipeline" ->
           {Plug.Telemetry, Temper.Plug.Telemetry, [call: 2]}
+
+        "ssl" ->
+          {Plug.SSL, Temper.Plug.SSL, [init: 1, call: 2]}
 
         "rewrite_on" ->
           {Plug.RewriteOn, Temper.Plug.RewriteOn, [init: 1, call: 2]}
@@ -566,6 +573,17 @@ defmodule Upstream do
       true = {Temper.Middleware, :exception_for_reraise, 6} in wrapper_calls
       true = {:erlang, :raise, 3} in wrapper_calls
       false = Enum.any?(wrapper_calls, &match?({Plug.Conn.WrapperError, _, _}, &1))
+
+      {_, ssl} = List.keyfind(modules, Temper.Plug.SSL, 0)
+      {:ok, {_, [imports: ssl_calls]}} = :beam_lib.chunks(ssl, [:imports])
+      for {mod, functions} <- [
+            {Temper.Middleware, [secure_request: 6, hsts_header: 3, redirect_location: 3]},
+            {Temper.Plug.RewriteOn, [init: 1, call: 2]},
+            {Temper.Plug.Conn, [put_resp_header: 3, send_resp: 3, halt: 1]}
+          ], {fun, arity} <- functions do
+        true = {mod, fun, arity} in ssl_calls
+      end
+      false = Enum.any?(ssl_calls, fn {mod, _, _} -> mod in [Plug.SSL, Plug.RewriteOn, Plug.Conn] end)
 
       {_, rewrite} = List.keyfind(modules, Temper.Plug.RewriteOn, 0)
       {:ok, {_, [imports: rewrite_calls]}} = :beam_lib.chunks(rewrite, [:imports])
@@ -832,6 +850,7 @@ defmodule Upstream do
             "method_override",
             "request_id",
             "rewrite_on",
+            "ssl",
             "telemetry",
             "logger",
             "error_handler",
@@ -867,6 +886,17 @@ defmodule Upstream do
           end
 
         {:defmodule, meta, [module, [do: {:__block__, block, forms}]]} = definition
+
+        # TLS configuration has a separate host API. Run the identical
+        # request middleware subset against both implementations.
+        forms =
+          if name == "ssl" do
+            {[{:describe, _, ["configure", _]}], middleware} =
+              Enum.split_with(forms, &match?({:describe, _, ["configure", _]}, &1))
+            middleware
+          else
+            forms
+          end
 
         selected =
           Enum.map(forms, fn
@@ -990,7 +1020,7 @@ defmodule Upstream do
         count
       end
 
-    [3, 8, 7, 13, 5, 5, 5, 8, 135, 15, 4, 4, 25, 51, 7, 45, 18, 1, 2, 12, 16, 29, 41, 32, 16, 6] = counts
+    [3, 8, 7, 13, 22, 5, 5, 5, 8, 135, 15, 4, 4, 25, 51, 7, 45, 18, 1, 2, 12, 16, 29, 41, 32, 16, 6] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = ExUnit.run()
     true = total == Enum.sum(counts)
   end
