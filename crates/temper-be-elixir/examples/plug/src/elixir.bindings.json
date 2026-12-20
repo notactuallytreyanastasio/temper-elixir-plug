@@ -1,5 +1,9 @@
 [
   {
+    "kind": "plug_session", "module": "Temper.Plug.Session",
+    "function": "commitSession", "connection": "Temper.Plug.Conn"
+  },
+  {
     "kind": "conn_session", "module": "Temper.Plug.Conn",
     "function": "storeSession", "action": "sessionAction"
   },

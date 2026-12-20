@@ -11,7 +11,15 @@ export let storeSession<K extends MapKey<K>, V>(
 export let sessionAction<T>(
   renew: T, drop: T, ignore: T, unchanged: T, enabled: fn (T): Boolean,
 ): T {
-  if (enabled(renew)) { renew } else if (enabled(drop)) { drop } else if (enabled(ignore)) { ignore } else { unchanged }
+  if (enabled(renew)) {
+    renew
+  } else if (enabled(drop)) {
+    drop
+  } else if (enabled(ignore)) {
+    ignore
+  } else {
+    unchanged
+  }
 }
 
 // Called for writes, renewals and drops. Never expire a cookie that

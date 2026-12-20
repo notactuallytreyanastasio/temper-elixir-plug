@@ -83,6 +83,11 @@ enum Binding {
         module: String,
         function: String,
     },
+    PlugSession {
+        module: String,
+        function: String,
+        connection: String,
+    },
     ConnSession {
         module: String,
         function: String,
@@ -207,7 +212,7 @@ impl Generator<'_> {
                 predicates.insert(module, (key, value));
             }
         }
-        let mut seen = HashSet::new();
+        let mut definitions = BTreeMap::new();
         let mut states = BTreeMap::<&str, String>::new();
         let mut header_checks = HashSet::new();
         let mut modules = BTreeMap::<&str, Vec<String>>::new();
@@ -223,6 +228,9 @@ impl Generator<'_> {
                     module, function, ..
                 }
                 | Binding::ResponseCookie { module, function }
+                | Binding::PlugSession {
+                    module, function, ..
+                }
                 | Binding::ConnSession {
                     module, function, ..
                 }
@@ -330,6 +338,9 @@ impl Generator<'_> {
                     ("cookie_age", 1),
                     ("write_cookie", 5),
                 ],
+                Binding::PlugSession { .. } => {
+                    &[("init", 1), ("load_session", 2), ("commit_session", 3)]
+                }
                 Binding::ConnSession { .. } => {
                     if !bindings.iter().any(|b| matches!(b, Binding::FetchCookies {module: owner, ..} if owner == module)) {
                         return Err(format!("{context}: conn_session requires fetch_cookies in {module}"));
@@ -406,7 +417,10 @@ impl Generator<'_> {
                 .chain(additional.iter().copied())
             {
                 let name = name.to_owned();
-                if !seen.insert((module, name.clone(), arity)) {
+                if definitions
+                    .insert((module, name.clone(), arity), binding)
+                    .is_some()
+                {
                     return Err(format!(
                         "{context}: duplicate definition in {module} for {name}/{arity}"
                     ));
@@ -451,6 +465,37 @@ impl Generator<'_> {
                 }
             }
             functions.push(body);
+        }
+        for binding in &bindings {
+            if let Binding::PlugSession { connection, .. } = binding {
+                for (name, arity) in [
+                    ("put_private", 3),
+                    ("get_cookies", 1),
+                    ("register_before_send", 2),
+                    ("put_resp_cookie", 4),
+                    ("delete_resp_cookie", 3),
+                ] {
+                    // A same-name function from an arbitrary projection does
+                    // not satisfy the connection contract.
+                    let owner = definitions
+                        .get(&(connection, name.to_owned(), arity))
+                        .copied();
+                    if !matches!(
+                        (name, owner),
+                        ("put_private", Some(Binding::ConnMap { .. }))
+                            | ("get_cookies", Some(Binding::FetchCookies { .. }))
+                            | ("register_before_send", Some(Binding::BeforeSend { .. }))
+                            | (
+                                "put_resp_cookie" | "delete_resp_cookie",
+                                Some(Binding::ResponseCookie { .. })
+                            )
+                    ) {
+                        return Err(format!(
+                            "{FILE}: plug_session requires {name}/{arity} in {connection}"
+                        ));
+                    }
+                }
+            }
         }
         let needs_plug = bindings.iter().any(|b| {
             !matches!(
@@ -896,6 +941,7 @@ impl Generator<'_> {
                 | Binding::RunBeforeSend { .. }
                 | Binding::SendResp { .. }
                 | Binding::PlugRun { .. }
+                | Binding::PlugSession { .. }
                 | Binding::ConnMap { .. }
                 | Binding::ConnSession { .. }
                 | Binding::ResponseCookie { .. }
@@ -1181,6 +1227,39 @@ end"
                     .trim_end()
                     .replace("Temper.Portable.cookie_options", &target);
                 return Ok(("put_resp_cookie".into(), 4, code));
+            }
+            Binding::PlugSession { connection, .. } => {
+                let valid = |ty, args: &[TypeId], result| {
+                    self.p.types.signature(ty).is_some_and(|f| {
+                        !f.bubbles
+                            && !f.optional.iter().any(|&x| x)
+                            && f.params == args
+                            && f.result == result
+                    })
+                };
+                let boolean = TypeId::BOOLEAN;
+                if !matches!((self.p.decls.type_params(decl), sig.params),
+                    ([param], [conn, has_id, drop, renew, remove, expire, save])
+                    if self.p.decls.supers(*param).is_empty()
+                    && matches!(self.p.types.get(*conn), temper_tmpl::TypeData::TypeParam {decl} if decl == *param)
+                    && sig.result == *conn
+                    && [*has_id,*drop,*renew] == [boolean;3]
+                    && valid(*remove, &[], TypeId::VOID) && valid(*expire, &[], *conn)
+                    && valid(*save, &[boolean], *conn))
+                {
+                    return Err(
+                        "expected generic session commit with remove, expire and save callbacks"
+                            .into(),
+                    );
+                }
+                if !module_name(connection) {
+                    return Err("invalid session connection module".into());
+                }
+                let code = include_str!("plug_session.ex")
+                    .trim_end()
+                    .replace("Temper.Connection", connection)
+                    .replace("Temper.Portable.commit_session", &target);
+                return Ok(("call".into(), 2, code));
             }
             Binding::ConnSession { action, .. } => {
                 if !self.map_signature(binding, self.p.decls.type_params(decl), &sig) {

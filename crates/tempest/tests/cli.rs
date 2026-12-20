@@ -4572,11 +4572,21 @@ fn elixir_session_bindings_check_metadata_callback_and_cookie_dependency() {
     let sessions = include_str!("../../temper-be-elixir/examples/plug/src/sessions.temper");
     let maps = include_str!("../../temper-be-elixir/examples/plug/src/maps.temper");
     let binding = r#"[{"kind":"conn_session","module":"Temper.Example","function":"storeSession","action":"sessionAction"}]"#;
+    let middleware = r#"[{"kind":"plug_session","module":"Temper.Session","function":"commitSession","connection":"Temper.Conn"}]"#;
     with_library(
         "elixir-sessions",
         &[("sessions.temper", sessions), ("maps.temper", maps)],
         |dir| {
             for (manifest, reason) in [
+                (
+                    middleware.replace("commitSession", "sessionAction"),
+                    "generic session commit",
+                ),
+                (
+                    middleware.replace("Temper.Conn", "invalid"),
+                    "invalid session connection module",
+                ),
+                (middleware.to_owned(), "plug_session requires put_private/3"),
                 (
                     binding.replace("storeSession", "setEntry"),
                     "generic session metadata",
