@@ -1583,7 +1583,15 @@ fn operation(
         }
         ("div" | "divSafe" | "mod" | "modSafe", [a, b]) if width.is_some() => {
             let f = if op.starts_with("div") { "div" } else { "rem" };
-            format!("(try do {f}({a}, {b}) rescue ArithmeticError -> throw(:temper_bubble) end)")
+            // Only a complete signed decimal operand can pass this test,
+            // including folded negative literals. MIN / -1 alone overflows.
+            match b.parse::<i64>() {
+                Ok(0) | Err(_) => format!(
+                    "(try do {f}({a}, {b}) rescue ArithmeticError -> throw(:temper_bubble) end)"
+                ),
+                Ok(-1) if f == "div" => format!("div({a}, {b})"),
+                Ok(_) => return Some(format!("{f}({a}, {b})")),
+            }
         }
         (op, [a, b]) => {
             let symbol = match op {

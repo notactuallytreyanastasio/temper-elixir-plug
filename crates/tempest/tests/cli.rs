@@ -4045,6 +4045,49 @@ fn elixir_rejects_invalid_header_bindings() {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_literal_divisors_keep_only_required_checks() {
+    let source = r#"
+export let millis(n: Int64): Int64 { n / 1000i64 }
+export let half(n: Int): Int { n / -2 }
+export let negate(n: Int): Int { n / -1 }
+export let negateWide(n: Int64): Int64 { n / -1i64 }
+export let residue(n: Int): Int { n % 3 }
+export let dynamic(n: Int, d: Int): Int { n / d orelse 99 }
+test("signed division truncates and preserves fixed width") {
+  assert(millis(-1999i64) == -1i64);
+  assert(half((1 << 31)) == 1073741824);
+  assert(negate((1 << 31)) == (1 << 31));
+  assert(negateWide(1i64 << 63) == (1i64 << 63));
+  assert(residue(-4) == -1);
+  assert(dynamic(10, 0) == 99);
+  assert(dynamic((1 << 31), -1) == (1 << 31));
+}
+"#;
+    with_library("elixir-div", &[("div.temper", source)], |dir| {
+        let (status, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_eq!(status, 0, "{out}{err}");
+        let code =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        for body in [
+            "div(n, 1000)",
+            "div(n, -2)",
+            "rem(n, 3)",
+            "temper_wrap(div(n, -1), 32)",
+            "temper_wrap(div(n, -1), 64)",
+        ] {
+            assert!(code.contains(&format!("\n    {body}\n")), "{code}");
+        }
+        assert!(code.contains("div(n, d) rescue ArithmeticError"), "{code}");
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (status, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(status, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_comparisons_and_fixed_width_bits() {
     let source = r#"
 export let compare(a: Float64, b: Float64): Int { a <=> b }
