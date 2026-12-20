@@ -3243,6 +3243,14 @@ fn elixir_plug_string_and_branch_semantics() {
             include_str!("../../temper-be-elixir/examples/plug/src/test_cookies.test.temper"),
         ),
         (
+            "unfetched.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/unfetched.temper"),
+        ),
+        (
+            "unfetched.test.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/unfetched.test.temper"),
+        ),
+        (
             "test_params.temper",
             include_str!("../../temper-be-elixir/examples/plug/src/test_params.temper"),
         ),
@@ -3696,7 +3704,11 @@ fn elixir_plug_string_and_branch_semantics() {
         }
         assert!(text.contains(r#"case :binary.match(part, "=") do"#));
         assert!(text.contains(":nomatch -> byte_size(part)"));
-        assert!(!text.contains("Plug.Conn"));
+        // The upstream hint names Plug.Conn inside a string. Reject every
+        // other reference in the dependency-free portable module.
+        let hint = r#"". Call Plug.Conn.fetch_""#;
+        assert!(text.contains(hint));
+        assert!(!text.replacen(hint, "", 1).contains("Plug.Conn"));
         assert!(text.contains("List.keydelete(headers, key, 0)"));
         assert!(text.contains(
             "case values do\n      [] -> initial\n      [first | _] -> transform.(first)"
@@ -3974,6 +3986,11 @@ fn elixir_plug_string_and_branch_semantics() {
                 "Temper.Plug.Parsers.JSON",
                 "Missing.Json",
                 "json must name a json_parser",
+            ),
+            (
+                r#""kind": "test_connection""#,
+                r#""kind": "test_connection", "unfetched": "Temper.Plug.BadRequestError""#,
+                "requires an unfetched binding",
             ),
             (
                 "testParams",
@@ -4920,6 +4937,52 @@ fn elixir_byte_escape_requires_pure_ascii_substitutions() {
         assert_ne!(code, 0);
         assert!(
             format!("{out}{err}").contains("duplicate definition"),
+            "{out}{err}"
+        );
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_unfetched_requires_a_typed_formatter_without_plug() {
+    let source = include_str!("../../temper-be-elixir/examples/plug/src/unfetched.temper");
+    let binding = r#"{"kind":"unfetched","module":"Temper.Marker","function":"unfetchedMessage"}"#;
+    with_library("elixir-unfetched", &[], |dir| {
+        let root = Path::new(dir);
+        let build = |text: &str, manifest: &str| {
+            fs::write(root.join("marker.temper"), text).unwrap();
+            fs::write(root.join("elixir.bindings.json"), format!("[{manifest}]")).unwrap();
+            tempest(&["build", "-w", dir, "-b", "elixir"])
+        };
+        let (status, out, err) = build(source, binding);
+        assert_eq!(status, 0, "{out}{err}");
+        let project = root.join("temper.out/elixir/a");
+        assert!(
+            fs::read_to_string(project.join("mix.exs"))
+                .unwrap()
+                .contains("deps: []")
+        );
+        let code = fs::read_to_string(project.join("lib/bindings.ex")).unwrap();
+        assert!(code.contains("@behaviour Access"));
+        assert!(code.contains("Temper.A.unfetched_message("));
+        assert!(!code.contains("Plug.Conn.Unfetched"));
+        for signature in [
+            "(op: String, key: String, aspect: String): String",
+            "(op: String, key: String, aspect: String, atom: String): String",
+            "(op: String, key: String, aspect: String, atom: Boolean): Int",
+        ] {
+            let (status, out, err) = build(
+                &format!("export let unfetchedMessage{signature} {{ panic() }}"),
+                binding,
+            );
+            assert!(
+                status != 0 && format!("{out}{err}").contains("expected unfetched formatter"),
+                "{out}{err}"
+            );
+        }
+        let (status, out, err) = build(source, &format!("{binding},{binding}"));
+        assert!(
+            status != 0 && format!("{out}{err}").contains("duplicate definition"),
             "{out}{err}"
         );
     });

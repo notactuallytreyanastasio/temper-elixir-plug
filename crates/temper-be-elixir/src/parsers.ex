@@ -51,7 +51,7 @@ end
 def call(conn, {parsers, pass, limit, validate}) do
   query = [length: limit, validate_utf8: validate]
 
-  if match?(%Plug.Conn.Unfetched{}, conn.body_params) and Temper.Portable.parses_body(conn.method) do
+  if match?(%kind{} when kind in :temper_unfetched_types, conn.body_params) and Temper.Portable.parses_body(conn.method) do
     conn = Temper.Connection.fetch_query_params(conn, query)
 
     case List.keyfind(conn.req_headers, "content-type", 0) do
@@ -99,5 +99,5 @@ defp merge_params(conn, body, query) do
   %{conn | params: Temper.Portable.parser_params(conn.query_params, existing, body, path)}
 end
 
-defp fetched(%Plug.Conn.Unfetched{}), do: %{}
+defp fetched(%kind{}) when kind in :temper_unfetched_types, do: %{}
 defp fetched(params), do: params

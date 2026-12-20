@@ -297,7 +297,12 @@ enum Binding {
         module: String,
         function: String,
     },
+    Unfetched {
+        module: String,
+        function: String,
+    },
     TestConnection {
+        unfetched: Option<String>,
         module: String,
         function: String,
         split: String,
@@ -663,6 +668,22 @@ impl Generator<'_> {
         let mut definitions = BTreeMap::new();
         let mut states = BTreeMap::<&str, String>::new();
         let mut header_checks = HashSet::new();
+        // Accept host and generated markers on input. Construction is opt-in
+        // because callers may pattern match the upstream struct by module.
+        let markers: Vec<_> = bindings
+            .iter()
+            .filter_map(|binding| match binding {
+                Binding::Unfetched { module, .. } => Some(module.as_str()),
+                _ => None,
+            })
+            .collect();
+        let marker_types = format!(
+            "[{}]",
+            std::iter::once("Plug.Conn.Unfetched")
+                .chain(markers.iter().copied())
+                .collect::<Vec<_>>()
+                .join(", ")
+        );
         let mut modules = BTreeMap::<&str, Vec<String>>::new();
         for (index, binding) in bindings.iter().enumerate() {
             let (module, function) = match binding {
@@ -780,6 +801,7 @@ impl Generator<'_> {
                     module, function, ..
                 }
                 | Binding::Inform { module, function }
+                | Binding::Unfetched { module, function }
                 | Binding::TestConnection {
                     module, function, ..
                 }
@@ -821,7 +843,7 @@ impl Generator<'_> {
                 ));
             }
             let (name, arity, mut body) = self
-                .binding(m, function, binding)
+                .binding(m, function, binding, &marker_types)
                 .map_err(|e| format!("{context}: {e}"))?;
             let iodata;
             let merge;
@@ -1177,6 +1199,14 @@ impl Generator<'_> {
                     ("encode_basic_auth", 2),
                 ],
                 Binding::RequestId { .. } => &[("init", 1), ("generate_request_id", 0)],
+                Binding::Unfetched { .. } => &[
+                    ("__struct__", 0),
+                    ("__struct__", 1),
+                    ("get", 3),
+                    ("get_and_update", 3),
+                    ("pop", 2),
+                    ("unavailable", 3),
+                ],
                 Binding::TestConnection { .. } => &[
                     ("request_fields", 4),
                     ("metadata", 3),
@@ -1613,6 +1643,7 @@ impl Generator<'_> {
                 }
             }
             if let Binding::TestConnection {
+                unfetched,
                 module,
                 query_module,
                 client,
@@ -1648,10 +1679,23 @@ impl Generator<'_> {
                         "{FILE}: invalid or conflicting test client module {client}"
                     ));
                 }
+                let initial = if let Some(name) = unfetched {
+                    if !markers.contains(&name.as_str()) {
+                        return Err(format!(
+                            "{FILE}: test_connection requires an unfetched binding in {name}"
+                        ));
+                    }
+                    format!(
+                        "%Plug.Conn{{cookies: %{name}{{aspect: :cookies}}, req_cookies: %{name}{{aspect: :cookies}}}}"
+                    )
+                } else {
+                    "%Plug.Conn{}".to_owned()
+                };
                 let mut client_functions = vec![
                     include_str!("test_client.ex")
                         .trim_end()
-                        .replace("Temper.Adapter", module),
+                        .replace("Temper.Adapter", module)
+                        .replace("%Plug.Conn{}", &initial),
                 ];
                 if let Some(helpers) = helpers {
                     let connection = &helpers.connection;
@@ -1673,7 +1717,12 @@ impl Generator<'_> {
                             "{FILE}: test helpers require put_private and session operations in {connection}"
                         ));
                     }
-                    client_functions.push(self.test_cookie_helpers(m, helpers, response)?);
+                    client_functions.push(self.test_cookie_helpers(
+                        m,
+                        helpers,
+                        response,
+                        &marker_types,
+                    )?);
                     client_functions.push(format!(
                         r#"@deprecated "Please use `import {client}` and `import {connection}` directly instead."
 defmacro __using__(_) do
@@ -1885,6 +1934,7 @@ end"#
                 b,
                 Binding::ModuleResolver { .. }
                     | Binding::ByteEscape { .. }
+                    | Binding::Unfetched { .. }
                     | Binding::Exception { .. }
                     | Binding::ExceptionWrapper { .. }
                     | Binding::QueryPair { .. }
@@ -1950,6 +2000,10 @@ end"#
             protocols.push(Self::render_protocol(name,
                 "@type action :: %{label: String.t(), handler: {module(), atom(), list()}}\n@spec status(t()) :: integer()\ndef status(exception)\n@spec actions(t()) :: [action()]\ndef actions(exception)", Some(&body)));
         }
+        // Struct syntax needs the marker module compiled before a client
+        // constructs it. Preserve lexical order within each group.
+        let mut modules: Vec<_> = modules.into_iter().collect();
+        modules.sort_by_key(|(name, _)| !markers.contains(name));
         let text = protocols
             .into_iter()
             .chain(modules.into_iter().map(|(module, mut functions)| {
@@ -2515,6 +2569,7 @@ end"#
         m: &Module,
         helpers: &TestHelpers,
         response: &str,
+        marker_types: &str,
     ) -> Result<String, String> {
         let (delete, _, _, remove) = self.exported_binding(m, &helpers.delete_cookie)?;
         if !self.p.decls.type_params(delete).is_empty()
@@ -2543,7 +2598,8 @@ end"#
             .replace("Temper.Connection", &helpers.connection)
             .replace("Temper.Portable.delete_request_cookie", &target(delete))
             .replace("Temper.Portable.response_cookies", &target(overlay))
-            .replace("Temper.Portable.init_test_session", &target(init)))
+            .replace("Temper.Portable.init_test_session", &target(init))
+            .replace(":temper_unfetched_types", marker_types))
     }
 
     // Return the only field value that can require work, plus the hit
@@ -2601,6 +2657,7 @@ end"#
         m: &Module,
         function: &str,
         binding: &Binding,
+        marker_types: &str,
     ) -> Result<(String, usize, String), String> {
         let exported = |function: &str| self.exported_binding(m, function);
         let path_splitter = |split: &str| -> Result<String, String> {
@@ -2953,7 +3010,8 @@ end"
                     .replace(
                         "Temper.Portable.accepts_media",
                         &format!("{}.{}", self.root, self.names.get(accept)),
-                    );
+                    )
+                    .replace(":temper_unfetched_types", marker_types);
                 return Ok(("call".into(), 2, format!("{code}\n\n{traversal}")));
             }
             Binding::JsonParser {
@@ -3108,7 +3166,8 @@ end"
                     .replace("Temper.Utils", utils)
                     .replace("Temper.Connection", connection)
                     .replace("Temper.Forward", forward)
-                    .replace("Temper.Wrapper", wrapper);
+                    .replace("Temper.Wrapper", wrapper)
+                    .replace(":temper_unfetched_types", marker_types);
                 return Ok(("match_path".into(), 1, code));
             }
             Binding::RouterUtils {
@@ -3355,7 +3414,8 @@ end"
                 let code = include_str!("fetch_query.ex")
                     .trim_end()
                     .replace("Temper.Portable.query_params", &target)
-                    .replace("Temper.Decoder.decode", &format!("{query_module}.decode"));
+                    .replace("Temper.Decoder.decode", &format!("{query_module}.decode"))
+                    .replace(":temper_unfetched_types", marker_types);
                 return Ok(("fetch_query_params".into(), 2, code));
             }
             Binding::Inform { .. } => {
@@ -3375,7 +3435,28 @@ end"
                     .replace("Temper.Portable.inform_action", &target);
                 return Ok(("inform".into(), 3, code));
             }
+            Binding::Unfetched { .. } => {
+                if sig.params
+                    != [
+                        TypeId::STRING,
+                        TypeId::STRING,
+                        TypeId::STRING,
+                        TypeId::BOOLEAN,
+                    ]
+                    || sig.result != TypeId::STRING
+                {
+                    return Err(
+                        "expected unfetched formatter (String, String, String, Boolean): String"
+                            .into(),
+                    );
+                }
+                let code = include_str!("unfetched.ex")
+                    .trim_end()
+                    .replace("Temper.Portable.unfetched_message", &target);
+                return Ok(("fetch".into(), 2, code));
+            }
             Binding::TestConnection {
+                unfetched,
                 split,
                 query_module,
                 ..
@@ -3393,7 +3474,11 @@ end"
                     .trim_end()
                     .replace("Temper.Query", query_module)
                     .replace("Temper.Portable.test_params", &target)
-                    .replace("Temper.Portable.split_path", &path_splitter(split)?);
+                    .replace("Temper.Portable.split_path", &path_splitter(split)?)
+                    .replace(
+                        "Plug.Conn.Unfetched",
+                        unfetched.as_deref().unwrap_or("Plug.Conn.Unfetched"),
+                    );
                 return Ok(("conn".into(), 4, code));
             }
             Binding::TestTransport { read, .. } => {
@@ -3611,7 +3696,8 @@ end"
                 }
                 let code = include_str!("response_cookie.ex")
                     .trim_end()
-                    .replace("Temper.Portable.cookie_options", &target);
+                    .replace("Temper.Portable.cookie_options", &target)
+                    .replace(":temper_unfetched_types", marker_types);
                 return Ok(("put_resp_cookie".into(), 4, code));
             }
             Binding::ErrorHandler {
@@ -4109,7 +4195,8 @@ end"#
                     .replace(
                         "Temper.Portable.response_cookies",
                         &format!("{}.{}", self.root, self.names.get(overlay)),
-                    );
+                    )
+                    .replace(":temper_unfetched_types", marker_types);
                 return Ok(("fetch_cookies".into(), 2, code));
             }
             Binding::CookieEncoder { expiry, .. } => {

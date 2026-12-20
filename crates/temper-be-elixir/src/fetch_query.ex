@@ -1,9 +1,9 @@
 def fetch_query_params(conn, opts \\ [])
 
 def fetch_query_params(
-      %Plug.Conn{query_params: %Plug.Conn.Unfetched{}, query_string: raw} = conn,
+      %Plug.Conn{query_params: %kind{}, query_string: raw} = conn,
       opts
-    ) do
+    ) when kind in :temper_unfetched_types do
   limit = Keyword.get(opts, :length, 1_000_000)
   size = byte_size(raw)
 
@@ -23,7 +23,7 @@ def fetch_query_params(
 
   existing =
     case conn.params do
-      %Plug.Conn.Unfetched{} -> nil
+      %kind{} when kind in :temper_unfetched_types -> nil
       %{} = params -> params
     end
 

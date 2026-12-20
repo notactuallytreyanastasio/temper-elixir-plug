@@ -1,6 +1,6 @@
 def fetch_cookies(conn, opts \\ [])
 
-def fetch_cookies(%Plug.Conn{req_cookies: %Plug.Conn.Unfetched{}} = conn, opts) do
+def fetch_cookies(%Plug.Conn{req_cookies: %kind{}} = conn, opts) when kind in :temper_unfetched_types do
   headers = for {"cookie", value} <- conn.req_headers, do: value
   request = Temper.Portable.request_cookies(headers)
   changes = for {key, attrs} <- conn.resp_cookies, do: {key, Map.get(attrs, :value) || nil}
@@ -34,7 +34,7 @@ end
 
 def get_cookies(conn) do
   case conn.cookies do
-    %Plug.Conn.Unfetched{} -> raise ArgumentError, "cookies not fetched, call fetch_cookies/2"
+    %kind{} when kind in :temper_unfetched_types -> raise ArgumentError, "cookies not fetched, call fetch_cookies/2"
     %{} = cookies -> cookies
   end
 end

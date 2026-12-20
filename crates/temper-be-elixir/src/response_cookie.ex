@@ -43,7 +43,7 @@ defp write_cookie(conn, key, options, required, update) do
     %{state: state} when state not in @unsent ->
       raise Plug.Conn.AlreadySentError
 
-    %{cookies: %Plug.Conn.Unfetched{}} ->
+    %{cookies: %kind{}} when kind in :temper_unfetched_types ->
       %{conn | resp_cookies: response}
 
     %{cookies: cookies} ->

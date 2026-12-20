@@ -1,6 +1,6 @@
 @spec delete_req_cookie(Plug.Conn.t(), binary()) :: Plug.Conn.t()
-def delete_req_cookie(%Plug.Conn{req_cookies: %Plug.Conn.Unfetched{}} = conn, key)
-    when is_binary(key) do
+def delete_req_cookie(%Plug.Conn{req_cookies: %kind{}} = conn, key)
+    when kind in :temper_unfetched_types and is_binary(key) do
   %{conn | req_headers: Temper.Portable.delete_request_cookie(conn.req_headers, key)}
 end
 

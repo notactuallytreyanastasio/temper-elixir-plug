@@ -52,7 +52,7 @@ def __prepare__(conn, path, params, private, assigns, callback) do
   route = Temper.Portable.nested_route(base, path)
 
   merge = fn
-    %Plug.Conn.Unfetched{} -> params
+    %kind{} when kind in :temper_unfetched_types -> params
     fetched -> Map.merge(fetched, params)
   end
 
