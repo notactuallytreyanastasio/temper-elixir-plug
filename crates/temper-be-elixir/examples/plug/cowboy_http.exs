@@ -110,7 +110,8 @@ defmodule CowboyHTTPTest do
           for framing <- [:fixed, :chunked] do
             parser_http1(transport, client, port, framing)
             prefix_http1(transport, client, port, framing)
-            consume_http1(transport, client, port, framing)
+            consume_http1(transport, client, port, framing, false)
+            consume_http1(transport, client, port, framing, true)
             disconnect(transport, client, port, framing)
 
             assert post(transport, client, port, "/echo/42") ==
@@ -283,7 +284,7 @@ defmodule CowboyHTTPTest do
       end
 
     body =
-      if method == "HEAD" or status in [103, 304] do
+      if method == "HEAD" or status in [100, 103, 304] do
         assert prefix == ""
         ""
       else
@@ -433,7 +434,7 @@ defmodule CowboyHTTPTest do
   @hint {"link", "</job.css>; rel=preload; as=style"}
   @suffix <<13, 10, 128, 0, 255>>
 
-  defp send_prefix_http1(transport, socket, framing, subtype, suffix) do
+  defp send_prefix_http1(transport, socket, framing, subtype, suffix, expect \\ false) do
     {header, first, tail} =
       case framing do
         :fixed ->
@@ -446,19 +447,25 @@ defmodule CowboyHTTPTest do
     :ok =
       transport.send(socket, [
         "POST /prefix HTTP/1.1\r\nhost: localhost\r\ncontent-type: application/#{subtype}\r\n",
+        if(expect, do: "expect: 100-continue\r\n", else: ""),
         header,
-        "\r\n\r\n",
-        first
+        "\r\n\r\n"
       ])
 
+    if expect do
+      {fields, ""} = http1_response(transport, socket, "POST", 100)
+      refute @hint in fields
+    end
+
+    :ok = transport.send(socket, first)
     tail
   end
 
-  defp consume_http1(transport, client, port, framing) do
+  defp consume_http1(transport, client, port, framing, expect) do
     {:ok, socket} = transport.connect(@localhost, port, [:binary, active: false] ++ client, 5000)
 
     try do
-      tail = send_prefix_http1(transport, socket, framing, "consume", @suffix)
+      tail = send_prefix_http1(transport, socket, framing, "consume", @suffix, expect)
       {fields, ""} = http1_response(transport, socket, "POST", 103)
       assert @hint in fields
       :ok = transport.send(socket, tail)
@@ -473,6 +480,23 @@ defmodule CowboyHTTPTest do
         ])
 
       assert {_, "next:ok"} = http1_response(transport, socket, "POST", 201)
+
+      if expect do
+        # Unsupported media is rejected before the first body read.
+        header = if framing == :fixed, do: "content-length: 7", else: "transfer-encoding: chunked"
+
+        :ok =
+          transport.send(socket, [
+            "POST /echo/declined HTTP/1.1\r\nhost: localhost\r\ncontent-type: text/plain\r\n",
+            "expect: 100-continue\r\nconnection: close\r\n",
+            header,
+            "\r\n\r\n"
+          ])
+
+        {fields, bytes} = http1_response(transport, socket, "POST", 415)
+        check_json(fields, bytes, %{"error" => 415})
+        assert {:error, :closed} = transport.recv(socket, 1, 5000)
+      end
     after
       transport.close(socket)
     end
