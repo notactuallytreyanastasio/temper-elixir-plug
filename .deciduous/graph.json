@@ -2460,6 +2460,16 @@
       "to_change_id": "964d6c31-7fe8-4c5f-b1a0-086c8901bc42",
       "weight": 1.0
     },
+    "5cbc9a1570c4d3b80c8d": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:16:46.828837106+00:00",
+      "edge_id": "5cbc9a1570c4d3b80c8d",
+      "edge_type": "leads_to",
+      "from_change_id": "ce543676-6947-4069-82ce-99619cbe2c4b",
+      "rationale": "Check what reaches clients rather than only test adapter state",
+      "to_change_id": "7834ef5b-9729-4355-81b5-4fe1b6146518",
+      "weight": 1.0
+    },
     "5d3e4c03d8edd422d3fd": {
       "author": "Codex",
       "created_at": "2026-12-20T18:14:18.742532789+00:00",
@@ -3508,6 +3518,16 @@
       "from_change_id": "f2c0d789-bfb2-499b-afad-0ac6507a7ae8",
       "rationale": "The nested recursive mapper only becomes a direct recursive call after proving its wrapper transparent",
       "to_change_id": "8778edf2-aacd-4c4f-85d3-d807c5e915e8",
+      "weight": 1.0
+    },
+    "7d220c45aa6af6c465b6": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:18:14.886040422+00:00",
+      "edge_id": "7d220c45aa6af6c465b6",
+      "edge_type": "leads_to",
+      "from_change_id": "e32b72b5-3c2e-4898-84a3-63a0a478108f",
+      "rationale": "Preserve observed gzip and range semantics while moving policy",
+      "to_change_id": "83df9014-7520-49d8-89f2-8c0f27d453bc",
       "weight": 1.0
     },
     "7d28f23bcab43437b32e": {
@@ -6938,6 +6958,16 @@
       "from_change_id": "d669e0f8-4b57-4306-b9b9-6a44b2949bf7",
       "rationale": "Six editor and stack tests remain alongside ten action cases",
       "to_change_id": "2956eb96-13cd-4dbc-82a8-f748f43fe986",
+      "weight": 1.0
+    },
+    "fa65e5450eb2bfdfa167": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:18:13.791670306+00:00",
+      "edge_id": "fa65e5450eb2bfdfa167",
+      "edge_type": "leads_to",
+      "from_change_id": "7834ef5b-9729-4355-81b5-4fe1b6146518",
+      "rationale": "Verify visible headers, bytes and reuse after HEAD and 304",
+      "to_change_id": "e32b72b5-3c2e-4898-84a3-63a0a478108f",
       "weight": 1.0
     },
     "fad205cab31069e5be55": {
@@ -11669,6 +11699,19 @@
       "title": "Give an explicit Plug application ownership of its cache and upload supervisor",
       "updated_at": "2026-12-20T10:28:09.364214762+00:00"
     },
+    "7834ef5b-9729-4355-81b5-4fe1b6146518": {
+      "author": "Codex",
+      "change_id": "7834ef5b-9729-4355-81b5-4fe1b6146518",
+      "created_at": "2026-12-20T18:16:46.663613789+00:00",
+      "description": "A temporary asset tree is passed through Plug.Builder copy_opts_to_assign. Both wire clients reuse the first response ETag, check inclusive range offsets and lengths, gzip bypass and 404 fallthrough. HEAD and 304 must carry no response body. Keep HTTP/1.1 requests on one socket and reuse HPACK state over HTTP/2.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Verify static responses on persistent sockets with real Cowboy sendfile handling",
+      "updated_at": "2026-12-20T18:16:46.995942843+00:00"
+    },
     "7879a32c-60d7-4302-9739-cfe5b9cbafce": {
       "author": "Robert  Grayson",
       "change_id": "7879a32c-60d7-4302-9739-cfe5b9cbafce",
@@ -12076,6 +12119,19 @@
       "status": "completed",
       "title": "Compile literal scalar map constants once and preserve first key order",
       "updated_at": "2026-12-20T06:28:51.918876916+00:00"
+    },
+    "83df9014-7520-49d8-89f2-8c0f27d453bc": {
+      "author": "Codex",
+      "change_id": "83df9014-7520-49d8-89f2-8c0f27d453bc",
+      "created_at": "2026-12-20T18:18:14.571184563+00:00",
+      "description": "Verify server ordering, wildcard, ranges and unavailable files against upstream Plug.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Port precompressed variant negotiation to Temper",
+      "updated_at": "2026-12-20T18:18:14.571184563+00:00"
     },
     "83ef492f-5208-4e9b-be55-8d222e355513": {
       "author": "Codex",
@@ -14981,9 +15037,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Observe static file delivery through real Cowboy adapters",
-      "updated_at": "2026-12-20T18:14:18.557161911+00:00"
+      "updated_at": "2026-12-20T18:18:14.317398628+00:00"
     },
     "cfb7837b-b94d-49c7-be76-14bec788454a": {
       "author": "Codex",
@@ -15675,6 +15731,20 @@
       "status": "completed",
       "title": "Measure multipart reader buffering across fragmented request bodies",
       "updated_at": "2026-12-20T17:50:07.407231993+00:00"
+    },
+    "e32b72b5-3c2e-4898-84a3-63a0a478108f": {
+      "author": "Codex",
+      "change_id": "e32b72b5-3c2e-4898-84a3-63a0a478108f",
+      "created_at": "2026-12-20T18:18:13.586737229+00:00",
+      "description": "Ten cases per socket across two protocols, cleartext and TLS, three builds. 3 reference, 5 precompiled, 5 downstream transport checks passed. Host and namespaced smoke checks passed separately. 362 replacement exports, 565 tests and 76 doctests passed.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "3812b76e385e0e818dee4919899fa072119dc547"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "120 static asset exchanges matched expected responses on persistent Cowboy sockets",
+      "updated_at": "2026-12-20T18:18:13.985710624+00:00"
     },
     "e3571407-9153-470c-acca-10b52acb4f24": {
       "author": "Codex",
