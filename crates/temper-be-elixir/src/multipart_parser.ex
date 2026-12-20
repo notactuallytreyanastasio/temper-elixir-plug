@@ -22,8 +22,12 @@ def parse(conn, type, subtype, _headers, config) do
     {:next, conn}
   end
 rescue
-  error in [:temper_passthrough] -> reraise error, __STACKTRACE__
-  error -> reraise :temper_parse_error.exception(exception: error), __STACKTRACE__
+  error ->
+    if error.__struct__ in [:temper_passthrough] do
+      reraise error, __STACKTRACE__
+    else
+      reraise :temper_parse_error.exception(exception: error), __STACKTRACE__
+    end
 end
 
 def multipart_to_params(parts, conn, _) do

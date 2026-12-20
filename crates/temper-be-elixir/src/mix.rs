@@ -21,7 +21,9 @@ pub fn project(
     ));
     let mut packages = Vec::new();
     if let Some(host) = host {
-        if host.needs_plug {
+        if host.optional_plug {
+            packages.push(r#"{:plug, "~> 1.18.1", optional: true}"#);
+        } else if host.needs_plug {
             packages.push(r#"{:plug, "~> 1.18.1"}"#);
         }
         if host.needs_plug_crypto {

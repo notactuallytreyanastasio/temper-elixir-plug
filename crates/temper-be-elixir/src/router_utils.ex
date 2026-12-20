@@ -2,7 +2,7 @@ def decode_path_info!(conn) do
   Enum.map(conn.path_info, &URI.decode/1)
 rescue
   e in ArgumentError ->
-    reason = %Plug.Router.MalformedURIError{message: e.message}
+    reason = struct!(Plug.Router.MalformedURIError, message: e.message)
     Temper.Wrapper.reraise(conn, :error, reason, __STACKTRACE__)
 end
 

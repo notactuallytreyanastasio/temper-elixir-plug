@@ -149,6 +149,8 @@ enum Binding {
     PlugApplication(PlugApplication),
     ConnectionStruct {
         #[serde(default)]
+        optional_plug: bool,
+        #[serde(default)]
         errors: BTreeMap<String, String>,
         module: String,
         unfetched: String,
@@ -788,6 +790,7 @@ fn alias_name(name: &str) -> bool {
 pub(crate) struct HostModule {
     pub text: String,
     pub needs_plug: bool,
+    pub optional_plug: bool,
     pub needs_telemetry: bool,
     pub needs_mime: bool,
     pub needs_crypto: bool,
@@ -819,18 +822,21 @@ impl Generator<'_> {
         let bindings: Vec<Binding> =
             serde_json::from_str(&file.text).map_err(|e| format!("{FILE}: {e}"))?;
         let mut native = None;
+        let mut optional_plug = false;
         let default_errors = BTreeMap::new();
         let mut errors = &default_errors;
         for binding in &bindings {
             if let Binding::ConnectionStruct {
                 module,
                 unfetched,
+                optional_plug: optional,
                 errors: selected,
             } = binding
             {
                 if native.replace((module, unfetched)).is_some() {
                     return Err(format!("{FILE}: duplicate connection_struct"));
                 }
+                optional_plug = *optional;
                 errors = selected;
             }
         }
@@ -1777,7 +1783,9 @@ impl Generator<'_> {
             };
         for (host, target) in errors {
             let status = match host.as_str() {
-                "Plug.Conn.InvalidQueryError" | "Plug.Static.InvalidPathError" => Some(400),
+                "Plug.Conn.InvalidQueryError"
+                | "Plug.Static.InvalidPathError"
+                | "Plug.Router.MalformedURIError" => Some(400),
                 "Plug.Conn.AlreadySentError"
                 | "Plug.Conn.CookieOverflowError"
                 | "Plug.Conn.InvalidHeaderError"
@@ -2609,6 +2617,7 @@ end"#
         Ok(Some(HostModule {
             text,
             needs_plug,
+            optional_plug,
             needs_telemetry,
             needs_mime: bindings.iter().any(|b| {
                 matches!(
