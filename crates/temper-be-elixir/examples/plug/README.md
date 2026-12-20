@@ -47,8 +47,8 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 63 tests include the same three Cowboy checks, five router checks,
-two MIME checks, fourteen multipart checks, seventeen CSRF checks, fifteen Debugger checks, five connection cases, consolidated dispatch to both Inspect implementations and
+status overrides for 418 and 998. Its 65 tests include the same three Cowboy checks, five router checks,
+two MIME checks, fourteen multipart checks, seventeen CSRF checks, fifteen Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
 `Code.with_diagnostics/1`, checks the warning and checks that execution
@@ -632,6 +632,27 @@ its struct patterns. To generate the connection itself, add this entry to
 }
 ```
 
+An optional `errors` object on `connection_struct` maps host exception names
+to generated modules. Omitted entries keep the host exception. The
+[native fixture](native_parser_profile.exs) selects all six supported entries
+from the [Temper exception defaults](src/exceptions.temper).
+
+| Host exception | Required generated default |
+| --- | --- |
+| `Plug.Conn.AlreadySentError` | Message only |
+| `Plug.Conn.CookieOverflowError` | Message only |
+| `Plug.Conn.InvalidHeaderError` | Message only |
+| `Plug.Conn.InvalidQueryError` | Message and HTTP 400 |
+| `Plug.Router.InvalidSpecError` | Message only |
+| `Plug.Static.InvalidPathError` | Message and HTTP 400 |
+
+The compiler checks each target against its exception binding, including
+the literal status. Query decoding, query fetching and the debugger rescue
+clause use the same exception identity. An oversized query still sets 414
+and callers can supply their own exception to `decode/4`. The native upstream
+runner redirects assertions to these six modules and checks compiled imports
+for accidental calls to their host counterparts.
+
 The module must already implement the checked `assign/3` and `send_resp/1`
 bindings. The compiler emits the marker first, then the connection and its
 `Inspect` implementation, then clients. The server and test adapters,
@@ -675,8 +696,9 @@ elixir parser_errors.exs native "$lib"
 elixir native_connection.exs "$lib"
 ```
 
-[Five connection tests](native_connection_cases.exs) compare 27 field defaults,
-both constructors, the server adapter, inspection and live response delivery.
+[Six connection tests](native_connection_cases.exs) compare 27 field defaults,
+both constructors, the server adapter, inspection, query exception selection
+and live response delivery.
 The generated module exposes exactly the 72 upstream connection exports.
 Inspection always hides the secret key. As in Plug,
 `limit: :infinity` reveals adapter data. The router test uses a native
@@ -686,7 +708,8 @@ and converts the resulting struct and lazy markers back for Plug.Test.
 
 These conversions are fixture code. Upstream middleware with a
 `%Plug.Conn{}` pattern still requires a host connection. The native build
-uses Plug's missing adapter and several exception types.
+refers to `Plug.MissingAdapter` and constructs a host
+`Plug.Router.MalformedURIError` on a path decoding failure.
 The [native Mix export matrix](NATIVE_API_COVERAGE.md) includes both
 constructors and both Inspect exports. All 60 modules now match on public
 function and macro names and arities. Types, runtime behavior and BEAM
@@ -753,7 +776,7 @@ These checks compare declarations. They do not prove that every value at
 runtime satisfies a declared type.
 
 The [native reference inventory](NATIVE_API_COVERAGE.md#upstream-plug-references)
-tracks seven direct imports from Plug and zero upstream behaviour declarations.
+tracks one direct import from Plug and zero upstream behaviour declarations.
 With `connection_struct`, the compiler selects a unique validated provider
 for each of `Plug`, `Plug.Parsers`, `Plug.Conn.Adapter` and `Plug.Session.Store`.
 It emits providers before consumers, including Plug before Parsers. An
@@ -763,8 +786,10 @@ in place. Builder uses the same provider for its quoted `@behaviour` and
 including the exception protocol implementation, compile a Builder consumer
 that overrides both callbacks and check Elixir's warning for missing `call/2`.
 
-Six imports construct exceptions. The seventh looks up the upstream exception
-protocol implementation so custom dispatch still works. The host package has
+The remaining import, `Plug.Exception.impl_for/1`, looks up host protocol
+implementations for exceptions without a generated implementation. The Mix
+consumer checks both custom status and action dispatch with consolidated
+protocols. Generated implementations take precedence. The host package has
 17 direct imports and 17 behaviour declarations. The reports inspect compiled
 BEAM imports and attributes. Dynamic calls, struct identity and compile-time
 macro dependencies still need independent tests.
@@ -798,6 +823,30 @@ git diff -- NATIVE_API_COVERAGE.md
 ERL_LIBS="$build/lib" elixir api_coverage.exs --connection
 ERL_LIBS="$build/lib" elixir upstream.exs /path/to/plug-1.18.1 connection "$work/upstream"
 ```
+
+To check package independence after that native build, run these probes
+separately with only the three supporting dependencies on the code path.
+
+```sh
+isolated=$(mktemp -d)
+for app in mime plug_crypto telemetry; do
+  ln -s "$build/lib/$app" "$isolated/$app"
+done
+lib="$work/connection/temper.out/elixir/middleware/lib"
+ERL_LIBS="$isolated" elixir -r "$lib/main.ex" -r "$lib/bindings.ex" -e 'IO.puts("compiled")'
+ERL_LIBS="$isolated" elixir -pa "$build/lib/temper_middleware/ebin" -e '
+  false = Code.ensure_loaded?(Plug)
+  IO.inspect(Application.ensure_all_started(:temper_middleware))
+  IO.inspect(Temper.Plug.Conn.Query.decode("x=1"))
+  IO.inspect(Temper.Plug.Exception.status(Temper.Plug.Conn.InvalidQueryError.exception([])))
+'
+```
+
+The first probe currently stops at the host `%Plug.Upload{}` pattern in
+`give_away/3`. The precompiled package still lists `plug.app` as a dependency,
+so application startup fails. Query decoding runs directly from the BEAMs,
+but exception status lookup requires `Plug.Exception.impl_for/1`. These
+checks expose separate compile, startup and runtime dependencies.
 
 | Plug reference | Temper code | Elixir boundary |
 | --- | --- | --- |
@@ -2157,8 +2206,8 @@ before passing opaque host values into generated code.
   decoder states and final values with Plug 1.18.1. The upstream runner
   requires the generated validator call and rejects imports of
   `Plug.Conn.Query` or `Plug.Conn.Utils.validate_utf8!/3`
-  in the generated decoder. The default exception is still
-  `Plug.Conn.InvalidQueryError`.
+  in the generated decoder. The host defaults to `Plug.Conn.InvalidQueryError`.
+  The native fixture selects `Temper.Plug.Conn.InvalidQueryError`.
 * `query_pair` exposes the deprecated single-pair API independently of Plug.
   [Temper](src/query_pair.temper) splits the first opening bracket and
   subsequent `][` separators, keeps earlier scalar assignments, and
