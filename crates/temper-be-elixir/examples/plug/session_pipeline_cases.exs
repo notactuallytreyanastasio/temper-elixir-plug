@@ -71,7 +71,20 @@ defmodule Consumer.SessionPipelineTest do
     ignore: %{@stored | "theme" => "preview"}
   ]
 
-  defp run({client, api, session, pipeline}, phase, edit, stop) do
+  defp deliver(api, ready, status, body, :sent), do: api.send_resp(ready, status, body)
+
+  defp deliver(api, ready, status, body, :chunked) do
+    started = api.send_chunked(ready, status)
+    {:ok, sent} = api.chunk(started, body)
+    sent
+  end
+
+  defp deliver(api, ready, status, body, {:file, path}) do
+    File.write!(path, body)
+    api.send_file(ready, status, path)
+  end
+
+  defp run({client, api, session, pipeline}, phase, edit, stop, delivery) do
     table = :ets.new(:shop, [:private])
     :ets.insert(table, {"existing", @stored, :os.timestamp()})
 
@@ -84,7 +97,26 @@ defmodule Consumer.SessionPipelineTest do
       assert api.get_resp_header(ready, "x-finished") == if(stop, do: [], else: ["yes"])
 
       sent =
-        api.send_resp(ready, if(stop, do: 403, else: 200), JSON.encode!(pipeline.view(ready)))
+        deliver(
+          api,
+          ready,
+          if(stop, do: 403, else: 200),
+          JSON.encode!(pipeline.view(ready)),
+          delivery
+        )
+
+      # Plug.Test accumulates chunks on the connection without sending
+      # the response tuple used for whole bodies and files.
+      response =
+        case delivery do
+          :chunked ->
+            assert sent.state == :chunked
+            {sent.status, sent.resp_headers, sent.resp_body}
+
+          _ ->
+            assert sent.state == if(delivery == :sent, do: :sent, else: :file)
+            client.sent_resp(sent)
+        end
 
       local =
         if phase == :after_send do
@@ -103,19 +135,22 @@ defmodule Consumer.SessionPipelineTest do
         |> session.call(config)
         |> api.fetch_session()
 
-      {client.sent_resp(sent), local, :ets.lookup_element(table, "existing", 2),
-       api.get_session(next)}
+      {response, local, :ets.lookup_element(table, "existing", 2), api.get_session(next)}
     after
       :ets.delete(table)
     end
   end
 
-  test "halting skips later plugs while callback order determines what survives the send" do
+  @tag :tmp_dir
+  test "halting skips later plugs while callback order determines what survives the send", %{
+    tmp_dir: dir
+  } do
     for {edit, changed} <- @edits,
         stop <- [true, false],
-        phase <- [:immediate, :before_commit, :after_commit, :after_send] do
-      expected = run(@reference, phase, edit, stop)
-      actual = run(@generated, phase, edit, stop)
+        phase <- [:immediate, :before_commit, :after_commit, :after_send],
+        delivery <- [:sent, :chunked, {:file, Path.join(dir, "settings.json")}] do
+      expected = run(@reference, phase, edit, stop, delivery)
+      actual = run(@generated, phase, edit, stop, delivery)
       assert actual === expected
       {{status, headers, body}, local, stored, next} = actual
       assert status == if(stop, do: 403, else: 200)
