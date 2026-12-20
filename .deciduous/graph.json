@@ -70,6 +70,16 @@
       "to_change_id": "6094cdf4-40b0-4c96-baf4-85f31c1c1ccb",
       "weight": 1.0
     },
+    "0367e5e084cfdb1c43d2": {
+      "author": "Codex",
+      "created_at": "2026-12-20T07:57:16.325952355+00:00",
+      "edge_id": "0367e5e084cfdb1c43d2",
+      "edge_type": "leads_to",
+      "from_change_id": "5836e5c7-cda1-4d1a-a6d3-8463424fde80",
+      "rationale": "Keep the seed in the local data flow for synchronous map callbacks",
+      "to_change_id": "7b358c51-e42f-4889-be41-7b3f7b36a543",
+      "weight": 1.0
+    },
     "04be92e97727b10903c7": {
       "author": "Codex",
       "created_at": "2026-12-20T00:31:04.636422600+00:00",
@@ -568,6 +578,16 @@
       "from_change_id": "af533693-30c6-49ad-a4f9-53b8e8e4f2bd",
       "rationale": "Generate idiomatic prefix checks without losing scalar semantics",
       "to_change_id": "03f669de-578e-4fc4-a387-12c543de7119",
+      "weight": 1.0
+    },
+    "21f584b153a146a4ab3b": {
+      "author": "Codex",
+      "created_at": "2026-12-20T07:59:52.261197582+00:00",
+      "edge_id": "21f584b153a146a4ab3b",
+      "edge_type": "leads_to",
+      "from_change_id": "2a624f1e-0fcf-4faa-9976-16eb8187ab39",
+      "rationale": "First remaining fixture failure is the nested constant capture",
+      "to_change_id": "7c7fa6cd-3ace-484b-993c-0181145ef687",
       "weight": 1.0
     },
     "22968c369c81d5e6437b": {
@@ -3950,6 +3970,16 @@
       "to_change_id": "dd9cb7f8-411d-4bf7-b492-1b20c20b331b",
       "weight": 1.0
     },
+    "f0733d6c717ce498eecd": {
+      "author": "Codex",
+      "created_at": "2026-12-20T07:59:52.100024527+00:00",
+      "edge_id": "f0733d6c717ce498eecd",
+      "edge_type": "leads_to",
+      "from_change_id": "7b358c51-e42f-4889-be41-7b3f7b36a543",
+      "rationale": "Verified direct capture and the existing Plug pipeline",
+      "to_change_id": "2a624f1e-0fcf-4faa-9976-16eb8187ab39",
+      "weight": 1.0
+    },
     "f1563c7ad6d9bead7799": {
       "author": "Codex",
       "created_at": "2026-12-20T06:40:32.934307314+00:00",
@@ -5032,6 +5062,20 @@
       "status": "completed",
       "title": "Verify public UTF-8 validation and private fallback against malformed binary inputs",
       "updated_at": "2026-12-20T02:49:02.074428088+00:00"
+    },
+    "2a624f1e-0fcf-4faa-9976-16eb8187ab39": {
+      "author": "Codex",
+      "change_id": "2a624f1e-0fcf-4faa-9976-16eb8187ab39",
+      "created_at": "2026-12-20T07:59:51.842466147+00:00",
+      "description": "CLI regression checks aliases, overflow, empty input, builder snapshots, dead outputs and rejection of multiple captures. 156 CLI tests passed with missing unrelated tools skipped. Clean Clippy, 216 portable checks, 120 Mix, 182 local and both 502 upstream tests plus 76 doctests passed. Plug.Head retains controlled byte parity. 49 interpreter matches, one IR-only and 44 translation gaps. Temporary manual wrapper removal moved functions-locals to self recursion.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "3ada95f29c6ee25d5ace95069b17fefb0877a1a2"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Running sums preserve order and final values through branches and loops",
+      "updated_at": "2026-12-20T07:59:51.979159564+00:00"
     },
     "2a79ecf3-36fa-402e-8aa9-892a66b1a424": {
       "author": "Codex",
@@ -6127,9 +6171,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Carry a captured accumulator through immediate list mapping",
-      "updated_at": "2026-12-20T07:52:03.681618192+00:00"
+      "updated_at": "2026-12-20T07:57:09.968341123+00:00"
     },
     "58af64a6-0a6b-4250-bf87-283feec4c155": {
       "author": "Codex",
@@ -6993,6 +7037,20 @@
       "title": "All 20 cookie store tests run on the generated session pipeline",
       "updated_at": "2026-12-20T07:52:03.537229884+00:00"
     },
+    "7b358c51-e42f-4889-be41-7b3f7b36a543": {
+      "author": "Codex",
+      "change_id": "7b358c51-e42f-4889-be41-7b3f7b36a543",
+      "created_at": "2026-12-20T07:57:10.088657755+00:00",
+      "description": "Recognize a single assignment followed by a return, both total, without callback heap effects. Consume a list snapshot once and bind only live outputs. Keep implicit branch and loop outputs. An empty input preserves the seed. Reject escaping writes, multiple captured updates and mixed heap effects until proven safe.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "3ada95f29c6ee25d5ace95069b17fefb0877a1a2"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Use Enum.map_reduce for one captured local at an immediate map binding",
+      "updated_at": "2026-12-20T07:57:16.149842850+00:00"
+    },
     "7ba584ac-dcbc-4c84-9cd8-c2ef478263af": {
       "author": "Codex",
       "change_id": "7ba584ac-dcbc-4c84-9cd8-c2ef478263af",
@@ -7024,6 +7082,19 @@
       "status": "completed",
       "title": "Propagate copies on reaching paths and check BEAM bytes",
       "updated_at": "2026-12-19T22:43:17.765045924+00:00"
+    },
+    "7c7fa6cd-3ace-484b-993c-0181145ef687": {
+      "author": "Codex",
+      "change_id": "7c7fa6cd-3ace-484b-993c-0181145ef687",
+      "created_at": "2026-12-20T07:59:52.188382344+00:00",
+      "description": "Recognize a direct top-level function whose sole parameter is invoked once unconditionally without arguments and returned. Inline a matching literal with one return expression before state analysis, preserving scope, evaluation order, and diagnostics. Test zero, repeated and conditional calls. Advance functions-locals to recursive handling without suppressing unsupported cases.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Prove exactly-once wrapper calls around nested maps",
+      "updated_at": "2026-12-20T07:59:52.188382344+00:00"
     },
     "7e15a12f-967d-40a7-a74c-48e15434d794": {
       "author": "Codex",

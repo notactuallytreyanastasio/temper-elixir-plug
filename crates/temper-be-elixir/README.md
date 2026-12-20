@@ -266,6 +266,40 @@ handle goes out of scope. For long-lived workloads, bound the lifetime of
 each map or use immutable instances as in the counter example. The previous
 process dictionary API and `temper_release/1` have been removed.
 
+### Mapping with a captured accumulator
+
+A local bound to the result of an immediate list map can carry a running
+total. For example, `prefixes([1, 2, 3])` returns `[1, 3, 6]`.
+
+```temper
+export let prefixes(xs: List<Int>): List<Int> {
+  var sum = 0;
+  let out = xs.map { (n: Int): Int => sum += n; sum };
+  out
+}
+```
+
+The generated function uses the native list and a single integer seed.
+
+```elixir
+def prefixes(xs) do
+  sum = 0
+  {out, _} = Enum.map_reduce(xs, sum, fn n, sum ->
+    sum = temper_wrap((sum + n), 32)
+    {sum, sum}
+  end)
+  out
+end
+```
+
+The callback returns the element to emit and the seed for the next call.
+Here they happen to be equal. If later code reads `sum`, the compiler
+binds `{out, sum}` instead. An empty list leaves the seed unchanged.
+The compiler recognizes a single assignment to a captured local followed
+by a return. Both expressions must be total and the callback must run
+without shared heap state. A `Listed` input can still use a snapshot of
+a shared builder taken before the first iteration.
+
 ## Common subexpression elimination
 
 The emitter can reuse a bound expression while
@@ -428,8 +462,9 @@ The compiler generates host-facing callback modules from an optional
   Collection callbacks operate on snapshots. An inline `map` that reads
   or writes shared state uses `Enum.map_reduce/3`. Each iteration passes
   its updated state to the next, even on a local return. Other collection
-  callbacks still need a body free of shared state. Reassigning captured
-  locals remains unsupported. Ordinary function values work as callbacks,
+  callbacks still need a body free of shared state. For local rebindings, see
+  [mapping with a captured accumulator](#mapping-with-a-captured-accumulator).
+  Other captured writes remain unsupported. Function values work as callbacks,
   with argument order reversed for Elixir folds.
 - `sorted` returns a stable snapshot. `ListBuilder.sort` publishes the
   result to aliases after all comparisons succeed. The generated helper
