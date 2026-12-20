@@ -1290,6 +1290,16 @@
       "to_change_id": "8c4177b7-8e78-4279-b6c4-3e56de0a7c71",
       "weight": 1.0
     },
+    "2b5a4c3c2f72deb8f737": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:18:29.565896818+00:00",
+      "edge_id": "2b5a4c3c2f72deb8f737",
+      "edge_type": "leads_to",
+      "from_change_id": "f7e52738-bde6-45f3-a22b-e37dfba8c9d4",
+      "rationale": "Combine conversion, response and cleanup checks",
+      "to_change_id": "56b7b4d4-af55-435b-b6cc-a1f0cb7570ae",
+      "weight": 1.0
+    },
     "2b8d8db55b82a853c2cc": {
       "author": "Codex",
       "created_at": "2026-12-20T09:45:22.796623210+00:00",
@@ -1590,6 +1600,16 @@
       "to_change_id": "a2035c39-fdc8-4a5c-8eed-ab9ac723de63",
       "weight": 1.0
     },
+    "3548b611f0612036bc38": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:20:07.939738709+00:00",
+      "edge_id": "3548b611f0612036bc38",
+      "edge_type": "leads_to",
+      "from_change_id": "c0d7d9f0-311a-41ed-a01b-f4f6797f5525",
+      "rationale": "Extend callback coverage to parser selection",
+      "to_change_id": "059d348d-ebfa-4a77-9ed5-2f66d84b19cb",
+      "weight": 1.0
+    },
     "36098727b2d482722910": {
       "author": "Codex",
       "created_at": "2026-12-20T05:30:17.569383641+00:00",
@@ -1738,6 +1758,16 @@
       "from_change_id": "ea3997c0-23c3-4393-b36f-9de709bada92",
       "rationale": "Validate probe behavior, signatures and response bytes",
       "to_change_id": "8cfa6788-7cfb-46ba-aea6-1d09277f4694",
+      "weight": 1.0
+    },
+    "3a9ad67757eb3bd7cd04": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:19:39.110815672+00:00",
+      "edge_id": "3a9ad67757eb3bd7cd04",
+      "edge_type": "leads_to",
+      "from_change_id": "6def5238-25ab-4e2f-ac5a-a624c36b1bd1",
+      "rationale": "Verify when application code may run",
+      "to_change_id": "e373f011-71e3-4c0d-8e7c-562d0b6021ff",
       "weight": 1.0
     },
     "3afa2b1e89ad50bc2c2d": {
@@ -7080,6 +7110,16 @@
       "to_change_id": "46195833-8e16-47ff-a091-1188fa11b62e",
       "weight": 1.0
     },
+    "e94e50751845bb047fff": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:19:38.041662953+00:00",
+      "edge_id": "e94e50751845bb047fff",
+      "edge_type": "leads_to",
+      "from_change_id": "56b7b4d4-af55-435b-b6cc-a1f0cb7570ae",
+      "rationale": "Confirm delivery, error propagation and cleanup",
+      "to_change_id": "6def5238-25ab-4e2f-ac5a-a624c36b1bd1",
+      "weight": 1.0
+    },
     "e992c7b69693dc3f08de": {
       "author": "Codex",
       "created_at": "2026-12-20T04:43:40.646886241+00:00",
@@ -7228,6 +7268,16 @@
       "from_change_id": "780d6da6-3865-4d8b-8539-004ba15e14f3",
       "rationale": "The consumer verifies the table and worker lifetimes separately",
       "to_change_id": "b7f59792-32e1-4797-9075-8d35e538ccec",
+      "weight": 1.0
+    },
+    "ed76bc9ac2df866ef4d7": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:20:02.521520283+00:00",
+      "edge_id": "ed76bc9ac2df866ef4d7",
+      "edge_type": "leads_to",
+      "from_change_id": "e373f011-71e3-4c0d-8e7c-562d0b6021ff",
+      "rationale": "Check two extra rejection paths across subtypes and exits",
+      "to_change_id": "c0d7d9f0-311a-41ed-a01b-f4f6797f5525",
       "weight": 1.0
     },
     "eda5166358c0fc933d43": {
@@ -7928,6 +7978,19 @@
       "status": "completed",
       "title": "Generate the four deprecated Plug.MIME exports using typed MIME calls",
       "updated_at": "2026-12-20T11:27:06.645755604+00:00"
+    },
+    "059d348d-ebfa-4a77-9ed5-2f66d84b19cb": {
+      "author": "Codex",
+      "change_id": "059d348d-ebfa-4a77-9ed5-2f66d84b19cb",
+      "created_at": "2026-12-20T19:20:07.796470418+00:00",
+      "description": "Check option precedence and init order, updated connections through :next, successful and failed parser short circuits, pass rules and invalid inputs, including body and response side effects.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Compare custom parser chains and short circuit behavior against Plug",
+      "updated_at": "2026-12-20T19:20:07.796470418+00:00"
     },
     "05d59b63-e73b-49a1-8b54-44ca8f8a144b": {
       "author": "Codex",
@@ -11279,6 +11342,19 @@
       "title": "Native connection constructors and Inspect match the checked Plug 1.18.1 cases",
       "updated_at": "2026-12-20T11:05:03.690325653+00:00"
     },
+    "56b7b4d4-af55-435b-b6cc-a1f0cb7570ae": {
+      "author": "Codex",
+      "change_id": "56b7b4d4-af55-435b-b6cc-a1f0cb7570ae",
+      "created_at": "2026-12-20T19:18:29.402308574+00:00",
+      "description": "Check invocation count, reversed part order and headers, extra arguments, response mutations, public exception protocol and original throw or exit reasons. Inspect temporary files before and after request exit for each case.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Compare observable custom multipart converter outcomes in isolated request tasks",
+      "updated_at": "2026-12-20T19:18:29.402308574+00:00"
+    },
     "56e45f69-3005-4721-acf4-29ac3bc93883": {
       "author": "Codex",
       "change_id": "56e45f69-3005-4721-acf4-29ac3bc93883",
@@ -12360,6 +12436,20 @@
       "status": "completed",
       "title": "Bind named results and forward matching state pairs",
       "updated_at": "2026-12-19T21:09:16.267595797+00:00"
+    },
+    "6def5238-25ab-4e2f-ac5a-a624c36b1bd1": {
+      "author": "Codex",
+      "change_id": "6def5238-25ab-4e2f-ac5a-a624c36b1bd1",
+      "created_at": "2026-12-20T19:19:37.792441235+00:00",
+      "description": "28 application cases per consumer. Both Mix profiles passed with warnings treated as errors, 273 host checks and 110 native.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "a9465627e35bbf48382f67577b0861f6ff079030"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "All seven converter outcomes agree with Plug on both subtypes and task exit modes",
+      "updated_at": "2026-12-20T19:19:38.503805722+00:00"
     },
     "6f09af26-ca43-4ffe-bc76-7400ae69abbd": {
       "author": "Codex",
@@ -15591,6 +15681,20 @@
       "title": "Verify generated ErrorHandler with upstream router and independent Mix consumer",
       "updated_at": "2026-12-20T04:14:57.015416962+00:00"
     },
+    "c0d7d9f0-311a-41ed-a01b-f4f6797f5525": {
+      "author": "Codex",
+      "change_id": "c0d7d9f0-311a-41ed-a01b-f4f6797f5525",
+      "created_at": "2026-12-20T19:20:02.379130099+00:00",
+      "description": "36 custom multipart cases per consumer, bringing the matrix to 968. Full Mix suites passed with warnings treated as errors. 273 host tests, 110 native tests.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "506a3e6ccf4a9730d7c9383221992bc0d66f82cb"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Custom converters run once on valid bodies and never on invalid or exact-limit bodies",
+      "updated_at": "2026-12-20T19:20:02.686357729+00:00"
+    },
     "c0d9415d-71de-40a1-b3ba-8142afc8c4e3": {
       "author": "Codex",
       "change_id": "c0d9415d-71de-40a1-b3ba-8142afc8c4e3",
@@ -17101,6 +17205,19 @@
       "title": "Verify request streaming through Plug.Builder and Plug.Parsers",
       "updated_at": "2026-12-20T02:04:54.412635850+00:00"
     },
+    "e373f011-71e3-4c0d-8e7c-562d0b6021ff": {
+      "author": "Codex",
+      "change_id": "e373f011-71e3-4c0d-8e7c-562d0b6021ff",
+      "created_at": "2026-12-20T19:19:38.879148082+00:00",
+      "description": "Use a twenty-byte body with twenty and twenty-one byte limits. Check that invalid UTF-8 after a file and an exact size limit suppress callback invocation entirely.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Distinguish parser rejection from rejection by a converter",
+      "updated_at": "2026-12-20T19:19:38.879148082+00:00"
+    },
     "e38c091b-a031-454b-8756-b47e69b7a841": {
       "author": "Codex",
       "change_id": "e38c091b-a031-454b-8756-b47e69b7a841",
@@ -17907,9 +18024,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Exercise user-provided multipart converters through the full request pipeline",
-      "updated_at": "2026-12-20T19:15:03.318394749+00:00"
+      "updated_at": "2026-12-20T19:20:02.870604294+00:00"
     },
     "f837a062-25ea-4afe-a161-2b7a29f41602": {
       "author": "Codex",
