@@ -1150,6 +1150,16 @@
       "to_change_id": "94792105-a7fb-4ddc-91c1-18f6eb60516e",
       "weight": 1.0
     },
+    "290f181ac93c902ba5ca": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:59:01.292898339+00:00",
+      "edge_id": "290f181ac93c902ba5ca",
+      "edge_type": "leads_to",
+      "from_change_id": "4a49e41e-b5c0-4090-b96c-7e5aab07302e",
+      "rationale": "Broaden observable error output coverage beyond transport termination",
+      "to_change_id": "eb4ba7ef-c57f-4cee-b618-3fad7b487eaf",
+      "weight": 1.0
+    },
     "2983a7bf5bca48b36be9": {
       "author": "Codex",
       "created_at": "2026-12-20T18:57:08.855994015+00:00",
@@ -4660,6 +4670,16 @@
       "to_change_id": "23368cae-19bb-439d-901e-0f3f20e2d736",
       "weight": 1.0
     },
+    "9a9b05a063de5f4dd224": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:59:37.671099724+00:00",
+      "edge_id": "9a9b05a063de5f4dd224",
+      "edge_type": "leads_to",
+      "from_change_id": "eb4ba7ef-c57f-4cee-b618-3fad7b487eaf",
+      "rationale": "Exercise both response formats for each failure",
+      "to_change_id": "8ece1b34-9b34-47bb-9886-772e60db8f78",
+      "weight": 1.0
+    },
     "9b02f6ffa498db6aa492": {
       "author": "Codex",
       "created_at": "2026-12-20T16:55:32.574286881+00:00",
@@ -7318,6 +7338,16 @@
       "from_change_id": "c3e727c2-f8b0-4948-9408-bdd623eee58a",
       "rationale": "Use the wrapper in an actual error-handling pipeline.",
       "to_change_id": "63cafb30-26e7-4078-8352-3e67b44d36c5",
+      "weight": 1.0
+    },
+    "f8f36c77f0aa4e25030d": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:59:38.697862392+00:00",
+      "edge_id": "f8f36c77f0aa4e25030d",
+      "edge_type": "leads_to",
+      "from_change_id": "8ece1b34-9b34-47bb-9886-772e60db8f78",
+      "rationale": "Direct rendering takes a supplied status",
+      "to_change_id": "aa217cf8-cd38-4079-8ce5-e6d16258afb6",
       "weight": 1.0
     },
     "f951fcea98bc14ba4218": {
@@ -13277,6 +13307,20 @@
       "title": "Five CSRF state and configuration exports pass isolated and packaged checks",
       "updated_at": "2026-12-20T12:16:00.492885188+00:00"
     },
+    "8ece1b34-9b34-47bb-9886-772e60db8f78": {
+      "author": "Codex",
+      "change_id": "8ece1b34-9b34-47bb-9886-772e60db8f78",
+      "created_at": "2026-12-20T18:59:37.471227194+00:00",
+      "description": "Compare sent headers, status and complete HTML and Markdown bodies for six supplied failures. 34 HTML and 14 Markdown responses per profile. 265 host tests and 103 native tests passed.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "c64054b9400c951ba9b212a2f8a8c7e359f79956"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Both Mix profiles match all 12 additional POST error responses",
+      "updated_at": "2026-12-20T18:59:38.024012702+00:00"
+    },
     "8f29f8d4-1ef3-40ae-a9a0-d32b22996aca": {
       "author": "Codex",
       "change_id": "8f29f8d4-1ef3-40ae-a9a0-d32b22996aca",
@@ -14352,6 +14396,19 @@
       "status": "completed",
       "title": "Move response delivery off the upstream sender",
       "updated_at": "2026-12-19T23:57:44.600530782+00:00"
+    },
+    "aa217cf8-cd38-4079-8ce5-e6d16258afb6": {
+      "author": "Codex",
+      "change_id": "aa217cf8-cd38-4079-8ce5-e6d16258afb6",
+      "created_at": "2026-12-20T18:59:38.418019107+00:00",
+      "description": "Send real exceptions, structured throws and nested exits through a debugger endpoint. Check the original failure reaches the caller and the response is sent exactly once.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Verify endpoint status selection and exception propagation",
+      "updated_at": "2026-12-20T18:59:38.418019107+00:00"
     },
     "aa5f93d3-cc31-4f43-b0c2-c1272b29235b": {
       "author": "Codex",
@@ -16960,6 +17017,18 @@
       "status": "completed",
       "title": "Verify decoding without Plug query imports across 512 mixed shapes and seven additional doctests",
       "updated_at": "2026-12-20T02:24:44.837217212+00:00"
+    },
+    "eb4ba7ef-c57f-4cee-b618-3fad7b487eaf": {
+      "author": "Codex",
+      "change_id": "eb4ba7ef-c57f-4cee-b618-3fad7b487eaf",
+      "created_at": "2026-12-20T18:59:01.024056447+00:00",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "goal",
+      "status": "completed",
+      "title": "Compare rendered Plug errors and nested exits in both consumer profiles",
+      "updated_at": "2026-12-20T18:59:37.833724468+00:00"
     },
     "eb52c2c4-ba5d-439e-8203-60be1343bd7b": {
       "author": "Codex",
