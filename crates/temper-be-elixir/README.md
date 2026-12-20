@@ -269,29 +269,24 @@ dependency initialization remains unsupported.
 
 ## Writing JSON with std/json
 
-The [profile response](examples/plug/src/profile.temper) uses a concrete
-`JsonTextProducer` with its default interchange context.
+The [profile response](examples/plug/src/profile.temper) uses two
+`@json` types. An anonymous profile includes `"name":null`. An unversioned
+response omits the revision field entirely. A versioned response includes
+it even when the value is zero.
 
 ```temper
 let { JsonTextProducer } = import("std/json");
 
-// Keep the wire representation independent of how a session stores a name.
+@json class Profile(public name: String?, public token: String) {}
+@json class VersionedProfile(public name: String?, public token: String, public revision: Int64) {}
+
 export let versionedProfileJson(name: String?, token: String, revision: Int64?): String throws Bubble {
   let out = new JsonTextProducer();
-  out.startObject();
-  out.objectKey("name");
-  if (name == null) {
-    out.nullValue();
+  if (revision == null) {
+    Profile.jsonAdapter().encodeToJson(new Profile(name, token), out);
   } else {
-    out.stringValue(name);
+    VersionedProfile.jsonAdapter().encodeToJson(new VersionedProfile(name, token, revision), out);
   }
-  out.objectKey("token");
-  out.stringValue(token);
-  if (revision != null) {
-    out.objectKey("revision");
-    out.int64Value(revision);
-  }
-  out.endObject();
   out.toJsonString()
 }
 ```
@@ -301,28 +296,26 @@ The generated function returns the JSON string and the updated state.
 ```elixir
 def versioned_profile_json(state, name, token, revision) do
   {out, state} = temper_json_new(state)
-  state = temper_json_emit(state, out, :object)
-  state = temper_json_emit(state, out, {:key, temper_json_quote("name")})
-  state = if is_nil(name) do
-    state = temper_json_emit(state, out, {:value, "null"})
+  state = if is_nil(revision) do
+    json_adapter = Profile.json_adapter()
+    profile = Profile.new(name, token)
+    {_, state} = temper_json_encode(state, json_adapter, profile, out)
     state
   else
-    state = temper_json_emit(state, out, {:value, temper_json_quote(name)})
+    json_adapter_2 = VersionedProfile.json_adapter()
+    versioned_profile = VersionedProfile.new(name, token, revision)
+    {_, state} = temper_json_encode(state, json_adapter_2, versioned_profile, out)
     state
   end
-  state = temper_json_emit(state, out, {:key, temper_json_quote("token")})
-  state = temper_json_emit(state, out, {:value, temper_json_quote(token)})
-  state = if (not is_nil(revision)) do
-    state = temper_json_emit(state, out, {:key, temper_json_quote("revision")})
-    state = temper_json_emit(state, out, {:value, Elixir.Kernel.to_string(revision)})
-    state
-  else
-    state
-  end
-  state = temper_json_emit(state, out, :end_object)
   {temper_json_finish(state, out), state}
 end
 ```
+
+A generated adapter writes through `JsonProducer`. The same event can
+write text or build a syntax tree. In the latter case an Int64 stays an
+Int64 even when its value fits in an Int32. The tree producer keeps a
+stack of nodes, so taking a snapshot before closing an array bubbles
+without discarding its contents.
 
 A producer has its own entry in the explicit state map. Aliases share
 that entry. A stack tracks open arrays, object keys and completed values.
@@ -345,15 +338,19 @@ with both a name and a token. It accepts JSON null as the name. Missing
 keys, an incorrect type or malformed input bubble to the caller.
 
 ```temper
-let { parseJson, JsonObject, JsonNull, JsonString } = import("std/json");
+let { parseJson, NullInterchangeContext } = import("std/json");
 
 export let readProfile(text: String): Pair<String?, String> throws Bubble {
-  let obj = parseJson(text) as JsonObject;
-  let value = obj.propertyValueOrBubble("name");
-  let name: String? = if (value is JsonNull) { null } else { (value as JsonString).content };
-  let token = (obj.propertyValueOrBubble("token") as JsonString).content;
-  new Pair(name, token)
+  let profile = Profile.jsonAdapter().decodeFromJson(parseJson(text), NullInterchangeContext.instance);
+  new Pair(profile.name, profile.token)
 }
+```
+
+```elixir
+def read_profile(text) do
+  profile = temper_json_decode(Profile.json_adapter(), temper_json_parse(text, :tree), :json_context)
+  {profile.name, profile.token}
+end
 ```
 
 The generated `read_profile/1` takes a binary and returns a pair such as
@@ -385,8 +382,20 @@ order and duplicate names. For example, `{ "x": 1.20, "a": null, "x": 3 }`
 becomes `{"x":1.2,"a":null,"x":3}`. Use the tree parser to validate input.
 A text producer can emit a completed value despite trailing garbage.
 Recovery of partially emitted containers, malformed Unicode and raw
-control characters still need parity checks. Custom contexts, general
-interface dispatch and generated `@json` adapters remain open.
+control characters still need parity checks. Custom contexts and user-defined
+producer implementations remain open.
+
+### Generated JSON adapters
+
+The [shared adapter program](../temper-be-testkit/programs/json-adapters.temper.md)
+checks nine results. These include renamed properties, nullable strings,
+nested lists of records, sealed variants chosen by field names or an
+explicit discriminator, a custom numeric encoding, missing required fields
+and unknown variants. A list decoder bubbles if an element fails.
+The compiler also recognizes nullable Int and Int64 adapters. Other nullable
+types and arbitrary combinations of built-in and custom adapters need more
+coverage. Adapter structs currently require a stateful encoder and a
+stateless decoder.
 
 ### Numeric JSON projections
 

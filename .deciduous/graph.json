@@ -2520,6 +2520,16 @@
       "to_change_id": "91daa68b-f017-47f8-869a-aa65b1186b30",
       "weight": 1.0
     },
+    "4b9109843deae461530e": {
+      "author": "Codex",
+      "created_at": "2026-12-20T21:43:51.398735477+00:00",
+      "edge_id": "4b9109843deae461530e",
+      "edge_type": "leads_to",
+      "from_change_id": "e929fdb6-2def-47b4-97ae-1d14fa303743",
+      "rationale": "Preserve observable field presence, repeated keys, exact Int64 values and errors in both producer targets.",
+      "to_change_id": "ca545e31-b98a-4cd5-9d16-c59ba144c93f",
+      "weight": 1.0
+    },
     "4b91b26994415c7be2d1": {
       "author": "Codex",
       "created_at": "2026-12-20T16:24:39.076948748+00:00",
@@ -5138,6 +5148,16 @@
       "from_change_id": "a06afb2f-8e17-427e-983c-f9beab9e30b9",
       "rationale": "Remove quadratic traversal from the generated static prefix filter",
       "to_change_id": "be8c2606-e178-49d8-9d19-210ccf2b78d8",
+      "weight": 1.0
+    },
+    "940ba17a6b3e3f4681ee": {
+      "author": "Codex",
+      "created_at": "2026-12-20T21:43:52.111993725+00:00",
+      "edge_id": "940ba17a6b3e3f4681ee",
+      "edge_type": "leads_to",
+      "from_change_id": "ca545e31-b98a-4cd5-9d16-c59ba144c93f",
+      "rationale": "The response schema is generated. Verify list and nullable input behavior where clients control the payload.",
+      "to_change_id": "c90a3833-aed7-4c6f-b9bd-17381518e03e",
       "weight": 1.0
     },
     "945ae881f8626964c09f": {
@@ -8328,6 +8348,16 @@
       "from_change_id": "a2da34bc-ce0e-4ddd-8a7c-8c417a9fa523",
       "rationale": "Allow all three preparation modes to enter callbacks but only set to enter send_resp/1",
       "to_change_id": "a0d54b0a-f729-4f59-b88c-107a5328df3d",
+      "weight": 1.0
+    },
+    "f57b3a373d9af5dd54c0": {
+      "author": "Codex",
+      "created_at": "2026-12-20T21:41:10.315606236+00:00",
+      "edge_id": "f57b3a373d9af5dd54c0",
+      "edge_type": "leads_to",
+      "from_change_id": "f49e20c9-bc14-444e-a460-0956cd70b9e4",
+      "rationale": "Exercise the full shared fixture, compare producer targets, and replace manual profile fields in both Cowboy builds.",
+      "to_change_id": "e929fdb6-2def-47b4-97ae-1d14fa303743",
       "weight": 1.0
     },
     "f5962f2b5aa52225509e": {
@@ -18031,6 +18061,19 @@
       "title": "Verify client disconnects during Plug streaming with generated and upstream Cowboy",
       "updated_at": "2026-12-20T16:14:06.961878217+00:00"
     },
+    "c90a3833-aed7-4c6f-b9bd-17381518e03e": {
+      "author": "Codex",
+      "change_id": "c90a3833-aed7-4c6f-b9bd-17381518e03e",
+      "created_at": "2026-12-20T21:43:51.932487263+00:00",
+      "description": "Exercise incoming lists of primitives, optional fields and invalid elements through a realistic endpoint. Expand beyond nullable string and integer adapters. Keep existing generic JSON acceptance where schema validation is not intended. Compare errors, response bodies and subsequent requests. Additional gaps include custom producer implementations, partial event recovery and malformed Unicode.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Decode typed request bodies with nested built-in JSON adapters in Plug",
+      "updated_at": "2026-12-20T21:43:51.932487263+00:00"
+    },
     "c9613582-a89a-4e92-b0f8-a5afdd58447d": {
       "author": "Codex",
       "change_id": "c9613582-a89a-4e92-b0f8-a5afdd58447d",
@@ -18141,6 +18184,20 @@
       "status": "completed",
       "title": "Plug and generated replacement drain HTTP/2 streams over cleartext and verified TLS",
       "updated_at": "2026-12-20T17:28:07.955166675+00:00"
+    },
+    "ca545e31-b98a-4cd5-9d16-c59ba144c93f": {
+      "author": "Codex",
+      "change_id": "ca545e31-b98a-4cd5-9d16-c59ba144c93f",
+      "created_at": "2026-12-20T21:43:51.175187638+00:00",
+      "description": "cbf4e6f adds static and default method dispatch. 3007a93 passes nine shared JSON adapter outputs and six producer comparisons with typed snapshots. 75a93cf replaces manual profile encoding and field reads. Verified 74 interpreter matches, one IR-only and 19 open out of 94 with zero network deferrals. 28 focused CLI tests, 168 Plug tests each, 321 host and 146 native checks, both five-test Cowboy replacement suites including 360 profile requests, 362 exports and 565 upstream tests plus 76 doctests passed.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "75a93cf045af7a32dacec7bf6e63a28ee65d3fc4"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Generated profile adapters passed both Cowboy replacements and the shared JSON adapter program",
+      "updated_at": "2026-12-20T21:43:51.732680527+00:00"
     },
     "cac0751e-475f-4ef5-96ba-b487b95b588c": {
       "author": "Codex",
@@ -19440,6 +19497,19 @@
       "title": "Use Map.put_new only for the same map and key with a proven insertion",
       "updated_at": "2026-12-20T01:53:24.505969727+00:00"
     },
+    "e929fdb6-2def-47b4-97ae-1d14fa303743": {
+      "author": "Codex",
+      "change_id": "e929fdb6-2def-47b4-97ae-1d14fa303743",
+      "created_at": "2026-12-20T21:41:09.224694574+00:00",
+      "description": "Emit receiver-free static functions in the same companion module as protocol defaults. Generated adapter structs carry a stateful encoder and stateless decoder. Preserve scalar tags until a producer selects text or tree representation. Separate Profile and VersionedProfile ensure a null name appears explicitly while an absent revision stays omitted.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Dispatch generated JSON adapters through typed producer events and companion functions",
+      "updated_at": "2026-12-20T21:41:09.224694574+00:00"
+    },
     "ea33e393-0637-4d14-b8e4-b45eb41c88cd": {
       "author": "Codex",
       "change_id": "ea33e393-0637-4d14-b8e4-b45eb41c88cd",
@@ -20012,9 +20082,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Exercise generated JSON adapters through producer interface dispatch",
-      "updated_at": "2026-12-20T21:33:58.938300520+00:00"
+      "updated_at": "2026-12-20T21:43:51.577341383+00:00"
     },
     "f4afc6cb-3cee-4a5c-9078-ac1a2fa9c235": {
       "author": "Codex",

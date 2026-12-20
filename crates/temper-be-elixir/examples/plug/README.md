@@ -30,7 +30,7 @@ compiler path supplied in `TEMPER`.
 It checks SHA-256 digests of nine Hex archives and the upstream source
 archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
-loads the compiled middleware application and runs its 167 generated tests
+loads the compiled middleware application and runs its 168 generated tests
 plus two [request pipeline checks](request_pipeline_cases.exs),
 six [custom parser checks](parser_chain_cases.exs),
 seven [multipart pipeline checks](upload_pipeline_cases.exs),
@@ -758,8 +758,10 @@ sendfile usage.
 
 ### Profile forms over Cowboy
 
-Both replacement builds encode the profile with [Temper’s JSON
-producer](src/profile.temper). A fresh state map belongs to each response.
+Both replacement builds encode the profile through [generated `@json`
+adapters](src/profile.temper). The reader uses the smaller `Profile` schema
+and ignores extra fields. A separate projection checks the revision.
+A fresh state map belongs to each response.
 The reference uses Elixir’s JSON encoder. The client decodes the result
 and checks the fields, including an explicit null name before sign-in
 and after dropping the session. For each replacement the client also
