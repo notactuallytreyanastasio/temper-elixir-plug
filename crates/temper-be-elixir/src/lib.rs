@@ -1,5 +1,6 @@
 //! Experimental Elixir backend for Temper libraries.
 mod bindings;
+mod constants;
 mod copies;
 mod cse;
 mod immediate;
@@ -53,7 +54,9 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
     let immediate = immediate::lower(p);
     let p = immediate.as_ref().unwrap_or(p);
     let recursive = recursive::lower(p);
-    let p = temper_tmpl::reach::partition(recursive.as_ref().unwrap_or(p), |_| false);
+    let p = recursive.as_ref().unwrap_or(p);
+    let folded = constants::lower(p);
+    let p = temper_tmpl::reach::partition(folded.as_ref().unwrap_or(p), |_| false);
     // Never silently substitute the reference body of a declaration
     // that requires host code on this backend.
     for item in p.modules.iter().flat_map(|m| m.all_items()) {
@@ -179,7 +182,7 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
             text.push_str(&generator.dependency(module)?);
             text.push('\n');
             for decl in exports {
-                imports.functions.insert(decl, alias.clone());
+                imports.symbols.insert(decl, alias.clone());
             }
             continue;
         }

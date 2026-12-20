@@ -535,7 +535,7 @@ impl Generator<'_> {
             // remote call. Reverse the two arguments directly for Enum.
             if op == "reduce"
                 && let Node::FunctionRef { target } = nodes.get(callback)
-                && self.imports.functions.contains_key(&target)
+                && self.imports.symbols.contains_key(&target)
             {
                 return Ok(format!(
                     "{}Enum.reduce({inputs}, &{}(&2, &1))",

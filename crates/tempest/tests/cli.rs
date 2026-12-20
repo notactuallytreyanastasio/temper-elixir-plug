@@ -1826,6 +1826,86 @@ console.log("${adjust(4)} ${callback()(5)}");
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_imports_follow_frontend_initializer_order() {
+    // Temper schedules the assignment before both exports, including first.
+    let files = [
+        (
+            "math/main.temper",
+            r#"
+var n = 40;
+export let first = n;
+n = n + 2;
+export let last = n;
+export let wrapped = last * 1073741824;
+"#,
+        ),
+        (
+            "main.temper",
+            r#"
+let { first, last, wrapped } = import("./math");
+test("scalar snapshots") {
+  assert(first == 42);
+  assert(last == 42);
+  assert(wrapped == -2147483648);
+}
+"#,
+        ),
+    ];
+    with_library("elixir-value-imports", &files, |dir| {
+        let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_eq!(code, 0, "{out}{err}");
+        let text =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        for expected in [
+            "def first(), do: 42",
+            "def last(), do: 42",
+            "def wrapped(), do: -2147483648",
+        ] {
+            assert!(text.contains(expected), "{text}");
+        }
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_imports_decline_unsafe_initializers() {
+    for dependency in [
+        r#"let log(): Int { console.log("side effect"); 2 }
+           export let number = [1, log()][0];"#,
+        "export let number = [1, 2][2];",
+        "export let number = [1, 2][-1];",
+        "let loopForever(): Int { loopForever() } export let number = loopForever();",
+        "export var number = 1; number = 2;",
+        "var n = 1; export let number = n; n = 2; export let current(): Int { n }",
+    ] {
+        with_library(
+            "elixir-unsafe-imports",
+            &[
+                ("math/main.temper", dependency),
+                (
+                    "main.temper",
+                    r#"let { number } = import("./math"); export let read(): Int { number }"#,
+                ),
+            ],
+            |dir| {
+                let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+                assert_ne!(code, 0, "{dependency}");
+                assert!(
+                    format!("{out}{err}").contains("without runtime initialization"),
+                    "{dependency}: {out}{err}"
+                );
+            },
+        );
+    }
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_imports_reject_unhandled_semantics_and_module_collisions() {
     let root =
         r#"let { scale } = import("./math"); export let applyScale(x: Int): Int { scale(x) }"#;
@@ -1834,7 +1914,7 @@ fn elixir_imports_reject_unhandled_semantics_and_module_collisions() {
         (
             root.to_string(),
             format!("console.log(\"init\"); {function}"),
-            "function-only dependencies",
+            "without runtime initialization",
         ),
         (
             root.to_string(),

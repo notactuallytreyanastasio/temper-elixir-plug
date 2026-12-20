@@ -1,12 +1,12 @@
 //! A dependency can share the generated source file without sharing the
-//! entry module's state. Publish only functions with a checked scalar ABI.
+//! entry module's state. Publish only symbols with a checked scalar ABI.
 use crate::translate::Generator;
 use std::collections::{HashMap, HashSet};
 use temper_tmpl::{DeclId, Facts, Module, Node, Program, TypeId, naming};
 
 #[derive(Default)]
 pub(super) struct Imports {
-    pub functions: HashMap<DeclId, String>,
+    pub symbols: HashMap<DeclId, String>,
     modules: HashSet<String>,
 }
 
@@ -21,17 +21,37 @@ impl Imports {
         module: &Module,
         root: &str,
     ) -> Result<String, String> {
-        if !p.nodes.kids(module.init).is_empty()
+        let mut initialized = HashSet::new();
+        let constants = p.nodes.kids(module.init).iter().all(|&id| {
+            let Node::InitLet { target, value } = p.nodes.get(id) else {
+                return false;
+            };
+            initialized.insert(target)
+                && matches!(
+                    p.nodes.get(value),
+                    Node::Int32Lit { .. }
+                        | Node::BoolLit { .. }
+                        | Node::StringLit { .. }
+                        | Node::Int64Lit { .. }
+                        | Node::Float64Lit { .. }
+                )
+        });
+        if !constants
             || module.test_init.is_some()
             || !module.tests.is_empty()
             || !module.test_items.is_empty()
-            || module
-                .items
-                .iter()
-                .any(|&id| !matches!(p.nodes.get(id), Node::Function { .. }))
+            || module.items.iter().any(|&id| match p.nodes.get(id) {
+                Node::Function { .. } => false,
+                Node::ModuleLet { decl } => {
+                    !initialized.contains(&decl)
+                        || p.decls.get(decl).facts.contains(Facts::VAR)
+                        || !scalar(p.decls.get(decl).ty)
+                }
+                _ => true,
+            })
         {
             return Err(
-                "Elixir imports require function-only dependencies without initialization or tests"
+                "Elixir imports require functions or scalar constants without runtime initialization or tests"
                     .into(),
             );
         }
@@ -58,22 +78,18 @@ impl Imports {
         let p = generator.p;
         let mut exports = Vec::new();
         for &item in &generator.current.items {
+            if let Node::ModuleLet { decl } = p.nodes.get(item) {
+                if p.decls.get(decl).facts.contains(Facts::EXPORTED) {
+                    exports.push(decl);
+                }
+                continue;
+            }
             let Node::Function { decl, .. } = p.nodes.get(item) else {
                 unreachable!()
             };
             if !p.decls.get(decl).facts.contains(Facts::EXPORTED) {
                 continue;
             }
-            let scalar = |ty| {
-                matches!(
-                    ty,
-                    TypeId::BOOLEAN
-                        | TypeId::INT32
-                        | TypeId::INT64
-                        | TypeId::FLOAT64
-                        | TypeId::STRING
-                )
-            };
             if generator.effects.needs(decl)
                 || !p.decls.type_params(decl).is_empty()
                 || !p.signature(decl).is_some_and(|s| {
@@ -106,4 +122,11 @@ impl Imports {
         }
         Ok(())
     }
+}
+
+pub(super) fn scalar(ty: TypeId) -> bool {
+    matches!(
+        ty,
+        TypeId::BOOLEAN | TypeId::INT32 | TypeId::INT64 | TypeId::FLOAT64 | TypeId::STRING
+    )
 }

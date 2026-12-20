@@ -242,7 +242,7 @@ impl Generator<'_> {
     }
 
     fn available_function(&self, target: DeclId) -> bool {
-        self.imports.functions.contains_key(&target)
+        self.imports.symbols.contains_key(&target)
             || self.current.all_items().any(
                 |id| matches!(self.p.nodes.get(id), Node::Function { decl, .. } if decl == target),
             )
@@ -250,7 +250,7 @@ impl Generator<'_> {
 
     fn root_name(&self, decl: DeclId) -> String {
         let name = self.names.get(decl);
-        if let Some(module) = self.imports.functions.get(&decl) {
+        if let Some(module) = self.imports.symbols.get(&decl) {
             return format!("{}{module}.{name}", self.module_prefix("Temper"));
         }
         if let Some((library, parts)) = self.testing
@@ -1576,7 +1576,8 @@ end"#
             } if self.local_member(method) => self.call_member(method, Some(receiver), args, lines),
             GetModuleLet { target } if self.main_local(target) => Ok(self.local_read(target)),
             GetModuleLet { target }
-                if self.initializer(target).is_some() && !self.console(target) =>
+                if self.imports.symbols.contains_key(&target)
+                    || self.initializer(target).is_some() && !self.console(target) =>
             {
                 Ok(format!("{}()", self.root_name(target)))
             }
