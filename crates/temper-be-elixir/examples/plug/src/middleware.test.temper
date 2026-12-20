@@ -326,3 +326,13 @@ test("session actions prioritize renewal, then dropping, then ignoring") {
   let unchanged = sessionAction<Int>(1, 2, 3, 0) { (n: Int): Boolean => n > 3 };
   assert(unchanged == 0);
 }
+
+test("session commit skips absent drops and distinguishes renewal from write") {
+  let remove: fn (): Void = fn (): Void {};
+  let expire: fn (): Int = fn (): Int { 1 };
+  let save: fn (Boolean): Int = fn (fresh: Boolean): Int { if (fresh) { 2 } else { 3 } };
+  assert(commitSession<Int>(0, false, true, false, remove, expire, save) == 0);
+  assert(commitSession<Int>(0, true, true, false, remove, expire, save) == 1);
+  assert(commitSession<Int>(0, true, false, true, remove, expire, save) == 2);
+  assert(commitSession<Int>(0, false, false, false, remove, expire, save) == 3);
+}

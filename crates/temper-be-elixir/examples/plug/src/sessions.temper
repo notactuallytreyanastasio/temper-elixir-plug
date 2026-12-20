@@ -13,3 +13,17 @@ export let sessionAction<T>(
 ): T {
   if (enabled(renew)) { renew } else if (enabled(drop)) { drop } else if (enabled(ignore)) { ignore } else { unchanged }
 }
+
+// Called for writes, renewals and drops. Never expire a cookie that
+// wasn't loaded. A renewal must remove the prior record before saving.
+export let commitSession<T>(
+  original: T, hasId: Boolean, drop: Boolean, renew: Boolean,
+  remove: fn (): Void, expire: fn (): T, save: fn (Boolean): T,
+): T {
+  if (hasId && (drop || renew)) { remove(); }
+  if (drop) {
+    if (hasId) { expire() } else { original }
+  } else {
+    save(renew)
+  }
+}
