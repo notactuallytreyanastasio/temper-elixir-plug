@@ -39,46 +39,74 @@ defmodule CowboyHTTPTest do
   end
 
   test "an HTTP listener dispatches form posts and shuts down" do
+    exercise(:http, [], :gen_tcp, [])
+  end
+
+  test "HTTPS verifies a temporary localhost certificate and dispatches form posts" do
+    localhost = {:Extension, {2, 5, 29, 17}, false, [dNSName: ~c"localhost"]}
+
+    certs =
+      :public_key.pkix_test_data(%{
+        root: [key: {:rsa, 2048, 65537}, digest: :sha256],
+        intermediates: [],
+        peer: [key: {:rsa, 2048, 65537}, digest: :sha256, extensions: [localhost]]
+      })
+
+    server = Keyword.take(certs, [:cert, :key])
+
+    client = [
+      verify: :verify_peer,
+      cacerts: certs[:cacerts],
+      server_name_indication: ~c"localhost"
+    ]
+
+    exercise(:https, server, :ssl, client)
+  end
+
+  defp exercise(scheme, server, transport, client) do
     for adapter <- [Generated, Reference] do
       ref = make_ref()
       opts = [ref: ref, ip: @localhost, port: 0, transport_options: [num_acceptors: 2]]
-      {:ok, _} = apply(adapter, :http, [EchoRouter, [], opts])
+      {:ok, _} = apply(adapter, scheme, [EchoRouter, [], opts ++ server])
 
       try do
         port = :ranch.get_port(ref)
-        assert post(port, "/echo/42") == {"HTTP/1.1 201 Created", "42:hello world"}
-        assert post(port, "/missing") == {"HTTP/1.1 404 Not Found", "missing"}
+
+        assert post(transport, client, port, "/echo/42") ==
+                 {"HTTP/1.1 201 Created", "42:hello world"}
+
+        assert post(transport, client, port, "/missing") == {"HTTP/1.1 404 Not Found", "missing"}
       after
         assert :ok = apply(adapter, :shutdown, [ref])
       end
     end
   end
 
-  defp post(port, path) do
-    {:ok, socket} = :gen_tcp.connect(@localhost, port, [:binary, active: false], 5000)
+  defp post(transport, client, port, path) do
+    {:ok, socket} = transport.connect(@localhost, port, [:binary, active: false] ++ client, 5000)
 
     try do
       form = "message=hello+world"
 
       :ok =
-        :gen_tcp.send(socket, [
+        transport.send(socket, [
           "POST #{path} HTTP/1.1\r\nhost: localhost\r\nconnection: close\r\n",
           "content-type: application/x-www-form-urlencoded\r\n",
           "content-length: #{byte_size(form)}\r\n\r\n",
           form
         ])
 
-      [headers, body] = :binary.split(read(socket, ""), "\r\n\r\n")
+      [headers, body] = :binary.split(read(transport, socket, ""), "\r\n\r\n")
       [status | _] = :binary.split(headers, "\r\n")
       {status, body}
     after
-      :gen_tcp.close(socket)
+      transport.close(socket)
     end
   end
 
-  defp read(socket, data) do
-    case :gen_tcp.recv(socket, 0, 5000) do
-      {:ok, chunk} -> read(socket, data <> chunk)
+  defp read(transport, socket, data) do
+    case transport.recv(socket, 0, 5000) do
+      {:ok, chunk} -> read(transport, socket, data <> chunk)
       {:error, :closed} -> data
     end
   end
