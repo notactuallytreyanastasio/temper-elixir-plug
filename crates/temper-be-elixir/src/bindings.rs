@@ -117,6 +117,13 @@ struct HeaderChecks {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+struct SessionEntries {
+    put: String,
+    delete: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct SslOptions {
     missing: String,
     sessions: String,
@@ -514,6 +521,7 @@ enum Binding {
         connection: String,
     },
     ConnSession {
+        entries: Option<SessionEntries>,
         module: String,
         function: String,
         action: String,
@@ -3240,25 +3248,13 @@ end"#
             && self.matches_callback(*encode, &[TypeId::STRING, *entry], *fragment)
     }
 
-    // Plug passes host atoms and arbitrary enumerable entries. The body
-    // proof additionally prevents observing keys as strings or indexing a stream.
-    fn map_signature(
-        &self,
-        binding: &Binding,
-        params: &[temper_tmpl::DeclId],
-        sig: &temper_tmpl::Signature<'_>,
-    ) -> bool {
+    fn generic_map(&self, params: &[temper_tmpl::DeclId], map: TypeId) -> bool {
         let types = &self.p.types;
         let [k, v] = params else {
             return false;
         };
-        let map = sig.result;
         let [key, value] = types.args(map) else {
             return false;
-        };
-        let pairs = |ty| {
-            self.core_type(ty, "core.type List")
-                && matches!(types.args(ty), [pair] if self.core_type(*pair, "core.type Pair") && types.args(*pair) == [*key,*value])
         };
         let [bound] = self.p.decls.supers(*k) else {
             return false;
@@ -3269,6 +3265,26 @@ end"#
             && self.core_type(*bound, "core.type MapKey")
             && types.args(*bound) == [*key]
             && self.p.decls.supers(*v).is_empty()
+    }
+
+    // Plug passes host atoms and arbitrary enumerable entries. The body
+    // proof additionally prevents observing keys as strings or indexing a stream.
+    fn map_signature(
+        &self,
+        binding: &Binding,
+        params: &[temper_tmpl::DeclId],
+        sig: &temper_tmpl::Signature<'_>,
+    ) -> bool {
+        let types = &self.p.types;
+        let map = sig.result;
+        let [key, value] = types.args(map) else {
+            return false;
+        };
+        let pairs = |ty| {
+            self.core_type(ty, "core.type List")
+                && matches!(types.args(ty), [pair] if self.core_type(*pair, "core.type Pair") && types.args(*pair) == [*key,*value])
+        };
+        self.generic_map(params, map)
             && match (binding, sig.params) {
                 (Binding::PlugParsers { .. }, args) => args == [map; 4],
                 (Binding::FetchQuery { .. }, [query, existing]) => {
@@ -5653,7 +5669,9 @@ end"#
                     .replace("Temper.Store.resolve(opts)", &store);
                 return Ok(("call".into(), 2, code));
             }
-            Binding::ConnSession { action, .. } => {
+            Binding::ConnSession {
+                action, entries, ..
+            } => {
                 if !self.map_signature(binding, self.p.decls.type_params(decl), &sig) {
                     return Err("expected generic session metadata update (Map<K, V>, K, V, K, V): Map<K, V>".into());
                 }
@@ -5671,9 +5689,41 @@ end"#
                             .into(),
                     );
                 }
+                // Host values include atoms, nil and arbitrary nested terms.
+                // Require the same exact body proof used for native Map lowering.
+                let (put, delete) = if let Some(entries) = entries {
+                    let entry = |name: &str, operation| -> Result<String, String> {
+                        let (decl, params, body, sig) = exported(name)?;
+                        let map = sig.result;
+                        let args_match = match self.p.types.args(map) {
+                            [key, value] if operation == MapUpdate::Put => {
+                                sig.params == [map, *key, *value]
+                            }
+                            [key, _] => sig.params == [map, *key],
+                            _ => false,
+                        };
+                        if !args_match
+                            || !self.generic_map(self.p.decls.type_params(decl), map)
+                            || self.map_update(params, body) != Some(operation)
+                        {
+                            return Err(format!(
+                                "expected a generic session map update for {name} matching the requested operation"
+                            ));
+                        }
+                        Ok(format!("{}.{}", self.root, self.names.get(decl)))
+                    };
+                    (
+                        entry(&entries.put, MapUpdate::Put)?,
+                        entry(&entries.delete, MapUpdate::Delete)?,
+                    )
+                } else {
+                    ("Map.put".to_owned(), "Map.delete".to_owned())
+                };
                 let code = profile
                     .template(include_str!("conn_session.ex"))
                     .trim_end()
+                    .replace("Temper.Portable.put_entry", &put)
+                    .replace("Temper.Portable.delete_entry", &delete)
                     .replace("Temper.Portable.store_session", &target)
                     .replace(
                         "Temper.Portable.session_action",

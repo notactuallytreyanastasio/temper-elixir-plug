@@ -22,7 +22,7 @@ def put_session(%Plug.Conn{state: state}, _, _) when state not in @unsent,
   do: raise(Plug.Conn.AlreadySentError)
 
 def put_session(conn, key, value) when is_atom(key) or is_binary(key) do
-  store_session(conn, Map.put(get_session(conn), session_key(key), value))
+  store_session(conn, Temper.Portable.put_entry(get_session(conn), session_key(key), value))
 end
 
 @spec delete_session(Plug.Conn.t(), String.t() | atom()) :: Plug.Conn.t()
@@ -30,7 +30,7 @@ def delete_session(%Plug.Conn{state: state}, _) when state not in @unsent,
   do: raise(Plug.Conn.AlreadySentError)
 
 def delete_session(conn, key) when is_atom(key) or is_binary(key) do
-  store_session(conn, Map.delete(get_session(conn), session_key(key)))
+  store_session(conn, Temper.Portable.delete_entry(get_session(conn), session_key(key)))
 end
 
 @spec clear_session(Plug.Conn.t()) :: Plug.Conn.t()
@@ -48,7 +48,7 @@ def configure_session(conn, opts) do
 
   case Temper.Portable.session_action(:renew, :drop, :ignore, nil, &(!!opts[&1])) do
     nil -> conn
-    action -> %{conn | private: Map.put(conn.private, :plug_session_info, action)}
+    action -> %{conn | private: Temper.Portable.put_entry(conn.private, :plug_session_info, action)}
   end
 end
 

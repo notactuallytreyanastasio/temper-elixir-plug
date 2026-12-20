@@ -5450,6 +5450,10 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(!adapters.contains("Temper.A.parse_form("));
         assert!(adapters.contains("defmodule Temper.Plug.Session do"));
         assert!(adapters.contains("Temper.A.commit_session("));
+        assert!(
+            adapters.contains("Temper.A.set_entry(get_session(conn), session_key(key), value)")
+        );
+        assert!(adapters.contains("Temper.A.remove_entry(get_session(conn), session_key(key))"));
         for callback in [
             "get_peer_data",
             "get_http_protocol",
@@ -14256,7 +14260,24 @@ export let confused<T, I>(original: T, id: I, absent: I, hasId: Boolean,
                 r#""connection":"Temper.Conn""#,
                 r#""connection":"Temper.Conn","load":"loadSession""#,
             );
+            let entries = binding.replace(
+                r#""action":"sessionAction""#,
+                r#""action":"sessionAction","entries":{"put":"setEntry","delete":"removeEntry"}"#,
+            );
             for (manifest, reason) in [
+                (
+                    entries.replace("setEntry", "setDefault"),
+                    "generic session map update",
+                ),
+                (
+                    entries.replace("removeEntry", "setEntry"),
+                    "generic session map update",
+                ),
+                (
+                    entries.replace("removeEntry", "missing"),
+                    "expected an exported top-level function",
+                ),
+                (entries, "conn_session requires fetch_cookies"),
                 (
                     loader.replace("loadSession", "absentLoader"),
                     "expected an exported top-level function",

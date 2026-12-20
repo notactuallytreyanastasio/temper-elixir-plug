@@ -1074,6 +1074,7 @@ defmodule Upstream do
       true = {Temper.Middleware, :response_cookies, 2} in imports
       false = {Plug.Conn.Cookies, :decode, 1} in imports
       true = {Temper.Middleware, :set_entry, 3} in imports
+      true = {Temper.Middleware, :remove_entry, 2} in imports
       true = {Temper.Middleware, :merge_entries, 2} in imports
       true = {Temper.Middleware, :prepend_headers, 2} in imports
       true = {Temper.Middleware, :put_header, 3} in imports

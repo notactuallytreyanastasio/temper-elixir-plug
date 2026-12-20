@@ -269,7 +269,8 @@
   },
   {
     "kind": "conn_session", "module": "Temper.Plug.Conn",
-    "function": "storeSession", "action": "sessionAction"
+    "function": "storeSession", "action": "sessionAction",
+    "entries": {"put": "setEntry", "delete": "removeEntry"}
   },
   {
     "kind": "response_cookie", "module": "Temper.Plug.Conn", "function": "cookieOptions"
