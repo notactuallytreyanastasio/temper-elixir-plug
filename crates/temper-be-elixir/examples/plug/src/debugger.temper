@@ -44,3 +44,12 @@ export let debuggerReference<T>(
   let last = path.length - 1;
   resolve(path.slice(0, last), path[last], parts[1])
 }
+
+// Convert a one-based stack location to the offset and number of lines
+// to stream. Leave clipping at the end of the source to the host.
+export let debuggerSnippet(line: Int): Pair<Int, Int> {
+  if (line <= 0) { return new Pair(0, 0); }
+  let radius = 5;
+  let before = if (line > radius) { radius } else { line - 1 };
+  new Pair(line - 1 - before, before + 1 + radius)
+}

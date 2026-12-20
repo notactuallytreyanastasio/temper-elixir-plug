@@ -42,3 +42,16 @@ test("debugger rejects extra and missing arity separators before resolving names
   assert(debuggerReference<Int>("Plug.Conn.send_resp", -1, never) == -1);
   assert(debuggerReference<Int>("Plug.Conn.send_resp/3/", -1, never) == -1);
 }
+
+test("debugger clips source windows at the beginning and avoids overflowing the last line") {
+  let missing = debuggerSnippet(0);
+  assert(missing.key == 0 && missing.value == 0);
+  let first = debuggerSnippet(1);
+  assert(first.key == 0 && first.value == 6);
+  let sixth = debuggerSnippet(6);
+  assert(sixth.key == 0 && sixth.value == 11);
+  let middle = debuggerSnippet(12);
+  assert(middle.key == 6 && middle.value == 11);
+  let last = debuggerSnippet(2147483647);
+  assert(last.key == 2147483641 && last.value == 11);
+}
