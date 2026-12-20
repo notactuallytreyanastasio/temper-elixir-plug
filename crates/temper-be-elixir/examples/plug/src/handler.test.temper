@@ -1,0 +1,14 @@
+test("sent responses bypass every callback") {
+  let never: fn (): String = fn (): String { panic() };
+  let status: fn (String): Int = fn (r: String): Int { panic() };
+  let handle: fn (Int, String): Int = fn (s: Int, r: String): Int { panic() };
+  assert(errorResponse<String, Int>(true, true, 202, never, status, handle) == 202);
+}
+test("only errors consult the status protocol") {
+  let normalize: fn (): String = fn (): String { "forbidden" };
+  let status: fn (String): Int = fn (r: String): Int { if (r == "forbidden") { 403 } else { 500 } };
+  let never: fn (String): Int = fn (r: String): Int { panic() };
+  let handle: fn (Int, String): String = fn (s: Int, r: String): String { "${s} ${r}" };
+  assert(errorResponse<String, String>(false, true, "", normalize, status, handle) == "403 forbidden");
+  assert(errorResponse<String, String>(false, false, "", normalize, never, handle) == "500 forbidden");
+}

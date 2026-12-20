@@ -1,0 +1,14 @@
+// A sent response is final. Normalization and the status protocol may
+// call application code, so neither runs if the adapter already sent.
+export let errorResponse<R, T>(
+  sent: Boolean, error: Boolean, initial: T,
+  normalize: fn (): R, status: fn (R): Int, respond: fn (Int, R): T,
+): T {
+  if (sent) {
+    initial
+  } else {
+    let reason = normalize();
+    let code = if (error) { status(reason) } else { 500 };
+    respond(code, reason)
+  }
+}
