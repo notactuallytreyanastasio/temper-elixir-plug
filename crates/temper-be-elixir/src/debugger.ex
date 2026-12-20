@@ -67,17 +67,37 @@ end
 :temper_debugger_styles
 
 require EEx
-EEx.function_from_string(:defp, :template_html, ~S"""
-:temper_debugger_template
-""", [:assigns])
+
+EEx.function_from_string(
+  :defp,
+  :template_html,
+  ~S"""
+  :temper_debugger_template
+  """,
+  [:assigns]
+)
+
+# Styles are application CSS. Keep overrides inside the style element,
+# including values supplied by the dark palette.
+defp style_values(options) do
+  Map.new(options, fn
+    {key, value} when is_binary(value) -> {key, String.replace(value, "<", "\\3c ")}
+    other -> other
+  end)
+end
 
 defp page_style(options) do
-  style = Map.merge(@default_style, Map.new(options || []))
+  style = Map.merge(@default_style, style_values(options || []))
 
   cond do
-    style == @default_style -> Map.put(style, :dark, @default_dark_style)
-    Map.has_key?(style, :dark) -> Map.update!(style, :dark, &Map.merge(@default_dark_style, Map.new(&1)))
-    true -> style
+    style == @default_style ->
+      Map.put(style, :dark, @default_dark_style)
+
+    Map.has_key?(style, :dark) ->
+      Map.update!(style, :dark, &Map.merge(@default_dark_style, style_values(&1)))
+
+    true ->
+      style
   end
 end
 
@@ -132,12 +152,21 @@ def render(%Plug.Conn{} = conn, status, kind, reason, stack, opts) do
                 "expected :banner to be an MFA ({module, func, args}), got: #{inspect(other)}"
       end
 
-    body = template_html(
-      conn: ready, title: title, url: origin <> conn.request_path, style: style,
-      banner: banner, message: IO.iodata_to_binary(linked_message(message)),
-      actions: actions, last_path: path, markdown: escape(markdown),
-      params: params, session: session, frames: frames(stack, opts[:otp_app])
-    )
+    body =
+      template_html(
+        conn: ready,
+        title: title,
+        url: origin <> conn.request_path,
+        style: style,
+        banner: banner,
+        message: IO.iodata_to_binary(linked_message(message)),
+        actions: actions,
+        last_path: path,
+        markdown: escape(markdown),
+        params: params,
+        session: session,
+        frames: frames(stack, opts[:otp_app])
+      )
 
     Temper.Connection.send_resp(ready, status, body)
   else
@@ -225,6 +254,7 @@ end
 
 defp frames(stack, root) do
   editor = System.get_env("PLUG_EDITOR")
+
   Enum.with_index(stack, fn entry, index ->
     {module, label, location, doc} = frame_info(entry)
     app = if module, do: Application.get_application(module)
@@ -234,9 +264,16 @@ defp frames(stack, root) do
     {args, clauses} = frame_arguments(entry)
 
     %{
-      index: index, file: file, line: line, info: label, doc: doc, app: app,
+      index: index,
+      file: file,
+      line: line,
+      info: label,
+      doc: doc,
+      app: app,
       context: if(app && app == root, do: :app, else: :all),
-      args: args, clauses: clauses, snippet: snippet(source, line),
+      args: args,
+      clauses: clauses,
+      snippet: snippet(source, line),
       link: editor && editor_link(editor, source, file, line)
     }
   end)
@@ -246,12 +283,24 @@ defp frame_arguments({module, name, args, _}) when is_list(args) do
   clauses =
     case Exception.blame_mfa(module, name, args) do
       {:ok, kind, all} ->
-        shown = all |> Enum.take(10) |> Enum.map(fn {patterns, guards} ->
-          Temper.Portable.debugger_clause(h(kind), h(name), Enum.map(patterns, &match_html/1), Enum.map(guards, &guard_html/1))
-        end)
+        shown =
+          all
+          |> Enum.take(10)
+          |> Enum.map(fn {patterns, guards} ->
+            Temper.Portable.debugger_clause(
+              h(kind),
+              h(name),
+              Enum.map(patterns, &match_html/1),
+              Enum.map(guards, &guard_html/1)
+            )
+          end)
+
         {length(shown), length(all), shown}
-      :error -> nil
+
+      :error ->
+        nil
     end
+
   {args, clauses}
 end
 
@@ -262,7 +311,9 @@ defp match_html(%{node: node, match?: matched}) do
   ~s(<i class="#{color}">#{h(Macro.to_string(node))}</i>)
 end
 
-defp guard_html({op, _, [left, right]}), do: guard_html(left) <> " " <> h(op) <> " " <> guard_html(right)
+defp guard_html({op, _, [left, right]}),
+  do: guard_html(left) <> " " <> h(op) <> " " <> guard_html(right)
+
 defp guard_html(node), do: match_html(node)
 
 defp frame_info({module, :__MODULE__, 0, loc}),
@@ -340,17 +391,17 @@ def encoded_actions_for_exception(exception, conn) do
 end
 
 defp return_path(conn) do
-    Temper.Portable.debugger_return_path(
-      conn.method,
-      conn.request_path,
-      conn.query_string,
-      fn ->
-        case Temper.Connection.get_req_header(conn, "referer") do
-          [referer] -> referer
-          [] -> "/"
-        end
+  Temper.Portable.debugger_return_path(
+    conn.method,
+    conn.request_path,
+    conn.query_string,
+    fn ->
+      case Temper.Connection.get_req_header(conn, "referer") do
+        [referer] -> referer
+        [] -> "/"
       end
-    )
+    end
+  )
 end
 
 @doc false

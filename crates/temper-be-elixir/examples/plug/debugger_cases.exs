@@ -322,6 +322,16 @@ defmodule Consumer.DebuggerTest do
     end
   end
 
+  test "style overrides cannot close the style element" do
+    conn = Test.conn(:get, "/") |> Conn.put_req_header("accept", "text/html")
+    opts = [style: [primary: "</style><tag>", dark: [accent: "</style><dark>"]]]
+    page = Debugger.render(conn, 500, :error, RuntimeError.exception("oops"), [], opts)
+    refute page.resp_body =~ "</style><tag>"
+    refute page.resp_body =~ "</style><dark>"
+    assert page.resp_body =~ ~S(\3c /style>\3c tag>)
+    assert page.resp_body =~ ~S(\3c /style>\3c dark>)
+  end
+
   test "debugger resolves status before checking sent and logs after rendering" do
     for {error, sent, expected} <- [
           {true, true, [:status, :sent, {:log, 403}]},

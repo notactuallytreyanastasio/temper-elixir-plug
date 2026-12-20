@@ -4945,8 +4945,8 @@ end"
                     .template(include_str!("debugger.ex"))
                     .trim_end()
                     .replace(
-                        ":temper_debugger_template",
-                        include_str!("debugger.html.eex").trim_end_matches('\n'),
+                        "  :temper_debugger_template",
+                        &indent(include_str!("debugger.html.eex")),
                     )
                     .replace(
                         ":temper_debugger_styles",
