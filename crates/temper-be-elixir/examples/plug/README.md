@@ -961,6 +961,15 @@ before passing opaque host values into generated code.
   seconds using the Erlang calendar. Year and age cross the boundary as
   decimal strings to preserve Elixir's arbitrary integer range.
 
+  Run `cargo test -p tempest --test cli elixir_plug_string_and_branch_semantics`
+  with Elixir installed to compare two Temper versions of `encodeCookie`.
+  The test substitutes eleven appends and a final snapshot for the
+  interpolation and rebuilds the library. Both Elixir source files must
+  match. [The BEAM check](compare_formatters.exs) compiles each portable
+  library with the same virtual filename in one VM and compares every
+  module including debug chunks. This measures equivalence between the
+  two Temper implementations. Upstream Plug behavior is tested separately.
+
   The example sets `cookie_module` on `send_resp` to
   `Temper.Plug.Conn.Cookies`. All three delivery modes use that module.
   Omitting the field retains the upstream encoder for existing manifests.

@@ -3638,6 +3638,53 @@ fn elixir_plug_string_and_branch_semantics() {
             assert_eq!(code, 0, "{out}{err}");
             assert!(out.ends_with("Tests passed: 164 of 164\n"), "{out}{err}");
         }
+        // Recompile the real cookie encoder with a builder in place of its
+        // interpolation. Require the same pure host ABI and exact Elixir.
+        let cookies = Path::new(dir).join("cookies.temper");
+        let original = fs::read_to_string(&cookies).unwrap();
+        let changed = original.replace(r#"  "${key}=${value}; path=${path}${domainPart}${expiry}${securePart}${httpPart}${sitePart}${extraPart}""#, r#"  let buffer = new StringBuilder();
+  buffer.append(key);
+  buffer.append("=");
+  buffer.append(value);
+  buffer.append("; path=");
+  buffer.append(path);
+  buffer.append(domainPart);
+  buffer.append(expiry);
+  buffer.append(securePart);
+  buffer.append(httpPart);
+  buffer.append(sitePart);
+  buffer.append(extraPart);
+  buffer.toString()"#);
+        assert_ne!(original, changed);
+        fs::write(&cookies, changed).unwrap();
+        let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+        assert_eq!(code, 0, "{out}{err}");
+        let lib = Path::new(dir).join("temper.out/elixir/a/lib");
+        assert_eq!(fs::read_to_string(lib.join("main.ex")).unwrap(), text);
+        assert_eq!(
+            fs::read_to_string(lib.join("bindings.ex")).unwrap(),
+            adapters
+        );
+        if let Some(elixir) = temper_be_testkit::tool("ELIXIR", "elixir") {
+            let baseline = Path::new(dir).join("interpolation.ex");
+            fs::write(&baseline, &text).unwrap();
+            let result = Command::new(elixir)
+                .arg(concat!(
+                    env!("CARGO_MANIFEST_DIR"),
+                    "/../temper-be-elixir/examples/plug/compare_formatters.exs"
+                ))
+                .arg(baseline)
+                .arg(lib.join("main.ex"))
+                .output()
+                .unwrap();
+            assert!(
+                result.status.success(),
+                "{}",
+                String::from_utf8_lossy(&result.stderr)
+            );
+        }
+        fs::write(&cookies, original).unwrap();
+
         let (file, manifest) = files[0];
         let path = Path::new(dir).join(file);
         fs::write(&path, manifest.replace("readWhile", "runSteps")).unwrap();
