@@ -34,16 +34,21 @@ export let sessionAction<T>(
   }
 }
 
-// Called for writes, renewals and drops. Never expire a cookie that
-// wasn't loaded. A renewal must remove the prior record before saving.
-export let commitSession<T>(
-  original: T, hasId: Boolean, drop: Boolean, renew: Boolean,
-  remove: fn (): Void, expire: fn (): T, save: fn (Boolean): T,
+// Only renewals request a fresh identifier. Keep it opaque even when
+// the store uses a non-string key. A failed delete must stop the save.
+export let commitSession<T, I>(
+  original: T, id: I, absent: I, hasId: Boolean,
+  write: Boolean, drop: Boolean, renew: Boolean,
+  remove: fn (I): Void, expire: fn (): T, save: fn (I): T,
 ): T {
-  if (hasId && (drop || renew)) { remove(); }
+  if (hasId && (drop || renew)) { remove(id); }
   if (drop) {
     if (hasId) { expire() } else { original }
+  } else if (renew) {
+    save(absent)
+  } else if (write) {
+    save(id)
   } else {
-    save(renew)
+    original
   }
 }

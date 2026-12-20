@@ -1703,28 +1703,30 @@ defmodule PlugParityTest do
   end
 
   test "session commit deletes before renewal and stops on storage failure" do
-    remove = fn -> send(self(), :removed) end
+    sid = make_ref()
+    remove = fn id -> send(self(), {:removed, id}) end
     expire = fn -> send(self(), :expired) end
-    save = fn fresh -> send(self(), {:saved, fresh}) end
+    save = fn id -> send(self(), {:saved, id}) end
 
-    assert Temper.Middleware.commit_session(:original, true, false, true, remove, expire, save) ==
-             {:saved, true}
+    commit = fn write, drop, renew, delete ->
+      Temper.Middleware.commit_session(
+        :original, sid, nil, true, write, drop, renew, delete, expire, save
+      )
+    end
 
+    assert commit.(false, false, false, remove) == :original
+    refute_received {:removed, _}
+    refute_received {:saved, _}
+    assert commit.(true, false, false, remove) == {:saved, sid}
+    assert_received {:saved, ^sid}
+    assert commit.(false, false, true, remove) == {:saved, nil}
     assert_received first
-    assert first == :removed
-    assert_received {:saved, true}
+    assert first == {:removed, sid}
+    assert_received {:saved, nil}
     refute_received :expired
 
     assert_raise RuntimeError, "storage failure", fn ->
-      Temper.Middleware.commit_session(
-        :original,
-        true,
-        false,
-        true,
-        fn -> raise "storage failure" end,
-        expire,
-        save
-      )
+      commit.(false, false, true, fn ^sid -> raise "storage failure" end)
     end
 
     refute_received {:saved, _}

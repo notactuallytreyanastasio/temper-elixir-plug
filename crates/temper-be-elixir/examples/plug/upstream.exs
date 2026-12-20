@@ -1008,7 +1008,7 @@ defmodule Upstream do
       {_, middleware} = List.keyfind(modules, Temper.Plug.Session, 0)
       {:ok, {_, [imports: session_calls]}} = :beam_lib.chunks(middleware, [:imports])
       true = {Temper.Middleware, :load_session, 4} in session_calls
-      true = {Temper.Middleware, :commit_session, 7} in session_calls
+      true = {Temper.Middleware, :commit_session, 10} in session_calls
       true = {Temper.Plug.Session.Store, :get, 1} in session_calls
       false = {Plug.Session.Store, :get, 1} in session_calls
       false = Enum.any?(session_calls, fn {mod, _, _} -> mod in [Plug.Conn, Plug.Session] end)

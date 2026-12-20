@@ -365,14 +365,15 @@ test("session actions prioritize renewal, then dropping, then ignoring") {
   assert(unchanged == 0);
 }
 
-test("session commit skips absent drops and distinguishes renewal from write") {
-  let remove: fn (): Void = fn (): Void {};
-  let expire: fn (): Int = fn (): Int { 1 };
-  let save: fn (Boolean): Int = fn (fresh: Boolean): Int { if (fresh) { 2 } else { 3 } };
-  assert(commitSession<Int>(0, false, true, false, remove, expire, save) == 0);
-  assert(commitSession<Int>(0, true, true, false, remove, expire, save) == 1);
-  assert(commitSession<Int>(0, true, false, true, remove, expire, save) == 2);
-  assert(commitSession<Int>(0, false, false, false, remove, expire, save) == 3);
+test("session commit preserves idle sessions and selects the store identifier") {
+  let remove: fn (String): Void = fn (id: String): Void { if (id != "old") { panic(); } };
+  let expire: fn (): String = fn (): String { "expired" };
+  let save: fn (String): String = fn (id: String): String { "saved-${id}" };
+  assert(commitSession<String, String>("idle", "old", "new", true, false, false, false, remove, expire, save) == "idle");
+  assert(commitSession<String, String>("idle", "new", "new", false, false, true, false, remove, expire, save) == "idle");
+  assert(commitSession<String, String>("idle", "old", "new", true, false, true, false, remove, expire, save) == "expired");
+  assert(commitSession<String, String>("idle", "old", "new", true, false, false, true, remove, expire, save) == "saved-new");
+  assert(commitSession<String, String>("idle", "old", "new", true, true, false, false, remove, expire, save) == "saved-old");
 }
 
 test("body reads return a new connection only through the supplied continuation") {
