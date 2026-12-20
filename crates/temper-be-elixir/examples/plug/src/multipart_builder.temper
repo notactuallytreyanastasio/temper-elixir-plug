@@ -1,0 +1,18 @@
+// T can hold a binary or nested iodata. Only framing literals are text.
+export let multipartFrame<T>(
+  boundary: T, headers: List<Pair<T, T>>, first: Boolean, closing: Boolean,
+  literal: fn (String): T, nest: fn (List<List<T>>, T): T,
+): List<T> {
+  if (closing) { return [literal("\r\n--"), boundary, literal("--")]; }
+  let prefix = literal(if (first) { "--" } else { "\r\n--" });
+  let newline = literal("\r\n");
+  let separator = literal(": ");
+  let rows = headers.map { (field: Pair<T, T>): List<T> =>
+    [field.key, separator, field.value, newline]
+  };
+  [prefix, boundary, newline, nest(rows, newline)]
+}
+
+export let multipartBoundary(randomBase64: fn (Int): String): String {
+  randomBase64(48)
+}

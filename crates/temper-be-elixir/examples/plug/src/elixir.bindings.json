@@ -175,6 +175,10 @@
     "function": "queryAdapter", "callback": "get_http_protocol"
   },
   {
+    "kind": "multipart_builder", "module": "Temper.Plug.Multipart",
+    "function": "multipartFrame", "boundary": "multipartBoundary"
+  },
+  {
     "kind": "multipart_body", "module": "Temper.Plug.Multipart", "function": "multipartBody"
   },
   {

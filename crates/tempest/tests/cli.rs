@@ -3443,6 +3443,14 @@ fn elixir_plug_string_and_branch_semantics() {
             include_str!("../../temper-be-elixir/examples/plug/src/headers.temper"),
         ),
         (
+            "multipart_builder.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/multipart_builder.temper"),
+        ),
+        (
+            "multipart_builder.test.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/multipart_builder.test.temper"),
+        ),
+        (
             "multipart_headers.temper",
             include_str!("../../temper-be-elixir/examples/plug/src/multipart_headers.temper"),
         ),
@@ -9320,6 +9328,52 @@ fn elixir_send_action_compiles_only_proven_state_selections() {
             );
         }
     });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_multipart_builder_checks_generic_iodata_and_otp_dependencies() {
+    let source = include_str!("../../temper-be-elixir/examples/plug/src/multipart_builder.temper");
+    let manifest = r#"[{"kind":"multipart_builder","module":"Temper.Encode","function":"multipartFrame","boundary":"multipartBoundary"}]"#;
+    with_library(
+        "elixir-multipart-builder",
+        &[("elixir.bindings.json", manifest)],
+        |dir| {
+            let root = Path::new(dir);
+            let build = |src: &str| {
+                fs::write(root.join("builder.temper"), src).unwrap();
+                tempest(&["build", "-b", "elixir", "-w", dir])
+            };
+            let (code, out, err) = build(source);
+            assert_eq!(code, 0, "{out}{err}");
+            let project = root.join("temper.out/elixir/a");
+            let mix = fs::read_to_string(project.join("mix.exs")).unwrap();
+            assert!(mix.contains("deps: []") && mix.contains(":crypto"));
+            let generated = fs::read_to_string(project.join("lib/bindings.ex")).unwrap();
+            assert!(generated.contains("Temper.A.multipart_frame("));
+            assert!(!generated.contains(":plug_multipart"));
+            for (invalid, expected) in [
+                (
+                    source
+                        .replace("fn (Int): String", "fn (Int64): String")
+                        .replace("(48)", "(48i64)"),
+                    "expected multipart boundary policy",
+                ),
+                (
+                    source
+                        .replace("fn (List<List<T>>, T): T", "fn (List<List<T>>, Boolean): T")
+                        .replace("nest(rows, newline)", "nest(rows, first)"),
+                    "expected multipart frame policy",
+                ),
+            ] {
+                let (code, out, err) = build(&invalid);
+                assert!(
+                    code != 0 && format!("{out}{err}").contains(expected),
+                    "{out}{err}"
+                );
+            }
+        },
+    );
 }
 
 #[cfg(feature = "elixir")]

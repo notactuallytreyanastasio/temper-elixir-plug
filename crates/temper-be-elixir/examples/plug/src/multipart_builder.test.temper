@@ -1,0 +1,25 @@
+test("multipart framing preserves field order, duplicates and the final blank line") {
+  let text: fn (String): String = fn (s: String): String { s };
+  let nest: fn (List<List<String>>, String): String = fn (rows: List<List<String>>, newline: String): String {
+    let joined = rows.join("") { (row: List<String>): String => row.join("") { (s: String): String => s } };
+    "${joined}${newline}"
+  };
+  let fields = [new Pair("X", "one"), new Pair("X", "two")];
+  let head = multipartFrame<String>("b", fields, true, false, text, nest);
+  assert(head.length == 4);
+  assert(head[0] == "--");
+  assert(head[3] == "X: one\r\nX: two\r\n\r\n");
+  let empty: List<Pair<String, String>> = [];
+  let part = multipartFrame<String>("b", empty, false, false, text, nest);
+  assert(part.join("") { (s: String): String => s } == "\r\n--b\r\n\r\n");
+}
+
+test("multipart closing skips nesting and boundary generation requests 48 bytes") {
+  let text: fn (String): String = fn (s: String): String { s };
+  let never: fn (List<List<String>>, String): String = fn (rows: List<List<String>>, newline: String): String { panic() };
+  let empty: List<Pair<String, String>> = [];
+  let end = multipartFrame<String>("b", empty, false, true, text, never);
+  assert(end.length == 3);
+  assert(end[2] == "--");
+  assert(multipartBoundary(fn (size: Int): String { size.toString() }) == "48");
+}
