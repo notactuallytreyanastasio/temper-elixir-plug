@@ -50,6 +50,16 @@
       "to_change_id": "87606102-048a-4b99-b016-26e965c32af9",
       "weight": 1.0
     },
+    "015a9842287269902d8d": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:11:57.813514211+00:00",
+      "edge_id": "015a9842287269902d8d",
+      "edge_type": "leads_to",
+      "from_change_id": "1323911f-5544-4bdd-95c0-fba793a47c67",
+      "rationale": "Move from dispatch on imported structs to observable state in first-class callbacks",
+      "to_change_id": "cbb6b6d8-1856-4586-9d25-d42b1e15b9b5",
+      "weight": 1.0
+    },
     "022116c728aee7d7f3b9": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T21:32:21.475833715+00:00",
@@ -3810,6 +3820,16 @@
       "to_change_id": "c44d040e-b3f3-4eab-a687-3c6e4d41c92d",
       "weight": 1.0
     },
+    "767b37582b1603ff96a7": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:11:23.384191133+00:00",
+      "edge_id": "767b37582b1603ff96a7",
+      "edge_type": "leads_to",
+      "from_change_id": "8d7cb154-83a2-4ccf-bbc5-41ada6f93f18",
+      "rationale": "Allow the same protocol to dispatch on local, imported and test classes",
+      "to_change_id": "73ffa0bc-30b0-48ec-b939-68c0228394e0",
+      "weight": 1.0
+    },
     "76e2b1c55d9dc4d6611c": {
       "author": "Codex",
       "created_at": "2026-12-20T08:22:10.427082200+00:00",
@@ -4388,6 +4408,16 @@
       "from_change_id": "2f2a6ccb-0b9a-45e4-9ff2-e3090d9235f2",
       "rationale": "Resume replacing native connection templates after closing the shared locals fixture",
       "to_change_id": "1e751640-7f95-4096-8d08-94827789b286",
+      "weight": 1.0
+    },
+    "872bed2679c7a728eacf": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:11:57.035047029+00:00",
+      "edge_id": "872bed2679c7a728eacf",
+      "edge_type": "leads_to",
+      "from_change_id": "73ffa0bc-30b0-48ec-b939-68c0228394e0",
+      "rationale": "Verify module ownership across constructors, callbacks, defaults and casts",
+      "to_change_id": "1323911f-5544-4bdd-95c0-fba793a47c67",
       "weight": 1.0
     },
     "876c3c3cb18d3ad66107": {
@@ -8791,6 +8821,20 @@
       "title": "Preserve the single Empty value through named argument callbacks and nullable casts",
       "updated_at": "2026-12-20T16:21:29.130961710+00:00"
     },
+    "1323911f-5544-4bdd-95c0-fba793a47c67": {
+      "author": "Codex",
+      "change_id": "1323911f-5544-4bdd-95c0-fba793a47c67",
+      "created_at": "2026-12-20T20:11:56.895786671+00:00",
+      "description": "Full 94-case matrix has 70 interpreter and Elixir passes, 1 IR-only pass and 23 translation gaps, none deferred. Sixteen focused CLI cases passed including same-name protocols in four modules. Mix test and production consolidation passed with warnings as errors. Plug output unchanged with 157 tests passing per backend. Generic, inherited and stateful imported protocols remain gaps.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "0265c884ef87bc66e3ad2005248e3584631e5bb7"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Match all 13 lines of object-literal output and verify consolidated dispatch",
+      "updated_at": "2026-12-20T20:11:57.513541367+00:00"
+    },
     "13673664-6def-415a-83c3-482d23a22b46": {
       "author": "Codex",
       "change_id": "13673664-6def-415a-83c3-482d23a22b46",
@@ -13192,6 +13236,20 @@
       "title": "Lower a private reversed list snapshot to a pure list reversal",
       "updated_at": "2026-12-20T19:10:40.044685440+00:00"
     },
+    "73ffa0bc-30b0-48ec-b939-68c0228394e0": {
+      "author": "Codex",
+      "change_id": "73ffa0bc-30b0-48ec-b939-68c0228394e0",
+      "created_at": "2026-12-20T20:11:23.168958561+00:00",
+      "description": "Publish qualified type names with the checked interface members. Resolve alias imports, is and as, defaults and external defimpl through the same declaration. Keep runtime state out of the imported protocol signature and reject implementations requiring a heap. Disable consolidation only in test builds with late implementations.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "91d685a279bfaccfa3a9070ecf1a49177778983f"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Resolve imported protocols by their defining declaration",
+      "updated_at": "2026-12-20T20:11:23.168958561+00:00"
+    },
     "74a8d4a5-9823-40f3-a1bd-9393ef14fd8e": {
       "author": "Codex",
       "change_id": "74a8d4a5-9823-40f3-a1bd-9393ef14fd8e",
@@ -14336,9 +14394,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Support imported interfaces and cross-module implementations for object literals",
-      "updated_at": "2026-12-20T20:05:45.256359678+00:00"
+      "updated_at": "2026-12-20T20:11:57.336611783+00:00"
     },
     "8dbebc67-e2df-4b91-bbb0-28d7d222f7bc": {
       "author": "Codex",
@@ -17114,6 +17172,19 @@
       "status": "completed",
       "title": "Keep the design history in Git",
       "updated_at": "2026-12-19T18:04:07.537148064+00:00"
+    },
+    "cbb6b6d8-1856-4586-9d25-d42b1e15b9b5": {
+      "author": "Codex",
+      "change_id": "cbb6b6d8-1856-4586-9d25-d42b1e15b9b5",
+      "created_at": "2026-12-20T20:11:57.656009555+00:00",
+      "description": "Exercise independent counter closures, shared writes, callback order and per-iteration capture against the interpreter. Reuse explicit state threading for escaping mutable captures. Keep immutable callbacks native and avoid process state. Check real Plug callback pipelines and record residual features separately.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Preserve observable closure state in the shared functions program",
+      "updated_at": "2026-12-20T20:11:57.656009555+00:00"
     },
     "cc4e2f68-6c0e-4655-9676-9f011f99f42c": {
       "author": "Codex",
