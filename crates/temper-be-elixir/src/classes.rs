@@ -1,7 +1,7 @@
 //! Class modules. Only mutable handles and identity comparisons need references.
 //! Immutable fields live in the struct. Only mutable fields need indirection.
 use super::{Code, Generator, indent};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use temper_tmpl::{DeclId, DeclKind, Facts, Kids, Node, NodeId, analysis::walk};
 
 impl Generator<'_> {
@@ -186,29 +186,80 @@ impl Generator<'_> {
     // A layout proves the constructor only copies parameters, needs no
     // heap and has no observable identity. Only build the owning struct,
     // which is already defined here even with forward module references.
-    fn static_fields(&self, value: NodeId) -> Option<Vec<(DeclId, NodeId)>> {
+    fn static_fields(&self, value: NodeId, members: &[NodeId]) -> Option<Vec<(DeclId, NodeId)>> {
         let nodes = &self.p.nodes;
-        let Node::New { ctor, args, .. } = nodes.get(value) else {
+        let mut substitutions = HashMap::new();
+        let mut construction = value;
+        // Inline only the exact shape "return new Owner(...)". Every
+        // argument is a literal, so reordering or repeating one is safe.
+        if let Node::CallFunction { callee, args, .. } = nodes.get(value) {
+            let factory = self.p.decls.get(callee);
+            let actuals = nodes.list(args);
+            if Some(factory.owner) != self.class
+                || !factory.facts.contains(Facts::PRIVATE)
+                || !self.p.decls.type_params(callee).is_empty()
+                || self.effects.needs(callee)
+                || !actuals.iter().all(|&arg| self.scalar_literal(arg))
+            {
+                return None;
+            }
+            let (params, body) = members.iter().find_map(|&member| match nodes.get(member) {
+                Node::Function { decl, params, body } if decl == callee => Some((params, body)),
+                _ => None,
+            })?;
+            let params = nodes.list(params);
+            if actuals.len() != params.len() {
+                return None;
+            }
+            for (&param, &actual) in params.iter().zip(actuals) {
+                let Node::Param { decl } = nodes.get(param) else {
+                    return None;
+                };
+                if self.p.decls.get(decl).facts.contains(Facts::OPTIONAL) {
+                    return None;
+                }
+                substitutions.insert(decl, actual);
+            }
+            let [stmt] = nodes.kids(body) else {
+                return None;
+            };
+            let Node::Return {
+                value: Some(result),
+            } = nodes.get(*stmt)
+            else {
+                return None;
+            };
+            construction = result;
+        }
+        let Node::New { ctor, args, .. } = nodes.get(construction) else {
             return None;
         };
         let fields = self.layouts.get(&ctor)?;
         let args = nodes.list(args);
-        if self.class != Some(self.p.decls.get(ctor).owner)
-            || args.len() != fields.len()
-            || !args.iter().all(|&id| self.scalar_literal(id))
-        {
+        if self.class != Some(self.p.decls.get(ctor).owner) || args.len() != fields.len() {
             return None;
         }
-        Some(fields.iter().copied().zip(args.iter().copied()).collect())
+        fields
+            .iter()
+            .zip(args)
+            .map(|(&field, &arg)| {
+                let literal = match nodes.get(arg) {
+                    Node::Local { local } => *substitutions.get(&local)?,
+                    _ if self.scalar_literal(arg) => arg,
+                    _ => return None,
+                };
+                Some((field, literal))
+            })
+            .collect()
     }
 
-    fn static_value(&self, member: NodeId, decl: DeclId) -> Code {
+    fn static_value(&self, member: NodeId, decl: DeclId, members: &[NodeId]) -> Code {
         let unsupported = || self.unsupported(member, "nonconstant static property");
         let (init, value) = self.static_initializer(decl).ok_or_else(unsupported)?;
         if self.scalar_literal(value) {
             return self.render(value, &mut vec![]);
         }
-        if let Some(fields) = self.static_fields(value) {
+        if let Some(fields) = self.static_fields(value, members) {
             let mut entries = vec![];
             for (field, arg) in fields {
                 entries.push(format!(
@@ -226,7 +277,7 @@ impl Generator<'_> {
             && let Node::GetStatic { target } = nodes.get(object)
             && self.class == Some(self.p.decls.get(target).owner)
             && let Some((source, constructor)) = self.static_initializer(target)
-            && let Some(fields) = self.static_fields(constructor)
+            && let Some(fields) = self.static_fields(constructor, members)
             && let Some((_, arg)) = fields.into_iter().find(|(key, _)| *key == field)
         {
             let module = &self.p.modules[0];
@@ -242,6 +293,60 @@ impl Generator<'_> {
         Err(unsupported())
     }
 
+    // Static initializers disappear after folding. Elide only their private
+    // factories and constructors, preserving calls and captures in live code.
+    fn initializer_only_members(&self, members: &[NodeId]) -> HashSet<DeclId> {
+        let nodes = &self.p.nodes;
+        let mut candidates = HashSet::new();
+        for &member in members {
+            if let Node::StaticField { decl } = nodes.get(member)
+                && let Some((_, value)) = self.static_initializer(decl)
+            {
+                match nodes.get(value) {
+                    Node::CallFunction { callee, .. } => {
+                        candidates.insert(callee);
+                    }
+                    Node::New { ctor, .. } => {
+                        candidates.insert(ctor);
+                    }
+                    _ => {}
+                }
+            }
+        }
+        if candidates.is_empty() {
+            return candidates;
+        }
+        let mut live = HashSet::new();
+        let mut factories = Vec::new();
+        for &member in members {
+            if let Node::Function { decl, body, .. } = nodes.get(member)
+                && candidates.contains(&decl)
+                && self.p.decls.get(decl).facts.contains(Facts::PRIVATE)
+            {
+                factories.push((decl, body));
+            } else {
+                temper_tmpl::analysis::named(self.p, member, &mut |d| {
+                    live.insert(d);
+                });
+            }
+        }
+        // A validated factory can only name its constructor.
+        for (factory, body) in factories {
+            temper_tmpl::analysis::named(self.p, body, &mut |d| {
+                if self.p.decls.get(d).kind == DeclKind::Constructor {
+                    if live.contains(&factory) {
+                        live.insert(d);
+                    } else {
+                        candidates.insert(d);
+                    }
+                }
+            });
+        }
+        candidates
+            .retain(|&d| !live.contains(&d) && self.p.decls.get(d).facts.contains(Facts::PRIVATE));
+        candidates
+    }
+
     pub(super) fn class_def(&self, id: NodeId, decl: DeclId, members: Kids) -> Code {
         let name = self.names.get(decl);
         if !name.starts_with(|c: char| c.is_ascii_uppercase()) {
@@ -254,6 +359,7 @@ impl Generator<'_> {
             ..*self
         };
         let members = self.p.nodes.list(members);
+        let initializer_only_members = class.initializer_only_members(members);
         let identity = self.effects.needs_identity(decl);
         let mut keys = vec![];
         if identity {
@@ -299,10 +405,13 @@ end"#
                         "{} {}(), do: {}",
                         self.member_visibility(decl),
                         self.names.get(decl),
-                        class.static_value(member, decl)?
+                        class.static_value(member, decl, members)?
                     ));
                 }
                 Node::Function { decl, params, body } | Node::Method { decl, params, body } => {
+                    if initializer_only_members.contains(&decl) {
+                        continue;
+                    }
                     let receiver = self.receiver_name(name, member);
                     let locals = std::cell::RefCell::default();
                     let method = Generator {

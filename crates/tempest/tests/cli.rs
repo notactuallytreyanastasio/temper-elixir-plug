@@ -1863,6 +1863,79 @@ test("test-only static field") { assert(LocalOnly.message == "ok"); }
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_static_factory_folds_only_pure_literal_construction() {
+    let source = r#"
+export class Pairing {
+  public first: String;
+  public second: String;
+  private constructor(a: String, b: String) {
+    this.second = a;
+    this.first = b;
+  }
+  private static pair(x: String, y: String): Pairing { new Pairing(y, x) }
+  public static example = Pairing.pair("left", "right");
+  public static label = Pairing.example.first;
+}
+test("static factory") {
+  assert(Pairing.label == "left");
+  assert(Pairing.example.second == "right");
+}
+"#;
+    with_library("elixir-static-factory", &[("main.temper", source)], |dir| {
+        let root = Path::new(dir);
+        let path = root.join("main.temper");
+        let build = || {
+            let (status, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(status, 0, "{out}{err}");
+            fs::read_to_string(root.join("temper.out/elixir/a/lib/main.ex")).unwrap()
+        };
+        let code = build();
+        assert!(
+            code.contains(r#"def example(), do: %__MODULE__{second: "right", first: "left"}"#),
+            "{code}"
+        );
+        assert!(code.contains(r#"def label(), do: "left""#), "{code}");
+        assert!(
+            !code.contains("defp pair(") && !code.contains("defp new("),
+            "{code}"
+        );
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (status, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(status, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+        }
+        fs::write(
+            &path,
+            source.replace(
+                "public static label",
+                r#"public static build(s: String): Pairing { Pairing.pair(s, s) }
+  public static label"#,
+            ),
+        )
+        .unwrap();
+        let live = build();
+        assert!(
+            live.contains("defp pair(") && live.contains("defp new("),
+            "{live}"
+        );
+        for bad in [
+            source.replace("new Pairing(y, x)", "console.log(x); new Pairing(y, x)"),
+            source.replace("this.second = a;", "console.log(a); this.second = a;"),
+            source.replace("public first:", "public var first:"),
+            source.to_owned() + "\nexport let same(a: Pairing?, b: Pairing?): Boolean { a == b }",
+        ] {
+            fs::write(&path, bad).unwrap();
+            let (status, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert!(
+                status != 0 && format!("{out}{err}").contains("nonconstant static property"),
+                "{out}{err}"
+            );
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_static_structs_require_unobservable_construction() {
     let source = r#"
 export class Endpoint(public host: String, public port: Int) {
