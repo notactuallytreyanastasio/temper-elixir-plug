@@ -8,6 +8,13 @@ use temper_tmpl::{Facts, Module, Node, TypeId};
 const FILE: &str = "elixir.bindings.json";
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct HeaderChecks {
+    key: String,
+    value: String,
+}
+
+#[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 enum Binding {
     ByteEscape {
@@ -41,6 +48,7 @@ enum Binding {
         field: String,
     },
     PutHeader {
+        checks: Option<HeaderChecks>,
         module: String,
         function: String,
         field: String,
@@ -154,6 +162,20 @@ pub(crate) struct HostModule {
     pub needs_plug: bool,
 }
 
+// Manifests without portable checks retain the native byte tests.
+fn header_test(checks: Option<&(String, String)>, arg: &str) -> String {
+    if let Some((key, value)) = checks {
+        let target = if arg == "key" { key } else { value };
+        return format!("{target}({arg})");
+    }
+    let patterns = if arg == "key" {
+        r#"[":", "\n", "\r", "\0"]"#
+    } else {
+        r#"["\n", "\r", "\0"]"#
+    };
+    format!(":binary.match({arg}, {patterns}) != :nomatch")
+}
+
 impl Generator<'_> {
     pub(crate) fn bindings(&self, m: &Module) -> Result<Option<HostModule>, String> {
         let Some(file) = self.p.host.files.iter().find(|file| file.path == FILE) else {
@@ -161,6 +183,25 @@ impl Generator<'_> {
         };
         let bindings: Vec<Binding> =
             serde_json::from_str(&file.text).map_err(|e| format!("{FILE}: {e}"))?;
+        // Resolve once, before emitting shared header helpers. Prepending
+        // and cookie delivery can precede put_header in the manifest.
+        let mut predicates = BTreeMap::new();
+        for binding in &bindings {
+            if let Binding::PutHeader {
+                module,
+                field,
+                checks: Some(checks),
+                ..
+            } = binding
+            {
+                if field != "resp_headers" {
+                    return Err(format!("{FILE}: header checks require resp_headers"));
+                }
+                let key = self.header_predicate(m, &checks.key, &[":", "\n", "\r", "\0"])?;
+                let value = self.header_predicate(m, &checks.value, &["\n", "\r", "\0"])?;
+                predicates.insert(module, (key, value));
+            }
+        }
         let mut seen = HashSet::new();
         let mut states = BTreeMap::<&str, String>::new();
         let mut header_checks = HashSet::new();
@@ -299,6 +340,10 @@ impl Generator<'_> {
                     cookie_module,
                     ..
                 } => {
+                    body = body.replace(
+                        "invalid_cookie_value(cookie)",
+                        &header_test(predicates.get(module), "cookie"),
+                    );
                     if let Some(target) = cookie_module
                         && !bindings.iter().any(|b| matches!(b, Binding::CookieEncoder {module, ..} if module == target))
                     {
@@ -363,12 +408,20 @@ impl Generator<'_> {
                     functions.push(include_str!("header_key.ex").trim().into());
                 }
                 if header_checks.insert((module, field.as_str())) {
-                    let check = if field == "req_headers" {
-                        include_str!("request_header.ex")
+                    if field == "req_headers" {
+                        functions.push(include_str!("request_header.ex").trim().into());
                     } else {
-                        include_str!("response_header.ex")
-                    };
-                    functions.push(check.trim().into());
+                        let checks = predicates.get(module);
+                        functions.push(
+                            include_str!("response_header.ex")
+                                .trim()
+                                .replace("invalid_header_key(key)", &header_test(checks, "key"))
+                                .replace(
+                                    "invalid_header_value(value)",
+                                    &header_test(checks, "value"),
+                                ),
+                        );
+                    }
                 }
             }
             functions.push(body);
@@ -397,6 +450,49 @@ impl Generator<'_> {
             .collect::<Vec<_>>()
             .join("\n");
         Ok(Some(HostModule { text, needs_plug }))
+    }
+
+    // The host may supply arbitrary bytes. Check the entire predicate
+    // before passing it binaries or trusting it to reject delimiters.
+    fn header_predicate(
+        &self,
+        m: &Module,
+        name: &str,
+        required: &[&str],
+    ) -> Result<String, String> {
+        let n = &self.p.nodes;
+        let error =
+            || format!("{FILE}: expected {name} to search its argument for exactly {required:?}");
+        let (decl, params, body) = m
+            .items
+            .iter()
+            .find_map(|&id| match n.get(id) {
+                Node::Function { decl, params, body } if self.p.name(decl) == name => {
+                    Some((decl, params, body))
+                }
+                _ => None,
+            })
+            .ok_or_else(error)?;
+        let ([arg], [stmt]) = (n.list(params), n.kids(body)) else {
+            return Err(error());
+        };
+        let (subject, patterns) = self.search_literals(*stmt).ok_or_else(error)?;
+        if !self.p.decls.get(decl).facts.contains(Facts::EXPORTED)
+            || !self.p.decls.type_params(decl).is_empty()
+            || !self.p.signature(decl).is_some_and(|f| {
+                f.params == [TypeId::STRING]
+                    && f.result == TypeId::BOOLEAN
+                    && !f.bubbles
+                    && !f.optional.iter().any(|&x| x)
+            })
+            || self.effects.needs(decl)
+            || !matches!(n.get(*arg), Node::Param {decl} if decl == subject)
+            || patterns.len() != required.len()
+            || !required.iter().all(|p| patterns.contains(p))
+        {
+            return Err(error());
+        }
+        Ok(format!("{}.{}", self.root, self.names.get(decl)))
     }
 
     // Project only a complete, effect-free literal predicate. Never

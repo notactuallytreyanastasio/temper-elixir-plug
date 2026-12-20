@@ -42,7 +42,7 @@ defp deliver_response(
                 "cookie named #{inspect(key)} exceeds maximum size of 4096 bytes"
         end
 
-        if :binary.match(cookie, ["\n", "\r", "\x00"]) != :nomatch do
+        if invalid_cookie_value(cookie) do
           raise Plug.Conn.InvalidHeaderError,
                 "value for header \"set-cookie\" contains control feed (\\r), newline (\\n) or null (\\x00): #{inspect(cookie)}"
         end

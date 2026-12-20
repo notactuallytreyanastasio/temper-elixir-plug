@@ -3019,6 +3019,9 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(!adapters.contains("Plug.Conn.send_file("));
         assert!(adapters.contains("Temper.Plug.Conn.Cookies.encode(key, options)"));
         assert!(!adapters.contains("= Plug.Conn.Cookies.encode("));
+        assert!(adapters.contains("Temper.A.invalid_header_key(key)"));
+        assert!(adapters.contains("Temper.A.invalid_header_value(value)"));
+        assert!(adapters.contains("Temper.A.invalid_header_value(cookie)"));
         assert!(adapters.contains("Temper.A.cookie_options("));
         assert!(!adapters.contains("Plug.Conn.put_resp_cookie("));
         assert!(!adapters.contains("Plug.Conn.delete_resp_cookie("));
@@ -3669,6 +3672,12 @@ fn elixir_rejects_invalid_header_bindings() {
         .replace("prependHeaders", "putHeader");
     let response = r#"{"kind":"response_header","module":"Temper.Example.Conn","function":"contentType","name":"put_resp_content_type","header":"content-type","default":"utf-8"}"#;
     let setter = put.replace("req_headers", "resp_headers");
+    let checked = setter.replace(
+        r#""field""#,
+        r#""checks":{"key":"invalidHeaderKey","value":"invalidHeaderValue"},"field""#,
+    );
+    let duplicate = headers.replace(r#"key.indexOf(":")"#, r#"key.indexOf("\n")"#);
+    let private = headers.replace("export let invalidHeaderValue", "let invalidHeaderValue");
     let update = put
         .replace("put_header", "update_header")
         .replace("putHeader", "updatedHeaderValue");
@@ -3677,6 +3686,26 @@ fn elixir_rejects_invalid_header_bindings() {
     let repeated = headers.replace("addAll(current)", "addAll(incoming)");
     with_library("elixir-header-contracts", &[], |dir| {
         for (declaration, fields, expected) in [
+            (
+                headers,
+                checked.replace("resp_headers", "req_headers"),
+                "header checks require resp_headers",
+            ),
+            (
+                headers,
+                checked.replace("invalidHeaderKey", "invalidHeaderValue"),
+                "search its argument for exactly",
+            ),
+            (
+                duplicate.as_str(),
+                checked.clone(),
+                "search its argument for exactly",
+            ),
+            (
+                private.as_str(),
+                checked.clone(),
+                "search its argument for exactly",
+            ),
             (
                 source,
                 item.to_owned(),
