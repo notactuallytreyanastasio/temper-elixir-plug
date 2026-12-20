@@ -1610,6 +1610,16 @@
       "to_change_id": "4c03accf-f21d-4f09-827e-ac9f26aa31ae",
       "weight": 1.0
     },
+    "2cf1e8d1ed1918b97c5a": {
+      "author": "Codex",
+      "created_at": "2026-12-20T23:48:00.067243486+00:00",
+      "edge_id": "2cf1e8d1ed1918b97c5a",
+      "edge_type": "leads_to",
+      "from_change_id": "d08b1bde-b70e-4962-834c-5c86108f26f8",
+      "rationale": "Verified generated Elixir with Plug.Test and both downstream consumers.",
+      "to_change_id": "9db72ce3-4385-4ecb-b62e-64a458491768",
+      "weight": 1.0
+    },
     "2d3074e18ba54ede7f53": {
       "author": "Codex",
       "created_at": "2026-12-20T01:38:49.440617339+00:00",
@@ -2648,6 +2658,16 @@
       "from_change_id": "6281c7c1-c89f-4381-9493-24d384948548",
       "rationale": "Interoperability and standalone dependency checks passed.",
       "to_change_id": "809d7158-824a-48a9-823f-ea123990547f",
+      "weight": 1.0
+    },
+    "4825cca9496a92051fe5": {
+      "author": "Codex",
+      "created_at": "2026-12-20T23:46:59.953288122+00:00",
+      "edge_id": "4825cca9496a92051fe5",
+      "edge_type": "leads_to",
+      "from_change_id": "52204fb2-b84c-4a81-b1bb-de94e47c8767",
+      "rationale": "Reproduced seven undeclared C errors before retaining the signature.",
+      "to_change_id": "d08b1bde-b70e-4962-834c-5c86108f26f8",
       "weight": 1.0
     },
     "48c137a8855123cce8a3": {
@@ -6568,6 +6588,16 @@
       "from_change_id": "b41ca08b-c2f8-4417-893c-865ffc4852de",
       "rationale": "Cover failures within the delivery process",
       "to_change_id": "426d541d-46db-45e7-a925-3e2e91cb5c40",
+      "weight": 1.0
+    },
+    "b1295892577a8d8525fc": {
+      "author": "Codex",
+      "created_at": "2026-12-20T23:48:07.247452185+00:00",
+      "edge_id": "b1295892577a8d8525fc",
+      "edge_type": "leads_to",
+      "from_change_id": "9db72ce3-4385-4ecb-b62e-64a458491768",
+      "rationale": "Functions can already pass opaque connections. Whole connected classes remain a shared conformance gap.",
+      "to_change_id": "3f50e474-9101-45ae-8f27-f636f8a56355",
       "weight": 1.0
     },
     "b131b0b8490ebec7741b": {
@@ -12495,6 +12525,19 @@
       "title": "Generated Plug.Test helpers replace reference imports for connection and session suites",
       "updated_at": "2026-12-20T04:49:35.774638550+00:00"
     },
+    "3f50e474-9101-45ae-8f27-f636f8a56355": {
+      "author": "Codex",
+      "change_id": "3f50e474-9101-45ae-8f27-f636f8a56355",
+      "created_at": "2026-12-20T23:48:07.057121012+00:00",
+      "description": "Use types-connected Counter and Doubler as the observable contract. Verify mutation through aliases and independence across instances, no-connected fallback, backend selection and missing host diagnostics. Keep ordinary classes free of processes. Investigate use for native connection interop.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Support connected class behavior with explicit state and interpreter fallback",
+      "updated_at": "2026-12-20T23:48:07.057121012+00:00"
+    },
     "3fa7c1b6-52ab-4697-a52a-c8888a2b00b6": {
       "author": "Codex",
       "change_id": "3fa7c1b6-52ab-4697-a52a-c8888a2b00b6",
@@ -13548,9 +13591,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Preserve opaque connection types across generic connected functions",
-      "updated_at": "2026-12-20T23:39:49.480901440+00:00"
+      "updated_at": "2026-12-20T23:48:00.381534761+00:00"
     },
     "52390559-00e9-4ed3-840b-45b00aecf038": {
       "author": "Codex",
@@ -17578,6 +17621,20 @@
       "title": "All 35 upstream SSL tests pass with configure enabled",
       "updated_at": "2026-12-20T07:37:19.822200847+00:00"
     },
+    "9db72ce3-4385-4ecb-b62e-64a458491768": {
+      "author": "Codex",
+      "change_id": "9db72ce3-4385-4ecb-b62e-64a458491768",
+      "created_at": "2026-12-20T23:47:59.724001410+00:00",
+      "description": "bdb2329 checks imports and host effects across three types. c55a957 covers 14 order inputs, 8 callback traces and late registration for each profile. An older observer sees the captured value, a newer one the original. Host and native modules raise their respective AlreadySentError with matching messages and wire responses. 350 host, 157 native Mix checks and 372 dual fixture checks passed. 16 CLI checks passed. Shared 94 cases still have 80 matching plus 1 host-specific pass. JavaScript executed the generic probe. Python rejects the connected type parameter as foreign, outside this backend.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "c55a9570f3c97b7799baf30ff5c8979b99b89ee7"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Typed order client exercises deferred callbacks on both Plug connection profiles",
+      "updated_at": "2026-12-20T23:48:00.704131681+00:00"
+    },
     "9dc88811-0e00-4358-8950-bf42c5e89be5": {
       "author": "Codex",
       "change_id": "9dc88811-0e00-4358-8950-bf42c5e89be5",
@@ -20013,6 +20070,20 @@
       "status": "active",
       "title": "Port Plug to Temper with native Elixir interoperability",
       "updated_at": "2026-12-19T23:27:52.520116601+00:00"
+    },
+    "d08b1bde-b70e-4962-834c-5c86108f26f8": {
+      "author": "Codex",
+      "change_id": "d08b1bde-b70e-4962-834c-5c86108f26f8",
+      "created_at": "2026-12-20T23:46:59.606366214+00:00",
+      "description": "Bind parameters on a bodiless signature. A host call has no foldable Temper body. Check its explicit and inferred types and preserve interpreter dispatch. For Elixir directory imports allow directly passed unconstrained function type parameters under existing heap and error checks. Host code remains responsible for actual runtime values.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "b7766bfe2fe7b113cf535acdcaad686166e7851c"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Keep the same opaque type through connected functions and callbacks",
+      "updated_at": "2026-12-20T23:46:59.606366214+00:00"
     },
     "d09376a7-0328-461f-a8c6-c97e98c6b6bb": {
       "author": "Codex",
