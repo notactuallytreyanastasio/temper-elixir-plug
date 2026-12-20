@@ -7,11 +7,24 @@ use temper_tmpl::{Builder, DeclId, Node, NodeId, Program, QNames, analysis::walk
 pub fn lower(p: Program, names: &QNames) -> Program {
     let mut blocks = vec![];
     let mut branches = vec![];
+    let mut assignments = vec![];
     let mut candidates = HashSet::new();
     let mut captured = HashSet::new();
     for root in p.modules.iter().flat_map(|m| m.roots()) {
         walk(&p, root, &mut |id| match p.nodes.get(id) {
             Node::Block { .. } => blocks.push(id),
+            // The frontend can retain an assignment expression after
+            // eliminating an unreachable orelse. Drop only its discarded
+            // Void wrapper, preserving the statement's original position.
+            Node::ExprStatement { expr } => {
+                if let Node::BlockValue { stmts, value } = p.nodes.get(expr)
+                    && matches!(p.nodes.get(value), Node::VoidLit {})
+                    && let [stmt] = p.nodes.list(stmts)
+                    && matches!(p.nodes.get(*stmt), Node::Assign { .. })
+                {
+                    assignments.push((id, *stmt));
+                }
+            }
             Node::If { .. } => branches.push(id),
             Node::Let {
                 local,
@@ -28,7 +41,10 @@ pub fn lower(p: Program, names: &QNames) -> Program {
         });
     }
     let mut b = Builder::from_program(p);
-    let mut changed = false;
+    let mut changed = !assignments.is_empty();
+    for (id, assignment) in assignments {
+        b.replace_with(id, assignment);
+    }
     // Work inside out so a nested selection can itself become one arm.
     for branch in branches.into_iter().rev() {
         changed |= selection(&mut b, branch, &candidates, &captured);
@@ -42,6 +58,28 @@ pub fn lower(p: Program, names: &QNames) -> Program {
                 && b.program().nodes.kids(stmt).is_empty()
             {
                 continue;
+            }
+            // An adjacent first write can initialize a declaration
+            // directly if the RHS never observes its prior binding.
+            if let Some(&previous) = keep.last()
+                && let Node::Let { local, init: None } = b.program().nodes.get(previous)
+                && let Node::Assign {
+                    local: target,
+                    value,
+                } = b.program().nodes.get(stmt)
+                && local == target
+                && !captured.contains(&local)
+            {
+                let mut mentioned = false;
+                walk(b.program(), value, &mut |id| {
+                    mentioned |= matches!(b.program().nodes.get(id),
+                        Node::Local {local: d} | Node::Assign {local: d, ..} if d == local);
+                });
+                if !mentioned {
+                    let initialized = b.let_stmt(local, Some(value));
+                    b.replace_with(previous, initialized);
+                    continue;
+                }
             }
             if !propagate(
                 &mut b,

@@ -54,7 +54,7 @@ algos-myers-diff	New
 classes-object-literals	Elixir currently requires one module per library
 control-flow-loops	BlockValue
 interfaces-property-members	pass
-semantics-constness	BlockValue
+semantics-constness	pass
 casts-as-expr	non-literal or mutable module binding
 types-list-operations	pass
 semantics-broken	Error

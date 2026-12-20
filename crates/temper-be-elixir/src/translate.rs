@@ -810,25 +810,19 @@ end"#
             }
             | Assign { local, value } => self.bind_local(local, value, &mut lines),
             Let { local, init: None } => Ok(format!("{} = nil", self.names.get(local))),
-            Block { stmts } => self
-                .p
-                .nodes
-                .list(stmts)
-                .iter()
-                .enumerate()
-                // The last statement shares its enclosing block's live outputs.
-                .map(|(i, &s)| {
-                    self.stmt(
-                        s,
-                        if i + 1 == self.p.nodes.list(stmts).len() {
-                            rest
-                        } else {
-                            None
-                        },
-                    )
-                })
-                .collect::<Result<Vec<_>, _>>()
-                .map(|lines| lines.join("\n")),
+            Block { stmts } => {
+                let children = self.p.nodes.list(stmts);
+                // Include both the remaining siblings and the enclosing
+                // continuation. None still means implicit outputs, e.g. a
+                // loop back edge, so retain all assignments in that case.
+                let following = rest.map(|outer| [children, outer].concat());
+                children
+                    .iter()
+                    .enumerate()
+                    .map(|(i, &s)| self.stmt(s, following.as_ref().map(|all| &all[i + 1..])))
+                    .collect::<Result<Vec<_>, _>>()
+                    .map(|lines| lines.join("\n"))
+            }
             SetField {
                 field,
                 object,

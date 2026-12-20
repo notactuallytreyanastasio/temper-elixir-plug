@@ -4581,6 +4581,54 @@ export let observeMiss(value: String): String {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_discarded_assignments_keep_nested_loop_outputs() {
+    let source = r#"
+export let nested(enabled: Boolean, log: StringBuilder): Int {
+  var count: Int;
+  count = 1;
+  do {
+    var i = 0;
+    while (i < 3) {
+      if (enabled) {
+        (count = count + i) orelse panic();
+      }
+      i += 1;
+    }
+    log.append("done");
+  }
+  count
+}
+test("outer state and selected assignments survive a nested loop") {
+  let log = new StringBuilder();
+  let yes = nested(true, log);
+  let no = nested(false, log);
+  assert(yes == 4);
+  assert(no == 1);
+  assert(log.toString() == "donedone");
+}
+"#;
+    with_library(
+        "elixir-discarded-assignment",
+        &[("binding.temper", source)],
+        |dir| {
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            let text =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+            assert!(!text.contains("count = nil"), "{text}");
+            assert!(text.contains("{count, _, state} = temper_loop."), "{text}");
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let (code, out, err) =
+                    tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                assert_eq!(code, 0, "{out}{err}");
+                assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_ascii_comparison_requires_exact_loop_and_bounded_literal_targets() {
     let compare = r#"
 let compare(text: String, pattern: String): Boolean {
