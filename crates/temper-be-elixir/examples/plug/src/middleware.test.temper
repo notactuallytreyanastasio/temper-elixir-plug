@@ -148,3 +148,11 @@ test("pipeline skips steps after halt and respects an initial halt") {
   let empty: List<fn (Int): Int> = [];
   assert(runPipeline<Int>(1, empty, stop) == 1);
 }
+
+test("dispatch opaque steps only while running") {
+  let stop: fn (Int): Boolean = fn (n: Int): Boolean { n == 10 };
+  let result = runSteps<Int, String>(4, ["add", "double", "unused"], stop) { (n: Int, step: String): Int =>
+    if (step == "add") { n + 1 } else { n * 2 }
+  };
+  assert(result == 10);
+}

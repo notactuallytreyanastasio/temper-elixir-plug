@@ -30,10 +30,19 @@ export let isUnsent(state: String): Boolean {
 export let runPipeline<T>(
   initial: T, steps: List<fn (T): T>, halted: fn (T): Boolean,
 ): T {
+  runSteps<T, fn (T): T>(initial, steps, halted) { (state: T, step: fn (T): T): T =>
+    step(state)
+  }
+}
+
+// S is an opaque step descriptor. Resolve it only after checking for halt.
+export let runSteps<T, S>(
+  initial: T, steps: List<S>, halted: fn (T): Boolean, invoke: fn (T, S): T,
+): T {
   var current = initial;
   for (let step of steps) {
     if (halted(current)) { break; }
-    current = step(current);
+    current = invoke(current, step);
   }
   current
 }

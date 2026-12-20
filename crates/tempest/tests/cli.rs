@@ -3014,14 +3014,14 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(text.contains("Enum.reduce(callbacks, initial, & &1.(&2))"));
         assert!(text.contains("Enum.reduce_while(steps, initial, fn step, current ->"));
         assert!(text.contains("{:halt, current}"));
-        assert!(text.contains("{:cont, step.(current)}"));
+        assert!(text.contains("{:cont, invoke.(current, step)}"));
         assert!(text.contains("for {^key, value} <- headers, do: value"));
         assert!(text.contains("Enum.map(:binary.split(text, \",\", [:global]), &strip_spaces/1)"));
         assert!(text.contains("Enum.filter(parts, fn item ->"));
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 32 of 32\n"), "{out}{err}");
+            assert!(out.ends_with("Tests passed: 34 of 34\n"), "{out}{err}");
         }
     });
 }
