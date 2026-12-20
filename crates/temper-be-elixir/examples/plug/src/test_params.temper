@@ -1,0 +1,17 @@
+// Explicit parameters win in conn.params. In GET and HEAD the original
+// URL wins when rewriting the query string, so the two maps can differ.
+export let testParams<V, R>(
+  method: String, original: Map<String, V>,
+  normalize: fn (Boolean): Map<String, V>,
+  query: fn (Map<String, V>, Map<String, V>): R,
+  body: fn (Map<String, V>, Map<String, V>): R,
+): R {
+  let viaQuery = method == "GET" || method == "HEAD";
+  let supplied = normalize(viaQuery);
+  let merged = overlayMap<String, V>(original, supplied);
+  if (viaQuery) {
+    query(merged, overlayMap<String, V>(merged, original))
+  } else {
+    body(merged, supplied)
+  }
+}

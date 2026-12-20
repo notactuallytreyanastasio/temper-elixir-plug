@@ -1,0 +1,16 @@
+test("URL wins on the wire while explicit parameters win in the map") {
+  let original = new Map([new Pair("id", 1)]);
+  let normalize: fn (Boolean): Map<String, Int> = fn (strings: Boolean): Map<String, Int> {
+    new Map([new Pair("id", if (strings) { 2 } else { 3 }), new Pair("extra", 4)])
+  };
+  let inspect: fn (Map<String, Int>, Map<String, Int>): Int = fn (params: Map<String, Int>, fields: Map<String, Int>): Int {
+    let id = params["id"] orelse panic();
+    let other = fields["id"] orelse panic();
+    let extra = fields["extra"] orelse panic();
+    id * 100 + other * 10 + extra
+  };
+  let never: fn (Map<String, Int>, Map<String, Int>): Int = fn (params: Map<String, Int>, fields: Map<String, Int>): Int { panic() };
+  assert(testParams<Int, Int>("GET", original, normalize, inspect, never) == 214);
+  assert(testParams<Int, Int>("HEAD", original, normalize, inspect, never) == 214);
+  assert(testParams<Int, Int>("POST", original, normalize, never, inspect) == 334);
+}
