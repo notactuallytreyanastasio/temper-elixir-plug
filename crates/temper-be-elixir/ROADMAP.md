@@ -9,7 +9,7 @@ for each architectural decision.
 | Area | Current evidence | Remaining release criterion |
 | --- | --- | --- |
 | Language semantics | [94 shared cases](tests/conformance.tsv) with 50 interpreter and Elixir matches including all seven mandatory cases, one IR-only match and 43 translation gaps | Resolve or justify each gap, then check coverage beyond this testkit inventory. |
-| Plug interop | 33 generated host modules, 106 portable functions, 185 local comparisons, 502 upstream tests and 76 doctests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
+| Plug interop | 33 generated host modules, 108 portable functions, 187 local comparisons, 502 upstream tests and 76 doctests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
 | Types and control flow | Sealed struct clauses, protocols with inherited properties and default methods, native functional interfaces, shared checks for nested host callbacks | Cover optional and bubbling callbacks, general dispatch, typed cross-module imports, stateful callbacks and errors. Test warnings on supported Elixir releases. |
 | OTP | Opt-in local actor demo and a supervised Plug upload service with ownership transfer and cleanup tests | Map supported semantics to RFC 665 and test lifecycle and failure cases under concurrency. |
 | Code generation | Local value replacement, branch bounds for integer offsets, explicit shared state, native ExUnit | Verify aliasing and exceptional paths against the interpreter. Compare generated code with idiomatic Elixir. |
@@ -18,9 +18,9 @@ for each architectural decision.
 
 ## Next Plug work
 
-1. Move chunk delivery policy into Temper. Preserve short-circuiting on
-   nested empty iodata, improper binary tails, adapter errors and updated
-   payloads. Pass through nonempty chunks without flattening them.
+1. Port the remaining chunk reply transitions. The host decodes the
+   adapter tuples. Preserve updated payloads across skipped writes and
+   return error tuples unchanged. Retain the single-call cost on success.
 2. Move more connection transitions out of Elixir templates. Support
    shared mutable captures and outer assignments in block expressions
    beyond the private accumulator cases.
@@ -77,7 +77,11 @@ and adapter failures. The [Temper cookie predicate](examples/plug/src/cookies.te
 sets the encoded byte limit. The generated guard handles arbitrary binaries
 and raises overflow before checking control bytes. Adapter argument
 lists and result tags stay in the [binding generator](src/bindings.rs).
-Cookie assembly and owner notification still use [host code](src/send_resp.ex).
+The [chunk policy](examples/plug/src/transport.temper) specializes to
+head-first native clauses. The [chunk benchmark](examples/plug/README.md#chunk-benchmark)
+matched Plug reductions on four paths. Local checks cover 10,000 empty
+elements, 500 nested lists, improper binary tails and payload changes.
+Chunk reply decoding and owner notification still use [host code](src/send_resp.ex).
 
 ## Early returns
 

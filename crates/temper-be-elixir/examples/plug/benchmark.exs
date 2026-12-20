@@ -44,6 +44,38 @@ defmodule PipelineBench do
     end
   end
 
+  # Use the same no-op adapter for all paths to isolate dispatch.
+  def chunk(:probe, _data), do: :ok
+
+  defp portable_chunk(%Plug.Conn{adapter: {adapter, payload}} = conn, data) do
+    empty = Temper.Middleware.empty_data(data, &(&1 === [] or &1 === ""), &is_list/1, &hd/1, &tl/1)
+
+    Temper.Middleware.send_chunk(data, empty, {:ok, conn}, fn chunk ->
+      :ok = adapter.chunk(payload, chunk)
+      {:ok, conn}
+    end)
+  end
+
+  defp chunks(conn) do
+    open = %{conn | adapter: {__MODULE__, :probe}, state: :chunked}
+    tail = List.duplicate([], 64)
+
+    for {label, data} <- [
+          {"empty", []},
+          {"nested", [tail | ""]},
+          {"first", [0 | tail]},
+          {"last", [tail | <<255>>]}
+        ] do
+      reference = fn -> Plug.Conn.chunk(open, data) end
+      compare("chunk_#{label}", reference, fn -> Temper.Plug.Conn.chunk(open, data) end)
+      expected = reference.()
+      portable = fn -> portable_chunk(open, data) end
+      ^expected = repeat(1000, portable, nil)
+      {times, reductions} = Enum.unzip(for _ <- 1..@samples, do: measure(portable, expected))
+      IO.puts("chunk_#{label},portable,#{median(times)},#{Float.round(median(reductions), 2)}")
+    end
+  end
+
   def run do
     IO.puts(
       "Elixir #{System.version()}, OTP #{System.otp_release()}, schedulers #{System.schedulers_online()}, #{@samples} samples of #{@runs}"
@@ -51,6 +83,7 @@ defmodule PipelineBench do
 
     IO.puts("case,target,median_ns_per_run,median_reductions_per_run")
     conn = Plug.Test.conn(:head, "/")
+    chunks(conn)
     identity = &Function.identity/1
     for n <- [1, 8, 64], do: scenario("unary_#{n}", conn, List.duplicate(identity, n))
     scenario("module_8", conn, List.duplicate({Plug.Head, []}, 8))
