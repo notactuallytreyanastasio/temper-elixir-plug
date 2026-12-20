@@ -1550,6 +1550,16 @@
       "to_change_id": "10e02da3-2a98-4ed6-bf8e-79f1696c2ae5",
       "weight": 1.0
     },
+    "3a70bb2cb6f8958d7745": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:22:47.262919712+00:00",
+      "edge_id": "3a70bb2cb6f8958d7745",
+      "edge_type": "leads_to",
+      "from_change_id": "ea3997c0-23c3-4393-b36f-9de709bada92",
+      "rationale": "Validate probe behavior, signatures and response bytes",
+      "to_change_id": "8cfa6788-7cfb-46ba-aea6-1d09277f4694",
+      "weight": 1.0
+    },
     "3afa2b1e89ad50bc2c2d": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T18:41:50.658455360+00:00",
@@ -2308,6 +2318,16 @@
       "from_change_id": "569586ed-a162-491e-be99-d412c86b201c",
       "rationale": "Separate adapter chunking cost from parser budget checks",
       "to_change_id": "e28d9820-9d11-4b7b-9233-1aec34b1bce3",
+      "weight": 1.0
+    },
+    "55d6e92f7c3f6520c009": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:19:04.298209679+00:00",
+      "edge_id": "55d6e92f7c3f6520c009",
+      "edge_type": "leads_to",
+      "from_change_id": "83df9014-7520-49d8-89f2-8c0f27d453bc",
+      "rationale": "Retain upstream file selection semantics",
+      "to_change_id": "ea3997c0-23c3-4393-b36f-9de709bada92",
       "weight": 1.0
     },
     "55e530586d116e154658": {
@@ -6248,6 +6268,16 @@
       "from_change_id": "ffcc58be-771d-40c9-b2a4-32805dcfe7d0",
       "rationale": "Two missing Debugger exports and ten pinned action cases remain",
       "to_change_id": "2e992418-10fb-4ec4-a6f6-2111c012fd40",
+      "weight": 1.0
+    },
+    "e2bf4bded3730edd427b": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:22:48.079827062+00:00",
+      "edge_id": "e2bf4bded3730edd427b",
+      "edge_type": "leads_to",
+      "from_change_id": "8cfa6788-7cfb-46ba-aea6-1d09277f4694",
+      "rationale": "Expand observable side effect coverage beyond static delivery",
+      "to_change_id": "f9321a0e-f2e9-42fe-879c-8235d8935849",
       "weight": 1.0
     },
     "e2fcc6dd9ca39fe1f0de": {
@@ -12129,9 +12159,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Port precompressed variant negotiation to Temper",
-      "updated_at": "2026-12-20T18:18:14.571184563+00:00"
+      "updated_at": "2026-12-20T18:22:47.594601537+00:00"
     },
     "83ef492f-5208-4e9b-be55-8d222e355513": {
       "author": "Codex",
@@ -12448,6 +12478,20 @@
       "status": "completed",
       "title": "Resolve interface default methods in interpreter order",
       "updated_at": "2026-12-20T03:18:21.759295757+00:00"
+    },
+    "8cfa6788-7cfb-46ba-aea6-1d09277f4694": {
+      "author": "Codex",
+      "change_id": "8cfa6788-7cfb-46ba-aea6-1d09277f4694",
+      "created_at": "2026-12-20T18:22:47.098375132+00:00",
+      "description": "154/154 tests on interpreter and Elixir, 248 host and 87 native Mix tests. Both generated and replacement upstream suites passed 565 tests and 76 doctests each. Replacement retained 362 exports and passed 5 transport tests. A misbound staticCache selector was rejected. No full CI rerun.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "d5f2c5a30a6005af2c312d3e3dac7c59cff22048"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "180 static file requests per consumer match Plug including custom sidecars",
+      "updated_at": "2026-12-20T18:22:47.426164757+00:00"
     },
     "8d0ddd8d-f016-4c06-aae2-a56b87c35588": {
       "author": "Codex",
@@ -15936,6 +15980,19 @@
       "title": "Expose binary decoders with a checked string map result",
       "updated_at": "2026-12-20T01:31:43.276029915+00:00"
     },
+    "ea3997c0-23c3-4393-b36f-9de709bada92": {
+      "author": "Codex",
+      "change_id": "ea3997c0-23c3-4393-b36f-9de709bada92",
+      "created_at": "2026-12-20T18:19:04.131340737+00:00",
+      "description": "Keep configured tuples opaque, pass the coding and regular file lookup through typed callbacks. Match Plug substring and wildcard behavior and skip single ranges.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Select static variants in Temper with lazy filesystem probes",
+      "updated_at": "2026-12-20T18:19:04.719496859+00:00"
+    },
     "ea498529-5f3c-4b96-a577-2bff17fa285f": {
       "author": "Codex",
       "change_id": "ea498529-5f3c-4b96-a577-2bff17fa285f",
@@ -16586,6 +16643,19 @@
       "status": "completed",
       "title": "Keep Debugger format, dispatch order and Markdown layout in Temper",
       "updated_at": "2026-12-20T12:46:08.150898049+00:00"
+    },
+    "f9321a0e-f2e9-42fe-879c-8235d8935849": {
+      "author": "Codex",
+      "change_id": "f9321a0e-f2e9-42fe-879c-8235d8935849",
+      "created_at": "2026-12-20T18:22:47.797419438+00:00",
+      "description": "Check callback order, exception propagation, status selection and sent notifications on public API paths.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Compare errors before and after response delivery in Plug pipelines",
+      "updated_at": "2026-12-20T18:22:47.797419438+00:00"
     },
     "f98ca93a-7f7f-4085-ac24-200fc02e36e8": {
       "author": "Codex",
