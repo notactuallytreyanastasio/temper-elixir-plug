@@ -610,6 +610,16 @@
       "to_change_id": "7553e5b3-9ee7-4563-a1d9-5a6b69f0cef1",
       "weight": 1.0
     },
+    "50c0420466990859c781": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:52:44.710998238+00:00",
+      "edge_id": "50c0420466990859c781",
+      "edge_type": "leads_to",
+      "from_change_id": "009073d2-d55a-452e-bbbd-24f5dd19b050",
+      "rationale": "Run a variable number of adapter reads without building an input collection.",
+      "to_change_id": "e578c1b1-ce74-495c-bd2d-0481ce1eca69",
+      "weight": 1.0
+    },
     "51edb67d31f634404045": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T23:34:57.533651770+00:00",
@@ -980,6 +990,16 @@
       "to_change_id": "eb3a6717-ed41-4d35-add3-dd2975544c62",
       "weight": 1.0
     },
+    "7d316dc701b6161cc1c5": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:53:53.902763819+00:00",
+      "edge_id": "7d316dc701b6161cc1c5",
+      "edge_type": "leads_to",
+      "from_change_id": "c1209834-1ce5-40e7-bbe1-b3b8c416ea39",
+      "rationale": "Exercise the new readers from the higher-level dispatcher.",
+      "to_change_id": "06cdd01a-4c04-4b63-94ef-aba9a64e3692",
+      "weight": 1.0
+    },
     "7d4f478a535600ba33f7": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:02.382663547+00:00",
@@ -1168,6 +1188,16 @@
       "from_change_id": "4fa31ca1-40a8-4d3a-9218-b710a23f0663",
       "rationale": "Test HEAD, offsets, short reads, original owner and adapter, error order and no notification on failure",
       "to_change_id": "8fd7ead5-307f-4410-bf3a-e07580b1d907",
+      "weight": 1.0
+    },
+    "8e91e63d512e12584a54": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:53:53.653058916+00:00",
+      "edge_id": "8e91e63d512e12584a54",
+      "edge_type": "leads_to",
+      "from_change_id": "164f92e8-37c6-47af-8329-14ad17d38b37",
+      "rationale": "Verify complete returned connections and the compiled scanner imports.",
+      "to_change_id": "c1209834-1ce5-40e7-bbe1-b3b8c416ea39",
       "weight": 1.0
     },
     "8f448ad3271cc761891d": {
@@ -2060,6 +2090,16 @@
       "to_change_id": "51007122-285a-4067-bba5-7973c29e9467",
       "weight": 1.0
     },
+    "f4ed00b3d0d52b8558a6": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:52:45.104789135+00:00",
+      "edge_id": "f4ed00b3d0d52b8558a6",
+      "edge_type": "leads_to",
+      "from_change_id": "e578c1b1-ce74-495c-bd2d-0481ce1eca69",
+      "rationale": "Keep binary data opaque through the generic traversal.",
+      "to_change_id": "164f92e8-37c6-47af-8329-14ad17d38b37",
+      "weight": 1.0
+    },
     "f5bbd72f6b877f5fe153": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T21:20:17.743243705+00:00",
@@ -2181,9 +2221,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Implement Plug.Conn multipart reads with explicit buffers and adapter state",
-      "updated_at": "2026-12-20T02:49:02.178095627+00:00"
+      "updated_at": "2026-12-20T02:52:44.111705007+00:00"
     },
     "01d9629b-9e1f-4c9b-96d7-fdca073f22da": {
       "author": "Codex",
@@ -2198,6 +2238,19 @@
       "status": "completed",
       "title": "Generate session accessors on top of generated cookie preparation",
       "updated_at": "2026-12-20T01:53:24.808224169+00:00"
+    },
+    "06cdd01a-4c04-4b63-94ef-aba9a64e3692": {
+      "author": "Codex",
+      "change_id": "06cdd01a-4c04-4b63-94ef-aba9a64e3692",
+      "created_at": "2026-12-20T02:53:53.812931761+00:00",
+      "description": "Handle mixed and form-data, filename precedence and extended names, limits, upload lifecycle, custom conversion, UTF-8 validation and query assembly. Route multipart shorthand and explicit references to the generated parser. Verify imports and real split bodies. Keep the Erlang scanner dependency visible.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Port Plug.Parsers.MULTIPART with generated connection reads and portable field policy",
+      "updated_at": "2026-12-20T02:53:53.812931761+00:00"
     },
     "0741d559-5bde-469d-948e-41b476460b42": {
       "author": "Robert  Grayson",
@@ -2425,6 +2478,20 @@
       "status": "completed",
       "title": "Specialize a verified Temper step loop for ordered Plug parser dispatch",
       "updated_at": "2026-12-20T02:40:53.732106348+00:00"
+    },
+    "164f92e8-37c6-47af-8329-14ad17d38b37": {
+      "author": "Codex",
+      "change_id": "164f92e8-37c6-47af-8329-14ad17d38b37",
+      "created_at": "2026-12-20T02:52:44.832264705+00:00",
+      "description": "Retain the adapter payload and partial boundary in the connection. A native binding supplies tagged states and advances them with the existing Erlang plug_multipart scanner and generated content_type. The portable loop handles termination. Scanner, higher-level parsing and uploads remain separate work.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "afdfbeed2748a2c5705dc888b5bd2d73d0b1ec5e"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Represent multipart reads as an explicit cursor passed through Temper readWhile",
+      "updated_at": "2026-12-20T02:52:44.956494232+00:00"
     },
     "173c08c2-5d95-458f-aab4-93c44748fe2a": {
       "author": "Codex",
@@ -4451,6 +4518,20 @@
       "title": "Pass all 32 upstream dispatcher tests through the generated Plug.Parsers",
       "updated_at": "2026-12-20T02:41:15.672479585+00:00"
     },
+    "c1209834-1ce5-40e7-bbe1-b3b8c416ea39": {
+      "author": "Codex",
+      "change_id": "c1209834-1ce5-40e7-bbe1-b3b8c416ea39",
+      "created_at": "2026-12-20T02:53:53.531113056+00:00",
+      "description": "All 110 local comparisons and 54 Mix consumer tests passed. Verified cursor interoperability, one-byte reads, partial bodies, skipped fields and adapter failures. Each portable target passed 50 tests. Both upstream runs passed 230 tests and 64 doctests, still using the reference high-level multipart parser.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "f7ac3669ad96a1cade1d70d563e92b04adf488c0"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Match multipart header and body reads at every split of a two-part binary request",
+      "updated_at": "2026-12-20T02:53:53.588075895+00:00"
+    },
     "c1b17213-2ceb-439a-b022-8c13e8776cbc": {
       "author": "Codex",
       "change_id": "c1b17213-2ceb-439a-b022-8c13e8776cbc",
@@ -4923,6 +5004,20 @@
       "status": "completed",
       "title": "Elide local state and use native ExUnit assertions",
       "updated_at": "2026-12-19T22:24:21.245097022+00:00"
+    },
+    "e578c1b1-ce74-495c-bd2d-0481ce1eca69": {
+      "author": "Codex",
+      "change_id": "e578c1b1-ce74-495c-bd2d-0481ce1eca69",
+      "created_at": "2026-12-20T02:52:44.447936683+00:00",
+      "description": "Require a direct test of the latest accumulator, exactly one update from the same accumulator and a final return of that value. No threaded heap or optional callback inputs. Reject rewrites for stale initial values, nested updates and early breaks.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "424062e83fc25169606570120279dc1cfa4cb10d"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Compile single-state callback while loops to named tail recursion",
+      "updated_at": "2026-12-20T02:52:44.600451420+00:00"
     },
     "e6a9c0b1-3c3f-4901-bcd6-df5b83d02c65": {
       "author": "Codex",

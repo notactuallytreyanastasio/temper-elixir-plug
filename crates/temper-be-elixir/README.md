@@ -383,6 +383,10 @@ The compiler generates host-facing callback modules from an optional
   Direct stop and step callbacks can instead use tail-recursive clauses.
   The Plug binding specializes these clauses only after matching the
   complete traversal and both callback argument lists.
+  A `while` loop that tests a private accumulator with one callback and
+  updates it with another can compile to a named tail call. Both calls
+  must use the latest value. An extra step, early exit or reference to
+  the original input keeps the general loop translation.
 - Integer arithmetic wraps to signed 32 or 64 bits. Division and remainder
   by zero signal a Temper bubble that `orelse` can catch. Bitwise shifts
   mask the distance to the operand width. Three-way comparison supports

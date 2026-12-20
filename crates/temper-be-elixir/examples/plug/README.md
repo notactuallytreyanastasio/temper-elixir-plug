@@ -23,10 +23,9 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 49 generated tests
-plus three integration tests covering pipeline dispatch, form decoding with
-path precedence and an ETS session
-round trip through creation, renewal and deletion. The reference VM sees only dependency BEAMs.
+loads the compiled middleware application and runs its 50 generated tests
+plus four integration tests covering pipeline dispatch, buffered multipart
+reads, form decoding with path precedence and an ETS session round trip through creation, renewal and deletion. The reference VM sees only dependency BEAMs.
 
 For offline runs pass an archive directory to `./verify.sh` containing
 `plug-1.18.1.tar`, `mime-2.0.6.tar`, `plug_crypto-2.1.1.tar`,
@@ -63,7 +62,7 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | conn/query_test.exs | 29 | All 15 tests and 14 doctests |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 230 tests and 64 doctests are separate from the 106 local comparisons.
+These 230 tests and 64 doctests are separate from the 110 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. It does not cover the deprecated `Plug.Conn.Query.decode_pair/2`,
 which remains unimplemented. The selection omits nine connection tests,
@@ -103,6 +102,7 @@ assertions. Passing these tests establishes no BEAM byte parity.
 | Plug.Conn.get_sock_data, get_ssl_data | queryAdapter | Check the optional callback before dispatch and preserve errors from its implementation |
 | Plug.Conn.inform/2,3 and inform!/2,3 | informAction | Validate the status before checking the connection state and choose whether to raise for unsupported adapters |
 | Plug.Conn.upgrade_adapter/3 | upgradeAdapter | Forward protocol and arguments, install the new payload and set the connection state to `:upgraded` |
+| Plug.Conn.read_part_headers/1,2 and read_part_body/2 | readWhile | Resume from the connection buffer and return the latest adapter state |
 | Plug.Conn.read_body/1,2 | readBody | Forward options and replace the adapter state only for successful or partial reads |
 | Plug.Conn.send_resp/3 | sendResponse | Call generated resp/3 and send_resp/1 |
 | Plug.Conn.send_file/3,4,5 | invalidFilePath, sendResponse | Reject NUL paths and pass the unchanged range to the original adapter |
@@ -389,7 +389,7 @@ before passing opaque host values into generated code.
   from query to existing values, body and finally path. The runner checks
   BEAM imports for dispatch and policy calls and checks both the shorthand
   and explicit URL-encoded module at initialization. Plug still supplies
-  multipart handling, exceptions and connection structs.
+  the high-level multipart parser, exceptions and connection structs.
   Parser names come from trusted application configuration.
 
 * `media_type` accepts a generic fallback and a success callback taking
@@ -487,6 +487,18 @@ before passing opaque host values into generated code.
   protocol raises `ArgumentError`. Completed responses raise
   `Plug.Conn.AlreadySentError` before dispatch. A pipeline can then halt
   explicitly without sending a response.
+* `multipart_reader` requires the generic loop [readWhile](src/body.temper)
+  and a `media_type` module. The [binding](../../src/multipart_reader.ex)
+  keeps partial boundaries in `conn.private.plug_multipart` and carries
+  the adapter payload through each step. The generated Elixir calls
+  upstream Erlang `:plug_multipart.parse_headers/2` and `parse_body/2`.
+  The reader checks the accumulated byte count before scanning the next
+  chunk. A partial result can therefore exceed the requested length.
+  Tests compare complete connections at every split of a two-part request
+  for three length limits. Other cases exercise one-byte chunks, skipped
+  parts, missing boundaries, premature EOF and adapter errors. The upstream
+  parser tests still use Plug's high-level multipart implementation.
+
 * `read_body` specializes [readBody](src/body.temper) when the reader
   receives the original state, options and a continuation that updates
   the original connection with the next state. The compiler checks that
