@@ -30,12 +30,12 @@ compiler path supplied in `TEMPER`.
 It checks SHA-256 digests of nine Hex archives and the upstream source
 archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
-loads the compiled middleware application and runs its 183 generated tests
+loads the compiled middleware application and runs its 184 generated tests
 plus two [request pipeline checks](request_pipeline_cases.exs),
 six [custom parser checks](parser_chain_cases.exs),
 nine [multipart pipeline checks](upload_pipeline_cases.exs),
 four [route pipeline checks](route_pipeline_cases.exs),
-one [catalog negotiation check](negotiation_cases.exs),
+two [catalog negotiation checks](negotiation_cases.exs),
 two [saved search checks](search_pipeline_cases.exs),
 two [mounted application checks](mounted_pipeline_cases.exs),
 six [static file checks](static_pipeline_cases.exs),
@@ -67,10 +67,10 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 149 tests include the same two request pipeline checks,
+status overrides for 418 and 998. Its 150 tests include the same two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
-four route pipeline checks, one catalog negotiation check, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, three session commit checks, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
+four route pipeline checks, two catalog negotiation checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, three session commit checks, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, twenty-two Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
@@ -923,6 +923,31 @@ UTF-8 bytes for GET and continues after 406 responses.
 
 The 480 exchanges include 144 rejections. The last GET on each connection
 returns plain text, confirming successful delivery after earlier rejections.
+
+### Conditional catalog requests
+
+A separate connection replays the [conditional sequence](catalog_cases.exs).
+The client saves the ETags it receives for JSON and plain text. The
+[catalog](catalog.ex) uses a quoted media type and SHA-256 digest of the
+response bytes separated by a comma. The comma belongs to the tag.
+[Temper](src/negotiate.temper) scans for delimiters outside quotes and
+compares the selected strong tag with either strong or weak validators.
+The reference application checks the same cases with a regular expression.
+These rules belong to this example's GET and HEAD routes.
+
+| Request | Expected response |
+| --- | --- |
+| Same representation with a matching tag, weak tag, list member or repeated field | 304 with the saved tag, `Vary: accept` and no body |
+| JSON validator with a text request, or the reverse | 200 with the selected representation's distinct tag |
+| Stale validator | 200 with the current tag |
+| Wildcard with an acceptable representation | 304 |
+| Wildcard with only an unsupported media type | 406 without an ETag |
+
+Each Mix consumer checks eleven GET and eleven HEAD responses against
+Plug. Each Cowboy connection adds a final GET for text using the JSON
+validator. Its two-byte UTF-8 body must arrive intact after HEAD. Across
+three builds, HTTP/1.1 and HTTP/2, TCP and TLS, these 276 additional
+responses comprise 132 successes, 120 bodyless 304s and 24 rejections.
 
 ### Static files over Cowboy
 

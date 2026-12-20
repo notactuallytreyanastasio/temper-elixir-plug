@@ -4090,6 +4090,16 @@
       "to_change_id": "105f12f0-5d35-4d97-86cf-878a56d20f90",
       "weight": 1.0
     },
+    "74b1e9ea8d364ba08983": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:47:35.128745996+00:00",
+      "edge_id": "74b1e9ea8d364ba08983",
+      "edge_type": "leads_to",
+      "from_change_id": "e5d4fa36-0d39-4ba6-8add-27c5c40109e8",
+      "rationale": "Cross-format validators miss and all persistent connections finish with the correct text body.",
+      "to_change_id": "98703636-f5a3-41c0-b3c6-bee72748ee16",
+      "weight": 1.0
+    },
     "7563596b7f02b47abe2d": {
       "author": "Codex",
       "created_at": "2026-12-20T14:53:54.069837169+00:00",
@@ -5748,6 +5758,16 @@
       "from_change_id": "21668cdb-b4ce-45d6-a6e2-e323ec7cd140",
       "rationale": "Validate callback execution directly and under the upstream sender",
       "to_change_id": "8f6502b0-7676-4516-b4eb-2ff68ad88dad",
+      "weight": 1.0
+    },
+    "a1231729feb0b4cbbaae": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:47:34.798926930+00:00",
+      "edge_id": "a1231729feb0b4cbbaae",
+      "edge_type": "leads_to",
+      "from_change_id": "f2a9ecc7-836f-4056-9c7d-e4895a4cf7a9",
+      "rationale": "Verify selection precedes validation and cache metadata survives a 304.",
+      "to_change_id": "e5d4fa36-0d39-4ba6-8add-27c5c40109e8",
       "weight": 1.0
     },
     "a12e3b90174265908a77": {
@@ -8408,6 +8428,16 @@
       "from_change_id": "780d6da6-3865-4d8b-8539-004ba15e14f3",
       "rationale": "The consumer verifies the table and worker lifetimes separately",
       "to_change_id": "b7f59792-32e1-4797-9075-8d35e538ccec",
+      "weight": 1.0
+    },
+    "ec8a7e256e9a75a6f4c2": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:47:35.640349994+00:00",
+      "edge_id": "ec8a7e256e9a75a6f4c2",
+      "edge_type": "leads_to",
+      "from_change_id": "98703636-f5a3-41c0-b3c6-bee72748ee16",
+      "rationale": "Extend observable cache behavior to mutation and conflict handling.",
+      "to_change_id": "7c7c5269-7228-430e-b7f7-5bd254f6e463",
       "weight": 1.0
     },
     "ecbdd7b2932b988f1e55": {
@@ -15161,6 +15191,19 @@
       "title": "Compile the pinned Plug debugger template locally and format clause outlines in Temper",
       "updated_at": "2026-12-20T17:34:38.153451261+00:00"
     },
+    "7c7c5269-7228-430e-b7f7-5bd254f6e463": {
+      "author": "Codex",
+      "change_id": "7c7c5269-7228-430e-b7f7-5bd254f6e463",
+      "created_at": "2026-12-20T22:47:35.494873230+00:00",
+      "description": "Use If-Match for writes with strong comparison. Verify a stale writer gets 412, leaves stored bytes unchanged, and succeeds after fetching the current validator. Include failed weak matches and concurrent attempts.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Check conditional updates with competing catalog clients",
+      "updated_at": "2026-12-20T22:47:35.494873230+00:00"
+    },
     "7c7fa6cd-3ace-484b-993c-0181145ef687": {
       "author": "Codex",
       "change_id": "7c7fa6cd-3ace-484b-993c-0181145ef687",
@@ -16620,6 +16663,20 @@
       "status": "completed",
       "title": "Mutual recursion matches the ninth shared output with explicit builder state",
       "updated_at": "2026-12-20T08:22:10.034653249+00:00"
+    },
+    "98703636-f5a3-41c0-b3c6-bee72748ee16": {
+      "author": "Codex",
+      "change_id": "98703636-f5a3-41c0-b3c6-bee72748ee16",
+      "created_at": "2026-12-20T22:47:35.000638948+00:00",
+      "description": "31f2ccb, 3a71d06 and dc54fef. All 184 tests pass per backend. Host and native Mix pass 341 and 150 tests, including 22 conditional exchanges each. Upstream and both replacement transports pass on TCP and TLS with HTTP/1.1 and HTTP/2. Replacement passes 565 upstream tests and 76 doctests. Reference run used isolated dependencies to avoid a stale catalog BEAM.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "dc54fef4eeb924f3b643e8fd492b775be24d5c33"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "276 conditional Cowboy responses include 120 bodyless 304s and 24 rejections",
+      "updated_at": "2026-12-20T22:47:35.376984280+00:00"
     },
     "9967d119-85b7-4f1b-b5a4-66664d225d99": {
       "author": "Codex",
@@ -20240,6 +20297,19 @@
       "title": "Compile single-state callback while loops to named tail recursion",
       "updated_at": "2026-12-20T02:52:44.600451420+00:00"
     },
+    "e5d4fa36-0d39-4ba6-8add-27c5c40109e8": {
+      "author": "Codex",
+      "change_id": "e5d4fa36-0d39-4ba6-8add-27c5c40109e8",
+      "created_at": "2026-12-20T22:47:34.681113926+00:00",
+      "description": "Use distinct strong tags based on media type and body. Temper compares whole opaque tags including commas with weak comparison. The client caches returned values. Unsupported representations return 406 even with a wildcard validator.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Validate only the negotiated representation before serving a catalog GET or HEAD",
+      "updated_at": "2026-12-20T22:47:34.681113926+00:00"
+    },
     "e686e424-0a67-4882-b9fa-464e45b12628": {
       "author": "Codex",
       "change_id": "e686e424-0a67-4882-b9fa-464e45b12628",
@@ -20840,9 +20910,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Validate conditional catalog requests across representation changes",
-      "updated_at": "2026-12-20T22:44:28.239939610+00:00"
+      "updated_at": "2026-12-20T22:47:35.255260568+00:00"
     },
     "f2c0d789-bfb2-499b-afad-0ac6507a7ae8": {
       "author": "Codex",
