@@ -27,11 +27,16 @@ defmodule ApiCoverage do
     end)
   end
 
-  def report do
+  def report(native) do
     :ok = Application.load(:plug)
     :ok = Application.load(:temper_middleware)
     ~c"1.18.1" = Application.spec(:plug, :vsn)
     generated = Application.spec(:temper_middleware, :modules)
+    unless (Inspect.Temper.Plug.Conn in generated) == native and
+             ({:functions, :__struct__, 0} in exports(Temper.Plug.Conn)) == native do
+      raise "Wrong connection profile on the code path"
+    end
+
     upstream = Enum.sort(Application.spec(:plug, :modules))
 
     rows =
@@ -67,7 +72,7 @@ defmodule ApiCoverage do
     total = fn index -> Enum.sum(Enum.map(rows, &elem(&1, index))) end
 
     """
-    # Plug 1.18.1 export coverage
+    # Plug 1.18.1 export coverage#{if native, do: " with native connections", else: ""}
 
     #{counts["Match"] || 0} matching modules, #{counts["Partial"] || 0} partial, #{counts["Absent"] || 0} absent.
     Generated peers expose #{total.(1)} of #{total.(2)} upstream exports across #{length(rows)} modules.
@@ -88,20 +93,27 @@ defmodule ApiCoverage do
   end
 end
 
-path = Path.join(__DIR__, "API_COVERAGE.md")
-report = ApiCoverage.report()
+{native, args} =
+  case System.argv() do
+    ["--connection" | rest] -> {true, rest}
+    rest -> {false, rest}
+  end
 
-case System.argv() do
+file = if native, do: "NATIVE_API_COVERAGE.md", else: "API_COVERAGE.md"
+path = Path.join(__DIR__, file)
+report = ApiCoverage.report(native)
+
+case args do
   ["--write"] ->
     File.write!(path, report)
 
   [] ->
     if File.read!(path) != report do
-      raise "Plug exports changed. Regenerate API_COVERAGE.md with --write and review the diff."
+      raise "Plug exports changed. Regenerate #{file} with --write and review the diff."
     end
 
   _ ->
-    raise "Usage: elixir api_coverage.exs [--write]"
+    raise "Usage: elixir api_coverage.exs [--connection] [--write]"
 end
 
 IO.puts(Enum.at(String.split(report, "\n"), 2))
