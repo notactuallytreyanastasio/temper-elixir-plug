@@ -416,6 +416,9 @@ enum Binding {
         markdown: String,
         reference: String,
         snippet: String,
+        actions: String,
+        return_path: String,
+        parsers: String,
         connection: String,
         protocol: String,
         wrapper: String,
@@ -1384,6 +1387,8 @@ impl Generator<'_> {
                     ("__before_compile__", 1),
                     ("render", 6),
                     ("get_mfa", 1),
+                    ("encoded_actions_for_exception", 2),
+                    ("run_action", 1),
                 ],
                 Binding::ErrorHandler { .. } => &[
                     ("__using__", 1),
@@ -1750,7 +1755,8 @@ impl Generator<'_> {
                     ));
                 }
             }
-            if let Binding::PlugStatic { connection, .. }
+            if let Binding::Debugger { connection, .. }
+            | Binding::PlugStatic { connection, .. }
             | Binding::PlugSsl { connection, .. }
             | Binding::BasicAuth { connection, .. } = binding
             {
@@ -1764,6 +1770,7 @@ impl Generator<'_> {
                             ("send_file", 5),
                         ],
                     ),
+                    Binding::Debugger { .. } => ("debugger", &[]),
                     Binding::BasicAuth { .. } => ("basic_auth", &[("resp", 3)]),
                     _ => ("plug_ssl", &[("send_resp", 3)]),
                 };
@@ -1956,9 +1963,17 @@ end"#
                 wrapper,
                 protocol,
                 escape,
+                parsers,
                 ..
             } = binding
             {
+                if !matches!(definitions.get(&(parsers, "call".to_owned(), 2)),
+                    Some(Binding::PlugParsers {connection: receiver, ..}) if receiver == connection)
+                {
+                    return Err(format!(
+                        "{FILE}: debugger requires plug_parsers in {parsers} for {connection}"
+                    ));
+                }
                 let owner = |name: &str, arity| {
                     definitions
                         .get(&(connection, name.to_owned(), arity))
@@ -4391,6 +4406,9 @@ end"
                 markdown,
                 reference,
                 snippet,
+                actions,
+                return_path,
+                parsers,
                 ..
             } => {
                 if !matches!(sig.params, [TypeId::BOOLEAN, status, sent, render, log]
@@ -4438,6 +4456,28 @@ end"
                 {
                     return Err("expected debugger snippet window (Int): Pair<Int, Int>".into());
                 }
+                let (encode, _, _, action) = exported(actions)?;
+                let list_param = |list, param| {
+                    self.core_type(list, "core.type List")
+                        && matches!(self.p.types.args(list), [item] if opaque(*item, param))
+                };
+                if !matches!((self.p.decls.type_params(encode), action.params),
+                    ([a, t], [TypeId::BOOLEAN, lookup, sign])
+                    if list_param(action.result, *t)
+                    && self.host_callback(*lookup).is_some_and(|get| get.params.is_empty() && list_param(get.result, *a))
+                    && self.host_callback(*sign).is_some_and(|f| matches!(f.params, [input] if opaque(*input, *a)) && opaque(f.result, *t)))
+                {
+                    return Err(
+                        "expected debugger action mapping with opaque input and result".into(),
+                    );
+                }
+                let (redirect, _, _, path) = exported(return_path)?;
+                if !self.p.decls.type_params(redirect).is_empty()
+                    || !matches!(path.params, [TypeId::STRING, TypeId::STRING, TypeId::STRING, referer]
+                        if self.matches_callback(*referer, &[], TypeId::STRING) && path.result == TypeId::STRING)
+                {
+                    return Err("expected debugger return path policy".into());
+                }
                 let code = connection_template(include_str!("debugger.ex"), conn_type)
                     .trim_end()
                     .replace(
@@ -4448,6 +4488,15 @@ end"
                         "Temper.Portable.debugger_snippet(",
                         &format!("{}.{}(", self.root, self.names.get(window)),
                     )
+                    .replace(
+                        "Temper.Portable.debugger_actions(",
+                        &format!("{}.{}(", self.root, self.names.get(encode)),
+                    )
+                    .replace(
+                        "Temper.Portable.debugger_return_path(",
+                        &format!("{}.{}(", self.root, self.names.get(redirect)),
+                    )
+                    .replace("Temper.Parsers.", &format!("{parsers}."))
                     .replace("Temper.Portable.debugger_catch(", &format!("{target}("))
                     .replace(
                         "Temper.Portable.debugger_html(",
@@ -4458,7 +4507,7 @@ end"
                         &format!("{}.{}(", self.root, self.names.get(text)),
                     )
                     .replace("Temper.Connection.", &format!("{connection}."))
-                    .replace("Temper.Protocol.status(", &format!("{protocol}.status("))
+                    .replace("Temper.Protocol.", &format!("{protocol}."))
                     .replace(
                         "Temper.Escape.html_escape(",
                         &format!("{escape}.html_escape("),

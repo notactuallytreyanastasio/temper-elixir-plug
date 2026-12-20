@@ -3551,6 +3551,8 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(adapters.contains("Temper.A.debugger_markdown("));
         assert!(adapters.contains("Temper.A.debugger_reference("));
         assert!(adapters.contains("Temper.A.debugger_snippet("));
+        assert!(adapters.contains("Temper.A.debugger_actions("));
+        assert!(adapters.contains("Temper.A.debugger_return_path("));
         assert!(!adapters.contains("Plug.Debugger.render("));
         assert!(adapters.contains("Temper.A.csrf_request("));
         assert!(adapters.contains("Temper.A.csrf_response("));
@@ -3566,7 +3568,12 @@ fn elixir_plug_string_and_branch_semantics() {
         );
         assert!(adapters.contains("Temper.A.parses_body(conn.method)"));
         assert!(adapters.contains("Temper.A.accepts_media(type, subtype, pass)"));
-        assert!(!adapters.contains("Plug.Parsers.call("));
+        assert!(adapters.contains("Temper.Plug.Parsers.call(conn, opts)"));
+        assert!(
+            !adapters
+                .replace("Temper.Plug.Parsers.call(", "")
+                .contains("Plug.Parsers.call(")
+        );
         assert_eq!(adapters.matches("@behaviour Plug.Parsers").count(), 3);
         assert!(adapters.contains("Temper.A.accepts_json(type, subtype)"));
         assert!(adapters.contains("Temper.A.json_params(value, is_map(value), nest !== false"));
@@ -4153,6 +4160,21 @@ fn elixir_plug_string_and_branch_semantics() {
                 r#""headers_module": "Temper.Plug.Multipart""#,
                 r#""headers_module": "Temper.Plug.Conn.Utils""#,
                 "multipart_reader requires multipart_headers",
+            ),
+            (
+                "debuggerActions",
+                "debuggerReference",
+                "expected debugger action mapping",
+            ),
+            (
+                "debuggerReturnPath",
+                "debuggerHtml",
+                "expected debugger return path policy",
+            ),
+            (
+                r#""parsers": "Temper.Plug.Parsers""#,
+                r#""parsers": "Temper.Missing""#,
+                "debugger requires plug_parsers",
             ),
             (
                 "debuggerSnippet",

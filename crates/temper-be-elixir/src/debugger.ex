@@ -12,7 +12,13 @@ defmacro __before_compile__(_env) do
     defoverridable call: 2
 
     def call(conn, opts) do
-      super(conn, opts)
+      case conn do
+        %Plug.Conn{method: "POST", path_info: ["__plug__", "debugger", "action"]} ->
+          unquote(__MODULE__).run_action(conn)
+
+        %Plug.Conn{} ->
+          super(conn, opts)
+      end
     rescue
       wrapped in [Temper.Wrapper, Plug.Conn.WrapperError] ->
         unquote(__MODULE__).__catch__(
@@ -88,6 +94,7 @@ def render(%Plug.Conn{} = conn, status, kind, reason, stack, opts) do
       |> Temper.Connection.put_resp_content_type("text/html")
       |> Temper.Connection.delete_resp_header("content-security-policy")
 
+    actions = action_forms(reason, ready)
     heading = escape("#{title} at #{conn.method} #{conn.request_path}")
 
     banner =
@@ -119,6 +126,7 @@ def render(%Plug.Conn{} = conn, status, kind, reason, stack, opts) do
       "</pre><pre>",
       escape(formatted),
       "</pre>",
+      actions,
       frames(stack, opts[:otp_app]),
       section("Params", inspect(params)),
       section("Request info", origin <> conn.request_path <> "\n" <> conn.query_string),
@@ -322,3 +330,66 @@ rescue
 end
 
 defp snippet(_, _), do: []
+
+@action_salt "plug-debugger-actions"
+
+@doc false
+def encoded_actions_for_exception(exception, conn) do
+  Temper.Portable.debugger_actions(
+    !!conn.secret_key_base,
+    fn -> Temper.Protocol.actions(exception) end,
+    fn %{label: label, handler: handler} ->
+      token = Plug.Crypto.sign(conn.secret_key_base, @action_salt, handler)
+      %{label: label, encoded_handler: token}
+    end
+  )
+end
+
+defp action_forms(reason, conn) do
+  actions = encoded_actions_for_exception(reason, conn)
+
+  path =
+    Temper.Portable.debugger_return_path(
+      conn.method,
+      conn.request_path,
+      conn.query_string,
+      fn ->
+        case Temper.Connection.get_req_header(conn, "referer") do
+          [referer] -> referer
+          [] -> "/"
+        end
+      end
+    )
+
+  for %{label: label, encoded_handler: token} <- actions do
+    [
+      ~s(<form class="action-form" action="/__plug__/debugger/action" method="POST">),
+      ~s(<input type="hidden" name="encoded_handler" value="#{escape(token)}">),
+      ~s(<input type="hidden" name="last_path" value="#{escape(path)}">),
+      ~s(<button class="action-button" type="submit">),
+      escape(to_string(label)),
+      "</button></form>"
+    ]
+  end
+end
+
+@doc false
+def run_action(%Plug.Conn{} = conn) do
+  opts = Temper.Parsers.init(parsers: [:urlencoded])
+  parsed = Temper.Parsers.call(conn, opts)
+
+  with %{body_params: %{"encoded_handler" => token}, secret_key_base: key}
+       when is_binary(token) and is_binary(key) <- parsed,
+       {:ok, {module, function, args}}
+       when is_atom(module) and is_atom(function) and is_list(args) <-
+         Plug.Crypto.verify(key, @action_salt, token) do
+    apply(module, function, args)
+
+    parsed
+    |> Temper.Connection.put_resp_header("location", parsed.body_params["last_path"] || "/")
+    |> Temper.Connection.send_resp(302, "")
+    |> Temper.Connection.halt()
+  else
+    _ -> raise "could not run Plug.Debugger action"
+  end
+end
