@@ -3315,7 +3315,7 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(adapters.contains(
             "Temper.A.send_response(conn.private[:before_send] || [], conn, deliver, notify)"
         ));
-        assert!(!adapters.contains("Plug.Conn.send_resp("));
+        assert!(adapters.contains("Temper.A.error_response("));
         assert!(!adapters.contains("Plug.Conn.send_chunked("));
         assert!(!adapters.contains("Plug.Conn.send_file("));
         assert!(adapters.contains("Temper.Plug.Conn.Cookies.encode(key, options)"));
@@ -3324,7 +3324,12 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(adapters.contains("Temper.A.invalid_header_value(value)"));
         assert!(adapters.contains("Temper.A.invalid_header_value(cookie)"));
         assert!(adapters.contains("Temper.A.cookie_options("));
-        for method in ["put_resp_cookie", "delete_resp_cookie"] {
+        for method in [
+            "put_resp_cookie",
+            "delete_resp_cookie",
+            "send_resp",
+            "put_status",
+        ] {
             let call = format!("Plug.Conn.{method}(");
             let generated = format!("Temper.{call}");
             assert!(adapters.contains(&generated));

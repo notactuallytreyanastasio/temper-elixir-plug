@@ -191,6 +191,22 @@ end
 {:ok, _} = Application.ensure_all_started(:telemetry)
 ExUnit.start()
 
+defmodule ReferenceErrors do
+  use Plug.ErrorHandler
+  def call(conn, action), do: action.(conn)
+
+  @impl true
+  def handle_errors(conn, info), do: send(self(), {:handled, conn, info})
+end
+
+defmodule GeneratedErrors do
+  use Temper.Plug.ErrorHandler
+  def call(conn, action), do: action.(conn)
+
+  @impl true
+  def handle_errors(conn, info), do: send(self(), {:handled, conn, info})
+end
+
 defmodule PlugParityTest do
   use ExUnit.Case, async: true
   import Plug.Test
@@ -209,6 +225,52 @@ defmodule PlugParityTest do
     flunk("expected a nonlocal return")
   catch
     kind, reason -> {kind, reason, __STACKTRACE__}
+  end
+
+  test "custom error callbacks receive normalized reasons before the original failure escapes" do
+    input = conn(:get, "/")
+    stack = [{Example, :run, 1, []}]
+    for api <- [ReferenceErrors, GeneratedErrors],
+        {kind, reason} <- [error: :badarg, throw: :halted, exit: {:shutdown, 7}] do
+      action = fn _ -> :erlang.raise(kind, reason, stack) end
+      assert {^kind, ^reason, ^stack} = caught(fn -> api.call(input, action) end)
+      assert_received {:handled, ready, %{kind: ^kind, reason: normalized, stack: ^stack}}
+      assert ready === %{input | status: 500}
+      assert normalized === Exception.normalize(kind, reason, stack)
+      refute_received {:handled, _, _}
+    end
+  end
+
+  test "the handler uses the failing connection and stack from native and generated wrappers" do
+    initial = conn(:get, "/")
+    updated = Plug.Conn.assign(initial, :stage, :dispatch)
+    stack = [{Example, :dispatch, 2, []}]
+    reason = Plug.Conn.InvalidQueryError.exception(message: "bad query")
+
+    for {api, wrapper} <- [
+          {ReferenceErrors, Plug.Conn.WrapperError},
+          {GeneratedErrors, Plug.Conn.WrapperError},
+          {GeneratedErrors, Temper.Plug.Conn.WrapperError}
+        ] do
+      action = fn _ -> wrapper.reraise(updated, :error, reason, stack) end
+      assert {:error, raised, ^stack} = caught(fn -> api.call(initial, action) end)
+      assert is_struct(raised, wrapper)
+      assert raised.conn === updated
+      assert_received {:handled, ready, %{kind: :error, reason: ^reason, stack: ^stack}}
+      assert ready === %{updated | status: Plug.Exception.status(reason)}
+    end
+  end
+
+  test "an existing sent marker is requeued once and suppresses custom handlers" do
+    input = conn(:get, "/")
+    for api <- [ReferenceErrors, GeneratedErrors] do
+      send(self(), {:plug_conn, :sent})
+      assert catch_throw(api.call(input, fn _ -> throw(:done) end)) == :done
+      assert_received {:plug_conn, :sent}
+      refute_received {:plug_conn, :sent}
+      refute_received {:handled, _, _}
+      assert api.call(input, & &1) === input
+    end
   end
 
   test "wrapper errors keep the initial connection, reason, banner and real raise stack" do
