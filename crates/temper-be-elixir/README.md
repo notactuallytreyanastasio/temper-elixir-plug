@@ -285,7 +285,7 @@ Plug.Builder pipelines and compares it with Plug 1.18.1. It includes
 HEAD handling, method overrides, request URLs, binary and iodata HTML escaping, header
 tokens and lists, ordered header lookup and deletion, module and function
 dispatch with halt logging, forwarded path scoping,
-before-send registration and execution, cookie encoding, and ordinary, file and chunked delivery.
+before-send registration and execution, cookie encoding and decoding, and ordinary, file and chunked delivery.
 The compiler generates host-facing callback modules from an optional
 [checked manifest](examples/plug/src/elixir.bindings.json).
 
@@ -300,7 +300,10 @@ The compiler generates host-facing callback modules from an optional
   loop still evaluates the condition.
 - The backend handles strings, interpolation, console logging, booleans,
   some nullable operations and basic numeric operations. String traversal
-  uses UTF-8 byte offsets and moves by code point. Splitting on an empty
+  uses UTF-8 byte offsets and moves by code point. Borrowed offsets inside
+  a scalar align to its start. On host binaries, bytes outside valid
+  UTF-8 sequences occupy one step each and survive slicing unchanged.
+  Splitting on an empty
   delimiter returns code points. A presence check of the form
   `text.indexOf("literal") is StringIndex` uses `:binary.match/2` for a
   nonempty literal with no start argument. Returning the index itself
@@ -323,6 +326,8 @@ The compiler generates host-facing callback modules from an optional
   `join` uses `Enum.map_join/3`. The backend reverses the callback
   parameters for `reduce` and `reduceFrom` so that `Enum.reduce/2` and
   `Enum.reduce/3` pass the accumulator to the correct Temper parameter.
+  A seeded fold forwarding both parameters directly to a local function
+  can use `&fun/2` or `&fun(&2, &1)` according to their order.
   List slices clamp both endpoints. A private builder with one append-all
   and an immediate snapshot becomes native list concatenation when both
   lists are local. A singleton literal on the left uses a native prepend.

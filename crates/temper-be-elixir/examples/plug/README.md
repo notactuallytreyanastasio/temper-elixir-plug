@@ -23,7 +23,7 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 26 generated tests
+loads the compiled middleware application and runs its 28 generated tests
 plus one integration test. The reference VM sees only dependency BEAMs.
 
 For offline runs pass an archive directory to `./verify.sh` containing
@@ -54,12 +54,12 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | method_override_test.exs | 8 | All tests |
 | html_test.exs | 8 | Both tests and all six doctests |
 | conn_test.exs | 99 | Top-level tests with a supported imported or qualified call and arity |
-| conn/cookies_test.exs | 14 | Twelve tests calling encode, including the round trip, plus two encoding doctests |
+| conn/cookies_test.exs | 16 | All 13 tests and three doctests |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 142 tests and eight doctests are separate from the 48 local comparisons.
-The selection omits 36 connection tests, the standalone cookie decoding test,
-doctests outside HTML and cookie encoding, and 24 other test files. A mixed test can still use upstream operations for setup or
+These 143 tests and nine doctests are separate from the 51 local comparisons.
+The selection omits 36 connection tests, doctests outside HTML
+and cookies, and 24 other test files. A mixed test can still use upstream operations for setup or
 assertions. Passing these tests establishes no BEAM byte parity.
 
 ## API coverage
@@ -72,6 +72,7 @@ assertions. Passing these tests establishes no BEAM byte parity.
 | Plug.MethodOverride | methodOverride | Extract a binary _method from fetched body parameters |
 | Plug.Conn.register_before_send | registerBeforeSend | Prepend a unary callback to the private list |
 | Plug.Conn.run_before_send (callback phase) | runCallbacks | Reduce over the connection and check the final state |
+| Plug.Conn.Cookies.decode/1 | decodeCookies | Accept a binary and return a native map |
 | Plug.Conn.Cookies.encode/1,2 | encodeCookie, cookieExpiry | Convert options, iodata and calendar time into formatter arguments |
 | Plug.Conn.Status.code/1 | statuses | Convert HTTP atoms or integer codes |
 | Plug.Conn.Status.reason_atom/1 | statuses | Return the configured name |
@@ -388,6 +389,12 @@ no bubbles and no explicitly threaded mutable heap. Only `before_send`,
   Adapter dispatch, cookie handling and chunk processing still use
   Elixir templates and remain candidates for portable lowering.
 
+* `binary_map` exposes a Temper function of type
+  `String → Map<String, String>` under a checked host name. The cookie
+  decoder folds semicolon-separated segments into a map, retaining the
+  first valid value for each key. Differential tests exercise every
+  two-byte combination in keys and values, 6,859 segment triples and
+  a long run of invalid UTF-8 continuation bytes.
 * `cookie_encoder` names two [portable formatters](src/cookies.temper).
   `encodeCookie` writes the key, value and attributes in wire order.
   `cookieExpiry` formats English weekday and month names and pads the
@@ -400,8 +407,8 @@ no bubbles and no explicitly threaded mutable heap. Only `before_send`,
   `Temper.Plug.Conn.Cookies`. All three delivery modes use that module.
   Omitting the field retains the upstream encoder for existing manifests.
   BEAM checks verify the sender calls the generated encoder and both
-  formatters are imported by that encoder. The round trip still uses
-  upstream `decode/1`.
+  formatters are imported by that encoder. The round trip uses both generated
+  functions. The redirected suite checks for residual upstream cookie imports.
 
   Differential tests cover 675 option combinations, 336 fixed-clock
   cases including leap days and negative ages, and nine malformed inputs.

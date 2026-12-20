@@ -240,6 +240,16 @@
       "to_change_id": "b798c957-5f00-4e52-9a0e-27267a936527",
       "weight": 1.0
     },
+    "22968c369c81d5e6437b": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:31:43.404275241+00:00",
+      "edge_id": "22968c369c81d5e6437b",
+      "edge_type": "leads_to",
+      "from_change_id": "ce4a2bed-3780-41d3-9356-5450f33eb938",
+      "rationale": "Use native maps at the Elixir API boundary",
+      "to_change_id": "ea33e393-0637-4d14-b8e4-b45eb41c88cd",
+      "weight": 1.0
+    },
     "24ebb2ae89a3d00559db": {
       "author": "Codex",
       "created_at": "2026-12-20T00:59:39.340216921+00:00",
@@ -368,6 +378,16 @@
       "from_change_id": "d0f93c10-4d38-4f49-a963-3319d351db36",
       "rationale": "Make the field being updated and the receiver easy to read while preserving name resolution.",
       "to_change_id": "a334cb04-7f0e-436f-8751-ac2fb96d1069",
+      "weight": 1.0
+    },
+    "4199752138512e3e3be3": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:32:09.457125662+00:00",
+      "edge_id": "4199752138512e3e3be3",
+      "edge_type": "leads_to",
+      "from_change_id": "8f29f8d4-1ef3-40ae-a9a0-d32b22996aca",
+      "rationale": "Retest the captured fold",
+      "to_change_id": "5f98e7b5-5a00-496d-9eb3-54a7bbe66d0d",
       "weight": 1.0
     },
     "43885ae85c5e6aa1b776": {
@@ -590,6 +610,16 @@
       "to_change_id": "1e9c479d-18a6-4298-889b-d7e0d2f4d161",
       "weight": 1.0
     },
+    "771105544c01089adeb9": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:32:09.373478041+00:00",
+      "edge_id": "771105544c01089adeb9",
+      "edge_type": "leads_to",
+      "from_change_id": "ea33e393-0637-4d14-b8e4-b45eb41c88cd",
+      "rationale": "Exercise the native binding in ExUnit",
+      "to_change_id": "5f98e7b5-5a00-496d-9eb3-54a7bbe66d0d",
+      "weight": 1.0
+    },
     "7716cc795b65350996d9": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:05.992543814+00:00",
@@ -628,6 +658,26 @@
       "from_change_id": "4c60ab64-7129-4269-b45c-6ff973926457",
       "rationale": "An unrelated write on a branch preserves prior reads.",
       "to_change_id": "aa637a11-1832-4100-a29c-316fa6eeccf6",
+      "weight": 1.0
+    },
+    "7bd14d160117f96f8705": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:31:43.732081250+00:00",
+      "edge_id": "7bd14d160117f96f8705",
+      "edge_type": "leads_to",
+      "from_change_id": "ce4a2bed-3780-41d3-9356-5450f33eb938",
+      "rationale": "Simplify the generated decoder and preserve evaluation order",
+      "to_change_id": "8f29f8d4-1ef3-40ae-a9a0-d32b22996aca",
+      "weight": 1.0
+    },
+    "7c6ead6ef3e684861579": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:31:42.624636208+00:00",
+      "edge_id": "7c6ead6ef3e684861579",
+      "edge_type": "leads_to",
+      "from_change_id": "ce01b60f-9b87-4628-9c26-2c6ba2cccdc2",
+      "rationale": "Implement the decoder without upstream calls",
+      "to_change_id": "ce4a2bed-3780-41d3-9356-5450f33eb938",
       "weight": 1.0
     },
     "7d4f478a535600ba33f7": {
@@ -830,6 +880,16 @@
       "to_change_id": "65374218-c0e1-49db-a87b-b72f47160720",
       "weight": 1.0
     },
+    "a0fe42023280dc1297ee": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:32:09.699095342+00:00",
+      "edge_id": "a0fe42023280dc1297ee",
+      "edge_type": "leads_to",
+      "from_change_id": "5f98e7b5-5a00-496d-9eb3-54a7bbe66d0d",
+      "rationale": "Use the decoder from connection APIs",
+      "to_change_id": "2e171207-3b44-4ff9-958b-ab0a37099baa",
+      "weight": 1.0
+    },
     "a11214cba377d659856e": {
       "author": "Codex",
       "created_at": "2026-12-19T23:54:44.625845594+00:00",
@@ -988,6 +1048,16 @@
       "from_change_id": "fbe05716-0aee-4a38-adb7-ac92c0974001",
       "rationale": "The remaining Cookies dependency is the decoder",
       "to_change_id": "ce01b60f-9b87-4628-9c26-2c6ba2cccdc2",
+      "weight": 1.0
+    },
+    "b3398a60fe1076f96909": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:31:42.996272446+00:00",
+      "edge_id": "b3398a60fe1076f96909",
+      "edge_type": "leads_to",
+      "from_change_id": "ce4a2bed-3780-41d3-9356-5450f33eb938",
+      "rationale": "Preserve arbitrary wire values without losing bytes",
+      "to_change_id": "f837a062-25ea-4afe-a161-2b7a29f41602",
       "weight": 1.0
     },
     "b3a80b126b3a38faeca5": {
@@ -1440,6 +1510,16 @@
       "to_change_id": "5d993daf-f076-4fb3-af5f-ec50c00a652d",
       "weight": 1.0
     },
+    "fe9d3a156ef2dbb966c3": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:32:09.308362594+00:00",
+      "edge_id": "fe9d3a156ef2dbb966c3",
+      "edge_type": "leads_to",
+      "from_change_id": "f837a062-25ea-4afe-a161-2b7a29f41602",
+      "rationale": "Verify opaque host bytes",
+      "to_change_id": "5f98e7b5-5a00-496d-9eb3-54a7bbe66d0d",
+      "weight": 1.0
+    },
     "ff1af3ec7960d7607b3b": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T18:04:08.414765132+00:00",
@@ -1864,6 +1944,19 @@
       "title": "Represent unary callbacks as native function values in immutable lists",
       "updated_at": "2026-12-19T23:50:38.365822791+00:00"
     },
+    "2e171207-3b44-4ff9-958b-ab0a37099baa": {
+      "author": "Codex",
+      "change_id": "2e171207-3b44-4ff9-958b-ab0a37099baa",
+      "created_at": "2026-12-20T01:32:09.544714404+00:00",
+      "description": "Use portable map operations for header precedence and response changes. Cover unfetched state, repeated calls and accessors. Delegate signed and encrypted transformations to Plug.Crypto.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Fetch request cookies and overlay response values and deletions",
+      "updated_at": "2026-12-20T01:32:09.544714404+00:00"
+    },
     "2f28590f-2f62-4d58-b6e9-283ab2f97cf1": {
       "author": "Robert  Grayson",
       "change_id": "2f28590f-2f62-4d58-b6e9-283ab2f97cf1",
@@ -2287,6 +2380,20 @@
       "title": "Port HTML iodata escaping and compare arbitrary bytes",
       "updated_at": "2026-12-20T00:13:02.156716137+00:00"
     },
+    "5f98e7b5-5a00-496d-9eb3-54a7bbe66d0d": {
+      "author": "Codex",
+      "change_id": "5f98e7b5-5a00-496d-9eb3-54a7bbe66d0d",
+      "created_at": "2026-12-20T01:32:09.036315644+00:00",
+      "description": "All 13 cookie tests and three doctests run on each target within 143 selected upstream tests and nine doctests. No reference cookie imports in redirected tests or generated modules. 51 comparisons include 65,536 byte pairs and 6,859 segment triples. 28 tests on each portable target and 29 in the offline Mix consumer.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "487dac7af43bd0a919b17024778d7c942aae5757"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify the complete Plug 1.18.1 cookie module and arbitrary byte round trips",
+      "updated_at": "2026-12-20T01:32:09.194364323+00:00"
+    },
     "63b7fb00-7fe0-4649-9108-980be48b4072": {
       "author": "Robert  Grayson",
       "change_id": "63b7fb00-7fe0-4649-9108-980be48b4072",
@@ -2580,6 +2687,20 @@
       "status": "completed",
       "title": "Project finite Temper predicates onto native connection state guards",
       "updated_at": "2026-12-20T00:05:12.678261423+00:00"
+    },
+    "8f29f8d4-1ef3-40ae-a9a0-d32b22996aca": {
+      "author": "Codex",
+      "change_id": "8f29f8d4-1ef3-40ae-a9a0-d32b22996aca",
+      "created_at": "2026-12-20T01:31:43.505874435+00:00",
+      "description": "Emit a direct capture in Enum order or swap accumulator and item in a placeholder capture. Repeated arguments keep their closure. Empty literal map construction emits %{}.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "42f4b005ede9bd94ac27fe81688dcb9a965a409d"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Capture local reducers only when the two arguments are forwarded exactly",
+      "updated_at": "2026-12-20T01:31:43.600471932+00:00"
     },
     "8f6502b0-7676-4516-b4eb-2ff68ad88dad": {
       "author": "Codex",
@@ -3191,9 +3312,26 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Port cookie decoding to Temper and remove upstream decode calls from the cookie suite",
-      "updated_at": "2026-12-20T01:26:05.530853692+00:00"
+      "updated_at": "2026-12-20T01:31:42.243951377+00:00"
+    },
+    "ce4a2bed-3780-41d3-9356-5450f33eb938": {
+      "author": "Codex",
+      "change_id": "ce4a2bed-3780-41d3-9356-5450f33eb938",
+      "created_at": "2026-12-20T01:31:42.331998076+00:00",
+      "description": "Retain the first valid occurrence, including an empty value. Ignore malformed segments independently and preserve equals signs and internal spaces.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "04617a4b0c57b295c3be905c52ba1ea40f0331e3",
+        "files": [
+          "crates/temper-be-elixir/examples/plug/src/cookies.temper"
+        ]
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Fold cookie segments into a native map in portable Temper",
+      "updated_at": "2026-12-20T01:31:42.441295162+00:00"
     },
     "d070ee1b-23be-42fc-8a5b-762d5c9b6ee0": {
       "author": "Robert  Grayson",
@@ -3484,6 +3622,20 @@
       "title": "Translate classes and marker interfaces",
       "updated_at": "2026-12-19T17:59:04.423748728+00:00"
     },
+    "ea33e393-0637-4d14-b8e4-b45eb41c88cd": {
+      "author": "Codex",
+      "change_id": "ea33e393-0637-4d14-b8e4-b45eb41c88cd",
+      "created_at": "2026-12-20T01:31:43.135388767+00:00",
+      "description": "The binary_map manifest checks the host name and exact parameter and result shapes. The decoder needs no Plug-specific template.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "0f357e2f3dd20823383fd4a00c10568f81c5a259"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Expose binary decoders with a checked string map result",
+      "updated_at": "2026-12-20T01:31:43.276029915+00:00"
+    },
     "ee889b59-65ec-4c75-ae7b-f96df0e9e143": {
       "author": "Codex",
       "change_id": "ee889b59-65ec-4c75-ae7b-f96df0e9e143",
@@ -3578,6 +3730,20 @@
       "status": "completed",
       "title": "Port four Deciduous hooks to Codex",
       "updated_at": "2026-12-19T18:04:08.331329395+00:00"
+    },
+    "f837a062-25ea-4afe-a161-2b7a29f41602": {
+      "author": "Codex",
+      "change_id": "f837a062-25ea-4afe-a161-2b7a29f41602",
+      "created_at": "2026-12-20T01:31:42.803606850+00:00",
+      "description": "Match interpreter offsets on valid strings. A host binary can contain isolated continuation bytes. Keep them as individual units during traversal and slicing.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "040918a793cccec5e9db303af1c2d2671c7f913c"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Use bounded scalar alignment for borrowed offsets and retain invalid host bytes",
+      "updated_at": "2026-12-20T01:31:42.900475851+00:00"
     },
     "fbe05716-0aee-4a38-adb7-ac92c0974001": {
       "author": "Codex",
