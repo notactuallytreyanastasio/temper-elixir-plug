@@ -1,5 +1,8 @@
 use GenServer
 
+defstruct [:path, :content_type, :filename]
+@type t :: %__MODULE__{path: Path.t(), filename: binary(), content_type: binary() | nil}
+
 def start_link(_), do: GenServer.start_link(__MODULE__, :ok, name: __MODULE__)
 
 def random_file(prefix) when is_binary(prefix) do
@@ -31,6 +34,7 @@ def random_file!(prefix) do
 end
 
 def give_away(upload, to, from \\ self())
+def give_away(%__MODULE__{path: path}, to, from), do: give_away(path, to, from)
 def give_away(%Plug.Upload{path: path}, to, from), do: give_away(path, to, from)
 
 def give_away(path, to, from) when is_binary(path) and is_pid(to) and is_pid(from),

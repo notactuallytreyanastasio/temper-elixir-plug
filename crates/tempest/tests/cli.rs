@@ -4062,6 +4062,11 @@ fn elixir_plug_string_and_branch_semantics() {
                 "expected multipart predicate",
             ),
             (
+                r#""upload": "Temper.Plug.Upload","#,
+                r#""native_upload": true,"#,
+                "native_upload requires an upload binding",
+            ),
+            (
                 "Temper.Plug.Parsers.MULTIPART",
                 "Missing.Multipart",
                 "multipart must name a multipart_parser",
@@ -10115,6 +10120,8 @@ fn elixir_upload_validates_policies_and_only_supervises_opted_in_services() {
             supervisor.contains("Supervisor.start_link([Temper.Files], strategy: :one_for_one)")
         );
         let code = fs::read_to_string(project.join("lib/bindings.ex")).unwrap();
+        assert!(code.contains("defstruct [:path, :content_type, :filename]"));
+        assert!(code.contains("def give_away(%__MODULE__{path: path}"));
         assert!(code.contains("Temper.A.reserve_upload("));
         assert!(code.contains("Temper.A.transfer_upload("));
         assert!(!code.contains("Plug.Upload.random_file"));

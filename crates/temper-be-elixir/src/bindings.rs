@@ -251,6 +251,8 @@ enum Binding {
         transfer: String,
     },
     MultipartParser {
+        #[serde(default)]
+        native_upload: bool,
         parse_error: Option<String>,
         bad_encoding: Option<String>,
         upload: Option<String>,
@@ -975,6 +977,8 @@ impl Generator<'_> {
                     ]
                 }
                 Binding::Upload { .. } => &[
+                    ("__struct__", 0),
+                    ("__struct__", 1),
                     ("random_file!", 1),
                     ("give_away", 2),
                     ("give_away", 3),
@@ -2000,10 +2004,12 @@ end"#
             protocols.push(Self::render_protocol(name,
                 "@type action :: %{label: String.t(), handler: {module(), atom(), list()}}\n@spec status(t()) :: integer()\ndef status(exception)\n@spec actions(t()) :: [action()]\ndef actions(exception)", Some(&body)));
         }
-        // Struct syntax needs the marker module compiled before a client
+        // Struct syntax needs the marker and upload modules compiled before a client
         // constructs it. Preserve lexical order within each group.
         let mut modules: Vec<_> = modules.into_iter().collect();
-        modules.sort_by_key(|(name, _)| !markers.contains(name));
+        modules.sort_by_key(|(name, _)| {
+            !markers.contains(name) && !children.iter().any(|module| module == name)
+        });
         let text = protocols
             .into_iter()
             .chain(modules.into_iter().map(|(module, mut functions)| {
@@ -3249,6 +3255,7 @@ end"
             }
             Binding::MultipartParser {
                 parse_error,
+                native_upload,
                 upload,
                 connection,
                 utils,
@@ -3269,6 +3276,13 @@ end"
                 let predicate = media_predicate(accepts, "multipart")?;
                 // The matching multipart_reader checks the full loop signature and body.
                 let (read, _, _, _) = exported(reader)?;
+                let value = if *native_upload {
+                    upload
+                        .as_deref()
+                        .ok_or("native_upload requires an upload binding")?
+                } else {
+                    "Plug.Upload"
+                };
                 let code = include_str!("multipart_parser.ex")
                     .trim_end()
                     .replace(
@@ -3278,6 +3292,7 @@ end"
                             upload.as_deref().unwrap_or("Plug.Upload")
                         ),
                     )
+                    .replace("%Plug.Upload{", &format!("%{value}{{"))
                     .replace("Temper.Portable.multipart_field", &target)
                     .replace("Temper.Portable.accepts_multipart", &predicate)
                     .replace(
