@@ -500,14 +500,14 @@ specs. HTTPS repeats both requests with an ephemeral OTP test CA and a
 localhost certificate. The client verifies the peer and hostname. Cowboy
 still expects the host connection struct on both sides of the handler.
 
-A [second VM](cowboy_native.exs) compiles the pinned plug_cowboy source
+A [separate VM](cowboy_native.exs) compiles the pinned plug_cowboy source
 against the native package. The test redirects the Elixir aliases for
 `Plug.Conn` and its submodules, `Plug.SSL` and `Plug.Exception` to their
 generated peers. It rejects compiler diagnostics, checks the adapter
 behaviour and the actual request struct, then runs the same three checks.
 This establishes source compatibility for the namespaced build.
 
-The [replacement test](cowboy_replacement.exs) runs in a third VM. It loads
+The [replacement test](cowboy_replacement.exs) runs in its own VM. It loads
 the original Cowboy BEAMs compiled against upstream Plug and checks their
 paths. The generated `Plug.Conn` has the identity required by Cowboy's
 handler. The router leaves the 201 response in `:set` so the handler must
@@ -517,6 +517,28 @@ verified HTTPS tests also send a form POST with `_method=pAtCh`. The
 [router](cowboy_router.ex) parses it, changes the method before matching
 and returns `PATCH:42:edited` from the PATCH route. Both listeners shut
 down after the requests.
+
+### Streaming HTTP bodies
+
+The [wire tests](cowboy_http.exs) run the same `/stream` route against
+upstream Plug 1.18.1 and both builds of the replacement. Each listener
+receives one request with a content length and one using chunked transfer
+encoding. HTTP and verified HTTPS exercise all four combinations per build.
+
+The client sends two bytes, then waits for their echo before sending the
+remaining four. This forces `read_body/2` to return `:more` and proves
+that the server can send a response while the request is still arriving.
+The router threads the returned connection through `send_chunked/2`,
+`chunk/2` and the final read. It checks that empty nested iodata leaves
+the connection unchanged, then appends two bytes to the final payload.
+
+The client checks the status, content type, chunked transfer encoding,
+absence of content length, and the exact two-byte and six-byte frames
+followed by one terminating zero chunk. The data includes NUL, CRLF and
+invalid UTF-8. Socket reads may split or combine the frames. The test
+uses the first complete frame to coordinate the exchange without sleeps.
+It covers HTTP/1.1 and small binary bodies. Large transfers, disconnects
+and HTTP/2 flow control remain open.
 
 ### Downstream Mix dependency
 
