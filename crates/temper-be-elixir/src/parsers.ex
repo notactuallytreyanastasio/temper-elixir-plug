@@ -56,7 +56,7 @@ def call(conn, {parsers, pass, limit, validate}) do
 
       {_, raw} ->
         media =
-          case Plug.Conn.Utils.content_type(raw) do
+          case Temper.Media.content_type(raw) do
             {:ok, type, subtype, params} -> {type, subtype, params}
             :error -> {raw, "", %{}}
           end

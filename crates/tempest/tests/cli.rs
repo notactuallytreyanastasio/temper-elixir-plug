@@ -3166,6 +3166,13 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(adapters.contains("update_in(conn.private[:before_send], &Temper.A.register_before_send(&1 || [], callback))"));
         assert!(adapters.contains("def halt(%Plug.Conn{} = conn), do: %{conn | halted: true}"));
         assert!(adapters.contains("Temper.A.token(text) || false"));
+        assert!(adapters.contains("Temper.Plug.Conn.Utils.content_type(raw)"));
+        assert!(!adapters.contains("case Plug.Conn.Utils.content_type("));
+        for flag in ["true", "false"] {
+            assert!(adapters.contains(&format!(
+                "Temper.A.media_type(text, {flag}, :error, &{{:ok, &1, &2, &3}})"
+            )));
+        }
         assert_eq!(adapters.matches("defmodule Temper.Plug.Conn do").count(), 1);
         for side in ["req", "resp"] {
             assert!(adapters.contains(&format!(
@@ -3201,6 +3208,17 @@ fn elixir_plug_string_and_branch_semantics() {
             assert!(out.ends_with("Tests passed: 96 of 96\n"), "{out}{err}");
         }
         for (name, wrong, error) in [
+            (
+                "Temper.Plug.Conn.Utils",
+                "Missing.Utils",
+                "requires media_type",
+            ),
+            ("mediaType", "parseForm", "expected a media parser"),
+            (
+                r#""function": "list""#,
+                r#""function": "params""#,
+                "expected (String): List<String>",
+            ),
             ("parserParams", "overlayMap", "expected four maps"),
             ("runSteps", "runPipeline", "expected generic parser steps"),
             ("parsesBody", "parserParams", "expected methods"),

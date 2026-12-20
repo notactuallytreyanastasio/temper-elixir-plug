@@ -76,6 +76,7 @@ enum Binding {
         function: String,
         connection: String,
         form_parser: String,
+        media: String,
         steps: String,
         methods: String,
         accepts: String,
@@ -164,6 +165,14 @@ enum Binding {
         function: String,
     },
     RunBeforeSend {
+        module: String,
+        function: String,
+    },
+    MediaType {
+        module: String,
+        function: String,
+    },
+    BinaryList {
         module: String,
         function: String,
     },
@@ -335,6 +344,8 @@ impl Generator<'_> {
                 | Binding::BinaryMap {
                     module, function, ..
                 }
+                | Binding::MediaType { module, function }
+                | Binding::BinaryList { module, function }
                 | Binding::StringOrFalse { module, function } => (module, function),
             };
             let context = format!("{FILE} binding {} ({function})", index + 1);
@@ -373,11 +384,21 @@ impl Generator<'_> {
                     &[(&merge, 2)]
                 }
                 Binding::Plug { .. } => &[("init", 1)],
+                Binding::MediaType { .. } => &[("content_type", 1)],
                 Binding::PlugParsers {
                     connection,
+                    media,
                     form_parser,
                     ..
                 } => {
+                    if !bindings
+                        .iter()
+                        .any(|b| matches!(b, Binding::MediaType {module, ..} if module == media))
+                    {
+                        return Err(format!(
+                            "{context}: plug_parsers requires media_type in {media}"
+                        ));
+                    }
                     let query = bindings
                         .iter()
                         .find_map(|b| match b {
@@ -661,6 +682,8 @@ impl Generator<'_> {
                 b,
                 Binding::ByteEscape { .. }
                     | Binding::QueryEncoder { .. }
+                    | Binding::BinaryList { .. }
+                    | Binding::MediaType { .. }
                     | Binding::BinaryMap { .. }
                     | Binding::StringOrFalse { .. }
                     | Binding::Status { .. }
@@ -1143,6 +1166,7 @@ impl Generator<'_> {
                 | Binding::SendResp { .. }
                 | Binding::PlugRun { .. }
                 | Binding::AdapterQuery { .. }
+                | Binding::MediaType { .. }
                 | Binding::PlugParsers { .. }
                 | Binding::FormParser { .. }
                 | Binding::QueryEncoder { .. }
@@ -1363,6 +1387,7 @@ end"
             Binding::PlugParsers {
                 connection,
                 form_parser,
+                media,
                 steps,
                 methods,
                 accepts,
@@ -1410,6 +1435,10 @@ end"
                         &format!("{connection}.fetch_query_params"),
                     )
                     .replace(":temper_form", form_parser)
+                    .replace(
+                        "Temper.Media.content_type",
+                        &format!("{media}.content_type"),
+                    )
                     .replace("Temper.Portable.parser_params", &target)
                     .replace(
                         "Temper.Portable.parses_body",
@@ -1857,6 +1886,37 @@ end"#
                     "{guard}def {name}(%Plug.Conn{{}} = conn, callback) when is_function(callback, 1) do\n  update_in(conn.private[:before_send], &{target}(&1 || [], callback))\nend"
                 );
                 return Ok((name.to_owned(), 2, body));
+            }
+            Binding::MediaType { .. } => {
+                if !matches!((self.p.decls.type_params(decl), sig.params),
+                    ([param], [TypeId::STRING, TypeId::BOOLEAN, fallback, accept])
+                    if self.p.decls.supers(*param).is_empty()
+                    && matches!(self.p.types.get(*fallback), temper_tmpl::TypeData::TypeParam {decl} if decl == *param)
+                    && sig.result == *fallback
+                    && self.p.types.signature(*accept).is_some_and(|f| !f.bubbles
+                        && !f.optional.iter().any(|&opt|opt) && f.result == sig.result
+                        && matches!(f.params, [TypeId::STRING,TypeId::STRING,map]
+                            if self.core_type(*map, "core.type Map") && self.p.types.args(*map) == [TypeId::STRING,TypeId::STRING])))
+                {
+                    return Err("expected a media parser with a generic fallback and a (String, String, Map<String, String>) callback".into());
+                }
+                let code = [("media_type",true),("content_type",false)].map(|(name,wildcards)| format!(
+                    "def {name}(text) when is_binary(text), do: {target}(text, {wildcards}, :error, &{{:ok, &1, &2, &3}})"
+                )).join("\n\n");
+                return Ok(("media_type".into(), 1, code));
+            }
+            Binding::BinaryList { .. } => {
+                if sig.params != [TypeId::STRING]
+                    || !self.core_type(sig.result, "core.type List")
+                    || self.p.types.args(sig.result) != [TypeId::STRING]
+                {
+                    return Err("expected (String): List<String>".into());
+                }
+                return Ok((
+                    name.to_owned(),
+                    1,
+                    format!("def {name}(text) when is_binary(text), do: {target}(text)"),
+                ));
             }
             Binding::BinaryMap { name, .. } => {
                 check_name(name)?;
