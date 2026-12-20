@@ -866,7 +866,7 @@ impl Generator<'_> {
             code
         };
         if factory {
-            return Ok(format!("fn ->\n  {} = %{{}}\n{code}\nend", f.heap));
+            return Ok(format!("fn {args} ->\n  {} = %{{}}\n{code}\nend", f.heap));
         }
         Ok(format!("fn {args} ->\n{code}\nend"))
     }

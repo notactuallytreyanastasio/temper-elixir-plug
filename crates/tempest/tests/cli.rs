@@ -7963,6 +7963,49 @@ export let pipeline(): Pipeline { new Pipeline(twice<Int>(Scaler.triple)) }
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_generator_steps_share_writes_and_stay_done() {
+    let Some(_) = temper_be_testkit::tool("ELIXIR", "elixir") else {
+        return;
+    };
+    let source = r#"let start(make: fn (): SafeGenerator<Int>): SafeGenerator<Int> { make() }
+let steps(log: ListBuilder<Int>): SafeGenerator<Int> {
+  start { (): GeneratorResult<Int> extends GeneratorFn =>
+    log.add(10);
+    yield(log.length);
+    log.add(20);
+    yield(log.length);
+    log.add(30);
+  }
+}
+let read(g: SafeGenerator<Int>): Int {
+  let r = g.nextSafe();
+  if (r is ValueResult<Int>) { r.value } else { -1 }
+}
+test("lazy steps see caller writes and exhaustion is permanent") {
+  let log = new ListBuilder<Int>();
+  let first = steps(log);
+  let alias = first;
+  let other = steps(log);
+  assert(log.length == 0);
+  assert(read(first) == 1);
+  log.add(42);
+  assert(read(other) == 3);
+  assert(read(alias) == 4);
+  assert(read(first) == -1);
+  assert(read(alias) == -1);
+  assert(read(other) == 6);
+  assert(log.join(",") { (i: Int): String => i.toString() } == "10,42,10,20,30,20");
+}
+"#;
+    with_library("elixir-generator", &[("main.temper", source)], |dir| {
+        let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+        assert_eq!(code, 0, "{out}{err}");
+        assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_counter_factories_preserve_shared_and_independent_writes() {
     let source = r#"@fun interface Counter(): Int;
 let makeCounter(start: Int): Counter {

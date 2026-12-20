@@ -274,19 +274,16 @@ pub(super) fn captures(p: &Program, module: &Module, g: &Generator) -> Effects {
     result
 }
 
-// The shared coroutine pass wraps a step literal in a zero-argument
+// The shared coroutine pass wraps a step literal in a
 // factory. Its hoisted locals belong to this instance. Only the step
 // sees the caller's heap, so creating a factory runs no body effects.
 pub(super) fn generators(p: &Program, module: &Module, g: &Generator, effects: &mut Effects) {
     let n = &p.nodes;
     for root in module.roots() {
         walk(p, root, &mut |id| {
-            let FunctionLiteral { decl, params, body } = n.get(id) else {
+            let FunctionLiteral { decl, body, .. } = n.get(id) else {
                 return;
             };
-            if !n.list(params).is_empty() {
-                return;
-            }
             let Some(&last) = n.kids(body).last() else {
                 return;
             };
@@ -309,13 +306,12 @@ pub(super) fn generators(p: &Program, module: &Module, g: &Generator, effects: &
             effects.factories.insert(decl);
             effects.handlers.extend([decl, step]);
             effects.threaded.extend([decl, step]);
-            effects.cells.extend(
-                p.decls
-                    .captures(step)
-                    .iter()
-                    .copied()
-                    .filter(|&d| p.decls.get(d).owner == decl),
-            );
+            effects
+                .cells
+                .extend(p.decls.captures(step).iter().copied().filter(|&d| {
+                    p.decls.get(d).owner == decl
+                        && p.decls.get(d).kind == temper_tmpl::DeclKind::Local
+                }));
         });
     }
 }

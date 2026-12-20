@@ -149,3 +149,29 @@ fn recovery_observes_completed_writes() {
         assert_eq!(evaluate(&case, &elixir), "pass");
     });
 }
+
+// The synchronous part of async-turns also tests lazy infinite sequences,
+// generator parameters, an early break and resuming a partially read stream.
+#[test]
+fn generator_values() {
+    kit::with_stack(|| {
+        let Some(elixir) = kit::tool("ELIXIR", "elixir") else {
+            return kit::missing("elixir");
+        };
+        let Some(mut case) = inventory().into_iter().find(|c| c.key == "async-turns") else {
+            assert!(std::env::var_os("TEMPER_CASES").is_some());
+            return;
+        };
+        case.key.push_str("-generators");
+        let (_, source) = case
+            .sources
+            .iter_mut()
+            .find(|(_, source)| source.contains("let generated<"))
+            .unwrap();
+        let start = source.find("    @fun export interface Tick").unwrap();
+        let end = source.find("class Counter").unwrap();
+        *source = source[start..end].to_string();
+        case.expected.truncate(5);
+        assert_eq!(evaluate(&case, &elixir), "pass");
+    });
+}

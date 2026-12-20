@@ -1474,6 +1474,19 @@ end"#
                     self.eval(value, lines)?
                 ))
             }
+            Is { ty, value } if self.core_type(ty, "core.type ValueResult") => Ok(format!(
+                "match?({{:value, _}}, {})",
+                self.eval(value, lines)?
+            )),
+            Is { ty, value } if self.core_type(ty, "core.type DoneResult") => {
+                Ok(format!("({} === :done)", self.eval(value, lines)?))
+            }
+            As { value, .. } if self.core_type(self.p.nodes.ty(id), "core.type ValueResult") => {
+                Ok(format!(
+                    "(case {} do {{:value, _}} = temper_result -> temper_result; _ -> throw(:temper_bubble) end)",
+                    self.eval(value, lines)?
+                ))
+            }
             Is { ty, value } if self.core_type(ty, "core.type StringBuilder") => Ok(format!(
                 "match?({{:temper_string_builder, ref}} when is_reference(ref), {})",
                 self.eval(value, lines)?
@@ -1617,6 +1630,9 @@ end"#
                     self.eval(*key, lines)?,
                     self.eval(*value, lines)?
                 ))
+            }
+            GetField { field, object } if self.qname(field) == "core.type ValueResult.value" => {
+                Ok(format!("elem({}, 1)", self.eval(object, lines)?))
             }
             GetField { field, object }
                 if self.core_type(self.p.nodes.ty(object), "core.type Pair") =>
