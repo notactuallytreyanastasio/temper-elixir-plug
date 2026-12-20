@@ -9,12 +9,13 @@ fi
 cd "$(dirname "$0")"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-# Build and parse a message before adding Plug to the code path.
+# Exercise standalone bindings before adding Plug to the code path.
 mkdir -p "$work/scanner/src"
-cp src/multipart_content.temper src/multipart_builder.temper src/multipart_body.temper src/multipart_headers.temper "$work/scanner/src/"
+cp src/csrf.temper src/multipart_content.temper src/multipart_builder.temper src/multipart_body.temper src/multipart_headers.temper "$work/scanner/src/"
 echo '    export let name = "scanner";' > "$work/scanner/src/config.temper.md"
 cat > "$work/scanner/src/elixir.bindings.json" <<'JSON'
 [
+  {"kind":"csrf_state","module":"Temper.State","function":"csrfState","session_key":"csrfSessionKey","session_size":"csrfSessionSize"},
   {"kind":"multipart_content","module":"Temper.Scan","function":"multipartContent","parameter":"multipartParameter","form":"multipartForm"},
   {"kind":"multipart_builder","module":"Temper.Scan","function":"multipartFrame","boundary":"multipartBoundary"},
   {"kind":"multipart_body","module":"Temper.Scan","function":"multipartBody"},
@@ -26,6 +27,14 @@ JSON
     unset ERL_LIBS
     cd "$work/scanner/temper.out/elixir/scanner"
     elixir -r lib/main.ex -r lib/bindings.ex -e '
+      false = Code.ensure_loaded?(Plug.CSRFProtection)
+      {"_csrf_token", :exception, []} = Temper.State.init([])
+      :ok = Temper.State.load_state("fixture", nil)
+      <<_::192>> = state = Temper.State.dump_state()
+      ^state = Temper.State.dump_state_from_session(state)
+      ^state = Temper.State.dump_state()
+      nil = Temper.State.delete_csrf_token()
+      IO.puts("Standalone CSRF state passed")
       false = Code.ensure_loaded?(:plug_multipart)
       boundary = Temper.Scan.boundary()
       wire = IO.iodata_to_binary([

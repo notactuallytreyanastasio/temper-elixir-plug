@@ -855,6 +855,14 @@ defmodule Upstream do
       true = {:ets, :insert_new, 2} in store_calls
       false = Enum.any?(store_calls, &match?({Plug.Session.ETS, _, _}, &1))
 
+      {_, csrf} = List.keyfind(modules, Temper.Plug.CSRFProtection, 0)
+      {:ok, {_, [imports: csrf_calls]}} = :beam_lib.chunks(csrf, [:imports])
+      true = {Temper.Middleware, :csrf_state, 2} in csrf_calls
+      true = {Temper.Middleware, :csrf_session_size, 1} in csrf_calls
+      true = {Temper.Middleware, :csrf_session_key, 0} in csrf_calls
+      true = {:crypto, :strong_rand_bytes, 1} in csrf_calls
+      false = Enum.any?(csrf_calls, &match?({Plug.CSRFProtection, _, _}, &1))
+
       {_, cookie_store} = List.keyfind(modules, Temper.Plug.Session.COOKIE, 0)
       {:ok, {_, [imports: cookie_calls]}} = :beam_lib.chunks(cookie_store, [:imports])
       for call <- [{Temper.Middleware, :read_stored_cookie, 4},
