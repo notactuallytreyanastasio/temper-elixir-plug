@@ -780,6 +780,16 @@
       "to_change_id": "de936545-1c63-452d-b845-3ff24f6cbb12",
       "weight": 1.0
     },
+    "465ad2c329c5f1d8604f": {
+      "author": "Codex",
+      "created_at": "2026-12-20T05:16:23.904808755+00:00",
+      "edge_id": "465ad2c329c5f1d8604f",
+      "edge_type": "leads_to",
+      "from_change_id": "7390ec80-ebe4-4fb2-a3aa-51d5ac399838",
+      "rationale": "Check byte formatting, call order and public list semantics",
+      "to_change_id": "65475ce1-b11c-41cb-94b1-a396f476ee00",
+      "weight": 1.0
+    },
     "47043c2c14518676593d": {
       "author": "Codex",
       "created_at": "2026-12-20T01:45:13.099594844+00:00",
@@ -828,6 +838,16 @@
       "from_change_id": "5062317a-389d-41b3-9378-2605646e63db",
       "rationale": "Check lazy consumption, key guards, sent states, exceptions and generated BEAM calls",
       "to_change_id": "9262efe1-a0a4-40e5-9c41-250fa0e0eaae",
+      "weight": 1.0
+    },
+    "4e8cc3a9258bdba3d933": {
+      "author": "Codex",
+      "created_at": "2026-12-20T05:16:24.090295316+00:00",
+      "edge_id": "4e8cc3a9258bdba3d933",
+      "edge_type": "leads_to",
+      "from_change_id": "65475ce1-b11c-41cb-94b1-a396f476ee00",
+      "rationale": "Extend Plug coverage to an ownership service with genuine OTP lifecycle needs",
+      "to_change_id": "04bd7a76-1454-4620-b047-be26b24ea172",
       "weight": 1.0
     },
     "4fd6775c94792058b9ec": {
@@ -2510,6 +2530,16 @@
       "to_change_id": "0a2458a1-b1a9-4378-863d-df02d84bd75f",
       "weight": 1.0
     },
+    "c906ea8a88d8eaf8a4c8": {
+      "author": "Codex",
+      "created_at": "2026-12-20T05:16:23.717359980+00:00",
+      "edge_id": "c906ea8a88d8eaf8a4c8",
+      "edge_type": "leads_to",
+      "from_change_id": "99b74b31-1399-4958-aa4d-d7fc63bc5fb0",
+      "rationale": "Model both stability and callback order",
+      "to_change_id": "7390ec80-ebe4-4fb2-a3aa-51d5ac399838",
+      "weight": 1.0
+    },
     "c9d87ff6f1ab7c933a56": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T19:00:04.383696514+00:00",
@@ -3236,6 +3266,19 @@
       "status": "completed",
       "title": "Recognize exact scalar prefix slices alongside suffixes",
       "updated_at": "2026-12-20T04:27:24.818712660+00:00"
+    },
+    "04bd7a76-1454-4620-b047-be26b24ea172": {
+      "author": "Codex",
+      "change_id": "04bd7a76-1454-4620-b047-be26b24ea172",
+      "created_at": "2026-12-20T05:16:23.978771695+00:00",
+      "description": "Use pinned Plug 1.18.1 lib/plug/upload.ex and test/plug/upload_test.exs. Cover random file creation, transfer and unknown paths, monitoring, cleanup after exit and termination, and use by generated multipart parsing. Keep native Plug.Upload structs and errors for interop. Separate portable decisions from host filesystem and process operations. Test real lifecycles and avoid changes to upstream global tables.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Port upload lifecycle policy in Temper and verify Plug.Upload ownership with an opt-in GenServer",
+      "updated_at": "2026-12-20T05:16:23.978771695+00:00"
     },
     "06cdd01a-4c04-4b63-94ef-aba9a64e3692": {
       "author": "Codex",
@@ -5008,6 +5051,20 @@
       "title": "Derive native iodata scanning from finite Temper ASCII rules",
       "updated_at": "2026-12-20T00:13:02.405212048+00:00"
     },
+    "65475ce1-b11c-41cb-94b1-a396f476ee00": {
+      "author": "Codex",
+      "change_id": "65475ce1-b11c-41cb-94b1-a396f476ee00",
+      "created_at": "2026-12-20T05:16:23.780332974+00:00",
+      "description": "Regression records the complete five-element comparison trace, empty and singleton behavior, negative zero, saturation, decimal ties and subnormal output. Standalone check against interpreter format_float on 99943 finite bit patterns initially found 24 midpoint differences, now zero, plus zero differences on the smallest 10000 positive subnormals. CLI 132 passed, backend inventory 45 interpreter matches plus one IR-only and 48 gaps with no deferred cases. Strict Plug 84 per target, Mix 93, local 156 and both upstream runs 315 plus 66 doctests. Formatting and Clippy clean. Nonfinite float operations, parsing and stateful callbacks remain open.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "57d623721edf3399c464ced0803aaf16dfed4ec9"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Shared list sorting and duplicate Plug headers match the interpreter",
+      "updated_at": "2026-12-20T05:16:23.843332040+00:00"
+    },
     "6681620a-f9a6-4b11-b72f-27ecb7263d57": {
       "author": "Codex",
       "change_id": "6681620a-f9a6-4b11-b72f-27ecb7263d57",
@@ -5283,6 +5340,20 @@
       "status": "completed",
       "title": "Separate portable module resolution from host atom and namespace operations",
       "updated_at": "2026-12-20T04:27:25.173672534+00:00"
+    },
+    "7390ec80-ebe4-4fb2-a3aa-51d5ac399838": {
+      "author": "Codex",
+      "change_id": "7390ec80-ebe4-4fb2-a3aa-51d5ac399838",
+      "created_at": "2026-12-20T05:16:23.590610816+00:00",
+      "description": "Compare the right item to the left and take the left unless the result is negative. Merge adjacent runs with :lists.merge/3 and delay publishing a builder update until all comparisons return. Keep ordinary function values for stateless callbacks and reject mutable captures. Float comparator support includes finite sign, saturating conversion and shortest-decimal ties corrected with exact ratios.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "630820340f26e7986347174daf27e732d79c6454"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Merge sorted runs in passes to preserve observable comparator calls",
+      "updated_at": "2026-12-20T05:16:23.651083645+00:00"
     },
     "7553e5b3-9ee7-4563-a1d9-5a6b69f0cef1": {
       "author": "Robert  Grayson",
@@ -5807,9 +5878,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Implement stable sorting for immutable lists and shared builders with comparator parity",
-      "updated_at": "2026-12-20T05:11:18.843793381+00:00"
+      "updated_at": "2026-12-20T05:16:23.522833016+00:00"
     },
     "9aa63f18-dbcc-4889-98b9-1d528946b6ce": {
       "author": "Codex",
