@@ -430,7 +430,9 @@ impl Generator<'_> {
                 Node::Field { decl } if p.decls.get(decl).facts.contains(Facts::PRIVATE) => {
                     continue;
                 }
-                Node::Method { decl, params, .. } => (decl, params),
+                Node::Method { decl, params, .. } | Node::AbstractMethod { decl, params } => {
+                    (decl, params)
+                }
                 _ => {
                     return Err(self.unsupported(
                         id,

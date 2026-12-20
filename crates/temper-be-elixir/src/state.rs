@@ -270,17 +270,16 @@ impl Effects {
                         generator.map_update(params, body).is_some(),
                     )
                 }
-                Node::Method { decl, body, .. } => {
+                Node::AbstractMethod { decl, .. } | Node::Method { decl, .. }
                     if temper_tmpl::host::uses_host(
                         p,
                         p.decls.get(decl).owner,
                         &[crate::BACKEND.name],
-                    ) {
-                        host_methods.push(decl);
-                    } else {
-                        scan(decl, body, false, false);
-                    }
+                    ) =>
+                {
+                    host_methods.push(decl);
                 }
+                Node::Method { decl, body, .. } => scan(decl, body, false, false),
                 Node::Field { decl } if p.decls.get(decl).facts.contains(Facts::VAR) => {
                     work.push(decl)
                 }

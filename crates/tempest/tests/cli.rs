@@ -1007,6 +1007,52 @@ console.log(new Local().text());
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_connected_host_only_methods_run_even_without_fallbacks() {
+    let source = r#"
+@connected
+export class Sequence(private var next: Int) {
+  public take(): Int;
+}
+let s = new Sequence(7);
+let alias = s;
+console.log(s.take().toString());
+console.log(alias.take().toString());
+"#;
+    let files = [
+        ("main.temper", source),
+        ("_connected/Sequence/constructor.ex", "&Function.identity/1"),
+        ("_connected/Sequence/take.ex", "fn n -> {n, n + 1} end"),
+    ];
+    with_library("elixir-host-only", &files, |dir| {
+        let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir", "--no-connected"]);
+        assert_eq!(code, 0, "{out}{err}");
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = tempest(&[
+                "run",
+                "-w",
+                dir,
+                "-b",
+                "elixir",
+                "--library",
+                "a",
+                "--no-connected",
+            ]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert_eq!(out, "7\n8\n");
+        }
+    });
+    with_library("elixir-host-only-missing", &files[..2], |dir| {
+        let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir", "--no-connected"]);
+        assert_ne!(code, 0);
+        assert!(
+            format!("{out}{err}").contains("_connected/Sequence/take.ex"),
+            "{out}{err}"
+        );
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_connected_classes_report_missing_or_incompatible_methods() {
     for (implementation, expected) in [
         ("", "_connected/Label/render.ex"),
