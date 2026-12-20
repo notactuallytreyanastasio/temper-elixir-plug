@@ -580,6 +580,16 @@
       "to_change_id": "aadc2e6e-6d01-4af9-b8fc-f9d4f5c21e45",
       "weight": 1.0
     },
+    "122c3276c1ed9a5e8f53": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:08:34.706716202+00:00",
+      "edge_id": "122c3276c1ed9a5e8f53",
+      "edge_type": "leads_to",
+      "from_change_id": "b459e5f1-2c9f-4255-b044-c6fcc99dfe2f",
+      "rationale": "Run the six workflows in both consumers",
+      "to_change_id": "d73713cc-2c4c-480b-bc47-4e49ce9b43d1",
+      "weight": 1.0
+    },
     "12ccfdcab51d29510520": {
       "author": "Codex",
       "created_at": "2026-12-19T23:43:23.488145415+00:00",
@@ -6590,6 +6600,16 @@
       "to_change_id": "dd9cb7f8-411d-4bf7-b492-1b20c20b331b",
       "weight": 1.0
     },
+    "f01df88e14f599eeda72": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:08:35.464266851+00:00",
+      "edge_id": "f01df88e14f599eeda72",
+      "edge_type": "leads_to",
+      "from_change_id": "d73713cc-2c4c-480b-bc47-4e49ce9b43d1",
+      "rationale": "Move selected in-process cases to real transports",
+      "to_change_id": "2e29e3dc-d9ea-4e24-8558-377d3d6e25ea",
+      "weight": 1.0
+    },
     "f03a6fe76d6d7611a686": {
       "author": "Codex",
       "created_at": "2026-12-20T12:46:08.925388350+00:00",
@@ -6988,6 +7008,16 @@
       "from_change_id": "f837a062-25ea-4afe-a161-2b7a29f41602",
       "rationale": "Verify opaque host bytes",
       "to_change_id": "5f98e7b5-5a00-496d-9eb3-54a7bbe66d0d",
+      "weight": 1.0
+    },
+    "fedcab71635bea6ab7fd": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:08:03.697738877+00:00",
+      "edge_id": "fedcab71635bea6ab7fd",
+      "edge_type": "leads_to",
+      "from_change_id": "62441641-603d-4d8e-a733-d9277c62c62f",
+      "rationale": "Test persistence without assuming deterministic session identifiers or ciphertext",
+      "to_change_id": "b459e5f1-2c9f-4255-b044-c6fcc99dfe2f",
       "weight": 1.0
     },
     "ff1af3ec7960d7607b3b": {
@@ -8683,6 +8713,19 @@
       "status": "completed",
       "title": "Opt into generated parser failures while keeping legacy rescue behavior",
       "updated_at": "2026-12-20T09:51:55.477441325+00:00"
+    },
+    "2e29e3dc-d9ea-4e24-8558-377d3d6e25ea": {
+      "author": "Codex",
+      "change_id": "2e29e3dc-d9ea-4e24-8558-377d3d6e25ea",
+      "created_at": "2026-12-20T18:08:35.259913749+00:00",
+      "description": "Extend real transport fixtures to JSON and vendor JSON requests, errors and subsequent requests. Compare observable status, headers and body for pinned Plug and generated replacement, preserve existing streaming tests, and address discovered differences.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Check JSON request and response behavior over actual Cowboy connections",
+      "updated_at": "2026-12-20T18:08:35.259913749+00:00"
     },
     "2e94dadb-4247-4141-a1bc-7dfc71fe1e0a": {
       "author": "Codex",
@@ -10671,9 +10714,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Compare multi-request shopping cart behavior through Plug session middleware",
-      "updated_at": "2026-12-20T18:05:41.391692424+00:00"
+      "updated_at": "2026-12-20T18:08:35.087254917+00:00"
     },
     "6281c7c1-c89f-4381-9493-24d384948548": {
       "author": "Codex",
@@ -13720,6 +13763,19 @@
       "title": "Port Plug.Conn.upgrade_adapter with explicit payload replacement and state checks",
       "updated_at": "2026-12-20T02:10:45.273332867+00:00"
     },
+    "b459e5f1-2c9f-4255-b044-c6fcc99dfe2f": {
+      "author": "Codex",
+      "change_id": "b459e5f1-2c9f-4255-b044-c6fcc99dfe2f",
+      "created_at": "2026-12-20T18:08:03.487377298+00:00",
+      "description": "Each store and scheme runs a two-shopper workflow against upstream and generated APIs. Each test client recycles only its own responses. Keep cookie names and attributes in response comparisons, assert writes and expiry, and verify opaque values by their effects on subsequent requests. Also check ignored changes and callback timing.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Compare cart responses and cookie effects across independent session workflows",
+      "updated_at": "2026-12-20T18:08:03.857621483+00:00"
+    },
     "b489a2b8-032e-4302-93bf-414f223b6ee4": {
       "author": "Codex",
       "change_id": "b489a2b8-032e-4302-93bf-414f223b6ee4",
@@ -15075,6 +15131,20 @@
       "status": "completed",
       "title": "Named argument callback matches all 21 lines and equality agrees on four targets",
       "updated_at": "2026-12-20T16:21:29.020756509+00:00"
+    },
+    "d73713cc-2c4c-480b-bc47-4e49ce9b43d1": {
+      "author": "Codex",
+      "change_id": "d73713cc-2c4c-480b-bc47-4e49ce9b43d1",
+      "created_at": "2026-12-20T18:08:34.425665487+00:00",
+      "description": "Two isolated shoppers per 24-request workflow. Cookie effects, late callback persistence, preview, renewal, deletion, clearing, drop, and unchanged reads matched. Mix host 246 and native 86 passed with warnings as errors. Tests use in-process clients and opaque cookie values. No compiler change needed.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "9c6771310b87d37977c1590aab062635a7715762"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "144 cart exchanges match Plug per consumer across three stores and two schemes",
+      "updated_at": "2026-12-20T18:08:34.906437392+00:00"
     },
     "d753e975-0ecb-4e25-83fa-aa63e50a90f3": {
       "author": "Codex",
