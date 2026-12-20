@@ -1,4 +1,4 @@
-# Run once per profile in a fresh VM. The two builds use the same module names.
+# Run once per profile in a fresh VM. The builds use the same module names.
 [_profile, lib] = System.argv()
 {:ok, _} = Application.ensure_all_started(:telemetry)
 Application.put_env(:plug, :validate_header_keys_during_test, true)
@@ -43,6 +43,17 @@ ExUnit.start()
 defmodule ParserErrorsTest do
   use ExUnit.Case
 
+  # Exercise both marker identities even when the outer struct is native.
+  defp with_host_markers(method, path) do
+    conn = Plug.Test.conn(method, path)
+
+    if function_exported?(Temper.Plug.Conn, :__struct__, 0) do
+      struct!(Temper.Plug.Conn, Map.from_struct(conn))
+    else
+      conn
+    end
+  end
+
   @marker if hd(System.argv()) == "native",
             do: Temper.Plug.Conn.Unfetched,
             else: Plug.Conn.Unfetched
@@ -62,7 +73,7 @@ defmodule ParserErrorsTest do
 
     assert_raise ArgumentError, ~r/fetch_query_params/, fn -> input.query_params["q"] end
 
-    for source <- [input, Plug.Test.conn(:get, "/?q=one")] do
+    for source <- [input, with_host_markers(:get, "/?q=one")] do
       fetched = Temper.Plug.Conn.fetch_query_params(source)
       assert fetched.query_params === %{"q" => "one"}
       assert fetched.params === fetched.query_params
@@ -72,9 +83,9 @@ defmodule ParserErrorsTest do
   end
 
   test "request and response cookies can be set before fetching either marker" do
-    for client <- [Plug.Test, Temper.Plug.Test] do
+    for client <- [&with_host_markers/2, &Temper.Plug.Test.conn/2] do
       input =
-        client.conn(:get, "/")
+        client.(:get, "/")
         |> Temper.Plug.Test.put_req_cookie("token", "old")
         |> Temper.Plug.Conn.put_resp_cookie("token", "new")
 
@@ -90,8 +101,8 @@ defmodule ParserErrorsTest do
   end
 
   test "routing replaces an unfetched marker without leaking the aspect field" do
-    for client <- [Plug.Test, Temper.Plug.Test] do
-      output = UnfetchedRouter.call(client.conn(:get, "/items/123"), [])
+    for client <- [&with_host_markers/2, &Temper.Plug.Test.conn/2] do
+      output = UnfetchedRouter.call(client.(:get, "/items/123"), [])
       assert output.params === %{"id" => "123"}
       assert output.path_params === output.params
     end

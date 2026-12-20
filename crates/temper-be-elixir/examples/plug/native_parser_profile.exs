@@ -1,5 +1,5 @@
 # Build a separate fixture so the compatibility build stays untouched.
-[destination] = System.argv()
+[destination | options] = System.argv()
 File.mkdir!(destination)
 File.cp_r!("src", Path.join(destination, "src"))
 path = Path.join(destination, "src/elixir.bindings.json")
@@ -43,4 +43,20 @@ native =
       binding
   end)
 
-File.write!(path, JSON.encode!(native))
+profile =
+  case options do
+    [] ->
+      native
+
+    ["connection"] ->
+      [
+        %{
+          "kind" => "connection_struct",
+          "module" => "Temper.Plug.Conn",
+          "unfetched" => "Temper.Plug.Conn.Unfetched"
+        }
+        | native
+      ]
+  end
+
+File.write!(path, JSON.encode!(profile))
