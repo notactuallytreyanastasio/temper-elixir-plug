@@ -25,7 +25,7 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 55 generated tests
+loads the compiled middleware application and runs its 56 generated tests
 plus six integration tests covering pipeline dispatch, JSON, buffered multipart
 reads, streamed uploads, form decoding with path precedence and an ETS
 session round trip through creation, renewal and deletion. The reference VM sees only dependency BEAMs.
@@ -66,10 +66,10 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | conn/query_test.exs | 29 | All 15 tests and 14 doctests |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 246 tests and 64 doctests are separate from the 119 local comparisons.
+These 246 tests and 64 doctests are separate from the 121 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
-streaming API. It does not cover the deprecated `Plug.Conn.Query.decode_pair/2`,
-which remains unimplemented. The selection omits nine connection tests,
+streaming API. Two local tests exercise the deprecated
+`Plug.Conn.Query.decode_pair/2` directly. The selection omits nine connection tests,
 doctests outside HTML, cookies, query and utilities, and 19 other
 test files. The remaining connection tests cover six test-adapter and field
 checks, dynamic access to unfetched fields and two inspection cases. A mixed test can still use upstream operations for setup or
@@ -102,6 +102,7 @@ assertions. Passing these tests establishes no BEAM byte parity.
 | Plug.Parsers.URLENCODED.init/1, parse/5 | parseForm | Check the media type, call the configured reader and decode successful bodies with the generated query module |
 | Plug.Conn.Query.encode/1,2 | queryFields | Build field paths in Temper and convert nested iodata to a binary at the boundary |
 | Plug.Conn.Query.decode/1,2,3,4 | queryPairs | Split raw pairs before form decoding and validate UTF-8 with native binary patterns |
+| Plug.Conn.Query.decode_pair/2 | decodePair | Supply opaque map operations, list construction and runtime type predicates |
 | Plug.Conn.Query.decode_init/0, decode_each/2, decode_done/1,2 | queryPath | Assemble nested maps and lists from a streaming decoder compatible with Plug 1.18.1 |
 | Plug.Conn.fetch_query_params/1,2 | queryParams | Check raw byte limits on first fetch, cache the query and retain existing parameters |
 | Plug.Conn.get_peer_data, get_http_protocol | queryAdapter | Pass the adapter payload directly to a required callback |
@@ -509,6 +510,17 @@ before passing opaque host values into generated code.
   `Plug.Conn.Query` or `Plug.Conn.Utils.validate_utf8!/3`
   in the generated decoder. The default exception is still
   `Plug.Conn.InvalidQueryError`.
+* `query_pair` exposes the deprecated single-pair API independently of Plug.
+  [Temper](src/query_pair.temper) splits the first opening bracket and
+  subsequent `][` separators, keeps earlier scalar assignments, and
+  prepends list items. Callers feed pairs in reverse order. In this API,
+  `x]` writes to `x` and `[a]` leaves a map unchanged. The streaming API
+  treats those keys literally. The [Elixir binding](../../src/query_pair.ex)
+  supplies native map and list operations, preserving the distinction
+  between an absent key and a stored nil. The compiler checks each callback
+  against one opaque value type. Two tests compare 14,410 binary key,
+  accumulator and value combinations and all intermediate results for
+  512 three-pair sequences directly with Plug 1.18.1.
 * `fetch_query` requires a `query_module` with a `query_decoder` binding
   and a generic merge accepting a map and a nullable map of the same type.
   The [connection binding](../../src/fetch_query.ex) checks the byte

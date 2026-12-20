@@ -10,6 +10,16 @@
       "to_change_id": "2494257c-0289-4a5d-90a0-a1add4e7b430",
       "weight": 1.0
     },
+    "02adcfed0fb24697d8a5": {
+      "author": "Codex",
+      "created_at": "2026-12-20T03:32:52.469464061+00:00",
+      "edge_id": "02adcfed0fb24697d8a5",
+      "edge_type": "leads_to",
+      "from_change_id": "ac00fe92-16bb-4cb5-9616-a6aee04b9c9f",
+      "rationale": "Conflicting scalar assignments and anonymous roots agree with Plug 1.18.1 even for malformed binary keys.",
+      "to_change_id": "5d9efe14-7537-4ae8-b034-01fb4b527121",
+      "weight": 1.0
+    },
     "04be92e97727b10903c7": {
       "author": "Codex",
       "created_at": "2026-12-20T00:31:04.636422600+00:00",
@@ -1140,6 +1150,16 @@
       "to_change_id": "e1eb0baf-74cd-4b60-94f3-52ae7139d0bf",
       "weight": 1.0
     },
+    "7e2f93a03cb4ed291927": {
+      "author": "Codex",
+      "created_at": "2026-12-20T03:32:09.498319330+00:00",
+      "edge_id": "7e2f93a03cb4ed291927",
+      "edge_type": "leads_to",
+      "from_change_id": "dac6ce7b-4042-409f-b163-8749d111508a",
+      "rationale": "The upstream query test helper exercises streaming semantics and cannot establish single-pair compatibility.",
+      "to_change_id": "ac00fe92-16bb-4cb5-9616-a6aee04b9c9f",
+      "weight": 1.0
+    },
     "7ed633e5a9e9ff3269c3": {
       "author": "Codex",
       "created_at": "2026-12-20T02:07:41.012714524+00:00",
@@ -1378,6 +1398,16 @@
       "from_change_id": "abc3a51c-57aa-437c-a75f-9063251148b1",
       "rationale": "Use the generated cond to select host actions without closures",
       "to_change_id": "c282e962-2b61-48e8-af8d-1796807d5a60",
+      "weight": 1.0
+    },
+    "926d8526feaaa49c2d54": {
+      "author": "Codex",
+      "created_at": "2026-12-20T03:32:52.611964219+00:00",
+      "edge_id": "926d8526feaaa49c2d54",
+      "edge_type": "leads_to",
+      "from_change_id": "5d9efe14-7537-4ae8-b034-01fb4b527121",
+      "rationale": "Use verified opaque callbacks for another complete middleware module.",
+      "to_change_id": "91a48eb1-fac4-4002-9d3b-8d198f6019c7",
       "weight": 1.0
     },
     "92b4ad315a7cc2b93263": {
@@ -3689,6 +3719,20 @@
       "title": "Discard all new keys on a scalar return",
       "updated_at": "2026-12-19T18:36:42.523325380+00:00"
     },
+    "5d9efe14-7537-4ae8-b034-01fb4b527121": {
+      "author": "Codex",
+      "change_id": "5d9efe14-7537-4ae8-b034-01fb4b527121",
+      "created_at": "2026-12-20T03:32:52.242298490+00:00",
+      "description": "Direct reference comparisons cover 14,410 key, accumulator and value combinations and 512 three-pair sequences with every intermediate step. 110 CLI tests, 56 portable tests per target, 62 Mix consumer tests, 121 local comparisons, 246 selected upstream tests and 64 doctests pass. Shared inventory remains 38 interpreter matches, 1 IR-only and 55 gaps. The standalone CLI fixture confirms no Plug dependency.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "89d8cbe6179aa8caf6d638f0ee257d533c3d613f"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Legacy query decoding matches the pinned reference across binary keys and mixed updates",
+      "updated_at": "2026-12-20T03:32:52.342367119+00:00"
+    },
     "5e5375c7-1cc4-4ecc-b9af-af9e00dc6f4d": {
       "author": "Codex",
       "change_id": "5e5375c7-1cc4-4ecc-b9af-af9e00dc6f4d",
@@ -4260,6 +4304,19 @@
       "title": "Flatten string concatenations over local reads and literals while preserving shared prefixes",
       "updated_at": "2026-12-20T01:25:48.061708912+00:00"
     },
+    "91a48eb1-fac4-4002-9d3b-8d198f6019c7": {
+      "author": "Codex",
+      "change_id": "91a48eb1-fac4-4002-9d3b-8d198f6019c7",
+      "created_at": "2026-12-20T03:32:52.531581193+00:00",
+      "description": "Implement first-header selection and inclusive 20 to 200 byte range in Temper, supply byte_size, Logger metadata and the VM-specific generator through an Elixir boundary. Validate generated connection ownership, options and assignment. Add all seven upstream tests plus duplicate header and byte-boundary comparisons.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Port Plug.RequestId using generated connection helpers and a lazy ID generator",
+      "updated_at": "2026-12-20T03:32:52.531581193+00:00"
+    },
     "9262efe1-a0a4-40e5-9c41-250fa0e0eaae": {
       "author": "Codex",
       "change_id": "9262efe1-a0a4-40e5-9c41-250fa0e0eaae",
@@ -4669,6 +4726,20 @@
       "status": "completed",
       "title": "Compile simple sequential return guards as a lazy cond",
       "updated_at": "2026-12-20T02:15:22.681692074+00:00"
+    },
+    "ac00fe92-16bb-4cb5-9616-a6aee04b9c9f": {
+      "author": "Codex",
+      "change_id": "ac00fe92-16bb-4cb5-9616-a6aee04b9c9f",
+      "created_at": "2026-12-20T03:32:09.206987237+00:00",
+      "description": "Plug 1.18.1 consumes pairs in reverse order, preserves scalar assignments and accepts anonymous and malformed paths differently. The Temper PairDecoder holds immutable callbacks for native map and list operations. The checked query_pair binding in 244d73a requires one opaque type, including the value in the lookup result, and can run independently of Plug.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "7a3c96a4e3376827a30de0dc3b77764ea7bd3b69"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Keep legacy query pair assignment separate from streaming query decoding",
+      "updated_at": "2026-12-20T03:32:09.352020356+00:00"
     },
     "ac4a44cc-623b-42ed-8d48-c4d73ad5d778": {
       "author": "Robert  Grayson",
@@ -5329,9 +5400,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Implement and independently compare Plug.Conn.Query.decode_pair/2",
-      "updated_at": "2026-12-20T03:27:47.791590691+00:00"
+      "updated_at": "2026-12-20T03:32:09.060892359+00:00"
     },
     "db173dcf-488a-43d5-9316-a33b801bfdf2": {
       "author": "Codex",
