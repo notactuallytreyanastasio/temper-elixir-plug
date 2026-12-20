@@ -1,0 +1,45 @@
+// Application policy for bare media types. Compare thousandths exactly.
+let quality(raw: String): Int {
+  if (raw.isEmpty) { return 0; }
+  let first = raw[String.begin];
+  if (first != 48 && first != 49) { return 0; }
+  var value = (first - 48) * 1000;
+  var i = raw.next(String.begin);
+  if (!raw.hasIndex(i)) { return value; }
+  if (raw[i] != 46) { return 0; }
+  i = raw.next(i);
+  var place = 100;
+  while (raw.hasIndex(i)) {
+    let c = raw[i];
+    if (place == 0 || c < 48 || c > 57) { return 0; }
+    value = value + (c - 48) * place;
+    place = place / 10;
+    i = raw.next(i);
+  }
+  if (value > 1000) { 0 } else { value }
+}
+
+// A specific exclusion overrides a positive wildcard. Equal specificity
+// keeps the first matching range, even across repeated Accept fields.
+export let offerQuality(headers: List<String>, major: String, minor: String): Int {
+  if (headers.isEmpty) { return 1000; }
+  let miss = new Pair(-1, 0);
+  let score: fn (String, String, Map<String, String>): Pair<Int, Int> = fn (
+    kind: String, subtype: String, fields: Map<String, String>,
+  ): Pair<Int, Int> {
+    if ((kind != "*" && kind != major) || (subtype != "*" && subtype != minor)) {
+      miss
+    } else {
+      let depth = if (kind == "*") { 0 } else if (subtype == "*") { 1 } else { 2 };
+      new Pair(depth, quality(fields.getOr("q", "1")))
+    }
+  };
+  var best = miss;
+  for (let header of headers) {
+    for (let part of list(header)) {
+      let candidate = mediaType<Pair<Int, Int>>(part, true, miss, score);
+      if (candidate.key > best.key) { best = candidate; }
+    }
+  }
+  best.value
+}

@@ -1,0 +1,15 @@
+test("specific Accept ranges override wildcards across header lines") {
+  assert(offerQuality([], "text", "plain") == 1000);
+  assert(offerQuality([""], "text", "plain") == 0);
+  assert(offerQuality(["*/*", "text/*;q=0.25"], "text", "plain") == 250);
+  assert(offerQuality(["text/plain;q=0, */*"], "text", "plain") == 0);
+  assert(offerQuality(["bad, TEXT/PLAIN;Q=0.001", "text/plain"], "text", "plain") == 1);
+}
+
+test("quality accepts at most three fractional digits and never exceeds one") {
+  for (let bad of ["1.001", "0.0001", "-1", ".8", "2", "zero"]) {
+    assert(offerQuality(["text/plain;q=${bad}"], "text", "plain") == 0);
+  }
+  assert(offerQuality(["*/*;q=1.000"], "text", "plain") == 1000);
+  assert(offerQuality(["application/*;q=0.90"], "application", "json") == 900);
+}
