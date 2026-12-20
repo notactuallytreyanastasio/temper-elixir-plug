@@ -21,12 +21,15 @@ for each architectural decision.
 1. Continue the shared `functions-locals` fixture. A direct
    [map with a captured accumulator](README.md#mapping-with-a-captured-accumulator)
    passes interpreter comparisons including branching, loops, wrapping,
-   empty input and builder snapshots. The first eight outputs of the shared
-   fixture now match, including [nested maps](README.md#a-map-inside-an-immediate-callback)
-   and [direct and nested local recursion](README.md#direct-local-recursion).
-   Next handle the mutually recursive walker and putter as a group,
-   preserving the shared builder across both calls. Stored handlers
-   still need a separate proof for escaping mutable state.
+   empty input and builder snapshots. The first nine outputs of the shared
+   fixture now match, including [nested maps](README.md#a-map-inside-an-immediate-callback),
+   [direct and nested local recursion](README.md#direct-local-recursion)
+   and [mutual recursion](README.md#mutual-recursion-and-forward-references).
+   The remaining event handlers capture a stable builder handle and
+   a loop-local value. Dispatching `1` and then `10` on the same hub
+   produces `[1, 2, 3, 10, 11, 12]` in the interpreter. Check both
+   snapshots explicitly because the fixture ignores the final log.
+   Preserve the native function convention for pure handlers.
 2. Move more connection transitions out of Elixir templates. Support
    shared mutable captures and outer assignments in block expressions
    beyond the private accumulator cases.

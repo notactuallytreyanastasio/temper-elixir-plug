@@ -1010,6 +1010,16 @@
       "to_change_id": "f28ea0b7-23e1-4bf7-a8f0-bf8346a226aa",
       "weight": 1.0
     },
+    "40aa3a014dafcc51bf46": {
+      "author": "Codex",
+      "created_at": "2026-12-20T08:22:10.162458871+00:00",
+      "edge_id": "40aa3a014dafcc51bf46",
+      "edge_type": "leads_to",
+      "from_change_id": "c2dfe00d-fc09-41ac-8169-50dc490d3a5e",
+      "rationale": "Verified whole-group capture propagation and unchanged Plug behavior",
+      "to_change_id": "9825273a-2794-4a94-8b25-95d589431c17",
+      "weight": 1.0
+    },
     "414b7af1e6babca97512": {
       "author": "Codex",
       "created_at": "2026-12-20T06:46:40.040301955+00:00",
@@ -1870,6 +1880,16 @@
       "to_change_id": "470055f3-155b-4124-8235-5b7c579dd716",
       "weight": 1.0
     },
+    "743ef808db013957a057": {
+      "author": "Codex",
+      "created_at": "2026-12-20T08:18:57.163515303+00:00",
+      "edge_id": "743ef808db013957a057",
+      "edge_type": "leads_to",
+      "from_change_id": "ba9f31c9-cac3-45fa-94d6-99628dd361e3",
+      "rationale": "Shared builder updates pass through both members and pure functions keep their ordinary calling convention",
+      "to_change_id": "c2dfe00d-fc09-41ac-8169-50dc490d3a5e",
+      "weight": 1.0
+    },
     "745b29d5fcb14dad73ce": {
       "author": "Codex",
       "created_at": "2026-12-20T04:59:09.766852145+00:00",
@@ -1908,6 +1928,16 @@
       "from_change_id": "9087168d-c65d-496e-8547-83fc48868bdb",
       "rationale": "The second shared case uses a self-typed singleton followed by a field read.",
       "to_change_id": "112e2956-6185-4e9b-bcf7-1d6d94fb101e",
+      "weight": 1.0
+    },
+    "76e2b1c55d9dc4d6611c": {
+      "author": "Codex",
+      "created_at": "2026-12-20T08:22:10.427082200+00:00",
+      "edge_id": "76e2b1c55d9dc4d6611c",
+      "edge_type": "leads_to",
+      "from_change_id": "9825273a-2794-4a94-8b25-95d589431c17",
+      "rationale": "Only the escaping builder-writing callback remains in this fixture",
+      "to_change_id": "f4afc6cb-3cee-4a5c-9078-ac1a2fa9c235",
       "weight": 1.0
     },
     "771105544c01089adeb9": {
@@ -7768,6 +7798,20 @@
       "title": "Remove redundant integer wrapping under immutable branch bounds",
       "updated_at": "2026-12-20T04:23:35.213146013+00:00"
     },
+    "9825273a-2794-4a94-8b25-95d589431c17": {
+      "author": "Codex",
+      "change_id": "9825273a-2794-4a94-8b25-95d589431c17",
+      "created_at": "2026-12-20T08:22:09.908749481+00:00",
+      "description": "Verified functions-locals through walker and putter against interpreter. Mixed arities, distinct transitive captures, one-way forward calls and escaping group rejection covered. 161 CLI passed with missing unrelated tools skipped. Clippy clean, 216 portable checks, 120 Mix, 182 local comparisons, both reference and generated 502 upstream tests and 76 doctests passed. Controlled Plug.Head byte match. Inventory 49 interpreter matches, one IR-only and 44 translation gaps.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "7602b293cc5b4f29c56e5adc4e0d820a49545d7d"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Mutual recursion matches the ninth shared output with explicit builder state",
+      "updated_at": "2026-12-20T08:22:10.034653249+00:00"
+    },
     "999fd3da-2d3f-4466-9afd-576bd9655576": {
       "author": "Codex",
       "change_id": "999fd3da-2d3f-4466-9afd-576bd9655576",
@@ -8591,9 +8635,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Lift mutually recursive local functions as a group",
-      "updated_at": "2026-12-20T08:15:22.984012478+00:00"
+      "updated_at": "2026-12-20T08:18:56.508162584+00:00"
     },
     "baa08978-febc-42b8-9396-088edd5a4122": {
       "author": "Codex",
@@ -8805,6 +8849,20 @@
       "status": "completed",
       "title": "Let Temper choose the informational action before adapter dispatch",
       "updated_at": "2026-12-20T02:15:22.841313953+00:00"
+    },
+    "c2dfe00d-fc09-41ac-8169-50dc490d3a5e": {
+      "author": "Codex",
+      "change_id": "c2dfe00d-fc09-41ac-8169-50dc490d3a5e",
+      "created_at": "2026-12-20T08:18:56.751153310+00:00",
+      "description": "Reject a group if any member escapes, captures a reassigned binding or has an unsupported signature or nested closure. Propagate free values backwards over direct calls with a worklist. Declare private functions before replacing calls so forward references and mixed arities use normal state analysis with deterministic capture order.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "7602b293cc5b4f29c56e5adc4e0d820a49545d7d"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Validate recursive groups atomically and propagate only required captures",
+      "updated_at": "2026-12-20T08:18:57.018509050+00:00"
     },
     "c3432604-9dee-4a47-a934-c682eaade5f8": {
       "author": "Codex",
@@ -9922,6 +9980,19 @@
       "status": "completed",
       "title": "Preserve loop state at labelled exits and keep recursion in tail position",
       "updated_at": "2026-12-20T00:21:35.558582335+00:00"
+    },
+    "f4afc6cb-3cee-4a5c-9078-ac1a2fa9c235": {
+      "author": "Codex",
+      "change_id": "f4afc6cb-3cee-4a5c-9078-ac1a2fa9c235",
+      "created_at": "2026-12-20T08:22:10.289450583+00:00",
+      "description": "At functions-locals line 190 a private generic Handler captures a stable list builder and loop-local copy. Test repeated dispatch with observable snapshots. /tmp/g409dispatch logs 1,2,3 then 1,2,3,10,11,12 on interpreter while /tmp/g409handler confirms pure callbacks preserve loop values. Prove callback convention at construction and invocation. Guard conversions, mixed callbacks, external callers and reassigned captures. Preserve native pure closures. Check the complete shared fixture and its ignored log separately.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Thread current builder state through stored event handlers",
+      "updated_at": "2026-12-20T08:22:10.289450583+00:00"
     },
     "f5f7b40b-f33f-493a-b31d-200926a6a60d": {
       "author": "Codex",

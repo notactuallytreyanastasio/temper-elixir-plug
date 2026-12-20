@@ -368,9 +368,9 @@ end
 
 The caller passes `x` explicitly. The tail call forwards the updated
 builder state, and the base case returns it. A pure recursive helper
-can omit `state` entirely. The current proof covers one self-recursive
-local declared directly in a non-generic module function. Captures
-must be stable local bindings or parameters. Nested closures, escaping
+can omit `state` entirely. The proof covers a group of local functions
+declared directly in a non-generic module function. Captures must be
+stable local bindings or parameters. Nested closures, escaping
 references, optional arguments and bubbling calls need separate handling.
 
 The nested mapper in the same fixture uses an exactly-once `Void`
@@ -380,6 +380,37 @@ directly in the mapper before checking recursion. It preserves the
 callback boundary if the statement contains a declaration, assignment,
 local return, loop, jump, yield, nested closure or block expression.
 In particular, a callback-local `return` must never exit the caller.
+
+### Mutual recursion and forward references
+
+The compiler checks all uses of every function in the group before
+lifting any of them. If one escapes as a value, the whole group stays
+on the ordinary closure path. For direct calls, the compiler first
+collects each function’s own free values. It then propagates each
+required value back to callers until no function needs another argument.
+This keeps a forward reference from adding unused parameters to a
+callee. All private targets are declared before calls are rewritten.
+
+The next example in `functions-locals` alternates between a bounds check
+and an append. Both functions use the same builder. Only the putter
+modifies it, so the updated state must reach the walker on every call.
+
+```elixir
+defp mutual_recursion_walker(state, i, out, x) do
+  text = length(x)
+  if (i < text) do
+    mutual_recursion_putter(state, i, out, x)
+  else
+    {nil, state}
+  end
+end
+
+defp mutual_recursion_putter(state, i, out, x) do
+  text = temper_at(x, i)
+  state = temper_list_insert(state, out, [temper_wrap((text * 2), 32)], nil)
+  mutual_recursion_walker(state, temper_wrap((i + 1), 32), out, x)
+end
+```
 
 ## Common subexpression elimination
 
