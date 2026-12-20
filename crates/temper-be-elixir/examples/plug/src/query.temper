@@ -21,3 +21,27 @@ export let queryParams<K extends MapKey<K>, V>(
 ): Map<K, V> {
   if (existing == null) { query } else { overlayMap<K, V>(query, existing) }
 }
+
+// Only a named root followed by brackets denotes a nested field. An empty
+// component after the root appends to a list. Keep malformed keys intact.
+export let queryPath(key: String): List<String> {
+  let open = key.indexOf("[") as StringIndex orelse key.end;
+  if (open == String.begin || open == key.end) {
+    [key]
+  } else {
+    let close = key.prev(key.end);
+    if (key.slice(close, key.end) == "]") {
+      let name = key.slice(String.begin, open);
+      let tail = key.slice(key.next(open), close).split("][");
+      prependQueryRoot(name, tail)
+    } else {
+      [key]
+    }
+  }
+}
+
+let prependQueryRoot(name: String, tail: List<String>): List<String> {
+  let parts = [name].toListBuilder();
+  parts.addAll(tail);
+  parts.toList()
+}

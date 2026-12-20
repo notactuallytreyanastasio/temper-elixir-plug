@@ -389,3 +389,17 @@ test("existing parameters override query values without changing the query") {
   assert(queryParams<String, Int>(query, null)["a"] == 1);
   assert(query["a"] == 1);
 }
+
+test("query paths retain empty list segments and malformed field names") {
+  let path = queryPath("user[π][][name]");
+  assert(path.length == 4);
+  assert(path[0] == "user");
+  assert(path[1] == "π");
+  assert(path[2] == "");
+  assert(path[3] == "name");
+  assert(queryPath("a[]")[1] == "");
+  assert(queryPath("a[b[c]")[1] == "b[c");
+  assert(queryPath("[unrooted]")[0] == "[unrooted]");
+  assert(queryPath("key[part]tail")[0] == "key[part]tail");
+  assert(queryPath("")[0] == "");
+}
