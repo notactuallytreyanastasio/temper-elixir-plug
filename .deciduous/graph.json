@@ -540,6 +540,16 @@
       "to_change_id": "5123b941-3722-4432-b7c2-ede5efd686e5",
       "weight": 1.0
     },
+    "2dfa08ef1a4d3078c7c9": {
+      "author": "Codex",
+      "created_at": "2026-12-20T05:36:17.435851962+00:00",
+      "edge_id": "2dfa08ef1a4d3078c7c9",
+      "edge_type": "leads_to",
+      "from_change_id": "bcefe59f-1dfc-4af4-8d9f-a31a2cb9f0cf",
+      "rationale": "Use generated utility ASTs during route declaration and connection helpers during matching",
+      "to_change_id": "63f2d573-afc3-413b-bc23-f04d30ce787f",
+      "weight": 1.0
+    },
     "2e6c1aa32fb0856b1ea8": {
       "author": "Codex",
       "created_at": "2026-12-20T02:10:45.691735429+00:00",
@@ -1068,6 +1078,16 @@
       "from_change_id": "c98aa81f-2deb-4d2c-bcbc-4cf8d4cbe256",
       "rationale": "Preserve fallthrough without reading the body or allocating closures",
       "to_change_id": "ec2ae2a2-b66b-4548-8108-e0b1a87eac1b",
+      "weight": 1.0
+    },
+    "604e29b8a30bc414e872": {
+      "author": "Codex",
+      "created_at": "2026-12-20T05:36:17.630775529+00:00",
+      "edge_id": "604e29b8a30bc414e872",
+      "edge_type": "leads_to",
+      "from_change_id": "63f2d573-afc3-413b-bc23-f04d30ce787f",
+      "rationale": "Check route behaviors and compiled imports across all three upstream routers",
+      "to_change_id": "c9613582-a89a-4e92-b0f8-a5afdd58447d",
       "weight": 1.0
     },
     "6095f2cb95ad5db086a4": {
@@ -2960,6 +2980,16 @@
       "to_change_id": "edeb81f7-2fa4-4fd2-834b-751541d4d7c9",
       "weight": 1.0
     },
+    "e936eceb77fd2a677783": {
+      "author": "Codex",
+      "created_at": "2026-12-20T05:36:17.759093379+00:00",
+      "edge_id": "e936eceb77fd2a677783",
+      "edge_type": "leads_to",
+      "from_change_id": "c9613582-a89a-4e92-b0f8-a5afdd58447d",
+      "rationale": "Replace the pipeline compiler still used by the generated router",
+      "to_change_id": "46195833-8e16-47ff-a091-1188fa11b62e",
+      "weight": 1.0
+    },
     "e992c7b69693dc3f08de": {
       "author": "Codex",
       "created_at": "2026-12-20T04:43:40.646886241+00:00",
@@ -4487,6 +4517,19 @@
       "title": "Fold proxy rules in Temper with checked native field operations",
       "updated_at": "2026-12-20T03:45:08.411493606+00:00"
     },
+    "46195833-8e16-47ff-a091-1188fa11b62e": {
+      "author": "Codex",
+      "change_id": "46195833-8e16-47ff-a091-1188fa11b62e",
+      "created_at": "2026-12-20T05:36:17.691843717+00:00",
+      "description": "Verify module and function steps, guards, option substitution, compiler hooks, halt logging and initialization with pinned Builder and Router suites. Retain the native Plug.Conn struct boundary.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Port Plug.Builder then switch the generated router to its checked pipeline macros",
+      "updated_at": "2026-12-20T05:36:17.691843717+00:00"
+    },
     "46e0f934-c763-4486-8c1a-48faffefe833": {
       "author": "Robert  Grayson",
       "change_id": "46e0f934-c763-4486-8c1a-48faffefe833",
@@ -5072,6 +5115,20 @@
       "status": "completed",
       "title": "Port Plug.ErrorHandler macros and native callback behaviour",
       "updated_at": "2026-12-20T04:14:56.903514569+00:00"
+    },
+    "63f2d573-afc3-413b-bc23-f04d30ce787f": {
+      "author": "Codex",
+      "change_id": "63f2d573-afc3-413b-bc23-f04d30ce787f",
+      "created_at": "2026-12-20T05:36:17.306636038+00:00",
+      "description": "Temper selects wildcard, literal or guarded methods and joins nested declarations. Native macros preserve caller bindings and clear imported match macros before Builder emits runtime match/2. Dispatch uses telemetry spans and the generated wrapper.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "922d74d7d2b43c2eb5ad32d61f3c0891e8766125"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Compile router methods into function heads and guards before Builder assembles the pipeline",
+      "updated_at": "2026-12-20T05:36:17.378579590+00:00"
     },
     "63f3a650-c62c-42d9-99fb-3b0feae24053": {
       "author": "Codex",
@@ -6644,9 +6701,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Build generated Plug.Router match and dispatch on portable method and nested route policies",
-      "updated_at": "2026-12-20T05:30:17.832647574+00:00"
+      "updated_at": "2026-12-20T05:36:17.228363206+00:00"
     },
     "bd3ecbf8-232d-45c4-8551-42fa5556a3cb": {
       "author": "Codex",
@@ -6849,6 +6906,20 @@
       "status": "completed",
       "title": "Default methods bring three more shared cases to interpreter parity",
       "updated_at": "2026-12-20T03:18:22.053075458+00:00"
+    },
+    "c9613582-a89a-4e92-b0f8-a5afdd58447d": {
+      "author": "Codex",
+      "change_id": "c9613582-a89a-4e92-b0f8-a5afdd58447d",
+      "created_at": "2026-12-20T05:36:17.506555190+00:00",
+      "description": "385 tests and 76 doctests per upstream VM with import checks, 165 local comparisons, 101 Mix tests, 90 portable per target, 133 CLI, Clippy clean, 45 shared passes with no network deferrals. Verified the forwarded glob against an independent reference pipeline. Router still consumes upstream Builder.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "0ba3c1017c5d92cd5cfa6e381ddcaf1ecb7b4606"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "All 51 pinned router cases pass with generated dispatch, forwarding and error handling",
+      "updated_at": "2026-12-20T05:36:17.569299065+00:00"
     },
     "c9708de9-66d7-48c8-b9e4-96a373e13821": {
       "author": "Codex",
