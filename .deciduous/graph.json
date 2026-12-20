@@ -610,6 +610,16 @@
       "to_change_id": "d3342f02-b33f-4d39-8db4-0afb6b8ac300",
       "weight": 1.0
     },
+    "3b01714798f4f83cdde4": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:33:36.746657070+00:00",
+      "edge_id": "3b01714798f4f83cdde4",
+      "edge_type": "leads_to",
+      "from_change_id": "a7271fdc-f1a7-4834-a288-56252c7c085c",
+      "rationale": "Integrate the portable policy with the native adapter",
+      "to_change_id": "4928f9d1-ae92-4999-a0ef-285851c79663",
+      "weight": 1.0
+    },
     "3b65379e3c4110820139": {
       "author": "Codex",
       "created_at": "2026-12-20T01:04:42.807359247+00:00",
@@ -1260,6 +1270,16 @@
       "to_change_id": "57a3523c-f378-4aea-a0eb-38849af902d5",
       "weight": 1.0
     },
+    "79f5032d9e92ef5e0cd6": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:34:26.789618232+00:00",
+      "edge_id": "79f5032d9e92ef5e0cd6",
+      "edge_type": "leads_to",
+      "from_change_id": "4928f9d1-ae92-4999-a0ef-285851c79663",
+      "rationale": "Optimize the generated request path without a Plug-specific rewrite",
+      "to_change_id": "2f166a49-4cc7-4dbd-9c0d-97b0e8d7551a",
+      "weight": 1.0
+    },
     "7b6c2b9d5e8932026f7d": {
       "author": "Codex",
       "created_at": "2026-12-20T03:39:58.301675496+00:00",
@@ -1408,6 +1428,16 @@
       "from_change_id": "63f3a650-c62c-42d9-99fb-3b0feae24053",
       "rationale": "Preserve key escaping, duplicate policy and encoder side effects",
       "to_change_id": "44943d99-5e3f-4964-ac6a-0dff786bb51d",
+      "weight": 1.0
+    },
+    "8255cce852f19f4c75c8": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:33:36.165111832+00:00",
+      "edge_id": "8255cce852f19f4c75c8",
+      "edge_type": "leads_to",
+      "from_change_id": "8e30b746-db68-4c41-94e4-8627eac5b80d",
+      "rationale": "Separate portable policy from native struct layout",
+      "to_change_id": "a7271fdc-f1a7-4834-a288-56252c7c085c",
       "weight": 1.0
     },
     "843c2c09b744f5a0edd8": {
@@ -1920,6 +1950,16 @@
       "to_change_id": "13a1a12a-831d-46d7-bb37-0fd207e7582b",
       "weight": 1.0
     },
+    "aaaa25a6b7d52db3acb2": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:34:36.151956220+00:00",
+      "edge_id": "aaaa25a6b7d52db3acb2",
+      "edge_type": "leads_to",
+      "from_change_id": "36237808-7116-4a1f-83bd-01ff0bf54a20",
+      "rationale": "Replace upstream adapter callbacks in the request pipeline",
+      "to_change_id": "618f4db0-fba3-4132-94ae-644aa985510e",
+      "weight": 1.0
+    },
     "aabdf783d276fbba9d98": {
       "author": "Codex",
       "created_at": "2026-12-20T01:45:13.372518701+00:00",
@@ -2038,6 +2078,16 @@
       "from_change_id": "d5e78ecf-46d3-497b-9644-07627fbe5dd7",
       "rationale": "Keep the caller monitor tied to its original PID across public name reuse.",
       "to_change_id": "289de32e-8881-4f42-8e5d-e15c0dfe9edf",
+      "weight": 1.0
+    },
+    "b286eba64f74260b5752": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:34:36.039615001+00:00",
+      "edge_id": "b286eba64f74260b5752",
+      "edge_type": "leads_to",
+      "from_change_id": "2f166a49-4cc7-4dbd-9c0d-97b0e8d7551a",
+      "rationale": "Retest after split optimization",
+      "to_change_id": "36237808-7116-4a1f-83bd-01ff0bf54a20",
       "weight": 1.0
     },
     "b32d94c8c51a23a47c77": {
@@ -3657,6 +3707,20 @@
       "title": "Compile abstract interface methods as receiver-first Elixir protocols",
       "updated_at": "2026-12-20T03:12:51.901636834+00:00"
     },
+    "2f166a49-4cc7-4dbd-9c0d-97b0e8d7551a": {
+      "author": "Codex",
+      "change_id": "2f166a49-4cc7-4dbd-9c0d-97b0e8d7551a",
+      "created_at": "2026-12-20T04:34:26.669341292+00:00",
+      "description": "Emit :trim_all only for a single pure negated isEmpty on the callback parameter. Preserve dynamic delimiters, code point semantics for empty delimiters and filters with observable callbacks, captured values or inverted predicates. The generated path split now requires one pass.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "21677547eebcf22d652a1c324a09440df8178985"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Fuse exact empty segment rejection with binary splitting",
+      "updated_at": "2026-12-20T04:34:26.737309554+00:00"
+    },
     "2f28590f-2f62-4d58-b6e9-283ab2f97cf1": {
       "author": "Robert  Grayson",
       "change_id": "2f28590f-2f62-4d58-b6e9-283ab2f97cf1",
@@ -3790,6 +3854,20 @@
       "status": "completed",
       "title": "Verify actual callback inputs and module ownership in integration tests",
       "updated_at": "2026-12-20T04:14:21.416797635+00:00"
+    },
+    "36237808-7116-4a1f-83bd-01ff0bf54a20": {
+      "author": "Codex",
+      "change_id": "36237808-7116-4a1f-83bd-01ff0bf54a20",
+      "created_at": "2026-12-20T04:34:35.923602710+00:00",
+      "description": "Both upstream runs passed 288 tests and 66 doctests, including conn/adapter. Verified BEAM call targets, 143 local tests including 80 complete struct comparisons, 84 Mix tests, 76 portable tests per backend, 125 CLI tests and clean Clippy. Inventory has 40 matches, one IR-only, 53 gaps and no deferred network cases. Plug still supplies the test payload.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "010d9c94df4cc17800c9f190cb7bf77d5b472ebf"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Generated adapter passes native request construction and JSON delivery",
+      "updated_at": "2026-12-20T04:34:35.981068103+00:00"
     },
     "37835876-c29b-4fa8-898c-4af2e7717313": {
       "author": "Codex",
@@ -4010,6 +4088,20 @@
       "status": "completed",
       "title": "Select opaque reason and stack pairs before reraising native exceptions",
       "updated_at": "2026-12-20T04:08:20.762157329+00:00"
+    },
+    "4928f9d1-ae92-4999-a0ef-285851c79663": {
+      "author": "Codex",
+      "change_id": "4928f9d1-ae92-4999-a0ef-285851c79663",
+      "created_at": "2026-12-20T04:33:36.422433697+00:00",
+      "description": "Check List<String> and String inputs and the exact generic connection result. Keep URI projection, PID, trusted adapter scheme and Plug.Conn construction in Elixir. Existing Plug.Test payloads can read and send through the generated connection.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "85b25d25a3ecbaf7093d1ce0e4579de9f2cad8d2"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Generate Plug.Conn.Adapter.conn/5 with a checked constructor callback",
+      "updated_at": "2026-12-20T04:33:36.618064169+00:00"
     },
     "49caab82-7997-4b2d-baad-186c46084537": {
       "author": "Codex",
@@ -4469,6 +4561,19 @@
       "status": "completed",
       "title": "Remove integer division checks only for proven nonzero literal operands",
       "updated_at": "2026-12-20T03:55:28.119773397+00:00"
+    },
+    "618f4db0-fba3-4132-94ae-644aa985510e": {
+      "author": "Codex",
+      "change_id": "618f4db0-fba3-4132-94ae-644aa985510e",
+      "created_at": "2026-12-20T04:34:36.099082069+00:00",
+      "description": "Prototype /tmp/g287/transport.temper and transport.test.temper passed two strict tests on both backends. Preserve byte segmentation, HEAD laziness, file ranges, owner/ref messaging, informational responses, upgrades and peer metadata. Verify generated callbacks with differential tests and Mix, then implement conn/4 setup and redirect the 18 upstream test adapter cases. Plug.Test helpers pattern match the upstream adapter module and need explicit coverage.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Implement native Plug.Conn.Adapter behaviour for the generated test transport",
+      "updated_at": "2026-12-20T04:34:36.099082069+00:00"
     },
     "63b7fb00-7fe0-4649-9108-980be48b4072": {
       "author": "Robert  Grayson",
@@ -5044,9 +5149,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Build Plug.Conn.Adapter.conn/5 with portable path and query handling",
-      "updated_at": "2026-12-20T04:29:48.385104464+00:00"
+      "updated_at": "2026-12-20T04:33:35.547236646+00:00"
     },
     "8f29f8d4-1ef3-40ae-a9a0-d32b22996aca": {
       "author": "Codex",
@@ -5495,6 +5600,20 @@
       "status": "completed",
       "title": "Compute forwarded scope from path lengths in Temper",
       "updated_at": "2026-12-20T00:37:44.473384528+00:00"
+    },
+    "a7271fdc-f1a7-4834-a288-56252c7c085c": {
+      "author": "Codex",
+      "change_id": "a7271fdc-f1a7-4834-a288-56252c7c085c",
+      "created_at": "2026-12-20T04:33:35.733749556+00:00",
+      "description": "buildRequest takes a nullable query and passes normalized parts and query to an opaque constructor. Preserve encoded slashes and empty paths. Three portable tests exercise both backends.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "c5af39ef2380b19b462e3fb25d4fce8700629b9f"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Keep path segmentation and missing query policy in Temper",
+      "updated_at": "2026-12-20T04:33:35.969917850+00:00"
     },
     "a81d8c81-8f0f-44f4-869a-4970a409d185": {
       "author": "Codex",

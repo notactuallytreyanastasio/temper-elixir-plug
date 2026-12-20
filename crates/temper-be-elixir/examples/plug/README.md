@@ -25,8 +25,9 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 73 generated tests
-plus seven integration tests covering error delivery, pipeline dispatch, JSON, buffered multipart
+loads the compiled middleware application and runs its 76 generated tests
+plus eight integration tests covering adapter construction and JSON delivery,
+error handling, pipeline dispatch, structured JSON, buffered multipart
 reads, streamed uploads, form decoding with path precedence and an ETS
 session round trip through creation, renewal and deletion. The reference VM sees only dependency BEAMs.
 
@@ -67,17 +68,18 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | parsers_test.exs | 32 | All dispatcher tests, including fallthrough, pass rules and multipart uploads with the generated parser |
 | session/ets_test.exs | 4 | All store tests |
 | session_test.exs | 15 | All 13 middleware tests and both Plug.Session.Store doctests |
+| conn/adapter_test.exs | 1 | Complete adapter constructor test |
 | conn/cookies_test.exs | 16 | All 13 tests and three doctests |
 | conn/utils_test.exs | 41 | All doctests for media types, content types, parameters, tokens and lists |
 | conn/query_test.exs | 29 | All 15 tests and 14 doctests |
 | conn/wrapper_error_test.exs | 2 | All tests including throw and exit |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 287 tests and 66 doctests are separate from the 140 local comparisons.
+These 288 tests and 66 doctests are separate from the 143 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
 `Plug.Conn.Query.decode_pair/2` directly. The selection omits nine connection tests,
-doctests outside HTML, cookies, query, session store and utilities, and 12 other
+doctests outside HTML, cookies, query, session store and utilities, and 11 other
 test files. The remaining connection tests cover six test-adapter and field
 checks, dynamic access to unfetched fields and two inspection cases. A mixed test can still use upstream operations for setup or
 assertions. Passing these tests establishes no BEAM byte parity.
@@ -120,6 +122,7 @@ assertions. Passing these tests establishes no BEAM byte parity.
 | Plug.Conn.Query.decode_pair/2 | decodePair | Supply opaque map operations, list construction and runtime type predicates |
 | Plug.Conn.Query.decode_init/0, decode_each/2, decode_done/1,2 | queryPath | Assemble nested maps and lists from a streaming decoder compatible with Plug 1.18.1 |
 | Plug.Conn.fetch_query_params/1,2 | queryParams | Check raw byte limits on first fetch, cache the query and retain existing parameters |
+| Plug.Conn.Adapter.conn/5 | splitPath, buildRequest | Project the URI, retain the adapter payload and construct a native connection owned by the caller |
 | Plug.Conn.get_peer_data, get_http_protocol | queryAdapter | Pass the adapter payload directly to a required callback |
 | Plug.Conn.get_sock_data, get_ssl_data | queryAdapter | Check the optional callback before dispatch and preserve errors from its implementation |
 | Plug.Conn.inform/2,3 and inform!/2,3 | informAction | Validate the status before checking the connection state and choose whether to raise for unsupported adapters |
@@ -346,6 +349,28 @@ its response.
 The upstream runner checks that the BEAM calls the Temper selector
 and the generated connection helpers for header lookup, assignment
 and response insertion.
+
+## Constructing a connection
+
+The [request functions](src/adapter.temper) split a path on literal slashes,
+discard empty segments and supply an empty query string if the URI has none.
+The compiler lowers the split and filter to a single call.
+
+```elixir
+def split_path(path) do
+  :binary.split(path, "/", [:global, :trim_all])
+end
+```
+
+The [adapter binding](../../src/adapter_conn.ex) requires a constructor
+callback accepting a list of strings and the query string. It builds a
+`%Plug.Conn{}` in the caller, retaining raw bytes, percent escapes, header
+order and adapter state. As in Plug, the server adapter must supply a
+trusted scheme because `String.to_atom/1` creates an atom for each new name.
+The comparisons cover 80 combinations of paths, queries, server addresses
+and schemes. The Mix consumer reads a JSON body through a Plug test payload
+and sends the response back through that same adapter. Plug still provides
+the connection struct, adapter behaviour and test transport.
 
 ## Adapter callbacks
 

@@ -309,8 +309,11 @@ The compiler generates host-facing callback modules from an optional
   uses UTF-8 byte offsets and moves by code point. Borrowed offsets inside
   a scalar align to its start. On host binaries, bytes outside valid
   UTF-8 sequences occupy one step each and survive slicing unchanged.
-  Splitting on an empty
-  delimiter returns code points. A presence check of the form
+  Splitting on an empty delimiter returns code points. For other delimiters,
+  a split followed by a filter whose sole expression is `!part.isEmpty`
+  on its parameter uses `:binary.split/3` with `[:global, :trim_all]`.
+  Other predicates and callbacks with additional statements run normally.
+  A presence check of the form
   `text.indexOf("literal") is StringIndex` uses `:binary.match/2` for a
   nonempty literal with no start argument. Tail disjunctions of such
   checks on the same local compile to one search with a pattern list.
