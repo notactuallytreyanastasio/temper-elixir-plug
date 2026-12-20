@@ -2354,12 +2354,51 @@ defmodule PlugParityTest do
     end
   end
 
+  test "parameter keys, quoting and duplicate precedence agree on arbitrary bytes" do
+    for byte <- 0..255,
+        text <- [
+          <<"A", byte, "B=val; a", byte, "b=second">>,
+          <<"key=", byte, "; KEY=other">>,
+          <<"key=\"a;", byte, "b\"; other=ok">>,
+          <<"a=one; b=\\", byte, "; a=two">>
+        ] do
+      assert Temper.Plug.Conn.Utils.params(text) === Plug.Conn.Utils.params(text), inspect(text)
+    end
+  end
+
+  test "content types and media ranges agree at every byte position" do
+    for byte <- 0..255,
+        text <- [
+          <<byte, "a/b">>,
+          <<"a", byte, "/b">>,
+          <<"a/", byte, "b">>,
+          <<"a/b", byte, "; foo=Bar">>,
+          <<"a/b; foo=", byte>>
+        ],
+        fun <- [:media_type, :content_type] do
+      assert apply(Temper.Plug.Conn.Utils, fun, [text]) === apply(Plug.Conn.Utils, fun, [text]),
+             inspect({fun, text})
+    end
+  end
+
+  test "wildcard, empty subtype and whitespace boundaries match Plug" do
+    for head <- ["", "x", "X-1", "*", "a.b", "é"],
+        tail <- ["", "*", "Json", "vnd.X_y+z", "**", "*/x"],
+        params <- ["", "  ", "\r\n ; q=1", "; foo=\"bar;baz\"; FOO=no", "\r", ";x=;x=y"],
+        fun <- [:media_type, :content_type] do
+      text = "\t" <> head <> "/" <> tail <> params
+
+      assert apply(Temper.Plug.Conn.Utils, fun, [text]) === apply(Plug.Conn.Utils, fun, [text]),
+             inspect({fun, text})
+    end
+  end
+
   test "header lists preserve order and discard only empty elements" do
     values = ["", " ", "\t", "\r\n", "a", "a b", "é", "text/plain", "a\r\n", "🐙"]
 
     for a <- values, b <- values, c <- values do
       text = a <> "," <> b <> ", " <> c
-      assert Temper.Middleware.list(text) === Plug.Conn.Utils.list(text), inspect(text)
+      assert Temper.Plug.Conn.Utils.list(text) === Plug.Conn.Utils.list(text), inspect(text)
     end
   end
 

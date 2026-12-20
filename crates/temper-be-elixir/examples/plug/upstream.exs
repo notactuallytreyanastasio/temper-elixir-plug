@@ -6,6 +6,9 @@ Application.put_env(:plug, :validate_header_keys_during_test, true)
 
 defmodule Upstream do
   @files %{
+    "plug/conn/utils_test" => "27e477015cf6b1ff71ee1f75221230e39c05706fa38e538be59a736c2e947344",
+    "lib/plug/conn/utils.ex" =>
+      "c8941f164a0b48895cd81bae73f186d6a27538c6a656d10771695eb4ebd8fe29",
     "plug/parsers_test" => "a2997d718d8173c5d558079c1ee40667dfc29c456bd0abcaaa8c676e1789f6fd",
     "lib/plug/conn/query.ex" =>
       "02c1e1ae7bc556f4002289e80d3eeadd88272eb83b9590d95b6d0b6491f85115",
@@ -140,6 +143,23 @@ defmodule Upstream do
 
   defp body(_, forms), do: forms
 
+  defp utils_examples(root, work) do
+    {_, {:defmodule, _, [_, [do: {:__block__, _, forms}]]}} =
+      read!(root, "lib/plug/conn/utils.ex")
+
+    docs =
+      for {:@, _, [{:doc, _, [doc]}]} <- forms do
+        case doc do
+          {:sigil_S, _, [{:<<>>, _, [text]}, []]} -> text
+          text when is_binary(text) -> text
+        end
+      end
+
+    path = Path.expand("utils.md", work)
+    File.write!(path, Enum.join(docs, "\n\n"))
+    path
+  end
+
   defp query_examples(root, mode, work) do
     {_, {:defmodule, _, [_, [do: {:__block__, _, forms}]]}} =
       read!(root, "lib/plug/conn/query.ex")
@@ -197,6 +217,12 @@ defmodule Upstream do
     )
 
     path
+  end
+
+  defp redirect({:import, _, [{:__aliases__, _, [:Plug, :Conn, :Utils]}]}, "conn/utils") do
+    quote do
+      import Temper.Plug.Conn.Utils
+    end
   end
 
   defp redirect({:import, _, [{:__aliases__, _, [:Plug, :Conn, :Query]}, _]}, "conn/query") do
@@ -301,6 +327,10 @@ defmodule Upstream do
         "conn/cookies" ->
           {Plug.Conn.Cookies, Temper.Plug.Conn.Cookies, [decode: 1, encode: 1, encode: 2]}
 
+        "conn/utils" ->
+          {Plug.Conn.Utils, Temper.Plug.Conn.Utils,
+           [token: 1, list: 1, params: 1, media_type: 1, content_type: 1]}
+
         "conn/query" ->
           {Plug.Conn.Query, Temper.Plug.Conn.Query,
            [
@@ -374,6 +404,12 @@ defmodule Upstream do
       false = Enum.any?(calls, &match?({Plug, name, _} when name in [:run, :forward], &1))
       {dispatcher_module, dispatcher} = List.keyfind(modules, Temper.Plug.Parsers, 0)
       {:ok, {_, [imports: dispatch]}} = :beam_lib.chunks(dispatcher, [:imports])
+      true = {Temper.Plug.Conn.Utils, :content_type, 1} in dispatch
+      false = {Plug.Conn.Utils, :content_type, 1} in dispatch
+      {_, utils} = List.keyfind(modules, Temper.Plug.Conn.Utils, 0)
+      {:ok, {_, [imports: utils_calls]}} = :beam_lib.chunks(utils, [:imports])
+      true = {Temper.Middleware, :media_type, 4} in utils_calls
+      false = Enum.any?(utils_calls, &match?({Plug.Conn.Utils, _, _}, &1))
       true = {Temper.Plug.Conn, :fetch_query_params, 2} in dispatch
 
       for {function, arity} <- [parses_body: 1, accepts_media: 3, parser_params: 4] do
@@ -467,6 +503,7 @@ defmodule Upstream do
             "conn/status",
             "conn/cookies",
             "conn/query",
+            "conn/utils",
             "parsers",
             "plug"
           ] do
@@ -477,6 +514,9 @@ defmodule Upstream do
 
         selected =
           Enum.map(selected, fn
+            {:doctest, meta, _} when name == "conn/utils" ->
+              {:doctest_file, meta, [utils_examples(root, work)]}
+
             {:doctest, meta, _} when name == "conn/query" ->
               {:doctest_file, meta, [query_examples(root, mode, work)]}
 
@@ -520,7 +560,7 @@ defmodule Upstream do
         count
       end
 
-    [3, 8, 8, 126, 13, 12, 16, 29, 32, 6] = counts
+    [3, 8, 8, 126, 13, 12, 16, 29, 41, 32, 6] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = ExUnit.run()
     true = total == Enum.sum(counts)
   end
