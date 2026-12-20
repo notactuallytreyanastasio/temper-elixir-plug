@@ -527,10 +527,43 @@ defmodule Upstream do
     end
   end
 
-  def run(root, mode, work) when mode in ["reference", "generated"] do
+  # A direct call to these host APIs could bypass the native pipeline or
+  # send our struct to a function that only matches the upstream identity.
+  defp verify_native_imports!(module, beam) do
+    {:ok, {^module, [imports: imports]}} = :beam_lib.chunks(beam, [:imports])
+
+    for {target, name, arity} <- imports,
+        target in [Plug.Conn, Plug.Test, Plug.Router, Plug.Builder, Plug.Parsers, Plug.Upload, Plug.Session] do
+      raise "#{inspect(module)} calls host #{inspect(target)}.#{name}/#{arity}"
+    end
+  end
+
+  # Select the native struct in constructors, aliases and imported calls.
+  # Redirect only exceptions enabled by the profile. Header diagnostics include the literal type.
+  defp native_connection(form) do
+    Macro.prewalk(form, fn
+      {:__aliases__, meta, parts} when parts in [
+        [:Plug, :Conn], [:Plug, :Conn, :Unfetched], [:Plug, :Test], [:Plug, :Parsers],
+        [:Plug, :Router], [:Plug, :Conn, :WrapperError], [:Plug, :Upload],
+        [:Plug, :Parsers, :BadEncodingError], [:Plug, :Parsers, :ParseError],
+        [:Plug, :Parsers, :RequestTooLargeError], [:Plug, :Parsers, :UnsupportedMediaTypeError]
+      ] ->
+        {:__aliases__, meta, [:Temper | parts]}
+
+      "set the host header with %Plug.Conn{" <> rest ->
+        "set the host header with %Temper.Plug.Conn{" <> rest
+
+      node ->
+        node
+    end)
+  end
+
+  def run(root, profile, work) when profile in ["reference", "generated", "connection"] do
+    native = profile == "connection"
+    mode = if native, do: "generated", else: profile
     # SSLTest creates files at relative Mix paths and StaticTest writes
     # inside Application.app_dir(:plug). Both must see the same scratch app.
-    sandbox = Path.expand("fixtures-#{mode}", work)
+    sandbox = Path.expand("fixtures-#{profile}", work)
     fixture = Path.join(sandbox, "_build/test/lib/plug")
     ebin = Path.join(fixture, "ebin")
     File.mkdir_p!(ebin)
@@ -559,8 +592,20 @@ defmodule Upstream do
     end
 
     if mode == "generated" do
-      Code.require_file("temper.out/elixir/middleware/lib/main.ex", __DIR__)
-      modules = Code.require_file("temper.out/elixir/middleware/lib/bindings.ex", __DIR__)
+      modules =
+        if native do
+          :ok = Application.load(:temper_middleware)
+          for module <- Application.spec(:temper_middleware, :modules) do
+            {:module, ^module} = Code.ensure_loaded(module)
+            {^module, beam, _} = :code.get_object_code(module)
+            verify_native_imports!(module, beam)
+            {module, beam}
+          end
+        else
+          Code.require_file("temper.out/elixir/middleware/lib/main.ex", __DIR__)
+          Code.require_file("temper.out/elixir/middleware/lib/bindings.ex", __DIR__)
+        end
+
       for target <- [Temper.Plug.Telemetry, Temper.Plug.Logger] do
         {_, beam} = List.keyfind(modules, target, 0)
         {:ok, {_, [imports: calls]}} = :beam_lib.chunks(beam, [:imports])
@@ -897,7 +942,12 @@ defmodule Upstream do
     {:ok, _} = Plug.Crypto.Application.start(:normal, [])
     {:ok, _} = Plug.Application.start(:normal, [])
     if mode == "generated" do
-      Code.require_file("temper.out/elixir/middleware/lib/application.ex", __DIR__)
+      if native do
+        true = Inspect.Temper.Plug.Conn in Application.spec(:temper_middleware, :modules)
+        true = is_struct(apply(Temper.Plug.Test, :conn, [:get, "/"]), Temper.Plug.Conn)
+      else
+        Code.require_file("temper.out/elixir/middleware/lib/application.ex", __DIR__)
+      end
       {:ok, _} = apply(Temper.Plug.Application, :start, [:normal, []])
     end
     ExUnit.start(autorun: false)
@@ -984,7 +1034,11 @@ defmodule Upstream do
           end)
 
         forms =
-          if mode == "generated", do: Enum.map(selected, &redirect(&1, name)), else: selected
+          cond do
+            native -> Enum.map(selected, &redirect(native_connection(&1), name))
+            mode == "generated" -> Enum.map(selected, &redirect(&1, name))
+            true -> selected
+          end
 
         modules =
           Code.compile_quoted(
@@ -994,6 +1048,10 @@ defmodule Upstream do
 
         {:__aliases__, _, parts} = module
         {compiled, beam} = List.keyfind(modules, Module.concat(parts), 0)
+        if native do
+          for {target, bytes} <- modules, do: verify_native_imports!(target, bytes)
+        end
+
         case name do
           "builder" ->
             {_, sample} = List.keyfind(modules, Module.concat(compiled, Sample), 0)
@@ -1082,7 +1140,7 @@ defmodule Upstream do
         end
 
         count = length(compiled.__ex_unit__().tests)
-        IO.puts("#{mode} #{name} #{count} tests")
+        IO.puts("#{profile} #{name} #{count} tests")
         count
       end
 

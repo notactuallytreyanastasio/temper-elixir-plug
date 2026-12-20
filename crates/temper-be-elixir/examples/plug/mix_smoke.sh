@@ -59,6 +59,12 @@ end
 MIX
 echo 'ExUnit.start()' >test/test_helper.exs
 if [ "$native" = true ]; then
+    # Compile the dependency with the same overrides as Plug's upstream tests.
+    mkdir config
+    cat >config/config.exs <<'CONFIG'
+import Config
+config :plug, statuses: %{418 => "Totally not a teapot", 998 => "Not An RFC Status Code"}
+CONFIG
     cp "$fixture/native_connection_cases.exs" test/native_connection_test.exs
     cat >test/consumer_test.exs <<'NATIVE'
 defmodule Consumer.NativeTest do

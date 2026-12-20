@@ -50,7 +50,9 @@ elixir native_parser_profile.exs "$work/connection" connection
 (
     unset ERL_LIBS
     HEX_OFFLINE=1 MIX_BUILD_PATH="$work/native-build" ./mix_smoke.sh --connection "$work/connection" "$work"
-    ERL_LIBS="$work/native-build/lib" elixir api_coverage.exs --connection
+    export ERL_LIBS="$work/native-build/lib"
+    elixir api_coverage.exs --connection
+    elixir upstream.exs "$work/plug-1.18.1" connection "$work/native-upstream"
 )
 elixir parser_errors.exs native "$work/connection/temper.out/elixir/middleware/lib"
 elixir native_connection.exs "$work/connection/temper.out/elixir/middleware/lib"
