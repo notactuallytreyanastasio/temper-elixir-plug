@@ -377,7 +377,7 @@ defmodule Upstream do
             request_basic_auth: 1, request_basic_auth: 2]}
 
         "ssl" ->
-          {Plug.SSL, Temper.Plug.SSL, [init: 1, call: 2]}
+          {Plug.SSL, Temper.Plug.SSL, [init: 1, call: 2, configure: 1]}
 
         "rewrite_on" ->
           {Plug.RewriteOn, Temper.Plug.RewriteOn, [init: 1, call: 2]}
@@ -514,9 +514,10 @@ defmodule Upstream do
   end
 
   def run(root, mode, work) when mode in ["reference", "generated"] do
-    # StaticTest writes and removes tmp.txt in Application.app_dir(:plug).
-    # Give that lookup an isolated directory, retaining the installed BEAMs.
-    fixture = Path.expand("static-#{mode}/plug", work)
+    # SSLTest creates files at relative Mix paths and StaticTest writes
+    # inside Application.app_dir(:plug). Both must see the same scratch app.
+    sandbox = Path.expand("fixtures-#{mode}", work)
+    fixture = Path.join(sandbox, "_build/test/lib/plug")
     ebin = Path.join(fixture, "ebin")
     File.mkdir_p!(ebin)
     true = Code.prepend_path(ebin)
@@ -597,7 +598,8 @@ defmodule Upstream do
       {_, ssl} = List.keyfind(modules, Temper.Plug.SSL, 0)
       {:ok, {_, [imports: ssl_calls]}} = :beam_lib.chunks(ssl, [:imports])
       for {mod, functions} <- [
-            {Temper.Middleware, [secure_request: 6, hsts_header: 3, redirect_location: 3]},
+            {Temper.Middleware, [secure_request: 6, hsts_header: 3, redirect_location: 3,
+              ssl_missing_option: 4, ssl_session_defaults: 1, ssl_ciphers: 1]},
             {Temper.Plug.RewriteOn, [init: 1, call: 2]},
             {Temper.Plug.Conn, [put_resp_header: 3, send_resp: 3, halt: 1]}
           ], {fun, arity} <- functions do
@@ -924,17 +926,6 @@ defmodule Upstream do
             forms
           end
 
-        # TLS configuration has a separate host API. Run the identical
-        # request middleware subset against both implementations.
-        forms =
-          if name == "ssl" do
-            {[{:describe, _, ["configure", _]}], middleware} =
-              Enum.split_with(forms, &match?({:describe, _, ["configure", _]}, &1))
-            middleware
-          else
-            forms
-          end
-
         selected =
           Enum.map(forms, fn
             {:doctest, meta, _} when name == "session" ->
@@ -1057,8 +1048,8 @@ defmodule Upstream do
         count
       end
 
-    [3, 8, 7, 13, 10, 22, 5, 5, 5, 8, 135, 15, 4, 4, 25, 51, 7, 45, 18, 1, 2, 12, 16, 29, 41, 32, 16, 6] = counts
-    %{total: total, failures: 0, skipped: 0, excluded: 0} = ExUnit.run()
+    [3, 8, 7, 13, 10, 35, 5, 5, 5, 8, 135, 15, 4, 4, 25, 51, 7, 45, 18, 1, 2, 12, 16, 29, 41, 32, 16, 6] = counts
+    %{total: total, failures: 0, skipped: 0, excluded: 0} = File.cd!(sandbox, fn -> ExUnit.run() end)
     true = total == Enum.sum(counts)
   end
 end

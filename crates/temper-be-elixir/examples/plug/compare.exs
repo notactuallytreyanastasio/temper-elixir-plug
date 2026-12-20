@@ -735,6 +735,28 @@ defmodule PlugParityTest do
     end
   end
 
+  test "SSL option order, defaults, flags, errors and overrides agree with Plug" do
+    for credentials <- [
+          [], [key: "example"], [cert: "example"], [sni_hosts: []], [sni_fun: nil],
+          [certs_keys: [%{key: "example", cert: "example"}]], [keyfile: "relative", certfile: "relative"]
+        ],
+        profile <- [nil, :strong, :compatible, :unknown],
+        versions <- [[], [versions: []], [versions: [:"tlsv1.3"]], [versions: [:"tlsv1.2", :"tlsv1.3"]]],
+        extra <- [[], [password: "example", reuse_sessions: false, secure_renegotiate: false],
+                  [ciphers: ["invalid"]], [ciphers: [], eccs: [], honor_cipher_order: false]] do
+      options = [:inet6, {:cipher_suite, profile} | credentials ++ versions ++ extra]
+      assert Temper.Plug.SSL.configure(options) === Plug.SSL.configure(options), inspect(options)
+    end
+  end
+
+  test "SSL normalizes absolute option paths and preserves nested pair order" do
+    first = %{keyfile: __ENV__.file, certfile: __ENV__.file, password: "example"}
+    second = %{key: "example", cert: "example"}
+    options = [:inet6, certs_keys: [first, second], cacertfile: __ENV__.file,
+               dhfile: to_charlist(__ENV__.file), password: "é"]
+    assert Temper.Plug.SSL.configure(options) === Plug.SSL.configure(options)
+  end
+
   test "SSL rewrites precede host exclusions and lazy redirect host selection" do
     for host <- ["localhost", "secure.example"], proto <- ["http", "https"] do
       headers = [{"x-forwarded-host", host}, {"x-forwarded-proto", proto}]
