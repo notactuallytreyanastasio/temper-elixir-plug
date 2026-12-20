@@ -1,6 +1,66 @@
-//! Run the same mandatory functional cases as the other Tempest backends.
-use std::{path::Path, process::Command};
-use temper_be_testkit as kit;
+//! Exercise Tempest's shared backend cases against Elixir and the interpreter.
+use std::{collections::BTreeMap, path::Path, process::Command};
+use temper_be_testkit::{self as kit, Case};
+
+fn inventory() -> Vec<Case> {
+    let groups = [
+        &kit::CLASSES[..],
+        &kit::NULLABLES[..],
+        &kit::GENERICS[..],
+        &kit::FUNCTIONS[..],
+        &kit::DEFAULTS[..],
+        &kit::CORE_TYPES[..],
+        &kit::CONNECTED[..],
+        &kit::DIVISIONS[..],
+        &kit::LOOPS_AND_CLASSES[..],
+        &kit::TYPING[..],
+        &kit::ANY_VALUES[..],
+        &kit::ERRORS[..],
+        &kit::TYPE_VALUES[..],
+        &kit::ASYNC[..],
+        &kit::TESTS[..],
+        &kit::WITH_STD[..],
+        &kit::NET[..],
+    ]
+    .concat();
+    kit::cases_with("elixir", &kit::PROGRAMS, &groups)
+}
+
+// The matrix records the first unsupported operation, never a runtime
+// failure. A newly translated case must pass before it can be promoted.
+fn evaluate(case: &Case, elixir: &str) -> String {
+    let p = kit::program(case);
+    let files = match temper_be_elixir::translate(&p) {
+        Ok(files) => files,
+        Err(e) => {
+            let diagnostic = e
+                .strip_prefix("not yet in the Elixir backend: ")
+                .unwrap_or(&e);
+            return diagnostic.split(" at ").next().unwrap().to_owned();
+        }
+    };
+    assert!(case.tests.is_none(), "{} needs an ExUnit runner", case.key);
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(&case.key);
+    kit::write_files(
+        &dir,
+        files.iter().map(|f| (f.path.as_str(), f.text.as_str())),
+    );
+    let out = Command::new(elixir)
+        .current_dir(dir.join(&p.library.name))
+        .arg("run.exs")
+        .output()
+        .unwrap();
+    let mut failures = vec![];
+    kit::check_case(&mut failures, &case.key, &out, case);
+    kit::assert_none(&failures);
+    if case.sources.iter().any(|(path, _)| path.ends_with(".tmpl")) {
+        return "pass (IR only)".into();
+    }
+    let (failure, logged) = kit::interpret(case);
+    assert_eq!(failure.is_some(), case.fails, "{}: {failure:?}", case.key);
+    assert_eq!(logged, case.expected, "{} interpreter log", case.key);
+    "pass".into()
+}
 
 #[test]
 fn shared_functional_cases() {
@@ -8,28 +68,38 @@ fn shared_functional_cases() {
         let Some(elixir) = kit::tool("ELIXIR", "elixir") else {
             return kit::missing("elixir");
         };
-        let mut failures = vec![];
-        for case in kit::functional_cases("elixir", &[]) {
-            let p = kit::program(&case);
-            let files = match temper_be_elixir::translate(&p) {
-                Ok(files) => files,
-                Err(e) => {
-                    failures.push(format!("{}: {e}", case.key));
-                    continue;
-                }
-            };
-            let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(&case.key);
-            kit::write_files(
-                &dir,
-                files.iter().map(|f| (f.path.as_str(), f.text.as_str())),
-            );
-            let out = Command::new(&elixir)
-                .current_dir(dir.join(&p.library.name))
-                .arg("run.exs")
-                .output()
-                .unwrap();
-            kit::check_case(&mut failures, &case.key, &out, &case);
+        let mut matrix = BTreeMap::new();
+        for row in include_str!("conformance.tsv").lines() {
+            let (key, expected) = row.split_once('\t').unwrap();
+            assert!(matrix.insert(key, expected).is_none(), "duplicate {key}");
         }
-        assert!(failures.is_empty(), "{}", failures.join("\n"));
+        for path in kit::COVERED {
+            assert_eq!(matrix[path.replace('/', "-").as_str()], "pass", "{path}");
+        }
+        let mut changes = vec![];
+        let mut passed = 0;
+        let mut deferred = 0;
+        for case in inventory() {
+            let key = case.key.as_str();
+            let expected = matrix.remove(key).unwrap_or("missing from matrix");
+            // The testkit opens a loopback server even for translation.
+            if kit::NET.iter().any(|path| path.replace('/', "-") == key)
+                && std::env::var_os("TEMPER_ELIXIR_NET").is_none()
+                && expected.starts_with("another library's name: std/net.")
+            {
+                deferred += 1;
+                continue;
+            }
+            let actual = evaluate(&case, &elixir);
+            if actual != expected {
+                changes.push(format!("{key}: expected {expected}, got {actual}"));
+            }
+            passed += usize::from(actual == "pass");
+        }
+        if std::env::var_os("TEMPER_CASES").is_none() {
+            assert!(matrix.is_empty(), "unknown cases: {matrix:?}");
+        }
+        eprintln!("{passed} interpreter and Elixir passes, {deferred} network cases deferred");
+        kit::assert_none(&changes);
     });
 }

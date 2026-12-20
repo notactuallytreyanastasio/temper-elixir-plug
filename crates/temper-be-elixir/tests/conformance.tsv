@@ -1,0 +1,94 @@
+algos-fibonacci	pass
+algos-hello-world	pass
+control-flow-if-return	pass
+control-flow-loop-reenterable	pass
+names-nonascii	pass
+types-int-basics	pass
+types-string-is-empty	pass
+algos-hello-from-class-to-top	pass
+algos-hello-world-object	pass
+classes-call-override-from-subtype	Interface
+classes-direct-getter	pass
+classes-inherited-getter	Interface
+classes-object-literals-extra-class	Interface
+classes-private-method	Interface
+classes-setters	Interface
+classes-static-properties	StaticField
+classes-static-properties-scope	StaticField
+classes-write-back-through-field	pass
+imports-types	Elixir currently requires one module per library
+interfaces-empty	pass
+interfaces-pure-virtual	Interface
+control-flow-bubble	BlockValue
+semantics-mutually-referencing-types	pass
+types-float-basics	core.type Float64.toString()
+types-int-limits	core.type String.toInt32()
+casts-specific	BlockValue
+imports-values	Elixir currently requires one module per library
+types-list-empty	pass
+control-flow-for-of-folded	collection callback requiring mutable state
+functions-as-values	Interface
+functions-constructor-callbacks	FunctionLiteral
+functions-locals	New
+functions-simple-locals	FunctionLiteral
+imports-functions	Elixir currently requires one module per library
+types-list-sorting	core.type List.toListBuilder()
+classes-property-order	BlockValue
+functions-defaulting	non-literal or mutable module binding
+functions-named-args	non-literal or mutable module binding
+regression-minimal-repro	core.type Listed.join()
+types-dense-bit-vector	New
+types-deque	non-literal or mutable module binding
+types-float-ops	core.type Float64.near()
+types-string-build	New
+types-string-indices	GetStatic
+types-string-read	core.type String.countBetween()
+functions-connected	Elixir host implementation required for @connected sum
+functions-connected-no-connected	Elixir host implementation required for @connected prod
+types-connected	Elixir host implementation required for @connected Counter
+types-connected-no-connected	pass
+types-int-shifty	New
+types-list-reduce	core.type Listed.reduce()
+types-map	core.type Mapped.toList()
+algos-myers-diff	New
+classes-object-literals	Elixir currently requires one module per library
+control-flow-loops	Continue
+interfaces-property-members	Interface
+semantics-constness	BlockValue
+casts-as-expr	Interface
+types-list-operations	core.type Listed.join()
+semantics-broken	Error
+semantics-type-checked-locals	BlockValue
+classes-angle-call	TypeValue
+control-flow-actor-run	core.type SafeGenerator.nextSafe()
+control-flow-async	core.async()
+control-flow-async-broken-early	New
+control-flow-async-waiters	core.async()
+control-flow-await-in-loop	New
+testing-asserts	another library's name: std/testing.type Test, without std's names
+regex-match	another library's name: std/regex.type Regex, without std's names
+regex-zero-advance	another library's name: std/regex.type Regex, without std's names
+types-date	another library's name: std/temporal.type Date, without std's names
+types-json-syntax-tree	another library's name: std/json.type JsonTextProducer, without std's names
+types-netresponse	another library's name: std/net.type NetRequest, without std's names
+types-netresponse-not-found	another library's name: std/net.type NetResponse, without std's names
+classes	Interface
+nullables	core.type String.toInt32()
+generics	Interface
+functions	Interface
+defaults	Elixir currently requires one module per library
+module-state	non-literal or mutable module binding
+operators	Boolean.cmp
+string-order	String.cmp
+jumps	Break
+modules	Elixir currently requires one module per library
+imports-library	another library's name: modules/core.type Ratio, without modules's names
+testing	another library's name: std/testing.type Test, without std's names
+renamed	pass
+async-turns	New
+libraries	core.type String.toFloat64()
+errors	Error
+triple	pass
+content-tags	New
+json-adapters	another library's name: std/json.type JsonAdapter, without std's names
+reach	another library's name: std/testing.type Test, without std's names

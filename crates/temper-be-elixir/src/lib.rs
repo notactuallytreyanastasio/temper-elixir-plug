@@ -44,6 +44,22 @@ pub const BACKEND: Backend = Backend {
 pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
     let lowered = temper_tmpl::switches::to_if_chains(p);
     let p = temper_tmpl::reach::partition(lowered.as_ref().unwrap_or(p), |_| false);
+    // Never silently substitute the reference body of a declaration
+    // that requires host code on this backend.
+    for item in p.modules.iter().flat_map(|m| m.all_items()) {
+        use temper_tmpl::Node::*;
+        let (Class { decl, .. } | Function { decl, .. } | BodilessFunction { decl, .. }) =
+            p.nodes.get(item)
+        else {
+            continue;
+        };
+        if temper_tmpl::host::uses_host(&p, decl, &[BACKEND.name]) {
+            return Err(format!(
+                "Elixir host implementation required for @connected {}",
+                p.name(decl)
+            ));
+        }
+    }
     let p = copies::lower(scalar::lower(init::lower(p)));
     let [module] = p.modules.as_slice() else {
         return Err("Elixir currently requires one module per library".into());
