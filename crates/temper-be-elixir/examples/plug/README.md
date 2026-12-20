@@ -756,6 +756,30 @@ cleartext and TLS, for 120 exchanges across 12 connections. These checks
 cover client-visible headers and bytes. They do not measure kernel
 sendfile usage.
 
+### Binary responses over Cowboy
+
+Each connection downloads the same nested iodata as a whole response
+and through the three-step stream loop. The 18,439 bytes include NUL,
+255, UTF-8 text, 72 repetitions of every byte value and a binary tail
+containing CR, LF and 128. The client compares the complete output with
+an independently constructed binary. An empty fragment between the two
+nonempty writes must leave the tail readable.
+
+The [router](cowboy_router.ex) serves whole, empty, streamed and
+all-empty streamed bodies, followed by another whole download. The
+[client](cowboy_http.exs) sends HEAD then GET for each. It verifies
+content type, length for whole responses, body suppression and HTTP/1.1
+chunked framing. HTTP/2 reuses the same header compression tables. The
+pinned Cowboy version sends a final empty DATA frame after final headers
+on streamed HEAD. The client checks its stream ID and empty payload
+before reading the next response.
+
+Ten requests on each of HTTP/1.1 and HTTP/2 over cleartext and TLS
+produce 40 exchanges per build. Plug 1.18.1 and both replacement builds
+account for 120 exchanges on 12 connections. The malformed fragments
+in the [test adapter suite](#binary-and-nested-response-bodies) stay
+outside this network matrix.
+
 ### Partial reads over Cowboy
 
 The [two-stage parser](cowboy_router.ex) reads the first two bytes

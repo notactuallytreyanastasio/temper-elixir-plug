@@ -46,6 +46,9 @@ and [multipart uploads](examples/plug/README.md#multipart-uploads-over-cowboy)
 cover parser errors and recovery on persistent HTTP/1.1 and HTTP/2
 connections. The same 288 requests check [request IDs and telemetry](examples/plug/README.md#request-ids-over-cowboy). [Static file delivery](examples/plug/README.md#static-files-over-cowboy)
 checks byte ranges, conditional requests and HEAD on both protocols.
+[Binary responses](examples/plug/README.md#binary-responses-over-cowboy)
+cover 120 whole and streamed downloads across three builds, including
+empty chunks, binary tails and persistent connection reuse.
 [Partial reads](examples/plug/README.md#partial-reads-over-cowboy) exercise
 early responses, stream resets, 100 Continue, 103 hints and follow-up requests. Cowboy
 2.12 can buffer a small follow-up coalesced with a skipped request tail.

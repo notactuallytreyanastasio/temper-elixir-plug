@@ -230,6 +230,16 @@
       "to_change_id": "36d52733-8210-4689-8ecc-13943d9c1621",
       "weight": 1.0
     },
+    "06089069c411eb7beadd": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:56:53.643604465+00:00",
+      "edge_id": "06089069c411eb7beadd",
+      "edge_type": "leads_to",
+      "from_change_id": "7c8653b7-351c-4f1b-9180-1511879f6021",
+      "rationale": "The same connection serves every response including the final follow-up download.",
+      "to_change_id": "70197aab-54ed-4766-a727-892da8b41761",
+      "weight": 1.0
+    },
     "060921d8e5a1a88657ac": {
       "author": "Codex",
       "created_at": "2026-12-20T02:20:17.155723981+00:00",
@@ -5860,6 +5870,16 @@
       "to_change_id": "f8b4c56f-6a9d-4db2-a8cb-59df1c22284a",
       "weight": 1.0
     },
+    "af6879422fa7c2427551": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:56:54.640129752+00:00",
+      "edge_id": "af6879422fa7c2427551",
+      "edge_type": "leads_to",
+      "from_change_id": "70197aab-54ed-4766-a727-892da8b41761",
+      "rationale": "Use persistent requests to check client-visible state across several middleware stages.",
+      "to_change_id": "436666da-1376-450c-b7db-3070e244565c",
+      "weight": 1.0
+    },
     "aff45850977ba263e7be": {
       "author": "Codex",
       "created_at": "2026-12-20T10:01:36.965087783+00:00",
@@ -5878,6 +5898,16 @@
       "from_change_id": "240694b9-66a0-4938-92e0-9ee21d2666d0",
       "rationale": "Investigate the next native interop boundary after resolving the type owners.",
       "to_change_id": "6a543aab-b5e6-4df5-a770-053c7e572814",
+      "weight": 1.0
+    },
+    "b0225c384ab255f34943": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:56:10.344395859+00:00",
+      "edge_id": "b0225c384ab255f34943",
+      "edge_type": "leads_to",
+      "from_change_id": "46cbc3e8-5d64-4ac7-841c-2995e5e894c8",
+      "rationale": "Observe body framing, suppression and connection reuse beyond the test adapter.",
+      "to_change_id": "7c8653b7-351c-4f1b-9180-1511879f6021",
       "weight": 1.0
     },
     "b0845b351177b883d6af": {
@@ -11439,6 +11469,19 @@
       "title": "Keep Plug TLS option policy in Temper and native OTP integration in Elixir",
       "updated_at": "2026-12-20T07:34:56.193305370+00:00"
     },
+    "436666da-1376-450c-b7db-3070e244565c": {
+      "author": "Codex",
+      "change_id": "436666da-1376-450c-b7db-3070e244565c",
+      "created_at": "2026-12-20T20:56:54.361142980+00:00",
+      "description": "Combine urlencoded form posts, 303 redirects, subsequent GET requests and session changes on persistent HTTP/1.1 and HTTP/2. Compare the application response, Location, cookie scope and expiry over cleartext and TLS in upstream and replacement builds. Keep observers independent of random cookie bytes.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Exercise redirect and cookie handling in a real browser-style Cowboy form workflow",
+      "updated_at": "2026-12-20T20:56:54.361142980+00:00"
+    },
     "444631af-db59-4a95-a949-ceace864b323": {
       "author": "Codex",
       "change_id": "444631af-db59-4a95-a949-ceace864b323",
@@ -11570,9 +11613,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Check nested iodata and binary response delivery over Cowboy",
-      "updated_at": "2026-12-20T20:53:37.595256018+00:00"
+      "updated_at": "2026-12-20T20:56:53.866822023+00:00"
     },
     "46e0f934-c763-4486-8c1a-48faffefe833": {
       "author": "Robert  Grayson",
@@ -13614,6 +13657,20 @@
       "title": "Port both CSRFProtection exception structs and verify protocol behavior",
       "updated_at": "2026-12-20T12:09:18.279731314+00:00"
     },
+    "70197aab-54ed-4766-a727-892da8b41761": {
+      "author": "Codex",
+      "change_id": "70197aab-54ed-4766-a727-892da8b41761",
+      "created_at": "2026-12-20T20:56:53.350326690+00:00",
+      "description": "Three reference and five tests in each replacement run passed. The isolated build also passed 565 upstream tests and 76 doctests. Each build ran 40 GET and HEAD requests across HTTP/1.1 and HTTP/2 cleartext and TLS, comparing 18439 bytes, empty streams, lengths and follow-up reads. Malformed bodies remain test adapter cases.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "2f564298780a8b2e4497080f00f2aba937c3a386"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify 120 binary response exchanges over Cowboy across three builds",
+      "updated_at": "2026-12-20T20:56:54.060802062+00:00"
+    },
     "7086d2aa-4183-456c-803b-dd70544e1c50": {
       "author": "Codex",
       "change_id": "7086d2aa-4183-456c-803b-dd70544e1c50",
@@ -14172,6 +14229,19 @@
       "status": "completed",
       "title": "Prove exactly-once wrapper calls around nested maps",
       "updated_at": "2026-12-20T08:02:55.051675815+00:00"
+    },
+    "7c8653b7-351c-4f1b-9180-1511879f6021": {
+      "author": "Codex",
+      "change_id": "7c8653b7-351c-4f1b-9180-1511879f6021",
+      "created_at": "2026-12-20T20:56:10.131824318+00:00",
+      "description": "Run the same HEAD and GET sequence with upstream and two replacement builds on HTTP/1.1 and HTTP/2 over cleartext and TLS. Reassemble chunks independently of application writes. Account for the pinned Cowboy trailing empty HTTP/2 DATA frame on a streamed HEAD before consuming the next response.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Check binary downloads using persistent Cowboy connections and the generated stream loop",
+      "updated_at": "2026-12-20T20:56:10.131824318+00:00"
     },
     "7d7425e2-933d-48ce-89c1-9706d3662648": {
       "author": "Codex",
