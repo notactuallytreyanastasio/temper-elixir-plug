@@ -1,3 +1,4 @@
+@spec fetch_query_params(Plug.Conn.t(), Keyword.t()) :: Plug.Conn.t()
 def fetch_query_params(conn, opts \\ [])
 
 def fetch_query_params(

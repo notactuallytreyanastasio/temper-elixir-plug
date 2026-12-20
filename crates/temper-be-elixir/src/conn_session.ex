@@ -1,3 +1,4 @@
+@spec fetch_session(Plug.Conn.t(), Keyword.t()) :: Plug.Conn.t()
 def fetch_session(%Plug.Conn{private: private} = conn, _opts \\ []) do
   case Map.fetch(private, :plug_session_fetch) do
     {:ok, :done} -> conn
@@ -6,14 +7,17 @@ def fetch_session(%Plug.Conn{private: private} = conn, _opts \\ []) do
   end
 end
 
+@spec get_session(Plug.Conn.t()) :: %{optional(String.t()) => any()}
 def get_session(%Plug.Conn{private: private}) do
   private[:plug_session] || raise ArgumentError, "session not fetched, call fetch_session/2"
 end
 
+@spec get_session(Plug.Conn.t(), String.t() | atom(), any()) :: any()
 def get_session(conn, key, default \\ nil) when is_atom(key) or is_binary(key) do
   Map.get(get_session(conn), session_key(key), default)
 end
 
+@spec put_session(Plug.Conn.t(), String.t() | atom(), any()) :: Plug.Conn.t()
 def put_session(%Plug.Conn{state: state}, _, _) when state not in @unsent,
   do: raise(Plug.Conn.AlreadySentError)
 
@@ -21,6 +25,7 @@ def put_session(conn, key, value) when is_atom(key) or is_binary(key) do
   store_session(conn, Map.put(get_session(conn), session_key(key), value))
 end
 
+@spec delete_session(Plug.Conn.t(), String.t() | atom()) :: Plug.Conn.t()
 def delete_session(%Plug.Conn{state: state}, _) when state not in @unsent,
   do: raise(Plug.Conn.AlreadySentError)
 
@@ -28,11 +33,13 @@ def delete_session(conn, key) when is_atom(key) or is_binary(key) do
   store_session(conn, Map.delete(get_session(conn), session_key(key)))
 end
 
+@spec clear_session(Plug.Conn.t()) :: Plug.Conn.t()
 def clear_session(conn) do
   _ = get_session(conn)
   store_session(conn, %{})
 end
 
+@spec configure_session(Plug.Conn.t(), Keyword.t()) :: Plug.Conn.t()
 def configure_session(%Plug.Conn{state: state}, _) when state not in @unsent,
   do: raise(Plug.Conn.AlreadySentError)
 

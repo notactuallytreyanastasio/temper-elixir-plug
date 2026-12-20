@@ -1,3 +1,4 @@
+@spec put_resp_cookie(Plug.Conn.t(), binary(), any(), Keyword.t()) :: Plug.Conn.t()
 def put_resp_cookie(%Plug.Conn{} = conn, key, value, opts \\ [])
     when is_binary(key) and is_list(opts) do
   {sign, opts} = Keyword.pop(opts, :sign, false)
@@ -25,6 +26,7 @@ def put_resp_cookie(%Plug.Conn{} = conn, key, value, opts \\ [])
   write_cookie(conn, key, [{:value, wire} | opts], %{}, &Map.put(&1, key, value))
 end
 
+@spec delete_resp_cookie(Plug.Conn.t(), binary(), Keyword.t()) :: Plug.Conn.t()
 def delete_resp_cookie(%Plug.Conn{} = conn, key, opts \\ [])
     when is_binary(key) and is_list(opts) do
   expiry = %{universal_time: {{1970, 1, 1}, {0, 0, 0}}, max_age: 0}

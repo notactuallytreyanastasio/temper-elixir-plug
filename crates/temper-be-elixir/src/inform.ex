@@ -1,6 +1,8 @@
+@spec inform(Plug.Conn.t(), Plug.Conn.status(), Keyword.t()) :: Plug.Conn.t()
 def inform(%Plug.Conn{adapter: {_, _}} = conn, status, headers \\ []),
   do: dispatch_inform(conn, Plug.Conn.Status.code(status), headers, false)
 
+@spec inform!(Plug.Conn.t(), Plug.Conn.status(), Keyword.t()) :: Plug.Conn.t()
 def inform!(%Plug.Conn{adapter: {_, _}} = conn, status, headers \\ []),
   do: dispatch_inform(conn, Plug.Conn.Status.code(status), headers, true)
 

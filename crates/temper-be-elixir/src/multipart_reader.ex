@@ -1,8 +1,10 @@
+@spec read_part_headers(Plug.Conn.t(), Keyword.t()) :: {:ok, Plug.Conn.headers(), Plug.Conn.t()} | {:done, Plug.Conn.t()}
 def read_part_headers(%Plug.Conn{} = conn, opts \\ []) do
   defaults = [length: 64_000, read_length: 64_000, read_timeout: 5000]
   read_part(conn, :headers, opts ++ defaults)
 end
 
+@spec read_part_body(Plug.Conn.t(), Keyword.t()) :: {:ok, binary(), Plug.Conn.t()} | {:more, binary(), Plug.Conn.t()} | {:done, Plug.Conn.t()}
 def read_part_body(%Plug.Conn{} = conn, opts), do: read_part(conn, "", opts)
 
 defp read_part(%{adapter: {adapter, state}} = conn, acc, opts) do

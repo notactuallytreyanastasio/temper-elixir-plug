@@ -1,3 +1,4 @@
+@spec send_file(Plug.Conn.t(), Plug.Conn.status(), filename :: binary(), offset :: integer(), length :: integer() | :all) :: Plug.Conn.t() | no_return()
 def send_file(conn, status, path, offset \\ 0, length \\ :all)
 
 def send_file(%Plug.Conn{state: state}, status, _, _, _) when state not in @unsent do

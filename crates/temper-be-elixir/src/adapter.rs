@@ -216,13 +216,16 @@ impl Generator<'_> {
     }
 }
 
-const READER: &str = r#"def read_body(%Plug.Conn{adapter: {adapter, state}} = conn, opts \\ []) do
+const READER: &str = r#"@spec read_body(Plug.Conn.t(), Keyword.t()) ::
+        {:ok, binary(), Plug.Conn.t()} | {:more, binary(), Plug.Conn.t()} | {:error, term()}
+def read_body(%Plug.Conn{adapter: {adapter, state}} = conn, opts \\ []) do
   case adapter.read_req_body(state, opts) do
     REPLY_CLAUSES
   end
 end"#;
 
-const UPGRADE: &str = r#"def upgrade_adapter(%Plug.Conn{adapter: {adapter, payload}, state: state} = conn, protocol, args)
+const UPGRADE: &str = r#"@spec upgrade_adapter(Plug.Conn.t(), atom(), term()) :: Plug.Conn.t()
+def upgrade_adapter(%Plug.Conn{adapter: {adapter, payload}, state: state} = conn, protocol, args)
     when state in @unsent do
   case adapter.upgrade(payload, protocol, args) do
     REPLY_CLAUSES

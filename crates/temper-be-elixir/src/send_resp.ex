@@ -1,7 +1,9 @@
+@spec send_resp(Plug.Conn.t(), Plug.Conn.status(), Plug.Conn.body()) :: Plug.Conn.t() | no_return()
 def send_resp(%Plug.Conn{} = conn, status, body) do
   conn |> resp(status, body) |> send_resp()
 end
 
+@spec send_chunked(Plug.Conn.t(), Plug.Conn.status()) :: Plug.Conn.t() | no_return()
 def send_chunked(%Plug.Conn{state: state}, status) when state not in @unsent do
   _ = Plug.Conn.Status.code(status)
   raise Plug.Conn.AlreadySentError
@@ -63,6 +65,7 @@ defp verify_cookie!(cookie, _key) do
   end
 end
 
+@spec chunk(Plug.Conn.t(), Plug.Conn.body()) :: {:ok, Plug.Conn.t()} | {:error, term()} | no_return()
 def chunk(%Plug.Conn{state: :chunked, adapter: {adapter, payload}} = conn, data) do
   if empty_iodata?(data) do
     {:ok, conn}
@@ -80,12 +83,14 @@ end
 
 IODATA_CLAUSES
 
+@spec put_status(Plug.Conn.t(), Plug.Conn.status()) :: Plug.Conn.t()
 def put_status(%Plug.Conn{state: state}, _) when state not in @unsent,
   do: raise(Plug.Conn.AlreadySentError)
 
 def put_status(%Plug.Conn{} = conn, nil), do: %{conn | status: nil}
 def put_status(%Plug.Conn{} = conn, status), do: %{conn | status: Plug.Conn.Status.code(status)}
 
+@spec resp(Plug.Conn.t(), Plug.Conn.status(), Plug.Conn.body()) :: Plug.Conn.t()
 def resp(%Plug.Conn{state: state}, status, _) when state not in @unsent do
   _ = Plug.Conn.Status.code(status)
   raise Plug.Conn.AlreadySentError

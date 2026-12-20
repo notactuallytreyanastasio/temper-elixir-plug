@@ -3256,7 +3256,8 @@ end"#
                     (value, option)
                 };
                 let text = format!(
-                    r"def {name}(conn, {value}, {option} \\ {default})
+                    r"@spec {name}({conn_type}.t(), binary(), binary() | nil) :: {conn_type}.t()
+def {name}(conn, {value}, {option} \\ {default})
     when is_binary({value}) and (is_binary({option}) or is_nil({option})) do
   put_resp_header(conn, {header}, {target}({value}, {option}))
 end"
@@ -3281,7 +3282,8 @@ end"
                     let name = format!("update_{side}_header");
                     let guard = unsent_guard(conn_type, &name, 3);
                     let text = format!(
-                        "{guard}def {name}(%{conn_type}{{}} = conn, key, initial, transform)
+                        "@spec {name}({conn_type}.t(), binary(), binary(), (binary() -> binary())) :: {conn_type}.t()
+{guard}def {name}(%{conn_type}{{}} = conn, key, initial, transform)
     when is_binary(key) and is_binary(initial) and is_function(transform, 1) do
   value = {target}(conn.{field}, key, initial, transform)
   put_{side}_header(conn, key, value)
@@ -3302,11 +3304,13 @@ end"
                     let merge_guard = unsent_guard(conn_type, &merge, 1);
                     // Validate in the reducer so a failed entry never pulls
                     // another item from a potentially effectful enumerable.
-                    let text = format!("{single_guard}def {name}(%{conn_type}{{}} = conn, key, value) when is_binary(key) and is_binary(value) do
+                    let text = format!("@spec {name}({conn_type}.t(), binary(), binary()) :: {conn_type}.t()
+{single_guard}def {name}(%{conn_type}{{}} = conn, key, value) when is_binary(key) and is_binary(value) do
   check_{side}_header!(conn.adapter, key, value)
   %{{conn | {field}: {target}(conn.{field}, key, value)}}
 end
 
+@spec {merge}({conn_type}.t(), Enum.t()) :: {conn_type}.t()
 {merge_guard}def {merge}(conn, headers) when headers == %{{}}, do: conn
 
 def {merge}(%{conn_type}{{}} = conn, headers) do
@@ -3343,7 +3347,8 @@ end");
                 let name = format!("prepend_{field}");
                 let guard = unsent_guard(conn_type, &name, 1);
                 let text = format!(
-                    "{guard}def {name}(%{conn_type}{{}} = conn, headers) when is_list(headers) do
+                    "@spec {name}({conn_type}.t(), {conn_type}.headers()) :: {conn_type}.t()
+{guard}def {name}(%{conn_type}{{}} = conn, headers) when is_list(headers) do
   for {{key, value}} <- headers, reduce: :ok do
     _ -> check_{side}_header!(conn.adapter, key, value)
   end
@@ -3373,15 +3378,15 @@ end"
                         );
                     }
                 };
-                let (args, guard) = match operation {
-                    MapUpdate::Put => ("key, value", " when is_atom(key)"),
-                    MapUpdate::Merge => ("entries", ""),
+                let (args, guard, types) = match operation {
+                    MapUpdate::Put => ("key, value", " when is_atom(key)", "atom(), term()"),
+                    MapUpdate::Merge => ("entries", "", "Enumerable.t()"),
                     MapUpdate::PutNew | MapUpdate::Delete | MapUpdate::Overlay => {
                         return Err("unsupported connection map update".into());
                     }
                 };
                 let text = format!(
-                    "def {name}(%{conn_type}{{}} = conn, {args}){guard} do\n  %{{conn | {field}: {target}(conn.{field}, {args})}}\nend"
+                    "@spec {name}({conn_type}.t(), {types}) :: {conn_type}.t()\ndef {name}(%{conn_type}{{}} = conn, {args}){guard} do\n  %{{conn | {field}: {target}(conn.{field}, {args})}}\nend"
                 );
                 return Ok((name.into(), sig.params.len(), text));
             }
@@ -3404,8 +3409,9 @@ end"
                 } else {
                     call
                 };
+                let result = callback.strip_prefix("get_").unwrap();
                 let text = format!(
-                    "def {callback}(%{conn_type}{{adapter: {{adapter, state}}}}) do\n{}\nend",
+                    "@spec {callback}({conn_type}.t()) :: Plug.Conn.Adapter.{result}()\ndef {callback}(%{conn_type}{{adapter: {{adapter, state}}}}) do\n{}\nend",
                     indent(&expr)
                 );
                 return Ok((callback.clone(), 1, text));
@@ -5165,6 +5171,9 @@ end"#
                     vec![(Some("unset"), 0), (Some("set"), 1), (None, 2)]
                 };
                 let clauses = send_clauses(conn_type, &cases)?;
+                let clauses = format!(
+                    "@spec send_resp({conn_type}.t()) :: {conn_type}.t() | no_return()\n{clauses}"
+                );
                 let modes = if let Some(name) = delivery {
                     let (selector, params, body, signature) = exported(name)?;
                     if !matches!(self.p.decls.type_params(selector), [t] if opaque(signature.result, *t))
@@ -5288,7 +5297,7 @@ end"#
                 }
                 let guard = unsent_guard(conn_type, name, 1);
                 let body = format!(
-                    "{guard}def {name}(%{conn_type}{{}} = conn, callback) when is_function(callback, 1) do\n  update_in(conn.private[:before_send], &{target}(&1 || [], callback))\nend"
+                    "@spec {name}({conn_type}.t(), ({conn_type}.t() -> {conn_type}.t())) :: {conn_type}.t()\n{guard}def {name}(%{conn_type}{{}} = conn, callback) when is_function(callback, 1) do\n  update_in(conn.private[:before_send], &{target}(&1 || [], callback))\nend"
                 );
                 return Ok((name.to_owned(), 2, body));
             }
@@ -5516,6 +5525,22 @@ end"#
                 }
                 result = format!("%{{conn | {field}: {result}}}");
             }
+            // Infer projections from the checked Temper result, never the host alias.
+            let return_type = if update.is_some() {
+                Some(format!("{conn_type}.t()"))
+            } else if sig.result == TypeId::STRING {
+                Some("binary()".into())
+            } else if self.core_type(sig.result, "core.type List")
+                && self.p.types.args(sig.result) == [TypeId::STRING]
+            {
+                Some("[binary()]".into())
+            } else {
+                None
+            };
+            let spec = return_type.map_or_else(String::new, |ty| {
+                let arguments = ", binary()".repeat(extra.len());
+                format!("@spec {name}({conn_type}.t(){arguments}) :: {ty}\n")
+            });
             let conn = if args.len() == extra.len() && update.is_none() {
                 "_conn"
             } else {
@@ -5540,7 +5565,7 @@ end"#
             return Ok((
                 name.to_owned(),
                 extra.len() + 1,
-                format!("{precondition}def {name}({params}){guard}, do: {result}"),
+                format!("{spec}{precondition}def {name}({params}){guard}, do: {result}"),
             ));
         };
         if field(update)? != sig.result {

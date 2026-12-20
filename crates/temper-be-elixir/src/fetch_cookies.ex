@@ -1,3 +1,4 @@
+@spec fetch_cookies(Plug.Conn.t(), Keyword.t()) :: Plug.Conn.t()
 def fetch_cookies(conn, opts \\ [])
 
 def fetch_cookies(%Plug.Conn{req_cookies: %kind{}} = conn, opts) when kind in :temper_unfetched_types do
@@ -32,6 +33,7 @@ defp read_cookie_values(cookies, conn, names, read) do
   end)
 end
 
+@spec get_cookies(Plug.Conn.t()) :: %{optional(binary()) => term()}
 def get_cookies(conn) do
   case conn.cookies do
     %kind{} when kind in :temper_unfetched_types -> raise ArgumentError, "cookies not fetched, call fetch_cookies/2"
@@ -39,4 +41,5 @@ def get_cookies(conn) do
   end
 end
 
+@spec get_resp_cookies(Plug.Conn.t()) :: %{optional(binary()) => map()}
 def get_resp_cookies(conn), do: conn.resp_cookies
