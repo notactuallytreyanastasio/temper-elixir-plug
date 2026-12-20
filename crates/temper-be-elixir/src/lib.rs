@@ -96,7 +96,7 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
         let alias = if entry {
             root.clone()
         } else {
-            imports.dependency(&p, module, &root)?
+            imports.dependency(module, &root)?
         };
         let mut from_classes = std::collections::HashSet::new();
         let mut from_functions = std::collections::HashSet::new();

@@ -151,7 +151,11 @@ impl Effects {
             effects: &proof,
             ..*generator
         };
-        let slots = crate::module_inputs::slots(p);
+        let slots = if p.modules.len() == 1 || module.path.is_empty() {
+            crate::module_inputs::slots(p)
+        } else {
+            HashSet::new()
+        };
         let mut callers: HashMap<DeclId, Vec<DeclId>> = HashMap::new();
         let mut work = vec![];
         let mut access = HashMap::<DeclId, Access>::new();

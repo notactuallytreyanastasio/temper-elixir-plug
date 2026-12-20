@@ -159,7 +159,7 @@ impl Generator<'_> {
             })
     }
 
-    fn console(&self, decl: DeclId) -> bool {
+    pub(crate) fn console(&self, decl: DeclId) -> bool {
         let nodes = &self.p.nodes;
         let Some(Node::CallFunction { callee, args, .. }) =
             self.initializer(decl).map(|id| nodes.get(id))
@@ -184,7 +184,7 @@ impl Generator<'_> {
             .then(|| self.eval(value, &mut vec![]))
     }
 
-    fn scalar_literal(&self, value: NodeId) -> bool {
+    pub(crate) fn scalar_literal(&self, value: NodeId) -> bool {
         matches!(
             self.p.nodes.get(value),
             Node::Int32Lit { .. }

@@ -76,7 +76,7 @@ classes	TypeValue
 nullables	pass
 generics	pass
 functions	function literal capturing a reassigned or recursive binding
-defaults	unsupported Elixir import signature for wrap
+defaults	pass
 module-state	non-literal or mutable module binding
 operators	pass
 string-order	pass

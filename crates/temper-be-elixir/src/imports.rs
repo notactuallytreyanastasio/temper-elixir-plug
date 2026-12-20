@@ -16,46 +16,7 @@ impl Imports {
         self.modules.contains(name)
     }
 
-    pub fn dependency(
-        &mut self,
-        p: &Program,
-        module: &Module,
-        root: &str,
-    ) -> Result<String, String> {
-        let mut initialized = HashSet::new();
-        let constants = p.nodes.kids(module.init).iter().all(|&id| {
-            let Node::InitLet { target, value } = p.nodes.get(id) else {
-                return false;
-            };
-            initialized.insert(target)
-                && matches!(
-                    p.nodes.get(value),
-                    Node::Int32Lit { .. }
-                        | Node::BoolLit { .. }
-                        | Node::StringLit { .. }
-                        | Node::Int64Lit { .. }
-                        | Node::Float64Lit { .. }
-                )
-        });
-        if !constants
-            || module.test_init.is_some()
-            || !module.tests.is_empty()
-            || !module.test_items.is_empty()
-            || module.items.iter().any(|&id| match p.nodes.get(id) {
-                Node::Function { .. } | Node::Class { .. } => false,
-                Node::ModuleLet { decl } => {
-                    !initialized.contains(&decl)
-                        || p.decls.get(decl).facts.contains(Facts::VAR)
-                        || !scalar(p.decls.get(decl).ty)
-                }
-                _ => true,
-            })
-        {
-            return Err(
-                "Elixir imports require functions, scalar constants or immutable classes without runtime initialization or tests"
-                    .into(),
-            );
-        }
+    pub fn dependency(&mut self, module: &Module, root: &str) -> Result<String, String> {
         let mut name = root.to_owned();
         for part in module.path.split('/') {
             let segment = naming::pascal_case(&part.replace('-', "_"));
@@ -100,6 +61,38 @@ impl Imports {
 
     pub fn exports(generator: &Generator<'_>) -> Result<Vec<DeclId>, String> {
         let p = generator.p;
+        let module = generator.current;
+        let mut initialized = HashSet::new();
+        let constants = p.nodes.kids(module.init).iter().all(|&id| {
+            let Node::InitLet { target, value } = p.nodes.get(id) else {
+                return false;
+            };
+            // The private default console has no runtime binding. Its log
+            // calls stay in the function or default expression that uses it.
+            initialized.insert(target)
+                && (generator.scalar_literal(value) || generator.console(target))
+        });
+        if !constants
+            || module.test_init.is_some()
+            || !module.tests.is_empty()
+            || !module.test_items.is_empty()
+            || module.items.iter().any(|&id| match p.nodes.get(id) {
+                Node::Function { .. } | Node::Class { .. } => false,
+                Node::ModuleLet { decl } => {
+                    !initialized.contains(&decl)
+                        || p.decls.get(decl).facts.contains(Facts::VAR)
+                        || !(scalar(p.decls.get(decl).ty)
+                            || (!p.decls.get(decl).facts.contains(Facts::EXPORTED)
+                                && generator.console(decl)))
+                }
+                _ => true,
+            })
+        {
+            return Err(
+                "Elixir imports require functions, scalar constants or immutable classes without runtime initialization or tests"
+                    .into(),
+            );
+        }
         let mut exports = Vec::new();
         for &item in &generator.current.items {
             if let Node::Class { decl, members } = p.nodes.get(item) {
@@ -172,6 +165,7 @@ fn signature(generator: &Generator<'_>, decl: DeclId) -> bool {
     // All classes in this dependency pass the same layout checks before
     // publication. Preserve declaration identity for re-used imported types.
     let supported = |ty| {
+        let ty = p.types.non_null(ty);
         scalar(ty)
             || temper_tmpl::analysis::nominal_decl(p, ty).is_some_and(|owner| {
                 generator.imports.classes.contains_key(&owner)
@@ -185,7 +179,8 @@ fn signature(generator: &Generator<'_>, decl: DeclId) -> bool {
         && p.decls.type_params(decl).is_empty()
         && p.signature(decl).is_some_and(|s| {
             !s.bubbles
-                && !s.optional.contains(&true)
+                // Direct calls pass omitted arguments as nil. The callee
+                // evaluates defaults in its body, just as for local calls.
                 && s.params.iter().copied().all(supported)
                 && (supported(s.result)
                     || s.result == TypeId::VOID

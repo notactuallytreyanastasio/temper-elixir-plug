@@ -2047,6 +2047,58 @@ fn elixir_imports_decline_unsafe_initializers() {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_imports_evaluate_defaults_lazily_in_parameter_order() {
+    let files = [
+        (
+            "helpers/main.temper",
+            r##"
+let fallback(): Int {
+  console.log("default");
+  21
+}
+export let pick(x: Int = fallback(), y: Int = x): Int { x + y }
+export let flag(enabled: Boolean = true): Boolean { enabled }
+export let label(name: String? = "guest"): String? { name }
+export class Pairing(public x: Int = fallback(), public y: Int = x) {
+  public total(extra: Int = fallback()): Int { x + y + extra }
+}
+"##,
+        ),
+        (
+            "main.temper",
+            r##"
+let { pick, flag, label, Pairing } = import("./helpers");
+let missing(): Int? { console.log("missing"); null }
+console.log("${pick()} ${pick(2)} ${pick(missing(), 1)}");
+console.log("${flag(false)} ${flag()} ${label(null) ?? "-"}");
+console.log("${new Pairing(3).total(1)} ${new Pairing().total()}");
+"##,
+        ),
+    ];
+    with_library("elixir-import-defaults", &files, |dir| {
+        let run = |backend| tempest(&["run", "-w", dir, "-b", backend, "--library", "a"]);
+        let (code, expected, err) = run("interp");
+        assert_eq!(code, 0, "{err}");
+        assert_eq!(
+            expected,
+            "default\nmissing\ndefault\n42 4 22\nfalse true guest\ndefault\ndefault\n7 63\n"
+        );
+        let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+        assert_eq!(code, 0, "{out}{err}");
+        let text =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        assert!(text.contains(r"def pick(x \\ nil, y \\ nil)"), "{text}");
+        assert!(!text.contains("state"), "{text}");
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = run("elixir");
+            assert_eq!(code, 0, "{err}");
+            assert_eq!(out, expected, "{err}");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_imports_reject_unhandled_semantics_and_module_collisions() {
     let root =
         r#"let { scale } = import("./math"); export let applyScale(x: Int): Int { scale(x) }"#;
@@ -2058,9 +2110,10 @@ fn elixir_imports_reject_unhandled_semantics_and_module_collisions() {
             "without runtime initialization",
         ),
         (
-            root.to_string(),
+            r#"let { scale } = import("./math"); export let applyScale(): Int { let f = scale; f(1) }"#
+                .into(),
             "export let scale(x: Int = 0): Int { x }".into(),
-            "unsupported Elixir import signature",
+            "capture requiring state, optional arguments or bubbles",
         ),
         // The surface signature is scalar, but the exported function
         // would need an extra heap argument to access the mutable list.

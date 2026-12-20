@@ -20,8 +20,12 @@ struct Plan {
 // Mutable slots share the same closed-caller and initialization proof
 // as forwarded handles. Only their representation differs.
 fn plan(p: &Program, mutable: bool) -> Plan {
-    let [m] = p.modules.as_slice() else {
-        return Plan::default();
+    // Only the entry module runs an initializer. Use declaration IDs to
+    // check all callers even when stateless dependencies precede it.
+    let m = match p.modules.as_slice() {
+        [m] => m,
+        [.., m] if m.path.is_empty() => m,
+        _ => return Plan::default(),
     };
     let n = &p.nodes;
     let mut initialized = HashMap::new();
@@ -79,7 +83,7 @@ fn plan(p: &Program, mutable: bool) -> Plan {
     let mut pending = Vec::new();
     let mut reads = vec![];
     let mut calls = vec![];
-    for root in m.roots() {
+    for root in p.modules.iter().flat_map(|module| module.roots()) {
         let caller = match n.get(root) {
             Function { decl, .. } if helpers.contains_key(&decl) => Some(decl),
             _ => None,
