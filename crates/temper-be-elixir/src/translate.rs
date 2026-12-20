@@ -583,16 +583,22 @@ end"#
         match nodes.get(id) {
             If { cond, then, els } => {
                 if let Some(other) = els
-                    && let Some((subject, usage)) = self.guarded_head(cond, other)
+                    && let Some((subject, guard, usage)) = self.guarded_head(cond, then, other)
                 {
                     let list = self.eval(subject, lines)?;
-                    let empty = self.tail_block(then, early_return)?;
+                    let singleton = guard == clauses::ListGuard::Singleton;
+                    let (hit, miss) = if singleton {
+                        (then, other)
+                    } else {
+                        (other, then)
+                    };
+                    let fallback = self.tail_block(miss, early_return)?;
                     let (first, selected) = match usage {
                         clauses::HeadUse::Bind(local, value) => {
                             let name = self.names.get(local);
                             self.cse.borrow_mut().bind(value, name);
                             let tail =
-                                self.tail_statements(&nodes.kids(other)[1..], false, early_return)?;
+                                self.tail_statements(&nodes.kids(hit)[1..], false, early_return)?;
                             (name.to_owned(), tail)
                         }
                         clauses::HeadUse::Invoke(f) => {
@@ -606,15 +612,23 @@ end"#
                             (first, indent(&result))
                         }
                     };
-                    let arms = if empty.contains('\n') || selected.contains('\n') {
-                        format!("[] ->\n{empty}\n[{first} | _] ->\n{selected}")
-                    } else {
-                        format!(
-                            "[] -> {}\n[{first} | _] -> {}",
-                            empty.trim_start(),
-                            selected.trim_start()
-                        )
+                    let multiline = fallback.contains('\n') || selected.contains('\n');
+                    let arm = |pattern: &str, body: &str| {
+                        if multiline {
+                            format!("{pattern} ->\n{body}")
+                        } else {
+                            format!("{pattern} -> {}", body.trim_start())
+                        }
                     };
+                    let arms = if singleton {
+                        [arm(&format!("[{first}]"), &selected), arm("_", &fallback)]
+                    } else {
+                        [
+                            arm("[]", &fallback),
+                            arm(&format!("[{first} | _]"), &selected),
+                        ]
+                    }
+                    .join("\n");
                     return Ok(Some(format!("case {list} do\n{}\nend", indent(&arms))));
                 }
                 if !self.threaded

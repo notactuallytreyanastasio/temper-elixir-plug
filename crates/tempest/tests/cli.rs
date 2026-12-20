@@ -4903,6 +4903,12 @@ export let choose(xs: List<Int>, first: Int): Int {
 export let applyFirst(xs: List<Int>, first: fn (Int): Int): Int {
   if (xs.isEmpty) { 0 } else { first(xs[0]) }
 }
+export let exactlyOne(xs: List<Int>, f: fn (Int): Int): Int {
+  if (1 == xs.length) { f(xs[0]) } else { 17 }
+}
+export let two(xs: List<Int>): Int {
+  if (xs.length == 2) { xs[0] } else { 19 }
+}
 export let useHead(xs: List<Int>, f: fn (Int): Int): Int {
   if (xs.isEmpty) { 17 } else {
     let head = xs[0];
@@ -4926,6 +4932,11 @@ test("list heads preserve fallbacks, callback names and order") {
   assert(choose([], 7) == 7);
   assert(choose([1, 2], 7) == 1);
   assert(applyFirst([], twice) == 0);
+  assert(exactlyOne([], twice) == 17);
+  assert(exactlyOne([4], twice) == 8);
+  assert(exactlyOne([4, 3], fn (n: Int): Int { panic() }) == 17);
+  assert(two([5]) == 19);
+  assert(two([5, 6]) == 5);
   assert(useHead([], fn (n: Int): Int { panic() }) == 17);
   assert(useHead([4, 3], twice) == 12);
   assert(applyFirst([4, 3], twice) == 8);
@@ -4942,8 +4953,10 @@ test("list heads preserve fallbacks, callback names and order") {
             assert_eq!(code, 0, "{out}{err}");
             let text =
                 fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
-            assert_eq!(text.matches("case xs do").count(), 3, "{text}");
+            assert_eq!(text.matches("case xs do").count(), 4, "{text}");
             for fragment in [
+                "[first] -> f.(first)",
+                "_ -> 17",
                 "[head | _] ->",
                 "result = f.(head)",
                 "[first_2 | _] -> first_2",

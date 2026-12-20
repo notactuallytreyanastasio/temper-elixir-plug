@@ -12,6 +12,12 @@ enum Arm<'a> {
     Predicate(bool),
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum ListGuard {
+    Empty,
+    Singleton,
+}
+
 pub(super) enum HeadUse {
     Return,
     Invoke(NodeId),
@@ -22,17 +28,27 @@ impl Generator<'_> {
     // The nonempty branch can return the head, call a callback on it,
     // or bind it as the first operation and continue with the branch.
     // Do not move any intervening work or repeat an effectful receiver.
-    pub(super) fn guarded_head(&self, cond: NodeId, nonempty: NodeId) -> Option<(NodeId, HeadUse)> {
+    pub(super) fn guarded_head(
+        &self,
+        cond: NodeId,
+        then: NodeId,
+        other: NodeId,
+    ) -> Option<(NodeId, ListGuard, HeadUse)> {
         use Node::*;
         let n = &self.p.nodes;
         let zero = |id| matches!(n.get(id), Int32Lit { value: 0 });
+        let count = |id| match n.get(id) {
+            Int32Lit { value: 0 } => Some(ListGuard::Empty),
+            Int32Lit { value: 1 } => Some(ListGuard::Singleton),
+            _ => None,
+        };
         let (test, length) = match n.get(cond) {
             Op { op, args, .. } if op.info()?.name == "Int32.eq" => match n.list(args) {
-                [a, b] if zero(*b) => (*a, true),
-                [a, b] if zero(*a) => (*b, true),
+                [a, b] if count(*b).is_some() => (*a, count(*b)),
+                [a, b] if count(*a).is_some() => (*b, count(*a)),
                 _ => return None,
             },
-            _ => (cond, false),
+            _ => (cond, None),
         };
         let CallMethod {
             method,
@@ -44,8 +60,8 @@ impl Generator<'_> {
             return None;
         };
         let valid = match self.qname(method).as_str() {
-            "core.type List.get length()" | "core.type Listed.get length()" => length,
-            "core.type Listed.get isEmpty()" => !length,
+            "core.type List.get length()" | "core.type Listed.get length()" => length.is_some(),
+            "core.type Listed.get isEmpty()" => length.is_none(),
             _ => false,
         };
         let Local { local: list } = n.get(receiver) else {
@@ -54,6 +70,12 @@ impl Generator<'_> {
         if !valid || !n.list(args).is_empty() || !self.core_type(n.ty(receiver), "core.type List") {
             return None;
         }
+        let guard = length.unwrap_or(ListGuard::Empty);
+        let nonempty = if guard == ListGuard::Singleton {
+            then
+        } else {
+            other
+        };
         let (stmt, rest) = n.kids(nonempty).split_first()?;
         let (access, usage) = match n.get(*stmt) {
             Let {
@@ -87,7 +109,7 @@ impl Generator<'_> {
             "core.type List.get()" | "core.type Listed.get()"
         ) && matches!(n.get(source), Local {local} if local == list)
             && matches!(n.list(args), [index] if zero(*index)))
-        .then_some((receiver, usage))
+        .then_some((receiver, guard, usage))
     }
 
     fn test(&self, stmt: NodeId) -> Option<(DeclId, DeclId)> {
