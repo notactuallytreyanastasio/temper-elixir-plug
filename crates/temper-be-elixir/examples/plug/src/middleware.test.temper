@@ -265,3 +265,17 @@ test("map deletion keeps the original and accepts absent keys") {
   assert(removed["b"] == "second");
   assert(removeEntry<String, String>(removed, "a").length == 1);
 }
+
+test("later headers win across lines and first valid values win within a line") {
+  let request = requestCookies(["a=old;b=keep;c=delete", "a=new;a=ignored"]);
+  assert(request["a"] == "new");
+  let cookies = responseCookies(request, [
+    new Pair<String, String?>("c", null),
+    new Pair<String, String?>("missing", null),
+    new Pair<String, String?>("a", ""),
+  ]);
+  assert(cookies["a"] == "");
+  assert(cookies["b"] == "keep");
+  assert(!cookies.has("c"));
+  assert(request["c"] == "delete");
+}

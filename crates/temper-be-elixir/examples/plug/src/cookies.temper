@@ -61,3 +61,21 @@ export let decodeCookies(header: String): Map<String, String> {
     cookieSegment(cookies, part)
   }
 }
+
+export let requestCookies(headers: List<String>): Map<String, String> {
+  let initial = new Map<String, String>([]);
+  headers.reduceFrom(initial) { (cookies: Map<String, String>, header: String): Map<String, String> =>
+    overlayMap<String, String>(cookies, decodeCookies(header))
+  }
+}
+
+export let responseCookies(request: Map<String, String>, changes: List<Pair<String, String?>>): Map<String, String> {
+  changes.reduceFrom(request) { (cookies: Map<String, String>, change: Pair<String, String?>): Map<String, String> =>
+    let value = change.value;
+    if (value == null) {
+      removeEntry<String, String>(cookies, change.key)
+    } else {
+      setEntry<String, String>(cookies, change.key, value)
+    }
+  }
+}

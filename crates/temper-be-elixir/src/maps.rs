@@ -7,6 +7,7 @@ pub(crate) enum MapUpdate {
     Put,
     Delete,
     Merge,
+    Overlay,
 }
 
 impl Generator<'_> {
@@ -116,12 +117,23 @@ impl Generator<'_> {
                 else {
                     return None;
                 };
-                if read(list)? != param(*entries)?
-                    || read(*seed)? != param(*source)?
-                    || !self.core_type(n.ty(list), "core.type List")
+                if read(*seed)? != param(*source)? || !self.core_type(n.ty(list), "core.type List")
                 {
                     return None;
                 }
+                // A map contributes each key once. The exact put fold below
+                // makes insertion order unobservable without exposing toList.
+                let update = if let Some((map, [])) = method(list, "core.type Mapped.toList()") {
+                    if !self.core_type(n.ty(map), "core.type Map") || read(map)? != param(*entries)?
+                    {
+                        return None;
+                    }
+                    MapUpdate::Overlay
+                } else if read(list)? == param(*entries)? {
+                    MapUpdate::Merge
+                } else {
+                    return None;
+                };
                 let FunctionLiteral { params, body, .. } = n.get(*callback) else {
                     return None;
                 };
@@ -145,7 +157,7 @@ impl Generator<'_> {
                 {
                     return None;
                 }
-                Some(MapUpdate::Merge)
+                Some(update)
             }
             _ => None,
         }

@@ -870,7 +870,9 @@ end"
                 let (args, guard) = match operation {
                     MapUpdate::Put => ("key, value", " when is_atom(key)"),
                     MapUpdate::Merge => ("entries", ""),
-                    MapUpdate::Delete => return Err("unsupported connection map deletion".into()),
+                    MapUpdate::Delete | MapUpdate::Overlay => {
+                        return Err("unsupported connection map update".into());
+                    }
                 };
                 let text = format!(
                     "def {name}(%Plug.Conn{{}} = conn, {args}){guard} do\n  %{{conn | {field}: {target}(conn.{field}, {args})}}\nend"

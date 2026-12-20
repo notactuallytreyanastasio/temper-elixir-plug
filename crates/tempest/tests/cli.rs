@@ -3024,6 +3024,10 @@ fn elixir_plug_string_and_branch_semantics() {
             text.contains("def remove_entry(source, key), do: Map.delete(source, key)"),
             "{text}"
         );
+        assert!(
+            text.contains("def overlay_map(source, updates), do: Map.merge(source, updates)"),
+            "{text}"
+        );
         assert!(text.contains("initial = %{}"), "{text}");
         assert!(text.contains("&cookie_segment(&2, &1)"), "{text}");
         assert!(adapters.contains("Temper.A.encode_cookie("));
@@ -3090,7 +3094,7 @@ fn elixir_plug_string_and_branch_semantics() {
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 58 of 58\n"), "{out}{err}");
+            assert!(out.ends_with("Tests passed: 60 of 60\n"), "{out}{err}");
         }
     });
 }
@@ -4213,6 +4217,15 @@ test("missing, duplicate and null entries") {
             "identity",
             "export let same(a: Map<String, Int>, b: Map<String, Int>): Boolean { a == b }",
             "== by identity",
+        ),
+        (
+            "ordered-fold",
+            r#"export let keys(a: Map<String, String>, entries: Map<String, String>): Map<String, String> {
+              entries.toList().reduceFrom(a) { (acc: Map<String, String>, entry: Pair<String, String>): Map<String, String> =>
+                new Map([entry])
+              }
+            }"#,
+            "Mapped.toList",
         ),
         (
             "order",

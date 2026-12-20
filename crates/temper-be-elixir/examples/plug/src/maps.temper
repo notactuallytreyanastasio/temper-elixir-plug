@@ -22,3 +22,11 @@ export let removeEntry<K extends MapKey<K>, V>(
   if (source.has(key)) { result.remove(key) orelse panic(); }
   result.toMap()
 }
+
+export let overlayMap<K extends MapKey<K>, V>(
+  source: Map<K, V>, updates: Map<K, V>,
+): Map<K, V> {
+  updates.toList().reduceFrom(source) { (current: Map<K, V>, entry: Pair<K, V>): Map<K, V> =>
+    setEntry<K, V>(current, entry.key, entry.value)
+  }
+}

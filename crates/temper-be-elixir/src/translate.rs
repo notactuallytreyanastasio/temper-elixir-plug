@@ -318,6 +318,11 @@ impl Generator<'_> {
                                 self.module_prefix("Map"),
                                 args.join(", ")
                             ),
+                            MapUpdate::Overlay => format!(
+                                "{}Map.merge({})",
+                                self.module_prefix("Map"),
+                                args.join(", ")
+                            ),
                             MapUpdate::Merge => format!(
                                 "{}Enum.into({}, {})",
                                 self.module_prefix("Enum"),
