@@ -12,6 +12,14 @@ mod iodata;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+struct AdapterReply {
+    function: String,
+    advanced: String,
+    rejected: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct ChunkPolicy {
     empty: String,
     send: String,
@@ -226,6 +234,7 @@ enum Binding {
     UpgradeAdapter {
         module: String,
         function: String,
+        reply: Option<AdapterReply>,
     },
     MultipartReader {
         module: String,
@@ -235,6 +244,7 @@ enum Binding {
     ReadBody {
         module: String,
         function: String,
+        reply: Option<AdapterReply>,
     },
     PlugForward {
         module: String,
@@ -685,11 +695,15 @@ impl Generator<'_> {
                     module, function, ..
                 }
                 | Binding::AdapterConn { module, function }
-                | Binding::UpgradeAdapter { module, function }
+                | Binding::UpgradeAdapter {
+                    module, function, ..
+                }
                 | Binding::MultipartReader {
                     module, function, ..
                 }
-                | Binding::ReadBody { module, function }
+                | Binding::ReadBody {
+                    module, function, ..
+                }
                 | Binding::PlugForward { module, function }
                 | Binding::PlugRun { module, function }
                 | Binding::Status { module, function }
@@ -3053,7 +3067,7 @@ end"
                     .replace("Temper.Portable.build_request", &target);
                 return Ok(("conn".into(), 5, code));
             }
-            Binding::UpgradeAdapter { .. } => {
+            Binding::UpgradeAdapter { reply, .. } => {
                 if !self.adapter_signature(
                     self.p.decls.type_params(decl),
                     &sig,
@@ -3064,7 +3078,11 @@ end"
                 self.forwards_adapter_state(params, body).ok_or(
                     "expected one upgrade forwarding protocol, arguments and the returned payload",
                 )?;
-                return Ok(("upgrade_adapter".into(), 3, adapter::UPGRADE.into()));
+                return Ok((
+                    "upgrade_adapter".into(),
+                    3,
+                    self.adapter_code(m, adapter::Operation::Upgrade, reply.as_ref())?,
+                ));
             }
             Binding::MultipartReader { media, .. } => {
                 if !matches!((self.p.decls.type_params(decl),sig.params),
@@ -3091,7 +3109,7 @@ end"
                     .replace("Temper.Portable.read_while", &target);
                 return Ok(("read_part_headers".into(), 2, code));
             }
-            Binding::ReadBody { .. } => {
+            Binding::ReadBody { reply, .. } => {
                 if !self.adapter_signature(
                     self.p.decls.type_params(decl),
                     &sig,
@@ -3101,7 +3119,11 @@ end"
                 }
                 self.forwards_adapter_state(params, body)
                     .ok_or("expected one read forwarding options and the returned adapter state")?;
-                return Ok(("read_body".into(), 2, adapter::READER.into()));
+                return Ok((
+                    "read_body".into(),
+                    2,
+                    self.adapter_code(m, adapter::Operation::Read, reply.as_ref())?,
+                ));
             }
             Binding::PlugForward { .. } => {
                 let valid = matches!(sig.params, [path, script, requested]

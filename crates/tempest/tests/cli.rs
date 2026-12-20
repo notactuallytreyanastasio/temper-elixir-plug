@@ -9113,6 +9113,92 @@ fn elixir_form_parser_requires_exact_lazy_dispatch_and_checked_dependencies() {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_shared_adapter_reply_requires_complete_lazy_dispatch() {
+    let body = include_str!("../../temper-be-elixir/examples/plug/src/body.temper");
+    let reply = serde_json::json!({
+        "function": "adapterReply", "advanced": "AdapterAdvanced", "rejected": "AdapterRejected"
+    });
+    with_library("elixir-adapter-reply", &[], |dir| {
+        let path = Path::new(dir);
+        let build = |code: &str, manifest: &serde_json::Value| {
+            fs::write(path.join("body.temper"), code).unwrap();
+            fs::write(path.join("elixir.bindings.json"), manifest.to_string()).unwrap();
+            tempest(&["build", "-w", dir, "-b", "elixir"])
+        };
+        let emitted =
+            || fs::read_to_string(path.join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
+        for (kind, function, operation, success, failure) in [
+            (
+                "read_body",
+                "readBody",
+                "adapter.read_req_body(state, opts)",
+                "{tag, data, next}",
+                "{:error, _} = error",
+            ),
+            (
+                "upgrade_adapter",
+                "upgradeAdapter",
+                "adapter.upgrade(payload, protocol, args)",
+                "{:ok, next}",
+                "{:error, :not_supported}",
+            ),
+        ] {
+            let mut manifest =
+                serde_json::json!([{"kind":kind,"module":"Temper.Conn","function":function}]);
+            let (code, out, err) = build(body, &manifest);
+            assert_eq!(code, 0, "{out}{err}");
+            let legacy = emitted();
+            manifest[0]["reply"] = reply.clone();
+            let (code, out, err) = build(body, &manifest);
+            assert_eq!(code, 0, "{out}{err}");
+            assert_eq!(legacy, emitted());
+            assert_eq!(legacy.matches(operation).count(), 1);
+            assert!(!legacy.contains(".adapter_reply("));
+            let swapped = body
+                .replace("class AdapterAdvanced()", "class Temp()")
+                .replace("class AdapterRejected()", "class AdapterAdvanced()")
+                .replace("class Temp()", "class AdapterRejected()");
+            let (code, out, err) = build(&swapped, &manifest);
+            assert_eq!(code, 0, "{out}{err}");
+            let changed = emitted();
+            assert!(changed.find(failure).unwrap() < changed.find(success).unwrap());
+
+            for (invalid, reason) in [
+                (
+                    body.replace("{ commit() }", "{ reject() }"),
+                    "does not match",
+                ),
+                (
+                    body.replace("{ reject() }", "{ commit(); reject() }"),
+                    "invoking one action",
+                ),
+                (
+                    format!("{body}\nexport class Other() extends AdapterReply {{}}"),
+                    "does not match",
+                ),
+                (
+                    body.replace("reply: AdapterReply", "reply: AdapterReply?"),
+                    "sealed adapter reply",
+                ),
+            ] {
+                let (code, out, err) = build(&invalid, &manifest);
+                assert!(
+                    code != 0 && format!("{out}{err}").contains(reason),
+                    "{kind} {reason}: {out}{err}"
+                );
+            }
+            manifest[0]["reply"]["function"] = "readBody".into();
+            let (code, out, err) = build(body, &manifest);
+            assert!(
+                code != 0 && format!("{out}{err}").contains("generic adapter reply"),
+                "{out}{err}"
+            );
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_body_reader_requires_one_call_and_fresh_state() {
     let source = include_str!("../../temper-be-elixir/examples/plug/src/body.temper");
     let binding = r#"{"kind":"read_body","module":"Temper.Conn","function":"readBody"}"#;

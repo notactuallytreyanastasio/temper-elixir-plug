@@ -1,7 +1,7 @@
 //! Specialize single adapter calls. For body reads the adapter chooses
 //! whether to resume, so no connection update occurs on the error path.
 use crate::translate::Generator;
-use temper_tmpl::{DeclId, Kids, Node, NodeId, Signature, TypeData};
+use temper_tmpl::{DeclId, Kids, Module, Node, NodeId, Signature, TypeData};
 
 pub(super) enum Operation {
     Read,
@@ -141,24 +141,91 @@ impl Generator<'_> {
     }
 }
 
-pub(super) const READER: &str = r#"def read_body(%Plug.Conn{adapter: {adapter, state}} = conn, opts \\ []) do
-  case adapter.read_req_body(state, opts) do
-    {tag, data, next} when tag in [:ok, :more] ->
-      {tag, data, %{conn | adapter: {adapter, next}}}
+impl Generator<'_> {
+    // The manifest names the variants. Only the host supplies executable
+    // patterns, with one distinct lazy action for each native reply shape.
+    pub(super) fn reply_clauses<'a, const N: usize>(
+        &self,
+        m: &Module,
+        kind: &str,
+        function: &str,
+        actions: [(&str, &'a str); N],
+    ) -> Result<Vec<&'a str>, String> {
+        let (decl, params, body, sig) = self.exported_binding(m, function)?;
+        if !matches!((self.p.decls.type_params(decl), sig.params),
+            ([r], [_, callbacks @ ..])
+            if callbacks.len() == N && self.p.decls.supers(*r).is_empty()
+            && matches!(self.p.types.get(sig.result), TypeData::TypeParam { decl } if decl == *r)
+            && callbacks.iter().all(|&ty| self.matches_callback(ty, &[], sig.result)))
+        {
+            return Err(format!(
+                "expected a generic {kind} reply with {N} lazy actions"
+            ));
+        }
+        let cases = self.sealed_actions(params, body).ok_or_else(|| {
+            format!("expected a sealed {kind} reply invoking one action per variant")
+        })?;
+        let mut used = [false; N];
+        let mut clauses = Vec::with_capacity(N);
+        for (variant, action) in cases {
+            let (name, clause) = actions[action];
+            if self.p.name(variant) != name || used[action] {
+                return Err(format!(
+                    "{kind} reply variant does not match its adapter action"
+                ));
+            }
+            used[action] = true;
+            clauses.push(clause);
+        }
+        if clauses.len() != N {
+            return Err(format!("expected all {N} {kind} reply variants"));
+        }
+        Ok(clauses)
+    }
 
-    {:error, _} = error ->
-      error
+    pub(super) fn adapter_code(
+        &self,
+        m: &Module,
+        op: Operation,
+        reply: Option<&super::AdapterReply>,
+    ) -> Result<String, String> {
+        let (template, advanced, rejected) = match op {
+            Operation::Read => (
+                READER,
+                "{tag, data, next} when tag in [:ok, :more] ->\n      {tag, data, %{conn | adapter: {adapter, next}}}",
+                "{:error, _} = error ->\n      error",
+            ),
+            Operation::Upgrade => (
+                UPGRADE,
+                "{:ok, next} ->\n      %{conn | adapter: {adapter, next}, state: :upgraded}",
+                r#"{:error, :not_supported} ->
+      raise ArgumentError, "upgrade to #{protocol} not supported by #{inspect(adapter)}""#,
+            ),
+        };
+        let clauses = if let Some(reply) = reply {
+            self.reply_clauses(
+                m,
+                "adapter",
+                &reply.function,
+                [(&reply.advanced, advanced), (&reply.rejected, rejected)],
+            )?
+        } else {
+            vec![advanced, rejected]
+        };
+        Ok(template.replace("REPLY_CLAUSES", &clauses.join("\n\n    ")))
+    }
+}
+
+const READER: &str = r#"def read_body(%Plug.Conn{adapter: {adapter, state}} = conn, opts \\ []) do
+  case adapter.read_req_body(state, opts) do
+    REPLY_CLAUSES
   end
 end"#;
 
-pub(super) const UPGRADE: &str = r#"def upgrade_adapter(%Plug.Conn{adapter: {adapter, payload}, state: state} = conn, protocol, args)
+const UPGRADE: &str = r#"def upgrade_adapter(%Plug.Conn{adapter: {adapter, payload}, state: state} = conn, protocol, args)
     when state in @unsent do
   case adapter.upgrade(payload, protocol, args) do
-    {:ok, next} ->
-      %{conn | adapter: {adapter, next}, state: :upgraded}
-
-    {:error, :not_supported} ->
-      raise ArgumentError, "upgrade to #{protocol} not supported by #{inspect(adapter)}"
+    REPLY_CLAUSES
   end
 end
 
