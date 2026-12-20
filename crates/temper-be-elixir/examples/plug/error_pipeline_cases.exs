@@ -11,6 +11,22 @@ for {name, handler, api} <- [
       use unquote(handler)
       @api unquote(api)
 
+      @wrapper Module.concat(@api, WrapperError)
+
+      def call(conn, :wrapped) do
+        current = @api.put_resp_header(conn, "x-stage", "updated")
+        @wrapper.reraise(current, :error, %Consumer.Rejected{}, [{Consumer, :submit, 1, []}])
+      end
+
+      def call(conn, :callback) do
+        conn
+        |> @api.register_before_send(fn current ->
+          send(self(), {:event, {:interrupted, current.status}})
+          raise Consumer.Rejected
+        end)
+        |> @api.send_resp(202, "accepted")
+      end
+
       def call(conn, {timing, kind}) do
         if timing == :after_send, do: @api.send_resp(conn, 202, "accepted")
 
@@ -57,10 +73,44 @@ defmodule Consumer.ErrorPipelineTest do
         pipeline.call(input, opts)
         :returned
       catch
-        kind, reason -> {kind, reason}
+        :error, %{__struct__: wrapper, kind: :error, reason: reason, stack: stack} ->
+          assert wrapper == Module.concat(api, WrapperError)
+          {:wrapped, reason, stack}
+
+        kind, reason ->
+          {kind, reason}
       end
 
     {caught, test.sent_resp(input), events([])}
+  end
+
+  defp recovery(failure) do
+    expected = run(Plug.Test, Plug.Conn, Consumer.ReferenceErrors, failure)
+    actual = run(Temper.Plug.Test, Temper.Plug.Conn, Consumer.GeneratedErrors, failure)
+    assert actual === expected
+    {caught, {422, headers, "failed"}, trace} = actual
+
+    delivered = [
+      {:handler, :error, %Consumer.Rejected{}, 422},
+      {:second, 422},
+      {:first, 422},
+      :sent
+    ]
+
+    {caught, headers, trace, delivered}
+  end
+
+  test "wrapped error carries updated headers and the original stack" do
+    {caught, headers, trace, delivered} = recovery(:wrapped)
+    assert caught == {:wrapped, %Consumer.Rejected{}, [{Consumer, :submit, 1, []}]}
+    assert {"x-stage", "updated"} in headers
+    assert trace == delivered
+  end
+
+  test "a failed before-send callback lets the handler send from the initial connection" do
+    {caught, _, trace, delivered} = recovery(:callback)
+    assert caught == {:error, %Consumer.Rejected{}}
+    assert trace == [{:interrupted, 202} | delivered]
   end
 
   for timing <- [:before_send, :after_send] do
