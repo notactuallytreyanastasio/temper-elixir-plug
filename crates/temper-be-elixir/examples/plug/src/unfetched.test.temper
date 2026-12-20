@@ -1,0 +1,17 @@
+test("only atom aspects suggest fetching a field") {
+  assert(unfetchedMessage("fetch", ":id", "cookies", true) ==
+    "cannot fetch key :id from conn.cookies because they were not fetched. Call Plug.Conn.fetch_cookies/2, either as a plug or directly, to fetch it");
+  assert(unfetchedMessage("get", "1", "query_params", true) ==
+    "cannot get key 1 from conn.query_params because they were not fetched. Call Plug.Conn.fetch_query_params/2, either as a plug or directly, to fetch it");
+  assert(unfetchedMessage("fetch", ":id", "cookies", false) ==
+    "cannot fetch key :id from conn.cookies because they were not fetched");
+}
+
+test("missing parameter fields point to the parser and unknown fields have no hint") {
+  assert(unfetchedMessage("pop", "42", "params", true) ==
+    "cannot pop key 42 from conn.params because they were not fetched. Configure and invoke Plug.Parsers to set params based on the request");
+  assert(unfetchedMessage("get_and_update", "π", "body_params", true) ==
+    "cannot get_and_update key π from conn.body_params because they were not fetched. Configure and invoke Plug.Parsers to set params based on the request");
+  assert(unfetchedMessage("get", "nil", "", true) ==
+    "cannot get key nil from conn. because they were not fetched");
+}

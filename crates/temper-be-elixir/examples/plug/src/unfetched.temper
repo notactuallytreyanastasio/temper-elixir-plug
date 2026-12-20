@@ -1,0 +1,14 @@
+// Elixir atoms and binaries may have the same printed name. Only native
+// atom aspects receive Plug's instructions for fetching the missing field.
+export let unfetchedMessage(
+  operation: String, key: String, aspect: String, atomAspect: Boolean,
+): String {
+  let base = "cannot ${operation} key ${key} from conn.${aspect} because they were not fetched";
+  if (atomAspect && (aspect == "cookies" || aspect == "query_params")) {
+    "${base}. Call Plug.Conn.fetch_${aspect}/2, either as a plug or directly, to fetch it"
+  } else if (atomAspect && (aspect == "params" || aspect == "body_params")) {
+    "${base}. Configure and invoke Plug.Parsers to set params based on the request"
+  } else {
+    base
+  }
+}
