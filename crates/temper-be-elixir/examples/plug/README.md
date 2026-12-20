@@ -31,7 +31,7 @@ It checks SHA-256 digests of nine Hex archives and the upstream source
 archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
 loads the compiled middleware application and runs its 186 generated tests
-plus one [connected order client check](order_client_cases.exs),
+plus three [connected order client checks](order_client_cases.exs),
 two [request pipeline checks](request_pipeline_cases.exs),
 six [custom parser checks](parser_chain_cases.exs),
 nine [multipart pipeline checks](upload_pipeline_cases.exs),
@@ -69,7 +69,7 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 155 tests include the same order client and two request pipeline checks,
+status overrides for 418 and 998. Its 157 tests include the same three order client checks and two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
 four route pipeline checks, five catalog checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, three session commit checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
@@ -2088,7 +2088,7 @@ package supplies the Plug session, connection and router APIs it calls.
 ## Calling Plug from Temper
 
 The [order client](order_client/main.temper) is a separate Temper library.
-It calls four existing connection functions through
+It calls five existing connection functions through
 [Elixir captures](order_client/_connected/). The client needs no custom
 binding manifest. The [Mix check](mix_smoke.sh) builds the client and
 compiles its generated module in each consumer alongside the generated
@@ -2106,9 +2106,31 @@ HEAD keeps the status and headers with an empty body.
 | Two different values, two identical values, or empty plus nonempty | 422 | ambiguous order | Skipped |
 | One value of `A-42` or `0` | 202 | accepted | Echoes the ID set by the client in the response |
 
-The host functions accept the connection as an opaque value. The client
-has no interpreter implementation for those functions. Both Mix consumers
+The client keeps the same opaque type `C` from request to response.
+For example, `beforeSend<C>(conn: C, callback: fn (C): C): C` requires a
+callback that returns the connection type it receives. The compiler
+generates this closure for `auditOrder`.
+
+```elixir
+def audit_order(conn, label) do
+  before_send(conn, fn pending ->
+    put_header(pending, "x-order-audit", label)
+  end)
+end
+```
+
+Eight more POST and HEAD requests put this callback between two observers.
+Registering it leaves the original header intact. At send time the newest
+observer sees the original value, then the oldest sees the captured label.
+Both run once, even when the gate sends an error and halts. A final case
+checks that registering after send raises the connection module’s
+`AlreadySentError` and preserves the response. The test compares the
+exception message and the complete adapter response with upstream.
+
+The host functions have no interpreter implementation. Both Mix consumers
 run the same generated client against their respective connection structs.
+The type parameter preserves the caller’s type in Temper. It cannot
+guarantee an arbitrary Elixir value is a valid connection.
 
 ## Compiling pipelines
 
