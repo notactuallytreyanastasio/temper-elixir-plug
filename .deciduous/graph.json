@@ -1700,6 +1700,16 @@
       "to_change_id": "059d348d-ebfa-4a77-9ed5-2f66d84b19cb",
       "weight": 1.0
     },
+    "35a7f5df7f1a0d5f6adf": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:43:14.172074378+00:00",
+      "edge_id": "35a7f5df7f1a0d5f6adf",
+      "edge_type": "leads_to",
+      "from_change_id": "80bb72e6-8ff5-4aa0-855d-14b2b4df43a9",
+      "rationale": "A correct fetch precedes fallible persistence and delivery operations that have separate observable effects.",
+      "to_change_id": "22d3f9e4-28e9-499b-9fae-ca541f04b7f6",
+      "weight": 1.0
+    },
     "35ced647fb05b53a0be1": {
       "author": "Codex",
       "created_at": "2026-12-20T19:39:19.519519570+00:00",
@@ -5440,6 +5450,16 @@
       "to_change_id": "b0abadbb-5d25-44b3-aa42-4411cb2f8a35",
       "weight": 1.0
     },
+    "a463e49f4d9068074de7": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:43:13.497529828+00:00",
+      "edge_id": "a463e49f4d9068074de7",
+      "edge_type": "leads_to",
+      "from_change_id": "86aef737-9d58-4480-9b0d-2dfd986d2058",
+      "rationale": "Verify actual store calls, repeated fetch, opaque values, callback order and cookies on the wire.",
+      "to_change_id": "80bb72e6-8ff5-4aa0-855d-14b2b4df43a9",
+      "weight": 1.0
+    },
     "a572e37140133eb9bf35": {
       "author": "Codex",
       "created_at": "2026-12-20T04:14:20.856301745+00:00",
@@ -5738,6 +5758,16 @@
       "from_change_id": "7553e5b3-9ee7-4563-a1d9-5a6b69f0cef1",
       "rationale": "Case folding, HTML escaping and token recognition need code-point semantics.",
       "to_change_id": "6b86ac62-776f-4835-8154-c25622154f05",
+      "weight": 1.0
+    },
+    "aef2dee6d2636f17251a": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:42:58.111568685+00:00",
+      "edge_id": "aef2dee6d2636f17251a",
+      "edge_type": "leads_to",
+      "from_change_id": "a625758f-88c7-4279-8060-3ca0ab3b2421",
+      "rationale": "Transfer lazy reads and merge ordering into the portable library while protecting existing manifests.",
+      "to_change_id": "86aef737-9d58-4480-9b0d-2dfd986d2058",
       "weight": 1.0
     },
     "af17e58a50b3550a2cfb": {
@@ -9806,6 +9836,19 @@
       "status": "completed",
       "title": "Generate test-only connection callback APIs in a separate fixture",
       "updated_at": "2026-12-20T13:34:37.863311755+00:00"
+    },
+    "22d3f9e4-28e9-499b-9fae-ca541f04b7f6": {
+      "author": "Codex",
+      "change_id": "22d3f9e4-28e9-499b-9fae-ca541f04b7f6",
+      "created_at": "2026-12-20T20:43:14.033812687+00:00",
+      "description": "Trace deletion, write, cookie validation, before-send callbacks and delivery on real session requests with upstream and generated implementations. Compare store state after partial failure and the next request, including renewal and drop. Identify host-specific logic that can move to Temper and keep raw cookie and error terms intact.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Verify session persistence failures across the delivery boundary",
+      "updated_at": "2026-12-20T20:43:14.033812687+00:00"
     },
     "22e708da-242e-472a-8bbb-cb325e3b72e2": {
       "author": "Codex",
@@ -14011,6 +14054,20 @@
       "title": "Seven CSRF exports verified with synthetic cross-implementation token round trips",
       "updated_at": "2026-12-20T12:26:19.694791128+00:00"
     },
+    "80bb72e6-8ff5-4aa0-855d-14b2b4df43a9": {
+      "author": "Codex",
+      "change_id": "80bb72e6-8ff5-4aa0-855d-14b2b4df43a9",
+      "created_at": "2026-12-20T20:43:13.263750732+00:00",
+      "description": "160 interpreter and 160 generated tests passed. Two compiler CLI tests exercised resolver and loader validation. Host and native Mix consumers passed 301 and 134 tests. Their session comparisons include 27 combinations and four failures with retry. Both focused tests passed with a separate old manifest. Generated and replacement profiles each passed 565 upstream tests plus 76 doctests. Confirmed BEAM imports the loader. The replacement matched 362 exports and passed five Cowboy checks.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "c719910c95490abcba854404678e2e7457eb3d7c"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Match 31 session load scenarios per consumer and preserve legacy manifests",
+      "updated_at": "2026-12-20T20:43:13.878858408+00:00"
+    },
     "80d43c73-5b63-4742-9a03-a2be8834c064": {
       "author": "Codex",
       "change_id": "80d43c73-5b63-4742-9a03-a2be8834c064",
@@ -14285,6 +14342,20 @@
       "status": "completed",
       "title": "Snapshot map iteration inputs while passing live state through each visit",
       "updated_at": "2026-12-20T06:28:52.967739784+00:00"
+    },
+    "86aef737-9d58-4480-9b0d-2dfd986d2058": {
+      "author": "Codex",
+      "change_id": "86aef737-9d58-4480-9b0d-2dfd986d2058",
+      "created_at": "2026-12-20T20:42:57.922772228+00:00",
+      "description": "Temporarily retain the existing policy for older manifests that omit load. Use a checked export for the port with an opaque ID and session values. Defer store reads until a cookie is present, including the empty string. Preserve the original pair match at the native boundary and use overlayMap so private values win even for nil and nested maps. The caller registers the callback after a successful load.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "510b78359ee543c44cc82b4e84d66cb11801efe8"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Select and overlay stored sessions in Temper while preserving the native store contract",
+      "updated_at": "2026-12-20T20:42:57.922772228+00:00"
     },
     "86bb780f-0731-4d95-8041-1f40e13dee64": {
       "author": "Codex",
@@ -15783,9 +15854,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Move Plug session loading and merge precedence into Temper",
-      "updated_at": "2026-12-20T20:37:51.089162873+00:00"
+      "updated_at": "2026-12-20T20:43:13.696522079+00:00"
     },
     "a667fed7-6552-415b-aeec-fc71ac71bf83": {
       "author": "Codex",

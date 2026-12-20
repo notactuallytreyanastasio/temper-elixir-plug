@@ -30,7 +30,7 @@ compiler path supplied in `TEMPER`.
 It checks SHA-256 digests of nine Hex archives and the upstream source
 archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
-loads the compiled middleware application and runs its 159 generated tests
+loads the compiled middleware application and runs its 160 generated tests
 plus two [request pipeline checks](request_pipeline_cases.exs),
 six [custom parser checks](parser_chain_cases.exs),
 seven [multipart pipeline checks](upload_pipeline_cases.exs),
@@ -43,6 +43,7 @@ three [form workflows](form_pipeline_cases.exs),
 nine [error pipeline checks](error_pipeline_cases.exs),
 six [lazy stream checks](stream_pipeline_cases.exs),
 three [body relay checks](relay_pipeline_cases.exs),
+two [session load checks](session_load_cases.exs),
 six [cart workflows](cart_pipeline_cases.exs), three [Cowboy checks](cowboy_cases.exs), five [router checks](router_cases.exs), two [MIME checks](mime_cases.exs),
 two [multipart budget checks](multipart_budget_cases.exs),
 three [multipart body checks](multipart_body_cases.exs),
@@ -61,10 +62,10 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 132 tests include the same two request pipeline checks,
+status overrides for 418 and 998. Its 134 tests include the same two request pipeline checks,
 six custom parser checks,
 seven multipart pipeline checks,
-four route pipeline checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three body relay checks, six cart workflows, three Cowboy checks, five router checks,
+four route pipeline checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three body relay checks, two session load checks, six cart workflows, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, twenty-two Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
@@ -1481,6 +1482,32 @@ Both ordinary callbacks write the same header. The second callback runs first, s
 the first callback supplies the final value. Each test compares the delivered response or stream
 snapshots and event order and checks for exactly one sent notification.
 
+### Loading a session
+
+The [Temper loader](src/sessions.temper) checks for a cookie before
+calling the store. It preserves the store identifier and overlays the
+connection's private values. An explicit `nil` replaces a stored value,
+and a nested map replaces the whole entry. The compiler emits the
+following Elixir for the loader and overlay.
+
+```elixir
+def load_session(present, fetch, absent, overrides) do
+  record = if(present, do: fetch.(), else: {absent, %{}})
+  {elem(record, 0), overlay_map(elem(record, 1), overrides)}
+end
+
+def overlay_map(source, updates), do: Map.merge(source, updates)
+```
+
+[The Mix consumer](session_load_cases.exs) compares 27 combinations
+of missing, empty or populated cookies, three sets of private entries
+and read, write or renewal. It checks a second fetch on every request,
+including the number of registered callbacks. Each trace records the
+store identifier, data passed to the store, cookie headers and delivery
+notification. Four more cases cover a raised exception, a thrown term,
+a malformed tuple and invalid session data. Each retries the original
+connection with a working cookie.
+
 ### Shopping cart sessions
 
 The [cart application](cart_pipeline_cases.exs) uses the public session
@@ -1953,7 +1980,7 @@ default to `true` when Plug's configuration is absent.
 | Plug.Session.Store.get/1 | resolveStore | Convert configuration atoms to names and expand shorthand under Plug.Session |
 | Plug.Session.COOKIE | readStoredCookie, writeStoredCookie | Authenticate profiles in order, serialize terms and call Plug.Crypto |
 | Plug.Session.ETS | reserveRecord, loadRecord | Native ETS, timestamps and random session IDs |
-| Plug.Session.init/1 and call/2 | commitSession | Resolve the store, load its data, register a callback and persist at send time |
+| Plug.Session.init/1 and call/2 | loadSession, commitSession | Resolve the store, supply native callbacks and register the commit at fetch time |
 | Plug.Conn.fetch_cookies/1,2 and get_cookies/1, get_resp_cookies/1 | requestCookies, responseCookies | Project headers and response metadata, check fetch state and call Plug.Crypto |
 | Plug.Conn.Cookies.decode/1 | decodeCookies | Accept a binary and return a native map |
 | Plug.Conn.Cookies.encode/1,2 | encodeCookie, cookieExpiry | Convert options, iodata and calendar time into formatter arguments |
@@ -3778,9 +3805,12 @@ before passing opaque host values into generated code.
 * `plug_session` implements the Plug behaviour. Its
   [host binding](../../src/plug_session.ex) selects the configured generated
   stores for `:ets` and `:cookie` and calls the generated resolver for other names.
-  It merges loaded data with existing
-  connection values and registers a before-send callback. Temper decides
-  when to remove the old record, expire the cookie or save the session.
+  The optional `load` function [loads the session](#loading-a-session).
+  The compiler checks the lazy reader and the shared identifier and
+  value types in `Pair<I, Map<String, V>>`. Older manifests without
+  `load` retain the Elixir fallback. The binding registers a before-send
+  callback. Temper decides when to remove the old record, expire the
+  cookie or save the session.
   The tests check that a failed removal prevents the new write. The
   upstream runner checks BEAM imports for generated middleware and
   connection calls. Other stores remain dependencies.
