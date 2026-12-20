@@ -431,8 +431,9 @@ The compiler generates host-facing callback modules from an optional
   emit two function heads. The other clause must return a fourth
   parameter directly. Extra statements prevent this specialization.
   A sequence of early returns can share a `cond` with a final branch
-  when each arm returns one local or scalar literal and tests require no
-  lifted bindings or threaded state. Later tests run only on fallthrough.
+  when tests require no lifted bindings or threaded state. Each arm can
+  return a local, a scalar literal or a call to a local callback that
+  needs no extra bindings and cannot bubble. Only the selected arm runs.
   Indirect calls prevent common subexpression elimination of enclosing calls.
   Function literals with stable captures become native closures. Escaping
   closures that share reassigned bindings, require a mutable heap or

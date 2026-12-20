@@ -3456,7 +3456,7 @@ fn elixir_plug_string_and_branch_semantics() {
         let adapters =
             fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
         // Count module declarations separately from Builder's quoted declaration.
-        assert_eq!(adapters.matches("\n  @behaviour Plug\n").count(), 9);
+        assert_eq!(adapters.matches("\n  @behaviour Plug\n").count(), 10);
         assert_eq!(adapters.matches("\n      @behaviour Plug\n").count(), 1);
         assert!(adapters.contains("use Temper.Plug.Builder, unquote(options)"));
         assert!(adapters.contains("Temper.A.static_range("));
@@ -3681,6 +3681,20 @@ fn elixir_plug_string_and_branch_semantics() {
         ));
         assert!(text.contains("[callback | callbacks]"));
         assert!(text.contains("Enum.reduce(callbacks, initial, & &1.(&2))"));
+        let ssl = text
+            .split_once("def secure_request(")
+            .unwrap()
+            .1
+            .split_once("\n  end")
+            .unwrap()
+            .0;
+        assert!(
+            ssl.contains("cond do")
+                && ssl.contains("secure -> protect.()")
+                && ssl.contains("true -> redirect.(")
+                && !ssl.contains(":temper_return"),
+            "{ssl}"
+        );
         assert!(text.contains("{start, _} = temper_loop.(temper_loop, {start, i})"));
         assert!(text.contains("read_while(advance.(current), pending, advance)"));
         assert!(text.contains("def run_steps(current, [], _, _), do: current"));

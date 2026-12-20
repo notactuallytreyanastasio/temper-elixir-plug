@@ -447,6 +447,21 @@ impl Generator<'_> {
             Return {
                 value: Some(result),
             } if simple(result) => self.render(result, &mut vec![]).ok(),
+            // An ordinary callback can stay in the selected arm. Isolate
+            // speculative bindings from later arms and the fallback path.
+            Return {
+                value: Some(result),
+            } if matches!(n.get(result),
+                CallValue { callee, may_bubble: false, .. } if matches!(n.get(callee), Local {..})) =>
+            {
+                let scope = Generator {
+                    cse: &Default::default(),
+                    ..*self
+                };
+                let mut lines = vec![];
+                let value = scope.render(result, &mut lines).ok()?;
+                lines.is_empty().then_some(value)
+            }
             _ => None,
         };
         let mut clauses = vec![];
