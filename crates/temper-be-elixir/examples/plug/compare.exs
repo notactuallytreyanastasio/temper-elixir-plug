@@ -776,6 +776,53 @@ defmodule PlugParityTest do
     end
   end
 
+  test "update invokes the callback only on the first match before validating its result" do
+    base = conn(:get, "/")
+    entries = [{"x", <<255>>}, {"x", "other"}, {"host", "original"}]
+    input = %{base | req_headers: entries, resp_headers: entries}
+
+    for operation <- [:update_req_header, :update_resp_header],
+        state <- [:unset, :set, :sent, :chunked],
+        key <- ["x", "missing", "host"],
+        value <- ["new", "bad\r", nil] do
+      run = fn module ->
+        marker = make_ref()
+
+        callback = fn previous ->
+          send(self(), {marker, previous})
+          value
+        end
+
+        result = prepare(module, operation, [%{input | state: state}, key, "initial", callback])
+
+        if state in [:unset, :set] and key != "missing" do
+          expected = if key == "x", do: <<255>>, else: "original"
+          assert_received {^marker, ^expected}
+        end
+
+        refute_received {^marker, _}
+        result
+      end
+
+      assert run.(Temper.Plug.Conn) === run.(Plug.Conn)
+    end
+
+    for module <- [Plug.Conn, Temper.Plug.Conn],
+        operation <- [:update_req_header, :update_resp_header] do
+      assert_raise RuntimeError, "callback failed", fn ->
+        apply(module, operation, [input, "x", "unused", fn _ -> raise "callback failed" end])
+      end
+
+      assert_raise FunctionClauseError, fn ->
+        apply(module, operation, [input, "x", "initial", fn -> "wrong arity" end])
+      end
+
+      assert_raise Plug.Conn.AlreadySentError, fn ->
+        apply(module, operation, [%{input | state: :sent}, nil, nil, nil])
+      end
+    end
+  end
+
   test "merge stops pulling entries at the first invalid pair" do
     base = conn(:get, "/")
 
