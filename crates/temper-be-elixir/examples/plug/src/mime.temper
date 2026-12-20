@@ -1,0 +1,4 @@
+// MIME resolves aliases and structured suffixes before this policy runs.
+export let validMime(extensions: List<String>): Boolean {
+  !extensions.isEmpty
+}

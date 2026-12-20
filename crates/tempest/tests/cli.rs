@@ -3375,6 +3375,14 @@ fn elixir_plug_string_and_branch_semantics() {
             include_str!("../../temper-be-elixir/examples/plug/src/body.temper"),
         ),
         (
+            "mime.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/mime.temper"),
+        ),
+        (
+            "mime.test.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/mime.test.temper"),
+        ),
+        (
             "static.temper",
             include_str!("../../temper-be-elixir/examples/plug/src/static.temper"),
         ),
@@ -9275,6 +9283,46 @@ fn elixir_send_action_compiles_only_proven_state_selections() {
                 "{to}: {out}{err}"
             );
         }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_legacy_mime_requires_a_typed_policy_and_only_mime() {
+    let binding = r#"{"kind":"legacy_mime","module":"Temper.Legacy","function":"validMime"}"#;
+    let source = include_str!("../../temper-be-elixir/examples/plug/src/mime.temper");
+    with_library("elixir-mime", &[], |dir| {
+        let root = Path::new(dir);
+        let build = |src: &str, manifest: &str| {
+            fs::write(root.join("mime.temper"), src).unwrap();
+            fs::write(root.join("elixir.bindings.json"), format!("[{manifest}]")).unwrap();
+            tempest(&["build", "-b", "elixir", "-w", dir])
+        };
+        let (code, out, err) = build(source, binding);
+        assert_eq!(code, 0, "{out}{err}");
+        let project = root.join("temper.out/elixir/a");
+        let mix = fs::read_to_string(project.join("mix.exs")).unwrap();
+        assert!(mix.contains("{:mime,") && !mix.contains("{:plug,"), "{mix}");
+        let generated = fs::read_to_string(project.join("lib/bindings.ex")).unwrap();
+        assert!(generated.contains("Temper.A.valid_mime(MIME.extensions(type))"));
+        for invalid in [
+            source.replace("List<String>", "List<Int>"),
+            source.replace("List<String>", "String"),
+            source
+                .replace("Boolean", "Int")
+                .replace("!extensions.isEmpty", "extensions.length"),
+        ] {
+            let (code, out, err) = build(&invalid, binding);
+            assert!(
+                code != 0 && format!("{out}{err}").contains("expected MIME validity policy"),
+                "{out}{err}"
+            );
+        }
+        let (code, out, err) = build(source, &format!("{binding},{binding}"));
+        assert!(
+            code != 0 && format!("{out}{err}").contains("duplicate definition"),
+            "{out}{err}"
+        );
     });
 }
 

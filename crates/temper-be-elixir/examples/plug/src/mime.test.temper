@@ -1,0 +1,6 @@
+test("MIME validity depends on the presence of a registered extension") {
+  let unknown: List<String> = [];
+  assert(!validMime(unknown));
+  assert(validMime(["json"]));
+  assert(validMime(["jpg", "jpeg"]));
+}

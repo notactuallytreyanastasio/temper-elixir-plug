@@ -1,5 +1,8 @@
 [
   {
+    "kind": "legacy_mime", "module": "Temper.Plug.MIME", "function": "validMime"
+  },
+  {
     "kind": "unfetched", "module": "Temper.Plug.Conn.Unfetched", "function": "unfetchedMessage"
   },
   {
