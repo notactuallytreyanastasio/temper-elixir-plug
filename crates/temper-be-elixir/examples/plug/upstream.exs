@@ -28,6 +28,7 @@ defmodule Upstream do
     "plug/conn/status_test" => "80eb12c58da6630726de98bd9eaba952299a49597e0d38923014436c675bb81c",
     "test_helper" => "7046880f44549672b71b623e7858145ad238529d38b36d45a45fd9dfa60e38b5",
     "plug/head_test" => "b7baaecd4724eeed388c707da251244165ba26d5145abc3131c5778c81c1a5c1",
+    "plug/error_handler_test" => "5c90cf0a23d79b137fc9b293f4657116b7a16fa42cfbb99dbf2111937ad5eb6b",
     "plug/logger_test" => "a5298ef40ce205804db1ad4aea3a4112b691e84385d1500f2109f5df1a563a80",
     "plug/telemetry_test" => "39a3ce076fdb84256d425ef12ac0bbe894a7511b0614ebea229c2b1d3eaab4f6",
     "plug/rewrite_on_test" => "a582880d09ff5023e1eeeb68a0143442ba5e4d6725ab1c52277e953d6fe7b644",
@@ -246,7 +247,7 @@ defmodule Upstream do
 
   # Logger's nested Builder imports halt/1 itself. Redirect only its
   # qualified send calls, retaining the original halt import.
-  defp redirect({:import, _, [{:__aliases__, _, [:Plug, :Conn]}]}, name) when name != "logger" do
+  defp redirect({:import, _, [{:__aliases__, _, [:Plug, :Conn]}]}, name) when name not in ["logger", "error_handler"] do
     # Plug.Router imports resp/3 in PlugTest.Response. Only the parent
     # module's direct send_resp/3 call needs a different import here.
     calls = if name == "plug", do: [send_resp: 3], else: @conn
@@ -259,6 +260,16 @@ defmodule Upstream do
 
   defp redirect(form, suite) do
     Macro.prewalk(form, fn
+      {:__aliases__, meta, [:Plug, :ErrorHandler]} when suite == "error_handler" ->
+        {:__aliases__, meta, [:Temper, :Plug, :ErrorHandler]}
+
+      # The behaviour diagnostic test compiles a second router from a
+      # string. Rename the behaviour in the source and expected warning.
+      text when suite == "error_handler" and is_binary(text) ->
+        text
+        |> String.replace("use Plug.ErrorHandler", "use Temper.Plug.ErrorHandler")
+        |> String.replace("@impl Plug.ErrorHandler", "@impl Temper.Plug.ErrorHandler")
+
       {{:., dot, [{:__aliases__, meta, parts}, name]}, call, args}
       when suite in ["conn", "parsers", "parsers/json", "logger"] and parts in [[:Plug, :Conn], [:Conn]] and
              is_list(args) and
@@ -310,6 +321,9 @@ defmodule Upstream do
 
         "logging_chunked" ->
           {Plug.Conn, Temper.Plug.Conn, [send_chunked: 2]}
+
+        "error_handler" ->
+          {Plug.ErrorHandler, Temper.Plug.ErrorHandler, [__catch__: 6]}
 
         "logging_pipeline" ->
           {Plug.Logger, Temper.Plug.Logger, [call: 2]}
@@ -453,6 +467,13 @@ defmodule Upstream do
           true = {:telemetry, :execute, 3} in calls
         end
       end
+
+      {_, handler} = List.keyfind(modules, Temper.Plug.ErrorHandler, 0)
+      {:ok, {_, [imports: handler_calls]}} = :beam_lib.chunks(handler, [:imports])
+      true = {Temper.Middleware, :error_response, 6} in handler_calls
+      true = {Temper.Plug.Conn, :put_status, 2} in handler_calls
+      true = {:erlang, :raise, 3} in handler_calls
+      false = Enum.any?(handler_calls, &match?({Plug.ErrorHandler, _, _}, &1))
 
       {_, wrapper} = List.keyfind(modules, Temper.Plug.Conn.WrapperError, 0)
       {:ok, {_, [imports: wrapper_calls]}} = :beam_lib.chunks(wrapper, [:imports])
@@ -643,6 +664,7 @@ defmodule Upstream do
             "rewrite_on",
             "telemetry",
             "logger",
+            "error_handler",
             "html",
             "conn",
             "session",
@@ -699,15 +721,24 @@ defmodule Upstream do
 
         {:__aliases__, _, parts} = module
         {compiled, beam} = List.keyfind(modules, Module.concat(parts), 0)
-        if name == "logger" do
-          for pipeline <- [MyPlug, MyChunkedPlug, MyDebugLevelPlug] do
-            {_, bytes} = List.keyfind(modules, Module.concat(compiled, pipeline), 0)
-            verify_imports!("logging_pipeline", mode, bytes)
-            delivery = if pipeline == MyChunkedPlug, do: "logging_chunked", else: "logging_send"
-            verify_imports!(delivery, mode, bytes)
-          end
-        else
-          verify_imports!(name, mode, beam)
+        case name do
+          "error_handler" ->
+            {_, router} = List.keyfind(modules, Module.concat(compiled, Router), 0)
+            verify_imports!(name, mode, router)
+            {:ok, {_, [imports: calls]}} = :beam_lib.chunks(router, [:imports])
+            sender = if mode == "generated", do: Temper.Plug.Conn, else: Plug.Conn
+            true = {sender, :send_resp, 3} in calls
+
+          "logger" ->
+            for pipeline <- [MyPlug, MyChunkedPlug, MyDebugLevelPlug] do
+              {_, bytes} = List.keyfind(modules, Module.concat(compiled, pipeline), 0)
+              verify_imports!("logging_pipeline", mode, bytes)
+              delivery = if pipeline == MyChunkedPlug, do: "logging_chunked", else: "logging_send"
+              verify_imports!(delivery, mode, bytes)
+            end
+
+          _ ->
+            verify_imports!(name, mode, beam)
         end
 
         if name == "telemetry" do
@@ -734,7 +765,7 @@ defmodule Upstream do
         count
       end
 
-    [3, 8, 7, 13, 5, 5, 8, 126, 13, 2, 12, 16, 29, 41, 32, 16, 6] = counts
+    [3, 8, 7, 13, 5, 5, 5, 8, 126, 13, 2, 12, 16, 29, 41, 32, 16, 6] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = ExUnit.run()
     true = total == Enum.sum(counts)
   end

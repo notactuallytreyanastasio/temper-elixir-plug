@@ -38,8 +38,28 @@ defmodule Consumer.JsonPipeline do
   plug Temper.Plug.Parsers, parsers: [:urlencoded, :multipart, :json], json_decoder: JSON
 end
 
+defmodule Consumer.Errors do
+  use Plug.Builder
+  use Temper.Plug.ErrorHandler
+  plug :fail
+
+  defp fail(conn, _) do
+    Temper.Plug.Conn.WrapperError.reraise(conn, :error, RuntimeError.exception("failure"), [{__MODULE__, :fail, 2, []}])
+  end
+end
+
 defmodule ConsumerTest do
   use ExUnit.Case
+
+  test "generated error handler responds once and preserves the wrapper" do
+    input = Plug.Test.conn(:get, "/")
+    failure = assert_raise Temper.Plug.Conn.WrapperError, fn -> Consumer.Errors.call(input, []) end
+    assert failure.conn === input
+    assert failure.stack == [{Consumer.Errors, :fail, 2, []}]
+    assert_received {:plug_conn, :sent}
+    refute_received {:plug_conn, :sent}
+    assert {500, _, "Something went wrong"} = Plug.Test.sent_resp(input)
+  end
 
   test "generated session middleware persists, renews and drops an ETS session" do
     table = :ets.new(:sessions, [:set, :private])
