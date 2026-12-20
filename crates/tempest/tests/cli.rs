@@ -6690,6 +6690,53 @@ fn elixir_ets_store_validates_policy_callbacks_and_declares_crypto() {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_test_transport_checks_both_policies_and_callback_ownership() {
+    let source = include_str!("../../temper-be-elixir/examples/plug/src/transport.temper");
+    let transport = r#"{"kind":"test_transport","module":"Temper.Transport","function":"responsePayload","read":"readSegment"}"#;
+    with_library(
+        "elixir-test-transport",
+        &[("transport.temper", source)],
+        |dir| {
+            let root = Path::new(dir);
+            let build = |manifest: &str| {
+                fs::write(root.join("elixir.bindings.json"), format!("[{manifest}]")).unwrap();
+                tempest(&["build", "-w", dir, "-b", "elixir"])
+            };
+            let (status, out, err) = build(transport);
+            assert_eq!(status, 0, "{out}{err}");
+            let code =
+                fs::read_to_string(root.join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
+            for expected in [
+                "@behaviour Plug.Conn.Adapter",
+                "Temper.A.read_segment(",
+                "Temper.A.response_payload(",
+            ] {
+                assert!(code.contains(expected), "{code}");
+            }
+            assert!(!code.contains("Plug.Adapters.Test.Conn"), "{code}");
+            for (invalid, reason) in [
+                (
+                    transport.replace("responsePayload", "readSegment"),
+                    "expected lazy response payload",
+                ),
+                (
+                    transport.replace("readSegment", "responsePayload"),
+                    "expected segment reader",
+                ),
+                (format!("{transport},{transport}"), "duplicate definition"),
+            ] {
+                let (status, out, err) = build(&invalid);
+                assert!(
+                    status != 0 && format!("{out}{err}").contains(reason),
+                    "{reason}: {out}{err}"
+                );
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_adapter_conn_requires_nullable_query_and_opaque_constructor() {
     let source = include_str!("../../temper-be-elixir/examples/plug/src/adapter.temper");
     let binding =

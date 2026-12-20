@@ -69,6 +69,10 @@
     "kind": "inform", "module": "Temper.Plug.Conn", "function": "informAction"
   },
   {
+    "kind": "test_transport", "module": "Temper.Plug.Adapters.Test.Conn",
+    "function": "responsePayload", "read": "readSegment"
+  },
+  {
     "kind": "adapter_conn", "module": "Temper.Plug.Conn.Adapter", "function": "buildRequest"
   },
   {

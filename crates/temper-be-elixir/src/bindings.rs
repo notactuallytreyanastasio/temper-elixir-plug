@@ -131,6 +131,11 @@ enum Binding {
         module: String,
         function: String,
     },
+    TestTransport {
+        module: String,
+        function: String,
+        read: String,
+    },
     AdapterConn {
         module: String,
         function: String,
@@ -466,6 +471,9 @@ impl Generator<'_> {
                     module, function, ..
                 }
                 | Binding::Inform { module, function }
+                | Binding::TestTransport {
+                    module, function, ..
+                }
                 | Binding::AdapterConn { module, function }
                 | Binding::UpgradeAdapter { module, function }
                 | Binding::MultipartReader {
@@ -765,6 +773,22 @@ impl Generator<'_> {
                 Binding::Logger { .. } | Binding::Telemetry { .. } => &[("init", 1)],
                 Binding::RewriteOn { .. } => &[("init", 1), ("apply_rule", 2), ("rewrite", 3)],
                 Binding::RequestId { .. } => &[("init", 1), ("generate_request_id", 0)],
+                Binding::TestTransport { .. } => &[
+                    ("read_req_body", 1),
+                    ("read_req_body", 2),
+                    ("send_file", 6),
+                    ("deliver", 4),
+                    ("send_chunked", 3),
+                    ("chunk", 2),
+                    ("inform", 3),
+                    ("push", 3),
+                    ("upgrade", 3),
+                    ("notify", 3),
+                    ("get_peer_data", 1),
+                    ("get_sock_data", 1),
+                    ("get_ssl_data", 1),
+                    ("get_http_protocol", 1),
+                ],
                 Binding::EtsStore { .. } => &[("init", 1), ("get", 3), ("delete", 3)],
                 Binding::PlugSession { .. } => {
                     &[("init", 1), ("load_session", 2), ("commit_session", 3)]
@@ -875,7 +899,17 @@ impl Generator<'_> {
                 binding
             {
                 if header_checks.insert((module, "case")) {
-                    functions.push(include_str!("header_key.ex").trim().into());
+                    let mut adapters = vec!["Plug.Adapters.Test.Conn"];
+                    for binding in &bindings {
+                        if let Binding::TestTransport { module, .. } = binding {
+                            adapters.push(module);
+                        }
+                    }
+                    functions.push(
+                        include_str!("header_key.ex")
+                            .trim()
+                            .replace("Temper.TestAdapters", &adapters.join(", ")),
+                    );
                 }
                 if header_checks.insert((module, field.as_str())) {
                     if field == "req_headers" {
@@ -1559,6 +1593,7 @@ impl Generator<'_> {
                 | Binding::QueryDecoder { .. }
                 | Binding::FetchQuery { .. }
                 | Binding::Inform { .. }
+                | Binding::TestTransport { .. }
                 | Binding::AdapterConn { .. }
                 | Binding::UpgradeAdapter { .. }
                 | Binding::MultipartReader { .. }
@@ -2041,6 +2076,31 @@ end"
                     .trim_end()
                     .replace("Temper.Portable.inform_action", &target);
                 return Ok(("inform".into(), 3, code));
+            }
+            Binding::TestTransport { read, .. } => {
+                if !matches!((self.p.decls.type_params(decl), sig.params),
+                    ([t], [TypeId::STRING, empty, body]) if opaque(sig.result, *t)
+                    && *empty == sig.result && self.matches_callback(*body, &[], sig.result))
+                {
+                    return Err("expected lazy response payload (String, T, fn (): T): T".into());
+                }
+                let (reader, _, _, segment) = exported(read)?;
+                if !matches!((self.p.decls.type_params(reader), segment.params),
+                    ([r], [TypeId::INT64, TypeId::INT64, take]) if opaque(segment.result, *r)
+                    && self.matches_callback(*take, &[TypeId::INT64, TypeId::BOOLEAN], segment.result))
+                {
+                    return Err(
+                        "expected segment reader (Int64, Int64, fn (Int64, Boolean): R): R".into(),
+                    );
+                }
+                let code = include_str!("test_transport.ex")
+                    .trim_end()
+                    .replace("Temper.Portable.response_payload", &target)
+                    .replace(
+                        "Temper.Portable.read_segment",
+                        &format!("{}.{}", self.root, self.names.get(reader)),
+                    );
+                return Ok(("send_resp".into(), 4, code));
             }
             Binding::AdapterConn { .. } => {
                 if !matches!((self.p.decls.type_params(decl), sig.params),
