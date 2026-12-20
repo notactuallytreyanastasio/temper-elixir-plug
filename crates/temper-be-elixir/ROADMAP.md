@@ -18,17 +18,15 @@ for each architectural decision.
 
 ## Next Plug work
 
-1. Extend guard-chain lowering to nullable scalar and local returns.
-   Eliminate the early-return catch in `sslMissingOption` and check
-   skipped predicates against the interpreter. Keep effectful expressions
-   in their original arms.
+1. Port the Plug.Session.COOKIE store and run its upstream test file.
+   Use existing host libraries for cryptographic operations. Verify
+   interoperability with the reference store using disposable test inputs.
 2. Move more connection transitions out of Elixir templates. Support
    shared mutable captures and outer assignments in block expressions
    beyond the private accumulator cases.
 3. Expand to arbitrary binaries, iodata and request-body parsers.
    Track remaining native dependencies in multipart and adapters explicitly.
-4. Cover the three omitted upstream test files (CSRFProtection,
-   Debugger and Session.COOKIE).
+4. Cover the remaining CSRFProtection and Debugger test files.
    Delegate cryptographic operations to established host libraries.
 
 ## SSL coverage
@@ -49,6 +47,15 @@ and adapter failures. The [Temper cookie predicate](examples/plug/src/cookies.te
 sets the encoded byte limit. The generated guard handles arbitrary binaries
 and raises overflow before checking control bytes. Adapter calls, cookie
 assembly and owner notification still use [host code](src/send_resp.ex).
+
+## Early returns
+
+Nullable credential errors compile to a lazy `cond`. The route segment
+parser uses direct returns and keeps later work on the miss path.
+The [guard benchmark](examples/plug/README.md#early-return-benchmark)
+covers six paths. The CLI also checks that state updated by a condition
+reaches both the selected branch and fallthrough without executing when
+an earlier test succeeds.
 
 ## Local assignment coverage
 
@@ -99,6 +106,7 @@ target/debug/temper build -w "$examples/counter" -b elixir
 (cd "$examples/counter/temper.out/elixir/counter" && mix test --warnings-as-errors)
 "$examples/plug/verify.sh"
 ERL_FLAGS='+S 2:2' elixir "$examples/plug/benchmark.exs"
+ERL_FLAGS='+S 2:2' ERL_COMPILER_OPTIONS='[deterministic,no_line_info]' elixir "$examples/plug/guard_benchmark.exs"
 target/debug/temper build -w "$examples/connections" -b elixir
 elixir "$examples/connections/compare.exs"
 deciduous audit

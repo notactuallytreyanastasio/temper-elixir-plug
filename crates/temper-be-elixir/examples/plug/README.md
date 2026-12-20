@@ -849,6 +849,51 @@ the original loop. The integration suite compares all 104 ASCII case
 variants of the three verbs, all 3,584 single-byte substitutions, Unicode
 lookalikes and a long miss against upstream Plug.
 
+### Early return benchmark
+
+The [credential check](src/ssl.temper) returns nullable strings. The
+compiler can keep the fallthrough path lazy and return the selected
+value directly.
+
+```elixir
+def ssl_missing_option(sni, pairs, key, cert) do
+  cond do
+    (sni or pairs) -> nil
+    (not key) -> "missing option :key/:keyfile/:certs_keys"
+    (not cert) -> "missing option :cert/:certfile/:certs_keys"
+    true -> nil
+  end
+end
+```
+
+After building the example, run this from its directory.
+
+```sh
+ERL_FLAGS='+S 2:2' ERL_COMPILER_OPTIONS='[deterministic,no_line_info]' elixir guard_benchmark.exs
+```
+
+To compare compiler revisions, generate the same example with each
+revision and pass the corresponding `temper.out/elixir/middleware/lib/main.ex`
+path to the script in separate VMs. The script compiles each as `main.ex`
+with docs and debug info disabled, checks the returned values and reports
+the median process reductions per call across nine samples of 20,000 calls.
+This measures VM work, not elapsed time.
+
+| Input | fe9e7f7 | 9ca1413 |
+| --- | ---: | ---: |
+| SNI configured | 5.02 | 4.00 |
+| Missing key | 5.02 | 4.00 |
+| Key and certificate configured | 4.00 | 4.00 |
+| Literal segment `posts` | 9.04 | 8.00 |
+| Capture `:id.json` | 85.06 | 84.06 |
+| Invalid segment `:bad:route` | 21.04 | 19.02 |
+
+On Elixir 1.18.3 with OTP 27, the `Code` chunk of `Temper.Middleware`
+went from 17,298 to 16,895 bytes. That measurement excludes nested
+modules and host adapters. The generated source contained 40 explicit
+`throw({:temper_return, ...})` sites before this change and 15 after it.
+Returns from inside loops can still need a nonlocal exit.
+
 ### Additional comparisons
 
 The comparison exercises all ASCII pairs for escaping and both quoted and

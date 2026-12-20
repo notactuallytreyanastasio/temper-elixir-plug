@@ -230,6 +230,16 @@
       "to_change_id": "1f9f688e-01da-4d48-bed7-db4630a0ce4b",
       "weight": 1.0
     },
+    "0a02668b999452c85a5e": {
+      "author": "Codex",
+      "created_at": "2026-12-20T07:44:44.708460057+00:00",
+      "edge_id": "0a02668b999452c85a5e",
+      "edge_type": "leads_to",
+      "from_change_id": "236a861d-822c-401f-8326-1a6f1ea25248",
+      "rationale": "Advance the upstream suite after the compiler guard work",
+      "to_change_id": "e063451c-af06-46db-a497-e7eebf6f0158",
+      "weight": 1.0
+    },
     "0a65ff94e12bda367c5c": {
       "author": "Codex",
       "created_at": "2026-12-20T06:40:32.634495317+00:00",
@@ -638,6 +648,16 @@
       "from_change_id": "7ba584ac-dcbc-4c84-9cd8-c2ef478263af",
       "rationale": "Controlled module comparison after behavioral verification",
       "to_change_id": "94792105-a7fb-4ddc-91c1-18f6eb60516e",
+      "weight": 1.0
+    },
+    "298b17380d0654ff98d4": {
+      "author": "Codex",
+      "created_at": "2026-12-20T07:44:44.547472935+00:00",
+      "edge_id": "298b17380d0654ff98d4",
+      "edge_type": "leads_to",
+      "from_change_id": "0377ec8b-8069-420a-8e54-be2965660bb8",
+      "rationale": "Verified lazy effects, CLI output, Plug behavior and controlled compiler output",
+      "to_change_id": "236a861d-822c-401f-8326-1a6f1ea25248",
       "weight": 1.0
     },
     "2b00720e4eee613d5688": {
@@ -2420,6 +2440,16 @@
       "to_change_id": "c282e962-2b61-48e8-af8d-1796807d5a60",
       "weight": 1.0
     },
+    "9132f9adb58b951519bb": {
+      "author": "Codex",
+      "created_at": "2026-12-20T07:42:13.069358394+00:00",
+      "edge_id": "9132f9adb58b951519bb",
+      "edge_type": "leads_to",
+      "from_change_id": "1e6d0b9c-012c-4df4-b6ea-e36710acf359",
+      "rationale": "Support guard sequences with intervening work and explicit state",
+      "to_change_id": "0377ec8b-8069-420a-8e54-be2965660bb8",
+      "weight": 1.0
+    },
     "926d8526feaaa49c2d54": {
       "author": "Codex",
       "created_at": "2026-12-20T03:32:52.611964219+00:00",
@@ -3530,6 +3560,16 @@
       "to_change_id": "41743089-6366-42ca-b6be-38a605a05603",
       "weight": 1.0
     },
+    "dcb1003fd02e4f26970e": {
+      "author": "Codex",
+      "created_at": "2026-12-20T07:42:12.596292454+00:00",
+      "edge_id": "dcb1003fd02e4f26970e",
+      "edge_type": "leads_to",
+      "from_change_id": "f75ee79b-752e-40f7-a3a8-6bacd3ca1c2a",
+      "rationale": "Eliminate return throws on nullable leaves without moving their tests",
+      "to_change_id": "1e6d0b9c-012c-4df4-b6ea-e36710acf359",
+      "weight": 1.0
+    },
     "dce65d4e078d73076eb6": {
       "author": "Codex",
       "created_at": "2026-12-20T00:09:08.756249669+00:00",
@@ -4163,6 +4203,20 @@
       "title": "Verify 40 interpreter matches including both static property fixtures",
       "updated_at": "2026-12-20T04:02:36.928344999+00:00"
     },
+    "0377ec8b-8069-420a-8e54-be2965660bb8": {
+      "author": "Codex",
+      "change_id": "0377ec8b-8069-420a-8e54-be2965660bb8",
+      "created_at": "2026-12-20T07:42:12.760077970+00:00",
+      "description": "For a branch ending in a direct return with an empty alternative, emit remaining statements once on fallthrough. Adjacent tests share cond unless a test requires bindings. Preserve heap and bound facts per arm and cap added guard nesting. Retain existing joins and nonlocal returns for other paths.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "9ca141344c135b233585d5dfc54cb76196021332"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Keep the continuation of terminating guards on the miss path",
+      "updated_at": "2026-12-20T07:42:12.925087910+00:00"
+    },
     "03f669de-578e-4fc4-a387-12c543de7119": {
       "author": "Codex",
       "change_id": "03f669de-578e-4fc4-a387-12c543de7119",
@@ -4687,6 +4741,20 @@
       "title": "Bind ordinary delivery to the original Plug adapter and owner",
       "updated_at": "2026-12-19T23:57:44.976513436+00:00"
     },
+    "1e6d0b9c-012c-4df4-b6ea-e36710acf359": {
+      "author": "Codex",
+      "change_id": "1e6d0b9c-012c-4df4-b6ea-e36710acf359",
+      "created_at": "2026-12-20T07:42:12.118637687+00:00",
+      "description": "AsNullable leaves simple values unchanged at runtime. Restrict the new match to locals and scalar literals. Tests distinguish false from nil and verify skipped callbacks before folding SSL credential checks to cond.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "947b5d1c13937730e37fd8eba12a534fbc7e8119"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Treat nullable widening of a local or scalar literal as a direct guard result",
+      "updated_at": "2026-12-20T07:42:12.406190819+00:00"
+    },
     "1e9c479d-18a6-4298-889b-d7e0d2f4d161": {
       "author": "Robert  Grayson",
       "change_id": "1e9c479d-18a6-4298-889b-d7e0d2f4d161",
@@ -4790,6 +4858,20 @@
       "status": "completed",
       "title": "Pass state only through affected calls",
       "updated_at": "2026-12-19T17:59:07.972012407+00:00"
+    },
+    "236a861d-822c-401f-8326-1a6f1ea25248": {
+      "author": "Codex",
+      "change_id": "236a861d-822c-401f-8326-1a6f1ea25248",
+      "created_at": "2026-12-20T07:44:44.391906974+00:00",
+      "description": "On Elixir 1.18.3 OTP 27 root Code bytes fell from 17298 to 16895 with debug, docs and lines disabled. Five measured paths used fewer reductions and one was unchanged. Clippy clean. 155 CLI passes with missing unrelated tools skipped, 210 portable checks, 117 Mix tests, 180 local comparisons and 482 upstream tests plus 76 doctests on each variant. Shared inventory 49 interpreter matches, one IR-only, 44 gaps. Plug.Head retained no-metadata byte parity.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "9ca141344c135b233585d5dfc54cb76196021332"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Plug return throws fell from 40 to 15 with direct SSL and route returns",
+      "updated_at": "2026-12-20T07:44:44.473725339+00:00"
     },
     "23c2f6e8-12c3-43e1-a575-6aa5e4c9f3f5": {
       "author": "Codex",
@@ -9080,6 +9162,19 @@
       "title": "Generic diamond dispatch preserves state and observable identity",
       "updated_at": "2026-12-20T03:15:15.401930216+00:00"
     },
+    "e063451c-af06-46db-a497-e7eebf6f0158": {
+      "author": "Codex",
+      "change_id": "e063451c-af06-46db-a497-e7eebf6f0158",
+      "created_at": "2026-12-20T07:44:44.621276696+00:00",
+      "description": "Use established Plug.Crypto APIs for all cryptographic operations and safe deserialization. Move portable policy into Temper with checked native callbacks. Verify bidirectional store interoperability with disposable test inputs, session store resolution and generated BEAM imports. Preserve existing ETS behavior.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Port the Plug.Session.COOKIE store and activate the upstream cookie store tests",
+      "updated_at": "2026-12-20T07:44:44.621276696+00:00"
+    },
     "e1d3f0c7-597a-4029-a9c5-9b8634a8f478": {
       "author": "Codex",
       "change_id": "e1d3f0c7-597a-4029-a9c5-9b8634a8f478",
@@ -9565,9 +9660,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Lower nullable scalar and local guard returns without throw or catch",
-      "updated_at": "2026-12-20T07:37:19.986706878+00:00"
+      "updated_at": "2026-12-20T07:42:11.927762956+00:00"
     },
     "f837a062-25ea-4afe-a161-2b7a29f41602": {
       "author": "Codex",

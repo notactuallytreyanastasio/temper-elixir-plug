@@ -319,6 +319,12 @@ The compiler generates host-facing callback modules from an optional
   at 2, the arguments are 2, 2, 3 and 4. The right side of `&&` or `||`
   updates locals and the shared state only when selected. This lowering
   excludes repeated loop conditions and general value-producing blocks.
+  Early returns of nullable locals and literals can share a lazy `cond`.
+  When an `if` arm ends in a direct return and has no alternative work,
+  the compiler can put the remaining statements on the miss path. A
+  condition that binds state starts a new group there. The compiler
+  limits this transformation to six guards per sequence to bound added
+  nesting. Other early exits can still use `throw` and `catch`.
 - The backend handles strings, interpolation, console logging, booleans,
   some nullable operations and basic numeric operations. String traversal
   uses UTF-8 byte offsets and moves by code point. Borrowed offsets inside
