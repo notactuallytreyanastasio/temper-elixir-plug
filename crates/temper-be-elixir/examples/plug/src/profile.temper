@@ -1,5 +1,8 @@
 let { JsonSyntaxTreeProducer, parseJsonToProducer } = import("std/json");
-let { JsonTextProducer, parseJson, JsonNumeric, JsonObject, JsonNull, JsonString } = import("std/json");
+let { JsonTextProducer, parseJson, JsonNumeric, JsonObject, JsonNull } = import("std/json");
+
+@json class Profile(public name: String?, public token: String) {}
+@json class VersionedProfile(public name: String?, public token: String, public revision: Int64) {}
 
 // Keep the wire representation independent of how a session stores a name.
 export let profileJson(name: String?, token: String): String throws Bubble {
@@ -8,30 +11,18 @@ export let profileJson(name: String?, token: String): String throws Bubble {
 
 export let versionedProfileJson(name: String?, token: String, revision: Int64?): String throws Bubble {
   let out = new JsonTextProducer();
-  out.startObject();
-  out.objectKey("name");
-  if (name == null) {
-    out.nullValue();
+  if (revision == null) {
+    Profile.jsonAdapter().encodeToJson(new Profile(name, token), out);
   } else {
-    out.stringValue(name);
+    VersionedProfile.jsonAdapter().encodeToJson(new VersionedProfile(name, token, revision), out);
   }
-  out.objectKey("token");
-  out.stringValue(token);
-  if (revision != null) {
-    out.objectKey("revision");
-    out.int64Value(revision);
-  }
-  out.endObject();
   out.toJsonString()
 }
 
 // Require both fields. An explicit JSON null represents an anonymous profile.
 export let readProfile(text: String): Pair<String?, String> throws Bubble {
-  let obj = parseJson(text) as JsonObject;
-  let value = obj.propertyValueOrBubble("name");
-  let name: String? = if (value is JsonNull) { null } else { (value as JsonString).content };
-  let token = (obj.propertyValueOrBubble("token") as JsonString).content;
-  new Pair(name, token)
+  let profile = Profile.jsonAdapter().decodeFromJson(parseJson(text), NullInterchangeContext.instance);
+  new Pair(profile.name, profile.token)
 }
 
 export let profileRevision(text: String): Int64 throws Bubble {

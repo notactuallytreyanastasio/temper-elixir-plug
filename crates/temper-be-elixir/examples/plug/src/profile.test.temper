@@ -45,3 +45,10 @@ test("conditional profile edits distinguish absent, stale and malformed revision
     assert(profileEditStatus(invalid, 1i64) == 422);
   }
 }
+
+test("profile adapters omit absent revisions and retain explicit null names") {
+  assert(versionedProfileJson(null, "abc", null) == '{"name":null,"token":"abc"}');
+  assert(versionedProfileJson(null, "abc", 0i64) == '{"name":null,"token":"abc","revision":0}');
+  assert(versionedProfileJson("茶", "abc", 9007199254740993i64) ==
+    '{"name":"茶","token":"abc","revision":9007199254740993}');
+}
