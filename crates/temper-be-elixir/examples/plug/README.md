@@ -622,10 +622,13 @@ form POST to the same port must return 201 with the expected body.
 ### HTTP/2 flow control and cancellation
 
 The same three builds accept cleartext HTTP/2 with prior knowledge and
-verified TLS with `h2` negotiated via ALPN. Each of the six connections
-uses a single socket and keeps both HPACK tables across three streams.
+verified TLS with `h2` negotiated via ALPN. Each build runs three scenarios
+over each transport, for 18 connections and 36 request streams in total.
 The [wire client](cowboy_http.exs) uses the pinned Cowlib frame and header
-codecs. It reads frame lengths independently of TCP and TLS boundaries.
+codecs. It keeps both HPACK tables across streams on the same socket and
+reads frame lengths independently of TCP and TLS boundaries.
+
+The first connection checks per-stream flow control and cancellation.
 
 | Stream | Client action | Expected result |
 | --- | --- | --- |
@@ -637,7 +640,34 @@ codecs. It reads frame lengths independently of TCP and TLS boundaries.
 The zero window makes the stalled response deterministic. Stream 3
 demonstrates independent progress before the reset. Stream 5 checks that
 the reset preserves the connection and its header compression state.
-Connection-wide window exhaustion and graceful GOAWAY remain untested.
+
+#### Connection credit and client shutdown
+
+The second connection grants each stream 131,070 bytes while the connection
+starts with 65,535 bytes. Stream 1 echoes two bytes, then 65,530 more and a
+two-byte suffix. This leaves one byte of credit so Cowboy can flush its
+empty final DATA frame. The client checks every byte even when the response
+spans several frames.
+
+Stream 3 sends `ok`. Only `o` arrives. The client increases the stream window
+and sends a PING. The acknowledgement arrives before any more response data.
+Increasing the **connection** window by one byte releases `k`. This checks
+the cause of the stall without relying on a sleep or an expired read timeout.
+
+The client sends GOAWAY with last server stream 0. Cowboy replies with last
+client stream 3 and no error. The client grants four bytes of credit and
+finishes the upload with `!`. The response ends with `21 00 ff` in hex.
+The test observes a normal worker exit and socket closure.
+
+#### Listener shutdown
+
+On the third connection the client waits for the initial echo on stream 1
+and monitors the upload worker. A separate task calls the adapter’s
+`shutdown/1`. Cowboy 2.12 sends two GOAWAY frames with no error, first with
+the maximum stream ID and then with the accepted stream ID 1. The worker
+must still be alive. The client finishes the body, checks the echoed tail
+and suffix, and verifies a normal worker exit, socket closure and a successful
+shutdown result. These frame sequences describe the pinned Cowboy build.
 
 ### Downstream Mix dependency
 

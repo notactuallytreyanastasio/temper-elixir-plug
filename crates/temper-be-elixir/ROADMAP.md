@@ -9,7 +9,7 @@ for each architectural decision.
 | Area | Current evidence | Remaining release criterion |
 | --- | --- | --- |
 | Language semantics | [94 shared cases](tests/conformance.tsv) with 64 interpreter and Elixir matches including all seven mandatory cases and both Float64 fixtures, one IR-only match and 29 translation gaps | Resolve or justify each gap, then check coverage beyond this testkit inventory. |
-| Plug interop | [358/362 host exports](examples/plug/API_COVERAGE.md) and [362/362 native exports across 60 matching modules](examples/plug/NATIVE_API_COVERAGE.md), [101 matching native function specs](examples/plug/NATIVE_API_COVERAGE.md#function-specs), 23 callback signatures, 40 public types, [31 remote types resolved without Plug](examples/plug/README.md#remote-type-resolution), 153 portable functions, 207 local comparisons, fourteen pipeline tests in each of three profiles, [222 host, 65 native and ten isolated Mix checks](examples/plug/README.md#mix-and-pinned-integration-checks), [362 replacement exports under 60 original module names](examples/plug/README.md#replacement-package), [five HTTP and HTTPS checks each with precompiled and Mix-built plug_cowboy](examples/plug/README.md#downstream-mix-dependency), [24 completed and 12 interrupted streaming exchanges](examples/plug/README.md#streaming-http-bodies), 565 upstream tests and 76 doctests across all 31 files per target on four profiles of Plug 1.18.1 | Expand application coverage beyond a path override and separately built Erlang dependencies. |
+| Plug interop | [358/362 host exports](examples/plug/API_COVERAGE.md) and [362/362 native exports across 60 matching modules](examples/plug/NATIVE_API_COVERAGE.md), [101 matching native function specs](examples/plug/NATIVE_API_COVERAGE.md#function-specs), 23 callback signatures, 40 public types, [31 remote types resolved without Plug](examples/plug/README.md#remote-type-resolution), 153 portable functions, 207 local comparisons, fourteen pipeline tests in each of three profiles, [222 host, 65 native and ten isolated Mix checks](examples/plug/README.md#mix-and-pinned-integration-checks), [362 replacement exports under 60 original module names](examples/plug/README.md#replacement-package), [five HTTP and HTTPS checks each with precompiled and Mix-built plug_cowboy](examples/plug/README.md#downstream-mix-dependency), [24 completed and 12 interrupted HTTP/1.1 streaming exchanges, [36 HTTP/2 streams on 18 connections](examples/plug/README.md#http2-flow-control-and-cancellation)](examples/plug/README.md#streaming-http-bodies), 565 upstream tests and 76 doctests across all 31 files per target on four profiles of Plug 1.18.1 | Expand application coverage beyond a path override and separately built Erlang dependencies. |
 | Types and control flow | Sealed struct clauses, protocols with inherited properties and default methods, native functional interfaces, shared checks for nested host callbacks | Cover optional and bubbling callbacks, general dispatch, imported protocols and mutable classes, stateful callbacks and errors. Test warnings on supported Elixir releases. |
 | OTP | Opt-in local actor demo and a generated Plug application with distinct upload worker and cookie cache lifetimes | Map supported semantics to RFC 665 and test lifecycle and failure cases under concurrency. |
 | Code generation | Local value replacement, branch bounds for integer offsets, explicit shared state, native ExUnit | Verify aliasing and exceptional paths against the interpreter. Compare generated code with idiomatic Elixir. |
@@ -19,9 +19,10 @@ for each architectural decision.
 ## Next Plug work
 
 1. [HTTP/2 tests](examples/plug/README.md#http2-flow-control-and-cancellation)
-   verify independent stream progress, cancellation and connection reuse
-   over cleartext and verified TLS. Extend coverage to connection-wide
-   flow control and graceful GOAWAY.
+   verify independent stream progress, cancellation, connection reuse,
+   connection-wide credit and graceful GOAWAY in both directions over
+   cleartext and verified TLS. Multi-connection listener drain and forced
+   shutdown after the grace period remain untested.
    The [Access generator](README.md#access-error-structs) replaced the
    Unfetched template. The [formatter benchmark](examples/plug/README.md#unfetched-formatter-benchmark)
    found a 472-byte cost to embedding the revised formatter in the Access
