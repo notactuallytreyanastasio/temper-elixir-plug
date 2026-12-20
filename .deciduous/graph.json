@@ -650,6 +650,16 @@
       "to_change_id": "9054d6d9-7908-4d55-9280-e5978614eab8",
       "weight": 1.0
     },
+    "19a867400479656bc66b": {
+      "author": "Codex",
+      "created_at": "2026-12-20T16:31:57.277885179+00:00",
+      "edge_id": "19a867400479656bc66b",
+      "edge_type": "leads_to",
+      "from_change_id": "4f7f8c05-5e33-4f98-a0ae-502efbc74ee6",
+      "rationale": "Check independent progress before reset and successful form delivery after reset",
+      "to_change_id": "f0f77891-f23b-49b2-8f02-d52b4a788a9e",
+      "weight": 1.0
+    },
     "1a5e602bf3267ec657b2": {
       "author": "Codex",
       "created_at": "2026-12-20T00:48:33.256840568+00:00",
@@ -2528,6 +2538,16 @@
       "from_change_id": "1f73b17f-8cf2-4168-86ae-429364d6ea0e",
       "rationale": "Return to a documented conformance gap after exercising transport shutdown",
       "to_change_id": "12edd7a6-1674-4cd2-be48-97bf867cc99b",
+      "weight": 1.0
+    },
+    "69ef0fddba18bd047752": {
+      "author": "Codex",
+      "created_at": "2026-12-20T16:31:30.424334172+00:00",
+      "edge_id": "69ef0fddba18bd047752",
+      "edge_type": "leads_to",
+      "from_change_id": "a001f084-3a56-43db-b4db-b1e65c45e398",
+      "rationale": "Turn the probe into deterministic tests for both transports",
+      "to_change_id": "4f7f8c05-5e33-4f98-a0ae-502efbc74ee6",
       "weight": 1.0
     },
     "6a51f83e740933849a5c": {
@@ -5638,6 +5658,16 @@
       "from_change_id": "a687f318-1151-4f62-8877-e89b476ab099",
       "rationale": "Reduce the remaining policy in the delivery template",
       "to_change_id": "f6af963f-f3cc-4f97-9877-818bd04381c0",
+      "weight": 1.0
+    },
+    "e00528621aad328ba99f": {
+      "author": "Codex",
+      "created_at": "2026-12-20T16:31:57.830781516+00:00",
+      "edge_id": "e00528621aad328ba99f",
+      "edge_type": "leads_to",
+      "from_change_id": "f0f77891-f23b-49b2-8f02-d52b4a788a9e",
+      "rationale": "Resume roadmap compiler work with the Unfetched callback comparison",
+      "to_change_id": "e3950367-a301-47d4-88aa-4821f8f99264",
       "weight": 1.0
     },
     "e02c9467d6a326e450aa": {
@@ -9211,6 +9241,20 @@
       "title": "Extend safe callback and block expression support for Plug pipelines",
       "updated_at": "2026-12-20T00:30:49.098247980+00:00"
     },
+    "4f7f8c05-5e33-4f98-a0ae-502efbc74ee6": {
+      "author": "Codex",
+      "change_id": "4f7f8c05-5e33-4f98-a0ae-502efbc74ee6",
+      "created_at": "2026-12-20T16:31:30.273641490+00:00",
+      "description": "A nonzero window smaller than a payload can make results depend on Cowlib buffering thresholds. Use zero credit and a PING barrier, complete a separate form request while the echo is stalled, then grant two bytes and cancel the request. Verify worker shutdown and reuse the socket and both HPACK tables for a third stream.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "8b5106b97802e7751128173a71d34e9e7833985d"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Verify HTTP/2 stream isolation with zero initial credit and a peer acknowledgement",
+      "updated_at": "2026-12-20T16:31:30.543720045+00:00"
+    },
     "4fa31ca1-40a8-4d3a-9218-b710a23f0663": {
       "author": "Codex",
       "change_id": "4fa31ca1-40a8-4d3a-9218-b710a23f0663",
@@ -12038,9 +12082,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Verify HTTP/2 window credit, stream cancellation and same-connection reuse",
-      "updated_at": "2026-12-20T16:27:37.416174786+00:00"
+      "updated_at": "2026-12-20T16:31:57.560382058+00:00"
     },
     "a0108e62-41a3-4c1a-bf2b-0bbf52e0ba73": {
       "author": "Codex",
@@ -14361,6 +14405,19 @@
       "title": "RequestId passes its full upstream suite and generated pipeline checks",
       "updated_at": "2026-12-20T03:39:58.140215190+00:00"
     },
+    "e3950367-a301-47d4-88aa-4821f8f99264": {
+      "author": "Codex",
+      "change_id": "e3950367-a301-47d4-88aa-4821f8f99264",
+      "created_at": "2026-12-20T16:31:57.692304672+00:00",
+      "description": "Inspect src/access.rs, bindings.rs and examples/plug/src/unfetched.temper. Only consider closed pure formatter bodies with supported scalar operations. Preserve single evaluation and inspect, to_string, is_atom order and reject duplication of effects. Retain fallback for arbitrary formatters. Compare focused and package BEAM results separately from runtime equivalence and measure any code growth.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Measure safe specialization of the generated Access formatter",
+      "updated_at": "2026-12-20T16:31:57.692304672+00:00"
+    },
     "e3b02656-39ff-4046-9d3d-59c87a54d8d3": {
       "author": "Codex",
       "change_id": "e3b02656-39ff-4046-9d3d-59c87a54d8d3",
@@ -14771,6 +14828,20 @@
       "status": "completed",
       "title": "Verify private module slots across optional default arguments",
       "updated_at": "2026-12-20T16:24:39.545987565+00:00"
+    },
+    "f0f77891-f23b-49b2-8f02-d52b4a788a9e": {
+      "author": "Codex",
+      "change_id": "f0f77891-f23b-49b2-8f02-d52b4a788a9e",
+      "created_at": "2026-12-20T16:31:57.140969155+00:00",
+      "description": "Plug 1.18.1 reference passed three runs. Regenerated replacement matches previous library sources. Both precompiled Cowboy and production Mix consumers passed five tests each. Cleartext and verified h2 ALPN work across all three builds. Isolated generated Plug retained 362 exports over 60 modules and passed 565 upstream tests plus 76 doctests. Connection-wide credit and graceful GOAWAY remain open.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "41ae61a7c81809a38c71863c67ae6368a8500616"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Three HTTP/2 streams share a socket across a stalled response and cancellation",
+      "updated_at": "2026-12-20T16:31:57.433099703+00:00"
     },
     "f0fb8284-5fae-4540-a142-231e8d1f798e": {
       "author": "Codex",
