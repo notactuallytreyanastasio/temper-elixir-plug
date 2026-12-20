@@ -71,6 +71,15 @@ enum Binding {
         function: String,
         callback: String,
     },
+    PlugParsers {
+        module: String,
+        function: String,
+        connection: String,
+        form_parser: String,
+        steps: String,
+        methods: String,
+        accepts: String,
+    },
     FormParser {
         module: String,
         function: String,
@@ -302,6 +311,9 @@ impl Generator<'_> {
                 | Binding::AdapterQuery {
                     module, function, ..
                 }
+                | Binding::PlugParsers {
+                    module, function, ..
+                }
                 | Binding::FormParser {
                     module, function, ..
                 }
@@ -361,6 +373,37 @@ impl Generator<'_> {
                     &[(&merge, 2)]
                 }
                 Binding::Plug { .. } => &[("init", 1)],
+                Binding::PlugParsers {
+                    connection,
+                    form_parser,
+                    ..
+                } => {
+                    let query = bindings
+                        .iter()
+                        .find_map(|b| match b {
+                            Binding::FetchQuery {
+                                module,
+                                query_module,
+                                ..
+                            } if module == connection => Some(query_module),
+                            _ => None,
+                        })
+                        .ok_or_else(|| {
+                            format!("{context}: plug_parsers requires fetch_query in {connection}")
+                        })?;
+                    if !bindings.iter().any(|b| matches!(b, Binding::FormParser { module, connection: owner, query_module, .. } if module == form_parser && owner == connection && query_module == query)) {
+                        return Err(format!("{context}: plug_parsers requires a form_parser using {connection} and {query}"));
+                    }
+                    &[
+                        ("init", 1),
+                        ("parser_module", 1),
+                        ("invoke_parser", 3),
+                        ("try_parsers", 3),
+                        ("finish", 3),
+                        ("merge_params", 3),
+                        ("fetched", 1),
+                    ]
+                }
                 Binding::FormParser {
                     connection,
                     query_module,
@@ -1010,6 +1053,7 @@ impl Generator<'_> {
             && types.args(*bound) == [*key]
             && self.p.decls.supers(*v).is_empty()
             && match (binding, sig.params) {
+                (Binding::PlugParsers { .. }, args) => args == [map; 4],
                 (Binding::FetchQuery { .. }, [query, existing]) => {
                     *query == map && types.nullable_of(map) == Some(*existing)
                 }
@@ -1068,29 +1112,30 @@ impl Generator<'_> {
         function: &str,
         binding: &Binding,
     ) -> Result<(String, usize, String), String> {
-        let (decl, params, body) = m
-            .items
-            .iter()
-            .find_map(|&id| match self.p.nodes.get(id) {
-                Node::Function { decl, params, body } if self.p.name(decl) == function => {
-                    Some((decl, params, body))
-                }
-                _ => None,
-            })
-            .ok_or("expected an exported top-level function")?;
-        let d = self.p.decls.get(decl);
-        let sig = self
-            .p
-            .types
-            .signature(d.ty)
-            .ok_or("missing function signature")?;
-        if !d.facts.contains(Facts::EXPORTED)
-            || sig.bubbles
-            || sig.optional.iter().any(|&x| x)
-            || self.effects.needs(decl)
-        {
-            return Err("expected an exported function with required arguments, no bubbles and no mutable heap".into());
-        }
+        let exported = |function: &str| {
+            let (decl, params, body) = m
+                .items
+                .iter()
+                .find_map(|&id| match self.p.nodes.get(id) {
+                    Node::Function { decl, params, body } if self.p.name(decl) == function => {
+                        Some((decl, params, body))
+                    }
+                    _ => None,
+                })
+                .ok_or("expected an exported top-level function")?;
+            let sig = self.p.signature(decl).ok_or("missing function signature")?;
+            if !self.p.decls.get(decl).facts.contains(Facts::EXPORTED)
+                || sig.bubbles
+                || sig.optional.iter().any(|&x| x)
+                || self.effects.needs(decl)
+            {
+                return Err(
+                    "expected an exported function with required arguments, no bubbles and no mutable heap",
+                );
+            }
+            Ok((decl, params, body, sig))
+        };
+        let (decl, params, body, sig) = exported(function)?;
         if !matches!(
             binding,
             Binding::BeforeSend { .. }
@@ -1098,6 +1143,7 @@ impl Generator<'_> {
                 | Binding::SendResp { .. }
                 | Binding::PlugRun { .. }
                 | Binding::AdapterQuery { .. }
+                | Binding::PlugParsers { .. }
                 | Binding::FormParser { .. }
                 | Binding::QueryEncoder { .. }
                 | Binding::QueryDecoder { .. }
@@ -1313,6 +1359,67 @@ end"
                     indent(&expr)
                 );
                 return Ok((callback.clone(), 1, text));
+            }
+            Binding::PlugParsers {
+                connection,
+                form_parser,
+                steps,
+                methods,
+                accepts,
+                ..
+            } => {
+                if !self.map_signature(binding, self.p.decls.type_params(decl), &sig) {
+                    return Err(
+                        "expected four maps with the same generic key and value types".into(),
+                    );
+                }
+                let (method, _, _, m_sig) = exported(methods)?;
+                if !self.p.decls.type_params(method).is_empty()
+                    || m_sig.params != [TypeId::STRING]
+                    || m_sig.result != TypeId::BOOLEAN
+                {
+                    return Err("expected methods(String): Boolean".into());
+                }
+                let (accept, _, _, a_sig) = exported(accepts)?;
+                if !self.p.decls.type_params(accept).is_empty()
+                    || a_sig.result != TypeId::BOOLEAN
+                    || !matches!(a_sig.params,[TypeId::STRING,TypeId::STRING,list] if self.core_type(*list,"core.type List") && self.p.types.args(*list)==[TypeId::STRING])
+                {
+                    return Err("expected accepts(String, String, List<String>): Boolean".into());
+                }
+                let (step, params, body, s_sig) = exported(steps)?;
+                if !self.pipeline_signature(self.p.decls.type_params(step), &s_sig) {
+                    return Err(
+                        "expected generic parser steps with stop and update callbacks".into(),
+                    );
+                }
+                let traversal = self
+                    .callback_fold(params, body)
+                    .ok_or("expected ordered parser steps with early termination")?
+                    .emit(
+                        "defp",
+                        "try_parsers",
+                        &["media"],
+                        "not match?({:next, _}, current)",
+                        "invoke_parser(current, step, media)",
+                    );
+                let code = include_str!("parsers.ex")
+                    .trim_end()
+                    .replace(
+                        "Temper.Connection.fetch_query_params",
+                        &format!("{connection}.fetch_query_params"),
+                    )
+                    .replace(":temper_form", form_parser)
+                    .replace("Temper.Portable.parser_params", &target)
+                    .replace(
+                        "Temper.Portable.parses_body",
+                        &format!("{}.{}", self.root, self.names.get(method)),
+                    )
+                    .replace(
+                        "Temper.Portable.accepts_media",
+                        &format!("{}.{}", self.root, self.names.get(accept)),
+                    );
+                return Ok(("call".into(), 2, format!("{code}\n\n{traversal}")));
             }
             Binding::FormParser {
                 connection,

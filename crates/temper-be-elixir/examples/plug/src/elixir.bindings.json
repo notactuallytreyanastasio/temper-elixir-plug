@@ -1,5 +1,11 @@
 [
   {
+    "kind": "plug_parsers", "module": "Temper.Plug.Parsers",
+    "function": "parserParams", "connection": "Temper.Plug.Conn",
+    "form_parser": "Temper.Plug.Parsers.URLENCODED", "steps": "runSteps",
+    "methods": "parsesBody", "accepts": "acceptsMedia"
+  },
+  {
     "kind": "form_parser", "module": "Temper.Plug.Parsers.URLENCODED",
     "function": "parseForm", "connection": "Temper.Plug.Conn",
     "query_module": "Temper.Plug.Conn.Query"

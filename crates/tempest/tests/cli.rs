@@ -3008,7 +3008,14 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(text.contains("Enum.any?(pass, fn pattern ->"));
         let adapters =
             fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
-        assert_eq!(adapters.matches("@behaviour Plug\n").count(), 3);
+        assert_eq!(adapters.matches("@behaviour Plug\n").count(), 4);
+        assert!(adapters.contains("defp try_parsers(current, [step | steps], media)"));
+        assert!(
+            adapters.contains("Temper.A.parser_params(conn.query_params, existing, body, path)")
+        );
+        assert!(adapters.contains("Temper.A.parses_body(conn.method)"));
+        assert!(adapters.contains("Temper.A.accepts_media(type, subtype, pass)"));
+        assert!(!adapters.contains("Plug.Parsers.call("));
         assert_eq!(adapters.matches("@behaviour Plug.Parsers").count(), 1);
         assert!(adapters.contains("Keyword.pop(:body_reader, {Temper.Plug.Conn, :read_body, []})"));
         assert!(adapters.contains(
@@ -3038,7 +3045,11 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(!adapters.contains("Plug.Conn.Utils.validate_utf8!"));
         assert!(!adapters.contains(" Plug.Conn.Query.decode_"));
         assert!(adapters.contains("Temper.Plug.Conn.Query.decode("));
-        assert!(!adapters.contains("Plug.Conn.fetch_query_params("));
+        assert!(
+            !adapters
+                .replace("Temper.Plug.Conn.fetch_query_params(", "")
+                .contains("Plug.Conn.fetch_query_params(")
+        );
         assert!(adapters.contains("Temper.A.inform_action("));
         assert!(adapters.contains(
             "dispatch_inform(conn, Temper.Plug.Conn.Status.code(status), headers, true)"
@@ -3184,6 +3195,24 @@ fn elixir_plug_string_and_branch_semantics() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
             assert!(out.ends_with("Tests passed: 92 of 92\n"), "{out}{err}");
+        }
+        for (name, wrong, error) in [
+            ("parserParams", "overlayMap", "expected four maps"),
+            ("runSteps", "runPipeline", "expected generic parser steps"),
+            ("parsesBody", "parserParams", "expected methods"),
+            ("acceptsMedia", "parsesBody", "expected accepts"),
+            (
+                "Temper.Plug.Parsers.URLENCODED",
+                "Missing.Form",
+                "requires a form_parser",
+            ),
+            ("Temper.Plug.Conn", "Missing.Conn", "requires fetch_query"),
+        ] {
+            let (file, manifest) = files[0];
+            fs::write(Path::new(dir).join(file), manifest.replacen(name, wrong, 1)).unwrap();
+            let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+            assert_ne!(code, 0, "{wrong}");
+            assert!(format!("{out}{err}").contains(error), "{wrong}: {out}{err}");
         }
     });
 }
