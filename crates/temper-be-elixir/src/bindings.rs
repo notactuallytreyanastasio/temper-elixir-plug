@@ -164,6 +164,13 @@ enum Binding {
         module: String,
         function: String,
     },
+    RewriteOn {
+        module: String,
+        function: String,
+        connection: String,
+        header: String,
+        scheme: String,
+    },
     RequestId {
         module: String,
         function: String,
@@ -340,6 +347,9 @@ impl Generator<'_> {
                     module, function, ..
                 }
                 | Binding::ResponseCookie { module, function }
+                | Binding::RewriteOn {
+                    module, function, ..
+                }
                 | Binding::RequestId {
                     module, function, ..
                 }
@@ -680,6 +690,7 @@ impl Generator<'_> {
                     ("cookie_age", 1),
                     ("write_cookie", 5),
                 ],
+                Binding::RewriteOn { .. } => &[("init", 1), ("apply_rule", 2), ("rewrite", 3)],
                 Binding::RequestId { .. } => &[("init", 1), ("generate_request_id", 0)],
                 Binding::PlugSession { .. } => {
                     &[("init", 1), ("load_session", 2), ("commit_session", 3)]
@@ -812,7 +823,14 @@ impl Generator<'_> {
             functions.push(body);
         }
         for binding in &bindings {
-            if let Binding::RequestId { connection, .. } = binding {
+            if let Binding::RequestId { connection, .. } | Binding::RewriteOn { connection, .. } =
+                binding
+            {
+                let kind = if matches!(binding, Binding::RequestId { .. }) {
+                    "request_id"
+                } else {
+                    "rewrite_on"
+                };
                 let owner = |name: &str, arity| {
                     definitions
                         .get(&(connection, name.to_owned(), arity))
@@ -826,7 +844,7 @@ impl Generator<'_> {
                 }) = owner("get_req_header", 2)
                 else {
                     return Err(format!(
-                        "{FILE}: request_id requires get_req_header/2 in {connection}"
+                        "{FILE}: {kind} requires get_req_header/2 in {connection}"
                     ));
                 };
                 if inputs != &["req_headers", "arg"]
@@ -842,8 +860,11 @@ impl Generator<'_> {
                     })
                 {
                     return Err(format!(
-                        "{FILE}: request_id requires a request header lookup returning List<String> in {connection}"
+                        "{FILE}: {kind} requires a request header lookup returning List<String> in {connection}"
                     ));
+                }
+                if matches!(binding, Binding::RewriteOn { .. }) {
+                    continue;
                 }
                 if !matches!(owner("assign", 3), Some(Binding::ConnMap { field, .. }) if field == "assigns")
                 {
@@ -1392,6 +1413,7 @@ impl Generator<'_> {
                 | Binding::UpgradeAdapter { .. }
                 | Binding::MultipartReader { .. }
                 | Binding::ReadBody { .. }
+                | Binding::RewriteOn { .. }
                 | Binding::PlugSession { .. }
                 | Binding::ConnMap { .. }
                 | Binding::ConnSession { .. }
@@ -2012,6 +2034,63 @@ end"
                     .trim_end()
                     .replace("Temper.Portable.cookie_options", &target);
                 return Ok(("put_resp_cookie".into(), 4, code));
+            }
+            Binding::RewriteOn {
+                connection,
+                header,
+                scheme,
+                ..
+            } => {
+                if !module_name(connection) {
+                    return Err("invalid rewrite connection module".into());
+                }
+                let opaque = |ty, param| {
+                    self.p.decls.supers(param).is_empty()
+                        && matches!(self.p.types.get(ty), temper_tmpl::TypeData::TypeParam { decl } if decl == param)
+                };
+                if !matches!((self.p.decls.type_params(decl), sig.params),
+                    ([c, r], [conn, rules, invoke]) if opaque(*conn, *c) && sig.result == *conn
+                    && self.core_type(*rules, "core.type List")
+                    && matches!(self.p.types.args(*rules), [rule] if opaque(*rule, *r)
+                        && self.matches_callback(*invoke, &[*conn, *rule], *conn)))
+                {
+                    return Err(
+                        "expected a rewrite fold with distinct opaque connection and rule types"
+                            .into(),
+                    );
+                }
+                let (select, _, _, selector) = exported(header)?;
+                if !matches!((self.p.decls.type_params(select), selector.params),
+                    ([t], [values, initial, TypeId::BOOLEAN, apply])
+                    if opaque(*initial, *t) && selector.result == *initial
+                    && self.core_type(*values, "core.type List")
+                    && self.p.types.args(*values) == [TypeId::STRING]
+                    && self.matches_callback(*apply, &[TypeId::STRING], *initial))
+                {
+                    return Err("expected a rewrite header selector with an opaque result".into());
+                }
+                let (switch, _, _, transition) = exported(scheme)?;
+                if !matches!((self.p.decls.type_params(switch), transition.params),
+                    ([t], [TypeId::STRING, TypeId::INT32, TypeId::STRING, initial, http, https])
+                    if opaque(*initial, *t) && transition.result == *initial
+                    && self.matches_callback(*http, &[TypeId::INT32], *initial)
+                    && self.matches_callback(*https, &[TypeId::INT32], *initial))
+                {
+                    return Err("expected a rewrite scheme selector with two port callbacks".into());
+                }
+                let code = include_str!("rewrite_on.ex")
+                    .trim_end()
+                    .replace("Temper.Portable.rewrite_on", &target)
+                    .replace(
+                        "Temper.Portable.rewrite_header",
+                        &format!("{}.{}", self.root, self.names.get(select)),
+                    )
+                    .replace(
+                        "Temper.Portable.rewrite_scheme",
+                        &format!("{}.{}", self.root, self.names.get(switch)),
+                    )
+                    .replace("Temper.Connection", connection);
+                return Ok(("call".into(), 2, code));
             }
             Binding::RequestId { connection, .. } => {
                 if !module_name(connection) {

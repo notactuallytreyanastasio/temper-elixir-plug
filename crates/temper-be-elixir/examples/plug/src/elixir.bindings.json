@@ -1,5 +1,10 @@
 [
   {
+    "kind": "rewrite_on", "module": "Temper.Plug.RewriteOn",
+    "function": "rewriteOn", "connection": "Temper.Plug.Conn",
+    "header": "rewriteHeader", "scheme": "rewriteScheme"
+  },
+  {
     "kind": "request_id", "module": "Temper.Plug.RequestId",
     "function": "requestId", "connection": "Temper.Plug.Conn"
   },

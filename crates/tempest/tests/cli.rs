@@ -3032,7 +3032,7 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(text.contains("Enum.any?(pass, fn pattern ->"));
         let adapters =
             fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
-        assert_eq!(adapters.matches("@behaviour Plug\n").count(), 5);
+        assert_eq!(adapters.matches("@behaviour Plug\n").count(), 6);
         assert!(adapters.contains("defp try_parsers(current, [step | steps], media)"));
         assert!(
             adapters.contains("Temper.A.parser_params(conn.query_params, existing, body, path)")
@@ -5792,6 +5792,88 @@ fn elixir_body_reader_requires_one_call_and_fresh_state() {
             );
         }
     });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_rewrite_checks_selectors_and_connection_ownership() {
+    let rewrite = r#"{"kind":"rewrite_on","module":"Temper.Rewrite","connection":"Temper.Conn","function":"rewriteOn","header":"rewriteHeader","scheme":"rewriteScheme"}"#;
+    let get = r#"{"kind":"conn","module":"Temper.Conn","function":"getHeader","name":"get_req_header","inputs":["req_headers","arg"]}"#;
+    with_library(
+        "elixir-rewrite",
+        &[
+            (
+                "rewrite.temper",
+                include_str!("../../temper-be-elixir/examples/plug/src/rewrite.temper"),
+            ),
+            (
+                "headers.temper",
+                include_str!("../../temper-be-elixir/examples/plug/src/headers.temper"),
+            ),
+        ],
+        |dir| {
+            let root = Path::new(dir);
+            let build = |manifest: &str| {
+                fs::write(root.join("elixir.bindings.json"), format!("[{manifest}]")).unwrap();
+                tempest(&["build", "-w", dir, "-b", "elixir"])
+            };
+            let manifest = format!("{rewrite},{get}");
+            let (status, out, err) = build(&manifest);
+            assert_eq!(status, 0, "{out}{err}");
+            let lib = root.join("temper.out/elixir/a/lib");
+            let text = fs::read_to_string(lib.join("main.ex")).unwrap();
+            let selector = text
+                .split_once("def rewrite_header(")
+                .unwrap()
+                .1
+                .split_once("\n  end")
+                .unwrap()
+                .0;
+            assert!(
+                selector.contains("[value] ->")
+                    && !selector.contains("length(values)")
+                    && !selector.contains("temper_at(values"),
+                "{selector}"
+            );
+            let bindings = fs::read_to_string(lib.join("bindings.ex")).unwrap();
+            for function in ["rewrite_on", "rewrite_header", "rewrite_scheme"] {
+                assert!(
+                    bindings.contains(&format!("Temper.A.{function}(")),
+                    "{bindings}"
+                );
+            }
+            for (invalid, reason) in [
+                (
+                    manifest.replace("rewriteOn", "rewriteHeader"),
+                    "rewrite fold",
+                ),
+                (
+                    manifest.replace("rewriteHeader", "rewriteScheme"),
+                    "rewrite header selector",
+                ),
+                (
+                    manifest.replace("rewriteScheme", "rewriteHeader"),
+                    "rewrite scheme selector",
+                ),
+                (
+                    manifest.replace(rewrite, &rewrite.replace("Temper.Conn", "bad")),
+                    "invalid rewrite connection",
+                ),
+                (
+                    manifest.replace("req_headers", "resp_headers"),
+                    "request header lookup",
+                ),
+                (rewrite.to_string(), "requires get_req_header/2"),
+                (format!("{manifest},{rewrite}"), "duplicate definition"),
+            ] {
+                let (status, out, err) = build(&invalid);
+                assert!(
+                    status != 0 && format!("{out}{err}").contains(reason),
+                    "{reason}: {out}{err}"
+                );
+            }
+        },
+    );
 }
 
 #[cfg(feature = "elixir")]
