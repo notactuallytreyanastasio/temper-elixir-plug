@@ -32,7 +32,8 @@ archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
 loads the compiled middleware application and runs its 153 generated tests
 plus two [request pipeline checks](request_pipeline_cases.exs),
-four [route pipeline checks](route_pipeline_cases.exs), three [Cowboy checks](cowboy_cases.exs), five [router checks](router_cases.exs), two [MIME checks](mime_cases.exs),
+four [route pipeline checks](route_pipeline_cases.exs),
+five [static file checks](static_pipeline_cases.exs), three [Cowboy checks](cowboy_cases.exs), five [router checks](router_cases.exs), two [MIME checks](mime_cases.exs),
 two [multipart budget checks](multipart_budget_cases.exs),
 three [multipart body checks](multipart_body_cases.exs),
 four [multipart header checks](multipart_header_cases.exs),
@@ -50,8 +51,8 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 75 tests include the same two request pipeline checks,
-four route pipeline checks, three Cowboy checks, five router checks,
+status overrides for 418 and 998. Its 80 tests include the same two request pipeline checks,
+four route pipeline checks, five static file checks, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, seventeen Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
@@ -791,6 +792,27 @@ A full span returns 200. A partial span returns 206 using the generated
 connection's byte offsets. The portable cache selector gives a leading
 `vsn=` priority when version caching is enabled. Conditional ETag hits
 return 304 without reading the file body.
+
+### Static file request matrix
+
+Both Mix consumers run the [static file tests](static_pipeline_cases.exs)
+against Plug 1.18.1. Each test creates a temporary asset tree and shares
+the files between the reference and generated pipelines. The comparisons
+check the halt flag and the complete status, header list and body sent
+by the test adapter. A downstream handler returns 404 on fallthrough.
+
+| Requests per consumer | Coverage |
+| ---: | --- |
+| 44 | GET and HEAD with 11 ranges and two accepted encodings. Check binary slices, suffixes, open and oversized ends, malformed ranges and compression bypass. |
+| 80 | Two files, five encoding preferences and two methods. Check original and gzip bytes, a missing gzip sidecar, conditional ETag hits and the position of the version query flag. |
+| 27 | Nine paths or filter configurations across GET, HEAD and POST. Check encoded Unicode, spaces, plus signs, raw allowlists, directories, missing files and other mounts. |
+| 5 | Read, replace and delete a file. Check stale validators, disabled version caching and the default private cache policy when ETag caching is disabled. |
+| 4 | Delegated header callbacks on GET and HEAD. Check the custom content type and that 304 skips both callbacks. |
+
+A header callback can return another module, function and argument tuple.
+The binding passes the same connection to each callback until it receives
+headers to merge. The previous implementation attempted to enumerate the
+second callback and raised a protocol error.
 
 The Mix test sends a binary range through a generated builder and checks
 that a successful response halts before the fallback. Local comparisons
