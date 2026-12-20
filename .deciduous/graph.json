@@ -410,6 +410,16 @@
       "to_change_id": "6de3fb3b-16cf-49d5-b101-f6d1595deac6",
       "weight": 1.0
     },
+    "1088ee0b7a4120985fe6": {
+      "author": "Codex",
+      "created_at": "2026-12-20T11:05:04.053740253+00:00",
+      "edge_id": "1088ee0b7a4120985fe6",
+      "edge_type": "leads_to",
+      "from_change_id": "1cab2a0c-4f53-4b67-8249-7675cd1012d1",
+      "rationale": "Check fields, inspection, generated consumers and adapter identity in fresh VMs",
+      "to_change_id": "569c5327-4307-459b-acf9-e6054df14115",
+      "weight": 1.0
+    },
     "1129384ad50de7895f7b": {
       "author": "Codex",
       "created_at": "2026-12-20T02:04:54.898597958+00:00",
@@ -1328,6 +1338,16 @@
       "from_change_id": "3684c1d4-728e-45e9-bd13-3711567c918e",
       "rationale": "Needed by the shared map fixture and checked against interpreter behavior",
       "to_change_id": "868a1118-66aa-4c16-9eb9-7f90988bcff8",
+      "weight": 1.0
+    },
+    "49d2282421b53086460f": {
+      "author": "Codex",
+      "created_at": "2026-12-20T11:05:04.890927201+00:00",
+      "edge_id": "49d2282421b53086460f",
+      "edge_type": "leads_to",
+      "from_change_id": "569c5327-4307-459b-acf9-e6054df14115",
+      "rationale": "Fresh VM protocol dispatch leaves downstream consolidation and the native package inventory unverified",
+      "to_change_id": "a29e633a-b3ac-49b5-b6d7-4298b2ffbfb6",
       "weight": 1.0
     },
     "4bb84662f145e6cbd8dd": {
@@ -4470,6 +4490,16 @@
       "to_change_id": "172c4494-96b0-42f0-80ff-f42613382fb8",
       "weight": 1.0
     },
+    "e645741d6b60774ba610": {
+      "author": "Codex",
+      "created_at": "2026-12-20T11:03:49.604661121+00:00",
+      "edge_id": "e645741d6b60774ba610",
+      "edge_type": "leads_to",
+      "from_change_id": "eb99e541-faa9-4646-a4d1-5f03572de7f4",
+      "rationale": "Keep public identity stable while moving construction into generated code",
+      "to_change_id": "1cab2a0c-4f53-4b67-8249-7675cd1012d1",
+      "weight": 1.0
+    },
     "e6988637f9819770b83a": {
       "author": "Codex",
       "created_at": "2026-12-20T07:49:37.508643697+00:00",
@@ -5697,6 +5727,20 @@
       "status": "completed",
       "title": "Share each default body and preserve protocol dispatch inside it",
       "updated_at": "2026-12-20T03:18:21.877237712+00:00"
+    },
+    "1cab2a0c-4f53-4b67-8249-7675cd1012d1": {
+      "author": "Codex",
+      "change_id": "1cab2a0c-4f53-4b67-8249-7675cd1012d1",
+      "created_at": "2026-12-20T11:03:13.519610400+00:00",
+      "description": "Upstream plugs pattern-match Plug.Conn by module. Preserve it by default. For native construction require a checked assign and send_resp module plus a matching Unfetched binding. Emit typed struct literals before consumers, use native clause patterns, and redact secrets in Inspect. Keep live adapter handoff explicit at host boundaries.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "2b5a90fa1c6c9602929e6617dcacea49c04bb704"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Select one connection struct per generated binding profile",
+      "updated_at": "2026-12-20T11:03:48.934287675+00:00"
     },
     "1e506739-457e-4f9f-85df-5b332cc9b2a4": {
       "author": "Codex",
@@ -7297,6 +7341,20 @@
       "status": "completed",
       "title": "Lift stable module handles into validated private call signatures",
       "updated_at": "2026-12-20T10:48:25.259135821+00:00"
+    },
+    "569c5327-4307-459b-acf9-e6054df14115": {
+      "author": "Codex",
+      "change_id": "569c5327-4307-459b-acf9-e6054df14115",
+      "created_at": "2026-12-20T11:04:56.850765733+00:00",
+      "description": "Five native tests cover the 27 defaults, both constructors, redacted Inspect, server creation, routing, callbacks, send-once behavior and explicit host test adapter round trip. Fourteen parser checks pass in a third profile with native connection identity. All 72 upstream Plug.Conn functions present in this profile plus run_callbacks/2. Default host matrix stays 309/362. Portable suite 124 each on interpreter and Elixir, Mix 140, local comparisons 204. No assumption of native Mix consolidation or BEAM equivalence.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "e3dd602b0742cd61ccd62cf248111f7e3f752003"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Native connection constructors and Inspect match the checked Plug 1.18.1 cases",
+      "updated_at": "2026-12-20T11:05:03.690325653+00:00"
     },
     "56fe48b3-82fd-405a-8d8a-8754e28fb288": {
       "author": "Codex",
@@ -9323,6 +9381,19 @@
       "title": "Compile Plug.Parsers.JSON with the generated body reader and configurable host decoder",
       "updated_at": "2026-12-20T03:04:16.392251611+00:00"
     },
+    "a29e633a-b3ac-49b5-b6d7-4298b2ffbfb6": {
+      "author": "Codex",
+      "change_id": "a29e633a-b3ac-49b5-b6d7-4298b2ffbfb6",
+      "created_at": "2026-12-20T11:05:04.476240587+00:00",
+      "description": "Build a second generated Mix dependency with the native profile. Verify consolidated Inspect hides secrets, rerun the native pipeline and compare exports including Inspect.Temper.Plug.Conn using the generated application inventory. Keep host coverage separate. Then expand the upstream connection harness to native construction.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Compile native connection profile in Mix and verify consolidated Inspect and exports",
+      "updated_at": "2026-12-20T11:05:04.476240587+00:00"
+    },
     "a2da34bc-ce0e-4ddd-8a7c-8c417a9fa523": {
       "author": "Codex",
       "change_id": "a2da34bc-ce0e-4ddd-8a7c-8c417a9fa523",
@@ -11335,9 +11406,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Introduce an opt-in native connection struct and verify all default fields",
-      "updated_at": "2026-12-20T10:55:21.688353590+00:00"
+      "updated_at": "2026-12-20T11:04:56.476022979+00:00"
     },
     "ec2ae2a2-b66b-4548-8108-e0b1a87eac1b": {
       "author": "Codex",

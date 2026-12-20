@@ -339,6 +339,79 @@ defmodule Reports do
 end
 ```
 
+## Native connection profile
+
+The default build accepts `%Plug.Conn{}` so existing middleware can keep
+its struct patterns. To generate the connection itself, add this entry to
+`elixir.bindings.json` and select the same `unfetched` module on
+`test_connection`.
+
+```json
+{
+  "kind": "connection_struct",
+  "module": "Temper.Plug.Conn",
+  "unfetched": "Temper.Plug.Conn.Unfetched"
+}
+```
+
+The module must already implement the checked `assign/3` and `send_resp/1`
+bindings. The compiler emits the marker first, then the connection and its
+`Inspect` implementation, then clients. The server and test adapters,
+middleware patterns, typespecs and builder imports select this struct together.
+The generated connection delegates map updates to the portable policy.
+Here is the [Temper source](src/maps.temper).
+
+```temper
+export let setEntry<K extends MapKey<K>, V>(
+  source: Map<K, V>, key: K, value: V,
+): Map<K, V> {
+  let result = source.toMapBuilder();
+  result[key] = value;
+  result.toMap()
+}
+```
+
+The compiler emits one map update in `Temper.Middleware`.
+
+```elixir
+def set_entry(source, key, value), do: Map.put(source, key, value)
+```
+
+The binding in `Temper.Plug.Conn` checks the struct and key.
+
+```elixir
+def assign(%Temper.Plug.Conn{} = conn, key, value) when is_atom(key) do
+  %{conn | assigns: Temper.Middleware.set_entry(conn.assigns, key, value)}
+end
+```
+
+Run these commands from this directory with the same Plug dependencies
+on the Elixir code path as in [verify.sh](verify.sh).
+
+```sh
+work=$(mktemp -d)
+elixir native_parser_profile.exs "$work/connection" connection
+temper build -w "$work/connection" -b elixir
+lib="$work/connection/temper.out/elixir/middleware/lib"
+elixir parser_errors.exs native "$lib"
+elixir native_connection.exs "$lib"
+```
+
+[Five connection tests](native_connection.exs) compare 27 field defaults,
+both constructors, the server adapter, inspection and live response delivery.
+The generated module covers all 72 upstream connection exports and adds
+`run_callbacks/2`. Inspection always hides the secret key. As in Plug,
+`limit: :infinity` reveals adapter data. The router test uses a native
+connection from request through response. A second test explicitly copies
+the host fields into the native struct, sends through the original adapter
+and converts the resulting struct and lazy markers back for Plug.Test.
+
+These conversions are fixture code. Upstream middleware with a
+`%Plug.Conn{}` pattern still requires a host connection. The native build
+uses Plug's adapter behaviour, missing adapter and several exception types.
+The default Mix export matrix and upstream suite measure host compatibility.
+The isolated profile has separate checks.
+
 ## Unfetched fields
 
 The [portable formatter](src/unfetched.temper) decides which hint to give
@@ -678,7 +751,9 @@ encoded filenames, upload allocation failure and host callbacks. These
 tests cover both marker identities during routing, cookie handling and query
 fetching. A multipart request transfers a binary file to another process
 before exiting. The test reads the bytes, rejects the stale owner and checks
-cleanup after the final owner exits. The 28 runs are separate from Mix, local and upstream totals.
+cleanup after the final owner exits. The [native connection profile](#native-connection-profile)
+runs these same fourteen tests again, including host markers on a native
+connection. The 42 runs are separate from Mix, local and upstream totals.
 
 ### Exception dispatch
 
@@ -2102,7 +2177,7 @@ result type before writing files.
 ## Remaining work
 
 The [production roadmap](../../ROADMAP.md) tracks outstanding compiler
-and integration work. The port still depends on Plug's connection struct,
+and integration work. The default profile still depends on Plug's connection struct,
 several host adapters and specialized templates. The upstream harness
 excludes CSRFProtection and Debugger.
 Keep signing and encryption in established host libraries.
