@@ -1,0 +1,59 @@
+unless Code.ensure_loaded?(Plug.Conn), do: Mix.install([{:plug, "1.18.1"}])
+Code.require_file("temper.out/elixir/middleware/lib/main.ex", __DIR__)
+Code.require_file("temper.out/elixir/middleware/lib/bindings.ex", __DIR__)
+
+defmodule PipelineBench do
+  @samples 9
+  @runs 20_000
+
+  defp repeat(0, _, last), do: last
+  defp repeat(n, call, _), do: repeat(n - 1, call, call.())
+
+  defp measure(call, expected) do
+    :erlang.garbage_collect()
+    {:reductions, before} = Process.info(self(), :reductions)
+    {micros, ^expected} = :timer.tc(fn -> repeat(@runs, call, nil) end)
+    {:reductions, after_run} = Process.info(self(), :reductions)
+    {1000 * micros / @runs, (after_run - before) / @runs}
+  end
+
+  defp median(list), do: Enum.at(Enum.sort(list), div(length(list), 2))
+
+  defp scenario(name, conn, steps) do
+    reference = fn -> Plug.run(conn, steps) end
+    generated = fn -> Temper.Plug.run(conn, steps) end
+    expected = repeat(1000, reference, nil)
+    ^expected = repeat(1000, generated, nil)
+
+    samples =
+      for i <- 1..@samples do
+        if rem(i, 2) == 1 do
+          {measure(reference, expected), measure(generated, expected)}
+        else
+          candidate = measure(generated, expected)
+          {measure(reference, expected), candidate}
+        end
+      end
+
+    for {label, results} <-
+          Enum.zip(["reference", "generated"], Tuple.to_list(Enum.unzip(samples))) do
+      {times, reductions} = Enum.unzip(results)
+      IO.puts("#{name},#{label},#{median(times)},#{Float.round(median(reductions), 2)}")
+    end
+  end
+
+  def run do
+    IO.puts(
+      "Elixir #{System.version()}, OTP #{System.otp_release()}, schedulers #{System.schedulers_online()}, #{@samples} samples of #{@runs}"
+    )
+
+    IO.puts("case,target,median_ns_per_run,median_reductions_per_run")
+    conn = Plug.Test.conn(:head, "/")
+    identity = &Function.identity/1
+    for n <- [1, 8, 64], do: scenario("unary_#{n}", conn, List.duplicate(identity, n))
+    scenario("module_8", conn, List.duplicate({Plug.Head, []}, 8))
+    scenario("early_halt", conn, [(&Plug.Conn.halt/1) | List.duplicate(identity, 63)])
+  end
+end
+
+PipelineBench.run()
