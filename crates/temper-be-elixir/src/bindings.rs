@@ -71,6 +71,11 @@ enum Binding {
         module: String,
         function: String,
     },
+    FetchCookies {
+        module: String,
+        function: String,
+        response: String,
+    },
     CookieEncoder {
         module: String,
         function: String,
@@ -167,6 +172,9 @@ impl Generator<'_> {
                 | Binding::Conn {
                     module, function, ..
                 }
+                | Binding::FetchCookies {
+                    module, function, ..
+                }
                 | Binding::CookieEncoder {
                     module, function, ..
                 }
@@ -261,6 +269,12 @@ impl Generator<'_> {
                     body = body.replace("Plug.Conn.Status", status);
                     &[("send_file", 3), ("send_file", 4)]
                 }
+                Binding::FetchCookies { .. } => &[
+                    ("fetch_cookies", 1),
+                    ("get_cookies", 1),
+                    ("get_resp_cookies", 1),
+                    ("read_cookie_values", 4),
+                ],
                 Binding::CookieEncoder { .. } => &[
                     ("encode", 1),
                     ("cookie_bytes", 1),
@@ -543,12 +557,16 @@ impl Generator<'_> {
     }
 
     fn header_list(&self, ty: TypeId) -> bool {
+        self.string_pairs(ty, TypeId::STRING)
+    }
+
+    fn string_pairs(&self, ty: TypeId, value: TypeId) -> bool {
         let [pair] = self.p.types.args(ty) else {
             return false;
         };
         self.core_type(ty, "core.type List")
             && self.core_type(*pair, "core.type Pair")
-            && self.p.types.args(*pair) == [TypeId::STRING, TypeId::STRING]
+            && self.p.types.args(*pair) == [TypeId::STRING, value]
     }
 
     // The host supplies an opaque connection type for T. No concrete
@@ -972,6 +990,55 @@ end"
                     .trim_end()
                     .replace("Temper.Portable.invalid_file_path", &target);
                 return Ok(("send_file".into(), 5, body));
+            }
+            Binding::FetchCookies { response, .. } => {
+                let string = TypeId::STRING;
+                if !matches!(sig.params, [headers] if self.core_type(*headers, "core.type List") && self.p.types.args(*headers) == [string])
+                    || !self.core_type(sig.result, "core.type Map")
+                    || self.p.types.args(sig.result) != [string, string]
+                {
+                    return Err("expected (List<String>): Map<String, String>".into());
+                }
+                let overlay = m
+                    .items
+                    .iter()
+                    .find_map(|&id| match self.p.nodes.get(id) {
+                        Node::Function { decl, .. } if self.p.name(decl) == response => Some(decl),
+                        _ => None,
+                    })
+                    .ok_or("missing response cookie overlay")?;
+                let valid = self.p.signature(overlay).is_some_and(|f| {
+                    let [request, changes] = f.params else {
+                        return false;
+                    };
+                    !f.bubbles
+                        && !f.optional.iter().any(|&x| x)
+                        && *request == sig.result
+                        && f.result == sig.result
+                        && self
+                            .p
+                            .types
+                            .nullable_of(string)
+                            .is_some_and(|ty| self.string_pairs(*changes, ty))
+                });
+                if !valid
+                    || !self.p.decls.get(overlay).facts.contains(Facts::EXPORTED)
+                    || !self.p.decls.type_params(overlay).is_empty()
+                    || self.effects.needs(overlay)
+                {
+                    return Err(
+                        "expected exported response cookie overlay accepting nullable values"
+                            .into(),
+                    );
+                }
+                let code = include_str!("fetch_cookies.ex")
+                    .trim_end()
+                    .replace("Temper.Portable.request_cookies", &target)
+                    .replace(
+                        "Temper.Portable.response_cookies",
+                        &format!("{}.{}", self.root, self.names.get(overlay)),
+                    );
+                return Ok(("fetch_cookies".into(), 2, code));
             }
             Binding::CookieEncoder { expiry, .. } => {
                 let string = TypeId::STRING;

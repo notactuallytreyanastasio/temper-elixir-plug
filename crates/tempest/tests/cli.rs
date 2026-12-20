@@ -4468,6 +4468,7 @@ fn elixir_cookie_binding_checks_both_formatters_and_sender_dependency() {
     let callbacks = include_str!("../../temper-be-elixir/examples/plug/src/callbacks.temper");
     let binding = r#"{"kind":"cookie_encoder","module":"Temper.Example.Cookies","function":"encodeCookie","expiry":"cookieExpiry"}"#;
     let sender = r#"{"kind":"send_resp","module":"Temper.Example.Conn","function":"sendResponse","cookie_module":"Temper.Example.Missing"}"#;
+    let fetch = r#"{"kind":"fetch_cookies","module":"Temper.Example.Conn","function":"requestCookies","response":"responseCookies"}"#;
     let decoder = r#"{"kind":"binary_map","module":"Temper.Example.Cookies","function":"decodeCookies","name":"decode"}"#;
     with_library(
         "elixir-cookie",
@@ -4481,6 +4482,19 @@ fn elixir_cookie_binding_checks_both_formatters_and_sender_dependency() {
         ],
         |dir| {
             for (manifest, reason) in [
+                (
+                    fetch.replace("requestCookies", "decodeCookies"),
+                    "expected (List<String>): Map<String, String>",
+                ),
+                (
+                    fetch.replace("responseCookies", "missing"),
+                    "missing response cookie overlay",
+                ),
+                (
+                    fetch.replace("responseCookies", "requestCookies"),
+                    "expected exported response cookie overlay",
+                ),
+                (format!("{fetch},{fetch}"), "duplicate definition"),
                 (
                     decoder.replace("decodeCookies", "encodeCookie"),
                     "expected (String): Map<String, String>",

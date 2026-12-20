@@ -1,5 +1,9 @@
 [
   {
+    "kind": "fetch_cookies", "module": "Temper.Plug.Conn",
+    "function": "requestCookies", "response": "responseCookies"
+  },
+  {
     "kind": "binary_map", "module": "Temper.Plug.Conn.Cookies",
     "function": "decodeCookies", "name": "decode"
   },
