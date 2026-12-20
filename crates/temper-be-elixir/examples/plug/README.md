@@ -687,6 +687,22 @@ JSON and error cases, 108 multipart cases and 18 follow-ups. Of these 288
 requests, 192 use HTTP/1.1 and 96 use HTTP/2. The in-process matrix and
 streaming scenarios below are counted separately.
 
+### Static files over Cowboy
+
+Each connection requests a full 18,432-byte binary, then HEAD, then a
+six-byte range crossing from byte 255 to byte 0 with gzip requested. A
+second HEAD checks the partial length. Both HEAD responses must leave
+the next response readable. The original ETag then triggers a bodyless
+304. A four-byte suffix, a real gzip sidecar and a versioned URL check
+range boundaries, encoded bytes and cache policy. A missing file falls
+through to the router's 404, followed by a one-byte download of NUL.
+
+The ten requests share one connection per protocol and transport.
+Plug 1.18.1 and each replacement build run HTTP/1.1 and HTTP/2 over
+cleartext and TLS, for 120 exchanges across 12 connections. These checks
+cover client-visible headers and bytes. They do not measure kernel
+sendfile usage.
+
 ### Streaming HTTP bodies
 
 The [wire tests](cowboy_http.exs) run the same `/stream` route against
@@ -726,7 +742,7 @@ form POST to the same port must return 201 with the expected body.
 The same three builds accept cleartext HTTP/2 with prior knowledge and
 verified TLS with `h2` negotiated via ALPN. Each build runs three flow-control scenarios
 over each transport, for 18 connections and 36 request streams in this
-group. The parser connections are counted separately.
+group. The parser and static file connections are counted separately.
 The [wire client](cowboy_http.exs) uses the pinned Cowlib frame and header
 codecs. It keeps both HPACK tables across streams on the same socket and
 reads frame lengths independently of TCP and TLS boundaries.
