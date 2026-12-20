@@ -25,6 +25,22 @@ case System.argv() do
     Code.require_file("cowboy_replacement.exs", __DIR__)
 
   ["reference"] ->
+    defmodule EchoRange do
+      def upload_window(header, size) do
+        with [_, first, last, total] <-
+               Regex.run(~r/\Abytes ([0-9]+)-([0-9]+)\/([0-9]+|\*)\z/, header),
+             first = String.to_integer(first),
+             last = String.to_integer(last),
+             total = if(total != "*", do: String.to_integer(total)),
+             true <- size > 0 and last - first + 1 == size and last <= 2_147_483_647,
+             true <- is_nil(total) or (total > last and total <= 2_147_483_647) do
+          %{first: first, last: last, total: total}
+        else
+          _ -> nil
+        end
+      end
+    end
+
     defmodule EchoCalendar do
       def anniversary(start, as_of) do
         with {:ok, first} <- Date.from_iso8601(start),
@@ -756,6 +772,35 @@ defmodule CowboyHTTPTest do
     end
   end
 
+  defp range_cases do
+    for {values, body, result} <- [
+          {["bytes 0-2/9"], <<0, 255, 1>>, {0, 2, 9}},
+          {["bytes 3-6/*"], "🌍", {3, 6, nil}},
+          {[], "abc", nil},
+          {["bytes 0-0/1", "bytes 0-0/1"], "x", nil},
+          {["items 0-1/2"], "xy", nil},
+          {["bytes 2-1/*"], "x", nil},
+          {["bytes 0-1/1"], "ab", nil},
+          {["bytes 0-0/*"], "🌍", nil},
+          {["bytes 0-0/1"], "", nil},
+          {["bytes 0-0/2147483648"], "x", nil},
+          {["bytes 2147483648-2147483648/*"], "x", nil},
+          {["bytes 07-08/9"], "ok", {7, 8, 9}}
+        ] do
+      {status, data} =
+        case result do
+          {first, last, total} ->
+            {200, %{"first" => first, "last" => last, "total" => total, "size" => byte_size(body)}}
+
+          nil ->
+            {422, %{"error" => 422}}
+        end
+
+      {{"/ranges", "application/octet-stream", body, status, data},
+       Enum.map(values, &{"content-range", &1})}
+    end
+  end
+
   defp parser_cases do
     json =
       for {type, body, status, data} <- json_cases() do
@@ -790,7 +835,8 @@ defmodule CowboyHTTPTest do
   defp traced_cases(transport) do
     offset = if transport == :ssl, do: 1, else: 0
 
-    Enum.with_index(parser_cases(), fn item, index ->
+    cases = Enum.map(parser_cases(), &{&1, []}) ++ range_cases()
+    Enum.with_index(cases, fn {item, headers}, index ->
       request_id =
         case rem(index + offset, 4) do
           0 ->
@@ -806,15 +852,15 @@ defmodule CowboyHTTPTest do
             [{"x-request-id", String.pad_trailing("request-#{index}-", 200, "x")}]
         end
 
-      {item, request_id}
+      {item, request_id ++ headers}
     end)
   end
 
   defp check_trace(path, status, request, fields) do
     [id] = for {"x-request-id", value} <- fields, do: value
 
-    case request do
-      [{"x-request-id", supplied}] when byte_size(supplied) >= 20 -> assert id == supplied
+    case List.keyfind(request, "x-request-id", 0) do
+      {"x-request-id", supplied} when byte_size(supplied) >= 20 -> assert id == supplied
       _ -> assert <<_::120>> = Base.url_decode64!(id)
     end
 

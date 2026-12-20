@@ -51,7 +51,7 @@ defmodule EchoRouter do
   plug(:match)
   plug(:dispatch)
 
-  defp trace_parser(%{path_info: [route | _]} = conn, _) when route in ["json", "subscriptions", "anniversaries", "upload"] do
+  defp trace_parser(%{path_info: [route | _]} = conn, _) when route in ["json", "subscriptions", "anniversaries", "upload", "ranges"] do
     conn |> Plug.RequestId.call(@identify) |> Plug.Telemetry.call(@measure)
   end
 
@@ -144,6 +144,18 @@ defmodule EchoRouter do
     conn
     |> Plug.Conn.put_resp_header("location", conn.request_path)
     |> Plug.Conn.send_resp(303, "")
+  end
+
+  post "/ranges" do
+    {:ok, body, conn} = Plug.Conn.read_body(conn)
+    size = byte_size(body)
+
+    with [header] <- Plug.Conn.get_req_header(conn, "content-range"),
+         %{first: first, last: last, total: total} <- EchoRange.upload_window(header, size) do
+      json_response(conn, 200, %{first: first, last: last, total: total, size: size})
+    else
+      _ -> json_response(conn, 422, %{"error" => 422})
+    end
   end
 
   post "/anniversaries" do

@@ -54,3 +54,7 @@ end
 defmodule EchoCalendar do
   defdelegate anniversary(start, as_of), to: Temper.Middleware
 end
+
+defmodule EchoRange do
+  defdelegate upload_window(header, size), to: Temper.Middleware
+end
