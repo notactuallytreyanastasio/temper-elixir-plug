@@ -40,7 +40,7 @@ two [mounted application checks](mounted_pipeline_cases.exs),
 six [static file checks](static_pipeline_cases.exs),
 two [request correlation checks](correlation_pipeline_cases.exs),
 three [form workflows](form_pipeline_cases.exs),
-four [error pipeline checks](error_pipeline_cases.exs),
+six [error pipeline checks](error_pipeline_cases.exs),
 six [cart workflows](cart_pipeline_cases.exs), three [Cowboy checks](cowboy_cases.exs), five [router checks](router_cases.exs), two [MIME checks](mime_cases.exs),
 two [multipart budget checks](multipart_budget_cases.exs),
 three [multipart body checks](multipart_body_cases.exs),
@@ -59,10 +59,10 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 115 tests include the same two request pipeline checks,
+status overrides for 418 and 998. Its 117 tests include the same two request pipeline checks,
 five custom parser checks,
 five multipart pipeline checks,
-four route pipeline checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, four error pipeline checks, six cart workflows, three Cowboy checks, five router checks,
+four route pipeline checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, six error pipeline checks, six cart workflows, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, twenty-two Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
@@ -1284,6 +1284,13 @@ Two more scenarios exercise recovery. A wrapped exception retains the
 updated response header and the supplied stack. A callback raising while
 preparing a 202 prevents delivery. The handler then sends a single 422
 from the original connection without running the failing callback again.
+
+Six nested scenarios check what happens when rendering the error page
+itself fails. The inner handler throws `:render_failed` for each original
+failure. If it throws before sending, the outer handler sends a 500
+without the inner handler’s header. If it throws after sending, the
+inner body, header and original 422 or 500 reach the client. The caller
+observes `:render_failed` in both paths.
 
 Both ordinary callbacks write the same header. The second callback runs first, so
 the first callback supplies the final value. Each test compares the full

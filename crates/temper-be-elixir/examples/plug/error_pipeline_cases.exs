@@ -27,6 +27,13 @@ for {name, handler, api} <- [
         |> @api.send_resp(202, "accepted")
       end
 
+      def call(conn, {:nested, timing, kind}) do
+        conn
+        |> @api.put_private(:renderer_failure, timing)
+        |> @api.put_resp_header("x-stage", "inner")
+        |> call({:before_send, kind})
+      end
+
       def call(conn, {timing, kind}) do
         if timing == :after_send, do: @api.send_resp(conn, 202, "accepted")
 
@@ -40,7 +47,15 @@ for {name, handler, api} <- [
       @impl true
       def handle_errors(conn, %{kind: kind, reason: reason, stack: [_ | _]}) do
         send(self(), {:event, {:handler, kind, reason, conn.status}})
-        @api.send_resp(conn, conn.status, "failed")
+
+        case conn.private[:renderer_failure] do
+          nil ->
+            @api.send_resp(conn, conn.status, "failed")
+
+          timing ->
+            if timing == :after_send, do: @api.send_resp(conn, conn.status, "inner")
+            throw(:render_failed)
+        end
       end
     end
 
@@ -114,6 +129,33 @@ defmodule Consumer.ErrorPipelineTest do
   end
 
   for timing <- [:before_send, :after_send] do
+    test "a nested handler fails #{timing} and the outer handler respects delivery" do
+      for {kind, reason, code} <- [
+            {:error, %Consumer.Rejected{}, 422},
+            {:throw, :cancel, 500},
+            {:exit, :stopped, 500}
+          ] do
+        opts = {:nested, unquote(timing), kind}
+        expected = run(Plug.Test, Plug.Conn, Consumer.ReferenceErrors, opts)
+        actual = run(Temper.Plug.Test, Temper.Plug.Conn, Consumer.GeneratedErrors, opts)
+        assert actual === expected
+        {{:throw, :render_failed}, {status, headers, body}, trace} = actual
+        assert {"x-callback", "first"} in headers
+        inner = {:handler, kind, reason, code}
+        delivery = [{:second, status}, {:first, status}, :sent]
+
+        if unquote(timing) == :before_send do
+          assert {status, body} == {500, "failed"}
+          refute List.keymember?(headers, "x-stage", 0)
+          assert trace == [inner, {:handler, :throw, :render_failed, 500} | delivery]
+        else
+          assert {status, body} == {code, "inner"}
+          assert {"x-stage", "inner"} in headers
+          assert trace == [inner | delivery]
+        end
+      end
+    end
+
     test "error, throw and exit #{timing} preserve callback order and deliver exactly once" do
       for {kind, reason, code} <- [
             {:error, %Consumer.Rejected{}, 422},
