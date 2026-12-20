@@ -40,6 +40,16 @@
       "to_change_id": "2494257c-0289-4a5d-90a0-a1add4e7b430",
       "weight": 1.0
     },
+    "029c1dee64a0e79154ec": {
+      "author": "Codex",
+      "created_at": "2026-12-20T10:48:57.116729979+00:00",
+      "edge_id": "029c1dee64a0e79154ec",
+      "edge_type": "leads_to",
+      "from_change_id": "482dd554-82b2-423c-8a09-3290857aced5",
+      "rationale": "Resume the primary integration benchmark after closing four language gaps",
+      "to_change_id": "4ace2f76-38f0-4936-9e8e-c821d1d9ad2f",
+      "weight": 1.0
+    },
     "02adcfed0fb24697d8a5": {
       "author": "Codex",
       "created_at": "2026-12-20T03:32:52.469464061+00:00",
@@ -238,6 +248,16 @@
       "from_change_id": "470055f3-155b-4124-8235-5b7c579dd716",
       "rationale": "The wrapper selector can match three outcomes while evaluating only the chosen callback.",
       "to_change_id": "57b6848f-bb8c-45c0-9808-b166996b2e48",
+      "weight": 1.0
+    },
+    "0977cc169dba9f296371": {
+      "author": "Codex",
+      "created_at": "2026-12-20T10:48:25.740987333+00:00",
+      "edge_id": "0977cc169dba9f296371",
+      "edge_type": "leads_to",
+      "from_change_id": "5684fedf-aecf-47fe-86c0-a04efd642166",
+      "rationale": "The private deque reader now receives its handle and needs the collection operations",
+      "to_change_id": "8f399e68-15b7-4fd8-9536-7cd9fd54b5dc",
       "weight": 1.0
     },
     "09b8136a49c9dc511d34": {
@@ -1118,6 +1138,16 @@
       "from_change_id": "c2dfe00d-fc09-41ac-8169-50dc490d3a5e",
       "rationale": "Verified whole-group capture propagation and unchanged Plug behavior",
       "to_change_id": "9825273a-2794-4a94-8b25-95d589431c17",
+      "weight": 1.0
+    },
+    "40c253dbf2e29579d6ce": {
+      "author": "Codex",
+      "created_at": "2026-12-20T10:48:25.369275095+00:00",
+      "edge_id": "40c253dbf2e29579d6ce",
+      "edge_type": "leads_to",
+      "from_change_id": "4d776e98-fe87-4dc3-a212-44ee35718075",
+      "rationale": "The generic tally is a stable reference to a changing map",
+      "to_change_id": "5684fedf-aecf-47fe-86c0-a04efd642166",
       "weight": 1.0
     },
     "414b7af1e6babca97512": {
@@ -4090,6 +4120,16 @@
       "to_change_id": "a26e87dd-284f-4aa5-984a-b57290e33d76",
       "weight": 1.0
     },
+    "d513ad6fc44891131977": {
+      "author": "Codex",
+      "created_at": "2026-12-20T10:48:56.898834018+00:00",
+      "edge_id": "d513ad6fc44891131977",
+      "edge_type": "leads_to",
+      "from_change_id": "8f399e68-15b7-4fd8-9536-7cd9fd54b5dc",
+      "rationale": "Myers diff exercises both collections and nested returning loops",
+      "to_change_id": "482dd554-82b2-423c-8a09-3290857aced5",
+      "weight": 1.0
+    },
     "d5ec0d1c4387df5d2a90": {
       "author": "Codex",
       "created_at": "2026-12-20T06:28:52.125330826+00:00",
@@ -6759,6 +6799,20 @@
       "title": "Select opaque reason and stack pairs before reraising native exceptions",
       "updated_at": "2026-12-20T04:08:20.762157329+00:00"
     },
+    "482dd554-82b2-423c-8a09-3290857aced5": {
+      "author": "Codex",
+      "change_id": "482dd554-82b2-423c-8a09-3290857aced5",
+      "created_at": "2026-12-20T10:48:56.647600038+00:00",
+      "description": "The 94-case run has 54 interpreter and Elixir matches, one IR-only pass and 39 remaining translation gaps. No network cases deferred. Passed 15 focused CLI tests, rewritten IR validation and strict Clippy. Plug passed 123 tests on each backend. Regenerated library sources matched the previously verified build exactly.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "ee9fc41715319b1a09d207695b2ef6e8b0b942e2"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify four new shared cases and warning-free Myers diff",
+      "updated_at": "2026-12-20T10:48:56.763780284+00:00"
+    },
     "48934774-f8d2-4ab3-a945-4e02abf53e4c": {
       "author": "Codex",
       "change_id": "48934774-f8d2-4ab3-a945-4e02abf53e4c",
@@ -6869,6 +6923,19 @@
       "title": "Stop a mapped list search on the first accepted callback result",
       "updated_at": "2026-12-20T07:49:37.694077217+00:00"
     },
+    "4ace2f76-38f0-4936-9e8e-c821d1d9ad2f": {
+      "author": "Codex",
+      "change_id": "4ace2f76-38f0-4936-9e8e-c821d1d9ad2f",
+      "created_at": "2026-12-20T10:48:57.014827915+00:00",
+      "description": "Use the pinned Plug 1.18.1 behavior and existing generated test transport. Check assignment timeout, task ownership, response restrictions, default accept headers and unsupported adapters. Keep deprecation metadata and track native connection struct work separately.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Cover the remaining Plug.Conn task assignment and server push calls",
+      "updated_at": "2026-12-20T10:48:57.014827915+00:00"
+    },
     "4bf93d52-efd0-4fa8-aec9-a2b521db29a8": {
       "author": "Codex",
       "change_id": "4bf93d52-efd0-4fa8-aec9-a2b521db29a8",
@@ -6939,9 +7006,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Thread initialized module values into private helper calls",
-      "updated_at": "2026-12-20T10:38:36.117891272+00:00"
+      "updated_at": "2026-12-20T10:48:24.955277138+00:00"
     },
     "4df9dff1-6eed-4333-b770-03dd8d18ba69": {
       "author": "Codex",
@@ -7186,6 +7253,20 @@
       "status": "pending",
       "title": "How should local object state expire?",
       "updated_at": "2026-12-19T17:59:10.883892567+00:00"
+    },
+    "5684fedf-aecf-47fe-86c0-a04efd642166": {
+      "author": "Codex",
+      "change_id": "5684fedf-aecf-47fe-86c0-a04efd642166",
+      "created_at": "2026-12-20T10:48:25.132739335+00:00",
+      "description": "Propagate initialized constructor references backwards over direct private calls, including recursive cycles. Reject escaping, premature or public callers. Keep mutable object identity through the existing state argument, and preserve source spans and bubbling signatures. Validate the transformed shared generics IR.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "3e270cf062410a06bb249bf16b70b98cf26dd4c7"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Lift stable module handles into validated private call signatures",
+      "updated_at": "2026-12-20T10:48:25.259135821+00:00"
     },
     "56fe48b3-82fd-405a-8d8a-8754e28fb288": {
       "author": "Codex",
@@ -8617,6 +8698,20 @@
       "status": "completed",
       "title": "Capture local reducers only when the two arguments are forwarded exactly",
       "updated_at": "2026-12-20T01:31:43.600471932+00:00"
+    },
+    "8f399e68-15b7-4fd8-9536-7cd9fd54b5dc": {
+      "author": "Codex",
+      "change_id": "8f399e68-15b7-4fd8-9536-7cd9fd54b5dc",
+      "created_at": "2026-12-20T10:48:25.520014664+00:00",
+      "description": "Preserve shared aliases without extra processes. Commit f5d1855 uses :queue for FIFO including null values. DenseBitVector omits zero words and keeps the logical length for negative write diagnostics. Compare error behavior to the interpreter.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "0a5ca4b9e27a3d3a0da2bf34fb2bbc76e582d668"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Use OTP queues and growable 32-bit word maps in existing collection state",
+      "updated_at": "2026-12-20T10:48:25.628111011+00:00"
     },
     "8f6502b0-7676-4516-b4eb-2ff68ad88dad": {
       "author": "Codex",

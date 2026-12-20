@@ -8,7 +8,7 @@ for each architectural decision.
 
 | Area | Current evidence | Remaining release criterion |
 | --- | --- | --- |
-| Language semantics | [94 shared cases](tests/conformance.tsv) with 50 interpreter and Elixir matches including all seven mandatory cases, one IR-only match and 43 translation gaps | Resolve or justify each gap, then check coverage beyond this testkit inventory. |
+| Language semantics | [94 shared cases](tests/conformance.tsv) with 54 interpreter and Elixir matches including all seven mandatory cases, one IR-only match and 39 translation gaps | Resolve or justify each gap, then check coverage beyond this testkit inventory. |
 | Plug interop | 52 generated host modules, [302/362 matching exports](examples/plug/API_COVERAGE.md), 127 portable functions, 198 local comparisons, fourteen pipeline tests per profile, 502 upstream tests and 76 doctests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
 | Types and control flow | Sealed struct clauses, protocols with inherited properties and default methods, native functional interfaces, shared checks for nested host callbacks | Cover optional and bubbling callbacks, general dispatch, typed cross-module imports, stateful callbacks and errors. Test warnings on supported Elixir releases. |
 | OTP | Opt-in local actor demo and a generated Plug application with distinct upload worker and cookie cache lifetimes | Map supported semantics to RFC 665 and test lifecycle and failure cases under concurrency. |
@@ -18,11 +18,10 @@ for each architectural decision.
 
 ## Next Plug work
 
-1. Pass stable module bindings to private helpers when every call site
-   can supply the initialized value. The shared `generics` case now reaches
-   the module-level `tally` map builder used by `bump`. A scratch copy with
-   an explicit parameter matched all 17 interpreter lines. Verify the
-   unchanged fixture before counting it as supported.
+1. Complete the remaining `Plug.Conn` functions. Check deprecated task
+   assignment and server push against the pinned release, including
+   adapter failures, default headers and response state restrictions.
+   Track the connection struct separately from function coverage.
 2. Cover shared mutable captures beyond private accumulators. Keep pure
    callbacks free of runtime state and test aliasing across repeated calls.
 3. Expand to arbitrary binaries, iodata and request-body parsers.
@@ -124,6 +123,13 @@ receivers and recovery inside value blocks remain open.
 
 ## Collection coverage
 
+The shared deque and dense bit vector cases pass. The Myers diff fixture
+exercises both collections in a breadth-first search. Its four output
+lines match the interpreter and the generated Elixir runs without warnings.
+A branch that initializes a forward declaration on both paths can omit
+the initial nil. A loop inside a returning branch can discard unused
+outputs when no jump can carry them into an enclosing loop.
+
 The shared list operations fixture matches all 68 interpreter output lines.
 The shared map fixture matches all 47 lines with strict warnings enabled.
 CLI regressions cover shared builders, aliases, nulls, duplicate keys,
@@ -141,8 +147,11 @@ before passing a map through a function boundary.
 
 Both static property fixtures match the interpreter. Shared list builders
 now work through fields, aliases and `Listed` parameters in CLI regressions.
-The `classes` fixture reaches `TypeValue` and the `generics` fixture reaches
-`BlockValue`. Neither fixture has passed end to end.
+The unchanged `generics` fixture matches all 17 interpreter lines. It uses a
+module-level map builder in a private helper that can bubble. A compiler
+test validates the rewritten IR and refuses an early call. CLI tests cover
+two forwarded handles, recursion, shadowed parameter names and escaping
+functions. The `classes` fixture still reaches `TypeValue`.
 Track identity-bearing static objects and interfaces with both static and
 instance members separately.
 

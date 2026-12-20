@@ -451,6 +451,20 @@ The compiler generates host-facing callback modules from an optional
 - Exported functions become `def` and names use snake case. Calls and recursion work within the module.
   Immutable module-level scalar literals become zero-argument functions.
   Private variables confined to initialization become ordinary locals.
+  A private `let` initialized by a constructor can also supply ordinary
+  parameters to private functions. The compiler works backwards through
+  direct calls, including recursion, and checks initialization order.
+  A helper that escapes as a function value, is reachable from a public
+  function or takes optional or generic parameters is outside this pass.
+  The shared generics example produces `defp bump(state, key, tally)`.
+  Both calls receive the same map builder. A failed lookup preserves
+  preceding changes in the returned state.
+- `Deque` uses an OTP `:queue` stored under a per-instance reference.
+  Removing a stored null succeeds. Removing from an empty queue raises.
+  `DenseBitVector` stores 32 bits per nonzero word and tracks its logical
+  length. Reading beyond the end returns false. Setting a distant bit
+  grows the vector, while clearing a missing bit leaves the length alone.
+  Both collections use the existing state argument and support aliases.
 - Local assignments, conditionals, early returns, `while` and `do … while`
   are supported. Tail-recursive loops carry updated bindings. Labelled
   jumps preserve the target loop’s state. A `do … while` with a
