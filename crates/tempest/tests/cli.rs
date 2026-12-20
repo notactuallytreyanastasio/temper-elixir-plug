@@ -2234,6 +2234,62 @@ test("builder casts preserve identity") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_generic_classes_use_nominal_runtime_checks() {
+    let source = r#"
+export interface Effect<T> {}
+export class Plain<T>(public text: String) extends Effect<T> {}
+export class Happened<T>(public event: T) extends Effect<T> {}
+export let describe<T>(e: Effect<T>): String {
+  if (e is Plain<T>) { e.text } else { "*" }
+}
+export let read<T>(e: Effect<T>): String {
+  (e as Plain<T>).text orelse "unknown"
+}
+let text: Effect<Int> = new Plain<Int>("hello");
+let other: Effect<Int> = new Happened<Int>(2);
+console.log("${describe(text)} ${describe(other)} ${read(text)} ${read(other)}");
+export let requireText<T>(e: Effect<T>): String throws Bubble { (e as Plain<T>).text }
+export let recover<T>(e: Effect<T>): String { requireText(e) orelse "miss" }
+let event: Effect<String> = new Happened<String>("message");
+console.log("${recover(text)} ${recover(other)} ${read(event)}");
+"#;
+    with_library("elixir-generic-checks", &[("main.temper", source)], |dir| {
+        let (status, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_eq!(status, 0, "{out}{err}");
+        let root = Path::new(dir);
+        let code = fs::read_to_string(root.join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        assert!(code.contains("if is_struct(e, Plain)"), "{code}");
+        assert!(
+            code.contains("when is_struct(temper_result, Plain)"),
+            "{code}"
+        );
+        for backend in ["interp", "elixir"] {
+            if backend == "elixir" && temper_be_testkit::tool("ELIXIR", "elixir").is_none() {
+                continue;
+            }
+            let (status, out, err) = tempest(&["run", "-b", backend, "-w", dir, "--library", "a"]);
+            assert_eq!(status, 0, "{out}{err}");
+            assert_eq!(out, "hello * hello unknown\nhello miss unknown\n", "{err}");
+        }
+        // A runtime class test cannot establish an arbitrary type argument.
+        for invalid in [
+            "e is Plain<String>",
+            "(e as Plain<String>).text == \"x\" orelse false",
+        ] {
+            let bad = format!("{source}\nexport let invalid(e: AnyValue): Boolean {{ {invalid} }}");
+            fs::write(root.join("main.temper"), bad).unwrap();
+            let (status, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert!(
+                status != 0
+                    && format!("{out}{err}").contains("Type arguments cannot be introduced"),
+                "{invalid}\n{out}{err}"
+            );
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_classes_preserve_aliases_and_dispatch() {
     let source = r#"
 let twice(n: Int): Int { n * 2 }

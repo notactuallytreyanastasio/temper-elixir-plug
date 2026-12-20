@@ -13,8 +13,11 @@ impl Generator<'_> {
         let Some(d) = temper_tmpl::analysis::nominal_decl(self.p, ty) else {
             return Err(self.unsupported(id, "non-class type check"));
         };
-        if !self.local_class(d) || !self.p.decls.type_params(d).is_empty() {
-            return Err(self.unsupported(id, "external or generic type check"));
+        // The frontend rejects checks that introduce type arguments.
+        // Like the interpreter, compare the class declaration at runtime.
+        // All instantiations share the same Elixir struct module.
+        if !self.local_class(d) {
+            return Err(self.unsupported(id, "external or interface type check"));
         }
         Ok(self.module_name(d))
     }
