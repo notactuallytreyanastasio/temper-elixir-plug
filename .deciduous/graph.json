@@ -1400,6 +1400,16 @@
       "to_change_id": "94792105-a7fb-4ddc-91c1-18f6eb60516e",
       "weight": 1.0
     },
+    "289366daf0c40ed797da": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:59:27.778211081+00:00",
+      "edge_id": "289366daf0c40ed797da",
+      "edge_type": "leads_to",
+      "from_change_id": "28c80a5e-8e2c-4d24-8ad7-683903a9ffdc",
+      "rationale": "The bounded read loop works with explicit callbacks. Extend portable callback behavior to reduce adapter code.",
+      "to_change_id": "4ea57462-2d3d-463a-a736-70e59e1c9d39",
+      "weight": 1.0
+    },
     "28dad5bea3060e5b0da6": {
       "author": "Codex",
       "created_at": "2026-12-20T19:08:25.345683389+00:00",
@@ -2968,6 +2978,16 @@
       "from_change_id": "c282e962-2b61-48e8-af8d-1796807d5a60",
       "rationale": "Check status boundaries, payload identity, unsupported responses and failures",
       "to_change_id": "f5f7b40b-f33f-493a-b31d-200926a6a60d",
+      "weight": 1.0
+    },
+    "53f2dd7f08b786a5d914": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:59:26.415256685+00:00",
+      "edge_id": "53f2dd7f08b786a5d914",
+      "edge_type": "leads_to",
+      "from_change_id": "79922c30-696f-451e-9431-61c50f502c66",
+      "rationale": "Distinguish intermediate reads from overflow and verify that interruption cannot publish partial data.",
+      "to_change_id": "58c23c18-d98a-4301-a753-12a516393ae0",
       "weight": 1.0
     },
     "5422fd48380d7f824a6f": {
@@ -8160,6 +8180,16 @@
       "to_change_id": "9b95b7e7-610e-4bae-91b5-548e224efe63",
       "weight": 1.0
     },
+    "e633cf2e508424663c69": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:59:26.823512559+00:00",
+      "edge_id": "e633cf2e508424663c69",
+      "edge_type": "leads_to",
+      "from_change_id": "58c23c18-d98a-4301-a753-12a516393ae0",
+      "rationale": "The reader sees committed bytes before and after worker exit. Both clients read 24576 bytes after retry.",
+      "to_change_id": "28c80a5e-8e2c-4d24-8ad7-683903a9ffdc",
+      "weight": 1.0
+    },
     "e63648306b670e95cc2b": {
       "author": "Codex",
       "created_at": "2026-12-20T04:59:10.230071222+00:00",
@@ -11091,6 +11121,20 @@
       "title": "Generated host tokens interoperate with pinned Plug across request processes",
       "updated_at": "2026-12-20T12:32:24.748562346+00:00"
     },
+    "28c80a5e-8e2c-4d24-8ad7-683903a9ffdc": {
+      "author": "Codex",
+      "change_id": "28c80a5e-8e2c-4d24-8ad7-683903a9ffdc",
+      "created_at": "2026-12-20T22:59:26.630440304+00:00",
+      "description": "43ee3b7, 120c255, 7bb0dd3. 186 tests per backend, 346 host and 153 native Mix checks, 362 exports, 565 replacement tests and 76 doctests. Six disconnects and six stream resets with 12 interim 103s, 102 final responses and unchanged ETags through cancellation and overflow. All six HTTP/2 connections served GET after reset.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "7bb0dd3aa9a05271777e29891d4f1b9751586cff"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Twelve interrupted uploads preserve the prior item and exact-limit retries succeed",
+      "updated_at": "2026-12-20T22:59:27.279131072+00:00"
+    },
     "2956eb96-13cd-4dbc-82a8-f748f43fe986": {
       "author": "Codex",
       "change_id": "2956eb96-13cd-4dbc-82a8-f748f43fe986",
@@ -12943,6 +12987,19 @@
       "title": "Enable typed callback lists for before-send registration",
       "updated_at": "2026-12-19T23:50:38.071970911+00:00"
     },
+    "4ea57462-2d3d-463a-a736-70e59e1c9d39": {
+      "author": "Codex",
+      "change_id": "4ea57462-2d3d-463a-a736-70e59e1c9d39",
+      "created_at": "2026-12-20T22:59:27.530239996+00:00",
+      "description": "Return to the roadmap gap in optional function captures. Exercise imported or local callbacks with defaults and observable side effects, using a Plug-style reader or request transformation as a regression. Recheck shared conformance coverage.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Check callback captures with optional arguments against the interpreter",
+      "updated_at": "2026-12-20T22:59:27.530239996+00:00"
+    },
     "4ea74f75-189a-4a8b-962f-4308c8ca5ed4": {
       "author": "Codex",
       "change_id": "4ea74f75-189a-4a8b-962f-4308c8ca5ed4",
@@ -13487,6 +13544,19 @@
       "status": "completed",
       "title": "Resolve :ets through a checked optional generated store binding",
       "updated_at": "2026-12-20T04:19:48.524569878+00:00"
+    },
+    "58c23c18-d98a-4301-a753-12a516393ae0": {
+      "author": "Codex",
+      "change_id": "58c23c18-d98a-4301-a753-12a516393ae0",
+      "created_at": "2026-12-20T22:59:26.186977041+00:00",
+      "description": "Use a 24 KiB fixture limit so the existing 20 KiB writes fit. Count the terminal chunk and stop reading on the first excess chunk. Preserve draining for the range endpoint. Observe 103 after a partial read and check the previous tag through an independent client.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Count buffered item chunks in Temper and commit only complete in-budget bodies",
+      "updated_at": "2026-12-20T22:59:26.186977041+00:00"
     },
     "59513279-5fc8-484c-96d6-b6e31a5a8ebf": {
       "author": "Codex",
@@ -15113,9 +15183,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Verify aborted and oversized updates never publish partial item bytes",
-      "updated_at": "2026-12-20T22:55:30.017685171+00:00"
+      "updated_at": "2026-12-20T22:59:27.031528211+00:00"
     },
     "79de6d60-a4d6-4a48-bc40-47fb9133fbea": {
       "author": "Codex",

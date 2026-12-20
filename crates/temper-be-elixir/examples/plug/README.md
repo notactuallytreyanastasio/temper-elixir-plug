@@ -30,12 +30,12 @@ compiler path supplied in `TEMPER`.
 It checks SHA-256 digests of nine Hex archives and the upstream source
 archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
-loads the compiled middleware application and runs its 185 generated tests
+loads the compiled middleware application and runs its 186 generated tests
 plus two [request pipeline checks](request_pipeline_cases.exs),
 six [custom parser checks](parser_chain_cases.exs),
 nine [multipart pipeline checks](upload_pipeline_cases.exs),
 four [route pipeline checks](route_pipeline_cases.exs),
-four [catalog checks](negotiation_cases.exs),
+five [catalog checks](negotiation_cases.exs),
 two [saved search checks](search_pipeline_cases.exs),
 two [mounted application checks](mounted_pipeline_cases.exs),
 six [static file checks](static_pipeline_cases.exs),
@@ -67,10 +67,10 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 152 tests include the same two request pipeline checks,
+status overrides for 418 and 998. Its 153 tests include the same two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
-four route pipeline checks, four catalog checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, three session commit checks, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
+four route pipeline checks, five catalog checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, three session commit checks, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, twenty-two Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
@@ -971,6 +971,36 @@ cleartext and verified TLS, upstream Plug and both replacement builds,
 client checks that 204 carries neither a body nor a Content-Length field.
 The [adapter races](#competing-catalog-updates) separately force a
 conflict after both requests have passed validation.
+
+### Interrupted and oversized item updates
+
+The [catalog example](catalog.ex) limits an item to 24 KiB. This is an
+application setting. The [Temper reader](src/range.temper) counts every
+chunk, including the final one. For buffered items it stops at the first
+chunk over budget. The range endpoint uses the same loop and continues
+draining after overflow. Only a complete item within budget reaches the
+conditional write.
+
+Each Mix consumer checks seven exchanges against Plug. The client reads
+the initial item, tries 24,577 and 49,152 bytes, and reads the original
+bytes and tag after each 413. A 24,576-byte PUT succeeds with 204, and
+the final GET must return the full binary.
+
+The [Cowboy client](cowboy_http.exs) sends 8 KiB of a declared 24 KiB
+PUT. A 103 response confirms a partial read before a second client checks
+the original bytes and ETag. The writer disconnects on HTTP/1.1 or resets
+the stream on HTTP/2. The test waits for request process termination and
+checks the stored value again. A new HTTP/2 stream also reads the original
+item on the connection that carried the reset.
+
+The writer then uses a new connection for a one-byte overflow and an
+exact-limit retry. The reader verifies that the 413 left the item intact.
+Both clients verify the full replacement and its new tag after 204.
+
+| Across three builds and both transports | Aborted PUTs | Interim 103s | Completed responses |
+| --- | ---: | ---: | ---: |
+| HTTP/1.1 | 6 | 6 | 48 |
+| HTTP/2 | 6 | 6 | 54 |
 
 ### Static files over Cowboy
 
