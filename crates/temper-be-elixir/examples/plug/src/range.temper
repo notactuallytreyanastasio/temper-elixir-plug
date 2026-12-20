@@ -1,0 +1,20 @@
+let { ... } = import("std/regex");
+
+export class UploadWindow(public first: Int, public last: Int, public total: Int?) {}
+
+let rangePattern = /^bytes (?first=[0-9]+)-(?last=[0-9]+)\/(?total=[0-9]+|\*)$/;
+
+export let uploadWindow(header: String, size: Int): UploadWindow? {
+  parseWindow(header, size) orelse null
+}
+
+let parseWindow(header: String, size: Int): UploadWindow throws Bubble {
+  let groups = rangePattern.find(header).groups;
+  let first = groups["first"].value.toInt32();
+  let last = groups["last"].value.toInt32();
+  let raw = groups["total"].value;
+  let total: Int? = if (raw == "*") { null } else { raw.toInt32() };
+  if (last < first || size <= 0 || last - first != size - 1) { bubble() }
+  if (total != null && total <= last) { bubble() }
+  new UploadWindow(first, last, total)
+}
