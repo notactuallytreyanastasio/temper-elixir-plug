@@ -23,7 +23,7 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 23 generated tests
+loads the compiled middleware application and runs its 24 generated tests
 plus one integration test. The reference VM sees only dependency BEAMs.
 
 For offline runs pass an archive directory to `./verify.sh` containing
@@ -53,11 +53,11 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | head_test.exs | 3 | All tests |
 | method_override_test.exs | 8 | All tests |
 | html_test.exs | 8 | Both tests and all six doctests |
-| conn_test.exs | 92 | Top-level tests with a supported imported or qualified call and arity |
+| conn_test.exs | 99 | Top-level tests with a supported imported or qualified call and arity |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 123 tests and six doctests are separate from the 42 local comparisons. The selection
-omits 43 connection tests, non-HTML doctests and 25 other
+These 130 tests and six doctests are separate from the 45 local comparisons. The selection
+omits 36 connection tests, non-HTML doctests and 25 other
 test files. A mixed test can still use upstream operations for setup or
 assertions. Passing these tests establishes no BEAM byte parity.
 
@@ -77,6 +77,7 @@ assertions. Passing these tests establishes no BEAM byte parity.
 | Plug.Conn.put_status/2 | isUnsent | Update status without changing response state |
 | Plug.Conn.resp/3 | isUnsent | Prepare the status, body and state together |
 | Plug.Conn.send_resp/3 | sendResponse | Call generated resp/3 and send_resp/1 |
+| Plug.Conn.send_file/3,4,5 | invalidFilePath, sendResponse | Reject NUL paths and pass the unchanged range to the original adapter |
 | Plug.Conn.send_chunked/2 | sendResponse | Clear the initial body, run callbacks in `:set_chunked`, and open an adapter stream |
 | Plug.Conn.chunk/2 | Elixir template | Skip empty iodata and propagate adapter replies without flattening the data |
 | Plug.Conn.send_resp/1 | sendResponse | Deliver a prepared response and notify its original owner |
@@ -184,7 +185,7 @@ a module under `Temper.` outside the generated library namespace
 and one exported Temper function. Entries may share a module if their
 Elixir function names and arities do not collide. Functions must have required arguments,
 no bubbles and no explicitly threaded mutable heap. Only `before_send`,
-`run_before_send`, `plug_run` and `send_resp` accept generic functions.
+`run_before_send`, `conn_map`, `plug_run` and `send_resp` accept generic functions.
 
 * `plug_run` requires `<T, S>(T, List<S>, fn (T): Boolean, fn (T, S): T): T`.
   Separate unconstrained parameters keep connections and steps opaque.
@@ -336,8 +337,8 @@ no bubbles and no explicitly threaded mutable heap. Only `before_send`,
   end
   ```
 
-  File comparisons install this runner as one callback in the upstream
-  sender. Ordinary and chunked comparisons call the generated sender directly.
+  The callback order comparison calls all three generated senders directly.
+  It checks the state seen by each callback against the upstream sender.
 
 * `send_resp` requires `<T>(List<fn (T): T>, T, fn (T): T, fn (): Void): T`.
   Temper controls the order of effects. A callback or adapter failure
@@ -384,6 +385,26 @@ no bubbles and no explicitly threaded mutable heap. Only `before_send`,
   Tests cover `:ok`, updated payloads and `{:error, reason}` replies.
   Adapter dispatch, cookie handling and chunk processing still use
   Elixir templates and remain candidates for portable lowering.
+
+* `send_file` requires a `send_resp` binding in the same module. The
+  compiler checks that the exported predicate directly searches the
+  path for a NUL byte. It generates this function from
+  [callbacks.temper](src/callbacks.temper).
+
+  ```elixir
+  def invalid_file_path(path) do
+    (:binary.match(path, "\u{0}") != :nomatch)
+  end
+  ```
+
+  The [file binding](../../src/send_file.ex) accepts arbitrary binary
+  paths. On a sent connection status conversion precedes the state error.
+  Otherwise a NUL path fails before status conversion. The defaults are
+  offset zero and length `:all`. The host clears the body and enters
+  `:set_file` before calling the shared Temper sequence. The original
+  adapter reads the file and supplies the final body and payload.
+  Tests cover binary ranges, short reads, HEAD, changed owners and
+  adapters, failed delivery and the absence of notification on failure.
 
 * `status` accepts an exported nullary function returning a literal
   `List<Pair<Int, String>>` of unique codes in 100..999. The compiler

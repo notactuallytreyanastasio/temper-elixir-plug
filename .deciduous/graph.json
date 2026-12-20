@@ -200,6 +200,16 @@
       "to_change_id": "0efdef68-7aae-4b51-bd80-697c68308f05",
       "weight": 1.0
     },
+    "1b65ff9e95c6b23cdb26": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:20:19.460267703+00:00",
+      "edge_id": "1b65ff9e95c6b23cdb26",
+      "edge_type": "leads_to",
+      "from_change_id": "de936545-1c63-452d-b845-3ff24f6cbb12",
+      "rationale": "Search for NUL without assuming every adapter path is UTF-8",
+      "to_change_id": "d09376a7-0328-461f-a8c6-c97e98c6b6bb",
+      "weight": 1.0
+    },
     "1d50ef5068cfd0ab39a3": {
       "author": "Codex",
       "created_at": "2026-12-20T00:37:44.573043915+00:00",
@@ -428,6 +438,16 @@
       "from_change_id": "b798c957-5f00-4e52-9a0e-27267a936527",
       "rationale": "Verify owner messages, empty and improper iodata, HEAD, errors and adapter payloads",
       "to_change_id": "51007122-285a-4067-bba5-7973c29e9467",
+      "weight": 1.0
+    },
+    "58fba0f3c435a48cf633": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:20:43.599415359+00:00",
+      "edge_id": "58fba0f3c435a48cf633",
+      "edge_type": "leads_to",
+      "from_change_id": "8fd7ead5-307f-4410-bf3a-e07580b1d907",
+      "rationale": "All three send modes still depend on the upstream cookie encoder",
+      "to_change_id": "df7d314c-8450-4b6c-a2f2-003a9fc03308",
       "weight": 1.0
     },
     "594245fc3c6daefd15ba": {
@@ -700,6 +720,16 @@
       "to_change_id": "18b7b973-4b30-43ff-9ca3-c46f5716fbfb",
       "weight": 1.0
     },
+    "8dd841bbf6705d624228": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:20:43.472448498+00:00",
+      "edge_id": "8dd841bbf6705d624228",
+      "edge_type": "leads_to",
+      "from_change_id": "4fa31ca1-40a8-4d3a-9218-b710a23f0663",
+      "rationale": "Test HEAD, offsets, short reads, original owner and adapter, error order and no notification on failure",
+      "to_change_id": "8fd7ead5-307f-4410-bf3a-e07580b1d907",
+      "weight": 1.0
+    },
     "8f448ad3271cc761891d": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T23:34:57.859650038+00:00",
@@ -928,6 +958,16 @@
       "from_change_id": "640dd4c7-817c-4e2b-970e-9fb7afee2412",
       "rationale": "A live map can retain unreachable handles even when old versions are collectible.",
       "to_change_id": "92810755-fb02-4a76-969d-f0e6b060d01d",
+      "weight": 1.0
+    },
+    "b4ae63b8d096e4eaf4aa": {
+      "author": "Codex",
+      "created_at": "2026-12-20T01:20:19.835394402+00:00",
+      "edge_id": "b4ae63b8d096e4eaf4aa",
+      "edge_type": "leads_to",
+      "from_change_id": "d09376a7-0328-461f-a8c6-c97e98c6b6bb",
+      "rationale": "A proven NUL scan can safely consume raw binary filenames",
+      "to_change_id": "4fa31ca1-40a8-4d3a-9218-b710a23f0663",
       "weight": 1.0
     },
     "b6ecfd3708be7513a4a5": {
@@ -2008,6 +2048,23 @@
       "title": "Extend safe callback and block expression support for Plug pipelines",
       "updated_at": "2026-12-20T00:30:49.098247980+00:00"
     },
+    "4fa31ca1-40a8-4d3a-9218-b710a23f0663": {
+      "author": "Codex",
+      "change_id": "4fa31ca1-40a8-4d3a-9218-b710a23f0663",
+      "created_at": "2026-12-20T01:20:19.612716731+00:00",
+      "description": "Reserve arities 3 through 5. Check state and status in upstream order, forward ranges unchanged and share Temper callback ordering, cookie handling, original adapter and owner notification. The host still implements file-specific dispatch.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "85ba35a46b601aac62b004ae44289f2e0d255f99",
+        "files": [
+          "crates/temper-be-elixir/src/send_file.ex"
+        ]
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Require a verified NUL predicate and an existing response sender for file delivery",
+      "updated_at": "2026-12-20T01:20:19.740385101+00:00"
+    },
     "5062317a-389d-41b3-9378-2605646e63db": {
       "author": "Codex",
       "change_id": "5062317a-389d-41b3-9378-2605646e63db",
@@ -2463,6 +2520,20 @@
       "status": "completed",
       "title": "Verify deferred reduction and final state checks through three Plug send modes",
       "updated_at": "2026-12-19T23:54:44.558795502+00:00"
+    },
+    "8fd7ead5-307f-4410-bf3a-e07580b1d907": {
+      "author": "Codex",
+      "change_id": "8fd7ead5-307f-4410-bf3a-e07580b1d907",
+      "created_at": "2026-12-20T01:20:43.346153081+00:00",
+      "description": "All three file arities are generated. The callback comparison calls each generated sender directly. Both upstream variants passed 130 tests and six doctests. 45 differential tests, 25 offline Mix consumer tests, 48 portable checks, 87 CLI tests and strict Clippy passed. Full network-enabled inventory retained 29 matches, one IR-only case and 64 translation gaps.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "e07373465103e2eee5fa4dbe37709534276919b7"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify file delivery with real reads, opaque byte paths and adapter probes",
+      "updated_at": "2026-12-20T01:20:43.406974377+00:00"
     },
     "900fd5f3-91e3-4407-b0c2-cc3fdd8d0987": {
       "author": "Robert  Grayson",
@@ -3014,6 +3085,23 @@
       "title": "Port Plug to Temper with native Elixir interoperability",
       "updated_at": "2026-12-19T23:27:52.520116601+00:00"
     },
+    "d09376a7-0328-461f-a8c6-c97e98c6b6bb": {
+      "author": "Codex",
+      "change_id": "d09376a7-0328-461f-a8c6-c97e98c6b6bb",
+      "created_at": "2026-12-20T01:20:19.164035598+00:00",
+      "description": "The result of indexOf on a nonempty literal with omitted start is only observed through an is StringIndex test. No index or sentinel is needed. Reject empty and explicit-start variants until general search semantics are supported.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "a0155d0d440671b80ca4258d909af6a4766d9ae1",
+        "files": [
+          "crates/temper-be-elixir/src/translate.rs"
+        ]
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Use binary matches for direct literal substring presence checks",
+      "updated_at": "2026-12-20T01:20:19.310688909+00:00"
+    },
     "d0f93c10-4d38-4f49-a963-3319d351db36": {
       "author": "Robert  Grayson",
       "change_id": "d0f93c10-4d38-4f49-a963-3319d351db36",
@@ -3174,9 +3262,22 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Replace upstream send_file with checked generated file delivery",
-      "updated_at": "2026-12-20T01:15:51.390811713+00:00"
+      "updated_at": "2026-12-20T01:20:43.282690697+00:00"
+    },
+    "df7d314c-8450-4b6c-a2f2-003a9fc03308": {
+      "author": "Codex",
+      "change_id": "df7d314c-8450-4b6c-a2f2-003a9fc03308",
+      "created_at": "2026-12-20T01:20:43.533769896+00:00",
+      "description": "Keep header formatting and option order portable where possible. Compare defaults, iodata, fixed universal_time, expiry and max-age with pinned upstream tests. Remove Plug.Conn.Cookies.encode calls from the generated sender and check imports. Track decoding separately.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Port Plug.Conn.Cookies.encode and integrate generated cookie output in response delivery",
+      "updated_at": "2026-12-20T01:20:43.533769896+00:00"
     },
     "e00acb8e-83db-409e-811d-0a89f39916c2": {
       "author": "Codex",
