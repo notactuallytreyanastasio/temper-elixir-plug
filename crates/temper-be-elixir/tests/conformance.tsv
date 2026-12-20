@@ -50,7 +50,7 @@ types-connected-no-connected	pass
 types-int-shifty	pass
 types-list-reduce	pass
 types-map	pass
-algos-myers-diff	New
+algos-myers-diff	pass
 classes-object-literals	Elixir currently requires one module per library
 control-flow-loops	pass
 interfaces-property-members	pass

@@ -69,7 +69,7 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
             ));
         }
     }
-    let (p, joins) = sequence::lower(scalar::lower(init::lower(module_inputs::lower(p))));
+    let (p, mut joins) = sequence::lower(scalar::lower(init::lower(module_inputs::lower(p))));
     let qnames = QNames::derive(&p);
     let p = copies::lower(p, &qnames);
     let [module] = p.modules.as_slice() else {
@@ -113,7 +113,15 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
             if let temper_tmpl::Node::Block { stmts }
             | temper_tmpl::Node::BlockValue { stmts, .. } = p.nodes.get(id)
             {
-                for group in temper_tmpl::analysis::function_groups(&p, p.nodes.list(stmts)) {
+                let children = p.nodes.list(stmts);
+                for (index, &stmt) in children.iter().enumerate() {
+                    if let temper_tmpl::Node::Let { local, init: None } = p.nodes.get(stmt)
+                        && sequence::initialized_in_arms(&p, &children[index + 1..], local)
+                    {
+                        joins.insert(local);
+                    }
+                }
+                for group in temper_tmpl::analysis::function_groups(&p, children) {
                     unstable.extend(group.early);
                 }
             }

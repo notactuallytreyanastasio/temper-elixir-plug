@@ -311,3 +311,35 @@ pub fn lower(p: Program) -> (Program, HashSet<DeclId>) {
     }
     (b.finish(), joins)
 }
+
+// A forward declaration needs no nil binding if both arms immediately
+// define it. Do not cross a loop, an implicit jump or a read of the name.
+pub fn initialized_in_arms(p: &Program, rest: &[NodeId], local: DeclId) -> bool {
+    let n = &p.nodes;
+    let mentions = |expr| {
+        let mut found = false;
+        walk(p, expr, &mut |id| {
+            found |= matches!(n.get(id), Node::Local {local: d} | Node::Assign {local: d, ..} if d == local);
+        });
+        found
+    };
+    let defines = |arm| {
+        n.kids(arm).first().is_some_and(|&id| {
+            matches!(n.get(id), Node::Assign {local: d, value} if d == local && !mentions(value))
+        })
+    };
+    for &stmt in rest {
+        match n.get(stmt) {
+            Node::Let { .. } if !mentions(stmt) => continue,
+            Node::If {
+                cond,
+                then,
+                els: Some(els),
+            } => {
+                return !mentions(cond) && defines(then) && defines(els);
+            }
+            _ => return false,
+        }
+    }
+    false
+}

@@ -7626,6 +7626,37 @@ test("nullable FIFO elements, aliasing and independent handles") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_myers_diff_avoids_unused_branch_and_loop_bindings() {
+    let library =
+        include_str!("../../temper-funtests/cases/algos/myers-diff/myers-diff-lib.temper.md");
+    let main = include_str!("../../temper-funtests/cases/algos/myers-diff/myers-diff.temper.md");
+    with_library(
+        "elixir-myers",
+        &[
+            ("myers-diff-lib.temper.md", library),
+            ("myers-diff.temper.md", main),
+        ],
+        |dir| {
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_none() {
+                return;
+            }
+            let (code, out, err) = tempest(&["run", "-w", dir, "--library", "a", "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert_eq!(out, " Hello,\n-World!\n+Cosmos!\n\n");
+            assert!(!err.contains("warning:"), "{err}");
+            let text =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+            assert!(!text.contains("items = nil"), "{text}");
+            assert!(
+                text.contains("{_, _, _, _, state} = temper_loop."),
+                "{text}"
+            );
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_bits_preserves_shared_state_and_panics() {
     let source = r#"
 test("bit vector aliases grow across word boundaries and clear independently") {

@@ -847,12 +847,20 @@ end"#
     fn branch(&self, id: NodeId, state: &str) -> Code {
         let mut lines = vec![];
         let children = self.p.nodes.kids(id);
-        // A direct return bypasses the branch output. Outside a loop,
-        // no labelled jump can implicitly read the enclosing state.
-        let returns = self.loops.borrow().is_empty()
-            && children
-                .last()
-                .is_some_and(|&last| matches!(self.p.nodes.get(last), Node::Return { .. }));
+        // A direct return bypasses the branch output. Inside a loop,
+        // labelled jumps may still read the enclosing state implicitly.
+        let mut returns = children
+            .last()
+            .is_some_and(|&last| matches!(self.p.nodes.get(last), Node::Return { .. }));
+        if returns && !self.loops.borrow().is_empty() {
+            walk(self.p, id, &mut |node| {
+                if let Node::Break { label } | Node::Continue { label } = self.p.nodes.get(node)
+                    && self.loops.borrow().iter().any(|(outer, _)| *outer == label)
+                {
+                    returns = false;
+                }
+            });
+        }
         for (index, &child) in children.iter().enumerate() {
             let line =
                 self.scoped_stmt(children, index, returns.then_some(&children[index + 1..]))?;
