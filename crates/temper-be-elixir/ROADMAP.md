@@ -8,7 +8,7 @@ for each architectural decision.
 
 | Area | Current evidence | Remaining release criterion |
 | --- | --- | --- |
-| Language semantics | [94 shared cases](tests/conformance.tsv) with 48 interpreter and Elixir matches including all seven mandatory cases, one IR-only match and 45 translation gaps | Resolve or justify each gap, then check coverage beyond this testkit inventory. |
+| Language semantics | [94 shared cases](tests/conformance.tsv) with 49 interpreter and Elixir matches including all seven mandatory cases, one IR-only match and 44 translation gaps | Resolve or justify each gap, then check coverage beyond this testkit inventory. |
 | Plug interop | 32 generated host modules, 96 portable functions, 176 local comparisons, 469 upstream tests and 76 doctests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
 | Types and control flow | Sealed struct clauses, protocols with inherited properties and default methods, native functional interfaces, shared checks for nested host callbacks | Cover optional and bubbling callbacks, general dispatch, typed cross-module imports, stateful callbacks and errors. Test warnings on supported Elixir releases. |
 | OTP | Opt-in local actor demo and a supervised Plug upload service with ownership transfer and cleanup tests | Map supported semantics to RFC 665 and test lifecycle and failure cases under concurrency. |
@@ -18,9 +18,10 @@ for each architectural decision.
 
 ## Next Plug work
 
-1. Preserve old values in eager operands containing postfix updates.
-   Compare the shared labelled-loop fixture with the interpreter, including
-   nested jumps. Do not hoist work out of lazy arms.
+1. Move the response state decision for `send_resp/1` into Temper.
+   Compile proven literal comparisons and action selections into native
+   struct clauses. Check unconfigured, deliverable and final states,
+   including callback and exception ordering.
 2. Move more connection transitions out of Elixir templates. Support
    shared mutable captures and outer assignments in block expressions
    beyond the private accumulator cases.
@@ -35,8 +36,12 @@ for each architectural decision.
 The shared constness fixture matches 16 interpreter lines and compiles
 under `elixirc --warnings-as-errors`. A nested-loop CLI regression checks
 branch selection, a live outer counter, an unused exit index and a shared
-builder write after the loop. Blocks whose updates supply values inside
-larger expressions still need sequencing support.
+builder write after the loop. The shared labelled-loop fixture matches
+all 30 interpreter lines under the same strict compiler check. Two CLI
+regressions exercise eager argument snapshots, successive increments
+and decrements, and nested short-circuit updates with a shared log.
+Postfix effects inside repeated conditions, other lazy value expressions
+and general assignments inside expression blocks remain open.
 
 ## Collection coverage
 

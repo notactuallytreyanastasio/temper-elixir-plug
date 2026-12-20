@@ -314,6 +314,11 @@ The compiler generates host-facing callback modules from an optional
   immediately by a write can use the right-hand side as its initializer
   when the binding is uncaptured and the expression never references it.
   Nested blocks keep loop outputs read later in the block or after it.
+  Local integer postfix updates in eager operands save earlier reads and
+  calls in source order. For example, in `pack(n, n++, n++, n)` starting
+  at 2, the arguments are 2, 2, 3 and 4. The right side of `&&` or `||`
+  updates locals and the shared state only when selected. This lowering
+  excludes repeated loop conditions and general value-producing blocks.
 - The backend handles strings, interpolation, console logging, booleans,
   some nullable operations and basic numeric operations. String traversal
   uses UTF-8 byte offsets and moves by code point. Borrowed offsets inside

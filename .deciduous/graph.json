@@ -70,6 +70,16 @@
       "to_change_id": "d961ff27-6f2e-462c-997b-b32c801d1eee",
       "weight": 1.0
     },
+    "04c50f4730b8caceccad": {
+      "author": "Codex",
+      "created_at": "2026-12-20T07:16:11.444037329+00:00",
+      "edge_id": "04c50f4730b8caceccad",
+      "edge_type": "leads_to",
+      "from_change_id": "6c33041b-2553-43bc-932b-8d2926b7884a",
+      "rationale": "Return to the primary integration benchmark and reduce handwritten connection policy",
+      "to_change_id": "c168c22a-19bc-4ba0-9ec8-371f44cacff8",
+      "weight": 1.0
+    },
     "0511f4e1cfd8feebf6a8": {
       "author": "Codex",
       "created_at": "2026-12-20T01:45:27.937268929+00:00",
@@ -1530,6 +1540,16 @@
       "to_change_id": "6d40b9d2-6399-421b-812f-1a7ed3153ead",
       "weight": 1.0
     },
+    "68e68361fc315be80188": {
+      "author": "Codex",
+      "created_at": "2026-12-20T07:13:38.435488016+00:00",
+      "edge_id": "68e68361fc315be80188",
+      "edge_type": "leads_to",
+      "from_change_id": "693aa1c1-deab-4854-8007-d9d4e4bc11c4",
+      "rationale": "Eager operands need old values to survive rebinding",
+      "to_change_id": "3418da0e-8233-44d9-a046-b2c72f8fa473",
+      "weight": 1.0
+    },
     "6acbb2c2924cf0893a82": {
       "author": "Codex",
       "created_at": "2026-12-20T02:29:18.377691125+00:00",
@@ -2760,6 +2780,16 @@
       "to_change_id": "5e76742d-bc06-46d0-a3f0-cd2f09e6b83d",
       "weight": 1.0
     },
+    "ad7ac14a4b73cf832d93": {
+      "author": "Codex",
+      "created_at": "2026-12-20T07:16:11.270337365+00:00",
+      "edge_id": "ad7ac14a4b73cf832d93",
+      "edge_type": "leads_to",
+      "from_change_id": "3d7aa7fe-57d7-4d82-9c61-5cafc0292dcb",
+      "rationale": "A shared fixture and CLI regressions verify observable state and operand order",
+      "to_change_id": "6c33041b-2553-43bc-932b-8d2926b7884a",
+      "weight": 1.0
+    },
     "ae5c9993531d8c898401": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T23:27:53.512760679+00:00",
@@ -3088,6 +3118,16 @@
       "from_change_id": "193d788d-a2f1-4113-b3b7-885a14754f7a",
       "rationale": "Forwarded headers must occur exactly once.",
       "to_change_id": "ea4f8aa8-fbfc-41eb-8b07-674cf3750b7d",
+      "weight": 1.0
+    },
+    "c39efeb281fcdc8e2989": {
+      "author": "Codex",
+      "created_at": "2026-12-20T07:13:38.940293381+00:00",
+      "edge_id": "c39efeb281fcdc8e2989",
+      "edge_type": "leads_to",
+      "from_change_id": "3418da0e-8233-44d9-a046-b2c72f8fa473",
+      "rationale": "Eager operand snapshots alone would execute updates on skipped paths",
+      "to_change_id": "3d7aa7fe-57d7-4d82-9c61-5cafc0292dcb",
       "weight": 1.0
     },
     "c4d9cc64ee760cd0f198": {
@@ -5022,6 +5062,20 @@
       "title": "Pass seven Plug comparisons and 62 CLI tests",
       "updated_at": "2026-12-19T23:28:29.027783185+00:00"
     },
+    "3418da0e-8233-44d9-a046-b2c72f8fa473": {
+      "author": "Codex",
+      "change_id": "3418da0e-8233-44d9-a046-b2c72f8fa473",
+      "created_at": "2026-12-20T07:13:22.489221073+00:00",
+      "description": "Recognize local Int32 and Int64 snapshots plus an integer add or subtract. Save earlier operands before later updates. Unknown block expressions and repeated loop tests stay unsupported. Keep implicit outer loop state on labelled jumps and drop only proven unread exit bindings.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "7f0f361af47db0cd76e9da4184075902692f5520"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Plan postfix operands backwards and emit their effects in source order",
+      "updated_at": "2026-12-20T07:13:38.265875024+00:00"
+    },
     "34413da2-4a14-41bb-bbe2-4d9591aa96e9": {
       "author": "Codex",
       "change_id": "34413da2-4a14-41bb-bbe2-4d9591aa96e9",
@@ -5161,6 +5215,20 @@
       "status": "completed",
       "title": "Require a matching map membership guard before lowering removal to Map.delete",
       "updated_at": "2026-12-20T01:38:17.701396255+00:00"
+    },
+    "3d7aa7fe-57d7-4d82-9c61-5cafc0292dcb": {
+      "author": "Codex",
+      "change_id": "3d7aa7fe-57d7-4d82-9c61-5cafc0292dcb",
+      "created_at": "2026-12-20T07:13:38.631491070+00:00",
+      "description": "Represent the right side of && and || as an If branch only when it needs sequencing. The skipped path selects the Boolean identity for that branch and keeps incoming locals and heap. Preserve ordinary Elixir short-circuit expressions elsewhere.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "851ffd580d5c6546be0ceb6694afec32d2ab6197"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Retain a separate plan for conditional Boolean effects",
+      "updated_at": "2026-12-20T07:13:38.804986331+00:00"
     },
     "3da04d05-f911-47ee-86f8-6a7386c05d9b": {
       "author": "Robert  Grayson",
@@ -6201,9 +6269,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Sequence value-producing local updates in eager expressions",
-      "updated_at": "2026-12-20T07:07:15.269054957+00:00"
+      "updated_at": "2026-12-20T07:13:22.347730917+00:00"
     },
     "697d9120-fcfc-458d-94f9-7fe6778b6a4d": {
       "author": "Codex",
@@ -6321,6 +6389,20 @@
       "status": "completed",
       "title": "Traverse stored keys for map callbacks and fetch the surviving value",
       "updated_at": "2026-12-20T06:19:03.531304746+00:00"
+    },
+    "6c33041b-2553-43bc-932b-8d2926b7884a": {
+      "author": "Codex",
+      "change_id": "6c33041b-2553-43bc-932b-8d2926b7884a",
+      "created_at": "2026-12-20T07:16:11.114242756+00:00",
+      "description": "All 30 loop lines matched under elixirc --warnings-as-errors. Inventory 49 interpreter matches, one IR-only, 44 translation gaps, no deferrals. Clippy clean and 151 CLI tests passed with unavailable unrelated tools skipped. Plug passed 198 portable checks, 111 Mix and 176 local comparisons, 469 upstream tests and 76 doctests on both implementations. Exact 2316-byte Plug.Head only under the no-metadata profile.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "851ffd580d5c6546be0ceb6694afec32d2ab6197"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Labelled loops and nested short-circuit updates match the interpreter",
+      "updated_at": "2026-12-20T07:16:11.194768777+00:00"
     },
     "6c3c700c-ef07-497b-a5be-4eb10c9cff86": {
       "author": "Codex",
@@ -8061,6 +8143,19 @@
       "status": "completed",
       "title": "Match multipart header and body reads at every split of a two-part binary request",
       "updated_at": "2026-12-20T02:53:53.588075895+00:00"
+    },
+    "c168c22a-19bc-4ba0-9ec8-371f44cacff8": {
+      "author": "Codex",
+      "change_id": "c168c22a-19bc-4ba0-9ec8-371f44cacff8",
+      "created_at": "2026-12-20T07:16:11.365316365+00:00",
+      "description": "Extract proven literal state tests returning opaque actions into native Elixir struct clauses. Keep action calls lazy and exception types and callback order intact. Reject malformed bindings. Exercise custom action selection and compare pending, unset and final states with upstream Plug.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Move send_resp/1 response state selection into Temper",
+      "updated_at": "2026-12-20T07:16:11.365316365+00:00"
     },
     "c1b17213-2ceb-439a-b022-8c13e8776cbc": {
       "author": "Codex",
