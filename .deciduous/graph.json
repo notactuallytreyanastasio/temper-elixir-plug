@@ -80,6 +80,16 @@
       "to_change_id": "42890873-bbf8-41a2-8fde-c14a814c21b6",
       "weight": 1.0
     },
+    "09b8136a49c9dc511d34": {
+      "author": "Codex",
+      "created_at": "2026-12-20T03:13:27.429808004+00:00",
+      "edge_id": "09b8136a49c9dc511d34",
+      "edge_type": "leads_to",
+      "from_change_id": "f8c77aa8-d672-48a0-9083-c68b123ee210",
+      "rationale": "The shared property-members case extends abstract interfaces and also includes default bodies.",
+      "to_change_id": "697d9120-fcfc-458d-94f9-7fe6778b6a4d",
+      "weight": 1.0
+    },
     "0ae8257bb8bf55a56e29": {
       "author": "Codex",
       "created_at": "2026-12-20T01:25:47.569288770+00:00",
@@ -1370,6 +1380,16 @@
       "to_change_id": "52eb4b41-9c1f-40f0-b0b6-5e0c1f54bceb",
       "weight": 1.0
     },
+    "a2341c0e367e229657d4": {
+      "author": "Codex",
+      "created_at": "2026-12-20T03:12:52.007760645+00:00",
+      "edge_id": "a2341c0e367e229657d4",
+      "edge_type": "leads_to",
+      "from_change_id": "cfb7837b-b94d-49c7-be76-14bec788454a",
+      "rationale": "The typed IR already identifies method owners and generic substitutions.",
+      "to_change_id": "2e9f7c16-9441-4e9f-899b-c4778dfd1c40",
+      "weight": 1.0
+    },
     "a23c3fa8d914a430f24d": {
       "author": "Codex",
       "created_at": "2026-12-19T23:54:44.442302892+00:00",
@@ -1768,6 +1788,16 @@
       "from_change_id": "bd3ecbf8-232d-45c4-8551-42fa5556a3cb",
       "rationale": "Replace the upstream dispatcher and run more of the 32 parser tests",
       "to_change_id": "138cd4a6-f427-4741-9aba-dd95bf99c19a",
+      "weight": 1.0
+    },
+    "cad32bd0a43d6d7b3599": {
+      "author": "Codex",
+      "created_at": "2026-12-20T03:13:27.322394167+00:00",
+      "edge_id": "cad32bd0a43d6d7b3599",
+      "edge_type": "leads_to",
+      "from_change_id": "2e9f7c16-9441-4e9f-899b-c4778dfd1c40",
+      "rationale": "Interpreter and Mix checks cover distinct runtime paths.",
+      "to_change_id": "f8c77aa8-d672-48a0-9083-c68b123ee210",
       "weight": 1.0
     },
     "cbfcb88e8c64642425e9": {
@@ -2868,6 +2898,20 @@
       "title": "Fetch request cookies and overlay response values and deletions",
       "updated_at": "2026-12-20T01:38:17.420373233+00:00"
     },
+    "2e9f7c16-9441-4e9f-899b-c4778dfd1c40": {
+      "author": "Codex",
+      "change_id": "2e9f7c16-9441-4e9f-899b-c4778dfd1c40",
+      "created_at": "2026-12-20T03:12:43.668977461+00:00",
+      "description": "Resolve direct overrides from typed IR. Propagate effects from each implementation through the abstract member. Only thread state if an implementation requires it. Use the same dependency analysis for field access through properties (1b5af62). Mix must defer protocol consolidation for test-only implementations in scripts (5c60096). Production keeps the normal consolidation policy.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "52aedd2f597249fddbe274e5b79009860f92bf68"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Compile abstract interface methods as receiver-first Elixir protocols",
+      "updated_at": "2026-12-20T03:12:51.901636834+00:00"
+    },
     "2f28590f-2f62-4d58-b6e9-283ab2f97cf1": {
       "author": "Robert  Grayson",
       "change_id": "2f28590f-2f62-4d58-b6e9-283ab2f97cf1",
@@ -3609,6 +3653,19 @@
       "status": "completed",
       "title": "Port Plug.Conn assignment and private data operations with native map support",
       "updated_at": "2026-12-20T00:54:41.292935303+00:00"
+    },
+    "697d9120-fcfc-458d-94f9-7fe6778b6a4d": {
+      "author": "Codex",
+      "change_id": "697d9120-fcfc-458d-94f9-7fe6778b6a4d",
+      "created_at": "2026-12-20T03:13:27.374961135+00:00",
+      "description": "Verify diamond inheritance, transitive effects, field reads and nullable identity. Emit one implementation per distinct protocol. Keep default method dispatch separate.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Use the shared ancestor traversal for inherited abstract protocols",
+      "updated_at": "2026-12-20T03:13:27.374961135+00:00"
     },
     "6a012755-3ab4-438c-8d53-91fda03c0090": {
       "author": "Codex",
@@ -4854,9 +4911,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Support pure virtual interface dispatch for typed callback contracts",
-      "updated_at": "2026-12-20T03:05:08.165953102+00:00"
+      "updated_at": "2026-12-20T03:12:43.518931186+00:00"
     },
     "d070ee1b-23be-42fc-8a5b-762d5c9b6ee0": {
       "author": "Robert  Grayson",
@@ -5435,6 +5492,20 @@
       "status": "completed",
       "title": "Use portable bracket parsing and interoperable explicit query state",
       "updated_at": "2026-12-20T02:24:44.675064721+00:00"
+    },
+    "f8c77aa8-d672-48a0-9083-c68b123ee210": {
+      "author": "Codex",
+      "change_id": "f8c77aa8-d672-48a0-9083-c68b123ee210",
+      "created_at": "2026-12-20T03:13:27.218090471+00:00",
+      "description": "34 interpreter matches, 1 IR-only and 59 open among 94 cases. Added classes-private-method, classes-object-literals-extra-class, classes-setters and interfaces-pure-virtual. Mixed mutable and pure dispatch, ordered receiver evaluation and field writes pass. Reproduced Protocol.UndefinedError under Mix, verified the fix under warnings as errors and checked production consolidation. Plug checks pass with 54 portable tests per target, 60 Mix consumer tests, 119 comparisons and 246 upstream tests plus 64 doctests.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "5c600968e0846607bee02755031c0e7ed06a7877"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Four more shared cases agree with the interpreter and Mix loads protocol test doubles",
+      "updated_at": "2026-12-20T03:13:27.270181824+00:00"
     },
     "fbe05716-0aee-4a38-adb7-ac92c0974001": {
       "author": "Codex",

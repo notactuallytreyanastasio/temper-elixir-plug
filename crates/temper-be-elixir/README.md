@@ -403,10 +403,46 @@ The compiler generates host-facing callback modules from an optional
   arguments, instance and static methods, fields, getters and setters.
   Empty marker interfaces support message variants with `is` and `as`
   checks against local, non-generic classes.
-- Interface method dispatch, static fields, shared mutable module state,
+- Direct abstract interfaces support generic method dispatch and public
+  field implementations of properties. See the protocol example below.
+- Interface inheritance, default method bodies, static fields, shared mutable module state,
   cross-module imports, most core and
-  standard library APIs, generators, async functions and Mix packaging
+  standard library APIs, generators and async functions
   remain open. Unsupported reachable nodes produce translation errors. Check the source location when available.
+
+## Interface dispatch
+
+A Temper method such as `public applyTo(delta: Int): Int;` on an interface
+`Step` dispatches on the first argument in Elixir. The compiler follows the
+effects of each local implementation. If every implementation is pure,
+the signature is simply `apply_to(receiver, arg1)`. Here a mutable counter
+and an immutable offset implement the same interface. The generated code
+keeps the state convention consistent for callers.
+
+```elixir
+defprotocol Step do
+  def apply_to(receiver, state, arg1)
+end
+
+defimpl Step, for: Counter do
+  def apply_to(receiver, state, arg1), do: Counter.apply_to(state, receiver, arg1)
+end
+
+defimpl Step, for: Offset do
+  def apply_to(receiver, state, arg1), do: {Offset.apply_to(receiver, arg1), state}
+end
+```
+
+An interface getter can read a public immutable field directly. Calls through
+a setter invalidate cached reads of the affected mutable field, including
+through aliases. This analysis assumes one translated library. Adding a
+stateful implementation can change the generated protocol arity.
+
+When a test defines an implementation of a library protocol, the generated
+Mix project disables protocol consolidation in the test environment so
+ExUnit can load it. Production builds keep Mix defaults. A separate consuming
+project that defines its own implementations in test scripts needs to
+configure consolidation in its own Mix project.
 
 ## Isolated state on the BEAM
 
