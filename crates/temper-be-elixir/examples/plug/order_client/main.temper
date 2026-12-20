@@ -1,0 +1,25 @@
+// Keep each backend's connection opaque and return its updated value.
+@connected
+let headers(conn: AnyValue, key: String): List<String>;
+@connected
+let putHeader(conn: AnyValue, key: String, value: String): AnyValue;
+@connected
+let respond(conn: AnyValue, status: Int, body: String): AnyValue;
+@connected
+let halt(conn: AnyValue): AnyValue;
+
+export let requireOrder(conn: AnyValue): AnyValue {
+  let ids = headers(conn, "x-order-id");
+  if (ids.length == 0) {
+    halt(respond(conn, 400, "missing order"))
+  } else if (ids.length != 1) {
+    halt(respond(conn, 422, "ambiguous order"))
+  } else {
+    let id = ids[0];
+    if (id == "") {
+      halt(respond(conn, 400, "empty order"))
+    } else {
+      putHeader(conn, "x-order-id", id)
+    }
+  }
+}
