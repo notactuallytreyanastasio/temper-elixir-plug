@@ -730,6 +730,16 @@
       "to_change_id": "29d68d91-73b7-4b24-98ad-60b7a4e69e41",
       "weight": 1.0
     },
+    "14ee5eda39c090ec097a": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:10:40.263165038+00:00",
+      "edge_id": "14ee5eda39c090ec097a",
+      "edge_type": "leads_to",
+      "from_change_id": "047e31d3-0a69-4577-a246-fdf3c08ca58f",
+      "rationale": "Eliminate transient builder state for wire ordering",
+      "to_change_id": "73b39bf3-d79b-4985-b4b6-8b1b71f41ac0",
+      "weight": 1.0
+    },
     "15bab3dea73edf2e24d9": {
       "author": "Codex",
       "created_at": "2026-12-20T16:07:32.366650218+00:00",
@@ -1000,6 +1010,16 @@
       "to_change_id": "03f669de-578e-4fc4-a387-12c543de7119",
       "weight": 1.0
     },
+    "214fe286acf85cc66687": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:15:03.657658143+00:00",
+      "edge_id": "214fe286acf85cc66687",
+      "edge_type": "leads_to",
+      "from_change_id": "02003bd7-a14a-43e9-979c-1206e7e4b1bb",
+      "rationale": "Cover application callbacks that bypass the default fold",
+      "to_change_id": "f7e52738-bde6-45f3-a22b-e37dfba8c9d4",
+      "weight": 1.0
+    },
     "21f584b153a146a4ab3b": {
       "author": "Codex",
       "created_at": "2026-12-20T07:59:52.261197582+00:00",
@@ -1020,6 +1040,16 @@
       "to_change_id": "9967d119-85b7-4f1b-b5a4-66664d225d99",
       "weight": 1.0
     },
+    "228fba006020f15bc461": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:13:23.620189486+00:00",
+      "edge_id": "228fba006020f15bc461",
+      "edge_type": "leads_to",
+      "from_change_id": "73b39bf3-d79b-4985-b4b6-8b1b71f41ac0",
+      "rationale": "Expose the default conversion as a pure generated function",
+      "to_change_id": "c9984aa2-6be4-49cd-a4e4-802bcb01ccbf",
+      "weight": 1.0
+    },
     "22968c369c81d5e6437b": {
       "author": "Codex",
       "created_at": "2026-12-20T01:31:43.404275241+00:00",
@@ -1038,6 +1068,16 @@
       "from_change_id": "53200ca2-f86a-4eac-8aab-494e177aefe6",
       "rationale": "The router is covered in both output profiles. MIME is absent from both compiled inventories.",
       "to_change_id": "0539bf70-2248-4271-b225-5fee01ccb7c4",
+      "weight": 1.0
+    },
+    "22e0cfdb05c59648f531": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:14:22.076982023+00:00",
+      "edge_id": "22e0cfdb05c59648f531",
+      "edge_type": "leads_to",
+      "from_change_id": "c9984aa2-6be4-49cd-a4e4-802bcb01ccbf",
+      "rationale": "Verify nested fields, unnamed parts, query precedence and file collisions in both subtypes",
+      "to_change_id": "02003bd7-a14a-43e9-979c-1206e7e4b1bb",
       "weight": 1.0
     },
     "231b232f867a6a5c932e": {
@@ -7753,6 +7793,20 @@
       "title": "Generate session accessors on top of generated cookie preparation",
       "updated_at": "2026-12-20T01:53:24.808224169+00:00"
     },
+    "02003bd7-a14a-43e9-979c-1206e7e4b1bb": {
+      "author": "Codex",
+      "change_id": "02003bd7-a14a-43e9-979c-1206e7e4b1bb",
+      "created_at": "2026-12-20T19:14:21.898330677+00:00",
+      "description": "932 scenarios per consumer. Both 156-case portable suites, 208 comparisons, 272 host and 109 native tests passed. 565 upstream tests and 76 doctests per profile across reference, generated, native and replacement. 362 exports and five isolated Cowboy checks matched. New order and name policy lives in Temper with stateless list reversal.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "45a8d57c4b3fa704381032f34d612a9793887282"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Generated multipart conversion matches Plug on 18 new request cases in each consumer",
+      "updated_at": "2026-12-20T19:14:22.268816885+00:00"
+    },
     "025092df-6ff4-4b2d-bbe3-11db92597f9c": {
       "author": "Codex",
       "change_id": "025092df-6ff4-4b2d-bbe3-11db92597f9c",
@@ -7831,9 +7885,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Move multipart parameter ordering and unnamed part handling into Temper",
-      "updated_at": "2026-12-20T19:08:25.153424350+00:00"
+      "updated_at": "2026-12-20T19:14:22.435977341+00:00"
     },
     "04bd7a76-1454-4620-b047-be26b24ea172": {
       "author": "Codex",
@@ -12446,6 +12500,19 @@
       "title": "Merge sorted runs in passes to preserve observable comparator calls",
       "updated_at": "2026-12-20T05:16:23.651083645+00:00"
     },
+    "73b39bf3-d79b-4985-b4b6-8b1b71f41ac0": {
+      "author": "Codex",
+      "change_id": "73b39bf3-d79b-4985-b4b6-8b1b71f41ac0",
+      "created_at": "2026-12-20T19:10:40.044685440+00:00",
+      "description": "A fresh builder reversed exactly once and immediately converted to an immutable list cannot escape. Share the pattern between effect analysis and code generation so multipart conversion can remain a stateless exported binding. Preserve shared builder state elsewhere.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Lower a private reversed list snapshot to a pure list reversal",
+      "updated_at": "2026-12-20T19:10:40.044685440+00:00"
+    },
     "74a8d4a5-9823-40f3-a1bd-9393ef14fd8e": {
       "author": "Codex",
       "change_id": "74a8d4a5-9823-40f3-a1bd-9393ef14fd8e",
@@ -16004,6 +16071,20 @@
       "title": "Compile Plug.Parsers.URLENCODED using the generated reader and query decoder",
       "updated_at": "2026-12-20T02:34:15.059969300+00:00"
     },
+    "c9984aa2-6be4-49cd-a4e4-802bcb01ccbf": {
+      "author": "Codex",
+      "change_id": "c9984aa2-6be4-49cd-a4e4-802bcb01ccbf",
+      "created_at": "2026-12-20T19:13:23.315861408+00:00",
+      "description": "The required params binding checks opaque part and decoder types and a nullable name callback. The Elixir adapter projects tuples and calls the existing query decoder. Custom converters still receive the original list.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "cb7f214ae42a8ed52ef3df514652b5242b1025db"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Keep multipart ordering and absent-name handling in Temper with typed callbacks",
+      "updated_at": "2026-12-20T19:13:23.315861408+00:00"
+    },
     "c9c4277c-fc2e-4196-ac3f-733b419b3ee7": {
       "author": "Codex",
       "change_id": "c9c4277c-fc2e-4196-ac3f-733b419b3ee7",
@@ -17816,6 +17897,19 @@
       "status": "completed",
       "title": "Lower nullable scalar and local guard returns without throw or catch",
       "updated_at": "2026-12-20T07:42:11.927762956+00:00"
+    },
+    "f7e52738-bde6-45f3-a22b-e37dfba8c9d4": {
+      "author": "Codex",
+      "change_id": "f7e52738-bde6-45f3-a22b-e37dfba8c9d4",
+      "created_at": "2026-12-20T19:15:03.318394749+00:00",
+      "description": "Verify reverse part order, extra arguments, connection updates, skipped files, exception wrapping and file cleanup for converter failures under the host and native APIs.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Exercise user-provided multipart converters through the full request pipeline",
+      "updated_at": "2026-12-20T19:15:03.318394749+00:00"
     },
     "f837a062-25ea-4afe-a161-2b7a29f41602": {
       "author": "Codex",
