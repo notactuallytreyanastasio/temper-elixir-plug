@@ -1826,6 +1826,55 @@ console.log("${adjust(4)} ${callback()(5)}");
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_imports_pass_immutable_types_between_dependencies() {
+    let files = [
+        (
+            "data/main.temper",
+            r#"
+@auto("==")
+export class Point(public x: Int) {}
+export let point(x: Int): Point { new Point(x) }
+"#,
+        ),
+        (
+            "math/main.temper",
+            r#"
+let { Point, point } = import("../data");
+export let next(p: Point): Point { point(p.x + 1) }
+"#,
+        ),
+        (
+            "main.temper",
+            r#"
+let { point } = import("./data");
+let { next } = import("./math");
+test("typed imports") {
+  let p = point(41);
+  assert(next(p) == point(42));
+  assert(p.x == 41);
+}
+"#,
+        ),
+    ];
+    with_library("elixir-typed-imports", &files, |dir| {
+        let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_eq!(code, 0, "{out}{err}");
+        let root = Path::new(dir).join("temper.out/elixir/a");
+        let text = fs::read_to_string(root.join("lib/main.ex")).unwrap();
+        assert!(text.contains("Temper.A.Data.point("), "{text}");
+        assert!(!text.contains("temper_id"), "{text}");
+        let tests = fs::read_to_string(root.join("test/main_test.exs")).unwrap();
+        assert!(tests.contains("Temper.A.Data.Point.eq("), "{tests}");
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_imports_resolve_class_owners_and_identity() {
     let files = [
         (

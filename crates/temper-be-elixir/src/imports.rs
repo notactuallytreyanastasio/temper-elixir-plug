@@ -169,13 +169,25 @@ pub(super) fn scalar(ty: TypeId) -> bool {
 
 fn signature(generator: &Generator<'_>, decl: DeclId) -> bool {
     let p = generator.p;
+    // All classes in this dependency pass the same layout checks before
+    // publication. Preserve declaration identity for re-used imported types.
+    let supported = |ty| {
+        scalar(ty)
+            || temper_tmpl::analysis::nominal_decl(p, ty).is_some_and(|owner| {
+                generator.imports.classes.contains_key(&owner)
+                    || p.decls.get(owner).facts.contains(Facts::EXPORTED)
+                        && generator.current.items.iter().any(
+                            |&item| matches!(p.nodes.get(item),Node::Class{decl,..} if decl==owner),
+                        )
+            })
+    };
     !generator.effects.needs(decl)
         && p.decls.type_params(decl).is_empty()
         && p.signature(decl).is_some_and(|s| {
             !s.bubbles
                 && !s.optional.contains(&true)
-                && s.params.iter().copied().all(scalar)
-                && (scalar(s.result)
+                && s.params.iter().copied().all(supported)
+                && (supported(s.result)
                     || s.result == TypeId::VOID
                     || p.decls.get(decl).kind == temper_tmpl::DeclKind::Constructor)
         })
