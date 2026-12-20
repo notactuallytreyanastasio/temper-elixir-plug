@@ -176,11 +176,12 @@ defmodule Consumer.UploadPipelineTest do
 
     pid = request.pid
     assert_receive {:parsed, ^pid, result}, 5000
-    [path] = uploads() -- previous
-    assert File.read!(path) == @payload
+    paths = uploads() -- previous
+    contents = Enum.map(paths, &File.read!/1)
+    assert @payload in contents
     finish(request, exit_mode)
-    removed(path)
-    result
+    Enum.each(paths, &removed/1)
+    {result, List.delete(contents, @payload)}
   end
 
   test "rejected multipart jobs release earlier files and the next request succeeds" do
@@ -195,14 +196,33 @@ defmodule Consumer.UploadPipelineTest do
         chunk <- [1, 1024],
         mode <- [:normal, :kill] do
       run = fn profile ->
-        rejected = lifecycle(profile, tail, limit, chunk, mode)
-        retry = lifecycle(profile, valid, 7, chunk, :normal)
+        {rejected, []} = lifecycle(profile, tail, limit, chunk, mode)
+        {retry, []} = lifecycle(profile, valid, 7, chunk, :normal)
         {rejected, retry}
       end
 
       expected = run.(@reference)
       assert {{^status, _, _}, {201, _, @payload}} = expected
       assert run.(@generated) == expected
+    end
+  end
+
+  test "an oversized second file retains only chunks that fit until request exit" do
+    bytes = :binary.copy(<<0, 255, 128, 1>>, 32_768)
+    tail = "name=other; filename=other.bin\r\n\r\n" <> bytes
+
+    for chunk <- [1024, 131_072], mode <- [:normal, :kill] do
+      expected = lifecycle(@reference, tail, 70_000, chunk, mode)
+      assert {{413, "RequestTooLargeError", _}, [prefix]} = expected
+
+      if chunk == 1024 do
+        assert byte_size(prefix) in 1..69_996
+        assert binary_part(bytes, 0, byte_size(prefix)) == prefix
+      else
+        assert prefix == ""
+      end
+
+      assert lifecycle(@generated, tail, 70_000, chunk, mode) == expected
     end
   end
 end
