@@ -880,6 +880,16 @@
       "to_change_id": "a06afb2f-8e17-427e-983c-f9beab9e30b9",
       "weight": 1.0
     },
+    "44c4f5cf3bac6e1d84ae": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:38:08.010459571+00:00",
+      "edge_id": "44c4f5cf3bac6e1d84ae",
+      "edge_type": "leads_to",
+      "from_change_id": "cc4e2f68-6c0e-4655-9676-9f011f99f42c",
+      "rationale": "Expand upstream Plug coverage",
+      "to_change_id": "6b66d7f5-60ea-4603-ba10-b249340336ad",
+      "weight": 1.0
+    },
     "4548a45b99cfb681764c": {
       "author": "Codex",
       "created_at": "2026-12-20T01:15:51.434745775+00:00",
@@ -1888,6 +1898,16 @@
       "from_change_id": "959c25b2-aa8b-4fc1-b43f-82831d6378fd",
       "rationale": "Preserve escaped separators, existing values and a separate query cache",
       "to_change_id": "aaf13f8f-ee48-4593-a853-93a7090ce681",
+      "weight": 1.0
+    },
+    "861f4ba563b687c61a0f": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:35:16.023175185+00:00",
+      "edge_id": "861f4ba563b687c61a0f",
+      "edge_type": "leads_to",
+      "from_change_id": "7740849b-4be8-43dc-b40d-a3cbb2bfb694",
+      "rationale": "Keep ordering guarantees independent from result shape",
+      "to_change_id": "c6d6a873-9b81-4a0b-b29b-1e966432cc98",
       "weight": 1.0
     },
     "862e356490048f8e5592": {
@@ -2940,6 +2960,16 @@
       "to_change_id": "7390ec80-ebe4-4fb2-a3aa-51d5ac399838",
       "weight": 1.0
     },
+    "c947ff0718f419830463": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:38:07.759197319+00:00",
+      "edge_id": "c947ff0718f419830463",
+      "edge_type": "leads_to",
+      "from_change_id": "ea498529-5f3c-4b96-a577-2bff17fa285f",
+      "rationale": "Checked mutation and read ordering, error recovery, tail results and ExUnit",
+      "to_change_id": "cc4e2f68-6c0e-4655-9676-9f011f99f42c",
+      "weight": 1.0
+    },
     "c9d87ff6f1ab7c933a56": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T19:00:04.383696514+00:00",
@@ -3638,6 +3668,16 @@
       "from_change_id": "fe50e16c-c23c-4e47-85cf-a537f370f181",
       "rationale": "Keep header precedence in Temper",
       "to_change_id": "a888c851-ffb1-44ad-9d17-1b2219226fab",
+      "weight": 1.0
+    },
+    "fadb68c627e14247d841": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:35:21.395663265+00:00",
+      "edge_id": "fadb68c627e14247d841",
+      "edge_type": "leads_to",
+      "from_change_id": "c6d6a873-9b81-4a0b-b29b-1e966432cc98",
+      "rationale": "Only return a pair where both parts are needed",
+      "to_change_id": "ea498529-5f3c-4b96-a577-2bff17fa285f",
       "weight": 1.0
     },
     "fb28a43c12f434ea4970": {
@@ -5894,6 +5934,19 @@
       "title": "Use immutable declaration bounds to elide signed offset wrapping",
       "updated_at": "2026-12-20T04:23:35.563245947+00:00"
     },
+    "6b66d7f5-60ea-4603-ba10-b249340336ad": {
+      "author": "Codex",
+      "change_id": "6b66d7f5-60ea-4603-ba10-b249340336ad",
+      "created_at": "2026-12-20T06:38:07.881187127+00:00",
+      "description": "Generate both secure comparator invocations before the access decision. Preserve binary header behavior, integrate generated connection helpers, use established Plug.Crypto and check compiled dependencies.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Port BasicAuth request decisions and verify full upstream file",
+      "updated_at": "2026-12-20T06:38:07.881187127+00:00"
+    },
     "6b80eacd-3194-441b-93b0-13be1b8d8e66": {
       "author": "Codex",
       "change_id": "6b80eacd-3194-441b-93b0-13be1b8d8e66",
@@ -6109,9 +6162,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Eliminate unchanged state pairs on collection reads while retaining callback effects",
-      "updated_at": "2026-12-20T06:30:02.537750638+00:00"
+      "updated_at": "2026-12-20T06:35:01.676351573+00:00"
     },
     "77b479a4-df1e-42cb-bdb7-0b2bae6d71e3": {
       "author": "Codex",
@@ -7657,6 +7710,20 @@
       "title": "Keep cookie wire formatting in Temper and calendar arithmetic in the host",
       "updated_at": "2026-12-20T01:25:47.434456478+00:00"
     },
+    "c6d6a873-9b81-4a0b-b29b-1e966432cc98": {
+      "author": "Codex",
+      "change_id": "c6d6a873-9b81-4a0b-b29b-1e966432cc98",
+      "created_at": "2026-12-20T06:35:01.768470275+00:00",
+      "description": "Heap access determines effect analysis and callback eligibility. It need not produce another heap. Bind reads in source order before sibling mutations and supply the latest heap to bubble recovery and threaded returns.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "9674ba999abffb12282b8fd6fd71394fb98976be"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Sequence shared collection reads as scalar values",
+      "updated_at": "2026-12-20T06:35:15.789375334+00:00"
+    },
     "c6dd8310-9492-47d3-ab84-d074dc96e5f1": {
       "author": "Codex",
       "change_id": "c6dd8310-9492-47d3-ab84-d074dc96e5f1",
@@ -7782,6 +7849,20 @@
       "status": "completed",
       "title": "Keep the design history in Git",
       "updated_at": "2026-12-19T18:04:07.537148064+00:00"
+    },
+    "cc4e2f68-6c0e-4655-9676-9f011f99f42c": {
+      "author": "Codex",
+      "change_id": "cc4e2f68-6c0e-4655-9676-9f011f99f42c",
+      "created_at": "2026-12-20T06:38:07.603262737+00:00",
+      "description": "Clippy clean. 144 CLI passes. Strict inventory 47 matches of 94, 1 IR-only and 46 translation gaps, zero deferred. 97 tests per target, 109 Mix, 173 local, 459 upstream plus 76 doctests per variant. No claim of full parity.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "caf9e7124e16a63617a23327084a51c690e16efe"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Collection result shapes verified with interpreter, Plug and CLI regressions",
+      "updated_at": "2026-12-20T06:38:07.683128068+00:00"
     },
     "ccbbc1fc-bc5c-4f4b-9416-25baaac83b1d": {
       "author": "Codex",
@@ -8405,6 +8486,20 @@
       "status": "completed",
       "title": "Expose binary decoders with a checked string map result",
       "updated_at": "2026-12-20T01:31:43.276029915+00:00"
+    },
+    "ea498529-5f3c-4b96-a577-2bff17fa285f": {
+      "author": "Codex",
+      "change_id": "ea498529-5f3c-4b96-a577-2bff17fa285f",
+      "created_at": "2026-12-20T06:35:16.308531727+00:00",
+      "description": "List, map and string mutations and stateful map visits need only the new heap. Reconstruct nil at threaded function boundaries. Keep the result for removals, allocations and transformations.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "caf9e7124e16a63617a23327084a51c690e16efe"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Return state alone for private Void collection writes",
+      "updated_at": "2026-12-20T06:35:21.229398720+00:00"
     },
     "ea4f8aa8-fbfc-41eb-8b07-674cf3750b7d": {
       "author": "Codex",

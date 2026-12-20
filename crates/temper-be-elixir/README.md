@@ -343,6 +343,13 @@ The compiler generates host-facing callback modules from an optional
   chains use one sequence of `<>` operators for trailing literals and
   local reads. Shared prefixes and effectful operands keep their evaluation
   boundaries.
+- Shared list, map and string builders sequence reads before later
+  argument mutations. For example, `before = temper_list_size(state, xs)`
+  saves the current length. A subsequent `xs.add(5)` emits
+  `state = temper_list_insert(state, xs, [5], nil)`. Only operations
+  producing a value alongside new state, such as removing an element,
+  need both outputs locally. Threaded functions still return
+  `{result, state}`, including `{nil, state}` for a final Void mutation.
 - A `StringBuilder` has a tagged reference. Aliases, fields and function
   arguments share its entry in the explicit state map. Equality and type
   checks use the reference and tag alone. Each append prepends a binary

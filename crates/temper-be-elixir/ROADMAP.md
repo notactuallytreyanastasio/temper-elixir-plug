@@ -18,9 +18,9 @@ for each architectural decision.
 
 ## Next Plug work
 
-1. Distinguish reads of shared collection state from writes. Avoid
-   constructing and matching an unchanged state tuple for each lookup.
-   Keep the state available to callbacks and error recovery paths.
+1. Exercise the BasicAuth policy against upstream tests. Keep both
+   credential comparisons in the established Plug.Crypto implementation
+   and check their evaluation order in the generated module.
 2. Move more connection transitions out of Elixir templates. Support
    shared mutable captures and outer assignments in block expressions
    beyond the private accumulator cases.
@@ -36,7 +36,10 @@ The shared list operations fixture matches all 68 interpreter output lines.
 The shared map fixture matches all 47 lines with strict warnings enabled.
 CLI regressions cover shared builders, aliases, nulls, duplicate keys,
 copies, immutable snapshots and callbacks that update the source during
-iteration. Arbitrary native maps lack insertion order. Ordered traversal
+iteration. Ordered scalar reads precede subsequent argument writes.
+Void builder mutations return only updated state internally. Tests check
+tail returns, recovery after a mutating key expression and native ExUnit
+read isolation. Arbitrary native maps lack insertion order. Ordered traversal
 across public `Map` parameters remains unsupported.
 The generated Plug library still uses native `Map.put`, `Map.merge` and
 `Enum.into` for connection updates. See the [ABI limits](README.md)
