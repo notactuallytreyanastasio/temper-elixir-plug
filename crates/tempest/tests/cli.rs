@@ -9359,6 +9359,57 @@ fn elixir_error_handlers_check_policy_types_and_generated_dependencies() {
                     "{reason}: {out}{err}"
                 );
             }
+            assert!(code.contains("&Plug.Exception.status/1"));
+            assert!(!code.contains("@fallback_to_any"));
+            fs::write(
+                root.join("status.temper"),
+                include_str!("../../temper-be-elixir/examples/plug/src/status.temper"),
+            )
+            .unwrap();
+            let status_binding =
+                r#"{"kind":"status","module":"Temper.Codes","function":"statuses"}"#;
+            let config = r#""protocol":{"module":"Temper.Fault","function":"exceptionStatus","status":"Temper.Codes"}"#;
+            let configured = manifest.replacen('{', &format!("{{{config},"), 1);
+            let full = format!("{configured},{status_binding}");
+            let (status, out, err) = build(&full);
+            assert_eq!(status, 0, "{out}{err}");
+            let code =
+                fs::read_to_string(root.join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
+            for expected in [
+                "defprotocol Temper.Fault do",
+                "@fallback_to_any true",
+                "defimpl Temper.Fault, for: Any",
+                "&Temper.Fault.status/1",
+                "Temper.Codes.code(",
+                "Temper.A.exception_status(",
+            ] {
+                assert!(code.contains(expected), "{code}");
+            }
+            for (invalid, reason) in [
+                (configured, "requires status binding"),
+                (
+                    full.replace("Temper.Fault", "Other.Exception"),
+                    "conflicting exception protocol",
+                ),
+                (
+                    full.replace("Temper.Fault", "Temper.Conn"),
+                    "conflicting exception protocol",
+                ),
+                (
+                    full.replace("Temper.Codes", "Temper.Fault.Any"),
+                    "conflicting exception protocol",
+                ),
+                (
+                    full.replace("exceptionStatus", "errorResponse"),
+                    "expected exception status selector",
+                ),
+            ] {
+                let (status, out, err) = build(&invalid);
+                assert!(
+                    status != 0 && format!("{out}{err}").contains(reason),
+                    "{reason}: {out}{err}"
+                );
+            }
             let signature = source.split_once(" {\n").unwrap().0;
             for invalid in [
                 signature.replace("fn (): R", "fn (T): R"),

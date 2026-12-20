@@ -77,6 +77,18 @@ impl Generator<'_> {
         ))
     }
 
+    // Only an explicit host binding may give unrelated BEAM terms a fallback.
+    pub(crate) fn render_protocol(name: &str, methods: &str, fallback: Option<&str>) -> String {
+        let Some(body) = fallback else {
+            return format!("defprotocol {name} do\n{}\nend", indent(methods));
+        };
+        format!(
+            "defprotocol {name} do\n  @fallback_to_any true\n{}\nend\n\ndefimpl {name}, for: Any do\n{}\nend",
+            indent(methods),
+            indent(body)
+        )
+    }
+
     pub(super) fn protocol(&self, id: NodeId, decl: DeclId, members: Kids) -> Code {
         let p = self.p;
         let name = self.names.get(decl);
@@ -144,10 +156,7 @@ impl Generator<'_> {
                 defaults.push(function.definition(&head, params, &args, body)?);
             }
         }
-        let mut code = format!(
-            "defprotocol {name} do\n{}\nend",
-            indent(&methods.join("\n"))
-        );
+        let mut code = Self::render_protocol(name, &methods.join("\n"), None);
         if !defaults.is_empty() {
             code.push_str("\n\n");
             code.push_str(

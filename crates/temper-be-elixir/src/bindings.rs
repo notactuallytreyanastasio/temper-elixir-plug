@@ -12,6 +12,14 @@ mod iodata;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+struct ExceptionProtocol {
+    module: String,
+    function: String,
+    status: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct AdapterReply {
     function: String,
     advanced: String,
@@ -267,6 +275,7 @@ enum Binding {
         function: String,
     },
     ErrorHandler {
+        protocol: Option<ExceptionProtocol>,
         module: String,
         function: String,
         connection: String,
@@ -1674,9 +1683,61 @@ end"#
                     | Binding::CookieEncoder { .. }
             )
         });
-        let text = modules
+        // Reserve both names after all implicit client modules have been added.
+        let mut reserved: HashSet<String> = modules.keys().map(|name| name.to_string()).collect();
+        let mut protocols = Vec::new();
+        for binding in &bindings {
+            let Binding::ErrorHandler {
+                protocol: Some(config),
+                ..
+            } = binding
+            else {
+                continue;
+            };
+            let name = &config.module;
+            if !module_name(name)
+                || name == self.root
+                || name.starts_with(&format!("{}.", self.root))
+                || !reserved.insert(name.clone())
+                || !reserved.insert(format!("{name}.Any"))
+            {
+                return Err(format!(
+                    "{FILE}: invalid or conflicting exception protocol {name:?}"
+                ));
+            }
+            if !matches!(
+                definitions.get(&(&config.status, "code".to_owned(), 1)),
+                Some(Binding::Status { .. })
+            ) {
+                return Err(format!(
+                    "{FILE}: exception protocol requires status binding in {}",
+                    config.status
+                ));
+            }
+            let (decl, _, _, sig) = self
+                .exported_binding(m, &config.function)
+                .map_err(|e| format!("{FILE}: exception protocol {}: {e}", config.function))?;
+            if !self.p.decls.type_params(decl).is_empty()
+                || sig.result != TypeId::INT32
+                || !matches!(sig.params, [TypeId::BOOLEAN, resolve] if self.matches_callback(*resolve, &[], TypeId::INT32))
+            {
+                return Err(format!(
+                    "{FILE}: expected exception status selector (Boolean, fn (): Int): Int"
+                ));
+            }
+            let body = include_str!("exception_fallback.ex")
+                .trim_end()
+                .replace(
+                    "Temper.Portable.exception_status",
+                    &format!("{}.{}", self.root, self.names.get(decl)),
+                )
+                .replace("Temper.Status.code", &format!("{}.code", config.status));
+            protocols.push(Self::render_protocol(name,
+                "@type action :: %{label: String.t(), handler: {module(), atom(), list()}}\n@spec status(t()) :: integer()\ndef status(exception)\n@spec actions(t()) :: [action()]\ndef actions(exception)", Some(&body)));
+        }
+        let text = protocols
             .into_iter()
-            .map(|(module, mut functions)| {
+            .chain(modules.into_iter().map(|(module, mut functions)| {
                 if let Some(values) = states.get(module) {
                     functions.insert(0, format!("@unsent [{values}]"));
                 }
@@ -1684,7 +1745,7 @@ end"#
                     "defmodule {module} do\n{}\nend\n",
                     indent(&functions.join("\n\n"))
                 )
-            })
+            }))
             .collect::<Vec<_>>()
             .join("\n");
         Ok(Some(HostModule {
@@ -3238,6 +3299,7 @@ end"
                 return Ok(("put_resp_cookie".into(), 4, code));
             }
             Binding::ErrorHandler {
+                protocol,
                 connection,
                 wrapper,
                 ..
@@ -3264,6 +3326,15 @@ end"
                     .replace(
                         "Temper.Connection.put_status(",
                         &format!("{connection}.put_status("),
+                    )
+                    .replace(
+                        "&Plug.Exception.status/1",
+                        &format!(
+                            "&{}.status/1",
+                            protocol
+                                .as_ref()
+                                .map_or("Plug.Exception", |p| p.module.as_str())
+                        ),
                     )
                     .replace("[Temper.Wrapper,", &format!("[{wrapper},"));
                 return Ok(("__catch__".into(), 6, code));
