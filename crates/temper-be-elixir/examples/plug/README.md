@@ -156,6 +156,51 @@ its Inspect implementation and the default unfetched fields. The connection, ses
 test adapter suites import the generated test client. Other suites may still
 use Plug.Test during setup.
 
+## Whole-package byte comparison
+
+[The checked matrix](PACKAGE_BEAM.md) covers all 60 modules in the
+checksum-verified Plug 1.18.1 Hex package. Run `./verify.sh` for the
+integration tests and the comparison. To repeat just the byte check from
+this directory, provide an unpacked Hex package and a Mix build directory
+whose `lib` contains compiled `mime`, `plug_crypto` and `telemetry` apps.
+
+```sh
+work=$(mktemp -d)
+elixir native_parser_profile.exs "$work/replacement" replacement
+temper build -w "$work/replacement" -b elixir
+./compare_package.sh /path/to/unpacked/plug "$work/replacement" /path/to/build/lib
+```
+
+[The script](compare_package.sh) exposes only those three dependencies
+and starts fresh compilers twice per implementation and profile. It
+compiles the upstream multipart module with `erlc` before compiling
+each library with `elixirc`. The upstream legacy adapter warns about
+the absent optional Cowboy dependency. Generated code must compile
+without warnings. Both packages use the original module names and
+retain their own source paths and line positions.
+
+* Full uses `ERL_COMPILER_OPTIONS=deterministic`.
+* Lean uses `ERL_COMPILER_OPTIONS='[deterministic,no_line_info]'` and
+  `elixirc --no-docs --no-debug-info`.
+
+[The checker](package_beam.exs) rejects unstable files, including the
+seven extra generated modules. It checks the 362 upstream public exports
+and compares the matrix with the committed version. Review any change
+under the pinned CI toolchain before appending `--write` to the command
+and inspecting the resulting Git diff.
+
+Of 60 modules, 19 match byte for byte in lean builds and none in full
+builds. One additional lean module, the `Plug.Exception` protocol, differs
+only in its retained `Dbgi` chunk and matches after `:beam_lib.strip/1`.
+The other 40 have different `Code` chunks. Even identical instructions can
+refer to different literals and imports, so behavior needs its own tests.
+
+For example, `Plug.Conn.Status` had equal instructions but a different
+order of inferred clauses in the Elixir checker chunk (`ExCk`). Iterating
+the default and custom maps directly preserves the upstream order and
+produces an exact lean match. Full builds still differ in documentation,
+debug information and line numbers.
+
 ## Comparing upstream BEAM files
 
 After testing behavior, `./verify.sh` runs [a separate comparison](compare_upstream_beam.exs)

@@ -13,16 +13,14 @@ for each architectural decision.
 | Types and control flow | Sealed struct clauses, protocols with inherited properties and default methods, native functional interfaces, shared checks for nested host callbacks | Cover optional and bubbling callbacks, general dispatch, typed cross-module imports, stateful callbacks and errors. Test warnings on supported Elixir releases. |
 | OTP | Opt-in local actor demo and a generated Plug application with distinct upload worker and cookie cache lifetimes | Map supported semantics to RFC 665 and test lifecycle and failure cases under concurrency. |
 | Code generation | Local value replacement, branch bounds for integer offsets, explicit shared state, native ExUnit | Verify aliasing and exceptional paths against the interpreter. Compare generated code with idiomatic Elixir. |
-| BEAM parity | [Thirteen upstream Plug comparisons](examples/plug/README.md#comparing-upstream-beam-files) with stable exports and exact bytes for Plug.Head and seven exceptions when docs, debug info and line numbers are disabled, two small connection modules and equivalent portable encoder builds | Keep a reproducible comparison with pinned toolchains and report debug metadata separately from functional differences. |
+| BEAM parity | [Whole-package comparison](examples/plug/PACKAGE_BEAM.md) checks repeatability and 362 exports across 60 modules. Exact matches cover 19 lean builds and zero full builds. [Thirteen focused comparisons](examples/plug/README.md#comparing-upstream-beam-files) remain separate. | Investigate 40 differing Code chunks and track metadata differences independently. |
 | Delivery | Standalone scripts, generated Mix projects, path dependency test, pinned Linux CI, [multipart](examples/plug/README.md#multipart-body-benchmark), [dispatch](examples/plug/README.md#pipeline-benchmark) and [prefix benchmarks](examples/plug/README.md#prefix-benchmark) | Verify Hex registry consumption, expand the CI version matrix, document migrations and test the release checklist. |
 
 ## Next Plug work
 
-1. Extend the controlled BEAM comparison to the entire replacement
-   application under the original names. Measure all 60 upstream modules
-   separately with and without metadata, record differing chunks and
-   identify which differences come from remaining compatibility templates.
-   Keep the existing thirteen-module benchmark as a separate regression.
+1. Trace the differing Code and literal tables for Plug.Conn.Unfetched
+   and Plug.MethodOverride back to generated helpers and bindings. Keep
+   portable semantics and public types covered while replacing templates.
    Verify a real Mix dependency tree that selects the local replacement.
 2. Cover shared mutable captures beyond private accumulators. Keep pure
    callbacks free of runtime state and test aliasing across repeated calls.
