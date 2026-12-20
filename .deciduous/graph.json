@@ -1460,6 +1460,16 @@
       "to_change_id": "2f28590f-2f62-4d58-b6e9-283ab2f97cf1",
       "weight": 1.0
     },
+    "2faf4f5dfabb8dee3a49": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:32:17.215883835+00:00",
+      "edge_id": "2faf4f5dfabb8dee3a49",
+      "edge_type": "leads_to",
+      "from_change_id": "640218d9-96e4-4904-a18b-8cfe2d6104d8",
+      "rationale": "Verify ordered responses and stream recovery",
+      "to_change_id": "85118627-f4ce-4dd5-9eff-a7bdb3e06b63",
+      "weight": 1.0
+    },
     "2fea0ff8bce84f8b0981": {
       "author": "Codex",
       "created_at": "2026-12-20T06:30:02.596648469+00:00",
@@ -3148,6 +3158,16 @@
       "from_change_id": "9dc88811-0e00-4358-8950-bf42c5e89be5",
       "rationale": "Check direct and dynamic Access errors and compare compiled modules",
       "to_change_id": "2a9a5c58-5d81-4dd6-bb71-65e037441646",
+      "weight": 1.0
+    },
+    "67c34c1a052caacdf10e": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:30:52.513920258+00:00",
+      "edge_id": "67c34c1a052caacdf10e",
+      "edge_type": "leads_to",
+      "from_change_id": "f48c5499-f305-4c94-b7e7-9038b8713695",
+      "rationale": "Verify ordering by observing the protocol before sending data",
+      "to_change_id": "640218d9-96e4-4904-a18b-8cfe2d6104d8",
       "weight": 1.0
     },
     "67e5dd1a841125f93c3e": {
@@ -7909,6 +7929,16 @@
       "rationale": "A shared project configuration keeps the integration scoped to this checkout.",
       "to_change_id": "f6c8704a-37e5-4edc-b9cb-3c508f970f5f",
       "weight": 1.0
+    },
+    "ffc86a7c86afa2087cfe": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:32:19.383674948+00:00",
+      "edge_id": "ffc86a7c86afa2087cfe",
+      "edge_type": "leads_to",
+      "from_change_id": "85118627-f4ce-4dd5-9eff-a7bdb3e06b63",
+      "rationale": "Extend coverage of early failure and recovery to shared language semantics",
+      "to_change_id": "074fffa9-f333-44fe-b32a-f6385d1f5b53",
+      "weight": 1.0
     }
   },
   "nodes": {
@@ -8146,6 +8176,19 @@
       "status": "completed",
       "title": "Propagate local copies before Elixir emission",
       "updated_at": "2026-12-19T22:36:04.851949057+00:00"
+    },
+    "074fffa9-f333-44fe-b32a-f6385d1f5b53": {
+      "author": "Codex",
+      "change_id": "074fffa9-f333-44fe-b32a-f6385d1f5b53",
+      "created_at": "2026-12-20T19:32:18.902638884+00:00",
+      "description": "Compare observable failures and recovery against interpreter and other backends for semantics-broken, errors and semantics-type-checked-locals. Preserve static diagnostics, argument evaluation and side effects. Verify the full shared matrix and Plug regressions.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Close shared conformance gaps around invalid expressions and recovered type errors",
+      "updated_at": "2026-12-20T19:32:18.902638884+00:00"
     },
     "079e0291-5f25-458d-b8c0-df7261ed2556": {
       "author": "Codex",
@@ -12083,6 +12126,19 @@
       "title": "Port query encoding with custom callbacks and nested map and list handling",
       "updated_at": "2026-12-20T02:29:18.008632363+00:00"
     },
+    "640218d9-96e4-4904-a18b-8cfe2d6104d8": {
+      "author": "Codex",
+      "change_id": "640218d9-96e4-4904-a18b-8cfe2d6104d8",
+      "created_at": "2026-12-20T19:30:51.731986272+00:00",
+      "description": "Use staged sends to distinguish automatic 100 from the parser 103 hint and final 201. For unsupported text/plain send no bytes and require 415 first. Request HTTP/1.1 connection closure explicitly and require HTTP/2 stream reset followed by a successful form on the same socket.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Withhold the request body until the adapter returns 100 Continue",
+      "updated_at": "2026-12-20T19:30:51.731986272+00:00"
+    },
     "640dd4c7-817c-4e2b-970e-9fb7afee2412": {
       "author": "Robert  Grayson",
       "change_id": "640dd4c7-817c-4e2b-970e-9fb7afee2412",
@@ -13459,6 +13515,20 @@
       "status": "completed",
       "title": "Compile unmodified plug_cowboy and the consumer router in offline production Mix",
       "updated_at": "2026-12-20T15:10:19.300654843+00:00"
+    },
+    "85118627-f4ce-4dd5-9eff-a7bdb3e06b63": {
+      "author": "Codex",
+      "change_id": "85118627-f4ce-4dd5-9eff-a7bdb3e06b63",
+      "created_at": "2026-12-20T19:32:16.720536296+00:00",
+      "description": "Fixed and chunked HTTP/1.1 and HTTP/2, cleartext and verified TLS across three Cowboy builds. 186 final responses plus 18 Continue and 36 Early Hints. Reference 3 checks and both replacements 5 each. Precompiled replacement matches 362 exports and passes 565 tests and 76 doctests.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "8bb0cb22ee82a3a107ae972afe69ac1d704a5f0c"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Continue precedes both Early Hints and the first two request bytes, while rejected requests skip it",
+      "updated_at": "2026-12-20T19:32:17.627066285+00:00"
     },
     "86018918-77d7-43ba-ad32-4ad8ad15e048": {
       "author": "Codex",
@@ -18155,9 +18225,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Compare Expect 100-continue handling before and after starting a request body",
-      "updated_at": "2026-12-20T19:28:56.034330563+00:00"
+      "updated_at": "2026-12-20T19:32:18.235391687+00:00"
     },
     "f4afc6cb-3cee-4a5c-9078-ac1a2fa9c235": {
       "author": "Codex",
