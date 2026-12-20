@@ -650,6 +650,74 @@ defmodule PlugParityTest do
     end
   end
 
+  test "cookie decoding preserves arbitrary byte pairs in keys and values" do
+    for a <- 0..255, b <- 0..255 do
+      header = <<" ", a, b, "=first;k=", a, b, "  ;last=ok">>
+
+      assert Temper.Plug.Conn.Cookies.decode(header) === Plug.Conn.Cookies.decode(header),
+             inspect({a, b})
+    end
+  end
+
+  test "cookie decoding skips invalid segments and keeps the first valid duplicate" do
+    parts = [
+      "",
+      " ",
+      "x",
+      "x=",
+      "=v",
+      "x=first  ",
+      " x=second",
+      "\tx= =z",
+      " x =wrong",
+      "x=a\tb",
+      "x=a\rb",
+      "x=a\nb",
+      "x=a\vb",
+      "x=a\fb",
+      "x=\0",
+      "X=upper",
+      "東京=😀",
+      <<255, 61, 128>>,
+      "other=a,b"
+    ]
+
+    for a <- parts, b <- parts, c <- parts do
+      header = a <> ";" <> b <> ";" <> c
+
+      assert Temper.Plug.Conn.Cookies.decode(header) === Plug.Conn.Cookies.decode(header),
+             inspect(header)
+    end
+
+    for module <- [Temper.Plug.Conn.Cookies, Plug.Conn.Cookies] do
+      assert_raise FunctionClauseError, fn -> module.decode(["a=b"]) end
+      large = :binary.copy(<<128>>, 65_536)
+      assert module.decode("k=" <> large <> " ;x=end") == %{"k" => large, "x" => "end"}
+    end
+  end
+
+  test "generated response cookies round trip through the generated decoder" do
+    for method <- [:get, :head] do
+      run = fn sender, cookies ->
+        sent =
+          conn(method, "/")
+          |> Plug.Conn.put_resp_cookie("token", "x=y",
+            path: "/page",
+            secure: true,
+            same_site: "Lax"
+          )
+          |> sender.send_resp(200, "")
+
+        [header] = sender.get_resp_header(sent, "set-cookie")
+        cookies.decode(header)
+      end
+
+      result = run.(Temper.Plug.Conn, Temper.Plug.Conn.Cookies)
+      assert result === run.(Plug.Conn, Plug.Conn.Cookies)
+      assert %{"token" => "x=y", "path" => "/page", "SameSite" => "Lax"} = result
+    end
+  end
+
   test "cookie encoding preserves host defaults, opaque bytes, and attribute order" do
     assert Temper.Plug.Conn.Cookies.encode("k") === Plug.Conn.Cookies.encode("k")
 

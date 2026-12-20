@@ -102,23 +102,15 @@ defmodule Upstream do
     end)
   end
 
-  defp body("conn/cookies", forms) do
-    # The round trip still uses upstream decode/1.
-    Enum.reject(forms, &match?({:test, _, ["decode cookies" | _]}, &1))
-  end
-
   defp body(_, forms), do: forms
 
   defp cookie_examples(root, work) do
     {_, {:defmodule, _, [_, [do: {:__block__, _, forms}]]}} =
       read!(root, "lib/plug/conn/cookies.ex")
 
-    [doc] =
-      for {:@, _, [{:doc, _, [text]}]} <- forms,
-          is_binary(text),
-          String.contains?(text, "iex> encode("),
-          do: text
-
+    docs = for {:@, _, [{:doc, _, [text]}]} <- forms, is_binary(text), do: text
+    [_, _] = docs
+    doc = Enum.join(docs, "\n\n")
     path = Path.expand("cookies.md", work)
     File.write!(path, doc)
     path
@@ -146,8 +138,7 @@ defmodule Upstream do
 
   defp redirect({:import, _, [{:__aliases__, _, [:Plug, :Conn, :Cookies]}]}, "conn/cookies") do
     quote do
-      import Plug.Conn.Cookies, only: [decode: 1]
-      import Temper.Plug.Conn.Cookies, only: [encode: 1, encode: 2]
+      import Temper.Plug.Conn.Cookies, only: [decode: 1, encode: 1, encode: 2]
     end
   end
 
@@ -210,7 +201,7 @@ defmodule Upstream do
           {Plug.Conn, Temper.Plug.Conn, @conn}
 
         "conn/cookies" ->
-          {Plug.Conn.Cookies, Temper.Plug.Conn.Cookies, [encode: 1, encode: 2]}
+          {Plug.Conn.Cookies, Temper.Plug.Conn.Cookies, [decode: 1, encode: 1, encode: 2]}
 
         "conn/status" ->
           {Plug.Conn.Status, Temper.Plug.Conn.Status, [code: 1, reason_atom: 1, reason_phrase: 1]}
@@ -277,6 +268,7 @@ defmodule Upstream do
       false = {Plug.Conn.Cookies, :encode, 2} in imports
       {_, encoder} = List.keyfind(modules, Temper.Plug.Conn.Cookies, 0)
       {:ok, {_, [imports: cookie_calls]}} = :beam_lib.chunks(encoder, [:imports])
+      true = {Temper.Middleware, :decode_cookies, 1} in cookie_calls
       true = {Temper.Middleware, :encode_cookie, 9} in cookie_calls
       true = {Temper.Middleware, :cookie_expiry, 8} in cookie_calls
       false = Enum.any?(cookie_calls, &match?({Plug.Conn.Cookies, _, _}, &1))
@@ -338,7 +330,7 @@ defmodule Upstream do
         count
       end
 
-    [3, 8, 8, 99, 12, 14, 6] = counts
+    [3, 8, 8, 99, 12, 16, 6] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = ExUnit.run()
     true = total == Enum.sum(counts)
   end
