@@ -5,6 +5,9 @@ use serde::Deserialize;
 use std::collections::{BTreeMap, HashSet};
 use temper_tmpl::{Facts, Module, Node, TypeId};
 
+#[path = "read_body.rs"]
+mod read_body;
+
 const FILE: &str = "elixir.bindings.json";
 
 #[derive(Deserialize)]
@@ -62,6 +65,10 @@ enum Binding {
         module: String,
         function: String,
         field: String,
+    },
+    ReadBody {
+        module: String,
+        function: String,
     },
     PlugForward {
         module: String,
@@ -259,6 +266,7 @@ impl Generator<'_> {
                     module, function, ..
                 }
                 | Binding::SendFile { module, function }
+                | Binding::ReadBody { module, function }
                 | Binding::PlugForward { module, function }
                 | Binding::PlugRun { module, function }
                 | Binding::Status { module, function }
@@ -305,6 +313,7 @@ impl Generator<'_> {
                     &[(&merge, 2)]
                 }
                 Binding::Plug { .. } => &[("init", 1)],
+                Binding::ReadBody { .. } => &[("read_body", 1)],
                 Binding::PlugRun { .. } => &[
                     ("run", 2),
                     ("run_steps", 3),
@@ -941,6 +950,7 @@ impl Generator<'_> {
                 | Binding::RunBeforeSend { .. }
                 | Binding::SendResp { .. }
                 | Binding::PlugRun { .. }
+                | Binding::ReadBody { .. }
                 | Binding::PlugSession { .. }
                 | Binding::ConnMap { .. }
                 | Binding::ConnSession { .. }
@@ -1124,6 +1134,14 @@ end"
                     "def {name}(%Plug.Conn{{}} = conn, {args}){guard} do\n  %{{conn | {field}: {target}(conn.{field}, {args})}}\nend"
                 );
                 return Ok((name.into(), sig.params.len(), text));
+            }
+            Binding::ReadBody { .. } => {
+                if !self.reader_signature(self.p.decls.type_params(decl), &sig) {
+                    return Err("expected opaque connection, state, options and result types with reader and update callbacks".into());
+                }
+                self.forwards_read_state(params, body)
+                    .ok_or("expected one read forwarding options and the returned adapter state")?;
+                return Ok(("read_body".into(), 2, read_body::READER.into()));
             }
             Binding::PlugForward { .. } => {
                 let valid = matches!(sig.params, [path, script, requested]

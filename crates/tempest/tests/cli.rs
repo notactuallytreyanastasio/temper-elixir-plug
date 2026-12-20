@@ -2998,6 +2998,10 @@ fn elixir_plug_string_and_branch_semantics() {
         assert_eq!(adapters.matches("@behaviour Plug").count(), 3);
         assert!(adapters.contains("defmodule Temper.Plug.Session do"));
         assert!(adapters.contains("Temper.A.commit_session("));
+        assert!(adapters.contains("case adapter.read_req_body(state, opts) do"));
+        assert!(adapters.contains("{tag, data, %{conn | adapter: {adapter, next}}}"));
+        assert!(!adapters.contains("Temper.A.read_body("));
+        assert!(!adapters.contains("Plug.Conn.read_body("));
         let project =
             fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/mix.exs")).unwrap();
         assert!(project.contains(r#"{:plug, "~> 1.18.1"}"#), "{project}");
@@ -4575,6 +4579,57 @@ fn elixir_file_delivery_requires_a_proven_nul_check_and_matching_sender() {
                 &code,
                 &format!("{bindings},{extra}"),
                 &format!("send_file/{arity}"),
+            );
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_body_reader_requires_one_call_and_fresh_state() {
+    let source = include_str!("../../temper-be-elixir/examples/plug/src/body.temper");
+    let binding = r#"{"kind":"read_body","module":"Temper.Conn","function":"readBody"}"#;
+    let call = "read(state, options, update)";
+    with_library("elixir-body", &[], |dir| {
+        for (code, manifest, reason) in [
+            (
+                source.replace("advance(conn, next)", "advance(conn, state)"),
+                binding.to_owned(),
+                "expected one read",
+            ),
+            (
+                source.replace(call, &format!("{call}; {call}")),
+                binding.to_owned(),
+                "expected one read",
+            ),
+            (
+                source.replace("advance(conn, next)", "conn"),
+                binding.to_owned(),
+                "expected one read",
+            ),
+            (
+                source
+                    .replace("options: O", "options: S")
+                    .replace("S, O, update:", "S, S, update:"),
+                binding.to_owned(),
+                "expected opaque connection",
+            ),
+            (
+                source.to_owned(),
+                format!("{binding},{binding}"),
+                "duplicate definition",
+            ),
+        ] {
+            fs::write(Path::new(dir).join("body.temper"), code).unwrap();
+            fs::write(
+                Path::new(dir).join("elixir.bindings.json"),
+                format!("[{manifest}]"),
+            )
+            .unwrap();
+            let (status, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert!(
+                status != 0 && format!("{out}{err}").contains(reason),
+                "{reason}: {out}{err}"
             );
         }
     });

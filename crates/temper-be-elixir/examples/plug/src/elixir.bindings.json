@@ -1,5 +1,8 @@
 [
   {
+    "kind": "read_body", "module": "Temper.Plug.Conn", "function": "readBody"
+  },
+  {
     "kind": "plug_session", "module": "Temper.Plug.Session",
     "function": "commitSession", "connection": "Temper.Plug.Conn"
   },
