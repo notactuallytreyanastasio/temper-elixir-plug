@@ -4553,6 +4553,52 @@ fn elixir_literal_search_requires_nonempty_needle_and_default_start() {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_return_guards_select_lazily_without_throwing() {
+    let source = r#"
+export let select(first: Boolean, later: fn (): Boolean): Int {
+  if (first) { return 1; }
+  if (later()) { return 2; }
+  3
+}
+"#;
+    let checks = r#"
+test("later conditions run only on fallthrough") {
+  let skipped: fn (): Boolean = fn (): Boolean { console.log("should never run"); false };
+  assert(select(true, skipped) == 1);
+  assert(select(false, fn (): Boolean { true }) == 2);
+  assert(select(false, fn (): Boolean { false }) == 3);
+}
+"#;
+    with_library(
+        "elixir-return-guards",
+        &[("guards.temper", source), ("guards.test.temper", checks)],
+        |dir| {
+            let (status, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(status, 0, "{out}{err}");
+            let generated =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+            assert!(
+                generated.contains("cond do")
+                    && generated.contains("later.() -> 2")
+                    && !generated.contains(":temper_return"),
+                "{generated}"
+            );
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let (status, out, err) =
+                    tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                assert_eq!(status, 0, "{out}{err}");
+                assert!(
+                    !format!("{out}{err}").contains("should never run"),
+                    "{out}{err}"
+                );
+                assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_file_delivery_requires_a_proven_nul_check_and_matching_sender() {
     let source = include_str!("../../temper-be-elixir/examples/plug/src/callbacks.temper");
     let file = r#"{"kind":"send_file","module":"Temper.Example","function":"invalidFilePath"}"#;

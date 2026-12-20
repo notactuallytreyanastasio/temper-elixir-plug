@@ -252,11 +252,12 @@ impl Generator<'_> {
 }
 
 impl Generator<'_> {
-    // A tail chain of local predicate calls can use cond without
-    // evaluating later callbacks. Do not lift bindings out of any branch.
-    pub(super) fn predicate_chain(&self, mut stmt: NodeId) -> Option<String> {
+    // A sequence of single-return guards can share a lazy cond with
+    // the final if/else. Never move work out of a test or a branch.
+    pub(super) fn predicate_chain<'a>(&'a self, mut stmts: &'a [NodeId]) -> Option<String> {
         use Node::*;
         let n = &self.p.nodes;
+        let guards = stmts.len() > 1;
         let simple = |id| matches!(n.get(id), Local { .. }) || self.scalar_literal(id);
         let returned = |id| match n.get(id) {
             Return {
@@ -265,26 +266,27 @@ impl Generator<'_> {
             _ => None,
         };
         let mut clauses = vec![];
-        while let If {
-            cond,
-            then,
-            els: Some(other),
-        } = n.get(stmt)
-        {
-            let ([yes], [no]) = (n.kids(then), n.kids(other)) else {
-                return None;
+        while let [stmt, rest @ ..] = stmts {
+            let If { cond, then, els } = n.get(*stmt) else {
+                break;
             };
-            let CallValue {
-                callee,
-                args,
-                may_bubble: false,
-            } = n.get(cond)
-            else {
-                return None;
+            let [yes] = n.kids(then) else { return None };
+            stmts = match els {
+                Some(other) if rest.is_empty() => n.kids(other),
+                Some(other) if !n.kids(other).is_empty() => return None,
+                _ => rest,
             };
-            if !matches!(n.get(callee), Local { .. }) || !n.list(args).iter().all(|&id| simple(id))
-            {
-                return None;
+            match n.get(cond) {
+                CallValue {
+                    callee,
+                    args,
+                    may_bubble: false,
+                } if matches!(n.get(callee), Local { .. })
+                    && n.list(args).iter().all(|&id| simple(id)) => {}
+                // Keep the dedicated membership optimization for a single
+                // nested conditional. Only extend tests on early-return paths.
+                _ if guards && self.simple_condition(cond) => {}
+                _ => return None,
             }
             let mut lines = vec![];
             let test = self.render(cond, &mut lines).ok()?;
@@ -292,13 +294,26 @@ impl Generator<'_> {
                 return None;
             }
             clauses.push(format!("{test} -> {}", returned(*yes)?));
-            stmt = *no;
         }
+        let [fallback] = stmts else { return None };
         if clauses.len() < 2 {
             return None;
         }
-        clauses.push(format!("true -> {}", returned(stmt)?));
+        clauses.push(format!("true -> {}", returned(*fallback)?));
         Some(format!("cond do\n{}\nend", indent(&clauses.join("\n"))))
+    }
+
+    fn simple_condition(&self, id: NodeId) -> bool {
+        use Node::*;
+        let n = &self.p.nodes;
+        match n.get(id) {
+            Local { .. } => true,
+            Or { left, right } | And { left, right } => {
+                self.simple_condition(left) && self.simple_condition(right)
+            }
+            Op { args, .. } => n.list(args).iter().all(|&arg| self.simple_condition(arg)),
+            _ => self.scalar_literal(id),
+        }
     }
 
     // Temper lowers a tail-position disjunction to a chain of returning

@@ -454,6 +454,13 @@ impl Generator<'_> {
         {
             return fold.map(|code| indent(&code));
         }
+        if !main
+            && !self.threaded
+            && stmts.len() > 1
+            && let Some(chain) = self.predicate_chain(stmts)
+        {
+            return Ok(indent(&chain));
+        }
         if !main && let Some(value) = self.pair_delete(stmts).or_else(|| self.concatenate(stmts)) {
             return Ok(indent(&self.result(&value)));
         }
@@ -557,7 +564,7 @@ impl Generator<'_> {
                     return Ok(Some(format!("case {list} do\n{}\nend", indent(&arms))));
                 }
                 if !self.threaded
-                    && let Some(chain) = self.predicate_chain(id)
+                    && let Some(chain) = self.predicate_chain(&[id])
                 {
                     return Ok(Some(chain));
                 }
