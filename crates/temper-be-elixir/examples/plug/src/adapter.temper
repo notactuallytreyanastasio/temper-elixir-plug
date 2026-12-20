@@ -1,0 +1,11 @@
+// Preserve escaped separators. Decoding belongs to the router.
+export let splitPath(path: String): List<String> {
+  path.split("/").filter { (part: String): Boolean => !part.isEmpty }
+}
+
+export let buildRequest<C>(
+  path: String, query: String?, build: fn (List<String>, String): C,
+): C {
+  let parts = splitPath(path);
+  build(parts, if (query == null) { "" } else { query })
+}
