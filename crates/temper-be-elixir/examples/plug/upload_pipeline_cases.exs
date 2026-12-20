@@ -4,9 +4,23 @@ defmodule Consumer.BrokenUpload do
     {:more, bytes, {rest, failure}}
   end
 
+  def read_req_body({[], {:pause, parent, _}} = state, _) do
+    send(parent, {:waiting, self()})
+
+    receive do
+      :resume -> {:ok, "\r\n--xyz--\r\n", state}
+    after
+      10_000 -> raise "upload never resumed"
+    end
+  end
+
   def read_req_body({[], failure} = state, opts) do
     send(self(), {:upload_event, {:failed, failure, opts[:read_timeout]}})
     if failure == :eof, do: {:ok, "", state}, else: {:error, failure}
+  end
+
+  def send_resp({[], {:pause, _, {adapter, payload}}}, status, headers, body) do
+    adapter.send_resp(payload, status, headers, body)
   end
 end
 
@@ -300,6 +314,68 @@ defmodule Consumer.UploadPipelineTest do
         end
 
       assert events == reads ++ [{:failed, failure, timeout}, {:sending, 400, true}, :sent]
+    end
+  end
+
+  defp pause_upload({test, conn, parsers, _, _}, bytes) do
+    parent = self()
+    previous = uploads()
+
+    request =
+      Task.async(fn ->
+        input =
+          test.conn(:post, "/jobs")
+          |> conn.put_req_header("content-type", "multipart/form-data; boundary=xyz")
+          |> conn.register_before_send(fn current ->
+            send(parent, {:delivered, self(), current.status})
+            current
+          end)
+
+        header = "--xyz\r\nContent-Disposition: form-data; name=file; filename=job.bin\r\n\r\n"
+        chunks = [header | bytes] ++ ["tail"]
+        state = {chunks, {:pause, parent, input.adapter}}
+        opts = parsers.init(parsers: [:multipart], read_length: 65_536)
+        parsed = parsers.call(%{input | adapter: {Consumer.BrokenUpload, state}}, opts)
+        file = parsed.params["file"]
+        conn.send_resp(parsed, 201, File.read!(file.path))
+        result = test.sent_resp(input)
+        {file.filename, file.path, result}
+      end)
+
+    pid = request.pid
+    assert_receive {:waiting, ^pid}, 5000
+    [path] = uploads() -- previous
+    assert File.read!(path) == IO.iodata_to_binary(bytes)
+    {request, path}
+  end
+
+  defp cancel_one(profile, first, second, order) do
+    one = pause_upload(profile, first)
+    two = pause_upload(profile, second)
+
+    {{cancelled, discarded}, {survivor, kept}, bytes} =
+      if order == :first, do: {one, two, second}, else: {two, one, first}
+
+    assert finish(cancelled, :kill) == :killed
+    removed(discarded)
+    assert File.read!(kept) == IO.iodata_to_binary(bytes)
+    send(survivor.pid, :resume)
+    assert {"job.bin", ^kept, {201, _, body} = response} = Task.await(survivor)
+    assert body == IO.iodata_to_binary([bytes, "tail"])
+    removed(kept)
+    pid = survivor.pid
+    assert_received {:delivered, ^pid, 201}
+    refute_received {:delivered, _, _}
+    response
+  end
+
+  test "killing one open multipart writer leaves the other request intact" do
+    block = :binary.copy(<<0, 255, 128, 1>>, 16_384)
+
+    for order <- [:first, :second], first <- [[], [block, block]] do
+      second = [block, :binary.copy(<<1, 2>>, 32_768)]
+      expected = cancel_one(@reference, first, second, order)
+      assert cancel_one(@generated, first, second, order) === expected
     end
   end
 
