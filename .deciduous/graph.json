@@ -420,6 +420,16 @@
       "to_change_id": "569c5327-4307-459b-acf9-e6054df14115",
       "weight": 1.0
     },
+    "111b1a3fef890ca3ffdd": {
+      "author": "Codex",
+      "created_at": "2026-12-20T11:12:54.361493965+00:00",
+      "edge_id": "111b1a3fef890ca3ffdd",
+      "edge_type": "leads_to",
+      "from_change_id": "6c021e39-fcb1-43b1-8a93-41a1445bdf58",
+      "rationale": "Compile the selected suites against the packaged BEAMs with explicit profile checks",
+      "to_change_id": "ba644462-7d2f-4686-a379-23e5739be460",
+      "weight": 1.0
+    },
     "1129384ad50de7895f7b": {
       "author": "Codex",
       "created_at": "2026-12-20T02:04:54.898597958+00:00",
@@ -2210,6 +2220,16 @@
       "to_change_id": "105f12f0-5d35-4d97-86cf-878a56d20f90",
       "weight": 1.0
     },
+    "756471a5a0a3da44f071": {
+      "author": "Codex",
+      "created_at": "2026-12-20T11:12:54.688601817+00:00",
+      "edge_id": "756471a5a0a3da44f071",
+      "edge_type": "leads_to",
+      "from_change_id": "ba644462-7d2f-4686-a379-23e5739be460",
+      "rationale": "Both profiles lack the same three route helpers",
+      "to_change_id": "33fb11a8-156c-44f0-a743-d21cf7fa7b7b",
+      "weight": 1.0
+    },
     "759ddb24bd63d7cfb778": {
       "author": "Codex",
       "created_at": "2026-12-20T06:20:32.224181786+00:00",
@@ -2308,6 +2328,16 @@
       "from_change_id": "1e751640-7f95-4096-8d08-94827789b286",
       "rationale": "Avoid allocating transport closures or converting atoms to strings at runtime",
       "to_change_id": "362eb52f-3e06-484c-9c22-991c6280545c",
+      "weight": 1.0
+    },
+    "78d54a350edd88e96a6f": {
+      "author": "Codex",
+      "created_at": "2026-12-20T11:12:25.839084298+00:00",
+      "edge_id": "78d54a350edd88e96a6f",
+      "edge_type": "leads_to",
+      "from_change_id": "a29e633a-b3ac-49b5-b6d7-4298b2ffbfb6",
+      "rationale": "Use the consuming compiler as an independent check of struct identity and inferred types",
+      "to_change_id": "6c021e39-fcb1-43b1-8a93-41a1445bdf58",
       "weight": 1.0
     },
     "7915f9d2582f2c54ffe5": {
@@ -6408,6 +6438,19 @@
       "title": "Pass seven Plug comparisons and 62 CLI tests",
       "updated_at": "2026-12-19T23:28:29.027783185+00:00"
     },
+    "33fb11a8-156c-44f0-a743-d21cf7fa7b7b": {
+      "author": "Codex",
+      "change_id": "33fb11a8-156c-44f0-a743-d21cf7fa7b7b",
+      "created_at": "2026-12-20T11:12:54.524568131+00:00",
+      "description": "Compare __put_route__/3, __route__/4 and __to__/2 with pinned Plug. Probe confirms Plug.Router hygiene contexts on method, conn, in and update_in, separate Plug.Router.Utils context on host patterns and nil on captures. Reuse routeMethods and nestedRoute. Compare helper AST including private and assigns merges. Test module attribute registration and callback initialization inside compiled modules before integrating. Retain both consumer profiles.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Close router helper gaps using portable method and nested route policies",
+      "updated_at": "2026-12-20T11:12:54.524568131+00:00"
+    },
     "3418da0e-8233-44d9-a046-b2c72f8fa473": {
       "author": "Codex",
       "change_id": "3418da0e-8233-44d9-a046-b2c72f8fa473",
@@ -8024,6 +8067,20 @@
       "title": "Traverse stored keys for map callbacks and fetch the surviving value",
       "updated_at": "2026-12-20T06:19:03.531304746+00:00"
     },
+    "6c021e39-fcb1-43b1-8a93-41a1445bdf58": {
+      "author": "Codex",
+      "change_id": "6c021e39-fcb1-43b1-8a93-41a1445bdf58",
+      "created_at": "2026-12-20T11:12:17.449437375+00:00",
+      "description": "Keep the compatibility build as the default and verify native output in another build directory. Share five connection tests across source and Mix runs. Assert consolidated Inspect module ownership and test the inferred rejection of Plug.Conn by generated assign/3 under Code.with_diagnostics. Measure each application inventory separately to avoid counting host modules.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "b2d3765c13c10c111504e4a638b0a6573578dc0b"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Check native struct identity through a separate packaged Mix consumer",
+      "updated_at": "2026-12-20T11:12:25.550749995+00:00"
+    },
     "6c33041b-2553-43bc-932b-8d2926b7884a": {
       "author": "Codex",
       "change_id": "6c33041b-2553-43bc-932b-8d2926b7884a",
@@ -9390,9 +9447,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Compile native connection profile in Mix and verify consolidated Inspect and exports",
-      "updated_at": "2026-12-20T11:05:04.476240587+00:00"
+      "updated_at": "2026-12-20T11:13:00.152885378+00:00"
     },
     "a2da34bc-ce0e-4ddd-8a7c-8c417a9fa523": {
       "author": "Codex",
@@ -10059,6 +10116,20 @@
       "status": "completed",
       "title": "Register Elixir build and run targets",
       "updated_at": "2026-12-19T17:59:01.735040902+00:00"
+    },
+    "ba644462-7d2f-4686-a379-23e5739be460": {
+      "author": "Codex",
+      "change_id": "ba644462-7d2f-4686-a379-23e5739be460",
+      "created_at": "2026-12-20T11:12:54.060207997+00:00",
+      "description": "The packaged profile passes all 502 selected upstream tests and 76 doctests with zero skips and exclusions. A native route initially invoked Plug.Parsers against a generated struct. Redirect the parser alias and inspect all application and test BEAM imports for accidental direct calls to seven host APIs. Native Mix passes seven checks including consolidated Inspect and the Elixir 1.18.3 assign/3 diagnostic. Export inventories show 313/362 native and 309/362 host. Opposite-profile checks fail as intended. No claim of dynamic-call independence or byte parity.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "0d01b525d8816193d821e58318c35e11fbf90c34"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Packaged native connections pass the selected upstream Plug suites",
+      "updated_at": "2026-12-20T11:12:54.199460999+00:00"
     },
     "ba9f31c9-cac3-45fa-94d6-99628dd361e3": {
       "author": "Codex",

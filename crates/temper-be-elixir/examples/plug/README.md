@@ -22,17 +22,26 @@ that has already loaded and configured Plug 1.18.1.
 ## Mix and pinned integration checks
 
 Run `./verify.sh` after building to reproduce the Linux CI checks.
-The script builds a second [parser profile](#parser-exception-selection)
-in a temporary directory. It uses `temper` on the path or the absolute
+The script builds a [parser profile](#parser-exception-selection) and
+a [native connection profile](#native-connection-profile) in a temporary
+directory. It uses `temper` on the path or the absolute
 compiler path supplied in `TEMPER`.
 It checks SHA-256 digests of four Hex archives and the upstream source
-archive, compiles a temporary Mix consumer with local path dependencies,
-then runs local comparisons and both upstream variants. The consumer
+archive, compiles two Mix consumers with local path dependencies,
+then runs local comparisons and three upstream variants. The default consumer
 loads the compiled middleware application and runs its 124 generated tests
 plus sixteen integration tests covering consolidated protocols, legacy imports, task assignment and server push, generated and reference transports,
 error handling, binary file ranges, nested routing, pipeline dispatch, structured JSON, buffered multipart
 reads, streamed uploads, worker and application restarts, form decoding with path precedence and an ETS
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
+
+The native consumer compiles a separate Mix dependency with Plug's test
+status overrides for 418 and 998. Its seven tests include five shared
+connection cases, consolidated dispatch to both Inspect implementations and
+a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
+`Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
+`Code.with_diagnostics/1`, checks the warning and checks that execution
+raises `FunctionClauseError`. Both consumers treat other warnings as errors.
 
 For offline runs pass an archive directory to `./verify.sh` containing
 `plug-1.18.1.tar`, `mime-2.0.6.tar`, `plug_crypto-2.1.1.tar`,
@@ -54,7 +63,15 @@ processes. One uses Plug directly. The other redirects imports and
 middleware aliases to generated modules. It checks the BEAM import
 tables for the expected targets, requires the stated counts and fails
 on a skipped, excluded or failing test. All other calls still use Plug.
-Both runs schedule the upload suite synchronously. Its shutdown test calls
+The full `verify.sh` run adds a third process using the packaged native
+connection build. It redirects constructors, imports, generated marker
+and parser exception aliases, the upload struct and the connection name
+in header diagnostics. It reads BEAMs from the Mix application and rejects
+direct calls to upstream Conn, Test, Router, Builder, Parsers, Upload or
+Session in the application and compiled test modules. Dynamic calls and
+other host dependencies remain outside that check.
+
+All three runs schedule the upload suite synchronously. Its shutdown test calls
 the shared termination callback, which can delete multipart files while
 another suite is opening them. Worker processes inside the ownership tests
 still run concurrently.
@@ -91,13 +108,14 @@ still run concurrently.
 | conn/wrapper_error_test.exs | 2 | All tests including throw and exit |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 502 tests and 76 doctests are separate from the 204 local comparisons.
+Each target runs the same 502 tests and 76 doctests. These are separate
+from the 204 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
 `Plug.Conn.Query.decode_pair/2` directly. The selection omits two test files and
 doctests outside HTML, cookies, query, session store and utilities. The
 connection suite redirects the adapter module name in inspection and
-upgrade error expectations. Plug still provides the connection struct,
+upgrade error expectations. In the default build Plug provides the connection struct,
 its Inspect implementation and the default unfetched fields. The connection, session and
 test adapter suites import the generated test client. Other suites may still
 use Plug.Test during setup.
@@ -291,7 +309,8 @@ The upstream runner checks that the builder calls the portable fold and
 the compiled sample directly calls the module plug. It exercises the
 generated builder in the router, logger and telemetry suites. The local
 tests also check guards, nested option references, invalid modes and halt
-logging. Builder still imports the native Plug.Conn API into the caller.
+logging. Builder imports `Plug.Conn` into the caller in the default profile
+and `Temper.Plug.Conn` in the native connection profile.
 The `plug_builder` binding requires a generated `assign/3` for
 `copy_opts_to_assign`. Routers with no `builder` entry keep using
 upstream Plug.Builder for compatibility.
@@ -320,7 +339,8 @@ can see them before dispatch. The selected callback runs inside a telemetry
 span, with failures reraised through the generated exception wrapper.
 
 The router suite redirects the router, test client, error handler and
-wrapper exception module names. BEAM imports verify the generated
+wrapper exception module names. The native profile also redirects the
+router test's parser so it can consume the generated struct. BEAM imports verify the generated
 match, dispatch and forwarding paths. The Mix consumer also runs
 a parser followed by two nested routers. Forwarding keeps the captured
 glob in path parameters and restores the original request path.
@@ -397,7 +417,7 @@ elixir parser_errors.exs native "$lib"
 elixir native_connection.exs "$lib"
 ```
 
-[Five connection tests](native_connection.exs) compare 27 field defaults,
+[Five connection tests](native_connection_cases.exs) compare 27 field defaults,
 both constructors, the server adapter, inspection and live response delivery.
 The generated module covers all 72 upstream connection exports and adds
 `run_callbacks/2`. Inspection always hides the secret key. As in Plug,
@@ -409,8 +429,9 @@ and converts the resulting struct and lazy markers back for Plug.Test.
 These conversions are fixture code. Upstream middleware with a
 `%Plug.Conn{}` pattern still requires a host connection. The native build
 uses Plug's adapter behaviour, missing adapter and several exception types.
-The default Mix export matrix and upstream suite measure host compatibility.
-The isolated profile has separate checks.
+The [native Mix export matrix](NATIVE_API_COVERAGE.md) includes both
+constructors and both Inspect exports. The extra `run_callbacks/2` keeps
+the connection module classified as partial even with 72 matching exports.
 
 ## Unfetched fields
 
@@ -450,10 +471,12 @@ response through the imported functions without loading a server.
 
 ## API coverage
 
-[The compiled export matrix](API_COVERAGE.md) inventories every module
-in the pinned Plug application, including the Erlang multipart parser.
-`verify.sh` compares the two Mix manifests in a separate VM and checks the
-matrix before running the reference suite. A method delegated to Plug still
+The [host profile](API_COVERAGE.md) matches 309 of 362 exports.
+The [native profile](NATIVE_API_COVERAGE.md) matches 313 of 362.
+Each inventory includes every module in the pinned Plug application,
+including the Erlang multipart parser. `verify.sh` checks the two generated
+Mix manifests against Plug in separate VMs. The report command checks the
+selected struct identity before writing a matrix. A method delegated to Plug still
 counts as an export. Use the table below to see where the work happens.
 
 To review an intentional change from this directory, keep a Mix build
@@ -466,6 +489,18 @@ MIX_BUILD_PATH="$build" ./mix_smoke.sh /path/to/unpacked/dependencies
 ERL_LIBS="$build/lib" elixir api_coverage.exs --write
 git diff -- API_COVERAGE.md
 ERL_LIBS="$build/lib" elixir api_coverage.exs
+```
+
+For the native build, use the generated project from the
+[native connection instructions](#native-connection-profile) above.
+
+```sh
+build=$(mktemp -d)
+MIX_BUILD_PATH="$build" ./mix_smoke.sh --connection "$work/connection" /path/to/unpacked/dependencies
+ERL_LIBS="$build/lib" elixir api_coverage.exs --connection --write
+git diff -- NATIVE_API_COVERAGE.md
+ERL_LIBS="$build/lib" elixir api_coverage.exs --connection
+ERL_LIBS="$build/lib" elixir upstream.exs /path/to/plug-1.18.1 connection "$work/upstream"
 ```
 
 | Plug reference | Temper code | Elixir boundary |

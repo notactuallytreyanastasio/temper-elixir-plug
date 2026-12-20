@@ -9,7 +9,7 @@ for each architectural decision.
 | Area | Current evidence | Remaining release criterion |
 | --- | --- | --- |
 | Language semantics | [94 shared cases](tests/conformance.tsv) with 54 interpreter and Elixir matches including all seven mandatory cases, one IR-only match and 39 translation gaps | Resolve or justify each gap, then check coverage beyond this testkit inventory. |
-| Plug interop | 52 generated host modules, [309/362 matching exports](examples/plug/API_COVERAGE.md), 128 portable functions, 204 local comparisons, fourteen pipeline tests in each of three profiles, [five native connection checks](examples/plug/README.md#native-connection-profile), 502 upstream tests and 76 doctests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
+| Plug interop | [309/362 host exports](examples/plug/API_COVERAGE.md) and [313/362 native exports](examples/plug/NATIVE_API_COVERAGE.md), 128 portable functions, 204 local comparisons, fourteen pipeline tests in each of three profiles, [seven native Mix checks](examples/plug/README.md#native-connection-profile), 502 upstream tests and 76 doctests per target on Plug 1.18.1 including the packaged native build | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
 | Types and control flow | Sealed struct clauses, protocols with inherited properties and default methods, native functional interfaces, shared checks for nested host callbacks | Cover optional and bubbling callbacks, general dispatch, typed cross-module imports, stateful callbacks and errors. Test warnings on supported Elixir releases. |
 | OTP | Opt-in local actor demo and a generated Plug application with distinct upload worker and cookie cache lifetimes | Map supported semantics to RFC 665 and test lifecycle and failure cases under concurrency. |
 | Code generation | Local value replacement, branch bounds for integer offsets, explicit shared state, native ExUnit | Verify aliasing and exceptional paths against the interpreter. Compare generated code with idiomatic Elixir. |
@@ -18,10 +18,10 @@ for each architectural decision.
 
 ## Next Plug work
 
-1. Exercise the native connection profile as a Mix dependency and measure
-   its exports separately. Verify consolidated Inspect dispatch and run
-   upstream connection tests with native structs. The default compatibility
-   profile retains host structs and omits both connection constructors.
+1. Close the router helper gaps. Reuse the Temper nested path policy for
+   `__put_route__/3`, compare `__route__/4` syntax and exercise `__to__/2`
+   inside a compiling module. Keep the host and native export matrices separate.
+   Compare macro hygiene and initialization timing in both profiles.
 2. Cover shared mutable captures beyond private accumulators. Keep pure
    callbacks free of runtime state and test aliasing across repeated calls.
 3. Expand to arbitrary binaries, iodata and request-body parsers.
