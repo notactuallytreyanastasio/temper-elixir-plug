@@ -1,0 +1,10 @@
+// A session value crosses a byte-length check before entering request state.
+// Explicitly loaded state has already been selected by the caller.
+export let csrfSessionSize(bytes: Int64): Boolean { bytes == 24i64 }
+
+export let csrfSessionKey(): String { "_csrf_token" }
+
+// Keep native binary values opaque. Only a cache miss needs fresh randomness.
+export let csrfState<T>(current: T?, fresh: fn (Int): T): T {
+  if (current == null) { fresh(18) } else { current }
+}

@@ -1,0 +1,15 @@
+test("CSRF session defaults use exact byte lengths") {
+  assert(csrfSessionKey() == "_csrf_token");
+  assert(!csrfSessionSize(23i64));
+  assert(csrfSessionSize(24i64));
+  assert(!csrfSessionSize(25i64));
+  assert(!csrfSessionSize(4294967320i64));
+}
+
+test("CSRF state is lazy and preserves explicitly loaded values") {
+  let never: fn (Int): String = fn (size: Int): String { panic() };
+  let count: fn (Int): Int = fn (size: Int): Int { size };
+  assert(csrfState<String>("", never) == "");
+  assert(csrfState<String>("loaded", never) == "loaded");
+  assert(csrfState<Int>(null, count) == 18);
+}

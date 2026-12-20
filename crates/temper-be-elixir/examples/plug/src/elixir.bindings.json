@@ -20,6 +20,10 @@
     "kind": "exception", "module": "Temper.Plug.Parsers.BadEncodingError", "function": "badEncodingErrorDefaults"
   },
   {
+    "kind": "csrf_state", "module": "Temper.Plug.CSRFProtection", "function": "csrfState",
+    "session_size": "csrfSessionSize", "session_key": "csrfSessionKey"
+  },
+  {
     "kind": "exception", "module": "Temper.Plug.CSRFProtection.InvalidCSRFTokenError",
     "function": "invalidCsrfTokenErrorDefaults"
   },
