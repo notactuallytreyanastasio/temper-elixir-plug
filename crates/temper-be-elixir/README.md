@@ -403,9 +403,9 @@ The compiler generates host-facing callback modules from an optional
   arguments, instance and static methods, fields, getters and setters.
   Empty marker interfaces support message variants with `is` and `as`
   checks against local, non-generic classes.
-- Abstract interfaces support inheritance, generic dispatch and public
-  field implementations of properties. See the protocol example below.
-- Default method bodies, static fields, shared mutable module state,
+- Interfaces support inheritance, generic dispatch, default methods and
+  public field implementations of properties. See the protocol example below.
+- Optional interface arguments, static fields, shared mutable module state,
   cross-module imports, most core and
   standard library APIs, generators and async functions
   remain open. Unsupported reachable nodes produce translation errors. Check the source location when available.
@@ -437,6 +437,21 @@ Inherited methods dispatch through their declaring interface. A class
 that reaches the same interface through both sides of a diamond gets one
 implementation. A comparison through any ancestor preserves the concrete
 object identity when Temper requires it.
+
+The compiler selects a concrete class member first, then searches the
+interfaces breadth-first in declaration order, just like the interpreter.
+It emits each default body once in a nested module such as `Tick.Defaults`.
+Calls on the receiver inside that body still dispatch through the protocol.
+For example, the following generated method uses the class override of
+`next` when available and writes the result through the interface setter.
+
+```elixir
+def step(state, tick) do
+  {next, state} = Tick.next(tick, state)
+  {_, state} = Tick.value(tick, state, next)
+  Tick.value(tick, state)
+end
+```
 
 An interface getter can read a public immutable field directly. Calls through
 a setter invalidate cached reads of the affected mutable field, including

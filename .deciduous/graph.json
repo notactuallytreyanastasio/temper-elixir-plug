@@ -930,6 +930,16 @@
       "to_change_id": "e027889e-6047-4f8a-9d04-80fe698dbfb3",
       "weight": 1.0
     },
+    "71d2da09453852ef789b": {
+      "author": "Codex",
+      "created_at": "2026-12-20T03:18:21.929122806+00:00",
+      "edge_id": "71d2da09453852ef789b",
+      "edge_type": "leads_to",
+      "from_change_id": "8c4177b7-8e78-4279-b6c4-3e56de0a7c71",
+      "rationale": "Use interpreter order even when reversing parents changes the winning method.",
+      "to_change_id": "1b0d483f-5f1c-4581-ba1e-994607738fa4",
+      "weight": 1.0
+    },
     "72414eeb57b657a26628": {
       "author": "Codex",
       "created_at": "2026-12-20T00:54:42.600246893+00:00",
@@ -938,6 +948,16 @@
       "from_change_id": "18b7b973-4b30-43ff-9ca3-c46f5716fbfb",
       "rationale": "Only proven forwarding preserves opaque keys and stream semantics",
       "to_change_id": "5062317a-389d-41b3-9378-2605646e63db",
+      "weight": 1.0
+    },
+    "734c52793bec2949e1dd": {
+      "author": "Codex",
+      "created_at": "2026-12-20T03:18:22.226796459+00:00",
+      "edge_id": "734c52793bec2949e1dd",
+      "edge_type": "leads_to",
+      "from_change_id": "c881e7d2-6c0f-4ac3-933d-75a525b0ef28",
+      "rationale": "Functional interfaces are the remaining Interface diagnostics in the shared inventory.",
+      "to_change_id": "d0bcc2cd-1d64-4b42-b6d9-71071009db79",
       "weight": 1.0
     },
     "75b46410a276cf48f049": {
@@ -1248,6 +1268,16 @@
       "from_change_id": "67a9a9d8-833e-4548-a802-e6763ff21a56",
       "rationale": "Plug uses key operations without insertion order",
       "to_change_id": "18b7b973-4b30-43ff-9ca3-c46f5716fbfb",
+      "weight": 1.0
+    },
+    "8dcb66aabc78531329f6": {
+      "author": "Codex",
+      "created_at": "2026-12-20T03:18:22.106910148+00:00",
+      "edge_id": "8dcb66aabc78531329f6",
+      "edge_type": "leads_to",
+      "from_change_id": "1b0d483f-5f1c-4581-ba1e-994607738fa4",
+      "rationale": "The same inherited method body applies the concrete override and observes the updated field.",
+      "to_change_id": "c881e7d2-6c0f-4ac3-933d-75a525b0ef28",
       "weight": 1.0
     },
     "8dd841bbf6705d624228": {
@@ -2684,6 +2714,20 @@
       "title": "Port Plug.Conn.read_body with explicit adapter state and partial reads",
       "updated_at": "2026-12-20T02:04:54.162756814+00:00"
     },
+    "1b0d483f-5f1c-4581-ba1e-994607738fa4": {
+      "author": "Codex",
+      "change_id": "1b0d483f-5f1c-4581-ba1e-994607738fa4",
+      "created_at": "2026-12-20T03:18:21.819916631+00:00",
+      "description": "Follow interp::find_member in declaration order breadth-first, skipping abstract slots, with the same provider for effects and emission. Separate Defaults modules avoid copying bodies into each defimpl. A class override still intercepts calls from an inherited default.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "1cc8968a0c1042fb5bc739e4a7e630fdc6d97ba7"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Share each default body and preserve protocol dispatch inside it",
+      "updated_at": "2026-12-20T03:18:21.877237712+00:00"
+    },
     "1e506739-457e-4f9f-85df-5b332cc9b2a4": {
       "author": "Codex",
       "change_id": "1e506739-457e-4f9f-85df-5b332cc9b2a4",
@@ -3994,9 +4038,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Resolve interface default methods in interpreter order",
-      "updated_at": "2026-12-20T03:15:15.536955901+00:00"
+      "updated_at": "2026-12-20T03:18:21.759295757+00:00"
     },
     "8d0ddd8d-f016-4c06-aae2-a56b87c35588": {
       "author": "Codex",
@@ -4875,6 +4919,20 @@
       "title": "Require exact shared case outcomes and reject missing Elixir host bindings",
       "updated_at": "2026-12-20T00:21:34.696123089+00:00"
     },
+    "c881e7d2-6c0f-4ac3-933d-75a525b0ef28": {
+      "author": "Codex",
+      "change_id": "c881e7d2-6c0f-4ac3-933d-75a525b0ef28",
+      "created_at": "2026-12-20T03:18:21.997200186+00:00",
+      "description": "classes-inherited-getter, classes-call-override-from-subtype and interfaces-property-members now pass. 37 matches, 1 IR only, 56 gaps, zero deferred. 107 CLI tests passed, including mutation via an overridden method. Clippy clean. Plug 54 portable tests per target, 60 Mix consumer tests, 119 comparisons, 246 selected upstream tests plus 64 doctests all passed.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "1cc8968a0c1042fb5bc739e4a7e630fdc6d97ba7"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Default methods bring three more shared cases to interpreter parity",
+      "updated_at": "2026-12-20T03:18:22.053075458+00:00"
+    },
     "c9708de9-66d7-48c8-b9e4-96a373e13821": {
       "author": "Codex",
       "change_id": "c9708de9-66d7-48c8-b9e4-96a373e13821",
@@ -5002,6 +5060,19 @@
       "status": "completed",
       "title": "Use binary matches for direct literal substring presence checks",
       "updated_at": "2026-12-20T01:20:19.310688909+00:00"
+    },
+    "d0bcc2cd-1d64-4b42-b6d9-71071009db79": {
+      "author": "Codex",
+      "change_id": "d0bcc2cd-1d64-4b42-b6d9-71071009db79",
+      "created_at": "2026-12-20T03:18:22.167559206+00:00",
+      "description": "Start with functions-as-values. Verify named functions, callbacks stored in fields, generic signatures and ToFun/FromFun conversions. Preserve explicit rejections for effects requiring unsupported state or bubbling. Examine Plug callback boundaries for reductions.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Use native Elixir function values for eligible Temper @fun interfaces",
+      "updated_at": "2026-12-20T03:18:22.167559206+00:00"
     },
     "d0f93c10-4d38-4f49-a963-3319d351db36": {
       "author": "Robert  Grayson",
