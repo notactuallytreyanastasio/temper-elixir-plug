@@ -1232,7 +1232,7 @@ The compiler generates host-facing callback modules from an optional
   static and instance members, optional interface arguments, nonconstant
   static initializers, exported mutable module state,
   imported mutable classes and runtime module initializers, most core and
-  standard library APIs, generators and async functions
+  standard library APIs, async functions and host iteration over generators
   remain open. Unsupported reachable nodes produce translation errors. Check the source location when available.
 
 ## Private module state
@@ -1419,6 +1419,34 @@ functional interfaces and arbitrary stateful function conversions remain
 unsupported. A generated ExUnit test resolves a class returned
 from a library factory by its declaration, even when the test never names
 the class directly.
+
+### Synchronous generators
+
+The [functions program](../temper-be-testkit/programs/functions.temper.md)
+stores two closures during each loop iteration, one before a yield and
+one after it. All six run later and print `0 1 10 11 20 21`. Calling
+`nextSafe()` again after exhaustion produces no further output.
+
+Tempest's shared coroutine pass splits the body at suspension points.
+A factory allocates a step closure and initial values for its local
+variables. The generated Elixir passes the caller's current map to every
+step. Existing entries win, so aliases resume the same instance and
+changes made by the caller between steps are visible.
+
+```elixir
+defp temper_next_safe(state, {step, initial} = generator) do
+  step.(generator, Elixir.Map.merge(initial, state))
+end
+```
+
+A yielded value becomes `{:value, value}` and exhaustion becomes `:done`.
+The synchronous [async-turns examples](../temper-be-testkit/programs/async-turns.temper.md)
+exercise a callback, infinite Fibonacci sequence and finite Collatz
+sequence. Taking five Fibonacci numbers and then three more yields
+`5 8 13` on the second read. The generator uses no process or mailbox.
+The caller must retain the updated state map. Entries for discarded
+generators can outlive the generator in that map. Promise scheduling,
+`await` and native `Enumerable` interop remain open.
 
 ### Counter closures
 

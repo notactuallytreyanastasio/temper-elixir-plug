@@ -4880,6 +4880,16 @@
       "to_change_id": "025092df-6ff4-4b2d-bbe3-11db92597f9c",
       "weight": 1.0
     },
+    "93a6e40619fc28472f56": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:24:20.815489096+00:00",
+      "edge_id": "93a6e40619fc28472f56",
+      "edge_type": "leads_to",
+      "from_change_id": "9cd360a8-c339-47bf-8f0e-f6db36571962",
+      "rationale": "Matching 17 non-generator lines isolated the missing suspension and resume behavior.",
+      "to_change_id": "871f390e-cbc2-41a3-9936-aae86b4c93cb",
+      "weight": 1.0
+    },
     "94050ee803e949fd3404": {
       "author": "Codex",
       "created_at": "2026-12-20T05:56:02.807094891+00:00",
@@ -5898,6 +5908,16 @@
       "from_change_id": "06cdd01a-4c04-4b63-94ef-aba9a64e3692",
       "rationale": "Reuse checked readers and avoid materializing uploaded files as strings.",
       "to_change_id": "6c3c700c-ef07-497b-a5be-4eb10c9cff86",
+      "weight": 1.0
+    },
+    "b52080eea73fa1daf674": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:25:08.162074420+00:00",
+      "edge_id": "b52080eea73fa1daf674",
+      "edge_type": "leads_to",
+      "from_change_id": "446a445f-fc41-451d-afb8-a4e28dc47e5c",
+      "rationale": "Test synchronous generator behavior at the primary integration boundary.",
+      "to_change_id": "b13d1913-c67e-4c42-9258-0ce7c03a48b5",
       "weight": 1.0
     },
     "b580301e665df484e74a": {
@@ -7548,6 +7568,16 @@
       "from_change_id": "a277bcae-e0f9-41fb-850a-101516a46e33",
       "rationale": "The unmodified handler pattern matches on the original module atom.",
       "to_change_id": "430c26e6-fec1-4e92-b1c3-fa8de03e1a28",
+      "weight": 1.0
+    },
+    "ea93a01603f0ca31ca2d": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:25:06.648383672+00:00",
+      "edge_id": "ea93a01603f0ca31ca2d",
+      "edge_type": "leads_to",
+      "from_change_id": "871f390e-cbc2-41a3-9936-aae86b4c93cb",
+      "rationale": "Evaluate observations at every yield and on subsequent calls.",
+      "to_change_id": "446a445f-fc41-451d-afb8-a4e28dc47e5c",
       "weight": 1.0
     },
     "ea9cd02ab1fb0f3cc3d4": {
@@ -11089,6 +11119,20 @@
       "title": "Function imports pass the interpreter, standalone Elixir, Mix and ExUnit",
       "updated_at": "2026-12-20T16:56:52.631124211+00:00"
     },
+    "446a445f-fc41-451d-afb8-a4e28dc47e5c": {
+      "author": "Codex",
+      "change_id": "446a445f-fc41-451d-afb8-a4e28dc47e5c",
+      "created_at": "2026-12-20T20:25:06.382011145+00:00",
+      "description": "Full 94-case matrix with loopback enabled recorded 72 interpreter matches, one IR match and 21 translation gaps. Retested affected cases after adding parameterized factories. All 18 functions and seven actor-run lines matched, plus five synchronous async-turns lines. Interleaving aliases, independent instances, caller writes and repeated exhaustion passed both engines. Four targeted CLI regressions and eight unit tests passed. Plug generated sources unchanged and 157 tests passed per backend. Async scheduling, native enumeration and reclamation remain open.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "4dee24d26790d12d7abf8c966aaaea89da736a3d"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify two additional shared programs and lazy value generators",
+      "updated_at": "2026-12-20T20:25:07.385496760+00:00"
+    },
     "447d6883-a591-4073-828c-0ca53dd499dc": {
       "author": "Codex",
       "change_id": "447d6883-a591-4073-828c-0ca53dd499dc",
@@ -14111,6 +14155,20 @@
       "title": "Generate Plug.Conn.Unfetched and implement the Access behaviour",
       "updated_at": "2026-12-20T10:14:54.412195126+00:00"
     },
+    "871f390e-cbc2-41a3-9936-aae86b4c93cb": {
+      "author": "Codex",
+      "change_id": "871f390e-cbc2-41a3-9936-aae86b4c93cb",
+      "created_at": "2026-12-20T20:24:20.367230275+00:00",
+      "description": "The regular-function strategy preserves loop captures across yields and drives a case index rather than spawning an OTP process. Keep the factory arity. At each nextSafe call merge fresh initial keys under the current caller map and return a tagged value or done alongside updated state. Scope recursion lifting to blocks in the same owner. Keep async scheduling and host enumeration separate.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "0bb1c5078af1047ec84e54d979349959c1b99130"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Use Tempest coroutine lowering and explicit state for lazy generators",
+      "updated_at": "2026-12-20T20:24:20.367230275+00:00"
+    },
     "87373726-0873-48a8-91a1-73501796667d": {
       "author": "Codex",
       "change_id": "87373726-0873-48a8-91a1-73501796667d",
@@ -15164,9 +15222,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Run the rest of functions outside generator suspension",
-      "updated_at": "2026-12-20T20:19:18.274379197+00:00"
+      "updated_at": "2026-12-20T20:25:06.991684109+00:00"
     },
     "9d02131b-913d-4949-9e93-4bc54ea13e3a": {
       "author": "Codex",
@@ -16054,6 +16112,19 @@
       "status": "completed",
       "title": "Pass all 15 query tests and 14 query doctests on both targets",
       "updated_at": "2026-12-20T02:29:18.330257633+00:00"
+    },
+    "b13d1913-c67e-4c42-9258-0ce7c03a48b5": {
+      "author": "Codex",
+      "change_id": "b13d1913-c67e-4c42-9258-0ce7c03a48b5",
+      "created_at": "2026-12-20T20:25:07.833852142+00:00",
+      "description": "Exercise a lazy Temper producer with generated Plug chunk delivery. Compare upstream observable chunks, status, adapter messages and producer effects on success, HEAD, empty chunks and mid-stream errors. Verify no additional production after the consumer halts. Keep the tests separate from any host streaming adapter and record remaining gaps.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Verify demand and early termination in a Plug streaming pipeline",
+      "updated_at": "2026-12-20T20:25:07.833852142+00:00"
     },
     "b1b5a49a-f6ae-4e4a-a104-29db269de5f8": {
       "author": "Codex",
