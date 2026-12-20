@@ -23,6 +23,8 @@ defmodule Upstream do
     halt: 1,
     register_before_send: 2,
     request_url: 1,
+    put_status: 2,
+    resp: 3,
     send_resp: 1,
     send_resp: 3
   ]
@@ -141,7 +143,7 @@ defmodule Upstream do
         count
       end
 
-    [3, 8, 1, 49] = counts
+    [3, 8, 1, 52] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = ExUnit.run()
     true = total == Enum.sum(counts)
   end

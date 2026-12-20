@@ -103,6 +103,50 @@ defmodule PlugParityTest do
     end
   end
 
+  defp prepare(module, operation, args) do
+    {:ok, apply(module, operation, args)}
+  rescue
+    # The module differs for a failed resp/3 clause. Preserve the function
+    # and arity so a status conversion failure cannot masquerade as one.
+    e in FunctionClauseError ->
+      {:clause, e.function, e.arity}
+
+    e in [ArgumentError, Plug.Conn.AlreadySentError] ->
+      {:error, e.__struct__, Exception.message(e)}
+  end
+
+  test "response preparation preserves iodata and matches validation order in every state" do
+    base = conn(:get, "/") |> Plug.Conn.assign(:opaque, make_ref())
+
+    for state <- [:unset, :set, :set_chunked, :set_file, :file, :chunked, :sent, :upgraded],
+        status <- [99, 100, 200, 999, 1000, :ok, :not_found, :invalid, nil, "200"] do
+      input = %{base | state: state, status: 201, resp_body: "prior"}
+
+      assert prepare(Temper.Plug.Conn, :put_status, [input, status]) ===
+               prepare(Plug.Conn, :put_status, [input, status])
+
+      for body <- ["", <<255>>, [], ["a", [98], <<0>>], [1 | "tail"], [:invalid], nil, :bad, 123] do
+        args = [input, status, body]
+
+        assert prepare(Temper.Plug.Conn, :resp, args) === prepare(Plug.Conn, :resp, args),
+               inspect({state, status, body})
+      end
+    end
+
+    refute_received {:plug_conn, :sent}
+  end
+
+  test "three-argument sends propagate preparation errors before adapter dispatch" do
+    for state <- [:sent, :unset], status <- [:invalid, :ok], body <- [nil, :invalid] do
+      input = %{conn(:get, "/") | state: state}
+      args = [input, status, body]
+      assert prepare(Temper.Plug.Conn, :send_resp, args) === prepare(Plug.Conn, :send_resp, args)
+      assert_raise RuntimeError, ~r/no sent response/, fn -> sent_resp(input) end
+    end
+
+    refute_received {:plug_conn, :sent}
+  end
+
   test "ordinary delivery keeps original adapter and owner and returns the adapter payload" do
     ref = make_ref()
 
