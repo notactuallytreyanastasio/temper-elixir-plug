@@ -83,15 +83,37 @@ defmodule PipelineBench do
     end
   end
 
+  defp multipart do
+    boundary = "temper-boundary"
+    data = :binary.copy(<<255, 0, 13, 32>>, 256)
+
+    for {label, input} <- [
+          {"immediate", "--" <> boundary},
+          {"whole", :binary.copy("x", 1024)},
+          {"partial", data <> "\r\n--temper-"},
+          {"complete", data <> "\r\n--" <> boundary <> "--"}
+        ] do
+      compare(
+        "multipart_#{label}",
+        fn -> :plug_multipart.parse_body(input, boundary) end,
+        fn -> Temper.Plug.Multipart.parse_body(input, boundary) end
+      )
+    end
+  end
+
   def run do
     IO.puts(
       "Elixir #{System.version()}, OTP #{System.otp_release()}, schedulers #{System.schedulers_online()}, #{@samples} samples of #{@runs}"
     )
 
     IO.puts("case,target,median_ns_per_run,median_reductions_per_run")
-    conn = Plug.Test.conn(:head, "/")
-    chunks(conn)
-    unless "--chunks-only" in System.argv(), do: pipeline(conn)
+    if "--multipart-only" in System.argv() do
+      multipart()
+    else
+      conn = Plug.Test.conn(:head, "/")
+      chunks(conn)
+      unless "--chunks-only" in System.argv(), do: pipeline(conn)
+    end
   end
 
   defp pipeline(conn) do
