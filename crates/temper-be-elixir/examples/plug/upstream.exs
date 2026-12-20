@@ -6,6 +6,7 @@ Application.put_env(:plug, :validate_header_keys_during_test, true)
 
 defmodule Upstream do
   @files %{
+    "plug_test" => "36e179fa24f3558184508d7948e14afe672fd10f5d96e64bb298626a1505428d",
     "lib/plug/html.ex" => "46c4d3b8833c599cd2ebbdb80585ab4e8b0a332322719fb9258651a0e87e3c00",
     "lib/plug/conn/status.ex" =>
       "7ebed88099e92863f05d091f3e0e71af1362c3cc9ea6e322383456c9e022eef8",
@@ -71,6 +72,15 @@ defmodule Upstream do
     end)
   end
 
+  defp body("run", forms) do
+    Enum.filter(forms, fn
+      {:describe, _, ["run", _]} -> true
+      {:defmodule, _, [{:__aliases__, _, [name]}, _]} -> name in [:Halter, :NotPlug]
+      {kind, _, _} when kind in [:use, :import] -> true
+      _ -> false
+    end)
+  end
+
   defp body(_, forms), do: forms
 
   # Use the same six examples for both targets. Generated modules do not
@@ -102,6 +112,9 @@ defmodule Upstream do
 
   defp redirect(form) do
     Macro.prewalk(form, fn
+      {:., dot, [{:__aliases__, meta, [:Plug]}, :run]} ->
+        {:., dot, [{:__aliases__, meta, [:Temper, :Plug]}, :run]}
+
       {:__aliases__, meta, [:Plug, module]} when module in [:Head, :MethodOverride] ->
         {:__aliases__, meta, [:Temper, :Plug, module]}
 
@@ -121,6 +134,9 @@ defmodule Upstream do
 
     {reference, generated, calls} =
       case name do
+        "run" ->
+          {Plug, Temper.Plug, [run: 2, run: 3]}
+
         "head" ->
           {Plug.Head, Temper.Plug.Head, [call: 2]}
 
@@ -172,6 +188,10 @@ defmodule Upstream do
     if mode == "generated" do
       Code.require_file("temper.out/elixir/middleware/lib/main.ex", __DIR__)
       modules = Code.require_file("temper.out/elixir/middleware/lib/bindings.ex", __DIR__)
+      {_, runner} = List.keyfind(modules, Temper.Plug, 0)
+      {:ok, {_, [imports: calls]}} = :beam_lib.chunks(runner, [:imports])
+      true = {Temper.Middleware, :run_steps, 4} in calls
+      false = Enum.any?(calls, &match?({Plug, :run, _}, &1))
       {_, sender} = List.keyfind(modules, Temper.Plug.Conn, 0)
       {:ok, {_, [imports: imports]}} = :beam_lib.chunks(sender, [:imports])
       true = {Temper.Plug.Conn.Status, :code, 1} in imports
@@ -183,9 +203,9 @@ defmodule Upstream do
     Code.compile_quoted(helper, path)
 
     counts =
-      for name <- ["head", "method_override", "html", "conn", "conn/status"] do
+      for name <- ["head", "method_override", "html", "conn", "conn/status", "run"] do
         {path, {:defmodule, meta, [module, [do: {:__block__, block, forms}]]}} =
-          read!(root, "plug/#{name}_test")
+          read!(root, if(name == "run", do: "plug_test", else: "plug/#{name}_test"))
 
         selected = body(name, forms)
 
@@ -200,19 +220,21 @@ defmodule Upstream do
 
         forms = if mode == "generated", do: Enum.map(selected, &redirect/1), else: selected
 
-        [{compiled, beam}] =
+        modules =
           Code.compile_quoted(
             {:defmodule, meta, [module, [do: {:__block__, block, forms}]]},
             path
           )
 
+        {:__aliases__, _, parts} = module
+        {compiled, beam} = List.keyfind(modules, Module.concat(parts), 0)
         verify_imports!(name, mode, beam)
         count = length(compiled.__ex_unit__().tests)
         IO.puts("#{mode} #{name} #{count} tests")
         count
       end
 
-    [3, 8, 8, 52, 12] = counts
+    [3, 8, 8, 52, 12, 5] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = ExUnit.run()
     true = total == Enum.sum(counts)
   end

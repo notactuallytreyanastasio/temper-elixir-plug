@@ -35,6 +35,23 @@ defmodule HaltPipeline do
   defp finish(conn, _opts), do: send_resp(conn, 200, "finished")
 end
 
+defmodule DispatchProbe do
+  def init(:fail), do: raise("init failed")
+  def init(:bad_call), do: :bad_call
+
+  def init(parent) do
+    send(parent, :init)
+    {:ready, parent}
+  end
+
+  def call(_, :bad_call), do: raise("call failed")
+
+  def call(conn, {:ready, parent}) do
+    send(parent, {:called, conn.method})
+    conn
+  end
+end
+
 defmodule DeliveryProbe do
   def send_resp(:fail, _, _, _), do: {:error, :closed}
 
@@ -101,6 +118,7 @@ defmodule PlugParityTest do
     end
 
     finish = &Temper.Plug.Conn.send_resp(&1, 200, &1.assigns.method)
+
     for runner <- [run, &Plug.run/2], {method, body} <- [head: "", get: "GET"] do
       output = runner.(conn(method, "/"), [head, prepare, finish])
       assert output.state == :sent
@@ -113,6 +131,7 @@ defmodule PlugParityTest do
   test "generated pipeline propagates step exceptions and stops checking after halt" do
     input = conn(:get, "/")
     failed = fn _ -> raise "step failed" end
+
     stop = fn c ->
       send(self(), :checked)
       c.halted
@@ -121,11 +140,53 @@ defmodule PlugParityTest do
     assert_raise RuntimeError, "step failed", fn ->
       Temper.Middleware.run_pipeline(input, [failed], stop)
     end
+
     assert_received :checked
     assert Temper.Middleware.run_pipeline(input, [&Plug.Conn.halt/1, failed, failed], stop).halted
     assert_received :checked
     assert_received :checked
     refute_received :checked
+  end
+
+  test "module initialization and calls interleave with unary steps" do
+    for runner <- [Plug, Temper.Plug] do
+      parent = self()
+
+      step = fn conn ->
+        send(parent, {:unary, conn.method})
+        conn
+      end
+
+      input = conn(:head, "/")
+
+      steps = [
+        {DispatchProbe, parent},
+        step,
+        {DispatchProbe, parent},
+        &Plug.Conn.halt/1,
+        {DispatchProbe, parent}
+      ]
+
+      assert runner.run(input, steps) === Plug.Conn.halt(input)
+
+      for expected <- [:init, {:called, "HEAD"}, {:unary, "HEAD"}, :init, {:called, "HEAD"}] do
+        assert_received actual
+        assert actual == expected
+      end
+
+      refute_received :init
+      assert runner.run(Plug.Conn.halt(input), steps, :invalid_options) === Plug.Conn.halt(input)
+      refute_received :init
+      assert_raise FunctionClauseError, fn -> runner.run(input, [fn -> :wrong_arity end]) end
+
+      assert_raise RuntimeError, "init failed", fn ->
+        runner.run(input, [{DispatchProbe, :fail}])
+      end
+
+      assert_raise RuntimeError, "call failed", fn ->
+        runner.run(input, [{DispatchProbe, :bad_call}])
+      end
+    end
   end
 
   test "Plug.run skips initialization after halt and skips all steps on pre-halted input" do
