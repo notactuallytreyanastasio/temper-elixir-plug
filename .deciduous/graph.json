@@ -180,6 +180,16 @@
       "to_change_id": "c9c4277c-fc2e-4196-ac3f-733b419b3ee7",
       "weight": 1.0
     },
+    "06109af73ec311b9b5ba": {
+      "author": "Codex",
+      "created_at": "2026-12-20T16:36:51.269788520+00:00",
+      "edge_id": "06109af73ec311b9b5ba",
+      "edge_type": "leads_to",
+      "from_change_id": "db88e96d-429e-4c23-9451-38741030add4",
+      "rationale": "Improve generated code exposed by the formatter benchmark",
+      "to_change_id": "3db1b875-14b4-44fc-852d-917ab2cf0d88",
+      "weight": 1.0
+    },
     "0687aee61997b41f5fad": {
       "author": "Codex",
       "created_at": "2026-12-20T10:38:35.823690226+00:00",
@@ -218,6 +228,16 @@
       "from_change_id": "b22a1fdf-38fb-492c-85b3-7978bea23138",
       "rationale": "The expanded inventory exposed incorrect host fallback.",
       "to_change_id": "c7b99c61-1cd0-4625-a556-61d29a211739",
+      "weight": 1.0
+    },
+    "080aa8367225c9ee1435": {
+      "author": "Codex",
+      "created_at": "2026-12-20T16:36:50.504949715+00:00",
+      "edge_id": "080aa8367225c9ee1435",
+      "edge_type": "leads_to",
+      "from_change_id": "c5d18e9f-990d-4a6e-9348-f0cd9f128823",
+      "rationale": "Reproduce benchmark and regression evidence",
+      "to_change_id": "db88e96d-429e-4c23-9451-38741030add4",
       "weight": 1.0
     },
     "0811a26ec60154dc0a5c": {
@@ -5100,6 +5120,16 @@
       "to_change_id": "7390ec80-ebe4-4fb2-a3aa-51d5ac399838",
       "weight": 1.0
     },
+    "c9205fd00a2026962a48": {
+      "author": "Codex",
+      "created_at": "2026-12-20T16:36:49.881140491+00:00",
+      "edge_id": "c9205fd00a2026962a48",
+      "edge_type": "leads_to",
+      "from_change_id": "e3950367-a301-47d4-88aa-4821f8f99264",
+      "rationale": "Measure the tradeoff before changing general binding semantics",
+      "to_change_id": "c5d18e9f-990d-4a6e-9348-f0cd9f128823",
+      "weight": 1.0
+    },
     "c947ff0718f419830463": {
       "author": "Codex",
       "created_at": "2026-12-20T06:38:07.759197319+00:00",
@@ -8610,6 +8640,19 @@
       "status": "completed",
       "title": "Generate the Plug boundary and preserve opaque host fields",
       "updated_at": "2026-12-19T23:34:57.644372425+00:00"
+    },
+    "3db1b875-14b4-44fc-852d-917ab2cf0d88": {
+      "author": "Codex",
+      "change_id": "3db1b875-14b4-44fc-852d-917ab2cf0d88",
+      "created_at": "2026-12-20T16:36:51.094733379+00:00",
+      "description": "The hint initializer now emits a deeply nested one-line if. Preserve precedence in calls and interpolation, lazy effects and ordinary short forms. Compare lean BEAM code and native Plug behavior.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Render long nested conditional expressions as readable Elixir blocks",
+      "updated_at": "2026-12-20T16:36:51.094733379+00:00"
     },
     "3db42502-3c93-414b-bb0e-c851fcfb9c5d": {
       "author": "Robert  Grayson",
@@ -13378,6 +13421,20 @@
       "title": "Limit constant module lists to literal scalar elements",
       "updated_at": "2026-12-20T15:43:56.628662319+00:00"
     },
+    "c5d18e9f-990d-4a6e-9348-f0cd9f128823": {
+      "author": "Codex",
+      "change_id": "c5d18e9f-990d-4a6e-9348-f0cd9f128823",
+      "created_at": "2026-12-20T16:36:49.707181138+00:00",
+      "description": "Keep the native argument conversions at the remote call. A closed anonymous-function experiment preserved messages but grew the lean marker from 2708 to 3180 bytes with the revised formatter. Moving hint selection ahead of the final interpolation avoids copying large prefixes without duplicating logic.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "0e9d991da143100f8ce035bfbee9312cd2035453"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Select hints before building the error and retain one public formatter",
+      "updated_at": "2026-12-20T16:36:50.108707195+00:00"
+    },
     "c5d85d61-b0ed-440d-bc5e-edbfe50a4e58": {
       "author": "Codex",
       "change_id": "c5d85d61-b0ed-440d-bc5e-edbfe50a4e58",
@@ -14128,6 +14185,20 @@
       "title": "Represent shared map builders as explicit state handles with persistent snapshots",
       "updated_at": "2026-12-20T06:28:51.448223618+00:00"
     },
+    "db88e96d-429e-4c23-9451-38741030add4": {
+      "author": "Codex",
+      "change_id": "db88e96d-429e-4c23-9451-38741030add4",
+      "created_at": "2026-12-20T16:36:50.291359517+00:00",
+      "description": "Seven samples of 20000 direct calls. Isolated lean formatter 1500 to 1472 bytes. Short and unhinted cases similar. 151 tests per target, 207 comparisons, 565 isolated upstream tests and 76 doctests, 5 transport checks. Package matrix reproduced 19 lean and zero full byte matches out of 60 modules.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "f81068f8c7d1c878bb37b1747fb5aeb98818588b"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Formatter uses about 20 percent fewer reductions for hinted 1 KiB keys",
+      "updated_at": "2026-12-20T16:36:50.757304232+00:00"
+    },
     "dc858020-39b6-4d11-ae83-ab8bf0d3d781": {
       "author": "Codex",
       "change_id": "dc858020-39b6-4d11-ae83-ab8bf0d3d781",
@@ -14414,9 +14485,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Measure safe specialization of the generated Access formatter",
-      "updated_at": "2026-12-20T16:31:57.692304672+00:00"
+      "updated_at": "2026-12-20T16:36:50.921320900+00:00"
     },
     "e3b02656-39ff-4046-9d3d-59c87a54d8d3": {
       "author": "Codex",
