@@ -7110,6 +7110,65 @@ fn elixir_request_id_checks_callback_and_connection_ownership() {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_upload_validates_policies_and_only_supervises_opted_in_services() {
+    let source = include_str!("../../temper-be-elixir/examples/plug/src/uploads.temper");
+    let upload = r#"{"kind":"upload","module":"Temper.Files","function":"reserveUpload","transfer":"transferUpload"}"#;
+    with_library("elixir-upload", &[("uploads.temper", source)], |dir| {
+        let root = Path::new(dir);
+        let build = |manifest: &str| {
+            fs::write(root.join("elixir.bindings.json"), format!("[{manifest}]")).unwrap();
+            tempest(&["build", "-w", dir, "-b", "elixir"])
+        };
+        let (status, out, err) = build("");
+        assert_eq!(status, 0, "{out}{err}");
+        let project = root.join("temper.out/elixir/a");
+        assert!(!project.join("lib/application.ex").exists());
+        assert!(
+            !fs::read_to_string(project.join("mix.exs"))
+                .unwrap()
+                .contains("mod:")
+        );
+        let (status, out, err) = build(upload);
+        assert_eq!(status, 0, "{out}{err}");
+        let mix = fs::read_to_string(project.join("mix.exs")).unwrap();
+        assert!(
+            mix.contains("[:logger, :crypto]")
+                && mix.contains("mod: {TemperMix.A.Application, []}")
+        );
+        let supervisor = fs::read_to_string(project.join("lib/application.ex")).unwrap();
+        assert!(
+            supervisor.contains("Supervisor.start_link([Temper.Files], strategy: :one_for_one)")
+        );
+        let code = fs::read_to_string(project.join("lib/bindings.ex")).unwrap();
+        assert!(code.contains("Temper.A.reserve_upload("));
+        assert!(code.contains("Temper.A.transfer_upload("));
+        assert!(!code.contains("Plug.Upload.random_file"));
+        for (invalid, reason) in [
+            (
+                upload.replace("reserveUpload", "transferUpload"),
+                "expected upload reservation",
+            ),
+            (
+                upload.replace("transferUpload", "reserveUpload"),
+                "expected upload transfer",
+            ),
+            (format!("{upload},{upload}"), "duplicate definition"),
+            (
+                upload.replace("Temper.Files", "Plug.Upload"),
+                "invalid, conflicting or duplicate module",
+            ),
+        ] {
+            let (status, out, err) = build(&invalid);
+            assert!(
+                status != 0 && format!("{out}{err}").contains(reason),
+                "{reason}: {out}{err}"
+            );
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_ets_store_validates_policy_callbacks_and_declares_crypto() {
     let source = include_str!("../../temper-be-elixir/examples/plug/src/ets.temper");
     let store = r#"{"kind":"ets_store","module":"Temper.Store","function":"reserveRecord","load":"loadRecord"}"#;

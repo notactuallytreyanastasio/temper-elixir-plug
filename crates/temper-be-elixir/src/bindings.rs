@@ -97,7 +97,13 @@ enum Binding {
         accepts: String,
         connection: String,
     },
+    Upload {
+        module: String,
+        function: String,
+        transfer: String,
+    },
     MultipartParser {
+        upload: Option<String>,
         module: String,
         function: String,
         accepts: String,
@@ -352,6 +358,7 @@ pub(crate) struct HostModule {
     pub needs_plug: bool,
     pub needs_telemetry: bool,
     pub needs_crypto: bool,
+    pub children: Vec<String>,
 }
 
 // Manifests without portable checks retain the native byte tests.
@@ -470,6 +477,9 @@ impl Generator<'_> {
                     module, function, ..
                 }
                 | Binding::JsonParser {
+                    module, function, ..
+                }
+                | Binding::Upload {
                     module, function, ..
                 }
                 | Binding::MultipartParser {
@@ -619,13 +629,34 @@ impl Generator<'_> {
                     }
                     &[("init", 1), ("decoder!", 1), ("decode", 3)]
                 }
+                Binding::Upload { .. } => &[
+                    ("random_file!", 1),
+                    ("give_away", 2),
+                    ("give_away", 3),
+                    ("start_link", 1),
+                    ("init", 1),
+                    ("handle_call", 3),
+                    ("handle_info", 2),
+                    ("terminate", 2),
+                    ("child_spec", 1),
+                ],
                 Binding::MultipartParser {
+                    upload,
                     connection,
                     reader,
                     utils,
                     query_module,
                     ..
                 } => {
+                    if let Some(name) = upload
+                        && !bindings
+                            .iter()
+                            .any(|b| matches!(b, Binding::Upload {module, ..} if module == name))
+                    {
+                        return Err(format!(
+                            "{context}: multipart_parser requires upload in {name}"
+                        ));
+                    }
                     if !bindings.iter().any(|b| matches!(b, Binding::MultipartReader {module, function,media} if module == connection && function == reader && media == utils)) {
                         return Err(format!("{context}: multipart_parser requires matching multipart_reader in {connection}"));
                     }
@@ -1169,9 +1200,27 @@ impl Generator<'_> {
                 }
             }
         }
-        let needs_crypto = bindings
+        let children = bindings
             .iter()
-            .any(|b| matches!(b, Binding::EtsStore { .. }));
+            .filter_map(|binding| {
+                if let Binding::Upload { module, .. } = binding {
+                    Some(module.clone())
+                } else {
+                    None
+                }
+            })
+            .collect::<Vec<_>>();
+        for child in &children {
+            if modules[child.as_str()].len() != 1 {
+                return Err(format!(
+                    "{FILE}: upload requires a dedicated module {child}"
+                ));
+            }
+        }
+        let needs_crypto = !children.is_empty()
+            || bindings
+                .iter()
+                .any(|b| matches!(b, Binding::EtsStore { .. }));
         let needs_telemetry = bindings
             .iter()
             .any(|b| matches!(b, Binding::Telemetry { .. }));
@@ -1210,6 +1259,7 @@ impl Generator<'_> {
             needs_plug,
             needs_telemetry,
             needs_crypto,
+            children,
         }))
     }
 
@@ -1726,6 +1776,7 @@ impl Generator<'_> {
                 | Binding::MediaType { .. }
                 | Binding::PlugParsers { .. }
                 | Binding::JsonParser { .. }
+                | Binding::Upload { .. }
                 | Binding::MultipartParser { .. }
                 | Binding::FormParser { .. }
                 | Binding::QueryPair { .. }
@@ -2051,7 +2102,40 @@ end"
                     );
                 return Ok(("parse".into(), 5, code));
             }
+            Binding::Upload { transfer, .. } => {
+                if !matches!((self.p.decls.type_params(decl), sig.params),
+                    ([t], [create, exhausted]) if opaque(sig.result, *t)
+                    && self.p.types.nullable_of(sig.result).is_some_and(|nullable|
+                        self.matches_callback(*create, &[TypeId::INT32], nullable))
+                    && self.matches_callback(*exhausted, &[TypeId::INT32], sig.result))
+                {
+                    return Err("expected upload reservation with nullable attempt and exhaustion callbacks".into());
+                }
+                let (policy, _, _, action) = exported(transfer)?;
+                if !matches!((self.p.decls.type_params(policy), action.params),
+                    ([p,r], [owner,from,to,same,unknown,unchanged,moved])
+                    if opaque(*from, *p) && *to == *from
+                    && self.p.types.nullable_of(*from) == Some(*owner)
+                    && opaque(action.result, *r) && *unknown == action.result && *unchanged == action.result
+                    && self.matches_callback(*same, &[*from, *from], TypeId::BOOLEAN)
+                    && self.matches_callback(*moved, &[*from, *from], action.result))
+                {
+                    return Err(
+                        "expected upload transfer with opaque owners and distinct result type"
+                            .into(),
+                    );
+                }
+                let code = include_str!("upload.ex")
+                    .trim_end()
+                    .replace("Temper.Portable.reserve_upload", &target)
+                    .replace(
+                        "Temper.Portable.transfer_upload",
+                        &format!("{}.{}", self.root, self.names.get(policy)),
+                    );
+                return Ok(("random_file".into(), 1, code));
+            }
             Binding::MultipartParser {
+                upload,
                 connection,
                 utils,
                 query_module,
@@ -2073,6 +2157,13 @@ end"
                 let (read, _, _, _) = exported(reader)?;
                 let code = include_str!("multipart_parser.ex")
                     .trim_end()
+                    .replace(
+                        "Plug.Upload.random_file!",
+                        &format!(
+                            "{}.random_file!",
+                            upload.as_deref().unwrap_or("Plug.Upload")
+                        ),
+                    )
                     .replace("Temper.Portable.multipart_field", &target)
                     .replace("Temper.Portable.accepts_multipart", &predicate)
                     .replace(

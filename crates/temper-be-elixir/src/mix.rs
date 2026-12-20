@@ -31,6 +31,11 @@ pub fn project(
     } else {
         "[:logger]"
     };
+    let startup = if host.is_some_and(|h| !h.children.is_empty()) {
+        format!(", mod: {{TemperMix.{library}.Application, []}}")
+    } else {
+        String::new()
+    };
     let consolidation = if late_protocols {
         "      consolidate_protocols: Mix.env() != :test,\n"
     } else {
@@ -49,7 +54,23 @@ pub fn project(
     ]
   end
 
-  def application, do: [extra_applications: {applications}]
+  def application, do: [extra_applications: {applications}{startup}]
+end
+"#
+    )
+}
+
+pub fn application(alias: &str, children: &[String]) -> String {
+    let library = alias.strip_prefix("Temper.").unwrap();
+    let children = children.join(", ");
+    format!(
+        r#"defmodule TemperMix.{library}.Application do
+  use Application
+
+  @impl true
+  def start(_type, _args) do
+    Supervisor.start_link([{children}], strategy: :one_for_one)
+  end
 end
 "#
     )
