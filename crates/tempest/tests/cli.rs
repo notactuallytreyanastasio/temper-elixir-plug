@@ -8031,12 +8031,19 @@ test("join threads callback state and evaluates the separator once") {
   assert(nothing == "");
   assert(step() == 6);
 }
+@fun interface Setter(n: Int): Int;
+test("a write-only capture still reserves the state name") {
+  var state = 1;
+  let set: Setter = fn (n: Int): Int { state = n; n };
+  assert(set(6) == 6);
+  assert(state == 6);
+}
 "#;
     with_library("elixir-counter", &[("main.temper", source)], |dir| {
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 10 of 10\n"), "{out}{err}");
+            assert!(out.ends_with("Tests passed: 12 of 12\n"), "{out}{err}");
         }
         // A plain reference also used as Counter still has arity zero.
         fs::write(

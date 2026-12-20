@@ -295,6 +295,10 @@ impl Generator<'_> {
         // an earlier intermediate result (or the caller's state map).
         let mut names = HashSet::new();
         walk(self.p, root, &mut |id| match self.p.nodes.get(id) {
+            // A write-only capture still reads its key to update the map.
+            Node::Assign { local, .. } if self.effects.cells.contains(&local) => {
+                names.insert(self.names.get(local).to_owned());
+            }
             Node::Param { decl }
             | Node::Let { local: decl, .. }
             | Node::Local { local: decl }
