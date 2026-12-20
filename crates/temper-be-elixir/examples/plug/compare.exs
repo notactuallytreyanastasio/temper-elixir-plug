@@ -3119,6 +3119,30 @@ defmodule PlugParityTest do
     end
   end
 
+  test "method overrides agree on every one-byte substitution and mixed ASCII case" do
+    request = conn(:post, "/")
+    check = fn value ->
+      input = %{request | body_params: %{"_method" => value}}
+      assert Temper.Plug.MethodOverride.call(input, []) === Plug.MethodOverride.call(input, [])
+    end
+
+    for verb <- ["PUT", "PATCH", "DELETE"] do
+      for index <- 0..(byte_size(verb) - 1), byte <- 0..255 do
+        <<prefix::binary-size(index), _, suffix::binary>> = verb
+        check.(<<prefix::binary, byte, suffix::binary>>)
+      end
+
+      spellings =
+        for <<letter <- verb>>, reduce: [""] do
+          prefixes -> for prefix <- prefixes, c <- [letter, letter + 32], do: <<prefix::binary, c>>
+        end
+
+      Enum.each(spellings, check)
+    end
+
+    Enum.each(["püt", "patçh", "ＰＵＴ", "deℓete", :binary.copy("a", 4096)], check)
+  end
+
   test "real Plug.Builder dispatch and response adapter" do
     for {method, expected, body} <- [
           {:head, "GET", ""},
