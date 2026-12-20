@@ -1,5 +1,8 @@
 [
   {
+    "kind": "inform", "module": "Temper.Plug.Conn", "function": "informAction"
+  },
+  {
     "kind": "upgrade_adapter", "module": "Temper.Plug.Conn", "function": "upgradeAdapter"
   },
   {

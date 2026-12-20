@@ -3011,6 +3011,12 @@ fn elixir_plug_string_and_branch_semantics() {
             );
         }
         assert!(!adapters.contains("Temper.A.query_adapter("));
+        assert!(adapters.contains("Temper.A.inform_action("));
+        assert!(adapters.contains(
+            "dispatch_inform(conn, Temper.Plug.Conn.Status.code(status), headers, true)"
+        ));
+        assert!(adapters.contains("case adapter.inform(payload, code, headers) do"));
+        assert!(text.contains("strict -> required\n      true -> optional"));
         assert!(adapters.contains("case adapter.upgrade(payload, protocol, args) do"));
         assert!(adapters.contains("%{conn | adapter: {adapter, next}, state: :upgraded}"));
         assert!(!adapters.contains("Temper.A.upgrade_adapter("));
@@ -4595,6 +4601,67 @@ test("later conditions run only on fallthrough") {
             }
         },
     );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_inform_checks_opaque_actions_sender_and_all_arities() {
+    let source = include_str!("../../temper-be-elixir/examples/plug/src/callbacks.temper");
+    let inform = r#"{"kind":"inform","module":"Temper.Example","function":"informAction"}"#;
+    let send = r#"{"kind":"send_resp","module":"Temper.Example","function":"sendResponse"}"#;
+    with_library("elixir-inform", &[], |dir| {
+        let reject = |code: &str, bindings: &str, reason: &str| {
+            fs::write(Path::new(dir).join("callbacks.temper"), code).unwrap();
+            fs::write(
+                Path::new(dir).join("elixir.bindings.json"),
+                format!("[{bindings}]"),
+            )
+            .unwrap();
+            let (status, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert!(
+                status != 0 && format!("{out}{err}").contains(reason),
+                "{reason}: {out}{err}"
+            );
+        };
+        reject(source, inform, "inform requires send_resp");
+        reject(
+            source,
+            &format!(
+                "{inform},{}",
+                send.replace("Temper.Example", "Temper.Other")
+            ),
+            "inform requires send_resp",
+        );
+        let bindings = format!("{inform},{send}");
+        reject(
+            &source
+                .replace("invalid: T", "invalid: Int")
+                .replace("return invalid;", "return required;"),
+            &bindings,
+            "expected an inform selector",
+        );
+        reject(
+            source,
+            &format!("{bindings},{inform}"),
+            "duplicate definition",
+        );
+        for (name, arity) in [("inform", 2), ("dispatch_inform", 4)] {
+            let inputs = vec![r#""arg""#; arity - 1].join(",");
+            let params = (1..arity)
+                .map(|i| format!("a{i}: String"))
+                .collect::<Vec<_>>()
+                .join(", ");
+            let code = format!("{source}\nexport let other({params}): String {{ a1 }}");
+            let extra = format!(
+                r#"{{"kind":"conn","module":"Temper.Example","function":"other","name":"{name}","inputs":[{inputs}]}}"#
+            );
+            reject(
+                &code,
+                &format!("{bindings},{extra}"),
+                &format!("{name}/{arity}"),
+            );
+        }
+    });
 }
 
 #[cfg(feature = "elixir")]

@@ -71,6 +71,10 @@ enum Binding {
         function: String,
         callback: String,
     },
+    Inform {
+        module: String,
+        function: String,
+    },
     UpgradeAdapter {
         module: String,
         function: String,
@@ -278,6 +282,7 @@ impl Generator<'_> {
                 | Binding::AdapterQuery {
                     module, function, ..
                 }
+                | Binding::Inform { module, function }
                 | Binding::UpgradeAdapter { module, function }
                 | Binding::ReadBody { module, function }
                 | Binding::PlugForward { module, function }
@@ -334,7 +339,21 @@ impl Generator<'_> {
                     ("check_plug_result", 3),
                 ],
                 Binding::Status { .. } => &[("reason_atom", 1), ("reason_phrase", 1)],
-                Binding::SendFile { .. } => {
+                Binding::SendFile { .. } | Binding::Inform { .. } => {
+                    let (kind, extra): (_, &[(&str, usize)]) =
+                        if matches!(binding, Binding::Inform { .. }) {
+                            (
+                                "inform",
+                                &[
+                                    ("inform", 2),
+                                    ("inform!", 2),
+                                    ("inform!", 3),
+                                    ("dispatch_inform", 4),
+                                ],
+                            )
+                        } else {
+                            ("send_file", &[("send_file", 3), ("send_file", 4)])
+                        };
                     let status = bindings
                         .iter()
                         .find_map(|b| match b {
@@ -348,10 +367,10 @@ impl Generator<'_> {
                             _ => None,
                         })
                         .ok_or_else(|| {
-                            format!("{context}: send_file requires send_resp in {module}")
+                            format!("{context}: {kind} requires send_resp in {module}")
                         })?;
                     body = body.replace("Plug.Conn.Status", status);
-                    &[("send_file", 3), ("send_file", 4)]
+                    extra
                 }
                 Binding::ResponseCookie { .. } => &[
                     ("put_resp_cookie", 3),
@@ -451,6 +470,7 @@ impl Generator<'_> {
             if matches!(
                 binding,
                 Binding::BeforeSend { .. }
+                    | Binding::Inform { .. }
                     | Binding::UpgradeAdapter { .. }
                     | Binding::SendResp { .. }
                     | Binding::ResponseCookie { .. }
@@ -965,6 +985,7 @@ impl Generator<'_> {
                 | Binding::SendResp { .. }
                 | Binding::PlugRun { .. }
                 | Binding::AdapterQuery { .. }
+                | Binding::Inform { .. }
                 | Binding::UpgradeAdapter { .. }
                 | Binding::ReadBody { .. }
                 | Binding::PlugSession { .. }
@@ -1175,6 +1196,23 @@ end"
                     indent(&expr)
                 );
                 return Ok((callback.clone(), 1, text));
+            }
+            Binding::Inform { .. } => {
+                if !matches!((self.p.decls.type_params(decl), sig.params),
+                    ([param], [TypeId::INT32, TypeId::BOOLEAN, TypeId::BOOLEAN, invalid, sent, optional, required])
+                    if self.p.decls.supers(*param).is_empty()
+                    && matches!(self.p.types.get(sig.result), temper_tmpl::TypeData::TypeParam {decl} if decl == *param)
+                    && [*invalid, *sent, *optional, *required] == [sig.result; 4])
+                {
+                    return Err(
+                        "expected an inform selector <T>(Int, Boolean, Boolean, T, T, T, T): T"
+                            .into(),
+                    );
+                }
+                let code = include_str!("inform.ex")
+                    .trim_end()
+                    .replace("Temper.Portable.inform_action", &target);
+                return Ok(("inform".into(), 3, code));
             }
             Binding::UpgradeAdapter { .. } => {
                 if !self.adapter_signature(
