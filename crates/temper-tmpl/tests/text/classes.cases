@@ -464,3 +464,16 @@ tmpl 1 model 1 library e 0.1.0
 module e#0 { fn f#1(private a#2: Int32): Void {} init {} }
 --- error
 2:29: a parameter's only mark is `qname`
+
+=== nominal test of a boxed value
+tmpl 1 model 1 library boxed 0.1.0
+
+module boxed#0 {
+  interface I#1 {}
+
+  fn check#2(value#3: AnyValue): Boolean {
+    return is(value#3, I#1);
+  }
+
+  init {}
+}

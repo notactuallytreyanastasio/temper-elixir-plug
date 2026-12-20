@@ -2070,7 +2070,11 @@ impl Validator {
             Node::Is { ty: of, value } => {
                 self.expr(p, value, flow);
                 self.nominal(p, id, of, "the type checked");
-                self.nominal(p, value, p.nodes.ty(value), "the value checked");
+                // AnyValue can hold every nominal type, just as for `as`.
+                // The target still has to be a class or interface.
+                if p.nodes.ty(value) != TypeId::ANY_VALUE {
+                    self.nominal(p, value, p.nodes.ty(value), "the value checked");
+                }
             }
             Node::Identical { left, right } => {
                 for side in [left, right] {
