@@ -31,7 +31,7 @@ It checks SHA-256 digests of nine Hex archives and the upstream source
 archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
 loads the compiled middleware application and runs its 186 generated tests
-plus three [connected order client checks](order_client_cases.exs),
+plus five [connected order client checks](order_client_cases.exs),
 two [request pipeline checks](request_pipeline_cases.exs),
 six [custom parser checks](parser_chain_cases.exs),
 nine [multipart pipeline checks](upload_pipeline_cases.exs),
@@ -69,7 +69,7 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 157 tests include the same three order client checks and two request pipeline checks,
+status overrides for 418 and 998. Its 159 tests include the same five order client checks and two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
 four route pipeline checks, five catalog checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, three session commit checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
@@ -2107,13 +2107,25 @@ HEAD keeps the status and headers with an empty body.
 | One value of `A-42` or `0` | 202 | accepted | Echoes the ID set by the client in the response |
 
 The client keeps the same opaque type `C` from request to response.
-For example, `beforeSend<C>(conn: C, callback: fn (C): C): C` requires a
-callback that returns the connection type it receives. The compiler
-generates this closure for `auditOrder`.
+Three [method captures](order_client/_connected/Connection/) pass
+the wrapped connection to Plug. The two remaining operations,
+`putHeader` and `halt`, are ordinary connected functions.
+
+```temper
+@connected
+class Connection<C>(private conn: C) {
+  public headers(key: String): List<String>;
+  public respond(status: Int, body: String): C;
+  public beforeSend(callback: fn (C): C): C;
+}
+```
+
+The callback must return the type of connection it receives. The
+compiler generates this closure for `auditOrder`.
 
 ```elixir
 def audit_order(conn, label) do
-  before_send(conn, fn pending ->
+  Connection.before_send(Connection.new(conn), fn pending ->
     put_header(pending, "x-order-audit", label)
   end)
 end
@@ -2122,12 +2134,20 @@ end
 Eight more POST and HEAD requests put this callback between two observers.
 Registering it leaves the original header intact. At send time the newest
 observer sees the original value, then the oldest sees the captured label.
-Both run once, even when the gate sends an error and halts. A final case
+Both run once, even when the gate sends an error and halts. Another case
 checks that registering after send raises the connection module’s
 `AlreadySentError` and preserves the response. The test compares the
 exception message and the complete adapter response with upstream.
 
-The host functions have no interpreter implementation. Both Mix consumers
+Twelve failure cases use a carriage return or newline in the audit label
+with POST and HEAD requests headed for 202, 400 or 422. The newest
+observer sees the pending status. The audit callback then raises
+`InvalidHeaderError`. The older observer never runs and the adapter
+has no response. Two more cases prepare a POST and a HEAD request in
+one process, finish them in reverse order and compare both responses.
+Each retains its own order ID, audit label and body behavior.
+
+The host functions and class have no interpreter implementation. Both Mix consumers
 run the same generated client against their respective connection structs.
 The type parameter preserves the caller’s type in Temper. It cannot
 guarantee an arbitrary Elixir value is a valid connection.

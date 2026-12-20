@@ -119,12 +119,24 @@ runtime type parameter.
 
 ## Connected classes
 
-An `@connected` class with a complete Temper body can replace its
-constructor and public instance methods with Elixir functions. Use
+An `@connected` class can supply its constructor and public instance
+methods through Elixir functions. Use
 `_connected/<Class>/constructor.ex` and `_connected/<Class>/<method>.ex`
 beside the declaring module. The backend list and `--no-connected`
 select the implementation just as for functions. Selecting Elixir
 requires all public methods, even if only one is called.
+
+Give every instance method a Temper body for a fallback, or leave all
+of them bodiless and omit the backend list for a host-only class.
+A generated constructor alone cannot serve as a fallback. Host-only
+classes still require their files under `--no-connected`. The interpreter
+reports the missing implementation when a host-only method runs.
+
+The [order client](examples/plug/order_client/main.temper) uses this
+form to hold a real Plug connection. Its
+[constructor](examples/plug/order_client/_connected/Connection/constructor.ex)
+uses `&Function.identity/1`. The generated wrapper keeps the connection
+in an immutable struct and passes it as the first argument to Plug.
 
 The [class fixture](../temper-funtests/cases/types/connected/connected.temper.md)
 includes a mutable counter and an immutable doubler. The host constructor
