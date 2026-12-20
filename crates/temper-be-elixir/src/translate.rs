@@ -1362,7 +1362,7 @@ end"#
                             self.eval(*key, lines)?
                         ))
                     }
-                    ("core.type String.split()", [sep]) => self.split_string(receiver, *sep, lines),
+                    ("core.type String.split()", [sep]) => self.split_string(receiver, *sep, false, lines),
                     ("core.type List.get length()" | "core.type Listed.get length()", []) => {
                         Ok(format!("length({})", self.eval(receiver, lines)?))
                     }
@@ -1397,6 +1397,9 @@ end"#
                         self.enumerate(receiver, *callback, "map", None, lines)
                     }
                     ("core.type Listed.filter()", [callback]) => {
+                        if let Some((text, separator)) = self.nonempty_split(receiver, *callback) {
+                            return self.split_string(text, separator, true, lines);
+                        }
                         self.enumerate(receiver, *callback, "filter", None, lines)
                     }
                     ("core.type Listed.reduce()", [callback]) => {

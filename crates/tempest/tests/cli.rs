@@ -3249,6 +3249,7 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(adapters.contains("Temper.A.accepts_json(type, subtype)"));
         assert!(adapters.contains("Temper.A.json_params(value, is_map(value), nest !== false"));
         assert!(text.contains(r#"String.ends_with?(subtype, "+json")"#));
+        assert!(text.contains(r#":binary.split(path, "/", [:global, :trim_all])"#));
         assert!(!adapters.contains("Plug.Parsers.JSON.parse("));
         assert!(adapters.contains("Keyword.pop(:body_reader, {Temper.Plug.Conn, :read_body, []})"));
         assert!(adapters.contains(
@@ -4760,6 +4761,53 @@ test("field overrides") {
             }
         },
     );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_split_fuses_only_pure_nonempty_element_filters() {
+    let source = r#"
+export let parts(text: String, delimiter: String): List<String> {
+  text.split(delimiter).filter { (part: String): Boolean => !part.isEmpty }
+}
+export let emptyParts(text: String): List<String> {
+  text.split(",").filter { (part: String): Boolean => part.isEmpty }
+}
+export let captured(text: String): List<String> {
+  text.split(",").filter { (part: String): Boolean => !text.isEmpty }
+}
+export let observed(text: String, visit: fn (String): Void): List<String> {
+  text.split(",").filter { (part: String): Boolean =>
+    visit(part);
+    !part.isEmpty
+  }
+}
+test("nonempty segments preserve whitespace, repeated delimiters and scalar splitting") {
+  let words = parts("::x:::: ::π::", "::");
+  assert(words.length == 3);
+  assert(words[1] == " ");
+  assert(words[2] == "π");
+  assert(parts("é🐙", "").length == 3);
+  assert(parts(",,", ",").length == 0);
+  assert(parts("", ",").length == 0);
+  assert(emptyParts(",x,,").length == 3);
+  assert(captured(",x,,").length == 4);
+}
+"#;
+    with_library("elixir-split", &[("split.temper", source)], |dir| {
+        let (status, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_eq!(status, 0, "{out}{err}");
+        let text =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        assert_eq!(text.matches("[:global, :trim_all]").count(), 1, "{text}");
+        assert_eq!(text.matches("Enum.filter(").count(), 3, "{text}");
+        assert!(text.contains("visit.(part)"), "{text}");
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (status, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(status, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+        }
+    });
 }
 
 #[cfg(feature = "elixir")]

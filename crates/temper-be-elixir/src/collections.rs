@@ -14,23 +14,78 @@ impl Generator<'_> {
         &self,
         text: NodeId,
         separator: NodeId,
+        discard_empty: bool,
         lines: &mut Vec<String>,
     ) -> Code {
         let text = self.eval(text, lines)?;
         let string = self.module_prefix("String");
+        let options = if discard_empty {
+            "[:global, :trim_all]"
+        } else {
+            "[:global]"
+        };
         if let Node::StringLit { value } = self.p.nodes.get(separator) {
             return if self.p.strings.get(value).is_empty() {
                 // String.split(text, "") splits graphemes and adds empty ends.
                 Ok(format!("{string}String.codepoints({text})"))
             } else {
                 let sep = self.eval(separator, lines)?;
-                Ok(format!(":binary.split({text}, {sep}, [:global])"))
+                Ok(format!(":binary.split({text}, {sep}, {options})"))
             };
         }
         let sep = self.eval(separator, lines)?;
         Ok(format!(
-            "(case {{{text}, {sep}}} do\n  {{s, \"\"}} -> {string}String.codepoints(s)\n  {{s, delimiter}} -> :binary.split(s, delimiter, [:global])\nend)"
+            "(case {{{text}, {sep}}} do\n  {{s, \"\"}} -> {string}String.codepoints(s)\n  {{s, delimiter}} -> :binary.split(s, delimiter, {options})\nend)"
         ))
+    }
+
+    // :trim_all drops exactly the empty segments. A split on the empty
+    // string already returns only nonempty code points. Any other filter
+    // body must run normally, including extra statements before the test.
+    pub(super) fn nonempty_split(
+        &self,
+        split: NodeId,
+        callback: NodeId,
+    ) -> Option<(NodeId, NodeId)> {
+        use Node::*;
+        let n = &self.p.nodes;
+        let CallMethod {
+            receiver,
+            method,
+            args,
+            ..
+        } = n.get(split)
+        else {
+            return None;
+        };
+        if self.qname(method) != "core.type String.split()" || self.cse.borrow().shared(split) {
+            return None;
+        }
+        let [separator] = n.list(args) else {
+            return None;
+        };
+        let (item, stmt) = self.unary_body(callback)?;
+        let Return { value: Some(test) } = n.get(stmt) else {
+            return None;
+        };
+        let Op { op, args, .. } = n.get(test) else {
+            return None;
+        };
+        let [empty] = n.list(args) else { return None };
+        let CallMethod {
+            receiver: part,
+            method,
+            args,
+            ..
+        } = n.get(*empty)
+        else {
+            return None;
+        };
+        (op.info()?.name == "Boolean.not"
+            && self.qname(method) == "core.type String.get isEmpty()"
+            && n.list(args).is_empty()
+            && matches!(n.get(part), Local { local } if local == item))
+        .then_some((receiver, *separator))
     }
 
     fn unary_body(&self, callback: NodeId) -> Option<(DeclId, NodeId)> {
