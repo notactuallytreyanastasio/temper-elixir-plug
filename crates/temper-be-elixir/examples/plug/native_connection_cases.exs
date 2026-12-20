@@ -74,19 +74,6 @@ defmodule NativeConnectionTest do
     assert {"x-item", "17"} in headers
   end
 
-  test "native exceptions prefer generated protocols and retain host extensions" do
-    alias Temper.Plug.Exception, as: Generated
-    assert Protocol.consolidated?(Generated)
-    assert Protocol.consolidated?(Plug.Exception)
-    legacy = %Consumer.LegacyError{}
-    custom = %Consumer.CustomError{}
-    assert Generated.status(legacy) == 409
-    assert Generated.actions(legacy) == Plug.Exception.actions(legacy)
-    assert Plug.Exception.status(custom) == 409
-    assert Generated.status(custom) == 422
-    assert Generated.actions(custom) == []
-  end
-
   test "query errors preserve the default, length override and caller's exception" do
     error = assert_raise Conn.InvalidQueryError, fn -> Conn.Query.decode("x=%FF") end
     assert Temper.Plug.Exception.status(error) == 400

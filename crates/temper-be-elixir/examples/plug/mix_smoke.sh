@@ -92,6 +92,19 @@ CONFIG
 defmodule Consumer.NativeTest do
   use ExUnit.Case
 
+  test "native exceptions prefer generated protocols and retain host extensions" do
+    alias Temper.Plug.Exception, as: Generated
+    assert Protocol.consolidated?(Generated)
+    assert Protocol.consolidated?(Plug.Exception)
+    legacy = %Consumer.LegacyError{}
+    custom = %Consumer.CustomError{}
+    assert Generated.status(legacy) == 409
+    assert Generated.actions(legacy) == Plug.Exception.actions(legacy)
+    assert Plug.Exception.status(custom) == 409
+    assert Generated.status(custom) == 422
+    assert Generated.actions(custom) == []
+  end
+
   test "Elixir diagnoses a host struct crossing the native connection boundary" do
     {_, diagnostics} =
       Code.with_diagnostics(fn ->
