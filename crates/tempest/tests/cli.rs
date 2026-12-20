@@ -7472,6 +7472,70 @@ fn elixir_query_bindings_check_decoder_ownership_and_opaque_types() {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_send_action_compiles_only_proven_state_selections() {
+    let source = include_str!("../../temper-be-elixir/examples/plug/src/callbacks.temper");
+    let binding = r#"[{"kind":"send_resp","module":"Temper.Example","function":"sendResponse","action":"sendAction"}]"#;
+    with_library("elixir-send-action", &[], |dir| {
+        let root = Path::new(dir);
+        fs::write(root.join("elixir.bindings.json"), binding).unwrap();
+        let build = |source: &str| {
+            fs::write(root.join("callbacks.temper"), source).unwrap();
+            tempest(&["build", "-w", dir, "-b", "elixir"])
+        };
+        let changed = source.replacen(r#"state == "unset""#, r#"state == "upgraded""#, 1);
+        let (status, out, err) = build(&changed);
+        assert_eq!(status, 0, "{out}{err}");
+        let text = fs::read_to_string(root.join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
+        assert!(
+            text.contains("def send_resp(%Plug.Conn{state: :upgraded}), do: raise(ArgumentError"),
+            "{text}"
+        );
+        assert!(
+            text.contains(
+                "def send_resp(%Plug.Conn{state: :set} = conn), do: deliver_response(conn)"
+            ),
+            "{text}"
+        );
+        assert!(
+            !text.contains("send_action(") && !text.contains("send_resp(%Plug.Conn{state: :unset}"),
+            "{text}"
+        );
+
+        for (from, to, reason) in [
+            ("missing: T", "missing: Int", "expected send action"),
+            (
+                "    missing",
+                "    deliver",
+                "can only deliver a set response",
+            ),
+            (
+                "else { sent }",
+                "else { deliver }",
+                "can only deliver a set response",
+            ),
+            (r#""unset""#, r#""set""#, "unique literal Plug states"),
+            (r#""unset""#, r#""unknown""#, "unique literal Plug states"),
+            (
+                "    missing",
+                "    console.log(state); missing",
+                "expected literal state comparisons",
+            ),
+        ] {
+            let mut invalid = source.replacen(from, to, 1);
+            if from == "missing: T" {
+                invalid = invalid.replacen("    missing", "    sent", 1);
+            }
+            let (status, out, err) = build(&invalid);
+            assert!(
+                status != 0 && format!("{out}{err}").contains(reason),
+                "{to}: {out}{err}"
+            );
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_inform_checks_opaque_actions_sender_and_all_arities() {
     let source = include_str!("../../temper-be-elixir/examples/plug/src/callbacks.temper");
     let inform = r#"{"kind":"inform","module":"Temper.Example","function":"informAction"}"#;

@@ -25,6 +25,66 @@ pub(super) enum HeadUse {
 }
 
 impl Generator<'_> {
+    // A pure string switch can select host actions without evaluating them.
+    // The first parameter is the discriminant. Every leaf must return one
+    // of the remaining parameters directly, including the final fallback.
+    pub(crate) fn literal_actions(
+        &self,
+        params: Kids,
+        mut block: NodeId,
+    ) -> Option<Vec<(Option<&str>, usize)>> {
+        use Node::*;
+        let n = &self.p.nodes;
+        let (subject, actions) = n.list(params).split_first()?;
+        let Param { decl } = n.get(*subject) else {
+            return None;
+        };
+        let action = |stmt| {
+            let Return { value: Some(value) } = n.get(stmt) else {
+                return None;
+            };
+            let Local { local } = n.get(value) else {
+                return None;
+            };
+            actions
+                .iter()
+                .position(|&a| matches!(n.get(a), Param { decl } if decl == local))
+        };
+        let mut cases = vec![];
+        loop {
+            let [stmt] = n.kids(block) else { return None };
+            if let Some(index) = action(*stmt) {
+                cases.push((None, index));
+                return Some(cases);
+            }
+            let If {
+                cond,
+                then,
+                els: Some(rest),
+            } = n.get(*stmt)
+            else {
+                return None;
+            };
+            let Op { op, args, .. } = n.get(cond) else {
+                return None;
+            };
+            let [left, right] = n.list(args) else {
+                return None;
+            };
+            if op.info()?.name != "String.eq"
+                || !matches!(n.get(*left), Local { local } if local == decl)
+            {
+                return None;
+            }
+            let StringLit { value } = n.get(*right) else {
+                return None;
+            };
+            let [hit] = n.kids(then) else { return None };
+            cases.push((Some(self.p.strings.get(value)), action(*hit)?));
+            block = rest;
+        }
+    }
+
     // The nonempty branch can return the head, call a callback on it,
     // or bind it as the first operation and continue with the branch.
     // Do not move any intervening work or repeat an effectful receiver.

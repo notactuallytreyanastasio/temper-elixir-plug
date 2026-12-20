@@ -311,6 +311,7 @@ enum Binding {
     SendResp {
         module: String,
         function: String,
+        action: Option<String>,
         unsent: Option<String>,
         status_module: Option<String>,
         cookie_module: Option<String>,
@@ -368,6 +369,39 @@ fn field(name: &str) -> Result<TypeId, String> {
         "halted" => Ok(TypeId::BOOLEAN),
         _ => Err(format!("unsupported Plug.Conn field {name:?}")),
     }
+}
+
+fn plug_state(state: &str) -> bool {
+    matches!(
+        state,
+        "unset" | "set" | "set_chunked" | "set_file" | "sent" | "chunked" | "file" | "upgraded"
+    )
+}
+
+fn send_clauses(cases: &[(Option<&str>, usize)]) -> Result<String, String> {
+    let mut seen = HashSet::new();
+    let mut clauses = Vec::new();
+    for &(state, action) in cases {
+        let pattern = match state {
+            Some(name) if plug_state(name) && seen.insert(name) => format!("state: :{name}"),
+            Some(_) => return Err("expected unique literal Plug states in send action".into()),
+            None => String::new(),
+        };
+        let (bind, call) = match action {
+            0 => (
+                "",
+                r#"raise(ArgumentError, "cannot send a response that was not set")"#,
+            ),
+            1 if state == Some("set") => (" = conn", "deliver_response(conn)"),
+            1 => return Err("send action can only deliver a set response".into()),
+            2 => ("", "raise(Plug.Conn.AlreadySentError)"),
+            _ => unreachable!(),
+        };
+        clauses.push(format!(
+            "def send_resp(%Plug.Conn{{{pattern}}}{bind}), do: {call}"
+        ));
+    }
+    Ok(clauses.join("\n"))
 }
 
 // Plug checks response state before validating the remaining arguments.
@@ -1623,17 +1657,7 @@ impl Generator<'_> {
                 return None;
             };
             let state = self.p.strings.get(value);
-            if !matches!(
-                state,
-                "unset"
-                    | "set"
-                    | "set_chunked"
-                    | "set_file"
-                    | "sent"
-                    | "chunked"
-                    | "file"
-                    | "upgraded"
-            ) {
+            if !plug_state(state) {
                 return None;
             }
             states.push(format!(":{state}"));
@@ -3498,6 +3522,7 @@ end"#
                 return Ok(("encode".into(), 2, code));
             }
             Binding::SendResp {
+                action,
                 status_module,
                 cookie_module,
                 ..
@@ -3507,6 +3532,27 @@ end"#
                         "expected <T>(List<fn (T): T>, T, fn (T): T, fn (): Void): T".into(),
                     );
                 }
+                let cases = if let Some(action) = action {
+                    let (selector, params, body, signature) = exported(action)?;
+                    if !matches!(self.p.decls.type_params(selector), [t] if opaque(signature.result, *t))
+                        || signature.params
+                            != [
+                                TypeId::STRING,
+                                signature.result,
+                                signature.result,
+                                signature.result,
+                            ]
+                    {
+                        return Err("expected send action <T>(String, T, T, T): T".into());
+                    }
+                    self.literal_actions(params, body).ok_or(
+                        "expected literal state comparisons returning send action parameters",
+                    )?
+                } else {
+                    // Compatibility for existing manifests without an action selector.
+                    vec![(Some("unset"), 0), (Some("set"), 1), (None, 2)]
+                };
+                let clauses = send_clauses(&cases)?;
                 let body = include_str!("send_resp.ex")
                     .trim_end()
                     .replace("Temper.Portable.send_response", &target)
@@ -3518,7 +3564,7 @@ end"#
                         "Plug.Conn.Status",
                         status_module.as_deref().unwrap_or("Plug.Conn.Status"),
                     );
-                return Ok(("send_resp".to_owned(), 1, body));
+                return Ok(("send_resp".to_owned(), 1, format!("{clauses}\n\n{body}")));
             }
             Binding::RunBeforeSend { .. } => {
                 if !self.callback_list(self.p.decls.type_params(decl), &sig, binding) {

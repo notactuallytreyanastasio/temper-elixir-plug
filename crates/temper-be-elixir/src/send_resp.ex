@@ -1,11 +1,3 @@
-def send_resp(%Plug.Conn{state: :unset}) do
-  raise ArgumentError, "cannot send a response that was not set"
-end
-
-def send_resp(%Plug.Conn{state: :set} = conn), do: deliver_response(conn)
-
-def send_resp(%Plug.Conn{}), do: raise(Plug.Conn.AlreadySentError)
-
 def send_resp(%Plug.Conn{} = conn, status, body) do
   conn |> resp(status, body) |> send_resp()
 end
