@@ -1790,6 +1790,16 @@
       "to_change_id": "9262efe1-a0a4-40e5-9c41-250fa0e0eaae",
       "weight": 1.0
     },
+    "4cf1608ba5688466d168": {
+      "author": "Codex",
+      "created_at": "2026-12-20T15:53:44.617129044+00:00",
+      "edge_id": "4cf1608ba5688466d168",
+      "edge_type": "leads_to",
+      "from_change_id": "09222e2c-77fb-4625-a1ed-a5e7a90ed993",
+      "rationale": "Test both specialized and ordinary casts",
+      "to_change_id": "0ee662e9-857a-4958-81ec-7e0f31c10b4e",
+      "weight": 1.0
+    },
     "4e8cc3a9258bdba3d933": {
       "author": "Codex",
       "created_at": "2026-12-20T05:16:24.090295316+00:00",
@@ -1918,6 +1928,16 @@
       "from_change_id": "966dbdc9-1469-4134-ab9b-5100a1fb2953",
       "rationale": "Exercise both API shapes and malformed binary inputs.",
       "to_change_id": "4cdac087-7069-4409-a1fe-0b84332160d9",
+      "weight": 1.0
+    },
+    "5257c0eb271a602b41f7": {
+      "author": "Codex",
+      "created_at": "2026-12-20T15:51:08.205245164+00:00",
+      "edge_id": "5257c0eb271a602b41f7",
+      "edge_type": "leads_to",
+      "from_change_id": "97cce158-bbdd-4f6f-88dc-b3b3bde4677a",
+      "rationale": "Class declaration matches interpreter after validation",
+      "to_change_id": "4d86a05f-fb04-4e09-8b9a-3588df776629",
       "weight": 1.0
     },
     "529719e72077d7d3ff3e": {
@@ -4640,6 +4660,16 @@
       "to_change_id": "bd3ecbf8-232d-45c4-8551-42fa5556a3cb",
       "weight": 1.0
     },
+    "bfca7c430421dfbff22d": {
+      "author": "Codex",
+      "created_at": "2026-12-20T15:53:46.274737839+00:00",
+      "edge_id": "bfca7c430421dfbff22d",
+      "edge_type": "leads_to",
+      "from_change_id": "0ee662e9-857a-4958-81ec-7e0f31c10b4e",
+      "rationale": "Next shared translation gap at libraries line 365",
+      "to_change_id": "68256259-0ac4-480b-97df-22878ea99cdf",
+      "weight": 1.0
+    },
     "c04a8db7c9a2175b2fa3": {
       "author": "Codex",
       "created_at": "2026-12-20T02:40:53.827798835+00:00",
@@ -5398,6 +5428,16 @@
       "from_change_id": "a687f318-1151-4f62-8877-e89b476ab099",
       "rationale": "Reduce the remaining policy in the delivery template",
       "to_change_id": "f6af963f-f3cc-4f97-9877-818bd04381c0",
+      "weight": 1.0
+    },
+    "e02c9467d6a326e450aa": {
+      "author": "Codex",
+      "created_at": "2026-12-20T15:51:44.285762731+00:00",
+      "edge_id": "e02c9467d6a326e450aa",
+      "edge_type": "leads_to",
+      "from_change_id": "4d86a05f-fb04-4e09-8b9a-3588df776629",
+      "rationale": "Optimize the common recovered cast shape after establishing nominal checks",
+      "to_change_id": "09222e2c-77fb-4625-a1ed-a5e7a90ed993",
       "weight": 1.0
     },
     "e0925908538ce311fbfb": {
@@ -6439,6 +6479,20 @@
       "title": "Verify all four query fetch tests and five upstream decode tests",
       "updated_at": "2026-12-20T02:20:16.952111098+00:00"
     },
+    "09222e2c-77fb-4625-a1ed-a5e7a90ed993": {
+      "author": "Codex",
+      "change_id": "09222e2c-77fb-4625-a1ed-a5e7a90ed993",
+      "created_at": "2026-12-20T15:51:43.555788362+00:00",
+      "description": "A local receiver cannot bubble and a plain immutable field read needs no getter. Match the struct and extract its field in one case arm. Emit fallback only on a miss. Keep ordinary propagation for an unhandled cast, a computed receiver that can bubble, or a threaded function.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "093ad593ac80591d37b52ea98c18950951f2e9d0"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Replace handled casts on local immutable fields with direct patterns",
+      "updated_at": "2026-12-20T15:51:44.939112569+00:00"
+    },
     "0979e6bd-76cf-48cc-8122-8f7d76371752": {
       "author": "Codex",
       "change_id": "0979e6bd-76cf-48cc-8122-8f7d76371752",
@@ -6550,6 +6604,20 @@
       "status": "completed",
       "title": "Measure dispatch overhead using identical Plug.Head and unary callbacks",
       "updated_at": "2026-12-20T00:38:06.906516546+00:00"
+    },
+    "0ee662e9-857a-4958-81ec-7e0f31c10b4e": {
+      "author": "Codex",
+      "change_id": "0ee662e9-857a-4958-81ec-7e0f31c10b4e",
+      "created_at": "2026-12-20T15:53:44.367330113+00:00",
+      "description": "Six CLI regressions, five backend unit tests, Clippy and formatting passed. Fallback logged once, receiver failure recovered and unhandled cast bubbled. Both invalid checks failed frontend validation. Plug 150 per target in strict mode, identical generated library. Shared coverage 56 runtime matches, one IR-only, 37 gaps, no network deferrals.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "d27bc138a0a8e580c6b16a9f1545d80aee993742"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Generic class probes match the interpreter and Plug library output is unchanged",
+      "updated_at": "2026-12-20T15:53:44.995709260+00:00"
     },
     "0efdef68-7aae-4b51-bd80-697c68308f05": {
       "author": "Codex",
@@ -8786,6 +8854,20 @@
       "title": "Thread initialized module values into private helper calls",
       "updated_at": "2026-12-20T10:48:24.955277138+00:00"
     },
+    "4d86a05f-fb04-4e09-8b9a-3588df776629": {
+      "author": "Codex",
+      "change_id": "4d86a05f-fb04-4e09-8b9a-3588df776629",
+      "created_at": "2026-12-20T15:50:46.932231204+00:00",
+      "description": "The interpreter compares the class node and traverses supertypes. For a local concrete target such as Plain<T>, all instantiations share an Elixir module. Keep rejecting interface and external targets on this path. Test that the frontend rejects both is and as when they introduce a type argument from AnyValue.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "a8968ac990d9ebf6dbe58d26447199316d3b4245"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Compare local generic class declarations after frontend type checks",
+      "updated_at": "2026-12-20T15:51:08.504026277+00:00"
+    },
     "4df9dff1-6eed-4333-b770-03dd8d18ba69": {
       "author": "Codex",
       "change_id": "4df9dff1-6eed-4333-b770-03dd8d18ba69",
@@ -9678,6 +9760,19 @@
       "status": "completed",
       "title": "Port Plug.Conn assignment and private data operations with native map support",
       "updated_at": "2026-12-20T00:54:41.292935303+00:00"
+    },
+    "68256259-0ac4-480b-97df-22878ea99cdf": {
+      "author": "Codex",
+      "change_id": "68256259-0ac4-480b-97df-22878ea99cdf",
+      "created_at": "2026-12-20T15:53:45.557427787+00:00",
+      "description": "Shared libraries sumParsed now reaches a BlockValue that writes a nullable temporary in an OrElse with a Void fallback. Commit the new local only on success, preserve previous value on bubble, and keep prior state changes. Check the increment before continuing in indexed loops. Minimal interpreter results for empty, all invalid, [1,x,2], [x,-1,2,y] are 0 0 33 11. Keep Plug regression checks and template reduction on the roadmap.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Preserve successful assignments inside orelse continue in both loop forms",
+      "updated_at": "2026-12-20T15:53:45.557427787+00:00"
     },
     "685ee4e5-2c52-42a0-801c-bb8b6f269928": {
       "author": "Codex",
@@ -11245,9 +11340,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Lower frontend-validated local generic class checks and casts to Elixir struct checks",
-      "updated_at": "2026-12-20T15:47:27.961046956+00:00"
+      "updated_at": "2026-12-20T15:53:45.208679132+00:00"
     },
     "9825273a-2794-4a94-8b25-95d589431c17": {
       "author": "Codex",
