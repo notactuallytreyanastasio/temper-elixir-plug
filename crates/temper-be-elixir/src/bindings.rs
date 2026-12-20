@@ -1278,7 +1278,7 @@ impl Generator<'_> {
                 let (_, _, body, _) = self.exported_binding(m, function)?;
                 if let Some((code, _)) = self
                     .exception_literal(body)
-                    .and_then(|item| self.literal_status(item))
+                    .and_then(|item| self.status_pair(item))
                     && code == expected
                 {
                     return Ok(());
@@ -2008,7 +2008,7 @@ end"#
 
     // Extract data without executing user code during Elixir compilation.
     // The declaration must be safe to embed at module compile time.
-    fn literal_status(&self, item: temper_tmpl::NodeId) -> Option<(i32, &str)> {
+    fn status_pair(&self, item: temper_tmpl::NodeId) -> Option<(i32, temper_tmpl::NodeId)> {
         let n = &self.p.nodes;
         let Node::New { args, .. } = n.get(item) else {
             return None;
@@ -2022,12 +2022,7 @@ end"#
         let Node::Int32Lit { value: code } = n.get(*key) else {
             return None;
         };
-        let Node::StringLit { value } = n.get(*text) else {
-            return None;
-        };
-        (100..=999)
-            .contains(&code)
-            .then(|| (code, self.p.strings.get(value)))
+        (100..=999).contains(&code).then_some((code, *text))
     }
 
     fn exception_literal(&self, body: temper_tmpl::NodeId) -> Option<temper_tmpl::NodeId> {
@@ -2042,23 +2037,37 @@ end"#
     fn exception_defaults(&self, body: temper_tmpl::NodeId, result: TypeId) -> Option<String> {
         let n = &self.p.nodes;
         let item = self.exception_literal(body)?;
-        if result == TypeId::STRING {
-            let Node::StringLit { value } = n.get(item) else {
+        let (status, message, ty) = if self.core_type(result, "core.type Pair") {
+            let [TypeId::INT32, ty] = self.p.types.args(result) else {
                 return None;
             };
-            let message = crate::translate::string(self.p.strings.get(value));
-            return Some(format!("defexception message: {message}"));
-        }
-        if !self.core_type(result, "core.type Pair")
-            || self.p.types.args(result) != [TypeId::INT32, TypeId::STRING]
-        {
+            let (code, message) = self.status_pair(item)?;
+            (Some(code), message, *ty)
+        } else {
+            (None, item, result)
+        };
+        let nullable = self.p.types.nullable_of(TypeId::STRING) == Some(ty);
+        if ty != TypeId::STRING && !nullable {
             return None;
         }
-        let (status, message) = self.literal_status(item)?;
-        let message = crate::translate::string(message);
-        Some(format!(
-            "defexception message: {message}, plug_status: {status}"
-        ))
+        // Widening a literal String to String? inserts a representation-only
+        // conversion. Do not peel calls, non-null assertions or other casts.
+        let message = match n.get(message) {
+            Node::AsNullable { value } if nullable => value,
+            _ => message,
+        };
+        let message = match n.get(message) {
+            Node::StringLit { value } => crate::translate::string(self.p.strings.get(value)),
+            Node::Null {} if nullable && status.is_none() => {
+                return Some("defexception [:message]".into());
+            }
+            Node::Null {} if nullable => "nil".into(),
+            _ => return None,
+        };
+        Some(match status {
+            Some(code) => format!("defexception message: {message}, plug_status: {code}"),
+            None => format!("defexception message: {message}"),
+        })
     }
 
     fn status_table(&self, body: temper_tmpl::NodeId) -> Option<String> {
@@ -2072,8 +2081,11 @@ end"#
         };
         let mut table = BTreeMap::new();
         for &item in n.list(items) {
-            let (code, value) = self.literal_status(item)?;
-            if table.insert(code, value).is_some() {
+            let (code, text) = self.status_pair(item)?;
+            let Node::StringLit { value } = n.get(text) else {
+                return None;
+            };
+            if table.insert(code, self.p.strings.get(value)).is_some() {
                 return None;
             }
         }
@@ -3373,7 +3385,7 @@ end"
                 return Ok((name.clone(), 1, body));
             }
             Binding::Exception { .. } => {
-                let error = "expected a nullary literal String or Pair<Int, String> with status in 100..999";
+                let error = "expected a nullary literal String or Pair<Int, String> with status in 100..999 (the message may be String?)";
                 if !sig.params.is_empty() {
                     return Err(error.into());
                 }

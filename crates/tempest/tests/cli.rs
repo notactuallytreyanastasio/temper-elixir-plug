@@ -4930,6 +4930,10 @@ fn elixir_exception_defaults_are_literal_and_dependency_free() {
             };
             for declaration in [
                 r#"failure(n: Int): String { "message" }"#,
+                r#"failure(): Int? { null }"#,
+                r#"failure(): Pair<Int, Int?> { new Pair<Int, Int?>(400, null) }"#,
+                r#"failure(): String? { dynamicMessage() }"#,
+                r#"failure(): Pair<Int, String?> { new Pair<Int, String?>(99, null) }"#,
                 r#"failure(): Int { 500 }"#,
                 r#"failure(): Pair<Int, String> { new Pair(99, "low") }"#,
                 r#"failure(): Pair<Int, String> { new Pair(1000, "high") }"#,
@@ -4944,6 +4948,24 @@ export let {declaration}"#
                     code != 0 && format!("{out}{err}").contains("expected a nullary literal"),
                     "{declaration}: {out}{err}"
                 );
+            }
+            for (declaration, expected) in [
+                ("String? { null }", "defexception [:message]"),
+                (r#"String? { "" }"#, r#"defexception message: """#),
+                (
+                    "Pair<Int, String?> { new Pair<Int, String?>(400, null) }",
+                    "defexception message: nil, plug_status: 400",
+                ),
+                (
+                    r#"Pair<Int, String?> { new Pair<Int, String?>(400, "nil") }"#,
+                    r#"defexception message: "nil", plug_status: 400"#,
+                ),
+            ] {
+                let (code, out, err) = build(&format!("export let failure(): {declaration}"));
+                assert_eq!(code, 0, "{out}{err}");
+                let text =
+                    fs::read_to_string(root.join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
+                assert!(text.contains(expected), "{text}");
             }
             let source = r#"export let failure(): String { "literal #{raise 1}" }"#;
             let (code, out, err) = build(source);
