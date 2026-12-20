@@ -1,4 +1,4 @@
-use super::{Code, DeclId, Generator, Node, NodeId, indent};
+use super::{Code, DeclId, Generator, Kids, Node, NodeId, indent};
 use temper_tmpl::analysis::walk;
 
 impl Generator<'_> {
@@ -77,11 +77,20 @@ impl Generator<'_> {
     }
 }
 
+struct Fold {
+    initial: NodeId,
+    acc: DeclId,
+    list: DeclId,
+    element: DeclId,
+    test: NodeId,
+    next: NodeId,
+}
+
 impl Generator<'_> {
     // The frontend expands "for (let item of list)" to an indexed loop.
     // Recover a short-circuiting fold only when neither the index nor the
     // cached length is observable. Repeated :lists.nth would be quadratic.
-    pub(super) fn stopping_fold(&self, stmts: &[NodeId]) -> Option<Code> {
+    fn fold_shape(&self, stmts: &[NodeId]) -> Option<Fold> {
         use Node::*;
         let [start, block, ret] = stmts else {
             return None;
@@ -198,6 +207,75 @@ impl Generator<'_> {
                 return None;
             }
         }
+        Some(Fold {
+            initial,
+            acc,
+            list,
+            element,
+            test,
+            next,
+        })
+    }
+
+    // The empty clause must precede the predicate. Temper never calls
+    // either callback after the last item. Require direct parameter calls
+    // so no capture, argument evaluation or extra work can move.
+    pub(crate) fn callback_fold(&self, params: Kids, body: NodeId) -> bool {
+        use Node::*;
+        let nodes = &self.p.nodes;
+        let Some(fold) = self.fold_shape(nodes.kids(body)) else {
+            return false;
+        };
+        let [initial, list, stop, invoke] = nodes.list(params) else {
+            return false;
+        };
+        let param = |id| match nodes.get(id) {
+            Param { decl }
+                if !self
+                    .p
+                    .decls
+                    .get(decl)
+                    .facts
+                    .contains(temper_tmpl::Facts::OPTIONAL) =>
+            {
+                Some(decl)
+            }
+            _ => None,
+        };
+        let reads =
+            |id, expected| matches!(nodes.get(id), Local {local} if Some(local) == expected);
+        let calls = |id, f, expected: &[DeclId]| {
+            let CallValue {
+                callee,
+                args,
+                may_bubble: false,
+            } = nodes.get(id)
+            else {
+                return false;
+            };
+            reads(callee, param(f))
+                && nodes.list(args).len() == expected.len()
+                && nodes
+                    .list(args)
+                    .iter()
+                    .zip(expected)
+                    .all(|(&arg, &decl)| reads(arg, Some(decl)))
+        };
+        reads(fold.initial, param(*initial))
+            && Some(fold.list) == param(*list)
+            && calls(fold.test, *stop, &[fold.acc])
+            && calls(fold.next, *invoke, &[fold.acc, fold.element])
+    }
+
+    pub(super) fn stopping_fold(&self, stmts: &[NodeId]) -> Option<Code> {
+        let Fold {
+            initial,
+            acc,
+            list,
+            element,
+            test,
+            next,
+        } = self.fold_shape(stmts)?;
         Some((|| {
             let seed = self.lazy(initial)?;
             let stop = self.lazy(test)?;

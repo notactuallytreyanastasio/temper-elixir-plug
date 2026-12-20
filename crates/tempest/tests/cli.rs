@@ -3021,9 +3021,9 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(text.contains("List.keydelete(headers, key, 0)"));
         assert!(text.contains("[callback | callbacks]"));
         assert!(text.contains("Enum.reduce(callbacks, initial, & &1.(&2))"));
-        assert!(text.contains("Enum.reduce_while(steps, initial, fn step, current ->"));
-        assert!(text.contains("{:halt, current}"));
-        assert!(text.contains("{:cont, invoke.(current, step)}"));
+        assert!(text.contains("def run_steps(current, [], _, _), do: current"));
+        assert!(text.contains("if halted.(current) do"));
+        assert!(text.contains("run_steps(invoke.(current, step), steps, halted, invoke)"));
         assert!(text.contains("for {^key, value} <- headers, do: value"));
         assert!(text.contains("Enum.map(:binary.split(text, \",\", [:global]), &strip_spaces/1)"));
         assert!(text.contains("Enum.filter(parts, fn item ->"));

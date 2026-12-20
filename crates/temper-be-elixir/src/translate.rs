@@ -293,7 +293,14 @@ impl Generator<'_> {
                         args.insert(0, function.heap.into());
                     }
                     let head = format!("{visibility} {}", self.names.get(decl));
-                    defs.push(function.definition(&head, params, &args, body)?);
+                    if !function.threaded && function.callback_fold(params, body) {
+                        let name = self.names.get(decl);
+                        defs.push(format!(
+                            "{head}(current, [], _, _), do: current\n\n{head}(current, [step | steps], halted, invoke) do\n  if halted.(current) do\n    current\n  else\n    {name}(invoke.(current, step), steps, halted, invoke)\n  end\nend"
+                        ));
+                    } else {
+                        defs.push(function.definition(&head, params, &args, body)?);
+                    }
                 }
                 _ => return Err(self.unsupported(id, self.p.nodes.kind(id).name())),
             }

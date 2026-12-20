@@ -115,6 +115,32 @@ defmodule PlugParityTest do
     end
   end
 
+  test "portable traversal checks only reached items and passes state before the item" do
+    stop = fn n ->
+      send(self(), {:stop, n})
+      n > 10
+    end
+
+    step = fn n, digit ->
+      send(self(), {:step, n, digit})
+      n * 10 + digit
+    end
+
+    assert Temper.Middleware.run_steps(5, [], stop, step) == 5
+    refute_received _
+    assert Temper.Middleware.run_steps(0, [1, 2, 3, 4], stop, step) == 12
+
+    for expected <- [{:stop, 0}, {:step, 0, 1}, {:stop, 1}, {:step, 1, 2}, {:stop, 12}] do
+      assert_received actual
+      assert actual == expected
+    end
+
+    refute_received _
+
+    assert Temper.Middleware.run_steps(0, List.duplicate(1, 100_000), fn _ -> false end, &+/2) ==
+             100_000
+  end
+
   test "generated unary pipeline matches Plug.run through halt and adapter delivery" do
     run = fn conn, steps -> Temper.Middleware.run_pipeline(conn, steps, & &1.halted) end
     input = conn(:head, "/")
