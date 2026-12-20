@@ -1220,6 +1220,16 @@
       "to_change_id": "079e0291-5f25-458d-b8c0-df7261ed2556",
       "weight": 1.0
     },
+    "2c5ff3835a38c424c891": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:43:07.328539086+00:00",
+      "edge_id": "2c5ff3835a38c424c891",
+      "edge_type": "leads_to",
+      "from_change_id": "2188a5bd-3c1e-4938-bf8a-7ab7f241467d",
+      "rationale": "Verify actual wire headers and server-side observations",
+      "to_change_id": "4c03accf-f21d-4f09-827e-ac9f26aa31ae",
+      "weight": 1.0
+    },
     "2d3074e18ba54ede7f53": {
       "author": "Codex",
       "created_at": "2026-12-20T01:38:49.440617339+00:00",
@@ -2368,6 +2378,16 @@
       "from_change_id": "e3571407-9153-470c-acca-10b52acb4f24",
       "rationale": "Reuse explicit adapter state for peer, local socket, SSL and protocol queries",
       "to_change_id": "138180a6-6970-4cc3-9140-b598e78861e9",
+      "weight": 1.0
+    },
+    "538548c66f31d0a8f36a": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:41:02.084601726+00:00",
+      "edge_id": "538548c66f31d0a8f36a",
+      "edge_type": "leads_to",
+      "from_change_id": "8c308501-7696-4c38-8d93-16363e4a396d",
+      "rationale": "Test correlation across request boundaries and failed sends",
+      "to_change_id": "db775516-2fbd-4449-956c-e1bf163255d7",
       "weight": 1.0
     },
     "53c26b406947f2ecd215": {
@@ -5268,6 +5288,16 @@
       "from_change_id": "28169421-8d0b-4cda-a2ac-7c179b6bc538",
       "rationale": "Shift from scanner internals to real request coverage",
       "to_change_id": "b489a2b8-032e-4302-93bf-414f223b6ee4",
+      "weight": 1.0
+    },
+    "b5977cf85493277a49e1": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:43:06.644925171+00:00",
+      "edge_id": "b5977cf85493277a49e1",
+      "edge_type": "leads_to",
+      "from_change_id": "db775516-2fbd-4449-956c-e1bf163255d7",
+      "rationale": "Check exact event sequences and final adapter response",
+      "to_change_id": "2188a5bd-3c1e-4938-bf8a-7ab7f241467d",
       "weight": 1.0
     },
     "b5e57ccd3d59b18d805c": {
@@ -8548,6 +8578,20 @@
       "title": "Lower seeded reductions with the accumulator in Elixir argument order",
       "updated_at": "2026-12-19T23:54:44.390170825+00:00"
     },
+    "2188a5bd-3c1e-4938-bf8a-7ab7f241467d": {
+      "author": "Codex",
+      "change_id": "2188a5bd-3c1e-4938-bf8a-7ab7f241467d",
+      "created_at": "2026-12-20T18:43:06.400074633+00:00",
+      "description": "259 host and 98 native checks passed with both middleware orders. A failing callback registered before telemetry yields start and stop but no adapter delivery. The reverse order only emits start. 714 scenarios per consumer.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "c5cbe40c1ecb27bc8e1a849fbd49f03d20b94f1a"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "48 request correlation scenarios match per Mix consumer",
+      "updated_at": "2026-12-20T18:43:06.794857800+00:00"
+    },
     "21946df8-80f4-4fe2-832d-7c4891921221": {
       "author": "Codex",
       "change_id": "21946df8-80f4-4fe2-832d-7c4891921221",
@@ -10280,6 +10324,19 @@
       "status": "completed",
       "title": "Keep parser exception causes opaque until native message lookup",
       "updated_at": "2026-12-20T10:06:21.447785494+00:00"
+    },
+    "4c03accf-f21d-4f09-827e-ac9f26aa31ae": {
+      "author": "Codex",
+      "change_id": "4c03accf-f21d-4f09-827e-ac9f26aa31ae",
+      "created_at": "2026-12-20T18:43:07.109017820+00:00",
+      "description": "Exercise request ID and telemetry on persistent connections across JSON and multipart successes, errors and follow-ups.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Check request correlation through real Cowboy parser requests",
+      "updated_at": "2026-12-20T18:43:07.109017820+00:00"
     },
     "4c291667-12d3-4f7d-bff9-abbc032e10cf": {
       "author": "Codex",
@@ -12801,9 +12858,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Compare request identifiers and telemetry together through application delivery",
-      "updated_at": "2026-12-20T18:40:25.379825209+00:00"
+      "updated_at": "2026-12-20T18:43:06.989156473+00:00"
     },
     "8c4177b7-8e78-4279-b6c4-3e56de0a7c71": {
       "author": "Codex",
@@ -15866,6 +15923,19 @@
       "status": "completed",
       "title": "Represent shared map builders as explicit state handles with persistent snapshots",
       "updated_at": "2026-12-20T06:28:51.448223618+00:00"
+    },
+    "db775516-2fbd-4449-956c-e1bf163255d7": {
+      "author": "Codex",
+      "change_id": "db775516-2fbd-4449-956c-e1bf163255d7",
+      "created_at": "2026-12-20T18:41:01.754660494+00:00",
+      "description": "Vary middleware order and callback order. Inspect logger metadata, assigns and header at start and stop, then check the test adapter independently. A stop event may precede a later callback failure. Isolate request metadata in fresh tasks and validate generated identifiers before normalizing.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Observe telemetry events and adapter delivery separately in the same request process",
+      "updated_at": "2026-12-20T18:41:02.226527371+00:00"
     },
     "db88e96d-429e-4c23-9451-38741030add4": {
       "author": "Codex",
