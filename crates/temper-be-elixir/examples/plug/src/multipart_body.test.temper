@@ -20,4 +20,6 @@ test("multipart body checks only the suffix that can contain an incomplete delim
   assert(multipartBody<Int64>(false, 3i64, 4i64, miss, first, -1i64, -2i64, split) == 0i64);
   assert(multipartBody<Int64>(false, 8i64, 4i64, miss, first, -1i64, -2i64, split) == 1i64);
   assert(multipartBody<Int64>(false, 4294967303i64, 4i64, miss, first, -1i64, -2i64, split) == 4294967296i64);
+  // Public callers may pass any Int64, including widths larger than a BEAM binary.
+  assert(multipartBody<Int64>(false, 0i64, 9223372036854775807i64, miss, first, -1i64, -2i64, split) == 9223372036854775806i64);
 }
