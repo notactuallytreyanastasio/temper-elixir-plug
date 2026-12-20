@@ -209,6 +209,21 @@ end
 
 defmodule PlugParityTest do
   use ExUnit.Case, async: true
+
+  test "exception fallback resolves explicit statuses and rejects invalid values" do
+    alias Temper.Plug.Exception, as: Generated
+    for reason <- [%RuntimeError{}, %Plug.BadRequestError{}, %Plug.TimeoutError{},
+                   %{plug_status: :conflict}, %{plug_status: 503}, :unknown, nil] do
+      assert Generated.impl_for(reason) == Generated.Any
+      assert Generated.status(reason) == Plug.Exception.status(reason)
+      assert Generated.actions(reason) == Plug.Exception.actions(reason)
+    end
+
+    for invalid <- [99, 1000, nil, :unknown_status] do
+      assert_raise FunctionClauseError, fn -> Plug.Exception.status(%{plug_status: invalid}) end
+      assert_raise FunctionClauseError, fn -> Generated.status(%{plug_status: invalid}) end
+    end
+  end
   import Plug.Test
 
   setup_all do

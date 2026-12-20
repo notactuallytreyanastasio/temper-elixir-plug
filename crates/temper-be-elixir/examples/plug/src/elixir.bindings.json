@@ -5,6 +5,7 @@
   },
   {
     "kind": "error_handler", "module": "Temper.Plug.ErrorHandler",
+    "protocol": {"module": "Temper.Plug.Exception", "function": "exceptionStatus", "status": "Temper.Plug.Conn.Status"},
     "function": "errorResponse", "connection": "Temper.Plug.Conn",
     "wrapper": "Temper.Plug.Conn.WrapperError"
   },

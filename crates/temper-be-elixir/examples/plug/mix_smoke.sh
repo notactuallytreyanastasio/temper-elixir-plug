@@ -10,7 +10,27 @@ fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 cd "$work"
-mkdir test
+mkdir test lib
+# Compile these before consolidation, as a downstream application would.
+cat >lib/exceptions.ex <<'EXCEPTIONS'
+defmodule Consumer.LegacyError do
+  defexception message: "legacy", plug_status: 404
+end
+
+defmodule Consumer.CustomError do
+  defexception message: "custom", plug_status: 400
+end
+
+defimpl Plug.Exception, for: [Consumer.LegacyError, Consumer.CustomError] do
+  def status(_), do: 409
+  def actions(_), do: [%{label: "Retry", handler: {IO, :puts, ["retry"]}}]
+end
+
+defimpl Temper.Plug.Exception, for: Consumer.CustomError do
+  def status(_), do: 422
+  def actions(_), do: []
+end
+EXCEPTIONS
 cat >mix.exs <<'MIX'
 defmodule Consumer.MixProject do
   use Mix.Project
@@ -44,7 +64,7 @@ defmodule Consumer.Errors do
   plug :fail
 
   defp fail(conn, _) do
-    Temper.Plug.Conn.WrapperError.reraise(conn, :error, RuntimeError.exception("failure"), [{__MODULE__, :fail, 2, []}])
+    Temper.Plug.Conn.WrapperError.reraise(conn, :error, Map.get(conn.private, :reason, RuntimeError.exception("failure")), [{__MODULE__, :fail, 2, []}])
   end
 end
 
@@ -122,6 +142,22 @@ defmodule ConsumerTest do
     assert conn.script_name == input.script_name
     assert conn.path_params == %{"account" => "a b", "glob" => ["report", "2025.json"], "year" => "2025"}
     assert Temper.Plug.Router.match_path(conn) == "/accounts/:account/*glob/report/:year.json"
+  end
+
+  test "consolidated exception protocols prefer generated implementations and honor host extensions" do
+    alias Temper.Plug.Exception, as: Generated
+    assert Protocol.consolidated?(Generated)
+    assert Protocol.consolidated?(Plug.Exception)
+    assert Generated.status(%Consumer.CustomError{}) == 422
+    assert Generated.actions(%Consumer.CustomError{}) == []
+    assert Plug.Exception.status(%Consumer.CustomError{}) == 409
+    assert Generated.actions(%Consumer.LegacyError{}) == Plug.Exception.actions(%Consumer.LegacyError{})
+    for {reason, expected} <- [{%Consumer.LegacyError{}, 409}, {%Consumer.CustomError{}, 422}] do
+      input = Plug.Test.conn(:get, "/") |> Plug.Conn.put_private(:reason, reason)
+      assert_raise Temper.Plug.Conn.WrapperError, fn -> Consumer.Errors.call(input, []) end
+      assert {^expected, _, _} = Plug.Test.sent_resp(input)
+      assert_received {:plug_conn, :sent}
+    end
   end
 
   test "generated error handler responds once and preserves the wrapper" do
