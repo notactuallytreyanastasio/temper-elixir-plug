@@ -908,6 +908,17 @@ defmodule Upstream do
 
         {:defmodule, meta, [module, [do: {:__block__, block, forms}]]} = definition
 
+        # The upload suite calls the shared upload service’s termination callback.
+        # Running that cleanup beside multipart parsing can delete another
+        # test's files between reservation and open. Isolate both variants.
+        forms =
+          if name == "upload" do
+            [{:use, m, [{:__aliases__, _, [:ExUnit, :Case]} = exunit, [async: true]]} | rest] = forms
+            [{:use, m, [exunit, [async: false]]} | rest]
+          else
+            forms
+          end
+
         # TLS configuration has a separate host API. Run the identical
         # request middleware subset against both implementations.
         forms =
