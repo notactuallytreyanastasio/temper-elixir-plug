@@ -125,10 +125,10 @@ fn plan(p: &Program, id: NodeId, steps: &mut Vec<Step>) -> Option<DeclId> {
             let mut owner = None;
             for &child in n.kids(id).iter().rev() {
                 if let Some(scope) = owner
+                    && !matches!(n.get(child), GetModuleLet {target} if !p.decls.get(target).facts.contains(temper_tmpl::Facts::VAR))
                     && !matches!(
                         n.get(child),
                         Omitted {}
-                            | GetModuleLet { .. }
                             | This {}
                             | BoolLit { .. }
                             | StringLit { .. }
@@ -278,6 +278,7 @@ pub fn lower(p: Program) -> (Program, HashSet<DeclId>) {
                 | Node::Return { value: Some(value) }
                 | Node::ExprStatement { expr: value }
                 | Node::If { cond: value, .. }
+                | Node::SetModuleLet { value, .. }
                 | Node::InitLet { value, .. } => {
                     plan(b.program(), value, &mut steps);
                 }

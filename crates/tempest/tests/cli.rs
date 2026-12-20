@@ -8427,6 +8427,77 @@ bits.set(-1, true);"#,
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_private_module_slots_preserve_order_and_lifetime() {
+    let source = r#"
+var ticks = 0;
+let tick(): Int { ticks += 1; ticks }
+let peek(): Int { ticks }
+let relay(n: Int): Int { if (n == 0) { tick() } else { relay(n - 1) } }
+let advance(flag: Boolean): Boolean { flag && tick() > 0 }
+let spin(): Int {
+  var i = 0;
+  while (i < 3 && tick() < tick()) { i += 1; }
+  i
+}
+console.log("${ticks + tick()} ${tick() + ticks}");
+console.log("${peek()} ${relay(2)} ${peek()}");
+console.log("${advance(false)} ${peek()} ${advance(true)} ${peek()}");
+console.log("${spin()} ${peek()}");
+let fail(n: Int): Int throws Bubble {
+  ticks += 1;
+  100 / n
+}
+let recover(n: Int): Int { fail(n) orelse ticks }
+console.log("${recover(0)} ${peek()} ${recover(2)} ${peek()}");
+"#;
+    with_library("elixir-private-slots", &[("main.temper", source)], |dir| {
+        let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_eq!(code, 0, "{out}{err}");
+        let path = Path::new(dir).join("temper.out/elixir/a/lib/main.ex");
+        let text = fs::read_to_string(&path).unwrap();
+        assert!(
+            text.contains("defp tick(state)") && text.contains("%{state | ticks:"),
+            "{text}"
+        );
+        let expected = "1 4\n2 3 3\nfalse 3 true 4\n3 10\n11 11 50 12\n";
+        let (code, out, err) = tempest(&["run", "-w", dir, "--library", "a", "-b", "interp"]);
+        assert_eq!(code, 0, "{out}{err}");
+        assert_eq!(out, expected);
+        if let Some(elixir) = temper_be_testkit::tool("ELIXIR", "elixir") {
+            let result = Command::new(elixir)
+                .arg("-r")
+                .arg(path)
+                .arg("-e")
+                .arg("Temper.A.temper_main(); Temper.A.temper_main()")
+                .output()
+                .unwrap();
+            assert!(
+                result.status.success() && result.stderr.is_empty(),
+                "{result:?}"
+            );
+            assert_eq!(
+                String::from_utf8(result.stdout).unwrap(),
+                expected.repeat(2)
+            );
+        }
+        for invalid in [
+            source.replace("let relay", "export let relay"),
+            source.replace("var ticks", "export var ticks"),
+            format!("{source}\nexport let leak(): fn (): Int {{ tick }}"),
+        ] {
+            fs::write(Path::new(dir).join("main.temper"), &invalid).unwrap();
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert!(
+                code != 0
+                    && format!("{out}{err}").contains("non-literal or mutable module binding"),
+                "{invalid}\n{out}{err}"
+            );
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_module_inputs_forward_handles_across_recursive_calls() {
     let source = r#"
 let counts = new MapBuilder<String, Int>();

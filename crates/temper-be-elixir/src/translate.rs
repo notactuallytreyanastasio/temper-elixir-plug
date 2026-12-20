@@ -307,7 +307,13 @@ impl Generator<'_> {
                     self.modules.borrow_mut().defined.insert(decl);
                     defs.push(self.class_def(id, decl, members)?);
                 }
-                Node::ModuleLet { decl } if self.console(decl) || self.main_local(decl) => continue,
+                Node::ModuleLet { decl }
+                    if self.effects.slots.contains(&decl)
+                        || self.console(decl)
+                        || self.main_local(decl) =>
+                {
+                    continue;
+                }
                 Node::ModuleLet { decl } => {
                     // A literal can be read repeatedly without sharing mutable
                     // state between processes or rerunning an initializer.
@@ -611,6 +617,12 @@ end"#
                 && let Node::InitStatic { target, value } = self.p.nodes.get(id)
                 && self.static_initializer(target) == Some((id, value))
             {
+                continue;
+            }
+            if let Node::InitLet { target, .. } = self.p.nodes.get(id)
+                && self.effects.slots.contains(&target)
+            {
+                lines.push(self.stmt(id, Some(&stmts[i + 1..]))?);
                 continue;
             }
             if let Node::InitLet { target, .. } = self.p.nodes.get(id)
@@ -985,6 +997,21 @@ end"#
             | Assign { local, value } => self
                 .bind_accumulating_map(local, value, rest, &mut lines)
                 .unwrap_or_else(|| self.bind_local(local, value, &mut lines)),
+            InitLet { target, value } | SetModuleLet { target, value }
+                if self.effects.slots.contains(&target) =>
+            {
+                let value = self.eval(value, &mut lines)?;
+                let heap = self.heap;
+                let key = self.names.get(target);
+                if matches!(self.p.nodes.get(id), InitLet { .. }) {
+                    Ok(format!(
+                        "{heap} = {}Map.put({heap}, :{key}, {value})",
+                        self.module_prefix("Map")
+                    ))
+                } else {
+                    Ok(format!("{heap} = %{{{heap} | {key}: {value}}}"))
+                }
+            }
             Let { local, init: None } if self.joins.contains(&local) => return Ok(String::new()),
             Let { local, init: None } => Ok(format!("{} = nil", self.names.get(local))),
             Block { stmts } => {

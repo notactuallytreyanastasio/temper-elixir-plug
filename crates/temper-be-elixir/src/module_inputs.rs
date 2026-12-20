@@ -5,26 +5,53 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use temper_tmpl::{
     Builder, DeclId, DeclKind, Facts,
     Node::*,
-    Program,
+    NodeId, Program,
     analysis::{module_refs, walk},
 };
 
-pub fn lower(p: Program) -> Program {
-    let [m] = p.modules.as_slice() else { return p };
+#[derive(Default)]
+struct Plan {
+    helpers: BTreeMap<DeclId, NodeId>,
+    needs: BTreeMap<DeclId, BTreeSet<DeclId>>,
+    reads: Vec<(NodeId, DeclId, DeclId)>,
+    calls: Vec<(NodeId, Option<DeclId>, DeclId)>,
+}
+
+// Mutable slots share the same closed-caller and initialization proof
+// as forwarded handles. Only their representation differs.
+fn plan(p: &Program, mutable: bool) -> Plan {
+    let [m] = p.modules.as_slice() else {
+        return Plan::default();
+    };
     let n = &p.nodes;
     let mut initialized = HashMap::new();
     for (index, &stmt) in n.kids(m.init).iter().enumerate() {
         if let InitLet { target, value } = n.get(stmt)
-            && matches!(n.get(value), New { .. })
+            && if mutable {
+                matches!(
+                    n.get(value),
+                    Int32Lit { .. }
+                        | Int64Lit { .. }
+                        | Float64Lit { .. }
+                        | BoolLit { .. }
+                        | StringLit { .. }
+                )
+            } else {
+                matches!(n.get(value), New { .. })
+            }
         {
             let facts = p.decls.get(target).facts;
-            if !facts.contains(Facts::VAR) && !facts.contains(Facts::EXPORTED) {
+            if facts.contains(Facts::VAR) == mutable
+                && !facts.contains(Facts::EXPORTED)
+                && !facts.contains(Facts::CONNECTED)
+                && !facts.contains(Facts::KEEP)
+            {
                 initialized.insert(target, index);
             }
         }
     }
     if initialized.is_empty() {
-        return p;
+        return Plan::default();
     }
 
     let mut helpers = BTreeMap::new();
@@ -55,12 +82,17 @@ pub fn lower(p: Program) -> Program {
             Function { decl, .. } if helpers.contains_key(&decl) => Some(decl),
             _ => None,
         };
-        walk(&p, root, &mut |id| match n.get(id) {
-            FunctionLiteral { .. } => blocked.extend(module_refs(&p, id)),
-            FunctionRef { target } | SetModuleLet { target, .. } => {
+        walk(p, root, &mut |id| match n.get(id) {
+            FunctionLiteral { .. } => blocked.extend(module_refs(p, id)),
+            FunctionRef { target } => {
                 blocked.insert(target);
             }
-            GetModuleLet { target } if initialized.contains_key(&target) => {
+            SetModuleLet { target, .. } if !mutable => {
+                blocked.insert(target);
+            }
+            GetModuleLet { target } | SetModuleLet { target, .. }
+                if initialized.contains_key(&target) =>
+            {
                 if let Some(owner) = caller {
                     pending.push((owner, target));
                     reads.push((id, owner, target));
@@ -80,7 +112,7 @@ pub fn lower(p: Program) -> Program {
         });
     }
     if pending.is_empty() {
-        return p;
+        return Plan::default();
     }
     let mut needs = BTreeMap::<DeclId, BTreeSet<DeclId>>::new();
     while let Some((helper, input)) = pending.pop() {
@@ -94,7 +126,7 @@ pub fn lower(p: Program) -> Program {
     }
     // An initializer is complete only after the entire statement returns.
     for (index, &stmt) in n.kids(m.init).iter().enumerate() {
-        for target in module_refs(&p, stmt) {
+        for target in module_refs(p, stmt) {
             if initialized.get(&target).is_some_and(|&at| at >= index) {
                 blocked.insert(target);
             }
@@ -107,10 +139,28 @@ pub fn lower(p: Program) -> Program {
         inputs.retain(|d| !blocked.contains(d));
         !inputs.is_empty()
     });
+    Plan {
+        helpers,
+        needs,
+        reads,
+        calls,
+    }
+}
+
+pub fn slots(p: &Program) -> HashSet<DeclId> {
+    plan(p, true).needs.into_values().flatten().collect()
+}
+
+pub fn lower(p: Program) -> Program {
+    let Plan {
+        helpers,
+        needs,
+        reads,
+        calls,
+    } = plan(&p, false);
     if needs.is_empty() {
         return p;
     }
-
     let mut b = Builder::from_program(p);
     let mut params = HashMap::new();
     for (&helper, inputs) in &needs {

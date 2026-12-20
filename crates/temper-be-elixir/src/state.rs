@@ -24,6 +24,7 @@ pub struct Effects {
     pub(super) handlers: HashSet<DeclId>,
     pub(super) handler_calls: HashSet<temper_tmpl::NodeId>,
     identity: HashSet<DeclId>,
+    pub slots: HashSet<DeclId>,
     pub immutable_params: HashSet<DeclId>,
     pub map_calls: HashSet<temper_tmpl::NodeId>,
     pub list_calls: HashSet<temper_tmpl::NodeId>,
@@ -114,6 +115,7 @@ impl Effects {
             effects: &proof,
             ..*generator
         };
+        let slots = crate::module_inputs::slots(p);
         let mut callers: HashMap<DeclId, Vec<DeclId>> = HashMap::new();
         let mut work = vec![];
         let mut compared = HashSet::new();
@@ -140,6 +142,16 @@ impl Effects {
                     }
                 }
                 match p.nodes.get(id) {
+                    Node::GetModuleLet { target } if slots.contains(&target) => {
+                        summary.reads.insert(target);
+                        collection_users.insert(decl);
+                    }
+                    Node::SetModuleLet { target, .. } | Node::InitLet { target, .. }
+                        if slots.contains(&target) =>
+                    {
+                        summary.writes.insert(target);
+                        collection_users.insert(decl);
+                    }
                     Node::GetField { field, .. } => {
                         summary.reads.insert(field);
                     }
@@ -295,6 +307,7 @@ impl Effects {
         // Mutable handles always need a key. An identity check
         // through any ancestor also observes the concrete instance.
         let mut effects = Self {
+            slots,
             identity: owners,
             map_calls,
             list_calls,
@@ -338,7 +351,8 @@ impl Effects {
     }
 
     pub fn uses_state(&self, p: &Program, id: temper_tmpl::NodeId) -> bool {
-        self.map_calls.contains(&id)
+        matches!(p.nodes.get(id), Node::GetModuleLet {target} | Node::SetModuleLet {target,..} | Node::InitLet {target,..} if self.slots.contains(&target))
+            || self.map_calls.contains(&id)
             || self.list_calls.contains(&id)
             || self.handler_calls.contains(&id)
             || called(p.nodes.get(id)).is_some_and(|d| self.needs(d))

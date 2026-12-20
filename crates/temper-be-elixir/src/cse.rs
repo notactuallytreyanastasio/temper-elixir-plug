@@ -153,6 +153,11 @@ impl Pass {
                 inputs.extend(self.flow.written.get(&local));
                 false
             }
+            GetModuleLet { target } if effects.slots.contains(&target) => return id,
+            SetModuleLet { target, .. } => {
+                self.flow.written.insert(target, id);
+                return id;
+            }
             This {}
             | GetModuleLet { .. }
             | BoolLit { .. }

@@ -28,6 +28,7 @@ impl Generator<'_> {
     fn temp(&self, id: NodeId) -> String {
         use Node::*;
         let base = match self.p.nodes.get(id) {
+            GetModuleLet { target } => self.names.get(target).to_owned(),
             GetField { object, field } => {
                 let field = self.names.get(field);
                 match self.p.nodes.get(object) {
@@ -208,6 +209,15 @@ impl Generator<'_> {
         }
         let state = self.heap;
         let nodes = &self.p.nodes;
+        if let GetModuleLet { target } = nodes.get(id)
+            && self.effects.slots.contains(&target)
+        {
+            // Snapshot before the next operand can replace the state map.
+            return Ok(Value::Ordered(format!(
+                "{state}.{}",
+                self.names.get(target)
+            )));
+        }
         if let Upcast { value } = nodes.get(id)
             && self.core_type(nodes.ty(id), "core.type Mapped")
             && self.core_type(nodes.ty(value), "core.type Map")
