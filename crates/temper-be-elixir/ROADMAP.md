@@ -18,7 +18,10 @@ for each architectural decision.
 
 ## Next Plug work
 
-1. Extend HTTP/1.1 streaming and disconnect coverage to HTTP/2 flow control and stream resets.
+1. [HTTP/2 tests](examples/plug/README.md#http2-flow-control-and-cancellation)
+   verify independent stream progress, cancellation and connection reuse
+   over cleartext and verified TLS. Extend coverage to connection-wide
+   flow control and graceful GOAWAY.
    The [Access generator](README.md#access-error-structs) replaced the
    Unfetched template. Its [BEAM comparison](examples/plug/README.md#unfetched-callback-comparison)
    still shows a separate formatter call. Investigate safe cross-module

@@ -570,8 +570,26 @@ before reading the rest of the body. The test monitors that worker while
 it is alive, then closes the socket without completing the upload.
 Cowboy must stop the worker with `:shutdown` within five seconds. A fresh
 form POST to the same port must return 201 with the expected body.
-These checks cover HTTP/1.1 client closes. HTTP/2 flow control and stream
-resets remain open.
+
+### HTTP/2 flow control and cancellation
+
+The same three builds accept cleartext HTTP/2 with prior knowledge and
+verified TLS with `h2` negotiated via ALPN. Each of the six connections
+uses a single socket and keeps both HPACK tables across three streams.
+The [wire client](cowboy_http.exs) uses the pinned Cowlib frame and header
+codecs. It reads frame lengths independently of TCP and TLS boundaries.
+
+| Stream | Client action | Expected result |
+| --- | --- | --- |
+| 1 | Start a binary upload with a zero initial response window | Receive 200 headers and a PING acknowledgement while the echo is pending |
+| 3 | Grant credit only to this form POST | Receive 201 and `3:hello world` while stream 1 is still alive |
+| 1 | Grant two bytes, then send `RST_STREAM(CANCEL)` after the echo | Receive exactly `00 ff` in hex and observe the worker exit with `:shutdown` within five seconds |
+| 5 | Send a new form POST on the same connection | Receive 201 and `5:hello world` |
+
+The zero window makes the stalled response deterministic. Stream 3
+demonstrates independent progress before the reset. Stream 5 checks that
+the reset preserves the connection and its header compression state.
+Connection-wide window exhaustion and graceful GOAWAY remain untested.
 
 ### Downstream Mix dependency
 
