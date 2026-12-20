@@ -115,8 +115,9 @@ Keep compiler performance and byte comparisons secondary.
    lines of `classes-object-literals`, including implicit constructors,
    mixed lists and structural equality. [Imported defaults](README.md#imported-defaults)
    cover all 20 lines of `defaults`, including private root state and calls
-   across modules. Optional captures, runtime dependency initialization and
-   exported mutable state remain separate gaps.
+   across modules. [Optional callback arguments](README.md#optional-callback-arguments)
+   preserve lazy defaults on stored imports and local functions. Runtime
+   dependency initialization and exported mutable state remain separate gaps.
    [Error recovery](README.md#recovering-from-invalid-expressions) covers
    `semantics-broken`, `semantics-type-checked-locals` and `errors`, including
    failure after partial output and recovery from unresolved expressions.

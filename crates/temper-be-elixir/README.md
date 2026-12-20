@@ -263,9 +263,59 @@ def new(left \\ nil, right \\ nil) do
 end
 ```
 
-The compiler still rejects captures of functions with optional parameters.
 A dependency may log inside a default expression. Executing a log during
 dependency initialization remains unsupported.
+
+### Optional callback arguments
+
+Named functions, including imports, can be stored at full arity. In
+`elixir_optional_captures_apply_defaults_at_invocation`, the generated
+Elixir stores `&Temper.A.Headers.select/3` in a list. A call with only
+a path becomes `transform.(path, nil, nil)`. The function evaluates
+defaults in parameter order each time it runs. A direct call resolved
+through an alias leaves no unused capture binding.
+
+Local functions can also read enclosing values in their defaults. The
+following [CLI regression](../tempest/tests/cli.rs) logs each evaluation
+of `trace`. The second parameter can use the first parameter's default.
+
+```temper
+let trace(value: String): String {
+  console.log("default:${value}");
+  value
+}
+export let route(path: String): Void {
+  let render(name: String = trace(path), header: String = trace(name)): String {
+    "${name}:${header}"
+  }
+  console.log("ready");
+  console.log(render());
+  console.log(render("json"));
+  console.log(render("text", "plain"));
+}
+```
+
+The generated Elixir uses one anonymous function with two arguments.
+
+```elixir
+  def route(path) do
+    render = fn name, header ->
+      name = (case name do nil -> trace(path); temper_result -> temper_result end)
+      header = (case header do nil -> trace(name); temper_result -> temper_result end)
+      (name <> ":" <> header)
+    end
+    IO.puts("ready")
+    IO.puts(render.(nil, nil))
+    IO.puts(render.("json", nil))
+    IO.puts(render.("text", "plain"))
+    nil
+  end
+```
+
+Calling `route("/orders")` prints `ready` before any default runs.
+The three calls evaluate `trace` twice, once and zero times respectively.
+Named captures that require an extra state argument or can bubble are
+still rejected.
 
 ## Pattern matching with std/regex
 
@@ -1004,8 +1054,13 @@ The caller passes `x` explicitly. The tail call forwards the updated
 builder state, and the base case returns it. A pure recursive helper
 can omit `state` entirely. The proof covers a group of local functions
 declared directly in a non-generic module function. Captures must be
-stable local bindings or parameters. Nested closures, escaping
-references, optional arguments and bubbling calls need separate handling.
+stable local bindings or parameters. Direct and mutually recursive
+calls forward omitted arguments as `nil` before the extra captured
+values. Each invocation applies its own defaults. For example, the
+recursive default regression passes `"explicit"` on the first call
+and logs the captured path only on the two subsequent calls that omit
+the argument. Nested closures, escaping references and bubbling calls
+remain outside this lowering.
 
 The nested mapper in the same fixture uses an exactly-once `Void`
 wrapper. Its single statement is an `if` that appends to the builder
@@ -1418,8 +1473,8 @@ The compiler generates host-facing callback modules from an optional
   The compiler uses `Enum.reduce` for a stateful visitor and
   `Enum.map_reduce` for a stateful transform. Rebinding a captured local
   still requires a separate lowering.
-- Named functions without mutable heap parameters, optional arguments
-  or bubbles can be captured by arity. Indirect calls use Elixir function
+- Named functions without mutable heap parameters or bubbles can be
+  captured at full arity, including optional arguments. Indirect calls use Elixir function
   invocation. Tail chains testing local callbacks on local values or
   literals and returning simple values can use lazy `cond` clauses.
   When a function compares two string parameters to literals and

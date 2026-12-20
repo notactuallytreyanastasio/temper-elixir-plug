@@ -1560,6 +1560,16 @@
       "to_change_id": "079e0291-5f25-458d-b8c0-df7261ed2556",
       "weight": 1.0
     },
+    "2becebb16aaefee0404b": {
+      "author": "Codex",
+      "created_at": "2026-12-20T23:08:23.436591502+00:00",
+      "edge_id": "2becebb16aaefee0404b",
+      "edge_type": "leads_to",
+      "from_change_id": "17e6ab41-cdd0-4166-aa78-b8447988ff80",
+      "rationale": "Observe startup and invocation separately.",
+      "to_change_id": "c5ed8bb5-cd79-41eb-b4a3-f6ea79f23469",
+      "weight": 1.0
+    },
     "2c4410edfb19c409957d": {
       "author": "Codex",
       "created_at": "2026-12-20T21:11:01.672760314+00:00",
@@ -1918,6 +1928,16 @@
       "from_change_id": "24384464-48a3-425b-8bc0-3253d6cd8e21",
       "rationale": "The lifetime and state dependency were invisible at the call site.",
       "to_change_id": "34afab09-0388-448c-8b18-096c1ff177e4",
+      "weight": 1.0
+    },
+    "36dbb283a228743fc874": {
+      "author": "Codex",
+      "created_at": "2026-12-20T23:08:22.752786754+00:00",
+      "edge_id": "36dbb283a228743fc874",
+      "edge_type": "leads_to",
+      "from_change_id": "f835d9c8-c582-46fc-a16a-80df196b5a8b",
+      "rationale": "Match default side effects and argument order with the interpreter.",
+      "to_change_id": "17e6ab41-cdd0-4166-aa78-b8447988ff80",
       "weight": 1.0
     },
     "36f1932e83f348b35fab": {
@@ -2298,6 +2318,16 @@
       "from_change_id": "8f29f8d4-1ef3-40ae-a9a0-d32b22996aca",
       "rationale": "Retest the captured fold",
       "to_change_id": "5f98e7b5-5a00-496d-9eb3-54a7bbe66d0d",
+      "weight": 1.0
+    },
+    "41d8830bd8591b45c0b6": {
+      "author": "Codex",
+      "created_at": "2026-12-20T23:06:49.135051004+00:00",
+      "edge_id": "41d8830bd8591b45c0b6",
+      "edge_type": "leads_to",
+      "from_change_id": "4ea57462-2d3d-463a-a736-70e59e1c9d39",
+      "rationale": "Check laziness, computed null, false, zero and captured arguments through both local and imported callbacks.",
+      "to_change_id": "0789227c-faa7-461f-8bf4-03dc82b308f1",
       "weight": 1.0
     },
     "42159968ba49ba349812": {
@@ -6190,6 +6220,16 @@
       "to_change_id": "59a26b67-c532-443c-aaab-e29339b56bb2",
       "weight": 1.0
     },
+    "aad7d02a045255b4a699": {
+      "author": "Codex",
+      "created_at": "2026-12-20T23:06:50.182502948+00:00",
+      "edge_id": "aad7d02a045255b4a699",
+      "edge_type": "leads_to",
+      "from_change_id": "0789227c-faa7-461f-8bf4-03dc82b308f1",
+      "rationale": "Exercise defaults on every recursive invocation without duplicating effects.",
+      "to_change_id": "f835d9c8-c582-46fc-a16a-80df196b5a8b",
+      "weight": 1.0
+    },
     "ac5ffaecccbba6b1f964": {
       "author": "Codex",
       "created_at": "2026-12-20T01:25:48.148740677+00:00",
@@ -9570,6 +9610,19 @@
       "title": "Close shared conformance gaps around invalid expressions and recovered type errors",
       "updated_at": "2026-12-20T19:42:12.258336429+00:00"
     },
+    "0789227c-faa7-461f-8bf4-03dc82b308f1": {
+      "author": "Codex",
+      "change_id": "0789227c-faa7-461f-8bf4-03dc82b308f1",
+      "created_at": "2026-12-20T23:06:48.778978247+00:00",
+      "description": "CallValue validates a slot for each argument. The frontend emits Omitted for absent values, which Elixir already renders as nil. Use the body coalesces for ordering, including outer variables. Retain restrictions for state and bubbling. Drop dead FunctionRef locals only if no read, assignment or nested capture remains.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Capture named functions at full arity and evaluate defaults inside the callee",
+      "updated_at": "2026-12-20T23:06:48.778978247+00:00"
+    },
     "079e0291-5f25-458d-b8c0-df7261ed2556": {
       "author": "Codex",
       "change_id": "079e0291-5f25-458d-b8c0-df7261ed2556",
@@ -10257,6 +10310,20 @@
       "status": "completed",
       "title": "Cover the eight legacy Plug.Adapters.Cowboy exports through optional host interop",
       "updated_at": "2026-12-20T13:33:59.506976352+00:00"
+    },
+    "17e6ab41-cdd0-4166-aa78-b8447988ff80": {
+      "author": "Codex",
+      "change_id": "17e6ab41-cdd0-4166-aa78-b8447988ff80",
+      "created_at": "2026-12-20T23:08:22.586613873+00:00",
+      "description": "b204c77 and 24ed804 cover imported functions, nil, false, zero and resolved aliases. 1e3f6c2 and 2879807 cover nested and recursive defaults. CLI traces agree. 186 Plug tests per backend. Shared matrix stays at 79 matching interpreter cases, one IR-only and 14 known gaps with no network cases deferred.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "287980728a84f6d1995e241f65cf1414dec2ccc6"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Stored and recursive callbacks apply defaults only on invocation",
+      "updated_at": "2026-12-20T23:08:23.089236306+00:00"
     },
     "17e88de0-5dc4-415a-86d9-1ceada224383": {
       "author": "Robert  Grayson",
@@ -12996,9 +13063,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Check callback captures with optional arguments against the interpreter",
-      "updated_at": "2026-12-20T22:59:27.530239996+00:00"
+      "updated_at": "2026-12-20T23:08:22.914738434+00:00"
     },
     "4ea74f75-189a-4a8b-962f-4308c8ca5ed4": {
       "author": "Codex",
@@ -19000,6 +19067,19 @@
       "title": "Specialize the portable empty iodata walk and lazy chunk send",
       "updated_at": "2026-12-20T09:11:58.188013530+00:00"
     },
+    "c5ed8bb5-cd79-41eb-b4a3-f6ea79f23469": {
+      "author": "Codex",
+      "change_id": "c5ed8bb5-cd79-41eb-b4a3-f6ea79f23469",
+      "created_at": "2026-12-20T23:08:23.277603238+00:00",
+      "description": "Check dependency ordering and once-only effects in shared imports without adding hidden mutable state.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Compare imported module startup effects with interpreter pipeline traces",
+      "updated_at": "2026-12-20T23:08:23.277603238+00:00"
+    },
     "c608941a-75ab-4911-b508-7aa64ba3d441": {
       "author": "Codex",
       "change_id": "c608941a-75ab-4911-b508-7aa64ba3d441",
@@ -21398,6 +21478,19 @@
       "status": "completed",
       "title": "Exercise user-provided multipart converters through the full request pipeline",
       "updated_at": "2026-12-20T19:20:02.870604294+00:00"
+    },
+    "f835d9c8-c582-46fc-a16a-80df196b5a8b": {
+      "author": "Codex",
+      "change_id": "f835d9c8-c582-46fc-a16a-80df196b5a8b",
+      "created_at": "2026-12-20T23:06:49.545439897+00:00",
+      "description": "Direct recursive calls already carry every argument slot. Preserve optionality in the signature, append stable free variables as required arguments, and leave the callee defaults inside the body. Keep existing rejection of escaping or unstable recursive groups.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Keep optional flags while lifting local recursion to private functions",
+      "updated_at": "2026-12-20T23:06:49.545439897+00:00"
     },
     "f837a062-25ea-4afe-a161-2b7a29f41602": {
       "author": "Codex",
