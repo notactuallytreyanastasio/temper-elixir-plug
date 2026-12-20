@@ -14237,9 +14237,20 @@ fn elixir_session_bindings_check_metadata_callback_and_cookie_dependency() {
     let maps = include_str!("../../temper-be-elixir/examples/plug/src/maps.temper");
     let binding = r#"[{"kind":"conn_session","module":"Temper.Example","function":"storeSession","action":"sessionAction"}]"#;
     let middleware = r#"[{"kind":"plug_session","module":"Temper.Session","function":"commitSession","connection":"Temper.Conn"}]"#;
+    let legacy = r#"
+export let legacy<T>(original: T, hasId: Boolean, drop: Boolean, renew: Boolean,
+    remove: fn (): Void, expire: fn (): T, save: fn (Boolean): T): T { original }
+export let confused<T, I>(original: T, id: I, absent: I, hasId: Boolean,
+    write: Boolean, drop: Boolean, renew: Boolean, remove: fn (I): Void,
+    expire: fn (): T, save: fn (T): T): T { original }
+"#;
     with_library(
         "elixir-sessions",
-        &[("sessions.temper", sessions), ("maps.temper", maps)],
+        &[
+            ("sessions.temper", sessions),
+            ("maps.temper", maps),
+            ("contracts.temper", legacy),
+        ],
         |dir| {
             let loader = middleware.replace(
                 r#""connection":"Temper.Conn""#,
@@ -14255,6 +14266,14 @@ fn elixir_session_bindings_check_metadata_callback_and_cookie_dependency() {
                     "expected generic session loader",
                 ),
                 (loader, "plug_session requires put_private/3"),
+                (
+                    middleware.replace("commitSession", "legacy"),
+                    "plug_session requires put_private/3",
+                ),
+                (
+                    middleware.replace("commitSession", "confused"),
+                    "generic session commit",
+                ),
                 (
                     middleware.replace("commitSession", "sessionAction"),
                     "generic session commit",

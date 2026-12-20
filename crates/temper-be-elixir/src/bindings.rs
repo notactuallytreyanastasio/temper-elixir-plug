@@ -5562,21 +5562,54 @@ end"#
                 resolver,
                 ..
             } => {
+                use temper_tmpl::TypeData::TypeParam;
                 let boolean = TypeId::BOOLEAN;
-                if !matches!((self.p.decls.type_params(decl), sig.params),
+                let params = self.p.decls.type_params(decl);
+                let opaque = |ty, param| {
+                    self.p.decls.supers(param).is_empty()
+                        && matches!(self.p.types.get(ty), TypeParam {decl} if decl == param)
+                };
+                let commit = match (params, sig.params) {
+                    (
+                        [param, key],
+                        [
+                            conn,
+                            id,
+                            absent,
+                            has_id,
+                            write,
+                            drop,
+                            renew,
+                            remove,
+                            expire,
+                            save,
+                        ],
+                    ) if opaque(*conn, *param)
+                        && opaque(*id, *key)
+                        && sig.result == *conn
+                        && absent == id
+                        && [*has_id, *write, *drop, *renew] == [boolean; 4]
+                        && self.matches_callback(*remove, &[*id], TypeId::VOID)
+                        && self.matches_callback(*expire, &[], *conn)
+                        && self.matches_callback(*save, &[*id], *conn) =>
+                    {
+                        include_str!("plug_session_commit.ex")
+                    }
                     ([param], [conn, has_id, drop, renew, remove, expire, save])
-                    if self.p.decls.supers(*param).is_empty()
-                    && matches!(self.p.types.get(*conn), temper_tmpl::TypeData::TypeParam {decl} if decl == *param)
-                    && sig.result == *conn
-                    && [*has_id,*drop,*renew] == [boolean;3]
-                    && self.matches_callback(*remove, &[], TypeId::VOID) && self.matches_callback(*expire, &[], *conn)
-                    && self.matches_callback(*save, &[boolean], *conn))
-                {
-                    return Err(
+                        if opaque(*conn, *param)
+                            && sig.result == *conn
+                            && [*has_id, *drop, *renew] == [boolean; 3]
+                            && self.matches_callback(*remove, &[], TypeId::VOID)
+                            && self.matches_callback(*expire, &[], *conn)
+                            && self.matches_callback(*save, &[boolean], *conn) =>
+                    {
+                        include_str!("plug_session_legacy.ex")
+                    }
+                    _ => return Err(
                         "expected generic session commit with remove, expire and save callbacks"
                             .into(),
-                    );
-                }
+                    ),
+                };
                 if !module_name(connection) {
                     return Err("invalid session connection module".into());
                 }
@@ -5611,7 +5644,8 @@ end"#
                     // Manifests predating the portable loader only name a commit function.
                     "(fn present, read, absent, private ->\n    {sid, stored} = if present, do: read.(), else: {absent, %{}}\n    {sid, Map.merge(stored, private)}\n  end).".into()
                 };
-                let code = include_str!("plug_session.ex")
+                let code = format!("{}\n{commit}", include_str!("plug_session.ex"));
+                let code = code
                     .trim_end()
                     .replace("Temper.Connection", connection)
                     .replace("Temper.Portable.load_session", &loader)
