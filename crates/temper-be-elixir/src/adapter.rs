@@ -1,7 +1,7 @@
 //! Specialize single adapter calls. For body reads the adapter chooses
 //! whether to resume, so no connection update occurs on the error path.
 use crate::translate::Generator;
-use temper_tmpl::{DeclId, Kids, Node, NodeId, Signature, TypeData, TypeId};
+use temper_tmpl::{DeclId, Kids, Node, NodeId, Signature, TypeData};
 
 pub(super) enum Operation {
     Read,
@@ -38,18 +38,10 @@ impl Generator<'_> {
         else {
             return false;
         };
-        let Some(signature) = temper_tmpl::analysis::fun_signature(self.p, *query) else {
-            return false;
-        };
         types.iter().all(|&p| self.p.decls.supers(p).is_empty())
             && opaque(*state, *s)
             && opaque(sig.result, *r)
-            && self.p.types.signature(signature).is_some_and(|q| {
-                !q.bubbles
-                    && !q.optional.iter().any(|&opt| opt)
-                    && q.params == [*state]
-                    && q.result == sig.result
-            })
+            && self.matches_callback(*query, &[*state], sig.result)
             && matches!(n.get(callee), Local{local} if local == function)
             && matches!(n.list(args), [arg] if matches!(n.get(*arg), Local{local} if local == payload))
     }
@@ -75,13 +67,7 @@ impl Generator<'_> {
             (Operation::Upgrade, [_, _]) if sig.result == *conn => rest,
             _ => return false,
         };
-        let required = |f: &Signature<'_>| !f.bubbles && !f.optional.iter().any(|&opt| opt);
-        let callback = |ty, args: &[TypeId], result| {
-            types
-                .signature(ty)
-                .is_some_and(|f| required(&f) && f.params == args && f.result == result)
-        };
-        let Some(adapter) = types.signature(*invoke) else {
+        let Some(adapter) = self.host_callback(*invoke) else {
             return false;
         };
         params.iter().all(|&p| self.p.decls.supers(p).is_empty())
@@ -92,11 +78,10 @@ impl Generator<'_> {
                 .iter()
                 .zip(input_types)
                 .all(|(&ty, &decl)| opaque(ty, decl))
-            && callback(*advance, &[*conn, *state], *conn)
-            && required(&adapter)
+            && self.matches_callback(*advance, &[*conn, *state], *conn)
             && adapter.result == sig.result
             && matches!(adapter.params, [input, args @ .., update] if input == state && args == inputs
-                && callback(*update,&[*state],*conn))
+                && self.matches_callback(*update,&[*state],*conn))
     }
 
     // Match the complete pair of calls, not just their signatures. Only

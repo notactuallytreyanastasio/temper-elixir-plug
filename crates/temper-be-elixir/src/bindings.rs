@@ -1084,6 +1084,19 @@ impl Generator<'_> {
             && self.p.types.args(*pair) == [TypeId::STRING, value]
     }
 
+    // Host callbacks are called with a fixed argument list and return
+    // directly. Resolve generic @fun interfaces before comparing types.
+    fn host_callback(&self, ty: TypeId) -> Option<temper_tmpl::Signature<'_>> {
+        let ty = temper_tmpl::analysis::fun_signature(self.p, ty)?;
+        let sig = self.p.types.signature(ty)?;
+        (!sig.bubbles && !sig.optional.contains(&true)).then_some(sig)
+    }
+
+    fn matches_callback(&self, ty: TypeId, args: &[TypeId], result: TypeId) -> bool {
+        self.host_callback(ty)
+            .is_some_and(|f| f.params == args && f.result == result)
+    }
+
     // The host supplies an opaque connection type for T. No concrete
     // Temper type can safely stand in for an arbitrary Plug.Conn.
     fn callback_list(
@@ -1099,7 +1112,7 @@ impl Generator<'_> {
         let [callback] = types.args(*list) else {
             return false;
         };
-        let Some(f) = types.signature(*callback) else {
+        let Some(f) = self.host_callback(*callback) else {
             return false;
         };
         self.p.decls.supers(*param).is_empty()
@@ -1118,14 +1131,10 @@ impl Generator<'_> {
                     *arg == f.result
                         && sig.result == f.result
                         && deliver == callback
-                        && types.signature(*notify).is_some_and(|n| {
-                            n.params.is_empty() && n.result == TypeId::VOID && !n.bubbles
-                        })
+                        && self.matches_callback(*notify, &[], TypeId::VOID)
                 }
                 _ => false,
             }
-            && !f.bubbles
-            && f.optional == [false]
             && f.params == [f.result]
             && matches!(types.get(f.result), temper_tmpl::TypeData::TypeParam { decl } if decl == *param)
     }
@@ -1145,21 +1154,13 @@ impl Generator<'_> {
             return false;
         };
         let is_param = |ty, param| matches!(types.get(ty), temper_tmpl::TypeData::TypeParam { decl } if decl == param);
-        let callback = |ty, args: &[TypeId], result| {
-            types.signature(ty).is_some_and(|f| {
-                !f.bubbles
-                    && !f.optional.iter().any(|&opt| opt)
-                    && f.params == args
-                    && f.result == result
-            })
-        };
         params.iter().all(|&d| self.p.decls.supers(d).is_empty())
             && is_param(*initial, *conn)
             && sig.result == *initial
             && self.core_type(*steps, "core.type List")
             && is_param(*item, *step)
-            && callback(*halted, &[*initial], TypeId::BOOLEAN)
-            && callback(*invoke, &[*initial, *item], *initial)
+            && self.matches_callback(*halted, &[*initial], TypeId::BOOLEAN)
+            && self.matches_callback(*invoke, &[*initial, *item], *initial)
     }
 
     // Both the entry and the resulting iodata are opaque. The host
@@ -1180,22 +1181,14 @@ impl Generator<'_> {
         ) else {
             return false;
         };
-        let callback = |ty, args: &[TypeId], result| {
-            types.signature(ty).is_some_and(|f| {
-                !f.bubbles
-                    && !f.optional.iter().any(|&opt| opt)
-                    && f.params == args
-                    && f.result == result
-            })
-        };
         params.iter().all(|&d| self.p.decls.supers(d).is_empty())
             && self.core_type(*entries, "core.type List")
             && self.core_type(sig.result, "core.type List")
             && matches!(types.get(*entry), temper_tmpl::TypeData::TypeParam {decl} if decl == *e)
             && matches!(types.get(*fragment), temper_tmpl::TypeData::TypeParam {decl} if decl == *i)
-            && callback(*omit, &[*entry], TypeId::BOOLEAN)
-            && callback(*name, &[*entry], nullable)
-            && callback(*encode, &[TypeId::STRING, *entry], *fragment)
+            && self.matches_callback(*omit, &[*entry], TypeId::BOOLEAN)
+            && self.matches_callback(*name, &[*entry], nullable)
+            && self.matches_callback(*encode, &[TypeId::STRING, *entry], *fragment)
     }
 
     // Plug passes host atoms and arbitrary enumerable entries. The body
@@ -1273,12 +1266,7 @@ impl Generator<'_> {
             && [renew, drop, ignore, unchanged]
                 .iter()
                 .all(|&&ty| ty == sig.result)
-            && self.p.types.signature(*enabled).is_some_and(|f| {
-                !f.bubbles
-                    && !f.optional.iter().any(|&x| x)
-                    && f.params == [sig.result]
-                    && f.result == TypeId::BOOLEAN
-            })
+            && self.matches_callback(*enabled, &[sig.result], TypeId::BOOLEAN)
     }
 
     fn binding(
@@ -1414,8 +1402,7 @@ end"
                 if matches!(binding, Binding::UpdateHeader { .. }) {
                     let valid = matches!(sig.params, [headers, TypeId::STRING, TypeId::STRING, callback]
                         if self.header_list(*headers) && sig.result == TypeId::STRING
-                        && self.p.types.signature(*callback).is_some_and(|f|
-                            !f.bubbles && f.params == [TypeId::STRING] && f.optional == [false] && f.result == TypeId::STRING));
+                        && self.matches_callback(*callback, &[TypeId::STRING], TypeId::STRING));
                     if !valid {
                         return Err("expected header list, key, initial value and a String to String callback returning a String".into());
                     }
@@ -1627,8 +1614,7 @@ end"
                     ([param],[value,TypeId::BOOLEAN,TypeId::BOOLEAN,wrap])
                     if self.p.decls.supers(*param).is_empty() && sig.result == *value
                     && matches!(types.get(*value),temper_tmpl::TypeData::TypeParam{decl} if decl == *param)
-                    && types.signature(*wrap).is_some_and(|f| !f.bubbles && !f.optional.iter().any(|&opt|opt)
-                        && f.params == [*value] && f.result == *value))
+                    && self.matches_callback(*wrap, &[*value], *value))
                 {
                     return Err(
                         "expected JSON nesting policy <T>(T, Boolean, Boolean, fn (T): T): T"
@@ -1654,19 +1640,11 @@ end"
                 ..
             } => {
                 let types = &self.p.types;
-                let callback = |ty, args: &[TypeId]| {
-                    types.signature(ty).is_some_and(|f| {
-                        !f.bubbles
-                            && !f.optional.iter().any(|&opt| opt)
-                            && f.params == args
-                            && f.result == sig.result
-                    })
-                };
                 if !matches!((self.p.decls.type_params(decl),sig.params),
                     ([param],[raw,field,skip,file]) if self.p.decls.supers(*param).is_empty()
                     && matches!(types.get(*skip),temper_tmpl::TypeData::TypeParam{decl} if decl == *param)
                     && *skip == sig.result && types.nullable_of(TypeId::STRING) == Some(*raw)
-                    && callback(*field,&[*raw]) && callback(*file,&[TypeId::STRING,TypeId::STRING,TypeId::BOOLEAN]))
+                    && self.matches_callback(*field,&[*raw],sig.result) && self.matches_callback(*file,&[TypeId::STRING,TypeId::STRING,TypeId::BOOLEAN],sig.result))
                 {
                     return Err("expected a multipart disposition with nullable field name, opaque skip and file callback".into());
                 }
@@ -1696,7 +1674,7 @@ end"
                     if self.p.decls.supers(*param).is_empty()
                     && matches!(self.p.types.get(*fallback), temper_tmpl::TypeData::TypeParam {decl} if decl == *param)
                     && sig.result == *fallback
-                    && self.p.types.signature(*read).is_some_and(|f| !f.bubbles && f.params.is_empty() && f.result == sig.result))
+                    && self.matches_callback(*read, &[], sig.result))
                     || self.literal_dispatch(params, body)
                         != Some(("application", "x-www-form-urlencoded"))
                 {
@@ -1731,9 +1709,7 @@ end"
                     if self.p.decls.supers(*param).is_empty()
                     && matches!(self.p.types.get(*state), temper_tmpl::TypeData::TypeParam {decl} if decl == *param)
                     && sig.result == *state
-                    && self.p.types.signature(*insert).is_some_and(|f| !f.bubbles
-                        && !f.optional.iter().any(|&opt|opt)
-                        && f.params == [*state, TypeId::STRING, TypeId::STRING] && f.result == *state))
+                    && self.matches_callback(*insert, &[*state, TypeId::STRING, TypeId::STRING], *state))
                 {
                     return Err("expected a generic query fold <D>(String, D, fn (D, String, String): D): D".into());
                 }
@@ -1818,8 +1794,7 @@ end"
                     && matches!(self.p.types.get(*input),temper_tmpl::TypeData::TypeParam{decl} if decl == *param)
                     && sig.result == *input
                     && [(*test,TypeId::BOOLEAN),(*step,*input)].iter().all(|&(ty,result)|
-                        self.p.types.signature(ty).is_some_and(|f| !f.bubbles && !f.optional.iter().any(|&opt|opt)
-                            && f.params == [*input] && f.result == result)))
+                        self.matches_callback(ty, &[*input], result)))
                 {
                     return Err(
                         "expected an opaque reader loop <T>(T, fn (T): Boolean, fn (T): T): T"
@@ -1954,14 +1929,6 @@ end"
                 return Ok(("put_resp_cookie".into(), 4, code));
             }
             Binding::PlugSession { connection, .. } => {
-                let valid = |ty, args: &[TypeId], result| {
-                    self.p.types.signature(ty).is_some_and(|f| {
-                        !f.bubbles
-                            && !f.optional.iter().any(|&x| x)
-                            && f.params == args
-                            && f.result == result
-                    })
-                };
                 let boolean = TypeId::BOOLEAN;
                 if !matches!((self.p.decls.type_params(decl), sig.params),
                     ([param], [conn, has_id, drop, renew, remove, expire, save])
@@ -1969,8 +1936,8 @@ end"
                     && matches!(self.p.types.get(*conn), temper_tmpl::TypeData::TypeParam {decl} if decl == *param)
                     && sig.result == *conn
                     && [*has_id,*drop,*renew] == [boolean;3]
-                    && valid(*remove, &[], TypeId::VOID) && valid(*expire, &[], *conn)
-                    && valid(*save, &[boolean], *conn))
+                    && self.matches_callback(*remove, &[], TypeId::VOID) && self.matches_callback(*expire, &[], *conn)
+                    && self.matches_callback(*save, &[boolean], *conn))
                 {
                     return Err(
                         "expected generic session commit with remove, expire and save callbacks"
@@ -2167,8 +2134,7 @@ end"#
                     if self.p.decls.supers(*param).is_empty()
                     && matches!(self.p.types.get(*fallback), temper_tmpl::TypeData::TypeParam {decl} if decl == *param)
                     && sig.result == *fallback
-                    && self.p.types.signature(*accept).is_some_and(|f| !f.bubbles
-                        && !f.optional.iter().any(|&opt|opt) && f.result == sig.result
+                    && self.host_callback(*accept).is_some_and(|f| f.result == sig.result
                         && matches!(f.params, [TypeId::STRING,TypeId::STRING,map]
                             if self.core_type(*map, "core.type Map") && self.p.types.args(*map) == [TypeId::STRING,TypeId::STRING])))
                 {

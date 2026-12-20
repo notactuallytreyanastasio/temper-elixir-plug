@@ -5380,6 +5380,68 @@ fn elixir_file_delivery_requires_a_proven_nul_check_and_matching_sender() {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_adapter_bindings_check_nested_functional_interfaces() {
+    let named = r#"export @fun interface Update<C, S>(state: S): C;
+export @fun interface Advance<C, S>(conn: C, state: S): C;
+export @fun interface Read<C, S, O, R>(state: S, options: O, update: Update<C, S>): R;
+export let readBody<C, S, O, R>(
+  conn: C, state: S, options: O, read: Read<C, S, O, R>, advance: Advance<C, S>,
+): R {
+  let update: Update<C, S> = fn (next: S): C { advance(conn, next) };
+  read(state, options, update)
+}
+"#;
+    let binding = r#"[{"kind":"read_body","module":"Temper.Conn","function":"readBody"}]"#;
+    with_library(
+        "elixir-nested-callback",
+        &[("elixir.bindings.json", binding)],
+        |dir| {
+            let path = Path::new(dir);
+            let build = |source: &str| {
+                fs::write(path.join("body.temper"), source).unwrap();
+                tempest(&["build", "-w", dir, "-b", "elixir"])
+            };
+            let lib = path.join("temper.out/elixir/a/lib");
+            let mut generated = Vec::new();
+            for source in [
+                named.to_owned(),
+                named
+                    .replace(
+                        "read: Read<C, S, O, R>",
+                        "read: fn (S, O, update: fn (S): C): R",
+                    )
+                    .replace("advance: Advance<C, S>", "advance: fn (C, S): C")
+                    .replace("let update: Update<C, S>", "let update: fn (S): C"),
+            ] {
+                let (status, out, err) = build(&source);
+                assert_eq!(status, 0, "{out}{err}");
+                generated.push((
+                    fs::read_to_string(lib.join("main.ex")).unwrap(),
+                    fs::read_to_string(lib.join("bindings.ex")).unwrap(),
+                ));
+            }
+            assert_eq!(generated[0], generated[1]);
+            assert!(
+                generated[0]
+                    .1
+                    .contains("adapter.read_req_body(state, opts)")
+            );
+            // The body still invokes the continuation exactly once, but its
+            // result is no longer the opaque connection required by the host.
+            let widened = named
+                .replace("update: Update<C, S>", "update: Update<AnyValue, S>")
+                .replace("fn (next: S): C", "fn (next: S): AnyValue");
+            let (status, out, err) = build(&widened);
+            assert!(
+                status != 0 && format!("{out}{err}").contains("expected opaque connection"),
+                "{out}{err}"
+            );
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_upgrade_requires_a_fresh_payload_and_single_dispatch() {
     let source = include_str!("../../temper-be-elixir/examples/plug/src/body.temper");
     let binding =
