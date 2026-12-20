@@ -729,7 +729,8 @@ The [wire tests](cowboy_http.exs) run the same `/stream` route against
 upstream Plug 1.18.1 and both builds of the replacement. Each listener
 receives both payload sizes with a content length and with chunked
 transfer encoding. HTTP and verified HTTPS exercise eight combinations
-per build, for 24 exchanges in total.
+per build, for 24 exchanges plus six keep-alive uploads during
+[listener shutdown](#listener-shutdown).
 
 The client sends two bytes, then waits for their echo before sending
 the rest of the request. This forces `read_body/2` to return `:more` and proves
@@ -801,8 +802,10 @@ The test observes a normal worker exit and socket closure.
 #### Listener shutdown
 
 The third and fourth connections each open stream 1 on the same listener.
-The client waits for both initial echoes and monitors the two request
-workers. A separate task calls the adapter’s `shutdown/1`. On each socket
+A third client starts a chunked HTTP/1.1 upload with keep-alive on that
+listener. The test waits for all three initial echoes and monitors the
+request workers. A separate task calls the adapter’s `shutdown/1`.
+On each HTTP/2 socket
 Cowboy 2.12 sends two GOAWAY frames with no error, first with the maximum
 stream ID and then with the last accepted stream ID 1.
 
@@ -810,7 +813,13 @@ The client finishes one upload with `first` and checks the echo, the
 `00 ff` suffix, normal worker exit and socket closure. At this point the
 second worker must still be alive and the shutdown task must still be
 waiting. The client finishes the second upload with `second`, checks its
-own response and worker exit, and waits for shutdown to return `:ok`.
+own response and worker exit, and confirms the socket closes.
+
+With both HTTP/2 connections closed, the HTTP/1.1 worker must still be
+alive and shutdown must still be waiting. The client sends `third` and
+the terminating chunk. It checks the echoed bytes, the `00 ff` suffix,
+one terminating chunk, socket closure and normal worker exit. The
+adapter must return `:ok`.
 
 #### Expired HTTP/2 uploads
 
@@ -823,8 +832,8 @@ since shutdown began. The two-second wait for the worker after the second
 frame allows scheduling slack while checking that the shorter completion
 timeout took effect. The normal drain tests retain Cowboy's defaults.
 
-These six runs cover 12 completed uploads during listener shutdown and
-six unfinished uploads closed on expiry. The frame sequences reflect the
+These six runs cover 12 HTTP/2 and six HTTP/1.1 uploads completed during
+listener shutdown and six unfinished HTTP/2 uploads closed on expiry. The frame sequences reflect the
 pinned Cowboy 2.12 build.
 
 ### Downstream Mix dependency
