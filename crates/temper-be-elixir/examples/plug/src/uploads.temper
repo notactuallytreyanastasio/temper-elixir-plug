@@ -1,0 +1,32 @@
+// One attempt creates a file exclusively. Null requests another candidate.
+export let reserveUpload<T>(create: fn (Int): T?, exhausted: fn (Int): T): T {
+  tryUpload<T>(0, create, exhausted)
+}
+
+let tryUpload<T>(attempt: Int, create: fn (Int): T?, exhausted: fn (Int): T): T {
+  if (attempt >= 10) {
+    exhausted(attempt)
+  } else {
+    let result = create(attempt);
+    if (result == null) {
+      tryUpload<T>(attempt + 1, create, exhausted)
+    } else {
+      result
+    }
+  }
+}
+
+// The host keeps process identifiers opaque. A failed claim must never
+// unregister the current owner. Self-transfers keep the existing monitor.
+export let transferUpload<P, R>(
+  owner: P?, from: P, to: P, same: fn (P, P): Boolean,
+  unknown: R, unchanged: R, move: fn (P, P): R,
+): R {
+  if (owner == null || !same(owner, from)) {
+    unknown
+  } else if (same(from, to)) {
+    unchanged
+  } else {
+    move(from, to)
+  }
+}

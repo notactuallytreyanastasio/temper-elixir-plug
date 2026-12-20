@@ -1,0 +1,16 @@
+test("an upload stops after the first exclusive reservation or ten attempts") {
+  let third: fn (Int): Int? = fn (i: Int): Int? { if (i == 2) { i } else { null } };
+  let missing: fn (Int): Int? = fn (i: Int): Int? { null };
+  let exhausted: fn (Int): Int = fn (n: Int): Int { -n };
+  assert(reserveUpload<Int>(third, exhausted) == 2);
+  assert(reserveUpload<Int>(missing, exhausted) == -10);
+}
+
+test("only the current owner can transfer an upload") {
+  let same: fn (Int, Int): Boolean = fn (a: Int, b: Int): Boolean { a == b };
+  let move: fn (Int, Int): Int = fn (a: Int, b: Int): Int { 10 * a + b };
+  assert(transferUpload<Int, Int>(null, 1, 2, same, -1, 0, move) == -1);
+  assert(transferUpload<Int, Int>(3, 1, 2, same, -1, 0, move) == -1);
+  assert(transferUpload<Int, Int>(1, 1, 1, same, -1, 0, move) == 0);
+  assert(transferUpload<Int, Int>(1, 1, 2, same, -1, 0, move) == 12);
+}
