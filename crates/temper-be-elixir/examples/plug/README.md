@@ -30,7 +30,7 @@ compiler path supplied in `TEMPER`.
 It checks SHA-256 digests of nine Hex archives and the upstream source
 archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
-loads the compiled middleware application and runs its 150 generated tests
+loads the compiled middleware application and runs its 151 generated tests
 plus three [Cowboy checks](cowboy_cases.exs), five [router checks](router_cases.exs), two [MIME checks](mime_cases.exs),
 three [multipart body checks](multipart_body_cases.exs),
 four [multipart header checks](multipart_header_cases.exs),
@@ -289,6 +289,54 @@ private helper and formats hints locally. The generated callbacks pass
 operation strings to a helper that calls the Temper formatter.
 This removes an atom conversion and adds string literals. The size of
 the separately compiled formatter is outside this measurement.
+
+### Unfetched formatter benchmark
+
+The formatter now selects the hint before building the final error string.
+This avoids copying a complete message prefix when a hint is present.
+The [benchmark](unfetched_benchmark.exs) compiles each generated formatter
+twice in isolation with the same module and virtual file name. It checks
+the resulting bytes for repeatability and compares output across versions.
+The figures below are median process reductions across seven samples of
+20,000 calls on Elixir 1.18.3 and OTP 27. They include loop overhead and
+exclude key inspection, exception handling and HTTP processing.
+
+| Key bytes | Aspect | Before | Hint first |
+| ---: | --- | ---: | ---: |
+| 3 | `:cookies` | 60,391 | 60,399 |
+| 3 | `:params` | 60,393 | 60,143 |
+| 3 | `"cookies"` | 60,210 | 60,145 |
+| 1,024 | `:cookies` | 100,384 | 80,405 |
+| 1,024 | `:params` | 100,386 | 80,223 |
+| 1,024 | `"cookies"` | 80,143 | 80,150 |
+
+The isolated lean formatter shrank from 1,500 to 1,472 bytes. The Access
+module stayed at 2,708 bytes. As an experiment the benchmark also embeds
+the generated body in an anonymous function at the call site. It checks
+the messages for all four operations and seven aspects. That variant
+increased the marker to 3,208 bytes before the change and 3,180 bytes
+afterwards. The public formatter must remain available in both builds,
+so the backend keeps the remote call. The whole-package parity totals
+are unchanged.
+
+Run from this directory with the baseline commit available locally.
+
+```sh
+work=$(mktemp -d)
+for side in before current; do
+  dir="$work/$side"
+  mkdir -p "$dir/src"
+  cp src/config.temper.md "$dir/src/"
+  if [ "$side" = before ]; then
+    git show b3fd8f1:crates/temper-be-elixir/examples/plug/src/unfetched.temper > "$dir/src/unfetched.temper"
+  else
+    cp src/unfetched.temper "$dir/src/"
+  fi
+  echo '[{"kind":"unfetched","module":"Temper.Plug.Conn.Unfetched","function":"unfetchedMessage"}]' > "$dir/src/elixir.bindings.json"
+  temper build -w "$dir" -b elixir
+done
+ERL_COMPILER_OPTIONS='[deterministic,no_line_info]' elixir unfetched_benchmark.exs "$work/before" "$work/current"
+```
 
 ## Matching a connection field
 

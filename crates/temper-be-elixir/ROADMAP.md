@@ -23,9 +23,10 @@ for each architectural decision.
    over cleartext and verified TLS. Extend coverage to connection-wide
    flow control and graceful GOAWAY.
    The [Access generator](README.md#access-error-structs) replaced the
-   Unfetched template. Its [BEAM comparison](examples/plug/README.md#unfetched-callback-comparison)
-   still shows a separate formatter call. Investigate safe cross-module
-   specialization while retaining atom and binary distinctions.
+   Unfetched template. The [formatter benchmark](examples/plug/README.md#unfetched-formatter-benchmark)
+   found a 472-byte cost to embedding the revised formatter in the Access
+   module. Keep the remote call. Improve the readability of long nested
+   conditional expressions while preserving lazy evaluation and BEAM code.
 2. The shared `libraries` program now matches all 22 interpreter output lines.
    It covers [static factories](README.md#static-properties),
    [callback folds](README.md#reducing-a-captured-local),
