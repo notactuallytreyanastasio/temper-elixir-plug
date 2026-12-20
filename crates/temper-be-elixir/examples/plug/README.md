@@ -25,7 +25,7 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 109 generated tests
+loads the compiled middleware application and runs its 111 generated tests
 plus twelve integration tests covering both generated and reference transports,
 error handling, binary file ranges, nested routing, pipeline dispatch, structured JSON, buffered multipart
 reads, streamed uploads, supervised shutdown, form decoding with path precedence and an ETS
@@ -88,7 +88,7 @@ still run concurrently.
 | conn/wrapper_error_test.exs | 2 | All tests including throw and exit |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 502 tests and 76 doctests are separate from the 183 local comparisons.
+These 502 tests and 76 doctests are separate from the 185 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
 `Plug.Conn.Query.decode_pair/2` directly. The selection omits two test files and
@@ -793,7 +793,36 @@ Temper implementation also handles negative split offsets when a
 requested path is longer than the incoming path. The host restores
 `path_info` and `script_name` and preserves changes to other fields.
 
-### Pipeline benchmark
+### Cookie benchmark
+
+After generating the library, run `elixir cookie_benchmark.exs` in this
+directory. The benchmark passes pre-encoded binaries to both folds to
+isolate iteration and header construction. It checks exact equality with
+a native Elixir reduction, with either no existing headers or two
+existing set-cookie headers. Each result is the median of nine samples
+of process reductions per call after warmup.
+
+On Elixir 1.18.3 and OTP 27, inserting `Enum.to_list/1` before the fold
+changed header order at 33, 64 and 129 entries. The direct fold preserved
+Plug order for every tested map. This experiment makes no assumption
+about enumeration order on other OTP releases.
+
+With two existing headers, the private `prepend/2` call cost roughly
+one extra reduction per cookie before inlining. The backend now emits
+`@compile {:inline, [prepend: 2]}` for this private single-cell list
+constructor. The BEAM compiler handles substitution and argument
+evaluation. These measurements describe this microbenchmark only.
+
+| Cookies | Native fold | Generated before inlining | Generated with inlining |
+| ---: | ---: | ---: | ---: |
+| 0 | 13.01 | 13.01 | 13.01 |
+| 1 | 21.03 | 22.03 | 21.03 |
+| 32 | 270.50 | 302.50 | 270.50 |
+| 33 | 412.04 | 444.99 | 412.04 |
+| 64 | 788.27 | 852.20 | 788.29 |
+| 129 | 1583.93 | 1712.37 | 1583.49 |
+
+## Pipeline benchmark
 
 Run `ERL_FLAGS='+S 2:2' elixir benchmark.exs` here after building.
 The benchmark checks the returned connections and alternates execution
@@ -1392,6 +1421,35 @@ before passing opaque host values into generated code.
   preserves the previous upstream status lookup.
   Body validation accepts binaries and lists without flattening iodata.
 
+  The optional `cookie_headers` field names an exported fold. The
+  [Temper implementation](src/callbacks.temper) accepts a list of pairs
+  with opaque cookie options. The generated library uses the same
+  function for ordinary lists and the response map.
+
+  ```elixir
+  @compile {:inline, [prepend: 2]}
+  defp prepend(item, tail) do
+    [item | tail]
+  end
+
+  def cookie_headers(cookies, headers, encode) do
+    Enum.reduce(cookies, headers, fn entry, current ->
+      cookie = encode.(elem(entry, 0), elem(entry, 1))
+      prepend({"set-cookie", cookie}, current)
+    end)
+  end
+  ```
+
+  The compiler verifies the encoder signature and requires the entries
+  parameter to appear only as the receiver of a direct reduction seeded
+  with the original headers. This keeps the native map away from
+  list-specific operations. The host supplies `&encode_cookie!/2` so
+  byte validation happens before the next entry. Older manifests
+  without the field keep their native fold.
+
+  [The cookie benchmark](#cookie-benchmark) demonstrates why preserving
+  direct map enumeration matters for wire order.
+
   The optional `cookie_overflow` field selects a Temper predicate on the
   byte count of the entire encoded cookie, including its attributes.
 
@@ -1419,8 +1477,8 @@ before passing opaque host values into generated code.
   precedence over control-byte validation and prevents delivery.
 
   The compiler's [Elixir template](../../src/send_resp.ex) checks the
-  state after callbacks, merges cookies using the configured encoder, checks
-  size and control bytes, and calls the original adapter. Its result
+  state after callbacks, supplies the encoder and byte checks to the
+  fold, and calls the original adapter. Its result
   replaces the body and adapter payload. A successful send notifies the
   original owner once. Tests cover callbacks changing the owner or adapter,
   malformed cookies, duplicate sends, adapter errors, HEAD and iodata.

@@ -970,6 +970,16 @@
       "to_change_id": "7a9ed61a-2914-4230-b51f-e58f6697cb2b",
       "weight": 1.0
     },
+    "3b5a67ba3d108a363b46": {
+      "author": "Codex",
+      "created_at": "2026-12-20T08:59:30.222270814+00:00",
+      "edge_id": "3b5a67ba3d108a363b46",
+      "edge_type": "leads_to",
+      "from_change_id": "af524f5a-b0b5-4dee-ac55-3c407a08983a",
+      "rationale": "Next remaining delivery decision in send_resp.ex",
+      "to_change_id": "c5d85d61-b0ed-440d-bc5e-edbfe50a4e58",
+      "weight": 1.0
+    },
     "3b65379e3c4110820139": {
       "author": "Codex",
       "created_at": "2026-12-20T01:04:42.807359247+00:00",
@@ -1828,6 +1838,16 @@
       "from_change_id": "04bd7a76-1454-4620-b047-be26b24ea172",
       "rationale": "Use OTP to handle real process death and keep application decisions in Temper",
       "to_change_id": "5783aa5f-a496-4384-a918-1bd44b41aac0",
+      "weight": 1.0
+    },
+    "71c514e8a5991d3ebdc6": {
+      "author": "Codex",
+      "created_at": "2026-12-20T08:59:30.005936317+00:00",
+      "edge_id": "71c514e8a5991d3ebdc6",
+      "edge_type": "leads_to",
+      "from_change_id": "6f43f14c-b769-4c89-b3be-f127dd26717a",
+      "rationale": "Measure and verify after enabling inlining",
+      "to_change_id": "af524f5a-b0b5-4dee-ac55-3c407a08983a",
       "weight": 1.0
     },
     "71d2da09453852ef789b": {
@@ -2960,6 +2980,16 @@
       "to_change_id": "13a1a12a-831d-46d7-bb37-0fd207e7582b",
       "weight": 1.0
     },
+    "aa07956f5beec9aa4ae6": {
+      "author": "Codex",
+      "created_at": "2026-12-20T08:53:39.539170043+00:00",
+      "edge_id": "aa07956f5beec9aa4ae6",
+      "edge_type": "leads_to",
+      "from_change_id": "30c3c7ea-90e9-4a7e-955c-df5b4eb4f746",
+      "rationale": "Plug order and failure timing require direct enumeration",
+      "to_change_id": "3cf9a10a-9bfc-435a-b99c-31646eb6f8c2",
+      "weight": 1.0
+    },
     "aaaa25a6b7d52db3acb2": {
       "author": "Codex",
       "created_at": "2026-12-20T04:34:36.151956220+00:00",
@@ -3188,6 +3218,16 @@
       "from_change_id": "d09376a7-0328-461f-a8c6-c97e98c6b6bb",
       "rationale": "A proven NUL scan can safely consume raw binary filenames",
       "to_change_id": "4fa31ca1-40a8-4d3a-9218-b710a23f0663",
+      "weight": 1.0
+    },
+    "b4b6273348af5d66c76f": {
+      "author": "Codex",
+      "created_at": "2026-12-20T08:53:40.539821233+00:00",
+      "edge_id": "b4b6273348af5d66c76f",
+      "edge_type": "leads_to",
+      "from_change_id": "3cf9a10a-9bfc-435a-b99c-31646eb6f8c2",
+      "rationale": "Compare direct fold costs with native Elixir",
+      "to_change_id": "6f43f14c-b769-4c89-b3be-f127dd26717a",
       "weight": 1.0
     },
     "b4b996ddf10216e67cc6": {
@@ -5463,9 +5503,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Port the response cookie header fold preserving map enumeration order",
-      "updated_at": "2026-12-20T08:47:49.725065217+00:00"
+      "updated_at": "2026-12-20T08:59:29.653894843+00:00"
     },
     "3104e19d-b99a-4dff-bd47-4165bf64de82": {
       "author": "Codex",
@@ -5742,6 +5782,20 @@
       "status": "completed",
       "title": "Require a matching map membership guard before lowering removal to Map.delete",
       "updated_at": "2026-12-20T01:38:17.701396255+00:00"
+    },
+    "3cf9a10a-9bfc-435a-b99c-31646eb6f8c2": {
+      "author": "Codex",
+      "change_id": "3cf9a10a-9bfc-435a-b99c-31646eb6f8c2",
+      "created_at": "2026-12-20T08:53:37.827927393+00:00",
+      "description": "The send_resp cookie_headers binding accepts a generic fold over string keys, opaque options and string header pairs. Require a direct reduceFrom with the original headers as seed. Reject references to entries inside the step to keep the native map out of list-specific code. Encode and validate each entry synchronously. Absent bindings keep legacy behavior.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "eb1115bddb163bbd7ff1c69b0bee4d63b96af321"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Use a checked direct fold to preserve Plug map order",
+      "updated_at": "2026-12-20T08:53:38.887513669+00:00"
     },
     "3d7aa7fe-57d7-4d82-9c61-5cafc0292dcb": {
       "author": "Codex",
@@ -7058,6 +7112,19 @@
       "status": "completed",
       "title": "Bind named results and forward matching state pairs",
       "updated_at": "2026-12-19T21:09:16.267595797+00:00"
+    },
+    "6f43f14c-b769-4c89-b3be-f127dd26717a": {
+      "author": "Codex",
+      "change_id": "6f43f14c-b769-4c89-b3be-f127dd26717a",
+      "created_at": "2026-12-20T08:53:40.023130956+00:00",
+      "description": "Pre-encoded cookie benchmark on Elixir 1.18.3 and OTP 27 showed an extra reduction per cookie. Inlining the proven single cons helper removed the per-entry overhead without rewriting expressions or changing evaluation order.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Ask BEAM to inline private two-argument list constructors",
+      "updated_at": "2026-12-20T08:58:45.024742635+00:00"
     },
     "6f81a274-c490-4aa3-872d-f0491f6a99ba": {
       "author": "Codex",
@@ -8523,6 +8590,20 @@
       "title": "Register typed before-send callbacks on real Plug connections",
       "updated_at": "2026-12-19T23:50:50.611682205+00:00"
     },
+    "af524f5a-b0b5-4dee-ac55-3c407a08983a": {
+      "author": "Codex",
+      "change_id": "af524f5a-b0b5-4dee-ac55-3c407a08983a",
+      "created_at": "2026-12-20T08:59:29.781494945+00:00",
+      "description": "111 portable tests passed on each backend, 123 Mix tests and 185 local comparisons passed. Both generated and reference builds passed 502 tests plus 76 doctests. Plug.Head matched 2316 bytes with metadata disabled. 165 CLI tests and 50 interpreter matches before inline directive, focused compiler check and full Plug rerun after. Clippy clean. On OTP 27 for 129 entries and two existing headers median reductions fell from 1712.37 to 1583.49, native 1583.93.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "4ce6d13bb0a577050a1077323b690df61f0b5f93"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify native order and cost of the generated cookie fold",
+      "updated_at": "2026-12-20T08:59:29.889022336+00:00"
+    },
     "af533693-30c6-49ad-a4f9-53b8e8e4f2bd": {
       "author": "Codex",
       "change_id": "af533693-30c6-49ad-a4f9-53b8e8e4f2bd",
@@ -9060,6 +9141,19 @@
       "status": "completed",
       "title": "Keep cookie wire formatting in Temper and calendar arithmetic in the host",
       "updated_at": "2026-12-20T01:25:47.434456478+00:00"
+    },
+    "c5d85d61-b0ed-440d-bc5e-edbfe50a4e58": {
+      "author": "Codex",
+      "change_id": "c5d85d61-b0ed-440d-bc5e-edbfe50a4e58",
+      "created_at": "2026-12-20T08:59:30.110576421+00:00",
+      "description": "Prototype in /tmp/g419chunk/policy.temper passed two tests per backend. Direct higher-order traversal preserved nested proper and binary-tailed lists, but took 7008 reductions for 1000 empty elements versus 3005 for native clauses. Preserve head-first short circuit and tail recursion. Check typed generic values and exact calls before specialization. Keep socket actions, adapter return shapes and opaque iodata in host code.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Specialize the portable empty iodata walk and lazy chunk send",
+      "updated_at": "2026-12-20T08:59:30.110576421+00:00"
     },
     "c608941a-75ab-4911-b508-7aa64ba3d441": {
       "author": "Codex",
