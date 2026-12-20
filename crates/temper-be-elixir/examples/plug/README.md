@@ -34,7 +34,7 @@ loads the compiled middleware application and runs its 154 generated tests
 plus two [request pipeline checks](request_pipeline_cases.exs),
 four [route pipeline checks](route_pipeline_cases.exs),
 six [static file checks](static_pipeline_cases.exs),
-two [error pipeline checks](error_pipeline_cases.exs),
+four [error pipeline checks](error_pipeline_cases.exs),
 six [cart workflows](cart_pipeline_cases.exs), three [Cowboy checks](cowboy_cases.exs), five [router checks](router_cases.exs), two [MIME checks](mime_cases.exs),
 two [multipart budget checks](multipart_budget_cases.exs),
 three [multipart body checks](multipart_body_cases.exs),
@@ -53,8 +53,8 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 89 tests include the same two request pipeline checks,
-four route pipeline checks, six static file checks, two error pipeline checks, six cart workflows, three Cowboy checks, five router checks,
+status overrides for 418 and 998. Its 91 tests include the same two request pipeline checks,
+four route pipeline checks, six static file checks, four error pipeline checks, six cart workflows, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, seventeen Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
@@ -988,7 +988,12 @@ a 500 for the other two failures. After delivery the original 202 and
 body survive and the handler never runs. The caller observes the original
 failure in all six cases.
 
-Both callbacks write the same header. The second callback runs first, so
+Two more scenarios exercise recovery. A wrapped exception retains the
+updated response header and the supplied stack. A callback raising while
+preparing a 202 prevents delivery. The handler then sends a single 422
+from the original connection without running the failing callback again.
+
+Both ordinary callbacks write the same header. The second callback runs first, so
 the first callback supplies the final value. Each test compares the full
 sent response and event order and checks for exactly one sent notification.
 
