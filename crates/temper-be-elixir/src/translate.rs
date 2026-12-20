@@ -583,20 +583,37 @@ end"#
         match nodes.get(id) {
             If { cond, then, els } => {
                 if let Some(other) = els
-                    && let Some((subject, callback)) = self.guarded_head(cond, other)
+                    && let Some((subject, usage)) = self.guarded_head(cond, other)
                 {
                     let list = self.eval(subject, lines)?;
-                    let first = self.fresh_local("first");
-                    let selected = match callback {
-                        Some(f) => format!("{}.({first})", self.lazy(f)?),
-                        None => first.clone(),
-                    };
                     let empty = self.tail_block(then, early_return)?;
-                    let selected = self.result(&selected);
-                    let arms = if empty.contains('\n') {
-                        format!("[] ->\n{empty}\n[{first} | _] ->\n{}", indent(&selected))
+                    let (first, selected) = match usage {
+                        clauses::HeadUse::Bind(local, value) => {
+                            let name = self.names.get(local);
+                            self.cse.borrow_mut().bind(value, name);
+                            let tail =
+                                self.tail_statements(&nodes.kids(other)[1..], false, early_return)?;
+                            (name.to_owned(), tail)
+                        }
+                        clauses::HeadUse::Invoke(f) => {
+                            let first = self.fresh_local("first");
+                            let call = format!("{}.({first})", self.lazy(f)?);
+                            (first, indent(&self.result(&call)))
+                        }
+                        clauses::HeadUse::Return => {
+                            let first = self.fresh_local("first");
+                            let result = self.result(&first);
+                            (first, indent(&result))
+                        }
+                    };
+                    let arms = if empty.contains('\n') || selected.contains('\n') {
+                        format!("[] ->\n{empty}\n[{first} | _] ->\n{selected}")
                     } else {
-                        format!("[] -> {}\n[{first} | _] -> {selected}", empty.trim_start())
+                        format!(
+                            "[] -> {}\n[{first} | _] -> {}",
+                            empty.trim_start(),
+                            selected.trim_start()
+                        )
                     };
                     return Ok(Some(format!("case {list} do\n{}\nend", indent(&arms))));
                 }

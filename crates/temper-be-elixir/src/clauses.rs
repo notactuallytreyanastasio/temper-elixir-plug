@@ -12,15 +12,17 @@ enum Arm<'a> {
     Predicate(bool),
 }
 
+pub(super) enum HeadUse {
+    Return,
+    Invoke(NodeId),
+    Bind(DeclId, NodeId),
+}
+
 impl Generator<'_> {
-    // An immutable list local can be destructured once when the entire
-    // nonempty arm returns its first item or passes it to a local callback.
+    // The nonempty branch can return the head, call a callback on it,
+    // or bind it as the first operation and continue with the branch.
     // Do not move any intervening work or repeat an effectful receiver.
-    pub(super) fn guarded_head(
-        &self,
-        cond: NodeId,
-        nonempty: NodeId,
-    ) -> Option<(NodeId, Option<NodeId>)> {
+    pub(super) fn guarded_head(&self, cond: NodeId, nonempty: NodeId) -> Option<(NodeId, HeadUse)> {
         use Node::*;
         let n = &self.p.nodes;
         let zero = |id| matches!(n.get(id), Int32Lit { value: 0 });
@@ -52,20 +54,24 @@ impl Generator<'_> {
         if !valid || !n.list(args).is_empty() || !self.core_type(n.ty(receiver), "core.type List") {
             return None;
         }
-        let [ret] = n.kids(nonempty) else { return None };
-        let Return { value: Some(value) } = n.get(*ret) else {
-            return None;
-        };
-        let (access, callback) = match n.get(value) {
-            CallValue {
-                callee,
-                args,
-                may_bubble: false,
-            } if matches!(n.get(callee), Local { .. }) => {
-                let [arg] = n.list(args) else { return None };
-                (*arg, Some(callee))
-            }
-            _ => (value, None),
+        let (stmt, rest) = n.kids(nonempty).split_first()?;
+        let (access, usage) = match n.get(*stmt) {
+            Let {
+                local,
+                init: Some(value),
+            } if !rest.is_empty() => (value, HeadUse::Bind(local, value)),
+            Return { value: Some(value) } if rest.is_empty() => match n.get(value) {
+                CallValue {
+                    callee,
+                    args,
+                    may_bubble: false,
+                } if matches!(n.get(callee), Local { .. }) => {
+                    let [arg] = n.list(args) else { return None };
+                    (*arg, HeadUse::Invoke(callee))
+                }
+                _ => (value, HeadUse::Return),
+            },
+            _ => return None,
         };
         let CallMethod {
             method,
@@ -81,7 +87,7 @@ impl Generator<'_> {
             "core.type List.get()" | "core.type Listed.get()"
         ) && matches!(n.get(source), Local {local} if local == list)
             && matches!(n.list(args), [index] if zero(*index)))
-        .then_some((receiver, callback))
+        .then_some((receiver, usage))
     }
 
     fn test(&self, stmt: NodeId) -> Option<(DeclId, DeclId)> {

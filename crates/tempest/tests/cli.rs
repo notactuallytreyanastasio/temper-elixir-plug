@@ -4899,6 +4899,13 @@ export let choose(xs: List<Int>, first: Int): Int {
 export let applyFirst(xs: List<Int>, first: fn (Int): Int): Int {
   if (xs.isEmpty) { 0 } else { first(xs[0]) }
 }
+export let useHead(xs: List<Int>, f: fn (Int): Int): Int {
+  if (xs.isEmpty) { 17 } else {
+    let head = xs[0];
+    let result = f(head);
+    result + head
+  }
+}
 export let other(xs: List<Int>, ys: List<Int>): Int {
   if (xs.length == 0) { 0 } else { ys[0] }
 }
@@ -4915,6 +4922,8 @@ test("list heads preserve fallbacks, callback names and order") {
   assert(choose([], 7) == 7);
   assert(choose([1, 2], 7) == 1);
   assert(applyFirst([], twice) == 0);
+  assert(useHead([], fn (n: Int): Int { panic() }) == 17);
+  assert(useHead([4, 3], twice) == 12);
   assert(applyFirst([4, 3], twice) == 8);
   assert(other([1], [3]) == 3);
   assert(second([1, 2]) == 2);
@@ -4929,8 +4938,10 @@ test("list heads preserve fallbacks, callback names and order") {
             assert_eq!(code, 0, "{out}{err}");
             let text =
                 fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
-            assert_eq!(text.matches("case xs do").count(), 2, "{text}");
+            assert_eq!(text.matches("case xs do").count(), 3, "{text}");
             for fragment in [
+                "[head | _] ->",
+                "result = f.(head)",
                 "[first_2 | _] -> first_2",
                 "[first_2 | _] -> first.(first_2)",
                 "temper_at(ys, 0)",
