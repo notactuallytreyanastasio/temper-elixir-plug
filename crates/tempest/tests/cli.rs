@@ -2292,6 +2292,72 @@ true = Helpers.flag()
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_optional_captures_apply_defaults_at_invocation() {
+    let files = [
+        (
+            "headers/main.temper",
+            r#"
+let fallback(): String {
+  console.log("default");
+  "application/json"
+}
+export let select(path: String, accept: String = fallback(), reply: String = accept): String {
+  "${path}:${accept}:${reply}"
+}
+"#,
+        ),
+        (
+            "main.temper",
+            r#"
+let { select } = import("./headers");
+let missing(): String? { console.log("missing"); null }
+let local(enabled: Boolean = true, size: Int = 42): String { "${enabled}:${size}" }
+export let route(path: String): Void {
+  let transform = [select][0];
+  let options = [local][0];
+  console.log("start");
+  console.log(transform(path));
+  console.log(transform(path, "text/plain"));
+  console.log(transform(path, missing(), "reply"));
+  console.log(transform(path, "given", "exact"));
+  console.log(options());
+  console.log(options(false, 0));
+}
+route("/one");
+"#,
+        ),
+    ];
+    with_library("elixir-optional-captures", &files, |dir| {
+        let run = |backend| tempest(&["run", "-w", dir, "-b", backend, "--library", "a"]);
+        let (code, expected, err) = run("interp");
+        assert_eq!(code, 0, "{err}");
+        assert_eq!(
+            expected,
+            "start\ndefault\n/one:application/json:application/json\n/one:text/plain:text/plain\nmissing\ndefault\n/one:application/json:reply\n/one:given:exact\ntrue:42\nfalse:0\n"
+        );
+        let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+        assert_eq!(code, 0, "{out}{err}");
+        let text =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        for fragment in [
+            "&Temper.A.Headers.select/3",
+            "&local/2",
+            "transform.(path, nil, nil)",
+            "options.(false, 0)",
+        ] {
+            assert!(text.contains(fragment), "{text}");
+        }
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = run("elixir");
+            assert_eq!(code, 0, "{err}");
+            assert_eq!(out, expected, "{err}");
+            assert!(!err.contains("warning:"), "{err}");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_imports_reject_unhandled_semantics_and_module_collisions() {
     let root =
         r#"let { scale } = import("./math"); export let applyScale(x: Int): Int { scale(x) }"#;
@@ -2301,12 +2367,6 @@ fn elixir_imports_reject_unhandled_semantics_and_module_collisions() {
             root.to_string(),
             format!("console.log(\"init\"); {function}"),
             "without runtime initialization",
-        ),
-        (
-            r#"let { scale } = import("./math"); export let applyScale(): Int { let f = scale; f(1) }"#
-                .into(),
-            "export let scale(x: Int = 0): Int { x }".into(),
-            "capture requiring state, optional arguments or bubbles",
         ),
         // The surface signature is scalar, but the exported function
         // would need an extra heap argument to access the mutable list.

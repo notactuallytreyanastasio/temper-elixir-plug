@@ -1815,12 +1815,12 @@ end"#
                     .types
                     .signature(self.p.decls.get(target).ty)
                     .ok_or_else(|| self.unsupported(id, "missing function signature"))?;
-                if self.effects.needs(target) || sig.bubbles || sig.optional.contains(&true) {
-                    return Err(self.unsupported(
-                        id,
-                        "capture requiring state, optional arguments or bubbles",
-                    ));
+                if self.effects.needs(target) || sig.bubbles {
+                    return Err(self.unsupported(id, "capture requiring state or bubbles"));
                 }
+                // CallValue has one slot per parameter, including Omitted
+                // nodes. Capture full arity so nil reaches the callee's lazy
+                // defaults just as it does for a direct call.
                 let name = if self.available_member(target) {
                     self.member_name(target)
                 } else {
