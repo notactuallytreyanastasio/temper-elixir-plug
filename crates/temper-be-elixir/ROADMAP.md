@@ -9,7 +9,7 @@ for each architectural decision.
 | Area | Current evidence | Remaining release criterion |
 | --- | --- | --- |
 | Language semantics | [94 shared cases](tests/conformance.tsv) with 54 interpreter and Elixir matches including all seven mandatory cases, one IR-only match and 39 translation gaps | Resolve or justify each gap, then check coverage beyond this testkit inventory. |
-| Plug interop | [342/362 host exports](examples/plug/API_COVERAGE.md) and [346/362 native exports](examples/plug/NATIVE_API_COVERAGE.md), 142 portable functions, 205 local comparisons, fourteen pipeline tests in each of three profiles, [190 host and 42 native Mix checks](examples/plug/README.md#mix-and-pinned-integration-checks), 502 upstream tests and 76 doctests per target on Plug 1.18.1 including the packaged native build | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
+| Plug interop | [343/362 host exports](examples/plug/API_COVERAGE.md) and [347/362 native exports](examples/plug/NATIVE_API_COVERAGE.md), 145 portable functions, 205 local comparisons, fourteen pipeline tests in each of three profiles, [196 host and 45 native Mix checks](examples/plug/README.md#mix-and-pinned-integration-checks), 529 upstream tests and 76 doctests per target on Plug 1.18.1 including the packaged native build | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
 | Types and control flow | Sealed struct clauses, protocols with inherited properties and default methods, native functional interfaces, shared checks for nested host callbacks | Cover optional and bubbling callbacks, general dispatch, typed cross-module imports, stateful callbacks and errors. Test warnings on supported Elixir releases. |
 | OTP | Opt-in local actor demo and a generated Plug application with distinct upload worker and cookie cache lifetimes | Map supported semantics to RFC 665 and test lifecycle and failure cases under concurrency. |
 | Code generation | Local value replacement, branch bounds for integer offsets, explicit shared state, native ExUnit | Verify aliasing and exceptional paths against the interpreter. Compare generated code with idiomatic Elixir. |
@@ -18,17 +18,17 @@ for each architectural decision.
 
 ## Next Plug work
 
-1. Port CSRFProtection.call/2 and its before-send callback. Check
-   verification, failure modes, origin policy and session lifecycle
-   against the full pinned upstream CSRFProtection test file. Keep
-   [body scanner reductions](examples/plug/README.md#multipart-body-benchmark)
-   visible while specializing the host callbacks.
+1. Port Debugger and check both connection profiles against the remaining
+   pinned test file. Start with response format selection, rendering and
+   the already-sent response path.
 2. Cover shared mutable captures beyond private accumulators. Keep pure
    callbacks free of runtime state and test aliasing across repeated calls.
 3. Expand to arbitrary binaries, iodata and request-body parsers.
    Track remaining native dependencies in multipart and adapters explicitly.
-4. Cover the remaining CSRFProtection and Debugger test files.
-   Delegate cryptographic operations to established host libraries.
+   Measure [body scanner reductions](examples/plug/README.md#multipart-body-benchmark)
+   while specializing the host callbacks.
+4. Cover the eight deprecated Cowboy adapter exports with and without
+   the optional plug_cowboy dependency. Test transport integration separately.
 
 ## Response cookie delivery
 
