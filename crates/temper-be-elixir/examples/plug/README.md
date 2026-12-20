@@ -56,8 +56,9 @@ a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 raises `FunctionClauseError`. The consumers treat other warnings as errors.
 
 A third [Mix consumer](isolated_mix.sh) builds the same native project
-without Plug on the code path. Its [nine tests](isolated_cases.exs) check
-application startup and uploads, a routed form POST, header validation,
+without Plug on the code path. Its [ten tests](isolated_cases.exs) check
+application startup and uploads, a routed form POST, Access-based method
+overrides, header validation,
 exception status and actions, missing adapter diagnostics and a two-request
 ETS session. They also run custom parser and store modules and check multipart
 file bytes and invalid UTF-8. The last test checks every remote type in
@@ -146,7 +147,7 @@ still run concurrently.
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
 Each target runs the same 565 tests and 76 doctests. These are separate
-from the 205 local comparisons.
+from the 207 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
 `Plug.Conn.Query.decode_pair/2` directly. The
@@ -229,7 +230,7 @@ For the other five exceptions and `Plug.Head`, only the `Dbgi`, `Docs` and
 | Plug.Application | 2332 | 2352 | Different | Different | Equal | Different |
 | Plug.Head | 3324 | 3260 | Different | Different | Equal | Different |
 | Plug.Conn.Unfetched | 5208 | 4364 | Different | Different | Different | Different |
-| Plug.MethodOverride | 5400 | 4572 | Different | Different | Different | Different |
+| Plug.MethodOverride | 5400 | 7232 | Different | Different | Different | Different |
 | Plug.HTML | 3924 | 3852 | Different | Different | Different | Different |
 | Plug.BasicAuth | 8932 | 6796 | Different | Different | Different | Different |
 | Plug.BadRequestError | 3332 | 3284 | Different | Different | Equal | Different |
@@ -250,7 +251,7 @@ CI requires byte equality for `Plug.Head` and all seven exceptions in this profi
 | Plug.Application | 1320 | 1332 | Different |
 | Plug.Head | 2316 | 2316 | Equal |
 | Plug.Conn.Unfetched | 3076 | 2708 | Different |
-| Plug.MethodOverride | 3272 | 3240 | Different |
+| Plug.MethodOverride | 3272 | 5648 | Different |
 | Plug.HTML | 1880 | 2080 | Different |
 | Plug.BasicAuth | 4504 | 4452 | Different |
 | Plug.BadRequestError | 2092 | 2092 | Equal |
@@ -305,16 +306,24 @@ The first branch of `methodOverride` returns `method` unchanged when
 before validating the body value.
 
 ```elixir
-def call(%Plug.Conn{method: "POST", body_params: %{"_method" => value}} = conn, []) when is_binary(value) do
-  if String.valid?(value), do: %{conn | method: Temper.Middleware.method_override(conn.method, value)}, else: conn
+def call(%Plug.Conn{method: "POST", body_params: %kind{}} = conn, []) when kind in [Plug.Conn.Unfetched, Temper.Plug.Conn.Unfetched], do: conn
+def call(%Plug.Conn{method: "POST", body_params: params} = conn, []) do
+  case params["_method"] do
+    value when is_binary(value) ->
+      if String.valid?(value), do: %{conn | method: Temper.Middleware.method_override(conn.method, value)}, else: conn
+    _ -> conn
+  end
 end
-def call(conn, []), do: conn
+def call(%Plug.Conn{} = conn, []), do: conn
 ```
 
-The POST branch retains the portable policy, including its case folding
-and allowed verbs. The upstream harness checks that the compiled module
-calls this function. The extra field pattern increased the generated
-module size by 620 bytes in the full build and 584 bytes without metadata.
+A body parameter can come from a struct that implements Access. Reading
+`params["_method"]` invokes its fetch callback exactly once. GET and
+unfetched fields skip the lookup entirely. A list with a binary key or a
+struct without Access raises the same error as upstream. The fallback
+requires a connection for this binding. Plug.Head retains its unrestricted
+fallback. The portable function still owns ASCII case folding and the
+allowed verbs. The upstream harness checks that the callback calls it.
 
 ## Streaming multipart bodies
 
@@ -1957,12 +1966,13 @@ OTP 27 over nine samples of 20,000 calls were as follows.
 | --- | --- | ---: | ---: |
 | GET | `pAtCh` | 4 | 4 |
 | GET | 4,096 lowercase z characters | 4 | 4 |
-| POST | `pAtCh` | 27.06 | 32.02 |
-| POST | 4,096 lowercase z characters | 9,134.72 | 4,106.01 |
+| POST | `pAtCh` | 27.06 | 35.02 |
+| POST | 4,096 lowercase z characters | 9,134.72 | 4,109.01 |
 
 GET skips validation for both sizes. The short successful POST fell from
 170.24 reductions with the scalar loop to 36.02 after lowering and 32.02
-with inlining. On a long miss the generated comparison rejects each verb
+with inlining. Supporting Access adds three reductions per POST on both
+inputs. On a long miss the generated comparison rejects each verb
 by byte length, although the host still validates the whole binary. The
 measurements cover only the four inputs shown.
 
@@ -2914,7 +2924,9 @@ Supported inputs include `method`, `host`, `request_path`, `query_string`
 (String), `port` (Int), and `halted` (Boolean). The read-only `scheme` input
 converts an atom to a string. A plug can request a single
 `body_params.KEY` string with an ASCII alphanumeric or underscore key.
-Missing, unfetched, non-binary and invalid UTF-8 values bypass the call.
+The generated lookup uses Access after checking the connection and any
+proven field guard. Missing, unfetched, non-binary and invalid UTF-8 values
+bypass the call. Errors raised by the lookup propagate to the caller.
 The compiler checks field names, argument order and types, and the update
 result type before writing files.
 
