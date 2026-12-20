@@ -179,7 +179,11 @@ defmodule CowboyHTTPTest do
   defp monitor_upload(ref) do
     assert_receive {^ref, worker}, 5000
     monitor = Process.monitor(worker)
-    assert Process.alive?(worker)
+    # The monitor signal is asynchronous. Confirm registration on the
+    # worker before closing the socket or sending RST_STREAM. An alive?
+    # check alone can race with shutdown and yield a :noproc notification.
+    assert {:monitored_by, observers} = Process.info(worker, :monitored_by)
+    assert self() in observers
     {worker, monitor}
   end
 
