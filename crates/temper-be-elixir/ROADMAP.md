@@ -9,7 +9,7 @@ for each architectural decision.
 | Area | Current evidence | Remaining release criterion |
 | --- | --- | --- |
 | Language semantics | [94 shared cases](tests/conformance.tsv) with 54 interpreter and Elixir matches including all seven mandatory cases, one IR-only match and 39 translation gaps | Resolve or justify each gap, then check coverage beyond this testkit inventory. |
-| Plug interop | [334/362 host exports](examples/plug/API_COVERAGE.md) and [338/362 native exports](examples/plug/NATIVE_API_COVERAGE.md), 138 portable functions, 204 local comparisons, fourteen pipeline tests in each of three profiles, [174 host and 30 native Mix checks](examples/plug/README.md#mix-and-pinned-integration-checks), 502 upstream tests and 76 doctests per target on Plug 1.18.1 including the packaged native build | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
+| Plug interop | [339/362 host exports](examples/plug/API_COVERAGE.md) and [343/362 native exports](examples/plug/NATIVE_API_COVERAGE.md), 141 portable functions, 204 local comparisons, fourteen pipeline tests in each of three profiles, [180 host and 34 native Mix checks](examples/plug/README.md#mix-and-pinned-integration-checks), 502 upstream tests and 76 doctests per target on Plug 1.18.1 including the packaged native build | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
 | Types and control flow | Sealed struct clauses, protocols with inherited properties and default methods, native functional interfaces, shared checks for nested host callbacks | Cover optional and bubbling callbacks, general dispatch, typed cross-module imports, stateful callbacks and errors. Test warnings on supported Elixir releases. |
 | OTP | Opt-in local actor demo and a generated Plug application with distinct upload worker and cookie cache lifetimes | Map supported semantics to RFC 665 and test lifecycle and failure cases under concurrency. |
 | Code generation | Local value replacement, branch bounds for integer offsets, explicit shared state, native ExUnit | Verify aliasing and exceptional paths against the interpreter. Compare generated code with idiomatic Elixir. |
@@ -18,10 +18,10 @@ for each architectural decision.
 
 ## Next Plug work
 
-1. Port CSRFProtection configuration and request-local state. Compare
-   option defaults, session input handling and isolation across processes
-   with the pinned implementation. Use established host libraries for
-   cryptographic operations. Keep
+1. Port CSRF token issuance and verification with Plug.Crypto and OTP.
+   Check round trips in both directions with synthetic state, cache lifetime
+   and rejection of malformed values. Track host-specific tokens and the
+   request middleware separately. Keep
    [body scanner reductions](examples/plug/README.md#multipart-body-benchmark)
    visible while specializing the host callbacks.
 2. Cover shared mutable captures beyond private accumulators. Keep pure

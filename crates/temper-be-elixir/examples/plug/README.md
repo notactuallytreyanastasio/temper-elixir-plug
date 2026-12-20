@@ -29,21 +29,22 @@ compiler path supplied in `TEMPER`.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles two Mix consumers with local path dependencies,
 then runs local comparisons and three upstream variants. The default consumer
-loads the compiled middleware application and runs its 135 generated tests
+loads the compiled middleware application and runs its 137 generated tests
 plus five [router checks](router_cases.exs), two [MIME checks](mime_cases.exs),
 three [multipart body checks](multipart_body_cases.exs),
 four [multipart header checks](multipart_header_cases.exs),
 three [multipart builder checks](multipart_builder_cases.exs),
 four [multipart content checks](multipart_content_cases.exs),
-two [CSRF exception checks](csrf_exception_cases.exs)
+two [CSRF exception checks](csrf_exception_cases.exs),
+four [CSRF state checks](csrf_state_cases.exs)
 and sixteen integration tests covering consolidated protocols, legacy imports, task assignment and server push, generated and reference transports,
 error handling, binary file ranges, nested routing, pipeline dispatch, structured JSON, buffered multipart
 reads, streamed uploads, worker and application restarts, form decoding with path precedence and an ETS
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its thirty tests include the same five router checks,
-two MIME checks, fourteen multipart checks, two CSRF exception checks, five connection cases, consolidated dispatch to both Inspect implementations and
+status overrides for 418 and 998. Its thirty-four tests include the same five router checks,
+two MIME checks, fourteen multipart checks, six CSRF checks, five connection cases, consolidated dispatch to both Inspect implementations and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
 `Code.with_diagnostics/1`, checks the warning and checks that execution
@@ -687,8 +688,8 @@ response through the imported functions without loading a server.
 
 ## API coverage
 
-The [host profile](API_COVERAGE.md) matches 334 of 362 exports.
-The [native profile](NATIVE_API_COVERAGE.md) matches 338 of 362.
+The [host profile](API_COVERAGE.md) matches 339 of 362 exports.
+The [native profile](NATIVE_API_COVERAGE.md) matches 343 of 362.
 Each inventory includes every module in the pinned Plug application,
 including the Erlang multipart parser. `verify.sh` checks the two generated
 Mix manifests against Plug in separate VMs. The report command checks the
@@ -733,6 +734,7 @@ ERL_LIBS="$build/lib" elixir upstream.exs /path/to/plug-1.18.1 connection "$work
 | Plug.SSL | secureRequest, hstsHeader, redirectLocation, sslMissingOption, sslSessionDefaults, sslCiphers | Resolve options, invoke providers, log and send responses through the generated connection module |
 | Plug.RewriteOn | rewriteOn, rewriteHeader, rewriteScheme | Resolve rule options, read headers, parse addresses and ports, and update native fields |
 | Plug.Telemetry | instrument | Validate event names, read native clocks and execute telemetry events |
+| Plug.CSRFProtection.init/1, dump_state_from_session/1, load_state/2, dump_state/0, delete_csrf_token/0 | csrfSessionKey, csrfSessionSize, csrfState | Validate session byte length and manage state in the request process |
 | Plug.CSRFProtection.InvalidCSRFTokenError and InvalidCrossOriginRequestError | invalidCsrfTokenErrorDefaults, invalidCrossOriginRequestErrorDefaults | Emit native exception structs with exact messages and HTTP 403 defaults |
 | Plug.Exception and Plug.Exception.Any | exceptionStatus | Dispatch status and actions through generated implementations, existing host extensions and a lazy default |
 | Plug.ErrorHandler | errorResponse | Install an overridable handler, preserve sent notifications, normalize exceptions and reraise |
@@ -855,6 +857,40 @@ callback returns, the handler reraises the original failure with its
 stack. Both the generated wrapper and upstream `Plug.Conn.WrapperError`
 are accepted for mixed pipelines.
 Throws and exits receive status 500.
+
+### CSRF configuration and state
+
+The [portable policy](src/csrf.temper) supplies the default session key,
+checks session values by byte count and selects an existing value or a
+fresh one. The compiler checks the signatures of all three functions in
+the `csrf_state` binding. The [Elixir binding](../../src/csrf_state.ex)
+keeps the state in the calling process using Plug's keys. It uses OTP
+randomness and URL-safe Base64 on a cache miss. The standalone project
+declares `:crypto` and requires no Hex packages.
+
+```elixir
+iex> alias Temper.Plug.CSRFProtection, as: CSRF
+iex> CSRF.init([])
+{"_csrf_token", :exception, []}
+iex> CSRF.dump_state_from_session("short")
+nil
+iex> CSRF.load_state("fixture", nil)
+:ok
+iex> state = CSRF.dump_state()
+iex> byte_size(state) == 24 and state == CSRF.dump_state()
+true
+```
+
+Session input must be a binary of exactly 24 bytes. The explicit
+`load_state/2` API accepts any binary or `nil` and resets the per-host
+cache. After a load, deletion marks the state for removal and clears the
+masked value. Reading again creates a fresh value. The [Mix tests](csrf_state_cases.exs)
+compare both implementations using isolated processes and synthetic data.
+They also check that each implementation can read state loaded by the other.
+
+This module currently implements five of nine exports. It does not yet
+protect a request. Token issuance, token validation, host-specific tokens
+and the `call/2` middleware are still outstanding.
 
 ### Native exceptions
 
