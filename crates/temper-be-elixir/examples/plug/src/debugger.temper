@@ -53,3 +53,18 @@ export let debuggerSnippet(line: Int): Pair<Int, Int> {
   let before = if (line > radius) { radius } else { line - 1 };
   new Pair(line - 1 - before, before + 1 + radius)
 }
+
+// Keep exception protocol lookup lazy when there is no signing key.
+export let debuggerActions<A, T>(
+  enabled: Boolean, actions: fn (): List<A>, encode: fn (A): T,
+): List<T> {
+  if (!enabled) { return []; }
+  actions().map { (action: A): T => encode(action) }
+}
+
+export let debuggerReturnPath(
+  method: String, path: String, query: String, referer: fn (): String,
+): String {
+  if (method != "GET") { return referer(); }
+  if (query == "") { path } else { "${path}?${query}" }
+}

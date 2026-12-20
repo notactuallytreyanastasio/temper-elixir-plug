@@ -55,3 +55,20 @@ test("debugger clips source windows at the beginning and avoids overflowing the 
   let last = debuggerSnippet(2147483647);
   assert(last.key == 2147483641 && last.value == 11);
 }
+
+test("debugger skips action lookup without a key and preserves action order") {
+  let never: fn (): List<Int> = fn (): List<Int> { panic() };
+  let actions: fn (): List<Int> = fn (): List<Int> { [2, 1] };
+  let encode: fn (Int): String = fn (id: Int): String { "item ${id}" };
+  assert(debuggerActions<Int, String>(false, never, encode).isEmpty);
+  let result = debuggerActions<Int, String>(true, actions, encode);
+  assert(result.length == 2);
+  assert(result[0] == "item 2" && result[1] == "item 1");
+}
+
+test("debugger preserves GET query bytes and consults referer for other requests") {
+  let never: fn (): String = fn (): String { panic() };
+  assert(debuggerReturnPath("GET", "/a", "", never) == "/a");
+  assert(debuggerReturnPath("GET", "/a", "x=%2F&y=2", never) == "/a?x=%2F&y=2");
+  assert(debuggerReturnPath("POST", "/a", "x=1", fn (): String { "/back" }) == "/back");
+}
