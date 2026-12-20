@@ -23,3 +23,13 @@ test("nullable exception defaults leave the message to the caller") {
   assert(badEncodingErrorDefaults().key == 400);
   assert(badEncodingErrorDefaults().value == null);
 }
+
+test("unsupported media preserves the entire supplied type") {
+  assert(unsupportedMedia("") == "unsupported media type ");
+  assert(unsupportedMedia("application/π+json") == "unsupported media type application/π+json");
+}
+
+test("malformed requests keep inspected causes verbatim") {
+  assert(malformedRequest("Parser.Error", "\"bad\\nvalue\"") ==
+    "malformed request, a Parser.Error exception was raised with message \"bad\\nvalue\"");
+}

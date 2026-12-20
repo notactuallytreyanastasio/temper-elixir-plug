@@ -47,3 +47,12 @@ export let uploadErrorDefaults(): String? { null }
 export let badEncodingErrorDefaults(): Pair<Int, String?> {
   new Pair<Int, String?>(400, null)
 }
+
+// The host keeps the original value until a caller requests the message.
+export let unsupportedMedia(media: String): String {
+  "unsupported media type ${media}"
+}
+
+export let malformedRequest(kind: String, message: String): String {
+  "malformed request, a ${kind} exception was raised with message ${message}"
+}
