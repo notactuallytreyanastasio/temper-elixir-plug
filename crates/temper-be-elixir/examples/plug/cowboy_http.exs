@@ -195,7 +195,7 @@ defmodule CowboyHTTPTest do
           headers ++ [{":path", "/stream"}, {"content-type", "application/octet-stream"}]
         )
 
-      decoder =
+      tables =
         observe_upload(fn ref ->
           :ok =
             transport.send(socket, [
@@ -214,36 +214,45 @@ defmodule CowboyHTTPTest do
           # relying on a sleep or a negative socket timeout.
           :ok = transport.send(socket, :cow_http2.ping(42))
           assert {:ping_ack, 42} = next_frame(conn)
+          # A stalled response must not block an independent stream.
+          tables = http2_form(conn, headers, 3, {encoder, decoder})
+          assert Process.alive?(worker)
           :ok = transport.send(socket, :cow_http2.window_update(1, 2))
           assert {:data, 1, :nofin, <<0, 255>>} = next_frame(conn)
 
           :ok = transport.send(socket, :cow_http2.rst_stream(1, :cancel))
           assert_receive {:DOWN, ^monitor, :process, ^worker, :shutdown}, 5000
-          decoder
+          tables
         end)
 
       # Keep both HPACK tables and the socket across the stream reset.
-      {form, _} =
-        :cow_hpack.encode(
-          headers ++
-            [{":path", "/echo/42"}, {"content-type", "application/x-www-form-urlencoded"}],
-          encoder
-        )
-
-      :ok =
-        transport.send(socket, [
-          :cow_http2.headers(3, :nofin, form),
-          :cow_http2.window_update(3, 1024),
-          :cow_http2.data(3, :fin, "message=hello+world")
-        ])
-
-      assert {:headers, 3, :nofin, :head_fin, block} = next_frame(conn)
-      {fields, _} = :cow_hpack.decode(block, decoder)
-      assert {":status", "201"} in fields
-      assert {:data, 3, :fin, "42:hello world"} = next_frame(conn)
+      http2_form(conn, headers, 5, tables)
     after
       transport.close(socket)
     end
+  end
+
+  defp http2_form({transport, socket} = conn, headers, id, {encoder, decoder}) do
+    {form, encoder} =
+      :cow_hpack.encode(
+        headers ++
+          [{":path", "/echo/#{id}"}, {"content-type", "application/x-www-form-urlencoded"}],
+        encoder
+      )
+
+    :ok =
+      transport.send(socket, [
+        :cow_http2.headers(id, :nofin, form),
+        :cow_http2.window_update(id, 1024),
+        :cow_http2.data(id, :fin, "message=hello+world")
+      ])
+
+    assert {:headers, ^id, :nofin, :head_fin, block} = next_frame(conn)
+    {fields, decoder} = :cow_hpack.decode(block, decoder)
+    assert {":status", "201"} in fields
+    assert {:data, ^id, :fin, body} = next_frame(conn)
+    assert body == "#{id}:hello world"
+    {encoder, decoder}
   end
 
   # Read one complete frame regardless of TCP or TLS record boundaries.
