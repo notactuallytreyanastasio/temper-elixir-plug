@@ -8256,6 +8256,94 @@ test("string choice keeps order and fallback") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_chunk_policy_proves_recursive_order_and_lazy_delivery() {
+    let transport = include_str!("../../temper-be-elixir/examples/plug/src/transport.temper");
+    let callbacks = include_str!("../../temper-be-elixir/examples/plug/src/callbacks.temper");
+    let legacy = r#"[{"kind":"send_resp","module":"Temper.Example","function":"sendResponse"}]"#;
+    let policy = r#","chunk":{"empty":"emptyData","send":"sendChunk"}"#;
+    let binding = legacy.replace("}]", &format!("{policy}}}]"));
+    with_library("elixir-chunk", &[("callbacks.temper", callbacks)], |dir| {
+        let root = Path::new(dir);
+        let build = |source: &str, manifest: &str| {
+            fs::write(root.join("transport.temper"), source).unwrap();
+            fs::write(root.join("elixir.bindings.json"), manifest).unwrap();
+            tempest(&["build", "-w", dir, "-b", "elixir"])
+        };
+        let emitted =
+            || fs::read_to_string(root.join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
+        let (code, out, err) = build(transport, &binding);
+        assert_eq!(code, 0, "{out}{err}");
+        let generated = emitted();
+        assert!(generated.contains("empty_iodata?(head) and empty_iodata?(rest)"));
+        assert!(!generated.contains(".empty_data("));
+        assert!(!generated.contains(".send_chunk("));
+        let (code, out, err) = build(transport, legacy);
+        assert_eq!(code, 0, "{out}{err}");
+        assert_eq!(generated, emitted());
+
+        // The host's empty cases and nonempty cons pattern are disjoint.
+        let swapped = transport
+            .replace(
+                "empty(data)) {\n    true\n  } else if (cons(data)",
+                "cons(data)",
+            )
+            .replace(
+                "} else { false }",
+                "} else if (empty(data)) { true } else { false }",
+            );
+        let (code, out, err) = build(&swapped, &binding);
+        assert_eq!(code, 0, "{out}{err}");
+        let swapped = emitted();
+        assert!(
+            swapped.find("defp empty_iodata?([head").unwrap()
+                < swapped.find("defp empty_iodata?([])").unwrap()
+        );
+
+        for (from, to, reason) in [
+            ("first(data)", "rest(data)", "head-first"),
+            ("rest(data)", "first(data)", "head-first"),
+            ("&& emptyData", "|| emptyData", "head-first"),
+            (
+                "empty, cons, first, rest)",
+                "cons, empty, first, rest)",
+                "head-first",
+            ),
+            ("} else { false }", "} else { true }", "head-first"),
+            (
+                "if (empty(data))",
+                "console.log(\"extra\"); if (empty(data))",
+                "head-first",
+            ),
+            (
+                "if (empty) { unchanged }",
+                "if (empty) { write(data) }",
+                "lazy chunk",
+            ),
+            ("else { write(data) }", "else { unchanged }", "lazy chunk"),
+        ] {
+            let invalid = transport.replace(from, to);
+            assert_ne!(invalid, transport);
+            let (code, out, err) = build(&invalid, &binding);
+            assert!(
+                code != 0 && format!("{out}{err}").contains(reason),
+                "{from}: {out}{err}"
+            );
+        }
+        for (name, reason) in [
+            ("emptyData", "generic iodata"),
+            ("sendChunk", "generic chunk"),
+        ] {
+            let (code, out, err) = build(transport, &binding.replace(name, "responsePayload"));
+            assert!(
+                code != 0 && format!("{out}{err}").contains(reason),
+                "{out}{err}"
+            );
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_cookie_headers_require_an_enumerable_only_fold() {
     let source = include_str!("../../temper-be-elixir/examples/plug/src/callbacks.temper");
     let binding = r#"[{"kind":"send_resp","module":"Temper.Example","function":"sendResponse","cookie_headers":"cookieHeaders"}]"#;

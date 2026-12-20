@@ -7,6 +7,15 @@ use temper_tmpl::{Facts, Module, Node, TypeId};
 
 #[path = "adapter.rs"]
 mod adapter;
+#[path = "iodata.rs"]
+mod iodata;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ChunkPolicy {
+    empty: String,
+    send: String,
+}
 
 const FILE: &str = "elixir.bindings.json";
 
@@ -329,6 +338,7 @@ enum Binding {
         action: Option<String>,
         delivery: Option<String>,
         cookie_headers: Option<String>,
+        chunk: Option<ChunkPolicy>,
         unsent: Option<String>,
         status_module: Option<String>,
         cookie_module: Option<String>,
@@ -3727,6 +3737,7 @@ end"#
                 action,
                 delivery,
                 cookie_headers,
+                chunk,
                 cookie_overflow,
                 status_module,
                 cookie_module,
@@ -3831,7 +3842,9 @@ end"#
         [{"set-cookie", encode_cookie!(key, options)} | headers]
       end)"#.to_owned()
                 };
+                let traversal = self.chunk_traversal(m, chunk.as_ref())?;
                 let body = include_str!("send_resp.ex")
+                    .replace("IODATA_CLAUSES", &traversal)
                     .replace("COOKIE_HEADERS", &headers)
                     .trim_end()
                     .replace("DELIVERY_CLAUSES", &dispatch)

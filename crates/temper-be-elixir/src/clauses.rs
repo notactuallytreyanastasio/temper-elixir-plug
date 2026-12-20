@@ -283,7 +283,7 @@ impl Generator<'_> {
         ))
     }
 
-    fn required_params(&self, params: Kids) -> Option<Vec<DeclId>> {
+    pub(crate) fn required_params(&self, params: Kids) -> Option<Vec<DeclId>> {
         let p = self.p;
         let nodes = &p.nodes;
         nodes

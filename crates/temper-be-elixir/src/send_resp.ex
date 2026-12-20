@@ -80,10 +80,7 @@ def chunk(%Plug.Conn{}, data) when is_binary(data) or is_list(data) do
         "chunk/2 expects a chunked response. Please ensure you have called send_chunked/2 before you send a chunk"
 end
 
-defp empty_iodata?([]), do: true
-defp empty_iodata?(""), do: true
-defp empty_iodata?([head | rest]), do: empty_iodata?(head) and empty_iodata?(rest)
-defp empty_iodata?(_), do: false
+IODATA_CLAUSES
 
 def put_status(%Plug.Conn{state: state}, _) when state not in @unsent,
   do: raise(Plug.Conn.AlreadySentError)
