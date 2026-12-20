@@ -1,0 +1,12 @@
+test("basic access denies either mismatch") {
+  let same: fn (String, String): Boolean = fn (a: String, b: String): Boolean { a == b };
+  let reject: fn (): Int = fn (): Int { 401 };
+  assert(basicAccess<Int>(200, "u", "p", "x", "p", same, reject) == 401);
+  assert(basicAccess<Int>(200, "u", "p", "u", "x", same, reject) == 401);
+}
+test("basic access never challenges a matching pair") {
+  let same: fn (String, String): Boolean = fn (a: String, b: String): Boolean { a == b };
+  let never: fn (): Int = fn (): Int { panic() };
+  assert(basicAccess<Int>(200, "", "a:b", "", "a:b", same, never) == 200);
+  assert(basicChallenge("\"a\"b\"") == "Basic realm=\"ab\"");
+}

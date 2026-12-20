@@ -1,0 +1,16 @@
+// The host supplies a secure comparator. Always compare both fields before
+// deciding whether to challenge, even when the first comparison fails.
+export let basicAccess<C>(
+  conn: C, expectedUser: String, expectedPassword: String,
+  user: String, password: String,
+  compare: fn (String, String): Boolean, deny: fn (): C,
+): C {
+  let userOk = compare(expectedUser, user);
+  let passwordOk = compare(expectedPassword, password);
+  if (userOk && passwordOk) { conn } else { deny() }
+}
+
+export let basicChallenge(realm: String): String {
+  let name = realm.split("\"").join("") { (part: String): String => part };
+  "Basic realm=\"${name}\""
+}
