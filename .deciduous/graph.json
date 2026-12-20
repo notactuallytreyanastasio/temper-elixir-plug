@@ -1490,6 +1490,16 @@
       "to_change_id": "6b80eacd-3194-441b-93b0-13be1b8d8e66",
       "weight": 1.0
     },
+    "4fb5f09669eae22a0764": {
+      "author": "Codex",
+      "created_at": "2026-12-20T11:56:42.434535875+00:00",
+      "edge_id": "4fb5f09669eae22a0764",
+      "edge_type": "leads_to",
+      "from_change_id": "7bc7e180-2a1f-4e91-a2c2-e2352e8c2d34",
+      "rationale": "Separate binary scanning from byte handling while preserving ordered duplicate parameters.",
+      "to_change_id": "2349cf97-b1f7-4988-8b87-81a61dd08d03",
+      "weight": 1.0
+    },
     "4fd6775c94792058b9ec": {
       "author": "Codex",
       "created_at": "2026-12-20T04:02:37.192681301+00:00",
@@ -4630,6 +4640,16 @@
       "to_change_id": "48934774-f8d2-4ab3-a945-4e02abf53e4c",
       "weight": 1.0
     },
+    "e536e4602d6c33f0ccfc": {
+      "author": "Codex",
+      "created_at": "2026-12-20T12:00:32.913610655+00:00",
+      "edge_id": "e536e4602d6c33f0ccfc",
+      "edge_type": "leads_to",
+      "from_change_id": "2f609ceb-3f7d-41ef-a4d2-3110f498c1fb",
+      "rationale": "Next close eight exception exports without new host adapters.",
+      "to_change_id": "6ff6b600-605d-4798-bfa2-37cb00177ec6",
+      "weight": 1.0
+    },
     "e587f06bbca0a4ee1a96": {
       "author": "Codex",
       "created_at": "2026-12-20T09:35:30.877133231+00:00",
@@ -4708,6 +4728,16 @@
       "from_change_id": "80d43c73-5b63-4742-9a03-a2be8834c064",
       "rationale": "Avoid routing malformed byte sequences through portable String operations.",
       "to_change_id": "c2313ab4-29ae-48ee-995f-76a2d7787c85",
+      "weight": 1.0
+    },
+    "e82e04e45be3373b86d8": {
+      "author": "Codex",
+      "created_at": "2026-12-20T12:00:32.082880133+00:00",
+      "edge_id": "e82e04e45be3373b86d8",
+      "edge_type": "leads_to",
+      "from_change_id": "2349cf97-b1f7-4988-8b87-81a61dd08d03",
+      "rationale": "Standalone and packaged consumers preserve field order, defaults, byte semantics and errors.",
+      "to_change_id": "2f609ceb-3f7d-41ef-a4d2-3110f498c1fb",
       "weight": 1.0
     },
     "e8c770db7c1a92ee19fe": {
@@ -6139,6 +6169,20 @@
       "title": "Exercise 400, 408 and 413 through generated pipelines under both exception profiles",
       "updated_at": "2026-12-20T09:53:14.333165810+00:00"
     },
+    "2349cf97-b1f7-4988-8b87-81a61dd08d03": {
+      "author": "Codex",
+      "change_id": "2349cf97-b1f7-4988-8b87-81a61dd08d03",
+      "created_at": "2026-12-20T11:56:41.802994639+00:00",
+      "description": "Content-Disposition and Content-Type share byte offsets and parameter parsing. Int64 ranges and lazy byte callbacks keep arbitrary bytes outside Unicode conversions. Generated Elixir slices and folds ASCII, unescapes quoted values, accumulates ordered duplicate pairs and preserves match-error terms. Form-data defaults belong to Temper. Empty filenames differ from the higher-level multipart parser.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "fc0aee548709ee89ddde3e9fbb00f1b2c90e96d5"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Scan multipart bytes in Temper and keep ordered binary pairs in Elixir",
+      "updated_at": "2026-12-20T11:56:42.259279830+00:00"
+    },
     "236a861d-822c-401f-8326-1a6f1ea25248": {
       "author": "Codex",
       "change_id": "236a861d-822c-401f-8326-1a6f1ea25248",
@@ -6493,6 +6537,20 @@
       "status": "completed",
       "title": "Emit ordered immutable multipart rows and keep binary nesting at the Elixir boundary",
       "updated_at": "2026-12-20T11:49:16.783250163+00:00"
+    },
+    "2f609ceb-3f7d-41ef-a4d2-3110f498c1fb": {
+      "author": "Codex",
+      "change_id": "2f609ceb-3f7d-41ef-a4d2-3110f498c1fb",
+      "created_at": "2026-12-20T12:00:31.707169339+00:00",
+      "description": "326/362 host and 330/362 native. Passed 134 tests per Temper target, 171 host and 28 native Mix checks, 40,000 reproducible differential comparisons, standalone form extraction, CLI regression, 204 local comparisons, 14 pipeline tests per profile and 502 upstream tests plus 76 doctests in each of three profiles. BEAM parity on the separate eleven-module sample is unchanged at 6 without metadata and 2 with metadata. Native gaps are Cowboy (8), CSRFProtection and two exceptions (17), Debugger (7).",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "fc7bd01013dfe6a262bde0e47f34128b2aea9717"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "All ten multipart exports match the upstream inventory in both profiles",
+      "updated_at": "2026-12-20T12:00:31.893100844+00:00"
     },
     "2fa1ff48-a8a6-4e30-b778-3d1728fa8af3": {
       "author": "Codex",
@@ -8444,6 +8502,19 @@
       "title": "Verify generated halt in both upstream pipeline runners",
       "updated_at": "2026-12-19T23:46:06.575426206+00:00"
     },
+    "6ff6b600-605d-4798-bfa2-37cb00177ec6": {
+      "author": "Codex",
+      "change_id": "6ff6b600-605d-4798-bfa2-37cb00177ec6",
+      "created_at": "2026-12-20T12:00:32.764246536+00:00",
+      "description": "Use the existing checked exception binding. Cover exact default messages, 403 status, custom messages, struct identity and Plug.Exception runtime protocol dispatch in separate profiles. CSRFProtection itself remains separate.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Port both CSRFProtection exception structs and verify protocol behavior",
+      "updated_at": "2026-12-20T12:00:32.764246536+00:00"
+    },
     "70dad177-b625-4810-9bb2-c640871e9ca0": {
       "author": "Codex",
       "change_id": "70dad177-b625-4810-9bb2-c640871e9ca0",
@@ -8780,9 +8851,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Port multipart content-header parsing and form-data extraction",
-      "updated_at": "2026-12-20T11:51:46.299821312+00:00"
+      "updated_at": "2026-12-20T12:00:32.586642251+00:00"
     },
     "7c7fa6cd-3ace-484b-993c-0181145ef687": {
       "author": "Codex",
