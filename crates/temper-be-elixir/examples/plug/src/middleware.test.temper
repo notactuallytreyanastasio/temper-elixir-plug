@@ -633,3 +633,24 @@ test("encoded cookie length includes the last allowed byte") {
   assert(cookieOverflow(4097i64));
   assert(cookieOverflow(4294967296i64));
 }
+
+test("each encoded cookie precedes earlier cookies and existing headers") {
+  let initial = [new Pair("set-cookie", "saved")];
+  let fields = [new Pair("a", 1), new Pair("b", 2), new Pair("a", 3)];
+  let result = cookieHeaders<Int>(fields, initial) { (name: String, number: Int): String => "${name}=${number}" };
+  assert(result[0].key == "set-cookie");
+  assert(result[0].value == "a=3");
+  assert(result[1].value == "b=2");
+  assert(result[2].value == "a=1");
+  assert(result[3].value == "saved");
+  assert(initial.length == 1);
+}
+
+test("empty cookie fold preserves headers") {
+  let initial = [new Pair("x-saved", "ok")];
+  let empty: List<Pair<String, String>> = [];
+  let result = cookieHeaders<String>(empty, initial) { (name: String, value: String): String => value };
+  assert(result.length == 1);
+  assert(result[0].key == "x-saved");
+  assert(result[0].value == "ok");
+}

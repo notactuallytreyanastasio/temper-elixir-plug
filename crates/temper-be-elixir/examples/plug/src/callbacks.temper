@@ -107,3 +107,19 @@ export let informAction<T>(
   if (!unsent) { return alreadySent; }
   if (strict) { required } else { optional }
 }
+
+let prepend<T>(item: T, tail: List<T>): List<T> {
+  let result = [item].toListBuilder();
+  result.addAll(tail);
+  result.toList()
+}
+
+export let cookieHeaders<V>(
+  cookies: List<Pair<String, V>>, headers: List<Pair<String, String>>,
+  encode: fn (String, V): String,
+): List<Pair<String, String>> {
+  cookies.reduceFrom(headers) { (current: List<Pair<String, String>>, entry: Pair<String, V>): List<Pair<String, String>> =>
+    let cookie = encode(entry.key, entry.value);
+    prepend<Pair<String, String>>(new Pair("set-cookie", cookie), current)
+  }
+}
