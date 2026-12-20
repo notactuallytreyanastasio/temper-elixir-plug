@@ -5139,6 +5139,87 @@ export let observeMiss(value: String): String {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_postfix_updates_run_at_each_loop_test() {
+    let source = r#"
+export let count(limit: Int): Int {
+  var i = 0;
+  var total = 0;
+  while (i++ < limit) {
+    if (i == 2) { continue; }
+    total += i;
+    if (i == 4) { break; }
+  }
+  total * 10 + i
+}
+export let postTest(limit: Int): Int {
+  var i = 0;
+  var total = 0;
+  do {
+    if (i == 7) { break; }
+    total += i;
+  } while (i++ < limit);
+  total * 10 + i
+}
+export let guarded(enabled: Boolean): Int {
+  var i = 0;
+  var j = 0;
+  var visits = 0;
+  while (enabled && i++ < 2 && j++ < 3) {
+    visits++;
+    if (visits > 4) { break; }
+  }
+  i * 10 + j
+}
+export let converge(): Int {
+  var lo = 0;
+  var hi = 4;
+  while (lo++ < hi--) {}
+  lo * 10 + hi
+}
+test("loop updates include the failed condition but no test after break") {
+  assert(count(0) == 1);
+  assert(count(3) == 44);
+  assert(count(9) == 84);
+  assert(postTest(0) == 1);
+  assert(postTest(2) == 33);
+  assert(postTest(8) == 217);
+  assert(converge() == 31);
+  assert(guarded(false) == 0);
+  assert(guarded(true) == 32);
+}
+
+let seen(log: StringBuilder, i: Int): Int { log.append("${i}"); i }
+export let trace(log: StringBuilder): Int {
+  var n = 3;
+  while (seen(log, n--) > 0) {
+    log.append("/");
+  }
+  n
+}
+test("shared writes and decrement occur on the final failed test") {
+  let log = new StringBuilder();
+  assert(trace(log) == -1);
+  assert(log.toString() == "3/2/1/0");
+}
+"#;
+    with_library(
+        "elixir-loop-tests",
+        &[("conditions.temper", source)],
+        |dir| {
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let (code, out, err) =
+                    tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                assert_eq!(code, 0, "{out}{err}");
+                assert!(out.ends_with("Tests passed: 4 of 4\n"), "{out}{err}");
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_postfix_updates_sequence_eager_arguments() {
     let source = r#"
 let pack(a: Int, b: Int, c: Int, d: Int): Int { a * 1000 + b * 100 + c * 10 + d }

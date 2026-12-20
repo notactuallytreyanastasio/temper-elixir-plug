@@ -192,6 +192,20 @@ pub fn lower(p: Program) -> Program {
         let mut out = vec![];
         for &stmt in &stmts {
             match b.program().nodes.get(stmt) {
+                Node::While { cond, .. } | Node::DoWhile { cond, .. } => {
+                    // A condition runs on every test, including the final miss.
+                    // Keep snapshots and short-circuit arms in that same scope.
+                    plan(b.program(), cond, &mut steps);
+                    if !steps.is_empty() {
+                        let mut test = Vec::new();
+                        emit(&mut b, steps.drain(..).rev(), &mut test);
+                        let value = b.moved(cond);
+                        let ty = b.program().nodes.ty(value);
+                        let wrapped = b.block_value(ty, &test, value);
+                        b.replace_with(cond, wrapped);
+                        changed = true;
+                    }
+                }
                 Node::Let {
                     init: Some(value), ..
                 }

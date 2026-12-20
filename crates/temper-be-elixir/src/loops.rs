@@ -64,7 +64,24 @@ impl Generator<'_> {
         } else {
             step
         };
-        let test = self.eval(cond, &mut lines)?;
+        // Unlike an argument, the loop test has a dedicated statement
+        // position. Updated locals reach both the body and the exit tuple.
+        let test = match self.p.nodes.get(cond) {
+            Node::BlockValue { stmts, value }
+                if self.p.nodes.list(stmts).iter().all(|&id| {
+                    matches!(
+                        self.p.nodes.get(id),
+                        Node::Let { .. } | Node::Assign { .. } | Node::If { .. }
+                    )
+                }) =>
+            {
+                for &stmt in self.p.nodes.list(stmts) {
+                    lines.push(self.stmt(stmt, None)?);
+                }
+                self.eval(value, &mut lines)?
+            }
+            _ => self.eval(cond, &mut lines)?,
+        };
         lines.push(format!(
             "if {test} do\n{}\nelse\n  {state}\nend",
             indent(&yes)
