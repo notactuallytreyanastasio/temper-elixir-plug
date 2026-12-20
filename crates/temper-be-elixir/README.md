@@ -503,6 +503,41 @@ defp mutual_recursion_putter(state, i, out, x) do
 end
 ```
 
+## Recovering inside a loop
+
+In [the shared libraries program](../temper-be-testkit/programs/libraries.temper.md),
+`sumParsed` reads the same strings twice. The indexed loop sums the
+valid numbers. The second loop adds each valid number times ten.
+
+```temper
+for (var i = 0; i < xs.length; ++i) {
+  let x = xs[i];
+  let n = x.toInt32() orelse continue;
+  total += n;
+}
+```
+
+The compiler keeps the parse inside the handler. Its generated loop body
+binds the result once, using `nil` for a failed parse. The failure path
+increments the index before transferring control to the loop.
+
+```elixir
+held = (try do temper_parse_integer(x, 10, 2147483648) catch :temper_bubble -> nil end)
+{i, n} = if is_nil(held) do
+  i = temper_wrap((i + 1), 32)
+  throw({:temper_continue, 0, {i, total}})
+else
+  n = held
+  {i, n}
+end
+```
+
+For `["1", "x", "2"]` the two loops contribute 3 and 30. Zero is
+a valid parse. A stateful reader keeps writes performed before a bubble,
+so counting attempts includes invalid inputs. The backend requires a
+fresh null-initialized local, a single assignment independent of the old
+value and an empty failure arm for this rewrite.
+
 ## Common subexpression elimination
 
 The emitter can reuse a bound expression while
