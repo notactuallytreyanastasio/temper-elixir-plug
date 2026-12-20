@@ -53,6 +53,10 @@ defmodule EchoRouter do
   plug(:match)
   plug(:dispatch)
 
+  defp trace_parser(%{path_info: ["items", _], query_string: "pause=yes"} = conn, _) do
+    conn |> Plug.RequestId.call(@identify) |> Plug.Telemetry.call(@measure)
+  end
+
   defp trace_parser(%{path_info: [route | _]} = conn, _) when route in ["json", "subscriptions", "anniversaries", "upload", "ranges", "releases", "forms"] do
     conn |> Plug.RequestId.call(@identify) |> Plug.Telemetry.call(@measure)
   end

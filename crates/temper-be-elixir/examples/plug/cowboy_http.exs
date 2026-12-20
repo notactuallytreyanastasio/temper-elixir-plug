@@ -30,6 +30,7 @@ case System.argv() do
     Code.require_file("reference_offers.exs", __DIR__)
 
     defmodule EchoOffers do
+      defdelegate limit_upload(initial, limit, pending, advance, size), to: Consumer.ReferenceOffers
       defdelegate catalog_replace(headers, tag, current, proposed), to: Consumer.ReferenceOffers
       defdelegate catalog_not_modified(headers, tag), to: Consumer.ReferenceOffers
       defdelegate offer_quality(headers, major, minor), to: Consumer.ReferenceOffers
@@ -313,6 +314,16 @@ defmodule CowboyHTTPTest do
             competing_writes(connect, "/items/" <> key)
           end
 
+          protected_updates(http1, "/items/abort1", fn path, tag, observe ->
+            abort_item_http1(transport, client, port, path, tag, observe)
+          end)
+
+          protected_updates(http2, "/items/abort2", fn path, tag, observe ->
+            http2_connection(scheme, transport, client, port, fn conn, base ->
+              abort_item_http2(conn, base, path, tag, observe)
+            end)
+          end)
+
           for cases <- [asset_cases(), byte_cases(), catalog_cases(), conditional_cases()] do
             downloads_http1(transport, client, port, cases)
             http2_connection(scheme, transport, client, port, &downloads_http2(&1, &2, cases))
@@ -358,7 +369,7 @@ defmodule CowboyHTTPTest do
   @initial_item <<255, 0, 13, 10>>
   defp item_options do
     table = :ets.new(:items, [:public])
-    :ets.insert(table, [{"one", @initial_item}, {"two", @initial_item}])
+    :ets.insert(table, for(key <- ~w(one two abort1 abort2), do: {key, @initial_item}))
     [items: table]
   end
 
@@ -389,7 +400,7 @@ defmodule CowboyHTTPTest do
       end
 
     {fields, body, state} = exchange.("PUT", path, headers, body, status, state)
-    assert body == Map.fetch!(%{204 => "", 412 => "stale", 428 => "if-match required"}, status)
+    assert body == Map.fetch!(%{204 => "", 412 => "stale", 413 => "too large", 428 => "if-match required"}, status)
     tags = for {"etag", value} <- fields, do: value
 
     if status == 204 do
@@ -443,6 +454,104 @@ defmodule CowboyHTTPTest do
       {^fresh, final} = Task.await(writer, 10_000)
       {^final, _} = read_item(exchange, state, path, second)
     end)
+  end
+
+  @item_prefix :binary.copy(<<255, 0, 13, 10>>, 2048)
+  @item_hint {"link", "</items>; rel=preconnect"}
+
+  defp protected_updates(connect, path, abort) do
+    connect.(fn state, reader ->
+      {tag, state} = read_item(reader, state, path, @initial_item)
+
+      state =
+        abort.(path, tag, fn ->
+          {^tag, next} = read_item(reader, state, path, @initial_item)
+          next
+        end)
+
+      {^tag, state} = read_item(reader, state, path, @initial_item)
+
+      exact = :binary.copy(@item_prefix, 3)
+
+      connect.(fn writer_state, writer ->
+        {nil, writer_state} = put_item(writer, writer_state, path, [tag], exact <> <<1>>, 413)
+        {^tag, state} = read_item(reader, state, path, @initial_item)
+        {fresh, writer_state} = put_item(writer, writer_state, path, [tag], exact, 204)
+        refute fresh == tag
+        {^fresh, _} = read_item(writer, writer_state, path, exact)
+        {^fresh, _} = read_item(reader, state, path, exact)
+      end)
+    end)
+  end
+
+  defp pending_item(path, hints) do
+    assert @item_hint in hints
+    assert_receive {:parser_event, :start, worker, ^path, nil, id, id}, 5000
+    monitor_worker(worker)
+  end
+
+  defp item_stopped({worker, monitor}) do
+    assert_receive {:DOWN, ^monitor, :process, ^worker, :shutdown}, 5000
+    refute_received {:parser_event, :stop, ^worker, _, _, _, _}
+  end
+
+  defp abort_item_http1(transport, client, port, path, tag, observe) do
+    {:ok, socket} = transport.connect(@localhost, port, [:binary, active: false] ++ client, 5000)
+
+    {worker, state} =
+      try do
+        :ok =
+          transport.send(socket, [
+            "PUT #{path}?pause=yes HTTP/1.1\r\nhost: localhost\r\n",
+            "content-type: application/octet-stream\r\nif-match: #{tag}\r\n",
+            "content-length: 24576\r\n\r\n",
+            @item_prefix
+          ])
+
+        {hints, ""} = http1_response(transport, socket, "PUT", 103)
+        {pending_item(path, hints), observe.()}
+      after
+        transport.close(socket)
+      end
+
+    item_stopped(worker)
+    state
+  end
+
+  defp abort_item_http2({transport, socket} = conn, base, path, tag, observe) do
+    headers =
+      List.keyreplace(base, ":method", 0, {":method", "PUT"}) ++
+        [
+          {":path", path <> "?pause=yes"},
+          {"content-type", "application/octet-stream"},
+          {"if-match", tag},
+          {"content-length", "24576"}
+        ]
+
+    {request, encoder} = :cow_hpack.encode(headers)
+
+    :ok =
+      transport.send(socket, [
+        "PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n",
+        :cow_http2.settings(%{}),
+        :cow_http2.headers(1, :nofin, request),
+        :cow_http2.data(1, :nofin, @item_prefix)
+      ])
+
+    {hints, decoder} = response_headers(conn, 1, :cow_hpack.init(), 103)
+    worker = pending_item(path, hints)
+    state = observe.()
+    :ok = transport.send(socket, :cow_http2.rst_stream(1, :cancel))
+    item_stopped(worker)
+
+    # A later stream on the same socket sees the last committed bytes.
+    headers = List.keyreplace(base, ":method", 0, {":method", "GET"}) ++ [{":path", path}]
+    {request, _} = :cow_hpack.encode(headers, encoder)
+    :ok = transport.send(socket, :cow_http2.headers(3, :fin, request))
+    {fields, _} = response_headers(conn, 3, decoder, 200)
+    assert {"etag", tag} in fields
+    assert response_data(conn, 3, "") == @initial_item
+    state
   end
 
   defp profile_options do
