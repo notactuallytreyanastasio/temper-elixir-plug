@@ -4407,10 +4407,40 @@ test("capture stable inputs") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_void_wrapper_preserves_callback_local_returns() {
+    let source = r#"
+let once(block: fn (): Void): Void { block() }
+export let guarded(stop: Boolean): Int {
+  once { (): Void =>
+    if (stop) { return; }
+  }
+  42
+}
+test("callback return does not exit the caller") {
+  assert(guarded(true) == 42);
+  assert(guarded(false) == 42);
+}
+"#;
+    with_library("elixir-void-wrapper", &[("guard.temper", source)], |dir| {
+        let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_eq!(code, 0, "{out}{err}");
+        let text =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        assert!(text.contains("once(fn"), "{text}");
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_nested_maps_require_an_exactly_once_wrapper() {
-    // Use the shared examples through the direct recursive local declaration.
+    // Use the shared examples through the nested recursive local declaration.
     let (prefix, _) = include_str!("../../temper-funtests/cases/functions/locals/locals.temper.md")
-        .split_once("    let selfRecursionNested(")
+        .split_once("Mutually recursive local functions")
         .unwrap();
     with_library(
         "elixir-nested-map",
@@ -4427,6 +4457,11 @@ fn elixir_nested_maps_require_an_exactly_once_wrapper() {
                 "{text}"
             );
             assert!(!text.contains("nest_block("), "{text}");
+            assert!(!text.contains("nest_block_void("), "{text}");
+            assert!(
+                text.contains("defp self_recursion_nested_mapper(state, i, out, x)"),
+                "{text}"
+            );
             assert!(
                 text.contains("defp self_recursion_mapper(state, i, out, x)"),
                 "{text}"
@@ -4449,6 +4484,10 @@ fn elixir_nested_maps_require_an_exactly_once_wrapper() {
                 );
                 assert!(
                     reference.contains("selfRecursion = [2, 4, 6]"),
+                    "{reference}"
+                );
+                assert!(
+                    reference.contains("selfRecursionNested = [2, 4, 6]"),
                     "{reference}"
                 );
                 assert_eq!(reference, run("elixir"));
