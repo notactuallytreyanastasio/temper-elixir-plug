@@ -1680,6 +1680,16 @@
       "to_change_id": "1f00d8e6-942a-4820-b56d-21d41b83270d",
       "weight": 1.0
     },
+    "6353f58e701f1436f3f5": {
+      "author": "Codex",
+      "created_at": "2026-12-20T10:08:23.057382833+00:00",
+      "edge_id": "6353f58e701f1436f3f5",
+      "edge_type": "leads_to",
+      "from_change_id": "0bc81789-02d5-4e55-a62b-76cb90cb3725",
+      "rationale": "Exercise independently selected parser failures through real HTTP middleware",
+      "to_change_id": "c287b018-a3b2-475b-9f7e-192c7fb2214a",
+      "weight": 1.0
+    },
     "63ce88e99573f6d76db8": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:07.618660172+00:00",
@@ -2950,6 +2960,16 @@
       "to_change_id": "eb3a6717-ed41-4d35-add3-dd2975544c62",
       "weight": 1.0
     },
+    "9e3d94bac1947a1d4691": {
+      "author": "Codex",
+      "created_at": "2026-12-20T10:08:23.420103493+00:00",
+      "edge_id": "9e3d94bac1947a1d4691",
+      "edge_type": "leads_to",
+      "from_change_id": "c287b018-a3b2-475b-9f7e-192c7fb2214a",
+      "rationale": "Request parsing still tests native unfetched sentinels before reading bodies",
+      "to_change_id": "86bb780f-0731-4d95-8041-1f40e13dee64",
+      "weight": 1.0
+    },
     "9e5ae22e6d4231b11f80": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T22:43:17.821184957+00:00",
@@ -3148,6 +3168,16 @@
       "from_change_id": "942deca1-00d3-495c-8650-f2895421e9d9",
       "rationale": "Compare default structs, overrides, statuses and raised errors",
       "to_change_id": "5e1ea867-4fd3-40df-becd-19ef57e09d6c",
+      "weight": 1.0
+    },
+    "a71b52288a59f7f2ac7b": {
+      "author": "Codex",
+      "created_at": "2026-12-20T10:06:21.828201310+00:00",
+      "edge_id": "a71b52288a59f7f2ac7b",
+      "edge_type": "leads_to",
+      "from_change_id": "aeca8215-1ade-488a-95b2-3e5ad3066ead",
+      "rationale": "Separate lazy native conversions from the two portable formatters",
+      "to_change_id": "4bf93d52-efd0-4fa8-aec9-a2b521db29a8",
       "weight": 1.0
     },
     "a72fa8ea67f77644bb9f": {
@@ -3758,6 +3788,16 @@
       "from_change_id": "d070ee1b-23be-42fc-8a5b-762d5c9b6ee0",
       "rationale": "The full Plug port drives validation of a production compiler.",
       "to_change_id": "0a2458a1-b1a9-4378-863d-df02d84bd75f",
+      "weight": 1.0
+    },
+    "c8d1c0b53beeab873656": {
+      "author": "Codex",
+      "created_at": "2026-12-20T10:06:23.325862770+00:00",
+      "edge_id": "c8d1c0b53beeab873656",
+      "edge_type": "leads_to",
+      "from_change_id": "4bf93d52-efd0-4fa8-aec9-a2b521db29a8",
+      "rationale": "Verify actual compiled export sets independently of behavior",
+      "to_change_id": "0bc81789-02d5-4e55-a62b-76cb90cb3725",
       "weight": 1.0
     },
     "c906ea8a88d8eaf8a4c8": {
@@ -4962,6 +5002,20 @@
       "status": "active",
       "title": "Complete the production Temper Elixir backend",
       "updated_at": "2026-12-19T23:34:57.361143937+00:00"
+    },
+    "0bc81789-02d5-4e55-a62b-76cb90cb3725": {
+      "author": "Codex",
+      "change_id": "0bc81789-02d5-4e55-a62b-76cb90cb3725",
+      "created_at": "2026-12-20T10:06:22.497071364+00:00",
+      "description": "Both computed exception modules expose all four exports. The Mix manifest now contains 50 matching or partial peers with 292 of 362 upstream exports, including 47 complete module surfaces. 121 portable tests per backend and 136 Mix tests passed.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "fd2c24be181a91bced8997beb01b3d39e27d63de"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Cover every parser exception export in the generated Mix application",
+      "updated_at": "2026-12-20T10:06:22.944454301+00:00"
     },
     "0bd44ba7-38b0-4337-89a0-aa866e9b59a2": {
       "author": "Codex",
@@ -6620,6 +6674,20 @@
       "title": "Stop a mapped list search on the first accepted callback result",
       "updated_at": "2026-12-20T07:49:37.694077217+00:00"
     },
+    "4bf93d52-efd0-4fa8-aec9-a2b521db29a8": {
+      "author": "Codex",
+      "change_id": "4bf93d52-efd0-4fa8-aec9-a2b521db29a8",
+      "created_at": "2026-12-20T10:06:21.198338645+00:00",
+      "description": "An exception render binding checks a String formatter and one of two native field layouts. Only message/1 inspects a cause or converts a media type. Verify the field and HTTP status when linking parsers. A plain 400 exception cannot preserve a cause.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "e472df0bab34dcd1a9bf44c1edd3835ff8bced7c"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Keep parser exception causes opaque until native message lookup",
+      "updated_at": "2026-12-20T10:06:21.447785494+00:00"
+    },
     "4c60ab64-7129-4269-b45c-6ff973926457": {
       "author": "Robert  Grayson",
       "change_id": "4c60ab64-7129-4269-b45c-6ff973926457",
@@ -8132,6 +8200,19 @@
       "title": "Snapshot map iteration inputs while passing live state through each visit",
       "updated_at": "2026-12-20T06:28:52.967739784+00:00"
     },
+    "86bb780f-0731-4d95-8041-1f40e13dee64": {
+      "author": "Codex",
+      "change_id": "86bb780f-0731-4d95-8041-1f40e13dee64",
+      "created_at": "2026-12-20T10:08:23.228811160+00:00",
+      "description": "Use portable message construction and hint policy with native operation, inspected key and aspect. Preserve atom versus binary distinctions. Probes confirm :cookies has a fetch hint but the string cookies has none. Cover get/3, fetch/2, pop/2 and get_and_update/3 without invoking update functions. Keep upstream struct identity by default.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Generate Plug.Conn.Unfetched and implement the Access behaviour",
+      "updated_at": "2026-12-20T10:08:23.228811160+00:00"
+    },
     "8778edf2-aacd-4c4f-85d3-d807c5e915e8": {
       "author": "Codex",
       "change_id": "8778edf2-aacd-4c4f-85d3-d807c5e915e8",
@@ -9220,9 +9301,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Compute native ParseError and UnsupportedMediaTypeError messages in Temper",
-      "updated_at": "2026-12-20T10:01:37.107716160+00:00"
+      "updated_at": "2026-12-20T10:06:20.848835395+00:00"
     },
     "af524f5a-b0b5-4dee-ac55-3c407a08983a": {
       "author": "Codex",
@@ -9729,6 +9810,20 @@
       "status": "completed",
       "title": "Let Temper choose the informational action before adapter dispatch",
       "updated_at": "2026-12-20T02:15:22.841313953+00:00"
+    },
+    "c287b018-a3b2-475b-9f7e-192c7fb2214a": {
+      "author": "Codex",
+      "change_id": "c287b018-a3b2-475b-9f7e-192c7fb2214a",
+      "created_at": "2026-12-20T10:08:22.651661542+00:00",
+      "description": "Both isolated parser profiles passed ten tests. 195 comparisons and both 502 test plus 76 doctest runs passed. Verified lazy nested message calls, raw media bytes, no body read for 415 and the original converter stack. Full Plug CLI, focused compiler regressions, Clippy and the six controlled byte matches passed.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "e33a3fe9871460dfce38a662121a64c1fcb9663d"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify lazy causes, 415 responses and multipart stack preservation",
+      "updated_at": "2026-12-20T10:08:22.848197386+00:00"
     },
     "c2dfe00d-fc09-41ac-8169-50dc490d3a5e": {
       "author": "Codex",

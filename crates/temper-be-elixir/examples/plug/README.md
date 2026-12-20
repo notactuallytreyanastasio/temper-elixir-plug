@@ -28,7 +28,7 @@ compiler path supplied in `TEMPER`.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 119 generated tests
+loads the compiled middleware application and runs its 121 generated tests
 plus fifteen integration tests covering consolidated protocols, legacy imports, generated and reference transports,
 error handling, binary file ranges, nested routing, pipeline dispatch, structured JSON, buffered multipart
 reads, streamed uploads, supervised shutdown, form decoding with path precedence and an ETS
@@ -91,7 +91,7 @@ still run concurrently.
 | conn/wrapper_error_test.exs | 2 | All tests including throw and exit |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 502 tests and 76 doctests are separate from the 193 local comparisons.
+These 502 tests and 76 doctests are separate from the 195 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
 `Plug.Conn.Query.decode_pair/2` directly. The selection omits two test files and
@@ -396,6 +396,7 @@ ERL_LIBS="$build/lib" elixir api_coverage.exs
 | Plug.Conn.put_status/2 | isUnsent | Update status without changing response state |
 | Plug.Conn.resp/3 | isUnsent | Prepare the status, body and state together |
 | Plug.Parsers.init/1, call/2 | parsesBody, runSteps, acceptsMedia, parserParams | Try parsers in order, stop on success or error and merge parameters |
+| Plug.Parsers.ParseError and Plug.Parsers.UnsupportedMediaTypeError | malformedRequest, unsupportedMedia | Keep the cause or media type in the exception struct and format on demand |
 | Plug.Parsers.JSON.init/1, parse/5 | acceptsJson, jsonParams | Decode application JSON and structured suffixes with the configured decoder and wrap non-object results |
 | Plug.Upload | reserveUpload, transferUpload | Exclusive file creation, process monitors, atomic handoff and cleanup |
 | Plug.Parsers.MULTIPART.init/1, parse/5, multipart_to_params/3 | acceptsMultipart, multipartField, readWhile | Select fields and files, stream bytes and assemble parameters with the generated decoder |
@@ -485,7 +486,7 @@ Throws and exits receive status 500.
 
 ### Native exceptions
 
-The `exception` binding emits a standalone Elixir exception from a public
+By default the `exception` binding emits a standalone Elixir exception from a public
 Temper function with no parameters. It accepts one literal string or a
 literal pair containing a status from 100 through 999 and a message.
 The compiler extracts the defaults without evaluating application code.
@@ -538,6 +539,52 @@ Form and JSON parser defaults still raise the upstream types so existing
 callers can rescue them. The export matrix counts the new modules
 independently of which paths raise them.
 
+### Computed parser messages
+
+With a `render` object, an `exception` binding uses a public Temper formatter.
+The compiler validates the field, status and formatter signature. For example,
+the parse error retains its original cause, including any application-defined
+fields. Calling `message/1` invokes the cause's own formatter. Constructing
+the exception and asking for its HTTP status leave the cause untouched.
+
+```json
+{
+  "kind": "exception",
+  "module": "Temper.Plug.Parsers.ParseError",
+  "function": "malformedRequest",
+  "render": {"field": "exception", "status": 400}
+}
+```
+
+The [Temper source](src/exceptions.temper) receives the inspected module
+name and message as strings.
+
+```temper
+export let malformedRequest(kind: String, message: String): String {
+  "malformed request, a ${kind} exception was raised with message ${message}"
+}
+```
+
+The generated library contains these functions in `main.ex` and `bindings.ex`.
+
+```elixir
+# Temper.Middleware
+def malformed_request(kind, message) do
+  ("malformed request, a " <> kind <> " exception was raised with message " <> message)
+end
+
+defmodule Temper.Plug.Parsers.ParseError do
+  defexception exception: nil, plug_status: 400
+
+  @impl true
+  def message(%{exception: value}), do: Temper.Middleware.malformed_request(inspect(value.__struct__), inspect(Exception.message(value)))
+end
+```
+
+For `media_type`, the compiler requires a single string argument and a string
+result. The generated callback uses Elixir's `to_string/1` at message lookup.
+Tests compare empty, non-ASCII and invalid UTF-8 binaries with upstream Plug.
+
 ### Parser exception selection
 
 The default configuration keeps upstream exception identities. To opt in,
@@ -565,7 +612,15 @@ The outer `plug_parsers` binding independently accepts
 `"too_large": "Temper.Plug.Parsers.RequestTooLargeError"` for status 413.
 It owns this choice because individual parsers return
 `{:error, :too_large, conn}`. Switching exception modules changes what
-callers must rescue. JSON decoder failures still use `Plug.Parsers.ParseError`.
+callers must rescue.
+
+To keep decoder and multipart conversion causes in generated wrappers,
+set `"parse_error": "Temper.Plug.Parsers.ParseError"` on `json_parser`
+and `multipart_parser`. The former raises a fresh wrapper and the latter
+reraises it with the original stack. Set
+`"unsupported_media": "Temper.Plug.Parsers.UnsupportedMediaTypeError"` on
+`plug_parsers` for a 415 response. The compiler checks for the correct
+field and status in each referenced renderer.
 
 For malformed text, set `"bad_encoding": "Temper.Plug.Parsers.BadEncodingError"`
 on `form_parser` and `multipart_parser`. Each requires a status 400 exception.
@@ -575,12 +630,12 @@ same type in the associated multipart writer. The generated rescue clauses
 also pass through upstream upload and encoding exceptions raised by callbacks.
 
 [The profile builder](native_parser_profile.exs) copies the default source
-and enables these settings. [Eight pipeline tests](parser_errors.exs) run
+and enables these settings. [Ten pipeline tests](parser_errors.exs) run
 against each build in a fresh VM. They check exact exception identity,
 response status, one body read, one response, successful decoding and
 preservation of the decoder error. They also exercise malformed field values,
 encoded filenames, upload allocation failure and host callbacks. These
-sixteen runs are separate from the Mix, local comparison and upstream totals.
+twenty runs are separate from the Mix, local comparison and upstream totals.
 
 ### Exception dispatch
 
@@ -1385,7 +1440,7 @@ before passing opaque host values into generated code.
   body returns an empty map without calling the decoder. Non-map terms
   are wrapped under `"_json"`, including `nil` and `false`. The
   `:nest_all_json` option wraps maps as well. Only decoder exceptions
-  become `Plug.Parsers.ParseError`. Tests run the pinned upstream fixture
+  become `Plug.Parsers.ParseError` by default. Tests run the pinned upstream fixture
   decoder, a custom decoder returning arbitrary Elixir terms and the built-in
   `JSON` module through a compiled Temper.Plug.Builder pipeline.
 
