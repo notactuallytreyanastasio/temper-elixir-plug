@@ -1,7 +1,7 @@
 # Plug 1.18.1 export coverage
 
-55 matching modules, 2 partial, 3 absent.
-Generated peers expose 342 of 362 upstream exports across 60 modules.
+56 matching modules, 1 partial, 3 absent.
+Generated peers expose 343 of 362 upstream exports across 60 modules.
 
 Each match requires the same function or macro kind, name and arity.
 Counts include deprecated exports and struct constructors. They do not measure
@@ -18,7 +18,7 @@ Only peers in the generated Mix application count, even when Plug is loaded.
 | `Plug.BadRequestError` | Match | 4/4 | — | — |
 | `Plug.BasicAuth` | Match | 6/6 | — | — |
 | `Plug.Builder` | Match | 7/7 | — | — |
-| `Plug.CSRFProtection` | Partial | 8/9 | `call/2` | — |
+| `Plug.CSRFProtection` | Match | 9/9 | — | — |
 | `Plug.CSRFProtection.InvalidCSRFTokenError` | Match | 4/4 | — | — |
 | `Plug.CSRFProtection.InvalidCrossOriginRequestError` | Match | 4/4 | — | — |
 | `Plug.Conn` | Partial | 70/72 | `__struct__/0`, `__struct__/1` | `run_callbacks/2` |

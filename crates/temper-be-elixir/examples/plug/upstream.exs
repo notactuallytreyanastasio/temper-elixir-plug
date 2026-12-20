@@ -25,6 +25,7 @@ defmodule Upstream do
     "lib/plug/session/store.ex" => "1fe6b7f64d6be91f2993779f57bef3b0e741b8c249c2965f7ebdd35069eb2eb0",
     "plug/session/cookie_test" => "54474bd287d2e2c6776b3f7adee1173290e6b412f36ef05e9545a66ea8638bb2",
     "plug/session/ets_test" => "5bc6ea3766841475fdc22695a03c1d50bcec0d44b21eaf04379928e383cac6f4",
+    "plug/csrf_protection_test" => "58ad107b1177b4d7b818ed047c4554520ec97d38db4048eaab6948164fac7959",
     "plug/session_test" => "37d67da0a03702847979da2ffe29843e1e92fd956b77c2fd6fced200d16d146c",
     "lib/plug/conn/cookies.ex" =>
       "02d9b0307623738ad2a14217d9b1577e225e00dcfb14a4d964e51c22821f8987",
@@ -275,7 +276,7 @@ defmodule Upstream do
       {:__aliases__, meta, [:Plug, :Router]} when suite == "router" ->
         {:__aliases__, meta, [:Temper, :Plug, :Router]}
 
-      {:__aliases__, meta, [:Plug, :Test]} when suite in ["conn", "session", "session/cookie", "adapters/test/conn", "router", "builder", "static"] ->
+      {:__aliases__, meta, [:Plug, :Test]} when suite in ["conn", "csrf_protection", "session", "session/cookie", "adapters/test/conn", "router", "builder", "static"] ->
         {:__aliases__, meta, [:Temper, :Plug, :Test]}
 
       # The inspection and upgrade error assertions include the adapter module name.
@@ -310,6 +311,9 @@ defmodule Upstream do
 
       {:__aliases__, meta, [:Plug, :Upload]} when suite == "upload" ->
         {:__aliases__, meta, [:Temper, :Plug, :Upload]}
+
+      {:__aliases__, meta, [:Plug, :CSRFProtection | rest]} when suite == "csrf_protection" ->
+        {:__aliases__, meta, [:Temper, :Plug, :CSRFProtection | rest]}
 
       {:__aliases__, meta, [:Plug, :Session, :COOKIE]} when suite == "session/cookie" ->
         {:__aliases__, meta, [:Temper, :Plug, :Session, :COOKIE]}
@@ -356,6 +360,11 @@ defmodule Upstream do
 
         "head" ->
           {Plug.Head, Temper.Plug.Head, [call: 2]}
+
+        "csrf_protection" ->
+          {Plug.CSRFProtection, Temper.Plug.CSRFProtection,
+           [init: 1, call: 2, dump_state: 0, load_state: 2, dump_state_from_session: 1,
+            get_csrf_token: 0, get_csrf_token_for: 1, delete_csrf_token: 0, valid_state_and_csrf_token?: 2]}
 
         "logging_send" ->
           {Plug.Conn, Temper.Plug.Conn, [send_resp: 3]}
@@ -505,6 +514,21 @@ defmodule Upstream do
         "conn/status" ->
           {Plug.Conn.Status, Temper.Plug.Conn.Status, [code: 1, reason_atom: 1, reason_phrase: 1]}
       end
+
+    if name == "csrf_protection" do
+      for {reference, generated, calls} <- [
+            {Plug.Session, Temper.Plug.Session, [call: 2]},
+            {Plug.Conn, Temper.Plug.Conn, [fetch_session: 1, put_session: 3, get_session: 2, send_resp: 3]},
+            {Plug.Test, Temper.Plug.Test, [conn: 2, recycle_cookies: 2]}
+          ] do
+        target = if mode == "generated", do: generated, else: reference
+        other = if mode == "generated", do: reference, else: generated
+        for {fun, arity} <- calls do
+          true = {target, fun, arity} in imports
+          false = {other, fun, arity} in imports
+        end
+      end
+    end
 
     if name in ["conn", "session", "session/cookie"] do
       {session, other} =
@@ -857,6 +881,15 @@ defmodule Upstream do
 
       {_, csrf} = List.keyfind(modules, Temper.Plug.CSRFProtection, 0)
       {:ok, {_, [imports: csrf_calls]}} = :beam_lib.chunks(csrf, [:imports])
+      for {name, arity} <- [csrf_request: 8, csrf_response: 7, csrf_host: 3] do
+        true = {Temper.Middleware, name, arity} in csrf_calls
+      end
+      for {name, arity} <- [register_before_send: 2, get_session: 2, put_session: 3,
+                            delete_session: 2, clear_session: 1, configure_session: 2,
+                            get_req_header: 2, get_resp_header: 2] do
+        true = {Temper.Plug.Conn, name, arity} in csrf_calls
+      end
+      true = {Plug.Crypto.MessageVerifier, :verify, 2} in csrf_calls
       true = {Temper.Middleware, :csrf_state, 2} in csrf_calls
       true = {Temper.Middleware, :csrf_token, 4} in csrf_calls
       true = {Plug.Crypto, :mask, 2} in csrf_calls
@@ -993,6 +1026,7 @@ defmodule Upstream do
             "html",
             "conn",
             "session",
+            "csrf_protection",
             "session/ets",
             "session/cookie",
             "upload",
@@ -1171,7 +1205,7 @@ defmodule Upstream do
         count
       end
 
-    [3, 8, 7, 13, 10, 35, 5, 5, 5, 8, 135, 15, 4, 20, 4, 25, 51, 7, 45, 18, 1, 2, 12, 16, 29, 41, 32, 16, 6] = counts
+    [3, 8, 7, 13, 10, 35, 5, 5, 5, 8, 135, 15, 27, 4, 20, 4, 25, 51, 7, 45, 18, 1, 2, 12, 16, 29, 41, 32, 16, 6] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = File.cd!(sandbox, fn -> ExUnit.run() end)
     true = total == Enum.sum(counts)
   end
