@@ -24,6 +24,10 @@ defmodule Upstream do
     "plug/html_test" => "6e0494afea4dfca41e5609c9d118f09e873a5600c67bb2bd39034a0ffe8f01b0"
   }
   @conn [
+    fetch_cookies: 1,
+    fetch_cookies: 2,
+    get_cookies: 1,
+    get_resp_cookies: 1,
     assign: 3,
     merge_assigns: 2,
     put_private: 3,
@@ -97,6 +101,7 @@ defmodule Upstream do
   defp body("conn", forms) do
     Enum.filter(forms, fn
       {:test, _, _} = test -> selected?(test)
+      {:describe, _, ["signed and encrypted cookies", _]} -> true
       {kind, _, _} when kind in [:use, :import, :alias] -> true
       _ -> false
     end)
@@ -253,6 +258,9 @@ defmodule Upstream do
       false = Enum.any?(calls, &match?({Plug, name, _} when name in [:run, :forward], &1))
       {_, sender} = List.keyfind(modules, Temper.Plug.Conn, 0)
       {:ok, {_, [imports: imports]}} = :beam_lib.chunks(sender, [:imports])
+      true = {Temper.Middleware, :request_cookies, 1} in imports
+      true = {Temper.Middleware, :response_cookies, 2} in imports
+      false = {Plug.Conn.Cookies, :decode, 1} in imports
       true = {Temper.Middleware, :set_entry, 3} in imports
       true = {Temper.Middleware, :merge_entries, 2} in imports
       true = {Temper.Middleware, :prepend_headers, 2} in imports
@@ -277,6 +285,8 @@ defmodule Upstream do
     end
 
     {path, helper} = read!(root, "test_helper")
+    {:ok, _} = Plug.Crypto.Application.start(:normal, [])
+    {:ok, _} = Plug.Application.start(:normal, [])
     ExUnit.start(autorun: false)
     Code.compile_quoted(helper, path)
 
@@ -330,7 +340,7 @@ defmodule Upstream do
         count
       end
 
-    [3, 8, 8, 99, 12, 16, 6] = counts
+    [3, 8, 8, 107, 12, 16, 6] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = ExUnit.run()
     true = total == Enum.sum(counts)
   end

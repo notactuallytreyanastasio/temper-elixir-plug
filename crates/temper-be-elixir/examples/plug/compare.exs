@@ -650,6 +650,58 @@ defmodule PlugParityTest do
     end
   end
 
+  test "cookie fetching separates header precedence from response overlays" do
+    headers = ["", "a=1;a=2;b=keep", "a=;broken", "b=changed;a=3", <<"a=", 255>>]
+
+    for first <- headers,
+        second <- headers,
+        attrs <- [%{}, %{value: ""}, %{value: "new"}, %{value: false}] do
+      input = %{
+        conn(:get, "/")
+        | req_headers: [{"cookie", first}, {"Cookie", "ignored=x"}, {"cookie", second}],
+          resp_cookies: %{"a" => attrs, "missing" => %{}, "added" => %{value: "yes"}}
+      }
+
+      expected = Plug.Conn.fetch_cookies(input)
+      actual = Temper.Plug.Conn.fetch_cookies(input)
+      assert actual === expected
+      assert Temper.Plug.Conn.get_cookies(actual) === Plug.Conn.get_cookies(expected)
+      assert Temper.Plug.Conn.get_resp_cookies(actual) === Plug.Conn.get_resp_cookies(expected)
+      changed = %{actual | req_headers: [{"cookie", "different=value"}], resp_cookies: %{}}
+      assert Temper.Plug.Conn.fetch_cookies(changed) === changed
+    end
+  end
+
+  test "unfetched cookie errors and failed verification match Plug" do
+    unless Process.whereis(Plug.Crypto.Application),
+      do: Plug.Crypto.Application.start(:normal, [])
+
+    unless Process.whereis(Plug.Application), do: Plug.Application.start(:normal, [])
+
+    input = %{
+      conn(:get, "/")
+      | req_headers: [{"cookie", "bad=not-a-token;ok=keep"}],
+        secret_key_base: String.duplicate("test", 16)
+    }
+
+    for module <- [Plug.Conn, Temper.Plug.Conn] do
+      assert_raise ArgumentError, "cookies not fetched, call fetch_cookies/2", fn ->
+        module.get_cookies(input)
+      end
+    end
+
+    for opts <- [
+          [signed: "bad"],
+          [encrypted: ["bad", "missing"]],
+          [signed: "missing", encrypted: "bad"]
+        ] do
+      actual = Temper.Plug.Conn.fetch_cookies(input, opts)
+      assert actual === Plug.Conn.fetch_cookies(input, opts)
+      assert actual.cookies == %{"ok" => "keep"}
+      assert actual.req_cookies["bad"] == "not-a-token"
+    end
+  end
+
   test "cookie decoding preserves arbitrary byte pairs in keys and values" do
     for a <- 0..255, b <- 0..255 do
       header = <<" ", a, b, "=first;k=", a, b, "  ;last=ok">>
