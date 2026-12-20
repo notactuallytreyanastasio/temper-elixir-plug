@@ -1180,6 +1180,16 @@
       "to_change_id": "f3641b22-8f09-42ed-840d-c69c195501c6",
       "weight": 1.0
     },
+    "3f0bd95ac36faa8baac5": {
+      "author": "Codex",
+      "created_at": "2026-12-20T11:49:16.957028872+00:00",
+      "edge_id": "3f0bd95ac36faa8baac5",
+      "edge_type": "leads_to",
+      "from_change_id": "79de6d60-a4d6-4a48-bc40-47fb9133fbea",
+      "rationale": "The immutable mapping preserves exact wire structure without state threading.",
+      "to_change_id": "2f41925b-a97e-4072-8cbb-9e56dcb8facd",
+      "weight": 1.0
+    },
     "3f9a9256aa75a640201b": {
       "author": "Codex",
       "created_at": "2026-12-20T06:46:40.179370274+00:00",
@@ -3120,6 +3130,16 @@
       "to_change_id": "ad2585e0-8eb9-42d0-977a-d52bda429713",
       "weight": 1.0
     },
+    "95d01911ef0316f57fd0": {
+      "author": "Codex",
+      "created_at": "2026-12-20T11:51:46.411742602+00:00",
+      "edge_id": "95d01911ef0316f57fd0",
+      "edge_type": "leads_to",
+      "from_change_id": "d0a54760-6d17-4c86-a73b-442ab9f3adec",
+      "rationale": "The builders and scanners now cover six of ten multipart exports",
+      "to_change_id": "7bc7e180-2a1f-4e91-a2c2-e2352e8c2d34",
+      "weight": 1.0
+    },
     "966ac0fd5e695d5c1cd2": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T23:27:53.871510672+00:00",
@@ -3808,6 +3828,16 @@
       "from_change_id": "5e76742d-bc06-46d0-a3f0-cd2f09e6b83d",
       "rationale": "The next middleware needs higher-order registration and real response callbacks.",
       "to_change_id": "cd5a8a07-5d14-41b7-806b-6ec3115db196",
+      "weight": 1.0
+    },
+    "bb43b77edd5f8a89a5c6": {
+      "author": "Codex",
+      "created_at": "2026-12-20T11:51:46.096996426+00:00",
+      "edge_id": "bb43b77edd5f8a89a5c6",
+      "edge_type": "leads_to",
+      "from_change_id": "2f41925b-a97e-4072-8cbb-9e56dcb8facd",
+      "rationale": "Verified binary order, nesting, Base64 format and dependency isolation",
+      "to_change_id": "d0a54760-6d17-4c86-a73b-442ab9f3adec",
       "weight": 1.0
     },
     "bc4888c2a2e933c3df86": {
@@ -6450,6 +6480,20 @@
       "title": "Complete functions-locals passes the interpreter and generated Elixir",
       "updated_at": "2026-12-20T08:31:28.895157130+00:00"
     },
+    "2f41925b-a97e-4072-8cbb-9e56dcb8facd": {
+      "author": "Codex",
+      "change_id": "2f41925b-a97e-4072-8cbb-9e56dcb8facd",
+      "created_at": "2026-12-20T11:49:16.635010443+00:00",
+      "description": "A mutable ListBuilder prototype emitted explicit heap state and indexed list traversal. Mapping header pairs emits Enum.map without heap state. Temper controls separators, order, closing markers and byte count. Elixir folds rows into nested iodata and uses OTP strong random bytes and standard Base64. Standalone Mix projects include crypto without Plug.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "db70f69dfc3f79dd2ddd9daef50970d9ab2ca6db"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Emit ordered immutable multipart rows and keep binary nesting at the Elixir boundary",
+      "updated_at": "2026-12-20T11:49:16.783250163+00:00"
+    },
     "2fa1ff48-a8a6-4e30-b778-3d1728fa8af3": {
       "author": "Codex",
       "change_id": "2fa1ff48-a8a6-4e30-b778-3d1728fa8af3",
@@ -8621,9 +8665,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Port multipart builders and verify exact iodata shape and boundary format",
-      "updated_at": "2026-12-20T11:45:16.334416497+00:00"
+      "updated_at": "2026-12-20T11:51:46.193901931+00:00"
     },
     "7a983d3a-66f0-4743-98d3-94d52d924f35": {
       "author": "Codex",
@@ -8726,6 +8770,19 @@
       "status": "completed",
       "title": "Propagate copies on reaching paths and check BEAM bytes",
       "updated_at": "2026-12-19T22:43:17.765045924+00:00"
+    },
+    "7bc7e180-2a1f-4e91-a2c2-e2352e8c2d34": {
+      "author": "Codex",
+      "change_id": "7bc7e180-2a1f-4e91-a2c2-e2352e8c2d34",
+      "created_at": "2026-12-20T11:51:46.299821312+00:00",
+      "description": "Handle arbitrary binary ASCII folding, duplicate and quoted parameters, malformed inputs, and field/file defaults. Compare all four remaining exports against pinned Plug and preserve standalone Mix use.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Port multipart content-header parsing and form-data extraction",
+      "updated_at": "2026-12-20T11:51:46.299821312+00:00"
     },
     "7c7fa6cd-3ace-484b-993c-0181145ef687": {
       "author": "Codex",
@@ -11062,6 +11119,20 @@
       "status": "completed",
       "title": "Use binary matches for direct literal substring presence checks",
       "updated_at": "2026-12-20T01:20:19.310688909+00:00"
+    },
+    "d0a54760-6d17-4c86-a73b-442ab9f3adec": {
+      "author": "Codex",
+      "change_id": "d0a54760-6d17-4c86-a73b-442ab9f3adec",
+      "created_at": "2026-12-20T11:51:45.897915918+00:00",
+      "description": "Six of ten multipart exports. Host 322/362, native 326/362. Passed 131 tests per Temper target, 164 host and 24 native Mix checks, 204 comparisons, 14 parser checks per profile, and 502 upstream tests plus 76 doctests in each of three profiles. Standalone round trip, negative CLI cases and 6000 additional seeded iodata comparisons passed. Exact BEAM matches remain 6/11 without metadata and 2/11 with it.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "6a0f59051eb9031d7b665532f3068e8458f714c7"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Multipart framing matches upstream iodata and works independently of Plug",
+      "updated_at": "2026-12-20T11:51:46.003965522+00:00"
     },
     "d0bcc2cd-1d64-4b42-b6d9-71071009db79": {
       "author": "Codex",
