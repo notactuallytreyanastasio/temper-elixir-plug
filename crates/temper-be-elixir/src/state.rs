@@ -208,11 +208,13 @@ impl Effects {
                     }
                     if !private_list
                         && let Node::CallMethod { args, .. } = p.nodes.get(id)
-                        && let [callback] = p.nodes.list(args)
+                        && let Some(callback) = p.nodes.list(args).last()
                         && let Node::FunctionLiteral { decl, body, .. } = p.nodes.get(*callback)
                     {
                         match generator.qname(target).as_str() {
-                            "core.type Listed.map()" => maps.push((id, decl, body, false)),
+                            "core.type Listed.map()" | "core.type Listed.join()" => {
+                                maps.push((id, decl, body, false))
+                            }
                             "core.type Mapped.forEach()" | "core.type Mapped.toListWith()" => {
                                 maps.push((id, decl, body, true))
                             }

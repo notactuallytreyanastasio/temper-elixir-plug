@@ -149,3 +149,27 @@ fn recovery_observes_completed_writes() {
         assert_eq!(evaluate(&case, &elixir), "pass");
     });
 }
+
+// Exercise the uninterrupted prefix while the following generator and
+// recursive block expressions still prevent running the complete case.
+#[test]
+fn functions_before_generator() {
+    kit::with_stack(|| {
+        let Some(elixir) = kit::tool("ELIXIR", "elixir") else {
+            return kit::missing("elixir");
+        };
+        let Some(mut case) = inventory().into_iter().find(|c| c.key == "functions") else {
+            assert!(std::env::var_os("TEMPER_CASES").is_some());
+            return;
+        };
+        case.key.push_str("-before-generator");
+        let source = case
+            .sources
+            .iter_mut()
+            .find(|(_, source)| source.contains("let drive("))
+            .unwrap();
+        source.1.truncate(source.1.find("let drive(").unwrap());
+        case.expected.truncate(9);
+        assert_eq!(evaluate(&case, &elixir), "pass");
+    });
+}

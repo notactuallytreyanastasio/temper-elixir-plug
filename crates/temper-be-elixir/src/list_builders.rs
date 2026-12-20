@@ -200,6 +200,25 @@ impl Generator<'_> {
     ) -> Result<Value, String> {
         let state = self.heap;
         let method = q.rsplit('.').next().unwrap();
+        if let ("join()", [separator, callback]) = (method, args)
+            && let Node::FunctionLiteral { decl, .. } = self.p.nodes.get(*callback)
+            && self.effects.needs(decl)
+        {
+            // Evaluate the separator once, even for an empty input. Take the
+            // snapshot after its effects and thread each conversion in order.
+            let builder = self.eval(receiver, lines)?;
+            let separator = self.eval(*separator, lines)?;
+            let items = self.list_snapshot(receiver, builder);
+            let function = self.inline_callback(*callback)?;
+            let parts = self.fresh_local("parts");
+            let prefix = self.module_prefix("Enum");
+            lines.push(format!(
+                "{{{parts}, {state}}} = {prefix}Enum.map_reduce({items}, {state}, {function})"
+            ));
+            return Ok(Value::Ordered(format!(
+                "{prefix}Enum.join({parts}, {separator})"
+            )));
+        }
         if let ("map()", [callback]) = (method, args)
             && let Node::FunctionLiteral { decl, .. } = self.p.nodes.get(*callback)
             && self.effects.needs(decl)

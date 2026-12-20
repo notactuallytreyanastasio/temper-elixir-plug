@@ -8021,12 +8021,22 @@ test("siblings commit conditional writes before early returns") {
   assert(change(10) == 10);
   assert(state == 10);
 }
+test("join threads callback state and evaluates the separator once") {
+  let step = makeCounter(0);
+  let items: List<Int> = [1, 2, 3];
+  let text = items.join("${step()}") { (item: Int): String => "${item}:${step()}" };
+  assert(text == "1:212:313:4");
+  let empty: List<Int> = [];
+  let nothing = empty.join("${step()}") { (item: Int): String => "${item}:${step()}" };
+  assert(nothing == "");
+  assert(step() == 6);
+}
 "#;
     with_library("elixir-counter", &[("main.temper", source)], |dir| {
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 8 of 8\n"), "{out}{err}");
+            assert!(out.ends_with("Tests passed: 10 of 10\n"), "{out}{err}");
         }
         // A plain reference also used as Counter still has arity zero.
         fs::write(
