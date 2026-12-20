@@ -73,13 +73,15 @@ defmodule Consumer.ParserChainTest do
     )
   end
 
-  defp run({test, api, parsers, exception}, action, pass, media, method \\ :post, preset \\ false) do
+  defp run({test, api, parsers, exception}, action, pass, media, opts \\ []) do
     config = configure(parsers, api, action, pass)
     init = events()
-    input = test.conn(method, "/jobs?id=query&source=query", @bytes)
+    method = Keyword.get(opts, :method, :post)
+    query = Keyword.get(opts, :query, "id=query&source=query")
+    input = test.conn(method, "/jobs?" <> query, @bytes)
     input = if media, do: api.put_req_header(input, "content-type", media), else: input
     input = %{input | path_params: %{"id" => "route"}, params: %{"source" => "prior"}}
-    input = if preset, do: %{input | body_params: %{"source" => "preset"}}, else: input
+    input = if opts[:preset], do: %{input | body_params: %{"source" => "preset"}}, else: input
 
     result =
       try do
@@ -95,6 +97,10 @@ defmodule Consumer.ParserChainTest do
       catch
         :throw, reason -> {:throw, reason}
       end
+
+    if elem(result, 0) != :ok do
+      assert_raise RuntimeError, ~r/no sent response/, fn -> test.sent_resp(input) end
+    end
 
     {init, events(), result}
   end
@@ -151,8 +157,10 @@ defmodule Consumer.ParserChainTest do
         media <- [nil, @media],
         preset <- [true, false],
         preset or is_nil(media) or method in [:get, :options] do
-      {_, [], result} = expected = run(@reference, :raise, [], media, method, preset)
-      assert run(@generated, :raise, [], media, method, preset) === expected
+      {_, [], result} =
+        expected = run(@reference, :raise, [], media, method: method, preset: preset)
+
+      assert run(@generated, :raise, [], media, method: method, preset: preset) === expected
       assert {:ok, _, %{"id" => "route"}, %{}, {200, _, @bytes}} = result
     end
   end
@@ -165,6 +173,53 @@ defmodule Consumer.ParserChainTest do
 
       assert [{:init, first}, {:init, second}] = events()
       assert {first[:step], second[:step]} == {:prefix, :broken}
+    end
+  end
+
+  test "query validation precedes body callbacks even when the body would be skipped" do
+    for {query, status} <- [
+          {"q=" <> String.duplicate("a", 126), 200},
+          {"q=" <> String.duplicate("a", 127), 414},
+          {"q=%FF", 400},
+          {"q=%FF" <> String.duplicate("a", 124), 414}
+        ],
+        opts <- [[], [method: :get], [preset: true]] do
+      options = Keyword.put(opts, :query, query)
+      {_, calls, result} = expected = run(@reference, :accept, [], @media, options)
+      assert run(@generated, :accept, [], @media, options) === expected
+
+      if status == 200 do
+        assert {:ok, _, _, _, {200, _, _}} = result
+        assert length(calls) == if(opts == [], do: 2, else: 0)
+      else
+        assert calls == []
+        assert {:error, ^status, "InvalidQueryError", _} = result
+      end
+    end
+  end
+
+  test "media pass rules apply only after every parser declines" do
+    for {pass, allowed} <- [
+          {["application/x-job"], true},
+          {["text/plain", "application/*"], true},
+          {["text/*"], false},
+          {["*/*", "text/plain"], false},
+          {["Application/X-Job"], false}
+        ],
+        method <- [:patch, :delete] do
+      {_, calls, result} = expected = run(@reference, :next, pass, @media, method: method)
+      assert run(@generated, :next, pass, @media, method: method) === expected
+      assert length(calls) == 3
+
+      for event <- calls do
+        assert {:parse, _, "application", "x-job", %{"version" => "2"}, _, _} = event
+      end
+
+      if allowed do
+        assert {:ok, :unfetched, _, _, {200, _, "payload"}} = result
+      else
+        assert {:error, 415, "UnsupportedMediaTypeError", _} = result
+      end
     end
   end
 end

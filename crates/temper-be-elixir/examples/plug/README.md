@@ -32,6 +32,7 @@ archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
 loads the compiled middleware application and runs its 156 generated tests
 plus two [request pipeline checks](request_pipeline_cases.exs),
+five [custom parser checks](parser_chain_cases.exs),
 five [multipart pipeline checks](upload_pipeline_cases.exs),
 four [route pipeline checks](route_pipeline_cases.exs),
 two [saved search checks](search_pipeline_cases.exs),
@@ -58,7 +59,8 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 110 tests include the same two request pipeline checks,
+status overrides for 418 and 998. Its 115 tests include the same two request pipeline checks,
+five custom parser checks,
 five multipart pipeline checks,
 four route pipeline checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, four error pipeline checks, six cart workflows, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, twenty-two Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
@@ -1008,6 +1010,27 @@ and merged parameters on success. For failures they compare exception
 status and message. Separate assertions pin 400, 413 and 415 responses,
 HEAD suppression, PATCH, PUT and DELETE overrides and selected field values.
 These are in-process requests. Cowboy transport tests run separately.
+
+### Custom parser chains
+
+The [parser chain](parser_chain_cases.exs) initializes three stages and
+records each call. The first reads two binary bytes, stores them in an
+assign and sets a response header. The second can consume the rest of the
+body, decline, reject the size, raise, throw or return an invalid result.
+The last stage runs only if the second declines.
+
+| Requests per consumer | What each comparison checks |
+| --- | --- |
+| 24 | Six second-stage outcomes with a valid or malformed content type and two pass policies. Compare initialization options, call order, media parameters, query values, errors and the response. |
+| 14 | Missing content type, a previously parsed body or a method outside the body parser. No stage reads the body. |
+| 12 | Query validation on POST, GET and previously parsed POST requests. The 128-byte boundary succeeds, invalid UTF-8 raises a 400 error and an oversized query raises a 414 error before decoding. |
+| 10 | PATCH and DELETE with five media pass lists. Check exact matches, type wildcards, case differences and a universal wildcard mixed with another entry. |
+
+A successful parser reconstructs the binary body and leaves no unread
+bytes. If all three decline and the media type passes, the application
+can still read the suffix. Failures produce no sent response. A separate
+initialization check verifies that an exception in the second stage
+prevents initialization of the last stage.
 
 ### Multipart file ownership
 
