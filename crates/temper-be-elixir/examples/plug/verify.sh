@@ -40,3 +40,4 @@ done
 export ERL_LIBS="$work/deps"
 elixir -e 'Application.put_env(:plug, :validate_header_keys_during_test, true); Code.require_file("compare.exs")'
 ./upstream.sh "$work/plug-1.18.1"
+ERL_COMPILER_OPTIONS=deterministic elixir compare_upstream_beam.exs "$work/plug-1.18.1"
