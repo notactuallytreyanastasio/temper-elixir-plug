@@ -1060,6 +1060,16 @@
       "to_change_id": "01d9629b-9e1f-4c9b-96d7-fdca073f22da",
       "weight": 1.0
     },
+    "3d747751454e9b64bbd2": {
+      "author": "Codex",
+      "created_at": "2026-12-20T09:40:55.789443875+00:00",
+      "edge_id": "3d747751454e9b64bbd2",
+      "edge_type": "leads_to",
+      "from_change_id": "62a22512-b8ba-4224-b241-594afd18e865",
+      "rationale": "Status and action dispatch now works but parser error types still depend on upstream Plug",
+      "to_change_id": "f3641b22-8f09-42ed-840d-c69c195501c6",
+      "weight": 1.0
+    },
     "3f9a9256aa75a640201b": {
       "author": "Codex",
       "created_at": "2026-12-20T06:46:40.179370274+00:00",
@@ -3620,6 +3630,16 @@
       "to_change_id": "9de6e39d-45a6-436d-98b4-c25181d954ee",
       "weight": 1.0
     },
+    "c7a82c9e3e1714a1cb5c": {
+      "author": "Codex",
+      "created_at": "2026-12-20T09:39:21.084987132+00:00",
+      "edge_id": "c7a82c9e3e1714a1cb5c",
+      "edge_type": "leads_to",
+      "from_change_id": "432b8ea0-45d9-4356-8a76-3ea45fe57d56",
+      "rationale": "Keep application-defined status and action callbacks during migration",
+      "to_change_id": "ddbb83a2-6711-47e1-a1de-b60406365e7a",
+      "weight": 1.0
+    },
     "c7ff99000412c5d04d35": {
       "author": "Codex",
       "created_at": "2026-12-20T04:08:55.969010363+00:00",
@@ -4588,6 +4608,16 @@
       "from_change_id": "5683bd8f-615e-442b-94d8-b24ad22dc0d5",
       "rationale": "The slot exposes a game allocated inside install even after the callee has returned.",
       "to_change_id": "5d993daf-f076-4fb3-af5f-ec50c00a652d",
+      "weight": 1.0
+    },
+    "fe6c511f02730e82f14a": {
+      "author": "Codex",
+      "created_at": "2026-12-20T09:40:55.512153984+00:00",
+      "edge_id": "fe6c511f02730e82f14a",
+      "edge_type": "leads_to",
+      "from_change_id": "ddbb83a2-6711-47e1-a1de-b60406365e7a",
+      "rationale": "Compile custom implementations before consolidation and observe real error responses",
+      "to_change_id": "62a22512-b8ba-4224-b241-594afd18e865",
       "weight": 1.0
     },
     "fe9d3a156ef2dbb966c3": {
@@ -6206,9 +6236,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Support Any fallback in generated protocols for Plug.Exception",
-      "updated_at": "2026-12-20T09:35:30.740175718+00:00"
+      "updated_at": "2026-12-20T09:39:20.517127211+00:00"
     },
     "4341df24-4e6e-42ae-a6b2-ef289fe8555c": {
       "author": "Codex",
@@ -7009,6 +7039,20 @@
       "status": "completed",
       "title": "Implement native Plug.Conn.Adapter behaviour for the generated test transport",
       "updated_at": "2026-12-20T04:42:48.816376475+00:00"
+    },
+    "62a22512-b8ba-4224-b241-594afd18e865": {
+      "author": "Codex",
+      "change_id": "62a22512-b8ba-4224-b241-594afd18e865",
+      "created_at": "2026-12-20T09:40:55.262366734+00:00",
+      "description": "117 portable tests per backend, 131 Mix tests, 191 local comparisons, 502 tests and 76 doctests on each pinned run passed. 50 shared cases matched with no network deferrals. 232/362 exports now match. Generated overrides win over custom host implementations, explicit nil raises and missing fields default to 500.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "e4f606c01e1767e6e581dd93ef49dbd6ef99889b"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify consolidated exception dispatch and lazy status defaults",
+      "updated_at": "2026-12-20T09:40:55.381347985+00:00"
     },
     "63b7fb00-7fe0-4649-9108-980be48b4072": {
       "author": "Robert  Grayson",
@@ -10087,6 +10131,20 @@
       "title": "Plug SSL request middleware passes 22 upstream tests with generated lazy dispatch",
       "updated_at": "2026-12-20T06:12:58.316810219+00:00"
     },
+    "ddbb83a2-6711-47e1-a1de-b60406365e7a": {
+      "author": "Codex",
+      "change_id": "ddbb83a2-6711-47e1-a1de-b60406365e7a",
+      "created_at": "2026-12-20T09:39:20.715452710+00:00",
+      "description": "Reserve both protocol and Any names. Check the typed portable resolver and generated status owner. Prefer a generated implementation, then a concrete host Plug.Exception implementation, then the portable status fallback. Retain ordinary protocol dispatch and old handler manifests.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "f98380360d048ccf61f9efe4aef1157895d2206a"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Opt into Any fallback only for declared host exception protocols",
+      "updated_at": "2026-12-20T09:39:20.832787727+00:00"
+    },
     "ddce8f54-7da3-4d7d-9584-05150bffb512": {
       "author": "Codex",
       "change_id": "ddce8f54-7da3-4d7d-9584-05150bffb512",
@@ -10614,6 +10672,19 @@
       "status": "completed",
       "title": "Generate opt-in typed Plug callbacks in a separate Elixir file",
       "updated_at": "2026-12-19T23:34:57.601639758+00:00"
+    },
+    "f3641b22-8f09-42ed-840d-c69c195501c6": {
+      "author": "Codex",
+      "change_id": "f3641b22-8f09-42ed-840d-c69c195501c6",
+      "created_at": "2026-12-20T09:40:55.673658673+00:00",
+      "description": "Start with BadRequestError and TimeoutError. Verify native message overrides, statuses, rescue identity and mixed Plug clients. Preserve compatible upstream exception names in existing parser paths until migration is explicit.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Generate native request exception types from portable defaults",
+      "updated_at": "2026-12-20T09:40:55.673658673+00:00"
     },
     "f39c7ed5-d2b5-4f82-884d-a0694d4c1c86": {
       "author": "Codex",

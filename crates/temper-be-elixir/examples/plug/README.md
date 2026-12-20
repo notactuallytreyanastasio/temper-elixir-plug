@@ -25,8 +25,8 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 116 generated tests
-plus thirteen integration tests covering legacy imports, generated and reference transports,
+loads the compiled middleware application and runs its 117 generated tests
+plus fourteen integration tests covering consolidated protocols, legacy imports, generated and reference transports,
 error handling, binary file ranges, nested routing, pipeline dispatch, structured JSON, buffered multipart
 reads, streamed uploads, supervised shutdown, form decoding with path precedence and an ETS
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
@@ -88,7 +88,7 @@ still run concurrently.
 | conn/wrapper_error_test.exs | 2 | All tests including throw and exit |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 502 tests and 76 doctests are separate from the 190 local comparisons.
+These 502 tests and 76 doctests are separate from the 191 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
 `Plug.Conn.Query.decode_pair/2` directly. The selection omits two test files and
@@ -356,6 +356,7 @@ ERL_LIBS="$build/lib" elixir api_coverage.exs
 | Plug.SSL | secureRequest, hstsHeader, redirectLocation, sslMissingOption, sslSessionDefaults, sslCiphers | Resolve options, invoke providers, log and send responses through the generated connection module |
 | Plug.RewriteOn | rewriteOn, rewriteHeader, rewriteScheme | Resolve rule options, read headers, parse addresses and ports, and update native fields |
 | Plug.Telemetry | instrument | Validate event names, read native clocks and execute telemetry events |
+| Plug.Exception and Plug.Exception.Any | exceptionStatus | Dispatch status and actions through generated implementations, existing host extensions and a lazy default |
 | Plug.ErrorHandler | errorResponse | Install an overridable handler, preserve sent notifications, normalize exceptions and reraise |
 | Plug.Conn.WrapperError | exceptionForReraise | Define a native exception, format the banner and raise with the selected stack |
 | Plug.Logger | instrument, logResponse, logDuration | Log the original path, time delivery and format the status inside the lazy callback |
@@ -463,8 +464,37 @@ The default callback uses the generated response sender. After the
 callback returns, the handler reraises the original failure with its
 stack. Both the generated wrapper and upstream `Plug.Conn.WrapperError`
 are accepted for mixed pipelines.
-Status lookup for errors uses the host `Plug.Exception` protocol.
 Throws and exits receive status 500.
+
+### Exception dispatch
+
+The optional `protocol` field on the `error_handler` binding names a generated
+protocol, a portable status selector and a generated status module. Omitting
+it retains direct dispatch through `Plug.Exception`. Ordinary Temper interfaces
+keep their existing dispatch rules.
+
+For errors the handler calls `Temper.Plug.Exception.status/1`. Elixir first
+selects a generated protocol implementation for the exception. The generated
+`Any` implementation checks `Plug.Exception.impl_for/1` so existing applications
+can keep their custom status and actions. When only the host default exists,
+the generated implementation returns an empty action list and applies the
+[portable policy](src/handler.temper).
+
+```elixir
+def exception_status(present, resolve) do
+  if present do
+    resolve.()
+  else
+    500
+  end
+end
+```
+
+A missing field takes the default. An explicit `nil` still reaches
+`Temper.Plug.Conn.Status.code/1` and raises. The Mix consumer defines
+implementations before protocol consolidation and checks precedence through
+real error responses. This compatibility path still needs Plug for host
+implementation lookup.
 
 The pinned tests check a router override, an already sent response,
 wrapped errors, named statuses and the compiler warning for a callback
