@@ -43,3 +43,31 @@ export let offerQuality(headers: List<String>, major: String, minor: String): In
   }
   best.value
 }
+
+// GET and HEAD compare against a strong tag using weak comparison.
+// Commas inside opaque tags are data. Backslashes do not escape quotes.
+let matchesTag(field: String, tag: String): Boolean {
+  let item = stripSpaces(field);
+  item == tag || item == "W/${tag}"
+}
+
+export let catalogNotModified(headers: List<String>, tag: String): Boolean {
+  if (headers.length == 1 && stripSpaces(headers[0]) == "*") { return true; }
+  for (let header of headers) {
+    var quoted = false;
+    var start = String.begin;
+    var i = start;
+    while (header.hasIndex(i)) {
+      let c = header[i];
+      if (c == 34) {
+        quoted = !quoted;
+      } else if (c == 44 && !quoted) {
+        if (matchesTag(header.slice(start, i), tag)) { return true; }
+        start = header.next(i);
+      }
+      i = header.next(i);
+    }
+    if (matchesTag(header.slice(start, header.end), tag)) { return true; }
+  }
+  false
+}

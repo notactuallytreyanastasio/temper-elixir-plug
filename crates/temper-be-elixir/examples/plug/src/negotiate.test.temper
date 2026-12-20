@@ -13,3 +13,15 @@ test("quality accepts at most three fractional digits and never exceeds one") {
   assert(offerQuality(["*/*;q=1.000"], "text", "plain") == 1000);
   assert(offerQuality(["application/*;q=0.90"], "application", "json") == 900);
 }
+
+test("If-None-Match compares whole quoted tags for the selected representation") {
+  let tag = "\"json,π\"";
+  assert(!catalogNotModified([], tag));
+  assert(catalogNotModified([" * "], tag));
+  assert(catalogNotModified(["\"other,one\", W/${tag}"], tag));
+  assert(catalogNotModified(["\"text,π\"", tag], tag));
+  assert(!catalogNotModified(["\"text,π\""], tag));
+  assert(!catalogNotModified(["w/${tag}"], tag));
+  assert(!catalogNotModified(["${tag}extra"], tag));
+  assert(!catalogNotModified(["*, \"other\""], tag));
+}
