@@ -760,9 +760,9 @@ form POST to the same port must return 201 with the expected body.
 ### HTTP/2 flow control and cancellation
 
 The same three builds accept cleartext HTTP/2 with prior knowledge and
-verified TLS with `h2` negotiated via ALPN. Each build runs three flow-control scenarios
-over each transport, for 18 connections and 36 request streams in this
-group. The parser and static file connections are counted separately.
+verified TLS with `h2` negotiated via ALPN. Each build runs four scenarios
+over each transport. Five connections carry eight request streams per run,
+for 30 connections and 48 streams across all six runs. The parser and static file connections are counted separately.
 The [wire client](cowboy_http.exs) uses the pinned Cowlib frame and header
 codecs. It keeps both HPACK tables across streams on the same socket and
 reads frame lengths independently of TCP and TLS boundaries.
@@ -800,13 +800,32 @@ The test observes a normal worker exit and socket closure.
 
 #### Listener shutdown
 
-On the third connection the client waits for the initial echo on stream 1
-and monitors the upload worker. A separate task calls the adapter’s
-`shutdown/1`. Cowboy 2.12 sends two GOAWAY frames with no error, first with
-the maximum stream ID and then with the accepted stream ID 1. The worker
-must still be alive. The client finishes the body, checks the echoed tail
-and suffix, and verifies a normal worker exit, socket closure and a successful
-shutdown result. These frame sequences describe the pinned Cowboy build.
+The third and fourth connections each open stream 1 on the same listener.
+The client waits for both initial echoes and monitors the two request
+workers. A separate task calls the adapter’s `shutdown/1`. On each socket
+Cowboy 2.12 sends two GOAWAY frames with no error, first with the maximum
+stream ID and then with the last accepted stream ID 1.
+
+The client finishes one upload with `first` and checks the echo, the
+`00 ff` suffix, normal worker exit and socket closure. At this point the
+second worker must still be alive and the shutdown task must still be
+waiting. The client finishes the second upload with `second`, checks its
+own response and worker exit, and waits for shutdown to return `:ok`.
+
+#### Expired HTTP/2 uploads
+
+A separate listener accepts the fifth connection with a 50 ms initial
+GOAWAY timeout and a 250 ms completion timeout. The client leaves the
+request body open. After both GOAWAY frames the test requires the worker
+to exit with `:shutdown`, the socket to close without further response
+bytes and the adapter to return `:ok`. At least 250 ms must have elapsed
+since shutdown began. The two-second wait for the worker after the second
+frame allows scheduling slack while checking that the shorter completion
+timeout took effect. The normal drain tests retain Cowboy's defaults.
+
+These six runs cover 12 completed uploads during listener shutdown and
+six unfinished uploads closed on expiry. The frame sequences reflect the
+pinned Cowboy 2.12 build.
 
 ### Downstream Mix dependency
 
