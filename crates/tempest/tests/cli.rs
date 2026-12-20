@@ -8236,8 +8236,8 @@ test("string choice keeps order and fallback") {
             let text =
                 fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
             for expected in [
-                r#"def choose("á", left, _, _), do: left"#,
-                r#"def choose("b", _, right, _), do: right"#,
+                r#"def choose(key, left, _, _) when key === "á", do: left"#,
+                r#"def choose(key, _, right, _) when key === "b", do: right"#,
                 "def choose(_, _, _, miss), do: miss",
                 "def repeated(key, left, right, miss) do",
                 "def changed(key, left, right, miss) do",

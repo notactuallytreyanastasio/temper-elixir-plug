@@ -39,6 +39,14 @@ defmodule GuardBench do
     end)
     measure("configured", nil, fn -> Middleware.ssl_missing_option(false, false, true, true) end)
 
+    if function_exported?(Middleware, :delivery_mode, 5) do
+      select = Function.capture(Middleware, :delivery_mode, 5)
+      for {state, expected} <- [{"set", :sent}, {"set_chunked", :chunked},
+                                {"set_file", :file}, {"unknown", :invalid}] do
+        measure(state, expected, fn -> select.(state, :sent, :chunked, :file, :invalid) end)
+      end
+    end
+
     capture = fn prefix, name, suffix, glob -> {prefix, name, suffix, glob} end
     invalid = fn _, _, _ -> :invalid end
 

@@ -105,17 +105,23 @@ impl Generator<'_> {
         let mut clauses = vec![];
         for (literal, index) in cases {
             let mut patterns = vec!["_"; args.len()];
-            let subject;
-            if let Some(value) = literal {
+            // OTP 27 compiles binary patterns as a binary matcher. A
+            // guard keeps the compact exact comparison for whole strings.
+            let guard = if let Some(value) = literal {
                 if !seen.insert(value) {
                     return None;
                 }
-                subject = super::string(value);
-                patterns[0] = &subject;
-            }
+                patterns[0] = &args[0];
+                format!(" when {} === {}", args[0], super::string(value))
+            } else {
+                String::new()
+            };
             let selected = &args[index + 1];
             patterns[index + 1] = selected;
-            clauses.push(format!("{head}({}), do: {selected}", patterns.join(", ")));
+            clauses.push(format!(
+                "{head}({}){guard}, do: {selected}",
+                patterns.join(", ")
+            ));
         }
         Some(clauses.join("\n"))
     }
