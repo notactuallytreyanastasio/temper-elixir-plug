@@ -19,6 +19,69 @@ defmodule Consumer.Catalog do
     end
   end
 
+  # This route replaces existing binary items without transforming the body.
+  def item(api, offers, conn, sku) do
+    table = conn.assigns.items
+
+    case :ets.lookup(table, sku) do
+      [] ->
+        api.send_resp(conn, 404, "missing")
+
+      [{_, current}] when conn.method == "GET" ->
+        conn
+        |> api.put_resp_content_type("application/octet-stream", nil)
+        |> api.put_resp_header("etag", item_tag(current))
+        |> api.send_resp(200, current)
+
+      [_] ->
+        case api.read_body(conn, []) do
+          {:ok, bytes, next} ->
+            conditions = api.get_req_header(next, "if-match")
+            ready = Map.get(conn.assigns, :before_commit, fn -> :ok end)
+            {status, value} = replace(table, sku, offers, conditions, bytes, ready)
+
+            case status do
+              204 ->
+                next |> api.put_resp_header("etag", item_tag(value)) |> api.send_resp(204, "")
+
+              412 ->
+                api.send_resp(next, 412, "stale")
+
+              428 ->
+                api.send_resp(next, 428, "if-match required")
+            end
+
+          {:more, _, next} ->
+            api.send_resp(next, 413, "too large")
+
+          {:error, _} ->
+            api.send_resp(conn, 400, "read failed")
+        end
+    end
+  end
+
+  defp item_tag(bytes) do
+    ~s("item,#{Base.url_encode64(:crypto.hash(:sha256, bytes), padding: false)}")
+  end
+
+  # Re-evaluate against the winner if another writer commits after our read.
+  defp replace(table, sku, offers, conditions, bytes, ready) do
+    current = :ets.lookup_element(table, sku, 2)
+
+    case offers.catalog_replace(conditions, item_tag(current), current, bytes) do
+      {204, next} ->
+        ready.()
+
+        case :ets.select_replace(table, [{{sku, current}, [], [{{sku, next}}]}]) do
+          1 -> {204, next}
+          0 -> replace(table, sku, offers, conditions, bytes, fn -> :ok end)
+        end
+
+      rejected ->
+        rejected
+    end
+  end
+
   defp select(offers, headers, sku) do
     json = offers.offer_quality(headers, "application", "json")
     text = offers.offer_quality(headers, "text", "plain")

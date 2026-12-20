@@ -11,6 +11,19 @@ defmodule Consumer.ReferenceOffers do
       end)
   end
 
+  def catalog_replace([], _, current, _), do: {428, current}
+
+  def catalog_replace(headers, tag, current, proposed) do
+    strong = fn field ->
+      Regex.scan(~r/(?:^|,)[ \t]*("[^"]*")[ \t]*(?=,|$)/, field, capture: :all_but_first)
+      |> Enum.member?([tag])
+    end
+
+    if Enum.map(headers, &String.trim/1) == ["*"] or Enum.any?(headers, strong),
+      do: {204, proposed},
+      else: {412, current}
+  end
+
   def offer_quality([], _, _), do: 1000
 
   def offer_quality(headers, major, minor) do
