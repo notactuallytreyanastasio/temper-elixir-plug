@@ -181,3 +181,4 @@ elixir -e 'Application.put_env(:plug, :validate_header_keys_during_test, true); 
 ./upstream.sh "$work/plug-1.18.1"
 ERL_COMPILER_OPTIONS=deterministic elixir compare_upstream_beam.exs "$work/plug-1.18.1"
 ERL_COMPILER_OPTIONS='[deterministic,no_line_info]' elixir compare_upstream_beam.exs "$work/plug-1.18.1"
+./compare_package.sh "$work/plug" "$work/replacement" "$work/build/lib"
