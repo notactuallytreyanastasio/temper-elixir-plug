@@ -3011,6 +3011,10 @@ fn elixir_plug_string_and_branch_semantics() {
             "Temper.A.send_response(conn.private[:before_send] || [], conn, deliver, notify)"
         ));
         assert!(!adapters.contains("Plug.Conn.send_resp("));
+        assert!(!adapters.contains("Plug.Conn.send_chunked("));
+        assert!(!adapters.contains("Plug.Conn.chunk("));
+        assert!(adapters.contains("adapter.send_chunked(payload, ready.status, headers)"));
+        assert!(adapters.contains("adapter.chunk(payload, data)"));
         assert!(!adapters.contains("Plug.Conn.resp("));
         assert!(adapters.contains("Temper.Plug.Conn.Status.code(status)"));
         assert!(adapters.contains("418 => \"I'm a teapot\""));
@@ -3454,17 +3458,30 @@ fn elixir_before_send_requires_an_opaque_unary_callback() {
                 generated.contains("@unsent [:set, :set_chunked, :set_file]"),
                 "{generated}"
             );
-            let duplicate = r#"{"kind":"conn","module":"Temper.Example.Conn","function":"other","name":"send_resp","inputs":["arg","arg"]}"#;
-            let conflict = format!("[{duplicate},{}]", &send[1..send.len() - 1]);
-            fs::write(Path::new(dir).join("elixir.bindings.json"), conflict).unwrap();
-            fs::write(
-                Path::new(dir).join("callbacks.temper"),
-                format!("{source}\nexport let other(a: String, b: String): String {{ a }}"),
-            )
-            .unwrap();
-            let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
-            assert_ne!(code, 0);
-            assert!(format!("{out}{err}").contains("send_resp/3"), "{out}{err}");
+            for (name, inputs, arity) in [
+                ("send_resp", r#""arg","arg""#, 3),
+                ("send_chunked", r#""arg""#, 2),
+                ("chunk", r#""arg""#, 2),
+                ("deliver_response", "", 1),
+            ] {
+                let duplicate = format!(
+                    r#"{{"kind":"conn","module":"Temper.Example.Conn","function":"other","name":"{name}","inputs":[{inputs}]}}"#
+                );
+                let conflict = format!("[{duplicate},{}]", &send[1..send.len() - 1]);
+                fs::write(Path::new(dir).join("elixir.bindings.json"), conflict).unwrap();
+                let args = ["", "a: String", "a: String, b: String"][arity - 1];
+                fs::write(
+                    Path::new(dir).join("callbacks.temper"),
+                    format!("{source}\nexport let other({args}): String {{ \"ok\" }}"),
+                )
+                .unwrap();
+                let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+                assert_ne!(code, 0);
+                assert!(
+                    format!("{out}{err}").contains(&format!("{name}/{arity}")),
+                    "{out}{err}"
+                );
+            }
             fs::write(Path::new(dir).join("elixir.bindings.json"), config).unwrap();
             let source = source.split_once("export let runCallbacks").unwrap().0;
             for invalid in [

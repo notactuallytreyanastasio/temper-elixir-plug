@@ -240,7 +240,14 @@ impl Generator<'_> {
                         ))?;
                         states.insert(module, values);
                     }
-                    &[("send_resp", 3), ("resp", 3), ("put_status", 2)]
+                    &[
+                        ("send_resp", 3),
+                        ("resp", 3),
+                        ("put_status", 2),
+                        ("send_chunked", 2),
+                        ("deliver_response", 1),
+                        ("chunk", 2),
+                    ]
                 }
                 _ => &[],
             };
