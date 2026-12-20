@@ -453,8 +453,11 @@ The compiler generates host-facing callback modules from an optional
   Private variables confined to initialization become ordinary locals.
 - Local assignments, conditionals, early returns, `while` and `do … while`
   are supported. Tail-recursive loops carry updated bindings. Labelled
-  jumps preserve the target loop’s state. The shared frontend still
-  rejects `continue` in a source `do … while` loop. A discarded block expression
+  jumps preserve the target loop’s state. A `do … while` with a
+  `continue` targeting it uses a first-iteration flag. The condition runs
+  after a normal iteration or a `continue`, and a `break` skips it.
+  A pre-tested loop whose body always jumps or returns can compile
+  to a single conditional. A discarded block expression
   containing just an assignment and a final Void literal becomes the
   assignment at the same position. An uninitialized declaration followed
   immediately by a write can use the right-hand side as its initializer

@@ -860,6 +860,16 @@
       "to_change_id": "212a527f-c779-4818-aed0-de7a29861a77",
       "weight": 1.0
     },
+    "32f1e496459b67a60ca3": {
+      "author": "Codex",
+      "created_at": "2026-12-20T09:24:19.039948888+00:00",
+      "edge_id": "32f1e496459b67a60ca3",
+      "edge_type": "leads_to",
+      "from_change_id": "a667fed7-6552-415b-aeec-fc71ac71bf83",
+      "rationale": "Make the previously rejected source portable to multiple targets",
+      "to_change_id": "ffc3dc10-9789-4bac-ba65-529776c815c6",
+      "weight": 1.0
+    },
     "335225765717be710c55": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T23:27:52.640659749+00:00",
@@ -1150,6 +1160,16 @@
       "to_change_id": "de936545-1c63-452d-b845-3ff24f6cbb12",
       "weight": 1.0
     },
+    "4550f30b210b676799e3": {
+      "author": "Codex",
+      "created_at": "2026-12-20T09:24:18.244203799+00:00",
+      "edge_id": "4550f30b210b676799e3",
+      "edge_type": "leads_to",
+      "from_change_id": "4cb38570-7ceb-4619-aad5-f2a02a731779",
+      "rationale": "Compare actual generated dispatch and native errors",
+      "to_change_id": "56fe48b3-82fd-405a-8d8a-8754e28fb288",
+      "weight": 1.0
+    },
     "45944506a8dc1273b8f8": {
       "author": "Codex",
       "created_at": "2026-12-20T07:02:20.086861876+00:00",
@@ -1188,6 +1208,16 @@
       "from_change_id": "db29e2b3-d1dc-4dae-bfdd-f8ca92a55c8e",
       "rationale": "Exercised in map conformance and regression checks",
       "to_change_id": "212a527f-c779-4818-aed0-de7a29861a77",
+      "weight": 1.0
+    },
+    "4763a90a38225083b04a": {
+      "author": "Codex",
+      "created_at": "2026-12-20T09:24:39.202673704+00:00",
+      "edge_id": "4763a90a38225083b04a",
+      "edge_type": "leads_to",
+      "from_change_id": "56fe48b3-82fd-405a-8d8a-8754e28fb288",
+      "rationale": "Generalize checked result handling to more Plug boundaries",
+      "to_change_id": "5fef495a-b4f5-499b-b2dd-a08a1f3fefd3",
       "weight": 1.0
     },
     "476fa37a21c24d24cec9": {
@@ -2350,6 +2380,16 @@
       "to_change_id": "c057720f-c14d-402e-91f7-c42c6ee88658",
       "weight": 1.0
     },
+    "86da879aad02347dc147": {
+      "author": "Codex",
+      "created_at": "2026-12-20T09:24:38.870408072+00:00",
+      "edge_id": "86da879aad02347dc147",
+      "edge_type": "leads_to",
+      "from_change_id": "ffc3dc10-9789-4bac-ba65-529776c815c6",
+      "rationale": "Verify jump targets and omit recursion only on unconditional exits",
+      "to_change_id": "12d5155b-c457-4870-947c-3c85dfc97fea",
+      "weight": 1.0
+    },
     "8717d18412d6d9e33415": {
       "author": "Codex",
       "created_at": "2026-12-20T08:31:29.174874191+00:00",
@@ -2528,6 +2568,16 @@
       "from_change_id": "d0bcc2cd-1d64-4b42-b6d9-71071009db79",
       "rationale": "A generic twice callback, named functions, fields and static method references require no wrapper.",
       "to_change_id": "ccbbc1fc-bc5c-4f4b-9416-25baaac83b1d",
+      "weight": 1.0
+    },
+    "8cfe7a7dc6e2aa1814f1": {
+      "author": "Codex",
+      "created_at": "2026-12-20T09:24:17.401844641+00:00",
+      "edge_id": "8cfe7a7dc6e2aa1814f1",
+      "edge_type": "leads_to",
+      "from_change_id": "8a431323-3f42-466b-9d3a-bb6ce42b158a",
+      "rationale": "Remove redundant host reply selection while preserving the adapter contract",
+      "to_change_id": "4cb38570-7ceb-4619-aad5-f2a02a731779",
       "weight": 1.0
     },
     "8d189dd2f95455c8e4fe": {
@@ -4803,6 +4853,20 @@
       "title": "Reuse constructor layout proofs before emitting literal static structs",
       "updated_at": "2026-12-20T04:01:06.624449337+00:00"
     },
+    "12d5155b-c457-4870-947c-3c85dfc97fea": {
+      "author": "Codex",
+      "change_id": "12d5155b-c457-4870-947c-3c85dfc97fea",
+      "created_at": "2026-12-20T09:24:38.498612375+00:00",
+      "description": "The nested labelled continue revealed an unused function argument. Emit a conditional when no back edge exists. Verified post-test behavior on interpreter, Elixir, Python and Rust, all 14 frontend to_tmpl tests and seven strict CLI loop checks. Ten focused Plug and actor tests passed. All seven Plug outputs identical after loop changes. Shared inventory 50 matches, one IR-only check, 43 translation gaps, zero network deferrals. Clippy clean.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "6154e122990600cf0b6a00df9d6e87a253a2bff0"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Compile single-pass loop bodies without recursive bindings",
+      "updated_at": "2026-12-20T09:24:38.670123871+00:00"
+    },
     "13673664-6def-415a-83c3-482d23a22b46": {
       "author": "Codex",
       "change_id": "13673664-6def-415a-83c3-482d23a22b46",
@@ -6269,6 +6333,20 @@
       "title": "Reuse stable reads and repeated expressions in generated Elixir",
       "updated_at": "2026-12-19T21:20:17.683997096+00:00"
     },
+    "4cb38570-7ceb-4619-aad5-f2a02a731779": {
+      "author": "Codex",
+      "change_id": "4cb38570-7ceb-4619-aad5-f2a02a731779",
+      "created_at": "2026-12-20T09:24:16.999386884+00:00",
+      "description": "Use the same case analysis for ordinary function clauses and native replies. Accept only complete dispatch over the sealed interface, one nullary call per leaf and an exact match between each variant and the registered action. Preserve malformed reply errors by keeping only actual Plug cases.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "3357a4712cdbef14f35980d47ee2c8599d9b373e"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Share sealed variant dispatch between portable functions and adapter reply patterns",
+      "updated_at": "2026-12-20T09:24:17.204808329+00:00"
+    },
     "4cdac087-7069-4409-a1fe-0b84332160d9": {
       "author": "Codex",
       "change_id": "4cdac087-7069-4409-a1fe-0b84332160d9",
@@ -6527,6 +6605,20 @@
       "title": "How should local object state expire?",
       "updated_at": "2026-12-19T17:59:10.883892567+00:00"
     },
+    "56fe48b3-82fd-405a-8d8a-8754e28fb288": {
+      "author": "Codex",
+      "change_id": "56fe48b3-82fd-405a-8d8a-8754e28fb288",
+      "created_at": "2026-12-20T09:24:17.709456712+00:00",
+      "description": "114 portable tests on each backend, 126 Mix tests, 188 comparisons, and 502 upstream tests plus 76 doctests for each of two builds. Malformed replies preserve CaseClauseError.term and do not retry. Measured at most 0.01 reduction difference on four cases. Plug.Head matched 2316 metadata-disabled BEAM bytes, three other modules differed.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "15c3303555910e20129930bd44c82c20d125cccc"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify chunk reply ordering and native errors against Plug",
+      "updated_at": "2026-12-20T09:24:17.917934262+00:00"
+    },
     "5783aa5f-a496-4384-a918-1bd44b41aac0": {
       "author": "Codex",
       "change_id": "5783aa5f-a496-4384-a918-1bd44b41aac0",
@@ -6762,6 +6854,19 @@
       "status": "completed",
       "title": "Verify the complete Plug 1.18.1 cookie module and arbitrary byte round trips",
       "updated_at": "2026-12-20T01:32:09.194364323+00:00"
+    },
+    "5fef495a-b4f5-499b-b2dd-a08a1f3fefd3": {
+      "author": "Codex",
+      "change_id": "5fef495a-b4f5-499b-b2dd-a08a1f3fefd3",
+      "created_at": "2026-12-20T09:24:39.035502792+00:00",
+      "description": "Factor the three-action contract into a reusable proof. Preserve ok and more body tags and advance only on success. Pass error terms through, retain unknown reply exceptions and avoid re-invoking adapters. Keep upgrade not_supported distinct from other failures. Compare wire data, updated payloads, read counts and unchanged behavior for legacy manifests.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Reuse sealed native actions for body reader and adapter upgrade replies",
+      "updated_at": "2026-12-20T09:24:39.035502792+00:00"
     },
     "6094cdf4-40b0-4c96-baf4-85f31c1c1ccb": {
       "author": "Codex",
@@ -7746,9 +7851,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Move reply selection for chunk writes into Temper",
-      "updated_at": "2026-12-20T09:12:00.810675099+00:00"
+      "updated_at": "2026-12-20T09:24:16.724212200+00:00"
     },
     "8a88946a-b487-4d18-a3ef-1f59a67f020e": {
       "author": "Codex",
@@ -8473,9 +8578,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Handle source continue in post-tested loops in the shared frontend",
-      "updated_at": "2026-12-20T09:15:24.922636971+00:00"
+      "updated_at": "2026-12-20T09:24:18.523277634+00:00"
     },
     "a687f318-1151-4f62-8877-e89b476ab099": {
       "author": "Codex",
@@ -10640,6 +10745,20 @@
       "status": "completed",
       "title": "Represent ordered Plug headers as lists of native pairs",
       "updated_at": "2026-12-19T23:40:04.264830399+00:00"
+    },
+    "ffc3dc10-9789-4bac-ba65-529776c815c6": {
+      "author": "Codex",
+      "change_id": "ffc3dc10-9789-4bac-ba65-529776c815c6",
+      "created_at": "2026-12-20T09:24:18.700098756+00:00",
+      "description": "Reusing the ordinary while label preserves nested continue targets. Skip the test only on initial entry, clear the flag before body work and do not duplicate the condition. Preserve simple DoWhile for loops without a continue. A bare DoWhile with continue is unsupported on Python.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "8ead83d51f113c88d6a9a8484763f5674af5ca49"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Preserve post-tested continue through a guarded first iteration",
+      "updated_at": "2026-12-20T09:24:18.863915295+00:00"
     }
   },
   "tags": {},

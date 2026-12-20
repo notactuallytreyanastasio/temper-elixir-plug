@@ -9,7 +9,7 @@ for each architectural decision.
 | Area | Current evidence | Remaining release criterion |
 | --- | --- | --- |
 | Language semantics | [94 shared cases](tests/conformance.tsv) with 50 interpreter and Elixir matches including all seven mandatory cases, one IR-only match and 43 translation gaps | Resolve or justify each gap, then check coverage beyond this testkit inventory. |
-| Plug interop | 33 generated host modules, 108 portable functions, 187 local comparisons, 502 upstream tests and 76 doctests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
+| Plug interop | 33 generated host modules, 109 portable functions, 188 local comparisons, 502 upstream tests and 76 doctests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
 | Types and control flow | Sealed struct clauses, protocols with inherited properties and default methods, native functional interfaces, shared checks for nested host callbacks | Cover optional and bubbling callbacks, general dispatch, typed cross-module imports, stateful callbacks and errors. Test warnings on supported Elixir releases. |
 | OTP | Opt-in local actor demo and a supervised Plug upload service with ownership transfer and cleanup tests | Map supported semantics to RFC 665 and test lifecycle and failure cases under concurrency. |
 | Code generation | Local value replacement, branch bounds for integer offsets, explicit shared state, native ExUnit | Verify aliasing and exceptional paths against the interpreter. Compare generated code with idiomatic Elixir. |
@@ -18,9 +18,9 @@ for each architectural decision.
 
 ## Next Plug work
 
-1. Port the remaining chunk reply transitions. The host decodes the
-   adapter tuples. Preserve updated payloads across skipped writes and
-   return error tuples unchanged. Retain the single-call cost on success.
+1. Generalize native result handling beyond chunk replies. Check body
+   reads and upgrade callbacks for repeated state transitions and preserve
+   payload ownership, error shapes and single adapter invocation.
 2. Move more connection transitions out of Elixir templates. Support
    shared mutable captures and outer assignments in block expressions
    beyond the private accumulator cases.
@@ -79,9 +79,13 @@ and raises overflow before checking control bytes. Adapter argument
 lists and result tags stay in the [binding generator](src/bindings.rs).
 The [chunk policy](examples/plug/src/transport.temper) specializes to
 head-first native clauses. The [chunk benchmark](examples/plug/README.md#chunk-benchmark)
-matched Plug reductions on four paths. Local checks cover 10,000 empty
+measured a difference of at most 0.01 reductions per call from Plug
+on four paths. Local checks cover 10,000 empty
 elements, 500 nested lists, improper binary tails and payload changes.
-Chunk reply decoding and owner notification still use [host code](src/send_resp.ex).
+A sealed `ChunkReply` selector compiles to a single adapter call with
+native reply patterns. Opaque reasons and malformed replies are compared
+against Plug. The host still defines adapter tuple layouts, connection
+updates and owner notification.
 
 ## Early returns
 
@@ -103,9 +107,11 @@ regressions exercise eager argument snapshots, successive increments
 and decrements, and nested short-circuit updates with a shared log.
 A third regression exercises repeated tests, including the final failed
 comparison, two updates in one comparison, a shared log, short-circuit
-gating and early exits. The frontend still rejects `continue` in a
-source `do … while` loop. Other lazy value expressions and general
-assignments inside expression blocks remain open.
+gating and early exits. A fourth checks that a labelled `continue`
+reaches the post-test from an inner loop and that `break` skips it.
+The same post-test fixture passed on the interpreter, Elixir, Python
+and Rust. Other lazy value expressions and general assignments inside
+expression blocks remain open.
 
 ## Collection coverage
 
