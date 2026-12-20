@@ -100,13 +100,7 @@ defp serve(conn, opts, path, stat, encoding, filename, ranges) do
       conn = Conn.put_resp_header(conn, "accept-ranges", "bytes")
       conn = if encoding, do: Conn.put_resp_header(conn, "content-encoding", encoding), else: conn
 
-      headers =
-        case opts.headers do
-          {mod, fun, args} -> apply(mod, fun, [conn | args])
-          values -> values
-        end
-
-      conn = Conn.merge_resp_headers(conn, headers)
+      conn = merge_static_headers(conn, opts.headers)
 
       case interval(ranges, stat.size) do
         :whole ->
@@ -120,6 +114,12 @@ defp serve(conn, opts, path, stat, encoding, filename, ranges) do
       end
   end
 end
+
+defp merge_static_headers(conn, {mod, fun, args}) do
+  merge_static_headers(conn, apply(mod, fun, [conn | args]))
+end
+
+defp merge_static_headers(conn, headers), do: Conn.merge_resp_headers(conn, headers)
 
 defp vary(conn, %{encodings: []}), do: conn
 defp vary(conn, _), do: Conn.prepend_resp_headers(conn, [{"vary", "Accept-Encoding"}])
