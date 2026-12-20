@@ -1810,6 +1810,16 @@
       "to_change_id": "f88d76bd-50d4-47c5-9888-8a378a8e0e2f",
       "weight": 1.0
     },
+    "43c443a3fa71fae7b931": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:24:37.028807762+00:00",
+      "edge_id": "43c443a3fa71fae7b931",
+      "edge_type": "leads_to",
+      "from_change_id": "94bf8d74-e245-450b-9bae-53ed9a5dce2f",
+      "rationale": "Check delivery and failure propagation together",
+      "to_change_id": "b41ca08b-c2f8-4417-893c-865ffc4852de",
+      "weight": 1.0
+    },
     "4457d0f40715809d37a7": {
       "author": "Codex",
       "created_at": "2026-12-20T05:49:21.591945601+00:00",
@@ -4990,6 +5000,16 @@
       "to_change_id": "0741d559-5bde-469d-948e-41b476460b42",
       "weight": 1.0
     },
+    "b0c784826d166de92aa5": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:24:38.006830129+00:00",
+      "edge_id": "b0c784826d166de92aa5",
+      "edge_type": "leads_to",
+      "from_change_id": "b41ca08b-c2f8-4417-893c-865ffc4852de",
+      "rationale": "Cover failures within the delivery process",
+      "to_change_id": "426d541d-46db-45e7-a925-3e2e91cb5c40",
+      "weight": 1.0
+    },
     "b1edf17f51ae79722c9f": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T22:01:57.692685023+00:00",
@@ -6108,6 +6128,16 @@
       "from_change_id": "db173dcf-488a-43d5-9316-a33b801bfdf2",
       "rationale": "Validate both default status conversion and compile-time overrides",
       "to_change_id": "173c08c2-5d95-458f-aab4-93c44748fe2a",
+      "weight": 1.0
+    },
+    "dd0d3b3ddcf0f415ed0e": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:23:06.681029590+00:00",
+      "edge_id": "dd0d3b3ddcf0f415ed0e",
+      "edge_type": "leads_to",
+      "from_change_id": "f9321a0e-f2e9-42fe-879c-8235d8935849",
+      "rationale": "Observe externally visible consequences before and after send",
+      "to_change_id": "94bf8d74-e245-450b-9bae-53ed9a5dce2f",
       "weight": 1.0
     },
     "dd72c15df76a2748a603": {
@@ -9653,6 +9683,19 @@
       "title": "Split CSRF request, host matching and response policy from connection and token operations",
       "updated_at": "2026-12-20T12:40:16.548960132+00:00"
     },
+    "426d541d-46db-45e7-a925-3e2e91cb5c40": {
+      "author": "Codex",
+      "change_id": "426d541d-46db-45e7-a925-3e2e91cb5c40",
+      "created_at": "2026-12-20T18:24:37.749958552+00:00",
+      "description": "Compare retained connection changes, callback side effects, exception details and recovery before the adapter sends.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Check wrapped failures and exceptions during before-send callbacks",
+      "updated_at": "2026-12-20T18:24:37.749958552+00:00"
+    },
     "42890873-bbf8-41a2-8fde-c14a814c21b6": {
       "author": "Codex",
       "change_id": "42890873-bbf8-41a2-8fde-c14a814c21b6",
@@ -12793,6 +12836,19 @@
       "title": "Verified replacement lowering and measured four reproducible upstream BEAM mismatches",
       "updated_at": "2026-12-20T06:46:39.829224941+00:00"
     },
+    "94bf8d74-e245-450b-9bae-53ed9a5dce2f": {
+      "author": "Codex",
+      "change_id": "94bf8d74-e245-450b-9bae-53ed9a5dce2f",
+      "created_at": "2026-12-20T18:23:05.699711030+00:00",
+      "description": "Run identical failures on reference and generated connections. Compare status, headers, body, re-raised term, handler invocation, callback order and number of sent messages.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Exercise public error handlers with an ordered callback trace and real sent notifications",
+      "updated_at": "2026-12-20T18:23:06.952230050+00:00"
+    },
     "94e1b107-de98-45a5-b957-c84f3f4257b2": {
       "author": "Codex",
       "change_id": "94e1b107-de98-45a5-b957-c84f3f4257b2",
@@ -13963,6 +14019,20 @@
       "status": "completed",
       "title": "Port Plug.Conn.upgrade_adapter with explicit payload replacement and state checks",
       "updated_at": "2026-12-20T02:10:45.273332867+00:00"
+    },
+    "b41ca08b-c2f8-4417-893c-865ffc4852de": {
+      "author": "Codex",
+      "change_id": "b41ca08b-c2f8-4417-893c-865ffc4852de",
+      "created_at": "2026-12-20T18:24:36.788717431+00:00",
+      "description": "250 host and 89 native checks passed. Before sending, the custom error gets 422 and throw and exit get 500. After sending, 202 remains final. Original failures propagate, callbacks run in reverse order and the caller sees one sent notification.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "f2c700ea6b0542074493848d3ad762d1a2497972"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Error handlers match Plug across six failure scenarios per Mix consumer",
+      "updated_at": "2026-12-20T18:24:37.415091751+00:00"
     },
     "b459e5f1-2c9f-4255-b044-c6fcc99dfe2f": {
       "author": "Codex",
@@ -16653,9 +16723,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Compare errors before and after response delivery in Plug pipelines",
-      "updated_at": "2026-12-20T18:22:47.797419438+00:00"
+      "updated_at": "2026-12-20T18:24:37.595675729+00:00"
     },
     "f98ca93a-7f7f-4085-ac24-200fc02e36e8": {
       "author": "Codex",
