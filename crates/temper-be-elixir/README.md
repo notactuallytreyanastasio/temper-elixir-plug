@@ -185,11 +185,44 @@ overwrite a nested class. It checks identity comparisons across the library,
 including tests. A comparison in the caller can require a `temper_id` in
 the defining module. An `@auto("==")` method still compares fields.
 
-Imported classes currently require immutable scalar fields, no type
-parameters and no supertypes. Functions and methods can take and return
-exported classes and scalars, including nullable forms of both. They must
-be non-generic, non-bubbling and state-free. Void results are supported.
-Mutable classes and imported protocols remain open.
+Imported classes require immutable scalar fields and no type parameters.
+They can implement exported interfaces. Functions and methods can take
+and return exported classes, interfaces and scalars, including nullable
+forms. They must be non-generic, non-bubbling and state-free. Void
+results are supported.
+
+### Imported protocols
+
+The [object literal fixture](../temper-funtests/cases/classes/object-literals/)
+puts a local `Person` and an imported `Circle` in one list. The dependency
+declares `Stringable`. The root module implements that same protocol
+for its own struct. Both explicit and inferred constructors participate.
+
+```temper
+let { Circle, Rectangle, Stringable } = import("./extra-class");
+let person2 = { name: "Bob", age: 45 };
+let circle2 = { radius: 1 };
+```
+
+The generated root module includes this implementation.
+
+```elixir
+defimpl Temper.ObjectLiterals.ExtraClass.Stringable, for: Person do
+  def to_string_(receiver), do: Person.to_string_(receiver)
+end
+```
+
+Dispatch uses the declaring module even when the caller imports an
+alias. The same lookup drives `is` and `as`. A public field can satisfy
+a getter, and a default method can call an override on the receiver.
+A test-only implementation disables Mix consolidation in the test
+environment. Production builds still consolidate the protocol.
+
+Imported interfaces currently require ordinary instance methods or
+properties, no interface parents or type parameters, and no optional
+method arguments. Empty markers have no protocol for runtime checks.
+Implementations that need a heap argument are rejected because the
+dependency has already defined the protocol without that argument.
 
 ### Imported defaults
 
@@ -1197,7 +1230,7 @@ The compiler generates host-facing callback modules from an optional
 - Static-only interfaces generate ordinary modules. Interfaces that mix
   static and instance members, optional interface arguments, nonconstant
   static initializers, exported mutable module state,
-  imported classes and module values, most core and
+  imported mutable classes and runtime module initializers, most core and
   standard library APIs, generators and async functions
   remain open. Unsupported reachable nodes produce translation errors. Check the source location when available.
 
