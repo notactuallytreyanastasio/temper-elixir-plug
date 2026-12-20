@@ -99,8 +99,16 @@ defmodule CowboyHTTPTest do
 
           # Every byte value, spanning multiple TLS records and request chunks.
           large = :binary.copy(:erlang.list_to_binary(Enum.to_list(0..255)), 512)
+
           for framing <- [:fixed, :chunked], payload <- [<<0, 13, 10, 128>>, large] do
             stream(transport, client, port, framing, payload)
+          end
+
+          for framing <- [:fixed, :chunked] do
+            disconnect(transport, client, port, framing)
+
+            assert post(transport, client, port, "/echo/42") ==
+                     {"HTTP/1.1 201 Created", "42:hello world"}
           end
 
           assert post(transport, client, port, "/bad-query") ==
@@ -113,6 +121,48 @@ defmodule CowboyHTTPTest do
   end
 
   defp stream(transport, client, port, framing, payload) do
+    with_stream(transport, client, port, framing, payload, fn socket, tail ->
+      :ok = transport.send(socket, tail)
+      size = Integer.to_string(byte_size(payload) + 2, 16)
+
+      assert read(transport, socket, "") ==
+               <<size::binary, "\r\n", payload::binary, 0, 255, "\r\n0\r\n\r\n">>
+    end)
+  end
+
+  def observe_stream(_event, _measurements, %{worker: worker}, {observer, ref}) do
+    send(observer, {ref, worker})
+  end
+
+  defp disconnect(transport, client, port, framing) do
+    ref = make_ref()
+
+    :ok =
+      :telemetry.attach(
+        ref,
+        [:echo_router, :stream, :reading],
+        &__MODULE__.observe_stream/4,
+        {self(), ref}
+      )
+
+    try do
+      # Monitor before with_stream closes the socket. Neither the remaining
+      # content-length bytes nor the terminal chunk reach the server.
+      {worker, monitor} =
+        with_stream(transport, client, port, framing, <<0, 13, 10, 128>>, fn _, _ ->
+          assert_receive {^ref, worker}, 5000
+          monitor = Process.monitor(worker)
+          assert Process.alive?(worker)
+          {worker, monitor}
+        end)
+
+      assert_receive {:DOWN, ^monitor, :process, ^worker, :shutdown}, 5000
+    after
+      :ok = :telemetry.detach(ref)
+    end
+  end
+
+  defp with_stream(transport, client, port, framing, payload, on_echo) do
     {header, head, tail} =
       case framing do
         :fixed ->
@@ -141,10 +191,7 @@ defmodule CowboyHTTPTest do
       # Neither TCP nor TLS preserves write boundaries.
       first = <<"2\r\n", 255, 1, "\r\n">>
       assert read_prefix(transport, socket, prefix, byte_size(first)) == first
-      :ok = transport.send(socket, tail)
-      size = Integer.to_string(byte_size(payload) + 2, 16)
-      assert read(transport, socket, "") ==
-               <<size::binary, "\r\n", payload::binary, 0, 255, "\r\n0\r\n\r\n">>
+      on_echo.(socket, tail)
     after
       transport.close(socket)
     end

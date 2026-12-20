@@ -21,6 +21,8 @@ defmodule EchoRouter do
     conn = Plug.Conn.put_resp_header(conn, "content-type", "application/octet-stream")
     %Plug.Conn{state: :chunked} = conn = Plug.Conn.send_chunked(conn, 200)
     {:ok, conn} = Plug.Conn.chunk(conn, first)
+    # Emit from the request process itself, after the response has started.
+    :telemetry.execute([:echo_router, :stream, :reading], %{}, %{worker: self()})
     {:ok, last, conn} = Plug.Conn.read_body(conn)
     {:ok, ^conn} = Plug.Conn.chunk(conn, [[], ""])
     {:ok, conn} = Plug.Conn.chunk(conn, [last, [0, 255]])
