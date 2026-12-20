@@ -2024,6 +2024,70 @@ export let read(item: Metric): Int { item.value }
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_imports_keep_same_named_protocols_distinct_between_dependencies() {
+    let files = [
+        (
+            "left/main.temper",
+            "export interface Label { public text(): String; }",
+        ),
+        (
+            "right/main.temper",
+            "export interface Label { public text(): String; }",
+        ),
+        (
+            "messages/main.temper",
+            r#"
+let { Label as Left } = import("../left");
+let { Label as Right } = import("../right");
+export class First() extends Left {
+  public text(): String { "first" }
+}
+export class Second() extends Right {
+  public text(): String { "second" }
+}
+export let first(): Left { new First() }
+export let second(): Right { new Second() }
+"#,
+        ),
+        (
+            "main.temper",
+            r#"
+let { Label as Left } = import("./left");
+let { Label as Right } = import("./right");
+let { first, second } = import("./messages");
+export let describe(item: AnyValue): String {
+  if (item is Left) {
+    "left ${item.text()}"
+  } else if (item is Right) {
+    "right ${item.text()}"
+  } else {
+    "unknown"
+  }
+}
+test("protocol identity") {
+  assert(describe(first()) == "left first");
+  assert(describe(second()) == "right second");
+  assert(describe("label") == "unknown");
+}
+"#,
+        ),
+    ];
+    with_library("elixir-import-peers", &files, |dir| {
+        let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_eq!(code, 0, "{out}{err}");
+        let root = Path::new(dir).join("temper.out/elixir/a");
+        let mix = fs::read_to_string(root.join("mix.exs")).unwrap();
+        assert!(!mix.contains("consolidate_protocols"));
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_imports_reject_mutable_classes_and_nested_module_conflicts() {
     for (path, source, class, error) in [
         (
