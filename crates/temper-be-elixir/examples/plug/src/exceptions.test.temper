@@ -39,8 +39,8 @@ test("CSRF failures carry distinct messages and forbid the request") {
   let origin = invalidCrossOriginRequestErrorDefaults();
   assert(token.key == 403);
   assert(origin.key == 403);
-  assert(token.value.indexOf("\n\n  * The session") != null);
-  assert(token.value.indexOf("'x-csrf-token'") != null);
-  assert(origin.value.indexOf("<script>") != null);
+  assert(token.value.indexOf("\n\n  * The session") is StringIndex);
+  assert(token.value.indexOf("'x-csrf-token'") is StringIndex);
+  assert(origin.value.indexOf("<script>") is StringIndex);
   assert(origin.value != token.value);
 }
