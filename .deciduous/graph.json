@@ -2160,6 +2160,16 @@
       "to_change_id": "1f00d8e6-942a-4820-b56d-21d41b83270d",
       "weight": 1.0
     },
+    "62d6d8c1de6b4210260c": {
+      "author": "Codex",
+      "created_at": "2026-12-20T15:24:40.183372727+00:00",
+      "edge_id": "62d6d8c1de6b4210260c",
+      "edge_type": "leads_to",
+      "from_change_id": "be76811d-cecc-49a0-9c8b-0fb2a1afc948",
+      "rationale": "Verified exceptional values and checked all matrix diagnostics",
+      "to_change_id": "9eda695b-efe7-47e9-af0e-e2939e37ea5b",
+      "weight": 1.0
+    },
     "63129016c8b3acb16a3f": {
       "author": "Codex",
       "created_at": "2026-12-20T12:40:16.742594858+00:00",
@@ -3558,6 +3568,16 @@
       "from_change_id": "5d9efe14-7537-4ae8-b034-01fb4b527121",
       "rationale": "Use verified opaque callbacks for another complete middleware module.",
       "to_change_id": "91a48eb1-fac4-4002-9d3b-8d198f6019c7",
+      "weight": 1.0
+    },
+    "927e31e80cbc943bf865": {
+      "author": "Codex",
+      "created_at": "2026-12-20T15:24:12.207953956+00:00",
+      "edge_id": "927e31e80cbc943bf865",
+      "edge_type": "leads_to",
+      "from_change_id": "2af768ad-f048-406d-8f8a-fee4f82bca98",
+      "rationale": "Nonfinite values are observable in both float fixtures",
+      "to_change_id": "be76811d-cecc-49a0-9c8b-0fb2a1afc948",
       "weight": 1.0
     },
     "92b4ad315a7cc2b93263": {
@@ -5148,6 +5168,16 @@
       "from_change_id": "8af692d9-4dba-4da5-b305-5ec9f4ec0f71",
       "rationale": "Verified in shared or Plug regressions",
       "to_change_id": "90d3c6f0-0c30-438c-82b7-d28e647bff4c",
+      "weight": 1.0
+    },
+    "db72cca318745ccc6eea": {
+      "author": "Codex",
+      "created_at": "2026-12-20T15:24:40.833136831+00:00",
+      "edge_id": "db72cca318745ccc6eea",
+      "edge_type": "leads_to",
+      "from_change_id": "9eda695b-efe7-47e9-af0e-e2939e37ea5b",
+      "rationale": "String parsing exposed the next unsupported operation in libraries",
+      "to_change_id": "cad6bd0a-b30e-42a9-890f-3f25dfd691c9",
       "weight": 1.0
     },
     "dc464b7010fe673070ca": {
@@ -7460,9 +7490,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Close shared Float64 gaps starting with String.toFloat64 and Float64.near",
-      "updated_at": "2026-12-20T15:13:54.612572719+00:00"
+      "updated_at": "2026-12-20T15:24:40.335688005+00:00"
     },
     "2b5b2faa-d8d2-48d5-9bc4-eb214ebbb1f0": {
       "author": "Codex",
@@ -11258,6 +11288,20 @@
       "title": "Resolve cookie attributes in Temper with opaque generic maps and ordered option pairs",
       "updated_at": "2026-12-20T01:45:12.351788250+00:00"
     },
+    "9eda695b-efe7-47e9-af0e-e2939e37ea5b": {
+      "author": "Codex",
+      "change_id": "9eda695b-efe7-47e9-af0e-e2939e37ea5b",
+      "created_at": "2026-12-20T15:24:40.030975179+00:00",
+      "description": "Full backend tests with TEMPER_ELIXIR_NET=1 passed. Of 94 cases 56 match both targets, one is IR-only and 37 remain translation gaps. Both generated float fixtures ran without warnings. Three CLI tests passed including strict grammar, nonfinite operations, ties and tolerance probes. The portable Plug suite passed all 150 tests per target. Strict Clippy and formatting passed. Libraries now reaches a nonconstant static property.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "f765c1d40dc237c63b538f08c9f795bb02f08566"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Two new shared Float64 cases pass with strict native edge regressions",
+      "updated_at": "2026-12-20T15:24:40.493489785+00:00"
+    },
     "9ee30b15-ffd8-4a1a-b6e9-252fffd3f094": {
       "author": "Codex",
       "change_id": "9ee30b15-ffd8-4a1a-b6e9-252fffd3f094",
@@ -12213,6 +12257,20 @@
       "title": "Exercise 19 upstream parser cases and the generated method override pipeline",
       "updated_at": "2026-12-20T02:34:15.637387241+00:00"
     },
+    "be76811d-cecc-49a0-9c8b-0fb2a1afc948": {
+      "author": "Codex",
+      "change_id": "be76811d-cecc-49a0-9c8b-0fb2a1afc948",
+      "created_at": "2026-12-20T15:24:11.944650480+00:00",
+      "description": "BEAM rejects NaN and infinities. Preserve interpreter total ordering, saturation, bubbling on division by signed zero and invalid JSON numbers, default tolerances and signed zero. Use explicit conversion and arithmetic helpers on demand. Avoid unused private dispatch clauses under Elixir inference. Expose the representation in the native interop docs. OTP libm and compensated log1p/expm1 do not promise identical final bits across platforms.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "f4aa1bee8015e4f54da375c70902f1f4719fb87f"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Represent exceptional Float64 results with three atoms alongside native finite floats",
+      "updated_at": "2026-12-20T15:24:12.378689335+00:00"
+    },
     "be8c2606-e178-49d8-9d19-210ccf2b78d8": {
       "author": "Codex",
       "change_id": "be8c2606-e178-49d8-9d19-210ccf2b78d8",
@@ -12731,6 +12789,19 @@
       "status": "pending",
       "title": "Support private and aliased ListBuilder instances in class workloads",
       "updated_at": "2026-12-20T04:02:22.358112446+00:00"
+    },
+    "cad6bd0a-b30e-42a9-890f-3f25dfd691c9": {
+      "author": "Codex",
+      "change_id": "cad6bd0a-b30e-42a9-890f-3f25dfd691c9",
+      "created_at": "2026-12-20T15:24:40.645947315+00:00",
+      "description": "Inspect Casing.last initialized by private Casing.named in temper-be-testkit/programs/libraries.temper.md. Preserve initialization order, construction effects and identity while extending compiler support. Do not execute arbitrary initializers at each read. Cover unsafe variants and advance the full matrix. Continue Plug compatibility template reduction, especially Unfetched, and real transport coverage.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Prove safe static factory initialization in the shared libraries case",
+      "updated_at": "2026-12-20T15:24:40.645947315+00:00"
     },
     "cae21336-1667-4c90-9390-78d364e6487e": {
       "author": "Codex",
