@@ -16,7 +16,7 @@ classes-setters	pass
 classes-static-properties	pass
 classes-static-properties-scope	pass
 classes-write-back-through-field	pass
-imports-types	Elixir imports require functions or scalar constants without runtime initialization or tests
+imports-types	pass
 interfaces-empty	pass
 interfaces-pure-virtual	pass
 control-flow-bubble	pass
@@ -51,7 +51,7 @@ types-int-shifty	pass
 types-list-reduce	pass
 types-map	pass
 algos-myers-diff	pass
-classes-object-literals	Elixir imports require functions or scalar constants without runtime initialization or tests
+classes-object-literals	Elixir imports require functions, scalar constants or immutable classes without runtime initialization or tests
 control-flow-loops	pass
 interfaces-property-members	pass
 semantics-constness	pass
@@ -76,7 +76,7 @@ classes	TypeValue
 nullables	pass
 generics	pass
 functions	function literal capturing a reassigned or recursive binding
-defaults	Elixir imports require functions or scalar constants without runtime initialization or tests
+defaults	unsupported Elixir import signature for wrap
 module-state	non-literal or mutable module binding
 operators	pass
 string-order	pass

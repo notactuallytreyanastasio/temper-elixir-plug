@@ -43,7 +43,7 @@ impl Generator<'_> {
             }
             New { ctor, .. } => snake_case(self.names.get(self.p.decls.get(ctor).owner)),
             CallFunction { callee, .. } => self.names.get(callee).to_owned(),
-            CallMethod { method, .. } if self.local_member(method) => {
+            CallMethod { method, .. } if self.available_member(method) => {
                 self.names.get(method).to_owned()
             }
             FunctionLiteral { decl, .. } if self.effects.handlers.contains(&decl) => {

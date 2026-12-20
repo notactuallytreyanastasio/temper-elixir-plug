@@ -1478,7 +1478,7 @@ end"#
                     self.eval(value, lines)?
                 ))
             }
-            GetStatic { target } if self.local_member(target) => {
+            GetStatic { target } if self.available_member(target) => {
                 Ok(format!("{}()", self.member_name(target)))
             }
             GetStatic { target } if self.qname(target) == "core.type Float64.pi" => {
@@ -1493,7 +1493,7 @@ end"#
             GetStatic { target } if self.qname(target) == "core.type String.begin" => {
                 Ok("0".into())
             }
-            CallFunction { callee, args, .. } if self.local_member(callee) => {
+            CallFunction { callee, args, .. } if self.available_member(callee) => {
                 self.call_member(callee, None, args, lines)
             }
             This {} => Ok(self.receiver.into()),
@@ -1564,8 +1564,10 @@ end"#
                 };
                 Ok(format!("elem({}, {index})", self.eval(object, lines)?))
             }
-            New { ctor, args, .. } if self.local_member(ctor) => self.construct(ctor, args, lines),
-            GetField { field, object } if self.local_member(field) => {
+            New { ctor, args, .. } if self.available_member(ctor) => {
+                self.construct(ctor, args, lines)
+            }
+            GetField { field, object } if self.available_member(field) => {
                 self.read_field(field, object, lines)
             }
             CallMethod {
@@ -1573,7 +1575,9 @@ end"#
                 receiver,
                 args,
                 ..
-            } if self.local_member(method) => self.call_member(method, Some(receiver), args, lines),
+            } if self.available_member(method) => {
+                self.call_member(method, Some(receiver), args, lines)
+            }
             GetModuleLet { target } if self.main_local(target) => Ok(self.local_read(target)),
             GetModuleLet { target }
                 if self.imports.symbols.contains_key(&target)
@@ -1583,7 +1587,7 @@ end"#
             }
             Local { local } => Ok(self.local_read(local)),
             FunctionRef { target }
-                if self.local_member(target) || self.available_function(target) =>
+                if self.available_member(target) || self.available_function(target) =>
             {
                 let sig = self
                     .p
@@ -1596,7 +1600,7 @@ end"#
                         "capture requiring state, optional arguments or bubbles",
                     ));
                 }
-                let name = if self.local_member(target) {
+                let name = if self.available_member(target) {
                     self.member_name(target)
                 } else {
                     self.root_name(target)

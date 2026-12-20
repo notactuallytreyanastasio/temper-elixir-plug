@@ -1826,6 +1826,98 @@ console.log("${adjust(4)} ${callback()(5)}");
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_imports_resolve_class_owners_and_identity() {
+    let files = [
+        (
+            "models/main.temper",
+            r#"export class Token(public x: Int) {
+  public twice(): Int { x + x }
+}"#,
+        ),
+        ("other/main.temper", "export class Token(public x: Int) {}"),
+        (
+            "main.temper",
+            r#"
+let { Token as Key } = import("./models");
+let { Token as Other } = import("./other");
+export let same(a: Key?, b: Key?): Boolean { a == b }
+test("class imports") {
+  let a = new Key(21);
+  assert(same(a, a));
+  assert(!same(a, new Key(21)));
+  assert(a.twice() == 42);
+  assert(new Other(5).x == 5);
+}
+"#,
+        ),
+    ];
+    with_library("elixir-class-imports", &files, |dir| {
+        let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_eq!(code, 0, "{out}{err}");
+        let root = Path::new(dir).join("temper.out/elixir/a");
+        let text = fs::read_to_string(root.join("lib/main.ex")).unwrap();
+        let (models, other) = text.split_once("defmodule Temper.A.Other do").unwrap();
+        assert!(models.contains("defstruct [:temper_id, :x]"), "{text}");
+        assert!(other.contains("defstruct [:x]"), "{text}");
+        assert_eq!(text.matches("make_ref()").count(), 1, "{text}");
+        let tests = fs::read_to_string(root.join("test/main_test.exs")).unwrap();
+        for call in [
+            "Temper.A.Models.Token.new(21)",
+            "Temper.A.Models.Token.twice(a)",
+            "Temper.A.Other.Token.new(5)",
+        ] {
+            assert!(tests.contains(call), "{tests}");
+        }
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_imports_reject_mutable_classes_and_nested_module_conflicts() {
+    for (path, source, class, error) in [
+        (
+            "other",
+            r#"let { Entry } = import("./models");
+let { one } = import("./other");
+export let value(): Int { new Entry(one()).x }"#,
+            "export class Entry(public var x: Int) {}",
+            "unsupported Elixir import class Entry",
+        ),
+        (
+            "models/entry",
+            r#"let { Entry } = import("./models");
+let { one } = import("./models/entry");
+export let value(): Int { new Entry(one()).x }"#,
+            "export class Entry(public x: Int) {}",
+            "duplicate Elixir dependency module Temper.A.Models.Entry",
+        ),
+    ] {
+        with_library(
+            "elixir-class-import-errors",
+            &[
+                ("main.temper", source),
+                ("models/main.temper", class),
+                (
+                    &format!("{path}/main.temper"),
+                    "export let one(): Int { 1 }",
+                ),
+            ],
+            |dir| {
+                let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+                assert_ne!(code, 0, "{out}{err}");
+                assert!(format!("{out}{err}").contains(error), "{out}{err}");
+            },
+        );
+    }
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_imports_follow_frontend_initializer_order() {
     // Temper schedules the assignment before both exports, including first.
     let files = [

@@ -16,7 +16,7 @@ impl Generator<'_> {
         // The frontend rejects checks that introduce type arguments.
         // Like the interpreter, compare the class declaration at runtime.
         // All instantiations share the same Elixir struct module.
-        if !self.local_class(d) {
+        if !self.available_class(d) {
             return Err(self.unsupported(id, "external or interface type check"));
         }
         Ok(self.module_name(d))
@@ -42,7 +42,7 @@ impl Generator<'_> {
             || !matches!(n.get(value), Node::Local { .. })
             || self.p.decls.get(field).owner != class
             || self.mutable(field)
-            || !self.local_class(class)
+            || !self.available_member(field)
         {
             return None;
         }
@@ -67,6 +67,9 @@ impl Generator<'_> {
         if self.class == Some(decl) {
             return "__MODULE__".into();
         }
+        if let Some(name) = self.imports.classes.get(&decl) {
+            return format!("{}{name}", self.module_prefix("Temper"));
+        }
         let name = self.names.get(decl);
         let mut modules = self.modules.borrow_mut();
         if !modules.defined.contains(&decl) {
@@ -75,9 +78,13 @@ impl Generator<'_> {
         name.into()
     }
 
-    pub(super) fn local_member(&self, member: DeclId) -> bool {
+    pub(super) fn available_member(&self, member: DeclId) -> bool {
         let owner = self.p.decls.get(member).owner;
-        self.local_class(owner)
+        if self.imports.classes.contains_key(&owner) {
+            let facts = self.p.decls.get(member).facts;
+            return !facts.contains(Facts::PRIVATE) && !facts.contains(Facts::PROTECTED);
+        }
+        self.available_class(owner)
             || (self.p.is_virtual(member)
                 && !self.p.decls.get(owner).facts.contains(Facts::FUN)
                 && self.current.all_items().any(
@@ -85,10 +92,12 @@ impl Generator<'_> {
                 ))
     }
 
-    fn local_class(&self, owner: DeclId) -> bool {
-        self.current
-            .all_items()
-            .any(|id| matches!(self.p.nodes.get(id), Node::Class { decl, .. } if decl == owner))
+    fn available_class(&self, owner: DeclId) -> bool {
+        self.imports.classes.contains_key(&owner)
+            || self
+                .current
+                .all_items()
+                .any(|id| matches!(self.p.nodes.get(id), Node::Class { decl, .. } if decl == owner))
     }
 
     // Calls within the defining class must be local to reach defp.
@@ -179,7 +188,7 @@ impl Generator<'_> {
         value: NodeId,
         lines: &mut Vec<String>,
     ) -> Code {
-        if !self.local_member(field) || !self.mutable(field) {
+        if !self.available_member(field) || !self.mutable(field) {
             return Err(self.unsupported(id, "field assignment outside a supported constructor"));
         }
         Ok(format!(

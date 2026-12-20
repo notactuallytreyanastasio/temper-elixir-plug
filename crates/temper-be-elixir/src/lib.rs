@@ -89,6 +89,7 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
     let root = format!("Temper.{alias}");
     let names = naming::assign_qualified(&p, &names::RULES)?;
     let mut imports = imports::Imports::default();
+    let identity = state::Identity::analyze(&p);
     let mut text = String::new();
     for (index, module) in p.modules.iter().enumerate() {
         let entry = index + 1 == p.modules.len();
@@ -170,7 +171,7 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
             needs_wrap: &std::cell::Cell::new(false),
         };
         // Reuse the exact private list patterns used by code generation.
-        let effects = state::Effects::analyze(&p, module, &analysis);
+        let effects = state::Effects::analyze(&p, module, &analysis, &identity);
         let generator = translate::Generator {
             ordered_maps: &analysis.ordered_map_locals(module),
             effects: &effects,
@@ -181,6 +182,7 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
             let exports = imports::Imports::exports(&generator)?;
             text.push_str(&generator.dependency(module)?);
             text.push('\n');
+            imports.register_classes(&p, module, &alias, &names)?;
             for decl in exports {
                 imports.symbols.insert(decl, alias.clone());
             }

@@ -106,8 +106,43 @@ fn provider(p: &Program, members: temper_tmpl::Kids, method: DeclId) -> Option<D
     matches.next().is_none().then_some(target)
 }
 
+// A caller can observe identity even when the defining module never
+// compares instances. Collect observations once, including test roots.
+#[derive(Default)]
+pub struct Identity {
+    compared: HashSet<DeclId>,
+    unknown: bool,
+}
+
+impl Identity {
+    pub fn analyze(p: &Program) -> Self {
+        let mut result = Self::default();
+        for root in p.modules.iter().flat_map(Module::roots) {
+            walk(p, root, &mut |id| {
+                // User-defined and synthesized == are ordinary calls.
+                if let Node::Identical { left, right } = p.nodes.get(id) {
+                    for operand in [left, right] {
+                        match nominal_decl(p, p.nodes.ty(operand)) {
+                            Some(ty) => {
+                                result.compared.insert(ty);
+                            }
+                            None => result.unknown = true,
+                        }
+                    }
+                }
+            });
+        }
+        result
+    }
+}
+
 impl Effects {
-    pub fn analyze(p: &Program, module: &Module, generator: &crate::translate::Generator) -> Self {
+    pub fn analyze(
+        p: &Program,
+        module: &Module,
+        generator: &crate::translate::Generator,
+        identity: &Identity,
+    ) -> Self {
         let proof = Self {
             immutable_params: generator.immutable_callback_params(module),
             ..Self::default()
@@ -119,8 +154,6 @@ impl Effects {
         let slots = crate::module_inputs::slots(p);
         let mut callers: HashMap<DeclId, Vec<DeclId>> = HashMap::new();
         let mut work = vec![];
-        let mut compared = HashSet::new();
-        let mut unknown_identity = false;
         let mut access = HashMap::<DeclId, Access>::new();
         let mut test_calls = HashSet::new();
         let mut map_calls = HashSet::new();
@@ -130,18 +163,6 @@ impl Effects {
         let mut scan = |decl, body, private_list: bool, private_map: bool| {
             let summary = access.entry(decl).or_default();
             walk(p, body, &mut |id| {
-                // User-defined and synthesized == are ordinary calls. Only
-                // Identical observes the reference of a class instance.
-                if let Node::Identical { left, right } = p.nodes.get(id) {
-                    for operand in [left, right] {
-                        match nominal_decl(p, p.nodes.ty(operand)) {
-                            Some(ty) => {
-                                compared.insert(ty);
-                            }
-                            None => unknown_identity = true,
-                        }
-                    }
-                }
                 match p.nodes.get(id) {
                     Node::GetModuleLet { target } if slots.contains(&target) => {
                         summary.reads.insert(target);
@@ -317,9 +338,11 @@ impl Effects {
         };
         for item in module.all_items() {
             if let Node::Class { decl, .. } = p.nodes.get(item)
-                && (unknown_identity
-                    || compared.contains(&decl)
-                    || ancestors(p, decl).iter().any(|d| compared.contains(d)))
+                && (identity.unknown
+                    || identity.compared.contains(&decl)
+                    || ancestors(p, decl)
+                        .iter()
+                        .any(|d| identity.compared.contains(d)))
             {
                 effects.identity.insert(decl);
             }

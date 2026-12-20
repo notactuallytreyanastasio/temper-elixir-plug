@@ -1,5 +1,5 @@
 //! A dependency can share the generated source file without sharing the
-//! entry module's state. Publish only symbols with a checked scalar ABI.
+//! entry module's state. Check exported signatures and class layouts before publishing names.
 use crate::translate::Generator;
 use std::collections::{HashMap, HashSet};
 use temper_tmpl::{DeclId, Facts, Module, Node, Program, TypeId, naming};
@@ -8,6 +8,7 @@ use temper_tmpl::{DeclId, Facts, Module, Node, Program, TypeId, naming};
 pub(super) struct Imports {
     pub symbols: HashMap<DeclId, String>,
     modules: HashSet<String>,
+    pub classes: HashMap<DeclId, String>,
 }
 
 impl Imports {
@@ -41,7 +42,7 @@ impl Imports {
             || !module.tests.is_empty()
             || !module.test_items.is_empty()
             || module.items.iter().any(|&id| match p.nodes.get(id) {
-                Node::Function { .. } => false,
+                Node::Function { .. } | Node::Class { .. } => false,
                 Node::ModuleLet { decl } => {
                     !initialized.contains(&decl)
                         || p.decls.get(decl).facts.contains(Facts::VAR)
@@ -51,7 +52,7 @@ impl Imports {
             })
         {
             return Err(
-                "Elixir imports require functions or scalar constants without runtime initialization or tests"
+                "Elixir imports require functions, scalar constants or immutable classes without runtime initialization or tests"
                     .into(),
             );
         }
@@ -74,10 +75,53 @@ impl Imports {
         Ok(name)
     }
 
+    pub fn register_classes(
+        &mut self,
+        p: &Program,
+        module: &Module,
+        root: &str,
+        names: &naming::NameMap,
+    ) -> Result<(), String> {
+        for &item in &module.items {
+            if let Node::Class { decl, .. } = p.nodes.get(item) {
+                // Reserve even private names. A directory module may be
+                // emitted either before or after the class with that path.
+                let name = format!("{root}.{}", names.get(decl));
+                if !self.modules.insert(name.clone()) {
+                    return Err(format!("duplicate Elixir dependency module {name}"));
+                }
+                if p.decls.get(decl).facts.contains(Facts::EXPORTED) {
+                    self.classes.insert(decl, name);
+                }
+            }
+        }
+        Ok(())
+    }
+
     pub fn exports(generator: &Generator<'_>) -> Result<Vec<DeclId>, String> {
         let p = generator.p;
         let mut exports = Vec::new();
         for &item in &generator.current.items {
+            if let Node::Class { decl, members } = p.nodes.get(item) {
+                if !p.decls.type_params(decl).is_empty()
+                    || !p.decls.supers(decl).is_empty()
+                    || !p
+                        .nodes
+                        .list(members)
+                        .iter()
+                        .all(|&id| match p.nodes.get(id) {
+                            Node::Field { decl } => {
+                                !p.decls.get(decl).facts.contains(Facts::VAR)
+                                    && scalar(p.decls.get(decl).ty)
+                            }
+                            Node::Method { decl, .. } => signature(generator, decl),
+                            _ => false,
+                        })
+                {
+                    return Err(format!("unsupported Elixir import class {}", p.name(decl)));
+                }
+                continue;
+            }
             if let Node::ModuleLet { decl } = p.nodes.get(item) {
                 if p.decls.get(decl).facts.contains(Facts::EXPORTED) {
                     exports.push(decl);
@@ -90,15 +134,7 @@ impl Imports {
             if !p.decls.get(decl).facts.contains(Facts::EXPORTED) {
                 continue;
             }
-            if generator.effects.needs(decl)
-                || !p.decls.type_params(decl).is_empty()
-                || !p.signature(decl).is_some_and(|s| {
-                    !s.bubbles
-                        && !s.optional.contains(&true)
-                        && s.params.iter().copied().all(scalar)
-                        && (scalar(s.result) || s.result == TypeId::VOID)
-                })
-            {
+            if !signature(generator, decl) {
                 return Err(format!(
                     "unsupported Elixir import signature for {}",
                     p.name(decl)
@@ -129,4 +165,18 @@ pub(super) fn scalar(ty: TypeId) -> bool {
         ty,
         TypeId::BOOLEAN | TypeId::INT32 | TypeId::INT64 | TypeId::FLOAT64 | TypeId::STRING
     )
+}
+
+fn signature(generator: &Generator<'_>, decl: DeclId) -> bool {
+    let p = generator.p;
+    !generator.effects.needs(decl)
+        && p.decls.type_params(decl).is_empty()
+        && p.signature(decl).is_some_and(|s| {
+            !s.bubbles
+                && !s.optional.contains(&true)
+                && s.params.iter().copied().all(scalar)
+                && (scalar(s.result)
+                    || s.result == TypeId::VOID
+                    || p.decls.get(decl).kind == temper_tmpl::DeclKind::Constructor)
+        })
 }
