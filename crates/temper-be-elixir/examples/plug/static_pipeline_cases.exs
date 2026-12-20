@@ -64,6 +64,33 @@ defmodule Consumer.StaticPipelineTest do
     end
   end
 
+  test "configured sidecars follow server order and Plug token matching", %{tmp_dir: dir} do
+    File.write!(Path.join(dir, "raw.bin.alt"), "alternative")
+    opts = [encodings: [{"missing", ".missing"}, {"custom", ".alt"}]]
+
+    for method <- [:get, :head],
+        {values, encoding, data} <- [
+          {["gzip, custom"], "custom", "alternative"},
+          {["gzip", "custom"], "custom", "alternative"},
+          {["*"], "custom", "alternative"},
+          {["missing, gzip"], "gzip", @gzip},
+          {["missing"], nil, @body},
+          {["gzip;q=0"], "gzip", @gzip},
+          {["x-gzip"], "gzip", @gzip},
+          {["GZIP"], nil, @body},
+          {["CUSTOM, gzip"], "gzip", @gzip},
+          {[], nil, @body}
+        ] do
+      request = Enum.map(values, &{"accept-encoding", &1})
+      assert {true, {200, headers, body}} = compare(dir, method, "/files/raw.bin", request, opts)
+
+      assert List.keyfind(headers, "content-encoding", 0) ==
+               if(encoding, do: {"content-encoding", encoding})
+
+      assert body == if(method == :head, do: "", else: data)
+    end
+  end
+
   test "gzip, wildcard, missing sidecar and conditional requests", %{tmp_dir: dir} do
     for method <- [:get, :head],
         accept <- ["gzip", "br, gzip", "*", "identity", "br"],
