@@ -311,12 +311,14 @@ defmodule Consumer.UploadPipelineTest do
   end
 
   defp custom({test, api, parsers, _, exception}, subtype, action) do
+    last = if action == :bad_field, do: <<255>>, else: "late"
+
     wire =
       field("tag", "early") <>
         field(nil, "unnamed") <>
         field("file", {:file, @payload}) <>
         "--xyz\r\nContent-Disposition: form-data; name=skip; filename=\"\"\r\n\r\n\r\n" <>
-        field("tag", "late") <> "--xyz--\r\n"
+        field("tag", last) <> "--xyz--\r\n"
 
     input =
       test.conn(:post, "/jobs?source=query&keep=yes", wire)
@@ -325,6 +327,8 @@ defmodule Consumer.UploadPipelineTest do
     config =
       parsers.init(
         parsers: [:multipart],
+        # Four values consume 5 + 7 + 4 + 4 bytes including the unnamed field.
+        length: if(action == :exact_fit, do: 20, else: 21),
         multipart_to_params: {__MODULE__, :convert_parts, [api, action, "batch-7"]}
       )
 
@@ -349,21 +353,36 @@ defmodule Consumer.UploadPipelineTest do
       assert_raise RuntimeError, ~r/no sent response/, fn -> test.sent_resp(input) end
     end
 
-    assert_received {:converted, "batch-7", values}
-    refute_received {:converted, _, _}
+    if action in [:bad_field, :exact_fit] do
+      refute_received {:converted, _, _}
+      {outcome, :skipped}
+    else
+      assert_received {:converted, "batch-7", values}
+      refute_received {:converted, _, _}
 
-    assert [
-             {"tag", _, "late"},
-             {"file", _, {"job.bin", @payload}},
-             {nil, _, "unnamed"},
-             {"tag", _, "early"}
-           ] = values
+      assert [
+               {"tag", _, "late"},
+               {"file", _, {"job.bin", @payload}},
+               {nil, _, "unnamed"},
+               {"tag", _, "early"}
+             ] = values
 
-    {outcome, values}
+      {outcome, values}
+    end
   end
 
-  test "custom converters see reverse order once and propagate results and failures" do
-    for action <- [:accept, :too_large, :invalid, :encoding, :storage, :throw, :exit],
+  test "custom conversion runs exactly once only after successful parsing" do
+    for action <- [
+          :accept,
+          :too_large,
+          :invalid,
+          :encoding,
+          :storage,
+          :throw,
+          :exit,
+          :exact_fit,
+          :bad_field
+        ],
         subtype <- ["form-data", "mixed"],
         mode <- [:normal, :kill] do
       run = fn profile -> observe_files(mode, fn -> custom(profile, subtype, action) end) end
@@ -373,7 +392,10 @@ defmodule Consumer.UploadPipelineTest do
         :accept ->
           assert {201, _, "4"} = result
 
-        :too_large ->
+        :bad_field ->
+          assert {400, "BadEncodingError", _, nil} = result
+
+        rejection when rejection in [:too_large, :exact_fit] ->
           assert {413, "RequestTooLargeError", _, nil} = result
 
         :invalid ->

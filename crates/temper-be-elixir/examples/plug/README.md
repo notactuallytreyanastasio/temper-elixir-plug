@@ -32,7 +32,7 @@ archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
 loads the compiled middleware application and runs its 156 generated tests
 plus two [request pipeline checks](request_pipeline_cases.exs),
-four [multipart pipeline checks](upload_pipeline_cases.exs),
+five [multipart pipeline checks](upload_pipeline_cases.exs),
 four [route pipeline checks](route_pipeline_cases.exs),
 two [saved search checks](search_pipeline_cases.exs),
 two [mounted application checks](mounted_pipeline_cases.exs),
@@ -58,8 +58,8 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 109 tests include the same two request pipeline checks,
-four multipart pipeline checks,
+status overrides for 418 and 998. Its 110 tests include the same two request pipeline checks,
+five multipart pipeline checks,
 four route pipeline checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, four error pipeline checks, six cart workflows, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, twenty-two Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
@@ -1083,6 +1083,27 @@ both `multipart/form-data` and `multipart/mixed`. They check the body and
 merged query parameters, including absent and empty names, repeated keys,
 nested fields, arrays of maps and files that share names with text.
 Upload comparisons use filenames and file contents because paths vary.
+
+### Custom multipart converters
+
+The [custom converter tests](upload_pipeline_cases.exs) cover nine outcomes
+under both multipart subtypes with normal and forced request termination.
+Each Mix consumer compares 36 requests with Plug. The callback receives
+extra arguments, the original part headers and four values in reverse
+order. The unnamed field remains visible. An empty filename skips a part.
+
+| Outcome | Observable behavior |
+| --- | --- |
+| Success | The converter updates an assign and a response header. Its parameters override the matching query key, preserve an unrelated key and produce a 201 response. |
+| Converter rejects the size | One callback invocation followed by a 413 exception. |
+| Invalid batch | A 400 parse error retains the original argument error. |
+| Encoding or storage failure | The original exception passes through with status 400 or 500. |
+| Throw or exit | The caller receives the original kind and reason. |
+| Exact size limit or invalid final field | The parser raises a 413 or 400 exception before calling the converter. |
+
+The four values total 20 bytes. A 21-byte budget permits conversion.
+No failed request sends a response. The tests check the uploaded bytes
+while the request is alive and verify removal after it exits.
 
 ### Routed requests and follow-up responses
 
