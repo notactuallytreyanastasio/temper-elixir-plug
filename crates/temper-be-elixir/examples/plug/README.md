@@ -690,6 +690,21 @@ JSON and error cases, 108 multipart cases and 18 follow-ups. Of these 288
 requests, 192 use HTTP/1.1 and 96 use HTTP/2. The in-process matrix and
 streaming scenarios below are counted separately.
 
+### Request IDs over Cowboy
+
+The 288 parser exchanges above also check request correlation. Each
+16-request connection cycles through no ID, a client ID, a short ID and
+a 200-byte client ID. TLS shifts that cycle by one place so every input,
+including each 400 and 415, runs with a supplied and a generated ID.
+The client checks all 16 IDs are distinct on the connection.
+
+The router runs RequestId and Telemetry before parsing. For every response
+the test compares the single wire header with the connection assign and
+Logger metadata captured by the request process at both start and stop.
+Both events must name the same process and path. The stop status must
+match the wire status. Across all three builds this checks 144 supplied IDs,
+144 generated IDs and 576 telemetry events without adding any requests.
+
 ### Static files over Cowboy
 
 Each connection requests a full 18,432-byte binary, then HEAD, then a

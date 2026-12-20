@@ -28,7 +28,7 @@ and [eight error scenarios](examples/plug/README.md#failures-before-and-after-se
 for 714 scenarios per Mix consumer. [Cowboy JSON requests](examples/plug/README.md#json-requests-over-cowboy)
 and [multipart uploads](examples/plug/README.md#multipart-uploads-over-cowboy)
 cover parser errors and recovery on persistent HTTP/1.1 and HTTP/2
-connections. [Static file delivery](examples/plug/README.md#static-files-over-cowboy)
+connections. The same 288 requests check [request IDs and telemetry](examples/plug/README.md#request-ids-over-cowboy). [Static file delivery](examples/plug/README.md#static-files-over-cowboy)
 checks byte ranges, conditional requests and HEAD on both protocols.
 Temper selects precompressed assets using typed filesystem callbacks.
 Error tests include wrapped connections and failed before-send callbacks.
