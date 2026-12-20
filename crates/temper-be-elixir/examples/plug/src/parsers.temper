@@ -1,0 +1,27 @@
+// Existing params can come from earlier middleware. Body fields override
+// those values, and route parameters always have the last word.
+export let parserParams<K extends MapKey<K>, V>(
+  query: Map<K, V>, existing: Map<K, V>, body: Map<K, V>, path: Map<K, V>,
+): Map<K, V> {
+  let base = overlayMap<K, V>(query, existing);
+  let parsed = overlayMap<K, V>(base, body);
+  overlayMap<K, V>(parsed, path)
+}
+
+export let parsesBody(method: String): Boolean {
+  method == "POST" || method == "PUT" || method == "PATCH" || method == "DELETE"
+}
+
+// Plug treats the universal wildcard specially only when it stands alone.
+export let acceptsMedia(mediaType: String, subtype: String, pass: List<String>): Boolean {
+  matchesMedia(pass, "${mediaType}/${subtype}", "${mediaType}/*", pass.length == 1)
+}
+
+let matchesMedia(pass: List<String>, exact: String, range: String, single: Boolean): Boolean {
+  for (let pattern of pass) {
+    if (pattern == exact || pattern == range || (single && pattern == "*/*")) {
+      return true;
+    }
+  }
+  false
+}

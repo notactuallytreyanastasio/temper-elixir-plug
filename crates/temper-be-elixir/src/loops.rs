@@ -463,6 +463,25 @@ impl Generator<'_> {
         else {
             return None;
         };
+        // A Boolean existence test must stop on the first match.
+        // Restrict it to local reads, literals and primitive expressions.
+        if matches!(n.get(found), BoolLit { value: true })
+            && matches!(n.get(fallback), BoolLit { value: false })
+            && self.simple_condition(cond)
+        {
+            let mut used = false;
+            temper_tmpl::analysis::walk(self.p, cond, &mut |id| {
+                used |= matches!(n.get(id), Local { local } if local == element);
+            });
+            let item = if used { self.names.get(element) } else { "_" };
+            return Some(self.lazy(cond).map(|test| {
+                format!(
+                    "{}Enum.any?({}, fn {item} -> {test} end)",
+                    self.module_prefix("Enum"),
+                    self.names.get(list)
+                )
+            }));
+        }
         let cheap_default = self.scalar_literal(fallback)
             || matches!(n.get(fallback), Local { .. })
             || matches!(n.get(fallback), Op {op, args, ..}

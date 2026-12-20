@@ -428,3 +428,26 @@ test("form parsing reads only the exact normalized media type") {
   assert(parseForm<String>("application", "json", skip, "next") == "next");
   assert(parseForm<String>("APPLICATION", "x-www-form-urlencoded", skip, "next") == "next");
 }
+
+test("parser parameters preserve route, body, existing and query precedence") {
+  let query = new Map([new Pair("q", 1), new Pair("existing", 1), new Pair("body", 1), new Pair("path", 1)]);
+  let existing = new Map([new Pair("existing", 2), new Pair("body", 2), new Pair("path", 2)]);
+  let body = new Map([new Pair("body", 3), new Pair("path", 3)]);
+  let path = new Map([new Pair("path", 4)]);
+  let merged = parserParams<String, Int>(query, existing, body, path);
+  assert(merged["q"] == 1);
+  assert(merged["existing"] == 2);
+  assert(merged["body"] == 3);
+  assert(merged["path"] == 4);
+  assert(query["path"] == 1);
+}
+
+test("body methods and MIME pass policy match Plug") {
+  assert(parsesBody("POST") && parsesBody("PUT") && parsesBody("PATCH") && parsesBody("DELETE"));
+  assert(!parsesBody("GET") && !parsesBody("post") && !parsesBody("HEAD"));
+  assert(acceptsMedia("text", "plain", ["*/*"]));
+  assert(!acceptsMedia("text", "plain", ["*/*", "image/png"]));
+  assert(acceptsMedia("text", "plain", ["text/*"]));
+  assert(acceptsMedia("text", "plain", ["image/png", "text/plain"]));
+  assert(!acceptsMedia("text", "plain", ["text/html"]));
+}

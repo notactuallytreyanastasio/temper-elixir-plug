@@ -365,7 +365,7 @@ impl Generator<'_> {
         Some(format!("cond do\n{}\nend", indent(&clauses.join("\n"))))
     }
 
-    fn simple_condition(&self, id: NodeId) -> bool {
+    pub(super) fn simple_condition(&self, id: NodeId) -> bool {
         use Node::*;
         let n = &self.p.nodes;
         match n.get(id) {

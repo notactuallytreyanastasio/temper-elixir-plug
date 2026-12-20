@@ -2962,6 +2962,10 @@ fn elixir_plug_string_and_branch_semantics() {
             include_str!("../../temper-be-elixir/examples/plug/src/sessions.temper"),
         ),
         (
+            "parsers.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/parsers.temper"),
+        ),
+        (
             "query.temper",
             include_str!("../../temper-be-elixir/examples/plug/src/query.temper"),
         ),
@@ -3001,6 +3005,7 @@ fn elixir_plug_string_and_branch_semantics() {
             r#"def parse_form("application", "x-www-form-urlencoded", read, _), do: read.()"#
         ));
         assert!(text.contains("def parse_form(_, _, _, unhandled), do: unhandled"));
+        assert!(text.contains("Enum.any?(pass, fn pattern ->"));
         let adapters =
             fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
         assert_eq!(adapters.matches("@behaviour Plug\n").count(), 3);
@@ -3178,7 +3183,7 @@ fn elixir_plug_string_and_branch_semantics() {
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 88 of 88\n"), "{out}{err}");
+            assert!(out.ends_with("Tests passed: 92 of 92\n"), "{out}{err}");
         }
     });
 }
