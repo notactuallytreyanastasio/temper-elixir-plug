@@ -4,7 +4,10 @@
 Code.require_file("temper.out/elixir/middleware/lib/main.ex", __DIR__)
 bindings = Path.join(__DIR__, "temper.out/elixir/middleware/lib/bindings.ex")
 Code.require_file(bindings)
-sources = bindings |> File.read!() |> String.split(~r/^defmodule /m, trim: true)
+sources =
+  for file <- [bindings, Path.join(Path.dirname(bindings), "application.ex")],
+      source <- String.split(File.read!(file), ~r/^defmodule /m, trim: true),
+      do: source
 options = :compile.env_compiler_options()
 true = :deterministic in options
 metadata = :no_line_info not in options
@@ -74,6 +77,7 @@ IO.puts(
 )
 
 for {module, file} <- [
+      {Plug.Application, "application"},
       {Plug.Head, "head"},
       {Plug.Conn.Unfetched, "conn/unfetched"},
       {Plug.MethodOverride, "method_override"},

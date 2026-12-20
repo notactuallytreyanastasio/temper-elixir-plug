@@ -251,12 +251,21 @@ defmodule ConsumerTest do
     opts = Temper.Plug.Session.COOKIE.init(signing_salt: "session")
     assert opts.key_opts[:cache] == Temper.Plug.Keys
     session = Temper.Plug.Session.COOKIE.put(conn, nil, %{"id" => 42}, opts)
+
+    transient = Temper.Plug.Upload.random_file!("transient")
+    assert :ok = Supervisor.terminate_child(supervisor, Temper.Plug.Upload)
+    refute File.exists?(transient)
+    refute Process.alive?(worker)
+    assert {:ok, replacement} = Supervisor.restart_child(supervisor, Temper.Plug.Upload)
+    assert :ets.whereis(Temper.Plug.Keys) == cache
+    assert :ets.info(cache, :size) > size
+
     path = Temper.Plug.Upload.random_file!("owned")
     upstream = Plug.Upload.random_file!("reference")
     try do
       assert :ok = Application.stop(:temper_middleware)
       refute Process.alive?(supervisor)
-      refute Process.alive?(worker)
+      refute Process.alive?(replacement)
       assert :ets.whereis(Temper.Plug.Keys) == :undefined
       assert :ets.whereis(Plug.Keys) == upstream_cache
       refute File.exists?(path)
