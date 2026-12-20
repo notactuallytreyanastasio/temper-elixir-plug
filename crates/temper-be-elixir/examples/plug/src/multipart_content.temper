@@ -1,0 +1,58 @@
+// All offsets are raw byte positions. A separator is semicolon, SP or HTAB.
+let multipartSeparator(c: Int): Boolean { c == 59 || c == 32 || c == 9 }
+
+let multipartTokenEnd(start: Int64, size: Int64, byte: fn (Int64): Int): Int64 {
+  var i = start;
+  while (i < size && !multipartSeparator(byte(i))) { i += 1i64; }
+  i
+}
+
+// Disposition is a single token. Media requires a slash and rejects a
+// trailing slash at EOF, but accepts an immediately delimited subtype.
+export let multipartContent<T>(
+  media: Boolean, size: Int64, byte: fn (Int64): Int,
+  invalid: fn (): T, accept: fn (Int64, Int64): T,
+): T {
+  if (!media) { return accept(0i64, multipartTokenEnd(0i64, size, byte)); }
+  var slash = 0i64;
+  while (slash < size && byte(slash) != 47) { slash += 1i64; }
+  if (slash >= size || slash + 1i64 == size) { return invalid(); }
+  accept(slash, multipartTokenEnd(slash + 1i64, size, byte))
+}
+
+// Return one pair of half-open byte ranges. The caller accumulates pairs
+// in wire order, including duplicates and keys without a value.
+export let multipartParameter<T>(
+  start: Int64, size: Int64, byte: fn (Int64): Int, done: T, invalid: fn (): T,
+  emit: fn (Int64, Int64, Int64, Int64, Boolean): T,
+): T {
+  var i = start;
+  while (i < size && multipartSeparator(byte(i))) { i += 1i64; }
+  if (i >= size) { return done; }
+  let key = i;
+  // Even '=' can be the first byte of a parameter name.
+  i += 1i64;
+  while (i < size && byte(i) != 61) { i += 1i64; }
+  if (i == size) { return emit(key, i, i, i, false); }
+  let eq = i;
+  i += 1i64;
+  if (i == size || byte(i) != 34) {
+    return emit(key, eq, i, multipartTokenEnd(i, size, byte), false);
+  }
+  i += 1i64;
+  let value = i;
+  while (i < size && byte(i) != 34 && byte(i) != 13) {
+    if (byte(i) == 92) { i += 1i64; }
+    i += 1i64;
+  }
+  if (i < size && byte(i) == 34) { emit(key, eq, value, i, true) } else { invalid() }
+}
+
+export let multipartForm<T>(
+  name: String, filename: String?, header: fn (String, String): String,
+  data: fn (String): T, file: fn (String, String, String, String): T,
+): T {
+  if (filename == null) { return data(name); }
+  file(name, filename, header("content-type", "text/plain"),
+    header("content-transfer-encoding", "7bit"))
+}

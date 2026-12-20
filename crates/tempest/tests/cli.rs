@@ -3443,6 +3443,14 @@ fn elixir_plug_string_and_branch_semantics() {
             include_str!("../../temper-be-elixir/examples/plug/src/headers.temper"),
         ),
         (
+            "multipart_content.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/multipart_content.temper"),
+        ),
+        (
+            "multipart_content.test.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/multipart_content.test.temper"),
+        ),
+        (
             "multipart_builder.temper",
             include_str!("../../temper-be-elixir/examples/plug/src/multipart_builder.temper"),
         ),
@@ -4112,6 +4120,21 @@ fn elixir_plug_string_and_branch_semantics() {
                 r#""headers_module": "Temper.Plug.Multipart""#,
                 r#""headers_module": "Temper.Plug.Conn.Utils""#,
                 "multipart_reader requires multipart_headers",
+            ),
+            (
+                "multipartContent",
+                "multipartParameter",
+                "expected multipart content policy",
+            ),
+            (
+                "multipartParameter",
+                "multipartForm",
+                "expected multipart parameter policy",
+            ),
+            (
+                "multipartForm",
+                "multipartContent",
+                "expected multipart form policy",
             ),
             (
                 "multipartHeaders",

@@ -1,0 +1,37 @@
+test("content type needs a slash and a following byte") {
+  let byte: fn (Int64): Int = fn (i: Int64): Int {
+    if (i == 1i64) { 47 } else if (i == 3i64) { 59 } else { 65 }
+  };
+  let bad: fn (): Int64 = fn (): Int64 { -1i64 };
+  let end: fn (Int64, Int64): Int64 = fn (slash: Int64, stop: Int64): Int64 { slash * 10i64 + stop };
+  assert(multipartContent<Int64>(true, 1i64, byte, bad, end) == -1i64);
+  assert(multipartContent<Int64>(true, 2i64, byte, bad, end) == -1i64);
+  assert(multipartContent<Int64>(true, 4i64, byte, bad, end) == 13i64);
+  assert(multipartContent<Int64>(false, 4i64, byte, bad, end) == 3i64);
+}
+
+test("parameter scan skips escaped quotes and preserves wide byte offsets") {
+  let byte: fn (Int64): Int = fn (i: Int64): Int {
+    if (i == 1i64) { 61 } else if (i == 3i64) { 92 } else if (i == 0i64) { 65 } else { 34 }
+  };
+  let bad: fn (): Int64 = fn (): Int64 { -1i64 };
+  let emit: fn (Int64, Int64, Int64, Int64, Boolean): Int64 =
+    fn (key: Int64, eq: Int64, from: Int64, to: Int64, quoted: Boolean): Int64 {
+      if (quoted && key == 0i64 && eq == 1i64 && from == 3i64) { to } else { key }
+    };
+  assert(multipartParameter<Int64>(0i64, 5i64, byte, -2i64, bad, emit) == -1i64);
+  assert(multipartParameter<Int64>(0i64, 6i64, byte, -2i64, bad, emit) == 5i64);
+  assert(multipartParameter<Int64>(4294967296i64, 4294967297i64, byte, -2i64, bad, emit) == 4294967296i64);
+}
+
+test("form data only reads file headers when a filename exists") {
+  let absent: fn (String, String): String = fn (key: String, fallback: String): String { fallback };
+  let never: fn (String, String): String = fn (key: String, fallback: String): String { panic() };
+  let data: fn (String): String = fn (name: String): String { name };
+  let file: fn (String, String, String, String): String =
+    fn (name: String, path: String, media: String, encoding: String): String {
+      "${name}/${path}/${media}/${encoding}"
+    };
+  assert(multipartForm<String>("x", null, never, data, file) == "x");
+  assert(multipartForm<String>("x", "", absent, data, file) == "x//text/plain/7bit");
+}
