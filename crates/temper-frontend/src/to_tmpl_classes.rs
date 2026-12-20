@@ -84,14 +84,9 @@ impl Translator<'_> {
             let Some(&decl) = self.classes.get(&node) else {
                 continue;
             };
-            let name_node = self.children(node)[0];
-            let formals = (self.s.scopes.resolved(name_node))
-                .and_then(|s| self.s.typing.types.class_info(s))
-                .map(|info| info.formals.clone())
-                .unwrap_or_default();
-            if !formals.is_empty() {
-                self.declare_formals(&formals, decl, node)?;
-            }
+            // ClassInfo is populated lazily. An unused exported interface
+            // still needs its type parameters to translate its members.
+            self.declare_type_params(node, decl)?;
         }
         Ok(())
     }

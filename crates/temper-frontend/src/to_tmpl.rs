@@ -1415,8 +1415,7 @@ impl Translator<'_> {
         Ok(self.own(test, case))
     }
 
-    /// Declares a generic function's type parameters (`node` is its
-    /// `Fn`), owned by `owner`, with their bounds.
+    /// Declares a function or class's type parameters and bounds.
     fn declare_type_params(&mut self, node: FNode, owner: DeclId) -> Tx<()> {
         let params = core::type_params(&self.s.library.tree, node).to_vec();
         let mut symbols = Vec::new();

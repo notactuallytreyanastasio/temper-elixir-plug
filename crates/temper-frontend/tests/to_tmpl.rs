@@ -567,6 +567,22 @@ fn translate_source(name: &str, source: &str) -> Program {
     program
 }
 
+#[test]
+fn unused_exported_callback_keeps_its_generic_parameters() {
+    let p = translate_source(
+        "callbacks",
+        "    export @fun interface Query<S, R>(state: S): R;\n",
+    );
+    let query = p.decls.ids().find(|&d| p.name(d) == "Query").unwrap();
+    let [state, result] = p.decls.type_params(query) else {
+        panic!("expected both type parameters");
+    };
+    let apply = temper_tmpl::analysis::fun_apply(&p, query).unwrap();
+    let signature = p.signature(apply).unwrap();
+    assert_eq!(signature.params, &[p.decls.get(*state).ty]);
+    assert_eq!(signature.result, p.decls.get(*result).ty);
+}
+
 /// Translates one source file, with std, into tmpl, validated, and the
 /// errors reported.
 fn translate_with_errors(name: &str, source: &str) -> (Program, Vec<String>) {
