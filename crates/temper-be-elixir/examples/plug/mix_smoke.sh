@@ -487,4 +487,4 @@ fi
 export MIX_ENV=test
 mix deps.get
 mix compile --warnings-as-errors
-mix test --warnings-as-errors
+PLUG_TMPDIR="$work/uploads" mix test --warnings-as-errors

@@ -1,12 +1,13 @@
 defmodule Consumer.UploadPipelineTest do
-  use ExUnit.Case, async: true
+  use ExUnit.Case, async: false
 
-  @reference {Plug.Test, Plug.Conn, Plug.Parsers, Plug.Upload}
-  @generated {Temper.Plug.Test, Temper.Plug.Conn, Temper.Plug.Parsers, Temper.Plug.Upload}
+  @reference {Plug.Test, Plug.Conn, Plug.Parsers, Plug.Upload, Plug.Exception}
+  @generated {Temper.Plug.Test, Temper.Plug.Conn, Temper.Plug.Parsers, Temper.Plug.Upload,
+              Temper.Plug.Exception}
 
   @files [{"keep", <<0, 255, 13, 10>>}, {"extra", "αβ"}, {"discard", "temporary"}]
 
-  defp request({test, conn, parsers, upload}, worker, parent) do
+  defp request({test, conn, parsers, upload, _}, worker, parent) do
     parts =
       for {name, bytes} <- @files do
         [
@@ -123,6 +124,85 @@ defmodule Consumer.UploadPipelineTest do
       if request == :normal, do: assert({202, _, "queued"} = response)
       assert result == if(worker == :normal, do: :processed, else: :killed)
       assert run(@generated, order, request, worker) == expected
+    end
+  end
+
+  # Each Mix consumer gets its own upload root. Run synchronously so that new
+  # files belong to this request, even when parsing fails before params exist.
+  defp uploads do
+    root = System.fetch_env!("PLUG_TMPDIR")
+    File.mkdir_p!(root)
+    Path.wildcard(Path.join(root, "*/*")) |> Enum.filter(&File.regular?/1)
+  end
+
+  @payload <<0, 255, 13, 10>>
+  defp parse_job({test, conn, parsers, _, exception}, tail, limit, chunk) do
+    body =
+      "--xyz\r\nContent-Disposition: form-data; name=file; filename=job.bin\r\n\r\n" <>
+        @payload <> "\r\n--xyz\r\nContent-Disposition: form-data; " <> tail <> "\r\n--xyz--\r\n"
+
+    input =
+      test.conn(:post, "/jobs", body)
+      |> conn.put_req_header("content-type", "multipart/form-data; boundary=xyz")
+
+    config = parsers.init(parsers: [:multipart], length: limit, read_length: chunk)
+
+    try do
+      parsed = parsers.call(input, config)
+      %{"file" => %{path: path}, "label" => "ok"} = parsed.params
+      conn.send_resp(parsed, 201, File.read!(path)) |> test.sent_resp()
+    rescue
+      error ->
+        assert_raise RuntimeError, ~r/no sent response/, fn -> test.sent_resp(input) end
+
+        {exception.status(error), Module.split(error.__struct__) |> List.last(),
+         Exception.message(error)}
+    end
+  end
+
+  defp lifecycle(profile, tail, limit, chunk, exit_mode) do
+    parent = self()
+    previous = uploads()
+
+    request =
+      Task.async(fn ->
+        result = parse_job(profile, tail, limit, chunk)
+        send(parent, {:parsed, self(), result})
+
+        receive do
+          :respond -> :done
+        end
+      end)
+
+    pid = request.pid
+    assert_receive {:parsed, ^pid, result}, 5000
+    [path] = uploads() -- previous
+    assert File.read!(path) == @payload
+    finish(request, exit_mode)
+    removed(path)
+    result
+  end
+
+  test "rejected multipart jobs release earlier files and the next request succeeds" do
+    valid = "name=label\r\n\r\nok"
+
+    for {tail, limit, status} <- [
+          {"name=label\r\n\r\n" <> <<255>>, 32, 400},
+          {"name=other; filename*=utf-8''%FF\r\n\r\n", 32, 400},
+          {valid, 6, 413},
+          {valid, 5, 413}
+        ],
+        chunk <- [1, 1024],
+        mode <- [:normal, :kill] do
+      run = fn profile ->
+        rejected = lifecycle(profile, tail, limit, chunk, mode)
+        retry = lifecycle(profile, valid, 7, chunk, :normal)
+        {rejected, retry}
+      end
+
+      expected = run.(@reference)
+      assert {{^status, _, _}, {201, _, @payload}} = expected
+      assert run.(@generated) == expected
     end
   end
 end
