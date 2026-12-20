@@ -25,10 +25,10 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 84 generated tests
-plus nine integration tests covering both generated and reference transports,
+loads the compiled middleware application and runs its 86 generated tests
+plus ten integration tests covering both generated and reference transports,
 error handling, pipeline dispatch, structured JSON, buffered multipart
-reads, streamed uploads, form decoding with path precedence and an ETS
+reads, streamed uploads, supervised shutdown, form decoding with path precedence and an ETS
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 For offline runs pass an archive directory to `./verify.sh` containing
@@ -67,6 +67,7 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | adapters/test/conn_test.exs | 18 | All test adapter cases, including setup, metadata and mailbox assertions |
 | parsers/json_test.exs | 16 | All JSON decoder, reader, nesting and error tests |
 | parsers_test.exs | 32 | All dispatcher tests, including fallthrough, pass rules and multipart uploads with the generated parser |
+| upload_test.exs | 4 | All ownership transfer, process exit and termination tests |
 | session/ets_test.exs | 4 | All store tests |
 | session_test.exs | 15 | All 13 middleware tests and both Plug.Session.Store doctests |
 | conn/adapter_test.exs | 1 | Complete adapter constructor test |
@@ -76,10 +77,10 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | conn/wrapper_error_test.exs | 2 | All tests including throw and exit |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 315 tests and 66 doctests are separate from the 156 local comparisons.
+These 319 tests and 66 doctests are separate from the 159 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
-`Plug.Conn.Query.decode_pair/2` directly. The selection omits ten test files and
+`Plug.Conn.Query.decode_pair/2` directly. The selection omits nine test files and
 doctests outside HTML, cookies, query, session store and utilities. The
 connection suite redirects the adapter module name in inspection and
 upgrade error expectations. Plug still provides the connection struct,
@@ -119,6 +120,7 @@ Passing these tests establishes no BEAM byte parity.
 | Plug.Conn.resp/3 | isUnsent | Prepare the status, body and state together |
 | Plug.Parsers.init/1, call/2 | parsesBody, runSteps, acceptsMedia, parserParams | Try parsers in order, stop on success or error and merge parameters |
 | Plug.Parsers.JSON.init/1, parse/5 | acceptsJson, jsonParams | Decode application JSON and structured suffixes with the configured decoder and wrap non-object results |
+| Plug.Upload | reserveUpload, transferUpload | Exclusive file creation, process monitors, atomic handoff and cleanup |
 | Plug.Parsers.MULTIPART.init/1, parse/5, multipart_to_params/3 | acceptsMultipart, multipartField, readWhile | Select fields and files, stream bytes and assemble parameters with the generated decoder |
 | Plug.Parsers.URLENCODED.init/1, parse/5 | parseForm | Check the media type, call the configured reader and decode successful bodies with the generated query module |
 | Plug.Conn.Query.encode/1,2 | queryFields | Build field paths in Temper and convert nested iodata to a binary at the boundary |
@@ -695,7 +697,7 @@ before passing opaque host values into generated code.
   from query to existing values, body and finally path. The runner checks
   BEAM imports for dispatch and policy calls and checks both the shorthand
   and explicit modules for all three built-in parsers at initialization. Plug still supplies
-  the Erlang boundary scanner, upload management, exceptions and connection structs.
+  the Erlang boundary scanner, exceptions and connection and upload structs.
   Parser names come from trusted application configuration.
 
 * `media_type` accepts a generic fallback and a success callback taking
@@ -827,13 +829,34 @@ before passing opaque host values into generated code.
   for three length limits. Other cases exercise one-byte chunks, skipped
   parts, missing boundaries, premature EOF and adapter errors.
 
+* `upload` checks [two portable policies](src/uploads.temper) and
+  generates a dedicated [GenServer](../../src/upload.ex). A reservation
+  stops on success or after ten attempts. Handoff checks the current
+  owner, leaves self-transfers alone and rejects stale owners. The server
+  monitors each owner once, serializes transfers, ignores obsolete monitor
+  references and removes the files on owner exit or orderly shutdown.
+  It creates files exclusively under a random directory with mode 0700.
+  Prefixes containing separators or NUL raise `ArgumentError`. File names
+  differ from upstream Plug. Abrupt VM termination or an untrappable kill
+  can leave files behind.
+
+  The generated Mix application starts the service under a supervisor.
+  When evaluating the generated files directly, include
+  `Temper.Plug.Upload` in your own supervision tree. The optional
+  `upload` field on `multipart_parser` selects the service. Omitting it
+  keeps `Plug.Upload.random_file!/1`. Both implementations return the
+  native `%Plug.Upload{}` struct. Transfer each file through the module
+  that created it, since their ownership records are independent.
+  The upstream runner checks the parser's BEAM import and both policy
+  imports. Local checks include twelve simultaneous transfer attempts.
+
 * `multipart_parser` binds [media selection and field policy](src/multipart.temper)
   to [the host callbacks](../../src/multipart_parser.ex). The binding requires
   a matching multipart reader, query decoder and UTF-8 validator. Both the
   outer part loop and chunk loop use the generated `read_while/3`.
   A plain filename takes precedence over an extended filename. Empty
   filenames skip the part. Only a lowercase `utf-8''` prefix triggers
-  percent decoding. Files stream to paths managed by `Plug.Upload` and
+  percent decoding. Files stream to paths managed by `Temper.Plug.Upload` and
   close in an `after` clause. Text fields accumulate as reversed chunks
   and flatten once for validation. The final byte budget must be positive.
   Custom converters receive parts in reverse order, including unnamed
@@ -1034,6 +1057,6 @@ result type before writing files.
    to safely carry state and model response lifecycle errors.
 3. Port request and response operations, then compose pipelines with
    before-send callbacks. Test each transition against the host adapter.
-4. Expand to routing, upload management, session stores and the
+4. Expand to routing, session stores and the
    remaining library modules. Keep using established host cryptographic
    libraries for signing and encryption.

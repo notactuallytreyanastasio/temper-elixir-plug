@@ -6,6 +6,7 @@ Application.put_env(:plug, :validate_header_keys_during_test, true)
 
 defmodule Upstream do
   @files %{
+    "plug/upload_test" => "90251dc6626deaece9b5709ec108293c96c2334ae45486964855b91119c92a98",
     "plug/parsers/json_test" =>
       "76800492755f0ac391e7f1a5f05e156e29ad03bdbe8da0669322f67ff0451c06",
     "plug/conn/utils_test" => "27e477015cf6b1ff71ee1f75221230e39c05706fa38e538be59a736c2e947344",
@@ -267,6 +268,9 @@ defmodule Upstream do
       {:., dot, [{:__aliases__, meta, [:Plug]}, op]} when op in [:run, :forward] ->
         {:., dot, [{:__aliases__, meta, [:Temper, :Plug]}, op]}
 
+      {:__aliases__, meta, [:Plug, :Upload]} when suite == "upload" ->
+        {:__aliases__, meta, [:Temper, :Plug, :Upload]}
+
       {:__aliases__, meta, [:Plug, :Session, :ETS]} when suite in ["session", "session/ets"] ->
         {:__aliases__, meta, [:Temper, :Plug, :Session, :ETS]}
 
@@ -354,6 +358,9 @@ defmodule Upstream do
 
         "session/store" ->
           {Plug.Session.Store, Temper.Plug.Session.Store, [get: 1]}
+
+        "upload" ->
+          {Plug.Upload, Temper.Plug.Upload, [random_file: 1, give_away: 2, terminate: 2]}
 
         "session/ets" ->
           {Plug.Session.ETS, Temper.Plug.Session.ETS, [init: 1, get: 3, put: 4, delete: 3]}
@@ -578,10 +585,17 @@ defmodule Upstream do
           dispatcher_module.init(parsers: [name])
       end
 
+      {_, upload} = List.keyfind(modules, Temper.Plug.Upload, 0)
+      {:ok, {_, [imports: upload_calls]}} = :beam_lib.chunks(upload, [:imports])
+      true = {Temper.Middleware, :reserve_upload, 2} in upload_calls
+      true = {Temper.Middleware, :transfer_upload, 7} in upload_calls
+      false = Enum.any?(upload_calls, &match?({Plug.Upload, _, _}, &1))
+
       {_, multipart} = List.keyfind(modules, Temper.Plug.Parsers.MULTIPART, 0)
       {:ok, {_, [imports: multipart_calls]}} = :beam_lib.chunks(multipart, [:imports])
 
       for call <- [
+            {Temper.Plug.Upload, :random_file!, 1},
             {Temper.Middleware, :multipart_field, 4},
             {Temper.Middleware, :accepts_multipart, 2},
             {Temper.Middleware, :read_while, 3},
@@ -593,6 +607,7 @@ defmodule Upstream do
         true = call in multipart_calls
       end
 
+      false = {Plug.Upload, :random_file!, 1} in multipart_calls
       false =
         Enum.any?(multipart_calls, fn {mod, _, _} ->
           mod in [Plug.Conn, Plug.Conn.Query, Plug.Conn.Utils, Plug.Parsers.MULTIPART]
@@ -716,6 +731,9 @@ defmodule Upstream do
     {path, helper} = read!(root, "test_helper")
     {:ok, _} = Plug.Crypto.Application.start(:normal, [])
     {:ok, _} = Plug.Application.start(:normal, [])
+    if mode == "generated" do
+      {:ok, _} = Supervisor.start_link([Temper.Plug.Upload], strategy: :one_for_one)
+    end
     ExUnit.start(autorun: false)
     Code.compile_quoted(helper, path)
 
@@ -732,6 +750,7 @@ defmodule Upstream do
             "conn",
             "session",
             "session/ets",
+            "upload",
             "adapters/test/conn",
             "conn/adapter",
             "conn/wrapper_error",
@@ -847,7 +866,7 @@ defmodule Upstream do
         count
       end
 
-    [3, 8, 7, 13, 5, 5, 5, 8, 135, 15, 4, 18, 1, 2, 12, 16, 29, 41, 32, 16, 6] = counts
+    [3, 8, 7, 13, 5, 5, 5, 8, 135, 15, 4, 4, 18, 1, 2, 12, 16, 29, 41, 32, 16, 6] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = ExUnit.run()
     true = total == Enum.sum(counts)
   end
