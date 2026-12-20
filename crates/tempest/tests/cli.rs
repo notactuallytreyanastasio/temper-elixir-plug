@@ -4406,6 +4406,47 @@ fn elixir_nested_maps_require_an_exactly_once_wrapper() {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_nested_maps_retain_other_wrapper_calls() {
+    let source = r#"
+let runNow<T>(f: fn (): T): T { f() }
+export let totals(xs: List<Int>, k: Int): Int {
+  var sum = k;
+  let first = runNow { (): List<Int> =>
+    xs.map { (x: Int): Int => sum += x; sum }
+  };
+  let second = runNow { (): List<Int> =>
+    xs.map { (x: Int): Int => sum += x; sum }
+  };
+  let base = runNow { (): Int => k + 1 };
+  first.length + second.length + sum + base
+}
+test("retained wrapper") {
+  assert(totals([1, 3], 2) == 17);
+  assert(totals([], 2) == 5);
+}
+"#;
+    with_library("elixir-mixed-map", &[("mixed.temper", source)], |dir| {
+        let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_eq!(code, 0, "{out}{err}");
+        let text =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        assert_eq!(
+            text.matches("Enum.map_reduce(xs, sum,").count(),
+            2,
+            "{text}"
+        );
+        assert!(text.contains("defp run_now(f)"), "{text}");
+        assert!(text.contains("base = run_now(fn"), "{text}");
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (status, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(status, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_map_captured_accumulator() {
     let source = r#"
 export let sums(xs: List<Int>, initial: Int): Int {
