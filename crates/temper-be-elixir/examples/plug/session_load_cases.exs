@@ -9,6 +9,9 @@ defmodule Consumer.SessionStore do
       "throw" -> throw(:busy)
       "shape" -> {:unexpected, stored, :extra}
       "invalid" -> {:id, :invalid}
+      "zero" -> {0, stored}
+      "false" -> {false, stored}
+      "absent" -> {nil, stored}
       _ -> {{:id, cookie}, stored}
     end
   end
@@ -62,27 +65,37 @@ defmodule Consumer.SessionLoadTest do
         :read -> loaded
         :write -> api.put_session(loaded, :touch, 1)
         :renew -> api.configure_session(loaded, renew: true)
+        :drop -> api.configure_session(loaded, drop: true)
+        :ignore -> loaded |> api.put_session(:touch, 1) |> api.configure_session(ignore: true)
       end
 
     sent = api.send_resp(ready, 200, "ok")
     {values, sent.resp_cookies, client.sent_resp(sent), events()}
   end
 
-  test "fetch once and overlay private values before reading, writing or renewing" do
-    for cookie <- [nil, "", "old"],
+  test "fetch once and preserve opaque store identifiers through commit" do
+    for {cookie, id} <- [
+          {nil, nil},
+          {"", {:id, ""}},
+          {"old", {:id, "old"}},
+          {"zero", 0},
+          {"false", false},
+          {"absent", nil}
+        ],
         overrides <- [nil, @private, @large],
-        action <- [:read, :write, :renew] do
+        action <- [:read, :write, :renew, :ignore, :drop] do
       expected = request(@reference, cookie, overrides, action)
       actual = request(@generated, cookie, overrides, action)
       assert actual === expected
       {values, _, {200, _, "ok"}, trace} = actual
       assert values === Map.merge(if(cookie, do: @stored, else: %{}), overrides || %{})
-      id = if cookie, do: {:id, cookie}
       reads = if cookie, do: [{:get, cookie, %{"sid" => cookie}}], else: []
 
       writes =
         case action do
           :read -> []
+          :ignore -> []
+          :drop -> if(id, do: [{:delete, id}], else: [])
           :write -> [{:put, id, Map.put(values, "touch", 1)}]
           :renew -> if(id, do: [{:delete, id}], else: []) ++ [{:put, nil, values}]
         end
