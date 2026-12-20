@@ -9265,6 +9265,69 @@ fn elixir_send_action_compiles_only_proven_state_selections() {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_push_and_task_bindings_require_checked_policies() {
+    let callbacks = include_str!("../../temper-be-elixir/examples/plug/src/callbacks.temper");
+    let maps = include_str!("../../temper-be-elixir/examples/plug/src/maps.temper");
+    let push = r#"{"kind":"server_push","module":"Temper.Example","function":"pushAction"}"#;
+    let tasks = r#"{"kind":"conn_map","module":"Temper.Example","function":"setEntry","field":"assigns","tasks":true}"#;
+    with_library(
+        "elixir-conn-compat",
+        &[("callbacks.temper", callbacks), ("maps.temper", maps)],
+        |dir| {
+            let build = |manifest: &str| {
+                fs::write(
+                    Path::new(dir).join("elixir.bindings.json"),
+                    format!("[{manifest}]"),
+                )
+                .unwrap();
+                tempest(&["build", "-b", "elixir", "-w", dir])
+            };
+            let project = Path::new(dir).join("temper.out/elixir/a");
+            let (code, out, err) = build(&tasks.replace("true", "false"));
+            assert_eq!(code, 0, "{out}{err}");
+            assert!(
+                !fs::read_to_string(project.join("lib/bindings.ex"))
+                    .unwrap()
+                    .contains("async_assign")
+            );
+            let (code, out, err) = build(&format!("{tasks},{push}"));
+            assert_eq!(code, 0, "{out}{err}");
+            let source = fs::read_to_string(project.join("lib/bindings.ex")).unwrap();
+            assert!(source.contains("Temper.A.push_action(state in @unsent"));
+            assert!(source.contains("assign(conn, key, Task.async(fun))"));
+            assert!(source.contains("assign(conn, key, Task.await(task, timeout))"));
+            assert!(
+                fs::read_to_string(project.join("mix.exs"))
+                    .unwrap()
+                    .contains("{:mime,")
+            );
+            for (bad, reason) in [
+                (
+                    tasks.replace("assigns", "private"),
+                    "tasks requires an assigns insertion",
+                ),
+                (
+                    tasks.replace("setEntry", "mergeEntries"),
+                    "tasks requires an assigns insertion",
+                ),
+                (
+                    push.replace("pushAction", "informAction"),
+                    "expected push policy",
+                ),
+                (format!("{push},{push}"), "duplicate definition"),
+            ] {
+                let (code, out, err) = build(&bad);
+                assert!(
+                    code != 0 && format!("{out}{err}").contains(reason),
+                    "{bad}: {out}{err}"
+                );
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_inform_checks_opaque_actions_sender_and_all_arities() {
     let source = include_str!("../../temper-be-elixir/examples/plug/src/callbacks.temper");
     let inform = r#"{"kind":"inform","module":"Temper.Example","function":"informAction"}"#;

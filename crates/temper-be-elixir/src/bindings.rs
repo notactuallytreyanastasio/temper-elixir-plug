@@ -187,6 +187,8 @@ enum Binding {
         field: String,
     },
     ConnMap {
+        #[serde(default)]
+        tasks: bool,
         module: String,
         function: String,
         field: String,
@@ -302,6 +304,10 @@ enum Binding {
         module: String,
         function: String,
         query_module: String,
+    },
+    ServerPush {
+        module: String,
+        function: String,
     },
     Inform {
         module: String,
@@ -820,6 +826,7 @@ impl Generator<'_> {
                 | Binding::FetchQuery {
                     module, function, ..
                 }
+                | Binding::ServerPush { module, function }
                 | Binding::Inform { module, function }
                 | Binding::Unfetched { module, function }
                 | Binding::TestConnection {
@@ -1147,6 +1154,24 @@ impl Generator<'_> {
                         ("refill_part", 5),
                     ]
                 }
+                Binding::ServerPush { .. } => &[
+                    ("push", 2),
+                    ("push!", 2),
+                    ("push!", 3),
+                    ("dispatch_push", 4),
+                ],
+                Binding::ConnMap { tasks: true, .. } => {
+                    if name != "assign" {
+                        return Err(format!("{context}: tasks requires an assigns insertion"));
+                    }
+                    body.push_str("\n\n");
+                    body.push_str(include_str!("assign_tasks.ex").trim_end());
+                    &[
+                        ("async_assign", 3),
+                        ("await_assign", 2),
+                        ("await_assign", 3),
+                    ]
+                }
                 Binding::ReadBody { .. } => &[("read_body", 1)],
                 Binding::PlugRun { .. } => &[
                     ("run", 2),
@@ -1346,6 +1371,7 @@ impl Generator<'_> {
             if matches!(
                 binding,
                 Binding::BeforeSend { .. }
+                    | Binding::ServerPush { .. }
                     | Binding::Inform { .. }
                     | Binding::UpgradeAdapter { .. }
                     | Binding::SendResp { .. }
@@ -2065,7 +2091,7 @@ end"#
             needs_telemetry,
             needs_mime: bindings
                 .iter()
-                .any(|b| matches!(b, Binding::PlugStatic { .. })),
+                .any(|b| matches!(b, Binding::PlugStatic { .. } | Binding::ServerPush { .. })),
             needs_crypto,
             needs_plug_crypto: bindings
                 .iter()
@@ -2752,6 +2778,7 @@ end"#
                 | Binding::QueryEncoder { .. }
                 | Binding::QueryDecoder { .. }
                 | Binding::FetchQuery { .. }
+                | Binding::ServerPush { .. }
                 | Binding::Inform { .. }
                 | Binding::TestConnection { .. }
                 | Binding::TestTransport { .. }
@@ -3475,6 +3502,23 @@ end"
                     .replace("Temper.Decoder.decode", &format!("{query_module}.decode"))
                     .replace(":temper_unfetched_types", marker_types);
                 return Ok(("fetch_query_params".into(), 2, code));
+            }
+            Binding::ServerPush { .. } => {
+                if !matches!((self.p.decls.type_params(decl), sig.params),
+                    ([param], [TypeId::BOOLEAN, TypeId::BOOLEAN, dispatch, sent, unsupported, keep])
+                    if opaque(sig.result, *param)
+                    && [*sent, *unsupported, *keep] == [sig.result; 3]
+                    && self.matches_callback(*dispatch, &[], TypeId::BOOLEAN))
+                {
+                    return Err(
+                        "expected push policy <T>(Boolean, Boolean, fn (): Boolean, T, T, T): T"
+                            .into(),
+                    );
+                }
+                let code = include_str!("server_push.ex")
+                    .trim_end()
+                    .replace("Temper.Portable.push_action", &target);
+                return Ok(("push".into(), 3, code));
             }
             Binding::Inform { .. } => {
                 if !matches!((self.p.decls.type_params(decl), sig.params),
