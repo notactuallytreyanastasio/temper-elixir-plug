@@ -800,6 +800,16 @@
       "to_change_id": "7b0825ff-621b-4ffd-bffe-1a0cf0c8e03b",
       "weight": 1.0
     },
+    "24305da79c2027e4e512": {
+      "author": "Codex",
+      "created_at": "2026-12-20T15:39:08.734649117+00:00",
+      "edge_id": "24305da79c2027e4e512",
+      "edge_type": "leads_to",
+      "from_change_id": "96079901-b249-4d0a-8475-7563ffd28257",
+      "rationale": "Regression and integration evidence",
+      "to_change_id": "ea7789e6-0efd-46d7-a58b-5d79d2a3d1d5",
+      "weight": 1.0
+    },
     "24ebb2ae89a3d00559db": {
       "author": "Codex",
       "created_at": "2026-12-20T00:59:39.340216921+00:00",
@@ -908,6 +918,16 @@
       "from_change_id": "a75af787-cf6e-40c4-b837-1d2cf2242922",
       "rationale": "Fresh replacement build reproduced the status improvement",
       "to_change_id": "37a20b0e-86b0-4c5b-be44-4dd3d8c9337c",
+      "weight": 1.0
+    },
+    "2ac7e9f1002cecf1eafe": {
+      "author": "Codex",
+      "created_at": "2026-12-20T15:39:09.382453664+00:00",
+      "edge_id": "2ac7e9f1002cecf1eafe",
+      "edge_type": "leads_to",
+      "from_change_id": "ea7789e6-0efd-46d7-a58b-5d79d2a3d1d5",
+      "rationale": "Private module state is the next diagnostic in libraries",
+      "to_change_id": "4189bf16-9f1f-4d26-b90c-b9020558fe92",
       "weight": 1.0
     },
     "2b00720e4eee613d5688": {
@@ -5040,6 +5060,16 @@
       "to_change_id": "f1fcceaf-098f-4169-819f-87b26d39577f",
       "weight": 1.0
     },
+    "d463108eac830c3d75e8": {
+      "author": "Codex",
+      "created_at": "2026-12-20T15:38:00.524380188+00:00",
+      "edge_id": "d463108eac830c3d75e8",
+      "edge_type": "leads_to",
+      "from_change_id": "7d7425e2-933d-48ce-89c1-9706d3662648",
+      "rationale": "The each body proves order and lifetime",
+      "to_change_id": "96079901-b249-4d0a-8475-7563ffd28257",
+      "weight": 1.0
+    },
     "d4bbfa2e62daf9a6f1d4": {
       "author": "Codex",
       "created_at": "2026-12-20T02:59:45.962843379+00:00",
@@ -8260,6 +8290,19 @@
       "title": "Support immutable Listed callback arguments and stateful mapping in types-list-operations",
       "updated_at": "2026-12-20T06:04:52.397739904+00:00"
     },
+    "4189bf16-9f1f-4d26-b90c-b9020558fe92": {
+      "author": "Codex",
+      "change_id": "4189bf16-9f1f-4d26-b90c-b9020558fe92",
+      "created_at": "2026-12-20T15:39:09.074189736+00:00",
+      "description": "Start with ticks in libraries. Restrict to helpers reachable only from initialization, seed the explicit state once per run and track module reads and writes transitively. Audit GetModuleLet exemptions in sequence.rs and expressions.rs. Test ticks + tick() versus tick() + ticks, short circuit, loops, repeated initialization, exceptional paths and escaping functions. Keep exported shared state separate and preserve the Plug API.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Thread private module variables through a closed initialization call graph",
+      "updated_at": "2026-12-20T15:39:09.074189736+00:00"
+    },
     "41c6e050-bf87-4898-b995-269d5aefa80b": {
       "author": "Codex",
       "change_id": "41c6e050-bf87-4898-b995-269d5aefa80b",
@@ -10368,9 +10411,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Lower proven synchronous callback iteration with explicit captured accumulators",
-      "updated_at": "2026-12-20T15:30:57.442708083+00:00"
+      "updated_at": "2026-12-20T15:38:54.483855450+00:00"
     },
     "7e15a12f-967d-40a7-a74c-48e15434d794": {
       "author": "Codex",
@@ -11044,6 +11087,20 @@
       "status": "completed",
       "title": "Port fetch_query_params with byte limits, cached results and parameter precedence",
       "updated_at": "2026-12-20T02:20:16.379247916+00:00"
+    },
+    "96079901-b249-4d0a-8475-7563ffd28257": {
+      "author": "Codex",
+      "change_id": "96079901-b249-4d0a-8475-7563ffd28257",
+      "created_at": "2026-12-20T15:37:55.252924578+00:00",
+      "description": "Require a zero-based, unit-step immutable list loop with one callback invocation per item and one captured accumulator. Preserve per-step panic and width semantics. Remove a private iterator only when every reference is replaced. Reject escaping or shared writes.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "db599ba4fab81e0c69fec343852dad0725115a28"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Prove synchronous traversal before lifting a captured accumulator to Enum.reduce",
+      "updated_at": "2026-12-20T15:38:00.665410219+00:00"
     },
     "962ac1ce-73a6-4b08-98f4-2e75e3c7d08d": {
       "author": "Robert  Grayson",
@@ -13795,6 +13852,20 @@
       "status": "completed",
       "title": "Lower exact singleton checks to list patterns",
       "updated_at": "2026-12-20T03:45:08.108000074+00:00"
+    },
+    "ea7789e6-0efd-46d7-a58b-5d79d2a3d1d5": {
+      "author": "Codex",
+      "change_id": "ea7789e6-0efd-46d7-a58b-5d79d2a3d1d5",
+      "created_at": "2026-12-20T15:38:59.865830051+00:00",
+      "description": "Five CLI regressions passed, including strict interpreter and ExUnit folds, a division panic, alias equivalence, retained private use, incorrect loops and multiple captures. Plug passed 150 cases per target with unchanged generated library files. Shared matrix still has 56 runtime matches, one IR-only and 37 gaps. Float comparisons with literal operands avoid unreachable clause warnings.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "230dadd4b3676adcec363a5e3f01a3868fe814c9"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Shared libraries reaches mutable module state after verified callback reductions",
+      "updated_at": "2026-12-20T15:39:08.902504769+00:00"
     },
     "eae39867-0558-4915-b021-0607acd0f339": {
       "author": "Codex",
