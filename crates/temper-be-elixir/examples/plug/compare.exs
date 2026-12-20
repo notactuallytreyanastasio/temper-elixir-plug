@@ -618,7 +618,7 @@ defmodule PlugParityTest do
     end
   end
 
-  # File and chunked delivery still use the upstream sender. Replace only the callback
+  # File delivery still uses the upstream sender. Replace only the callback
   # loop, restoring the original private list before any user callback runs.
   defp with_runner(conn, Plug.Conn), do: conn
 
@@ -633,11 +633,7 @@ defmodule PlugParityTest do
   end
 
   test "normal, file and chunked sends expose the right state to each callback" do
-    for {state, deliver} <- [
-          {:set, nil},
-          {:set_file, &Plug.Conn.send_file(&1, 200, __ENV__.file, 0, 6)},
-          {:set_chunked, &Plug.Conn.send_chunked(&1, 200)}
-        ] do
+    for state <- [:set, :set_file, :set_chunked] do
       run = fn module ->
         input = conn(:get, "/") |> Plug.Conn.assign(:seen, [])
 
@@ -650,10 +646,15 @@ defmodule PlugParityTest do
           |> module.register_before_send(observe.(:first))
           |> module.register_before_send(observe.(:second))
           |> then(fn registered ->
-            if state == :set do
-              registered |> Plug.Conn.resp(200, "normal") |> module.send_resp()
-            else
-              registered |> with_runner(module) |> deliver.()
+            case state do
+              :set ->
+                module.send_resp(registered, 200, "normal")
+
+              :set_chunked ->
+                module.send_chunked(registered, 200)
+
+              :set_file ->
+                registered |> with_runner(module) |> Plug.Conn.send_file(200, __ENV__.file, 0, 6)
             end
           end)
 
