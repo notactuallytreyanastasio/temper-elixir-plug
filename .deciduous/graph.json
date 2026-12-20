@@ -780,6 +780,16 @@
       "to_change_id": "964d6c31-7fe8-4c5f-b1a0-086c8901bc42",
       "weight": 1.0
     },
+    "5db661a0e87eea0f0af9": {
+      "author": "Codex",
+      "created_at": "2026-12-20T03:27:18.059603048+00:00",
+      "edge_id": "5db661a0e87eea0f0af9",
+      "edge_type": "leads_to",
+      "from_change_id": "685ee4e5-2c52-42a0-801c-bb8b6f269928",
+      "rationale": "The compiler already substitutes generic arguments and exposes the corresponding function signature.",
+      "to_change_id": "313bc9b2-685b-4c55-865d-72771dbcb413",
+      "weight": 1.0
+    },
     "6039013daa5ddcb24bcd": {
       "author": "Codex",
       "created_at": "2026-12-20T02:34:15.236336441+00:00",
@@ -858,6 +868,16 @@
       "from_change_id": "15a9ce35-aadf-4472-b204-7bdad43de50d",
       "rationale": "Verify ordered fallthrough and precedence through both real and custom parsers.",
       "to_change_id": "c0d9415d-71de-40a1-b3ba-8142afc8c4e3",
+      "weight": 1.0
+    },
+    "67f6d1136982ae825baf": {
+      "author": "Codex",
+      "created_at": "2026-12-20T03:27:47.568383148+00:00",
+      "edge_id": "67f6d1136982ae825baf",
+      "edge_type": "leads_to",
+      "from_change_id": "313bc9b2-685b-4c55-865d-72771dbcb413",
+      "rationale": "AdapterUpdate and AdapterAdvance are shared across body reads and protocol upgrades.",
+      "to_change_id": "ddce8f54-7da3-4d7d-9584-05150bffb512",
       "weight": 1.0
     },
     "6acbb2c2924cf0893a82": {
@@ -2260,6 +2280,16 @@
       "to_change_id": "a81d8c81-8f0f-44f4-869a-4970a409d185",
       "weight": 1.0
     },
+    "f2662758a6d5deadabd6": {
+      "author": "Codex",
+      "created_at": "2026-12-20T03:27:47.873891014+00:00",
+      "edge_id": "f2662758a6d5deadabd6",
+      "edge_type": "leads_to",
+      "from_change_id": "ddce8f54-7da3-4d7d-9584-05150bffb512",
+      "rationale": "Apply generic callback validation to the remaining query API and opaque accumulator values.",
+      "to_change_id": "dac6ce7b-4042-409f-b163-8749d111508a",
+      "weight": 1.0
+    },
     "f2942b77803d76a15e06": {
       "author": "Codex",
       "created_at": "2026-12-20T01:38:17.909242724+00:00",
@@ -3067,6 +3097,20 @@
       "title": "Keep cookie wire values separate from the original visible terms",
       "updated_at": "2026-12-20T01:45:12.713954553+00:00"
     },
+    "313bc9b2-685b-4c55-865d-72771dbcb413": {
+      "author": "Codex",
+      "change_id": "313bc9b2-685b-4c55-865d-72771dbcb413",
+      "created_at": "2026-12-20T03:27:17.835266845+00:00",
+      "description": "Use fun_signature for anonymous and named callbacks and reject optional or bubbling signatures. Verify each nested parameter and result against its opaque type. Keep operation-specific forwarding checks for argument order, fresh state and a single invocation. Regression compares generated source and rejects widening the connection to AnyValue.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "0937fd3715a5adb74cbedc22789195a5e2fb1235"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Resolve callback types once per host contract using the compiler signature machinery",
+      "updated_at": "2026-12-20T03:27:17.937843022+00:00"
+    },
     "3280f2fd-e30a-4093-85be-0cb6e0e9d371": {
       "author": "Robert  Grayson",
       "change_id": "3280f2fd-e30a-4093-85be-0cb6e0e9d371",
@@ -3791,9 +3835,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Centralize checked callback signatures across Plug bindings",
-      "updated_at": "2026-12-20T03:24:22.996615414+00:00"
+      "updated_at": "2026-12-20T03:27:17.701100213+00:00"
     },
     "697d9120-fcfc-458d-94f9-7fe6778b6a4d": {
       "author": "Codex",
@@ -5276,6 +5320,19 @@
       "title": "Extend generated middleware execution to Plug module and option pairs",
       "updated_at": "2026-12-20T00:37:43.898433999+00:00"
     },
+    "dac6ce7b-4042-409f-b163-8749d111508a": {
+      "author": "Codex",
+      "change_id": "dac6ce7b-4042-409f-b163-8749d111508a",
+      "created_at": "2026-12-20T03:27:47.791590691+00:00",
+      "description": "This deprecated single-pair API differs from the streaming decoder in scalar precedence, reversed list insertion, anonymous roots, nil and malformed key handling. Upstream tests use a different helper. Use the pinned reference directly in differential comparisons and keep policy in Temper.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Implement and independently compare Plug.Conn.Query.decode_pair/2",
+      "updated_at": "2026-12-20T03:27:47.791590691+00:00"
+    },
     "db173dcf-488a-43d5-9316-a33b801bfdf2": {
       "author": "Codex",
       "change_id": "db173dcf-488a-43d5-9316-a33b801bfdf2",
@@ -5319,6 +5376,20 @@
       "status": "completed",
       "title": "Two counters independently reached 5 and 11",
       "updated_at": "2026-12-19T17:59:05.391791477+00:00"
+    },
+    "ddce8f54-7da3-4d7d-9584-05150bffb512": {
+      "author": "Codex",
+      "change_id": "ddce8f54-7da3-4d7d-9584-05150bffb512",
+      "created_at": "2026-12-20T03:27:47.464190188+00:00",
+      "description": "Compared lib/main.ex and lib/bindings.ex before and after the Temper migration. Both files were identical. BEAM parity was not measured here. All 109 CLI tests, 55 portable tests per target, 61 Mix tests, 119 comparisons and both 246-test and 64-doctest Plug passes succeeded. Inventory remains 38 interpreter matches, 1 IR-only, 55 gaps.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "1f5ba6728a992051de65146ac85b071d70d77008"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Named nested adapter callbacks preserve the generated Plug source",
+      "updated_at": "2026-12-20T03:27:47.517761282+00:00"
     },
     "de936545-1c63-452d-b845-3ff24f6cbb12": {
       "author": "Codex",

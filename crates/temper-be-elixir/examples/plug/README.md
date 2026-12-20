@@ -147,7 +147,7 @@ The reference uses Plug.Conn.send_resp/3. HEAD reaches that step as GET, while t
 the response body. Tests compare full connections separately from response
 tuples, which contain request-specific adapter state.
 
-## Adapter metadata
+## Adapter callbacks
 
 The Temper source declares `@fun interface AdapterQuery<S, R>(state: S): R`.
 The generated helper invokes the function as `query.(state)`. For a host
@@ -155,6 +155,28 @@ binding the compiler checks the substituted signature and verifies the
 body calls the callback once with the original payload. This lets the
 generated Plug entry point call `adapter.get_peer_data(state)` directly.
 The same check accepts an anonymous `fn (S): R` callback.
+
+For body reads and protocol upgrades, `BodyReader<C, S, O, R>` and
+`AdapterUpgrade<C, S, P, A>` receive an `AdapterUpdate<C, S>`. Only the
+adapter knows the next payload. The update callback must return the
+original connection type, so the binding rejects even a callback returning
+`AnyValue`. The compiler also checks the call order and verifies that the
+update receives the new payload.
+
+The portable reader compiles to ordinary Elixir functions.
+
+```elixir
+def read_body(conn, state, options, read, advance) do
+  update = fn next ->
+    advance.(conn, next)
+  end
+  read.(state, options, update)
+end
+```
+
+The generated Plug binding can then specialize this call to
+`adapter.read_req_body(state, opts)` and install the payload on
+`:ok` or `:more`. The error branch leaves the connection alone.
 
 ## Running middleware
 
