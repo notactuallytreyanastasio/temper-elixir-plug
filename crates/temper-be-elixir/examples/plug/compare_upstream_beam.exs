@@ -75,6 +75,7 @@ IO.puts(
 
 for {module, file} <- [
       {Plug.Head, "head"},
+      {Plug.Conn.Unfetched, "conn/unfetched"},
       {Plug.MethodOverride, "method_override"},
       {Plug.HTML, "html"},
       {Plug.BasicAuth, "basic_auth"},

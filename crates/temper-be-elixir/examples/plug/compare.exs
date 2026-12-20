@@ -220,6 +220,38 @@ end
 defmodule PlugParityTest do
   use ExUnit.Case, async: true
 
+  test "unfetched access matches every callback and never invokes an updater" do
+    never = fn _ -> send(self(), :updated); :pop end
+    for aspect <- [:cookies, :query_params, :params, :body_params, :other, nil, "cookies", "params"],
+        key <- [:id, "π", <<255>>, %{nested: [1, 2]}],
+        {operation, args} <- [fetch: [key], get: [key, :default], pop: [key], get_and_update: [key, never]] do
+      reference = %Plug.Conn.Unfetched{aspect: aspect}
+      generated = %Temper.Plug.Conn.Unfetched{aspect: aspect}
+      expected = assert_raise ArgumentError, fn ->
+        apply(Plug.Conn.Unfetched, operation, [reference | args])
+      end
+      assert_raise ArgumentError, expected.message, fn ->
+        apply(Temper.Plug.Conn.Unfetched, operation, [generated | args])
+      end
+      refute_received :updated
+    end
+  end
+
+  test "dynamic access dispatches through the generated struct" do
+    for aspect <- [:cookies, :params, :query_params, :body_params],
+        access <- [
+          fn value -> value["foo"] end,
+          fn value -> Access.get(value, "foo", :fallback) end,
+          fn value -> Access.pop(value, "foo") end,
+          fn value -> Access.get_and_update(value, "foo", fn _ -> flunk("unexpected update") end) end
+        ] do
+      expected = assert_raise ArgumentError, fn -> access.(%Plug.Conn.Unfetched{aspect: aspect}) end
+      assert_raise ArgumentError, expected.message, fn ->
+        access.(%Temper.Plug.Conn.Unfetched{aspect: aspect})
+      end
+    end
+  end
+
   test "native exception defaults, overrides and status dispatch agree with Plug" do
     for reference <- [
           Plug.BadRequestError, Plug.TimeoutError, Plug.Conn.NotSentError,

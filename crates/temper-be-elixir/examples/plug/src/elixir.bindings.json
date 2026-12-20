@@ -1,5 +1,8 @@
 [
   {
+    "kind": "unfetched", "module": "Temper.Plug.Conn.Unfetched", "function": "unfetchedMessage"
+  },
+  {
     "kind": "exception", "module": "Temper.Plug.Parsers.ParseError",
     "function": "malformedRequest", "render": {"field": "exception", "status": 400}
   },
