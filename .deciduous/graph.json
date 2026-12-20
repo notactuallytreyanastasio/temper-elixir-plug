@@ -80,6 +80,16 @@
       "to_change_id": "5d9efe14-7537-4ae8-b034-01fb4b527121",
       "weight": 1.0
     },
+    "02b4066c769b57b56dfa": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:26:01.434344748+00:00",
+      "edge_id": "02b4066c769b57b56dfa",
+      "edge_type": "leads_to",
+      "from_change_id": "426d541d-46db-45e7-a925-3e2e91cb5c40",
+      "rationale": "Separate failure during send from failure after delivery",
+      "to_change_id": "46b9f8dd-8446-4eca-883e-df085494a3cd",
+      "weight": 1.0
+    },
     "031906d6be4a03585f6b": {
       "author": "Codex",
       "created_at": "2026-12-20T07:31:16.105260671+00:00",
@@ -1858,6 +1868,16 @@
       "from_change_id": "4cb38570-7ceb-4619-aad5-f2a02a731779",
       "rationale": "Compare actual generated dispatch and native errors",
       "to_change_id": "56fe48b3-82fd-405a-8d8a-8754e28fb288",
+      "weight": 1.0
+    },
+    "4592da1bd2e0e0c92e69": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:26:39.695269126+00:00",
+      "edge_id": "4592da1bd2e0e0c92e69",
+      "edge_type": "leads_to",
+      "from_change_id": "46b9f8dd-8446-4eca-883e-df085494a3cd",
+      "rationale": "Verify observable recovery and callback trace",
+      "to_change_id": "8dbebc67-e2df-4b91-bbb0-28d7d222f7bc",
       "weight": 1.0
     },
     "45944506a8dc1273b8f8": {
@@ -5008,6 +5028,16 @@
       "from_change_id": "b41ca08b-c2f8-4417-893c-865ffc4852de",
       "rationale": "Cover failures within the delivery process",
       "to_change_id": "426d541d-46db-45e7-a925-3e2e91cb5c40",
+      "weight": 1.0
+    },
+    "b131b0b8490ebec7741b": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:26:40.328929271+00:00",
+      "edge_id": "b131b0b8490ebec7741b",
+      "edge_type": "leads_to",
+      "from_change_id": "8dbebc67-e2df-4b91-bbb0-28d7d222f7bc",
+      "rationale": "Extend behavior checks across requests and middleware",
+      "to_change_id": "87f9e94b-a8e5-40e2-acff-e0ba5959c449",
       "weight": 1.0
     },
     "b1edf17f51ae79722c9f": {
@@ -9692,9 +9722,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Check wrapped failures and exceptions during before-send callbacks",
-      "updated_at": "2026-12-20T18:24:37.749958552+00:00"
+      "updated_at": "2026-12-20T18:26:39.990027700+00:00"
     },
     "42890873-bbf8-41a2-8fde-c14a814c21b6": {
       "author": "Codex",
@@ -9831,6 +9861,19 @@
       "status": "completed",
       "title": "Port Plug.Builder then switch the generated router to its checked pipeline macros",
       "updated_at": "2026-12-20T05:42:20.118142339+00:00"
+    },
+    "46b9f8dd-8446-4eca-883e-df085494a3cd": {
+      "author": "Codex",
+      "change_id": "46b9f8dd-8446-4eca-883e-df085494a3cd",
+      "created_at": "2026-12-20T18:26:01.184841330+00:00",
+      "description": "Check the wrapper type and compare its original exception and stack. Trace failure inside the last registered callback before any bytes reach the adapter.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Exercise recovery with a wrapped connection and interrupted response",
+      "updated_at": "2026-12-20T18:26:01.644043161+00:00"
     },
     "46e0f934-c763-4486-8c1a-48faffefe833": {
       "author": "Robert  Grayson",
@@ -12373,6 +12416,19 @@
       "title": "Destructure guarded immutable list heads in terminal branches",
       "updated_at": "2026-12-20T01:09:22.843440787+00:00"
     },
+    "87f9e94b-a8e5-40e2-acff-e0ba5959c449": {
+      "author": "Codex",
+      "change_id": "87f9e94b-a8e5-40e2-acff-e0ba5959c449",
+      "created_at": "2026-12-20T18:26:40.169368151+00:00",
+      "description": "Follow a normal form submission using public session and CSRF APIs, check rejected writes leave state unchanged and verify the redirected response.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Compare form submission and redirect workflows through a complete application pipeline",
+      "updated_at": "2026-12-20T18:26:40.169368151+00:00"
+    },
     "8841100b-033e-4c54-8676-2671e875ef00": {
       "author": "Codex",
       "change_id": "8841100b-033e-4c54-8676-2671e875ef00",
@@ -12553,6 +12609,20 @@
       "status": "completed",
       "title": "Project finite Temper predicates onto native connection state guards",
       "updated_at": "2026-12-20T00:05:12.678261423+00:00"
+    },
+    "8dbebc67-e2df-4b91-bbb0-28d7d222f7bc": {
+      "author": "Codex",
+      "change_id": "8dbebc67-e2df-4b91-bbb0-28d7d222f7bc",
+      "created_at": "2026-12-20T18:26:39.501023427+00:00",
+      "description": "252 host and 91 native Mix tests pass. Updated header and stack preserved. Interrupted 202 delivers a single 422 with expected callback trace. 627 scenarios per consumer. The targeted Rust CLI elixir_plug_string_and_branch_semantics regression also passed including selector rejection.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "f52e0802e93d1e2fc00fde2c05a7b42594dd6c1a"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Wrapped and interrupted responses match across both consumers",
+      "updated_at": "2026-12-20T18:26:39.838207985+00:00"
     },
     "8e30b746-db68-4c41-94e4-8627eac5b80d": {
       "author": "Codex",
