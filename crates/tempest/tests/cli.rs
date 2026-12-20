@@ -5248,6 +5248,46 @@ fn elixir_pipeline_requires_distinct_opaque_types_and_ordered_dispatch() {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_finite_float_formatting_and_conversions() {
+    let source = r#"
+export let describe(n: Float64): String {
+  "${n} ${n.sign()} ${n.toInt32Unsafe()}"
+}
+test("sign and saturating truncation") {
+  assert(describe(-0.0) == "-0.0 -0.0 0");
+  assert(describe(0.0) == "0.0 0.0 0");
+  assert(describe(-12.75) == "-12.75 -1.0 -12");
+  assert(describe(3.0e10) == "3.0e+10 1.0 2147483647");
+  assert(describe(-3.0e10) == "-3.0e+10 -1.0 -2147483648");
+}
+test("shortest mantissas and notation boundaries") {
+  assert(describe(1.0e-3) == "0.001 1.0 0");
+  assert(describe(1.0e-4) == "1.0e-4 1.0 0");
+  assert(describe(1.0e6) == "1000000.0 1.0 1000000");
+  assert(describe(1.0e7) == "1.0e+7 1.0 10000000");
+  assert(describe(1.25e8) == "1.25e+8 1.0 125000000");
+  assert(describe(0.0012345678912345678) == "0.0012345678912345 1.0 0");
+  assert(describe(614513489530017.2) == "6.145134895300173e+14 1.0 2147483647");
+  assert(describe(-200933452390199.62) == "-2.0093345239019963e+14 -1.0 -2147483648");
+  assert(describe(5.0e-324) == "4.9e-324 1.0 0");
+}
+"#;
+    if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+        with_library(
+            "elixir-float-conversion",
+            &[("numbers.temper", source)],
+            |dir| {
+                let (code, out, err) =
+                    tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                assert_eq!(code, 0, "{out}{err}");
+                assert!(out.ends_with("Tests passed: 4 of 4\n"), "{out}{err}");
+            },
+        );
+    }
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_list_builders_preserve_shared_state_and_snapshot_order() {
     let source = r#"
 export class Bag(public items: ListBuilder<Int>) {

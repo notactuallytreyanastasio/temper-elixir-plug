@@ -21,7 +21,7 @@ interfaces-empty	pass
 interfaces-pure-virtual	pass
 control-flow-bubble	pass
 semantics-mutually-referencing-types	pass
-types-float-basics	core.type Float64.toString()
+types-float-basics	core.type String.toFloat64()
 types-int-limits	pass
 casts-specific	pass
 imports-values	Elixir currently requires one module per library

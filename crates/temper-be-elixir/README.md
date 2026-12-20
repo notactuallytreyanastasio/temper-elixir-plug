@@ -449,6 +449,11 @@ The compiler generates host-facing callback modules from an optional
   and excludes reassigned locals. Dynamic offsets retain the wrap.
   Bitwise shifts mask the distance to the operand width. Three-way comparison supports
   integers, strings, booleans and finite floats, including signed zero.
+  Finite `Float64` values support `sign`, saturating `toInt32Unsafe` and
+  decimal formatting. The formatter uses plain notation for exponents
+  from −3 through 6 and keeps up to 16 fractional digits. It corrects
+  shortest-decimal midpoint rounding to match the Rust interpreter.
+  Nonfinite floats and general string-to-float parsing remain gaps.
   Parsing signed 32-bit and 64-bit integers checks radix, whitespace and
   bounds, and bubbles on invalid input. Integer formatting uses lowercase
   digits and bubbles for bases outside 2 through 36. String casts test binary values.

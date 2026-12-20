@@ -1062,7 +1062,14 @@ end"#
             BoolLit { value } => Ok(value.to_string()),
             Int32Lit { value } => Ok(value.to_string()),
             Int64Lit { value } => Ok(value.to_string()),
-            Float64Lit { value } if value.is_finite() => Ok(format!("{value:?}")),
+            Float64Lit { value } if value.is_finite() => {
+                let text = format!("{value:?}");
+                // Elixir requires a decimal point before an exponent.
+                Ok(match text.split_once('e') {
+                    Some((whole, exponent)) if !whole.contains('.') => format!("{whole}.0e{exponent}"),
+                    _ => text,
+                })
+            }
             StringLit { value } => Ok(string(self.p.strings.get(value))),
             VoidLit {} | Null {} | Omitted {} => Ok("nil".into()),
             Is {
@@ -1580,6 +1587,18 @@ end"#
                         } else {
                             Ok(format!("temper_count({slice}, 0, :all)"))
                         }
+                    }
+                    ("core.type Float64.sign()", []) => {
+                        self.helpers.borrow_mut().insert("defp temper_float_sign(x) when x < 0, do: -1.0\ndefp temper_float_sign(x) when x > 0, do: 1.0\ndefp temper_float_sign(x), do: x");
+                        Ok(format!("temper_float_sign({})", self.eval(receiver, lines)?))
+                    }
+                    ("core.type Float64.toInt32Unsafe()", []) => {
+                        let value = self.eval(receiver, lines)?;
+                        Ok(format!("min(max(trunc({value}), -2147483648), 2147483647)"))
+                    }
+                    ("core.type Float64.toString()", []) => {
+                        self.helpers.borrow_mut().insert(include_str!("float_string.ex").trim_end());
+                        Ok(format!("temper_float_string({})", self.eval(receiver, lines)?))
                     }
                     ("core.type Int32.toString()" | "core.type Int64.toString()", [base]) => {
                         self.helpers
