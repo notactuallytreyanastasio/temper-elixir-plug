@@ -3024,7 +3024,7 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(text.contains("Enum.any?(pass, fn pattern ->"));
         let adapters =
             fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
-        assert_eq!(adapters.matches("@behaviour Plug\n").count(), 4);
+        assert_eq!(adapters.matches("@behaviour Plug\n").count(), 5);
         assert!(adapters.contains("defp try_parsers(current, [step | steps], media)"));
         assert!(
             adapters.contains("Temper.A.parser_params(conn.query_params, existing, body, path)")
@@ -3315,7 +3315,11 @@ fn elixir_plug_string_and_branch_semantics() {
                 "Missing.Form",
                 "requires a form_parser",
             ),
-            ("Temper.Plug.Conn", "Missing.Conn", "requires fetch_query"),
+            (
+                r#""function": "parserParams", "connection": "Temper.Plug.Conn""#,
+                r#""function": "parserParams", "connection": "Missing.Conn""#,
+                "requires fetch_query",
+            ),
         ] {
             fs::write(&path, manifest.replacen(name, wrong, 1)).unwrap();
             let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
