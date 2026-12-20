@@ -1,3 +1,23 @@
+defmodule Isolated.Parser do
+  @behaviour Temper.Plug.Parsers
+  @impl true
+  def init(opts), do: Keyword.fetch!(opts, :marker)
+  @impl true
+  def parse(conn, "application", "sample", _, marker), do: {:ok, %{"marker" => marker}, conn}
+end
+
+defmodule Isolated.Store do
+  @behaviour Temper.Plug.Session.Store
+  @impl true
+  def init(opts), do: Keyword.fetch!(opts, :marker)
+  @impl true
+  def get(_, cookie, marker), do: {cookie, %{"marker" => marker}}
+  @impl true
+  def put(_, _, _, marker), do: marker
+  @impl true
+  def delete(_, _, _), do: :ok
+end
+
 defmodule Isolated.Router do
   use Temper.Plug.Router
   plug(Temper.Plug.Parsers, parsers: [:urlencoded])
@@ -41,6 +61,42 @@ defmodule IsolatedTest do
     Application.put_env(:plug, :validate_header_keys_during_test, false)
     on_exit(fn -> Application.delete_env(:plug, :validate_header_keys_during_test) end)
     assert %Conn{} = Conn.put_req_header(conn, "X-Bad", "test")
+  end
+
+  test "custom parser and session modules use the generated contracts" do
+    opts = Temper.Plug.Parsers.init(parsers: [{Isolated.Parser, marker: "parser"}])
+    config = Session.init(store: Isolated.Store, key: "sid", marker: "store")
+
+    conn =
+      Test.conn(:post, "/", "payload")
+      |> Conn.put_req_header("content-type", "application/sample")
+      |> Test.put_req_cookie("sid", "session")
+      |> Temper.Plug.Parsers.call(opts)
+      |> Session.call(config)
+      |> Conn.fetch_session()
+
+    assert conn.params == %{"marker" => "parser"}
+    assert Conn.get_session(conn, :marker) == "store"
+  end
+
+  test "multipart files preserve bytes and invalid text escapes the parser wrapper" do
+    opts = Temper.Plug.Parsers.init(parsers: [:multipart])
+    bytes = <<255, 0, 13>>
+
+    request = fn filename ->
+      body =
+        "--xyz\r\nContent-Disposition: form-data; name=part" <>
+          filename <> "\r\n\r\n" <> bytes <> "\r\n--xyz--\r\n"
+
+      Test.conn(:post, "/?page=7", body)
+      |> Conn.put_req_header("content-type", "multipart/form-data; boundary=xyz")
+      |> Temper.Plug.Parsers.call(opts)
+    end
+
+    parsed = request.("; filename=photo.bin")
+    assert %{"part" => %Upload{path: path, filename: "photo.bin"}, "page" => "7"} = parsed.params
+    assert File.read!(path) == bytes
+    assert_raise Temper.Plug.Parsers.BadEncodingError, fn -> request.("") end
   end
 
   test "local exception fallback preserves status and actions" do
