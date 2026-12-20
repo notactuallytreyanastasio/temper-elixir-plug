@@ -752,10 +752,22 @@ with a Link header. The client then sends the last five bytes and expects
 all seven bytes back with 201. The hint must stay out of the final headers.
 A short form POST succeeds on the same connection in this case.
 
-Each build runs 13 HTTP/1.1 and eight HTTP/2 requests over each transport.
+#### Expect and informational responses
+
+With `Expect: 100-continue`, the client sends only the headers and waits
+for 100 before sending the two-byte prefix. It waits for 103 before
+sending the remaining five bytes. Only the 103 carries the Link hint.
+The final 201 echoes all seven bytes. A short form request follows.
+
+For unsupported `text/plain`, the first response must be 415. The client
+never sends the body. The HTTP/1.1 client explicitly requests closure.
+HTTP/2 resets just the unfinished stream with `NO_ERROR` and accepts
+another form request on the same socket.
+
+Each build runs 19 HTTP/1.1 and 12 HTTP/2 requests over each transport.
 Across upstream Plug and both replacement builds, cleartext and verified
-TLS yield 126 final responses plus 18 informational responses. These counts
-are separate from the JSON, multipart and streaming tests.
+TLS yield 186 final responses, 18 Continue responses and 36 Early Hints.
+These counts are separate from the JSON, multipart and streaming tests.
 
 ### Streaming HTTP bodies
 
