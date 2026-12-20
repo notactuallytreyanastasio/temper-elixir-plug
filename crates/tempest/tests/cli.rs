@@ -4511,6 +4511,72 @@ fn elixir_binding_literals_preserve_effects() {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_plug_field_patterns_require_literal_updates_and_identity_fallbacks() {
+    let source = r##"
+export let rewrite(value: String): String {
+  if (value == "legacy") { "new" } else { value }
+}
+export let constant(value: String): String {
+  if (value == "legacy") { "new" } else { "fallback" }
+}
+export let observed(value: String): String {
+  if (value == "legacy") { console.log(value); "new" } else { value }
+}
+export let computed(value: String): String {
+  if (value == "legacy") { "${value}!" } else { value }
+}
+export let observeMiss(value: String): String {
+  if (value == "legacy") { "new" } else { console.log(value); value }
+}
+"##;
+    let manifest = r#"[
+      {"kind":"plug","module":"Temper.Demo.Replace","function":"rewrite","inputs":["host"],"update":"host"},
+      {"kind":"plug","module":"Temper.Demo.Cross","function":"rewrite","inputs":["host"],"update":"method"},
+      {"kind":"plug","module":"Temper.Demo.Constant","function":"constant","inputs":["host"],"update":"host"},
+      {"kind":"plug","module":"Temper.Demo.Observed","function":"observed","inputs":["host"],"update":"host"},
+      {"kind":"plug","module":"Temper.Demo.Computed","function":"computed","inputs":["host"],"update":"host"},
+      {"kind":"plug","module":"Temper.Demo.Miss","function":"observeMiss","inputs":["host"],"update":"host"},
+      {"kind":"plug","module":"Temper.Demo.Param","function":"rewrite","inputs":["body_params.host"],"update":"host"}
+    ]"#;
+    with_library(
+        "elixir-plug-fields",
+        &[
+            ("rewrite.temper", source),
+            ("elixir.bindings.json", manifest),
+        ],
+        |dir| {
+            let (status, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(status, 0, "{out}{err}");
+            let text =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/bindings.ex"))
+                    .unwrap();
+            assert_eq!(
+                text.matches(r#"%Plug.Conn{host: "legacy"}"#).count(),
+                1,
+                "{text}"
+            );
+            assert!(
+                text.contains(
+                    r#"def call(%Plug.Conn{host: "legacy"} = conn, []), do: %{conn | host: "new"}"#
+                ),
+                "{text}"
+            );
+            for generic in [
+                "method: Temper.A.rewrite(conn.host)",
+                "host: Temper.A.constant(conn.host)",
+                "host: Temper.A.observed(conn.host)",
+                "host: Temper.A.computed(conn.host)",
+                "host: Temper.A.observe_miss(conn.host)",
+                "host: Temper.A.rewrite(value)",
+            ] {
+                assert!(text.contains(generic), "{generic} missing in {text}");
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_plug_binding_contracts() {
     let config = r#"[{"kind":"plug","module":"Temper.Demo.Stop","function":"stop","inputs":["halted"],"update":"halted"}]"#;
     let valid = "export let stop(value: Boolean): Boolean { !value }";
