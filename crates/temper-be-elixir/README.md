@@ -559,8 +559,9 @@ The compiler generates host-facing callback modules from an optional
   Search starts inside a scalar advance to the next boundary. An empty
   needle beyond the end preserves the requested offset. Counts and steps
   use Unicode scalars. Code point constructors bubble on invalid scalars.
-  String concatenation
-  chains use one sequence of `<>` operators for trailing literals and
+  Literal-only concatenations, including text split by escaped newlines,
+  become a single quoted binary. The compiler escapes the combined text
+  once for Elixir. Other concatenation chains use one sequence of `<>` operators for trailing literals and
   local reads. Shared prefixes and effectful operands keep their evaluation
   boundaries.
 - Shared list, map and string builders sequence reads before later

@@ -117,6 +117,28 @@ impl Generator<'_> {
         Ok(lines.join("\n"))
     }
 
+    // Escapes can split one Temper literal into a tree of String.cat
+    // operations. Reassemble the raw text before escaping it for Elixir.
+    // Never evaluate calls, locals or conversions at compile time.
+    pub(crate) fn literal_string(&self, id: NodeId) -> Option<String> {
+        let nodes = &self.p.nodes;
+        let mut pending = vec![id];
+        let mut text = String::new();
+        while let Some(part) = pending.pop() {
+            match nodes.get(part) {
+                Node::StringLit { value } => text.push_str(self.p.strings.get(value)),
+                Node::Op { op, args, .. } if op.info()?.name == "String.cat" => {
+                    let [left, right] = nodes.list(args) else {
+                        return None;
+                    };
+                    pending.extend([*right, *left]);
+                }
+                _ => return None,
+            }
+        }
+        Some(super::string(&text))
+    }
+
     // Preserve the first computation and any shared prefix. The remaining
     // operands are reads or literals, so reassociation cannot move effects
     // or bindings across a concatenation.

@@ -1865,10 +1865,13 @@ end"#
                 {
                     return Ok(affix);
                 }
-                if name == "String.cat"
-                    && let Some(chain) = self.string_chain(id, lines)
-                {
-                    return chain;
+                if name == "String.cat" {
+                    if let Some(literal) = self.literal_string(id) {
+                        return Ok(literal);
+                    }
+                    if let Some(chain) = self.string_chain(id, lines) {
+                        return chain;
+                    }
                 }
                 if let [arg] = self.p.nodes.list(args) {
                     match (name, self.p.nodes.get(*arg)) {

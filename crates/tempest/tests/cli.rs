@@ -5106,6 +5106,7 @@ fn elixir_exception_defaults_are_literal_and_dependency_free() {
                 r#"failure(): Int? { null }"#,
                 r#"failure(): Pair<Int, Int?> { new Pair<Int, Int?>(400, null) }"#,
                 r#"failure(): String? { dynamicMessage() }"#,
+                r#"failure(): String { "first\n${dynamicMessage()}\nlast" }"#,
                 r#"failure(): Pair<Int, String?> { new Pair<Int, String?>(99, null) }"#,
                 r#"failure(): Int { 500 }"#,
                 r#"failure(): Pair<Int, String> { new Pair(99, "low") }"#,
@@ -5124,6 +5125,10 @@ export let {declaration}"#
             }
             for (declaration, expected) in [
                 ("String? { null }", "defexception [:message]"),
+                (
+                    r#"Pair<Int, String> { new Pair(403, "one\n\n  two\t#{literal}\r\n") }"#,
+                    r#"defexception message: "one\n\n  two\t\#{literal}\r\n", plug_status: 403"#,
+                ),
                 (r#"String? { "" }"#, r#"defexception message: """#),
                 (
                     "Pair<Int, String?> { new Pair<Int, String?>(400, null) }",
@@ -11252,6 +11257,7 @@ fn elixir_cookie_binding_checks_both_formatters_and_sender_dependency() {
 #[test]
 fn elixir_string_chains_preserve_shared_prefixes_and_callback_order() {
     let source = r#"
+export let escaped(): String { "a\r\nb\t#{literal}" }
 export let formatted(a: String, b: String, c: String): String {
   let prefix = "${a}:${b}";
   "${a}:${b} ${c} ${prefix}"
@@ -11265,6 +11271,7 @@ export let effects(f: fn (String): String, a: String): String {
         assert_eq!(code, 0, "{out}{err}");
         let path = Path::new(dir).join("temper.out/elixir/a/lib/main.ex");
         let text = fs::read_to_string(&path).unwrap();
+        assert!(text.contains(r#""a\r\nb\t\#{literal}""#), "{text}");
         assert!(
             text.contains(r#"(prefix <> " " <> c <> " " <> prefix)"#),
             "{text}"

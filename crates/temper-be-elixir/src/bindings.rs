@@ -2477,12 +2477,11 @@ end"#
             _ => message,
         };
         let message = match n.get(message) {
-            Node::StringLit { value } => crate::translate::string(self.p.strings.get(value)),
             Node::Null {} if nullable && status.is_none() => {
                 return Some("defexception [:message]".into());
             }
             Node::Null {} if nullable => "nil".into(),
-            _ => return None,
+            _ => self.literal_string(message)?,
         };
         Some(match status {
             Some(code) => format!("defexception message: {message}, plug_status: {code}"),
