@@ -207,6 +207,16 @@ defmodule GeneratedErrors do
   def handle_errors(conn, info), do: send(self(), {:handled, conn, info})
 end
 
+defmodule DeferredParserCause do
+  defexception [:owner, :text]
+
+  @impl true
+  def message(error) do
+    send(error.owner, :formatted)
+    error.text
+  end
+end
+
 defmodule PlugParityTest do
   use ExUnit.Case, async: true
 
@@ -229,6 +239,34 @@ defmodule PlugParityTest do
         assert Plug.Exception.status(actual) === Plug.Exception.status(expected)
         assert_raise generated, Exception.message(expected), fn -> raise actual end
       end
+    end
+  end
+
+  test "parser cause rendering is deferred and preserves inspected text" do
+    for text <- ["quoted \"text\"\nnext", "π", <<255, 0>>] do
+      cause = %DeferredParserCause{owner: self(), text: text}
+      expected = Plug.Parsers.ParseError.exception(exception: cause)
+      actual = Temper.Plug.Parsers.ParseError.exception(exception: cause)
+      assert actual.exception === cause
+      assert Temper.Plug.Exception.status(actual) == 400
+      assert Plug.Exception.status(actual) == 400
+      refute_received :formatted
+      message = Exception.message(expected)
+      assert_received :formatted
+      assert Exception.message(actual) === message
+      assert_received :formatted
+      refute_received :formatted
+    end
+  end
+
+  test "unsupported media messages preserve native conversion and raw bytes" do
+    for media <- [nil, :json, "", "text/plain", "application/π", <<255, 0>>] do
+      expected = Plug.Parsers.UnsupportedMediaTypeError.exception(media_type: media)
+      actual = Temper.Plug.Parsers.UnsupportedMediaTypeError.exception(media_type: media)
+      assert Map.from_struct(actual) === Map.from_struct(expected)
+      assert Exception.message(actual) === Exception.message(expected)
+      assert Temper.Plug.Exception.status(actual) == 415
+      assert Plug.Exception.status(actual) == 415
     end
   end
 

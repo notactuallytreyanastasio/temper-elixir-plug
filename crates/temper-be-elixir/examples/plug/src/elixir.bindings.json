@@ -1,5 +1,13 @@
 [
   {
+    "kind": "exception", "module": "Temper.Plug.Parsers.ParseError",
+    "function": "malformedRequest", "render": {"field": "exception", "status": 400}
+  },
+  {
+    "kind": "exception", "module": "Temper.Plug.Parsers.UnsupportedMediaTypeError",
+    "function": "unsupportedMedia", "render": {"field": "media_type", "status": 415}
+  },
+  {
     "kind": "exception", "module": "Temper.Plug.UploadError", "function": "uploadErrorDefaults"
   },
   {
