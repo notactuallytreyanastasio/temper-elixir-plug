@@ -121,7 +121,7 @@ defmodule Consumer.UploadPipelineTest do
     Task.await(task)
   end
 
-  defp run(profile, order, request_exit, worker_exit) do
+  defp run(order, request_exit, worker_exit, expected_bytes, start_request) do
     parent = self()
 
     worker =
@@ -135,7 +135,7 @@ defmodule Consumer.UploadPipelineTest do
         end
       end)
 
-    request = Task.async(fn -> request(profile, worker.pid, parent) end)
+    request = Task.async(fn -> start_request.(worker.pid, parent) end)
     request_pid = request.pid
     worker_pid = worker.pid
     assert_receive {:handed_off, ^request_pid, paths, discard}, 5000
@@ -148,7 +148,7 @@ defmodule Consumer.UploadPipelineTest do
 
     finish_worker = fn ->
       send(worker_pid, {:read, paths})
-      assert_receive {:contents, ^worker_pid, [<<0, 255, 13, 10>>, "αβ"]}, 5000
+      assert_receive {:contents, ^worker_pid, ^expected_bytes}, 5000
       result = finish(worker, worker_exit)
       Enum.each(paths, &removed/1)
       result
@@ -170,10 +170,14 @@ defmodule Consumer.UploadPipelineTest do
     for order <- [:request_first, :worker_first],
         request <- [:normal, :kill],
         worker <- [:normal, :kill] do
-      {response, result} = expected = run(@reference, order, request, worker)
+      check = fn profile ->
+        run(order, request, worker, [<<0, 255, 13, 10>>, "αβ"], &request(profile, &1, &2))
+      end
+
+      {response, result} = expected = check.(@reference)
       if request == :normal, do: assert({202, _, "queued"} = response)
       assert result == if(worker == :normal, do: :processed, else: :killed)
-      assert run(@generated, order, request, worker) == expected
+      assert check.(@generated) == expected
     end
   end
 
@@ -490,6 +494,46 @@ defmodule Consumer.UploadPipelineTest do
       {params, contents} = observe_all_files(mode, fn -> convert(profile, fields, subtype) end)
       assert params == {visible, Map.put(visible, "source", "query")}
       assert Enum.sort(contents) == Enum.sort([@payload, "replacement"])
+    end
+  end
+
+  defp transfer_replacement({test, conn, parsers, upload, _}, subtype, worker, parent) do
+    previous = uploads()
+    body =
+      field("job[file]", {:file, "temporary"}) <>
+        field("job[file]", {:file, @payload}) <> "--xyz--\r\n"
+
+    parsed =
+      test.conn(:post, "/jobs", body)
+      |> conn.put_req_header("content-type", "multipart/#{subtype}; boundary=xyz")
+      |> parsers.call(parsers.init(parsers: [:multipart]))
+
+    %{"job" => %{"file" => visible}} = parsed.params
+    assert File.read!(visible.path) == @payload
+    [hidden] = (uploads() -- previous) -- [visible.path]
+    assert File.read!(hidden) == "temporary"
+    assert :ok = upload.give_away(visible, worker)
+    assert {:error, :unknown_path} = upload.give_away(visible.path, parent)
+    send(parent, {:handed_off, self(), [visible.path], hidden})
+
+    receive do
+      :respond -> conn.send_resp(parsed, 202, "queued") |> test.sent_resp()
+    end
+  end
+
+  test "only the winning nested upload moves to the worker" do
+    for subtype <- ["form-data", "mixed"],
+        order <- [:request_first, :worker_first],
+        request <- [:normal, :kill],
+        worker <- [:normal, :kill] do
+      check = fn profile ->
+        run(order, request, worker, [@payload], &transfer_replacement(profile, subtype, &1, &2))
+      end
+
+      {response, result} = expected = check.(@reference)
+      if request == :normal, do: assert({202, _, "queued"} = response)
+      assert result == if(worker == :normal, do: :processed, else: :killed)
+      assert check.(@generated) == expected
     end
   end
 
