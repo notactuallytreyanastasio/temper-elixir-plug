@@ -1,0 +1,150 @@
+# Run from the example directory with a Plug 1.18.1 source checkout.
+# Keep the test bodies intact. Only imports and the two middleware aliases
+# change between the reference and generated runs.
+unless Code.ensure_loaded?(Plug.Conn), do: Mix.install([{:plug, "1.18.1"}])
+Application.put_env(:plug, :validate_header_keys_during_test, true)
+Code.require_file("temper.out/elixir/middleware/lib/main.ex", __DIR__)
+Code.require_file("temper.out/elixir/middleware/lib/bindings.ex", __DIR__)
+
+defmodule Upstream do
+  @files %{
+    "test_helper" => "7046880f44549672b71b623e7858145ad238529d38b36d45a45fd9dfa60e38b5",
+    "plug/head_test" => "b7baaecd4724eeed388c707da251244165ba26d5145abc3131c5778c81c1a5c1",
+    "plug/method_override_test" =>
+      "fc45bf7ff32c670072df9af2b34824769662923885581887945c7d93a6990bf0",
+    "plug/conn_test" => "b8fa44343361937362712c9208b8ff28abc9e4f71287402936fdee702347a799",
+    "plug/html_test" => "6e0494afea4dfca41e5609c9d118f09e873a5600c67bb2bd39034a0ffe8f01b0"
+  }
+  @conn [
+    delete_req_header: 2,
+    delete_resp_header: 2,
+    get_req_header: 2,
+    get_resp_header: 2,
+    halt: 1,
+    register_before_send: 2,
+    request_url: 1,
+    send_resp: 1
+  ]
+
+  defp read!(root, name) do
+    path = Path.expand("test/#{name}.exs", root)
+    text = File.read!(path)
+
+    unless Base.encode16(:crypto.hash(:sha256, text), case: :lower) == Map.fetch!(@files, name),
+      do: raise("unexpected source for #{path}, expected Plug v1.18.1")
+
+    {path, Code.string_to_quoted!(text, file: path)}
+  end
+
+  defp selected?({:test, _, _} = test) do
+    # Count the piped argument once and only match imported names by arity.
+    expanded =
+      Macro.prewalk(test, fn
+        {:|>, _, [left, right]} -> Macro.pipe(left, right, 0)
+        node -> node
+      end)
+
+    {_, found} =
+      Macro.prewalk(expanded, false, fn
+        {name, _, args} = node, seen when is_atom(name) and is_list(args) ->
+          {node, seen or {name, length(args)} in @conn}
+
+        node, seen ->
+          {node, seen}
+      end)
+
+    found
+  end
+
+  defp body("conn", forms) do
+    Enum.filter(forms, fn
+      {:test, _, _} = test -> selected?(test)
+      {kind, _, _} when kind in [:use, :import, :alias] -> true
+      _ -> false
+    end)
+  end
+
+  defp body("html", forms) do
+    Enum.filter(forms, fn
+      {:test, _, ["escapes HTML" | _]} -> true
+      {kind, _, _} when kind in [:use, :import] -> true
+      _ -> false
+    end)
+  end
+
+  defp body(_, forms), do: forms
+
+  defp redirect({:import, _, [{:__aliases__, _, [:Plug, :Conn]}]}) do
+    quote do
+      import Plug.Conn, except: unquote(@conn)
+      import Temper.Plug.Conn, only: unquote(@conn), warn: false
+    end
+  end
+
+  defp redirect(form) do
+    Macro.prewalk(form, fn
+      {:__aliases__, meta, [:Plug, module]} when module in [:Head, :MethodOverride] ->
+        {:__aliases__, meta, [:Temper, :Plug, module]}
+
+      {:__aliases__, meta, [:Plug, :HTML]} ->
+        {:__aliases__, meta, [:Temper, :Middleware]}
+
+      node ->
+        node
+    end)
+  end
+
+  defp verify_imports!(name, mode, beam) do
+    {:ok, {_, [imports: imports]}} = :beam_lib.chunks(beam, [:imports])
+
+    {reference, generated, calls} =
+      case name do
+        "head" -> {Plug.Head, Temper.Plug.Head, [call: 2]}
+        "method_override" -> {Plug.MethodOverride, Temper.Plug.MethodOverride, [call: 2]}
+        "html" -> {Plug.HTML, Temper.Middleware, [html_escape: 1]}
+        "conn" -> {Plug.Conn, Temper.Plug.Conn, @conn}
+      end
+
+    {target, other} =
+      if mode == "generated", do: {generated, reference}, else: {reference, generated}
+
+    for {function, arity} <- calls do
+      unless {target, function, arity} in imports and {other, function, arity} not in imports do
+        raise "unexpected call target for #{target}.#{function}/#{arity}"
+      end
+    end
+  end
+
+  def run(root, mode) when mode in ["reference", "generated"] do
+    {path, helper} = read!(root, "test_helper")
+    ExUnit.start(autorun: false)
+    Code.compile_quoted(helper, path)
+
+    counts =
+      for name <- ["head", "method_override", "html", "conn"] do
+        {path, {:defmodule, meta, [module, [do: {:__block__, block, forms}]]}} =
+          read!(root, "plug/#{name}_test")
+
+        selected = body(name, forms)
+        count = Enum.count(selected, &match?({:test, _, _}, &1))
+        IO.puts("#{mode} #{name} #{count} tests")
+        forms = if mode == "generated", do: Enum.map(selected, &redirect/1), else: selected
+
+        [{_, beam}] =
+          Code.compile_quoted(
+            {:defmodule, meta, [module, [do: {:__block__, block, forms}]]},
+            path
+          )
+
+        verify_imports!(name, mode, beam)
+        count
+      end
+
+    [3, 8, 1, 28] = counts
+    %{total: total, failures: 0, skipped: 0, excluded: 0} = ExUnit.run()
+    true = total == Enum.sum(counts)
+  end
+end
+
+[root, mode] = System.argv()
+Upstream.run(root, mode)
