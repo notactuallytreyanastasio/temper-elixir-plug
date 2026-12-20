@@ -47,6 +47,7 @@ three [iodata checks](iodata_cases.exs),
 three [body relay checks](relay_pipeline_cases.exs),
 two [session load checks](session_load_cases.exs),
 three [session commit checks](session_commit_cases.exs),
+one [compiled session pipeline check](session_pipeline_cases.exs),
 three [overlapping session checks](session_overlap_cases.exs),
 three [session upgrade checks](session_handoff_cases.exs),
 six [cart workflows](cart_pipeline_cases.exs), three [Cowboy checks](cowboy_cases.exs), five [router checks](router_cases.exs), two [MIME checks](mime_cases.exs),
@@ -67,10 +68,10 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 153 tests include the same two request pipeline checks,
+status overrides for 418 and 998. Its 154 tests include the same two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
-four route pipeline checks, five catalog checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, three session commit checks, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
+four route pipeline checks, five catalog checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, three session commit checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, twenty-two Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
@@ -1959,6 +1960,37 @@ either case. Successful sends establish the baseline for all five actions. The
 adapter simulates a delivery exception before it returns success. These
 cases do not model a network disconnect after partial transmission.
 
+### Session changes in compiled pipelines
+
+The two builders compile the [same settings pipeline](session_pipeline_cases.exs).
+Each starts with a blue theme and a French locale in ETS. The client either
+continues to a final plug that adds a header or halts early. The caller sends
+200 or 403 respectively. Halting skips later plugs but leaves the registered
+callbacks in place.
+
+For example, writing `"dark"` under `:theme` and then `"light"` under
+`"theme"` changes a single key. The timing of those writes determines
+which value the caller sees.
+
+| When the write runs | Response body theme | Local result | Next request |
+| --- | --- | --- | --- |
+| Before the caller builds the response | light | light | light |
+| Callback registered after fetch, before the store writes | blue | light | light |
+| Callback registered before fetch, after the store writes | blue | light | blue |
+| After delivery | blue | AlreadySentError | blue |
+
+Before-send callbacks run in reverse registration order. In the third
+row, the store's callback has already run and found no changes to save.
+After delivery, clearing the session still returns an empty local session
+while the next request keeps its original values.
+
+The matrix covers seven edits, four timings, two halt outcomes and three
+delivery methods (whole body, chunked and file), for 168 scenarios per
+consumer. It checks status, headers, body, the local result, the ETS record
+and a fresh request using the client's cookies. The other edits cover
+explicit `nil` and `false`, deleting present and missing keys, clearing
+the session and ignoring an edit.
+
 ### Overlapping session requests
 
 Two tabs start with tea in the cart. Both fetch the session before
@@ -2269,6 +2301,37 @@ def assign(%Temper.Plug.Conn{} = conn, key, value) when is_atom(key) do
 end
 ```
 
+Deleting an absent session key must succeed. The [Temper helper](src/maps.temper)
+checks the same key on the original map before removing it from the builder.
+
+```temper
+export let removeEntry<K extends MapKey<K>, V>(
+  source: Map<K, V>, key: K,
+): Map<K, V> {
+  let result = source.toMapBuilder();
+  if (source.has(key)) { result.remove(key) orelse panic(); }
+  result.toMap()
+}
+```
+
+The compiler recognizes the guarded removal and emits this function in
+`Temper.Middleware`.
+
+```elixir
+def remove_entry(source, key), do: Map.delete(source, key)
+```
+
+After the sent-state check, the generated connection accepts atom and
+string keys. Even a missing key goes through `store_session`, so the
+[callback tests](#session-changes-in-compiled-pipelines) expect a cookie
+when deletion runs before persistence.
+
+```elixir
+def delete_session(conn, key) when is_atom(key) or is_binary(key) do
+  store_session(conn, Temper.Middleware.remove_entry(get_session(conn), session_key(key)))
+end
+```
+
 Run these commands from this directory with the same Plug dependencies
 on the Elixir code path as in [verify.sh](verify.sh).
 
@@ -2497,7 +2560,7 @@ default to `true` when Plug's configuration is absent.
 | Plug.Conn.register_before_send | registerBeforeSend | Prepend a unary callback to the private list |
 | Plug.Conn callback phase | sendResponse, runCallbacks | Reduce over the connection and check the final state before delivery |
 | Plug.Conn.put_resp_cookie/3,4 and delete_resp_cookie/2,3 | cookieOptions | Check state, sign or encrypt via Plug.Crypto and update the connection |
-| Plug.Conn session operations | storeSession, sessionAction | Normalize keys, fetch once, check connection state and retain opaque values |
+| Plug.Conn session operations | setEntry, removeEntry, storeSession, sessionAction | Normalize keys, fetch once, check connection state and retain opaque values |
 | Plug.Session.Store.get/1 | resolveStore | Convert configuration atoms to names and expand shorthand under Plug.Session |
 | Plug.Session.COOKIE | readStoredCookie, writeStoredCookie | Authenticate profiles in order, serialize terms and call Plug.Crypto |
 | Plug.Session.ETS | reserveRecord, loadRecord | Native ETS, timestamps and random session IDs |
@@ -4332,6 +4395,11 @@ before passing opaque host values into generated code.
   instruction with `Map.put_new/3`. The generated selector uses `cond`
   to check renew, drop and ignore in that order. As in Plug 1.18.1,
   clearing a fetched session has no separate sent-state guard.
+  The optional `entries` object names [Temper functions](src/maps.temper)
+  for `put` and `delete`. The compiler checks the generic key and value
+  types and verifies an unconditional insertion or guarded removal before
+  emitting the calls. A function that only inserts an absent key would
+  lose overwrites and is rejected. Older manifests retain direct map calls.
 
 * `plug_session` implements the Plug behaviour. Its
   [host binding](../../src/plug_session.ex) selects the configured generated

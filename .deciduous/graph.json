@@ -3090,6 +3090,16 @@
       "to_change_id": "2ffaa481-5cfe-4d4b-98db-527dd54d4346",
       "weight": 1.0
     },
+    "54fa19c215e990294f2f": {
+      "author": "Codex",
+      "created_at": "2026-12-20T23:31:25.997535747+00:00",
+      "edge_id": "54fa19c215e990294f2f",
+      "edge_type": "leads_to",
+      "from_change_id": "e7c4175e-3de9-480a-9ee5-a3065ab4c619",
+      "rationale": "General host interop is a way to replace specialized adapter glue while reducing conformance gaps.",
+      "to_change_id": "1ece80b9-4c03-481b-83af-a8cf9de3c217",
+      "weight": 1.0
+    },
     "552345b6262d0f7d6097": {
       "author": "Codex",
       "created_at": "2026-12-20T17:45:06.118452637+00:00",
@@ -5730,6 +5740,16 @@
       "to_change_id": "23368cae-19bb-439d-901e-0f3f20e2d736",
       "weight": 1.0
     },
+    "99bab8d9d62c3b76aa79": {
+      "author": "Codex",
+      "created_at": "2026-12-20T23:31:25.095778047+00:00",
+      "edge_id": "99bab8d9d62c3b76aa79",
+      "edge_type": "leads_to",
+      "from_change_id": "790c482d-2838-4363-984f-c5e48aa86563",
+      "rationale": "Compare behavior before and after replacing direct session map operations.",
+      "to_change_id": "e7c4175e-3de9-480a-9ee5-a3065ab4c619",
+      "weight": 1.0
+    },
     "9a9b05a063de5f4dd224": {
       "author": "Codex",
       "created_at": "2026-12-20T18:59:37.671099724+00:00",
@@ -5758,6 +5778,16 @@
       "from_change_id": "bf0b77c5-c210-4f12-b5f9-fe20099fce9a",
       "rationale": "Factory folding exposed the conditional field writes in the shared Carry constructor",
       "to_change_id": "c425ebd8-3218-453c-8368-1c0f61f4998b",
+      "weight": 1.0
+    },
+    "9c0df7498249e10fe671": {
+      "author": "Codex",
+      "created_at": "2026-12-20T23:28:11.422125713+00:00",
+      "edge_id": "9c0df7498249e10fe671",
+      "edge_type": "leads_to",
+      "from_change_id": "0214f84b-9e41-4524-af37-b8c11ed853a0",
+      "rationale": "A single returned connection can hide differences visible on the wire or in storage.",
+      "to_change_id": "6f2c15b6-5ff4-4dbf-924d-5d26bb47a824",
       "weight": 1.0
     },
     "9caef3e0f9ec9cdd7a06": {
@@ -7770,6 +7800,16 @@
       "to_change_id": "17e88de0-5dc4-415a-86d9-1ceada224383",
       "weight": 1.0
     },
+    "d92908186e683846a3b3": {
+      "author": "Codex",
+      "created_at": "2026-12-20T23:28:11.735819093+00:00",
+      "edge_id": "d92908186e683846a3b3",
+      "edge_type": "leads_to",
+      "from_change_id": "6f2c15b6-5ff4-4dbf-924d-5d26bb47a824",
+      "rationale": "The paired pipelines verify overwritten keys, missing keys and explicit nil and false values after lowering.",
+      "to_change_id": "790c482d-2838-4363-984f-c5e48aa86563",
+      "weight": 1.0
+    },
     "d96bee8fe655509fa3b3": {
       "author": "Codex",
       "created_at": "2026-12-20T22:19:02.263985099+00:00",
@@ -9500,9 +9540,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Exercise session key changes and private metadata through a compiled pipeline",
-      "updated_at": "2026-12-20T23:20:49.354864857+00:00"
+      "updated_at": "2026-12-20T23:31:25.257467366+00:00"
     },
     "025092df-6ff4-4b2d-bbe3-11db92597f9c": {
       "author": "Codex",
@@ -10764,6 +10804,19 @@
       "status": "completed",
       "title": "Generate ExUnit suites and feed native results to the Temper CLI",
       "updated_at": "2026-12-19T22:06:17.783516601+00:00"
+    },
+    "1ece80b9-4c03-481b-83af-a8cf9de3c217": {
+      "author": "Codex",
+      "change_id": "1ece80b9-4c03-481b-83af-a8cf9de3c217",
+      "created_at": "2026-12-20T23:31:25.787361268+00:00",
+      "description": "Inspect functions-connected fixtures and backend selection, including bodiless functions and no-connected. Test local host helpers, omitted arguments and fallback traces through the CLI. Preserve clear errors for missing implementations and separate host-specific outputs from interpreter expectations.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Support top-level connected Elixir functions for portable libraries and Plug clients",
+      "updated_at": "2026-12-20T23:31:25.787361268+00:00"
     },
     "1ee91ee3-0b9f-4783-9057-7274925bf372": {
       "author": "Codex",
@@ -14963,6 +15016,20 @@
       "title": "Complete generated test client imports for existing Plug consumers",
       "updated_at": "2026-12-20T09:35:30.275703545+00:00"
     },
+    "6f2c15b6-5ff4-4dbf-924d-5d26bb47a824": {
+      "author": "Codex",
+      "change_id": "6f2c15b6-5ff4-4dbf-924d-5d26bb47a824",
+      "created_at": "2026-12-20T23:28:11.214079208+00:00",
+      "description": "Compile both builders with edits before delivery, callbacks on each side of session persistence, and post-delivery edits. Check halted paths, response headers and JSON, local session, ETS records and subsequent reads.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "e904280e3a4233d7200678fed0964ce820d60b0b"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Measure delivered session changes independently from the connection and the next request",
+      "updated_at": "2026-12-20T23:28:11.214079208+00:00"
+    },
     "6f43f14c-b769-4c89-b3be-f127dd26717a": {
       "author": "Codex",
       "change_id": "6f43f14c-b769-4c89-b3be-f127dd26717a",
@@ -15407,6 +15474,20 @@
       "status": "completed",
       "title": "Thread snapshots through generated Elixir",
       "updated_at": "2026-12-19T17:59:08.461178497+00:00"
+    },
+    "790c482d-2838-4363-984f-c5e48aa86563": {
+      "author": "Codex",
+      "change_id": "790c482d-2838-4363-984f-c5e48aa86563",
+      "created_at": "2026-12-20T23:28:11.582840724+00:00",
+      "description": "Connect put, delete and metadata updates to exported Temper functions. Reject missing helpers, mismatched operations and insert-if-absent in place of overwrite. Existing manifests without entries retain direct calls.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "f312d8a6614dee8398894ab16af5e777d099da5d"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Select session entry helpers by verified map behavior and generic signature",
+      "updated_at": "2026-12-20T23:28:11.582840724+00:00"
     },
     "793c7145-4a1d-4c84-bafc-040ac6188dab": {
       "author": "Codex",
@@ -20884,6 +20965,20 @@
       "status": "completed",
       "title": "Private state and literal lists advance two shared fixtures without changing Plug output",
       "updated_at": "2026-12-20T15:47:26.336029253+00:00"
+    },
+    "e7c4175e-3de9-480a-9ee5-a3065ab4c619": {
+      "author": "Codex",
+      "change_id": "e7c4175e-3de9-480a-9ee5-a3065ab4c619",
+      "created_at": "2026-12-20T23:31:24.909791111+00:00",
+      "description": "347 host and 154 native tests pass, plus six focused legacy-manifest tests. Three generated profiles pass 565 upstream tests and 76 doctests each, 209 direct comparisons pass, both Cowboy builds pass six checks. Four CLI tests and all 372 fixture checks pass. 79 shared matches, zero deferred, one IR-only and 14 translation gaps.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "937e543e8e44cac7fad3986da2d65e6a126d4b3d"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "168 compiled session scenarios match Plug across ordinary, chunked and file responses",
+      "updated_at": "2026-12-20T23:31:25.578873367+00:00"
     },
     "e7d9ae25-92b3-4eb4-bd6c-ebb39ffd699c": {
       "author": "Codex",
