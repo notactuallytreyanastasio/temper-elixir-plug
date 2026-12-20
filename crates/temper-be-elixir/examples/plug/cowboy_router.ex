@@ -6,11 +6,20 @@ defmodule EchoRouter do
              json_decoder: JSON,
              pass: ["application/octet-stream"]
            )
+  @identify Plug.RequestId.init(assign_as: :request_id)
+  @measure Plug.Telemetry.init(event_prefix: [:echo_router, :parser])
+  plug(:trace_parser)
   plug(:serve_asset)
   plug(:parse_request)
   plug(Plug.MethodOverride)
   plug(:match)
   plug(:dispatch)
+
+  defp trace_parser(%{path_info: [route | _]} = conn, _) when route in ["json", "upload"] do
+    conn |> Plug.RequestId.call(@identify) |> Plug.Telemetry.call(@measure)
+  end
+
+  defp trace_parser(conn, _), do: conn
 
   defp serve_asset(conn, _) do
     Plug.Static.call(conn, Keyword.fetch!(conn.assigns.router_opts, :assets))

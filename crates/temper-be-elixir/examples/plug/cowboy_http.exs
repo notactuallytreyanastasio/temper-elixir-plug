@@ -95,6 +95,8 @@ defmodule CowboyHTTPTest do
         assert post(transport, client, port, "/missing") == {"HTTP/1.1 404 Not Found", "missing"}
 
         if @canonical do
+          observe_parser()
+
           assert post(transport, client, port, "/echo/42", "_method=pAtCh&message=edited") ==
                    {"HTTP/1.1 200 OK", "PATCH:42:edited"}
 
@@ -351,6 +353,61 @@ defmodule CowboyHTTPTest do
     json ++ upload_cases() ++ [{"/json/after", "application/json", "{}", 200, %{"id" => "after"}}]
   end
 
+  defp observe_parser do
+    ref = make_ref()
+    events = for stage <- [:start, :stop], do: [:echo_router, :parser, stage]
+    :ok = :telemetry.attach_many(ref, events, &__MODULE__.parser_event/4, self())
+    on_exit(fn -> :telemetry.detach(ref) end)
+  end
+
+  def parser_event([:echo_router, :parser, stage], _, %{conn: conn}, observer) do
+    send(
+      observer,
+      {:parser_event, stage, self(), conn.request_path, conn.status, conn.assigns.request_id,
+       Logger.metadata()[:request_id]}
+    )
+  end
+
+  # Rotate the input on TLS so each parser error occurs with both a
+  # client-supplied ID and a freshly generated one.
+  defp traced_cases(transport) do
+    offset = if transport == :ssl, do: 1, else: 0
+
+    Enum.with_index(parser_cases(), fn item, index ->
+      request_id =
+        case rem(index + offset, 4) do
+          0 ->
+            []
+
+          1 ->
+            [{"x-request-id", "client-request-number-#{index}"}]
+
+          2 ->
+            [{"x-request-id", "short"}]
+
+          3 ->
+            [{"x-request-id", String.pad_trailing("request-#{index}-", 200, "x")}]
+        end
+
+      {item, request_id}
+    end)
+  end
+
+  defp check_trace(path, status, request, fields) do
+    [id] = for {"x-request-id", value} <- fields, do: value
+
+    case request do
+      [{"x-request-id", supplied}] when byte_size(supplied) >= 20 -> assert id == supplied
+      _ -> assert <<_::120>> = Base.url_decode64!(id)
+    end
+
+    route = URI.parse(path).path
+    assert_receive {:parser_event, :start, worker, ^route, nil, ^id, ^id}, 5000
+    assert_receive {:parser_event, :stop, ^worker, ^route, ^status, ^id, ^id}, 5000
+    refute_received {:parser_event, _, _, _, _, _, _}
+    id
+  end
+
   defp check_json(fields, bytes, expected) do
     assert {"content-type", "application/json; charset=utf-8"} in fields
     assert {"content-length", Integer.to_string(byte_size(bytes))} in fields
@@ -362,22 +419,27 @@ defmodule CowboyHTTPTest do
     {:ok, socket} = transport.connect(@localhost, port, [:binary, active: false] ++ client, 5000)
 
     try do
-      for {path, type, body, status, expected} <- parser_cases() do
-        payload =
-          case framing do
-            :fixed -> ["content-length: #{byte_size(body)}\r\n\r\n", body]
-            :chunked -> ["transfer-encoding: chunked\r\n\r\n", request_chunks(body)]
-          end
+      ids =
+        for {{path, type, body, status, expected}, trace} <- traced_cases(transport) do
+          payload =
+            case framing do
+              :fixed -> ["content-length: #{byte_size(body)}\r\n\r\n", body]
+              :chunked -> ["transfer-encoding: chunked\r\n\r\n", request_chunks(body)]
+            end
 
-        :ok =
-          transport.send(socket, [
-            "POST #{path} HTTP/1.1\r\nhost: localhost\r\ncontent-type: #{type}\r\n",
-            payload
-          ])
+          :ok =
+            transport.send(socket, [
+              "POST #{path} HTTP/1.1\r\nhost: localhost\r\ncontent-type: #{type}\r\n",
+              for({key, value} <- trace, do: [key, ": ", value, "\r\n"]),
+              payload
+            ])
 
-        {fields, bytes} = http1_response(transport, socket, "POST", status)
-        check_json(fields, bytes, expected)
-      end
+          {fields, bytes} = http1_response(transport, socket, "POST", status)
+          check_json(fields, bytes, expected)
+          check_trace(path, status, trace, fields)
+        end
+
+      assert Enum.uniq(ids) == ids
     after
       transport.close(socket)
     end
@@ -386,26 +448,32 @@ defmodule CowboyHTTPTest do
   defp parser_http2({transport, socket} = conn, headers) do
     :ok = transport.send(socket, ["PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n", :cow_http2.settings(%{})])
 
-    Enum.reduce(parser_cases(), {1, :cow_hpack.init(), :cow_hpack.init()}, fn
-      {path, type, body, status, expected}, {id, encoder, decoder} ->
-        {request, encoder} =
-          :cow_hpack.encode(headers ++ [{":path", path}, {"content-type", type}], encoder)
+    {ids, _} =
+      Enum.map_reduce(traced_cases(transport), {1, :cow_hpack.init(), :cow_hpack.init()}, fn
+        {{path, type, body, status, expected}, trace}, {id, encoder, decoder} ->
+          {request, encoder} =
+            :cow_hpack.encode(
+              headers ++ [{":path", path}, {"content-type", type}] ++ trace,
+              encoder
+            )
 
-        frames =
-          if body == "" do
-            :cow_http2.headers(id, :fin, request)
-          else
-            [:cow_http2.headers(id, :nofin, request), data_frames(id, body)]
-          end
+          frames =
+            if body == "" do
+              :cow_http2.headers(id, :fin, request)
+            else
+              [:cow_http2.headers(id, :nofin, request), data_frames(id, body)]
+            end
 
-        :ok = transport.send(socket, frames)
-        assert {:headers, ^id, :nofin, :head_fin, block} = next_frame(conn)
-        {fields, decoder} = :cow_hpack.decode(block, decoder)
-        assert {":status", Integer.to_string(status)} in fields
-        bytes = response_data(conn, id, "")
-        check_json(fields, bytes, expected)
-        {id + 2, encoder, decoder}
-    end)
+          :ok = transport.send(socket, frames)
+          assert {:headers, ^id, :nofin, :head_fin, block} = next_frame(conn)
+          {fields, decoder} = :cow_hpack.decode(block, decoder)
+          assert {":status", Integer.to_string(status)} in fields
+          bytes = response_data(conn, id, "")
+          check_json(fields, bytes, expected)
+          {check_trace(path, status, trace, fields), {id + 2, encoder, decoder}}
+      end)
+
+    assert Enum.uniq(ids) == ids
   end
 
   defp data_frames(id, <<chunk::binary-size(16384), rest::binary>>) when rest != "",
