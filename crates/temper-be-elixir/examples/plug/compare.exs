@@ -5,7 +5,7 @@ Code.require_file("temper.out/elixir/middleware/lib/bindings.ex", __DIR__)
 defmodule Pipeline do
   use Plug.Builder
   plug(Temper.Plug.Head)
-  plug(Plug.Parsers, parsers: [:urlencoded], body_reader: {Temper.Plug.Conn, :read_body, []})
+  plug(Plug.Parsers, parsers: [Temper.Plug.Parsers.URLENCODED])
   plug(Temper.Plug.MethodOverride)
   plug(:finish)
 
@@ -92,6 +92,13 @@ defmodule MetadataProbe do
       send(self(), {ref, unquote(name)})
       reply.()
     end
+  end
+end
+
+defmodule FormReader do
+  def read(conn, opts, ref, result) do
+    send(self(), {ref, conn, opts})
+    result.(conn)
   end
 end
 
@@ -738,6 +745,90 @@ defmodule PlugParityTest do
 
     refute_received {:saved, _}
     refute_received :expired
+  end
+
+  @form_parsers [Plug.Parsers.URLENCODED, Temper.Plug.Parsers.URLENCODED]
+
+  test "URL-encoded parser forwards options once and uses the returned connection" do
+    input = conn(:post, "/")
+    ref = make_ref()
+    updated = Plug.Conn.assign(input, :read, ref)
+
+    for api <- @form_parsers,
+        {reply, expected} <- [
+          {{:ok, "a=hello+world&x[]=1&x[]=2", updated},
+           {:ok, %{"a" => "hello world", "x" => ["1", "2"]}, updated}},
+          {{:ok, "", updated}, {:ok, %{}, updated}},
+          {{:more, <<255>>, updated}, {:error, :too_large, updated}}
+        ] do
+      reader = {FormReader, :read, [ref, fn ^input -> reply end]}
+      opts = [body_reader: reader, read_length: 7, length: 21, length: 8, read_timeout: 18]
+      config = api.init(opts)
+      assert config == Plug.Parsers.URLENCODED.init(opts)
+      assert api.parse(input, "application", "x-www-form-urlencoded", %{}, config) === expected
+      assert_received {^ref, ^input, [read_length: 7, length: 21, length: 8, read_timeout: 18]}
+      refute_received {^ref, _, _}
+    end
+  end
+
+  test "URL-encoded parser propagates reader exceptions and maps error tuples" do
+    input = conn(:post, "/")
+
+    for api <- @form_parsers do
+      parse = fn callback ->
+        config = api.init(body_reader: {FormReader, :read, [make_ref(), callback]})
+        api.parse(input, "application", "x-www-form-urlencoded", %{}, config)
+      end
+
+      assert_raise Plug.TimeoutError, fn -> parse.(fn _ -> {:error, :timeout} end) end
+      assert_raise Plug.BadRequestError, fn -> parse.(fn _ -> {:error, :closed} end) end
+
+      assert_raise ArgumentError, "reader error", fn ->
+        parse.(fn _ -> raise ArgumentError, "reader error" end)
+      end
+
+      error = assert_raise CaseClauseError, fn -> parse.(fn _ -> :unknown end) end
+      assert error.term == :unknown
+    end
+  end
+
+  test "URL-encoded fallthrough preserves the input without touching its body" do
+    input = conn(:post, "/", "untouched")
+
+    for api <- @form_parsers,
+        {type, subtype} <- [
+          {"application", "json"},
+          {"text", "x-www-form-urlencoded"},
+          {"APPLICATION", "x-www-form-urlencoded"},
+          {nil, nil}
+        ] do
+      reader = {FormReader, :read, [make_ref(), fn _ -> flunk("consumed") end]}
+      assert {:next, ^input} = api.parse(input, type, subtype, %{}, api.init(body_reader: reader))
+    end
+  end
+
+  test "default form reader uses the full adapter payload and validation policy" do
+    for {api, connection} <- [
+          {Plug.Parsers.URLENCODED, Plug.Conn},
+          {Temper.Plug.Parsers.URLENCODED, Temper.Plug.Conn}
+        ] do
+      assert {{^connection, :read_body, []}, [length: 1_000_000]} = api.init([])
+      ref = make_ref()
+      input = %{conn(:post, "/") | adapter: {BodyProbe, {ref, {:ok, "a=%FF", :consumed}}}}
+
+      assert {:ok, %{"a" => <<255>>}, updated} =
+               api.parse(
+                 input,
+                 "application",
+                 "x-www-form-urlencoded",
+                 %{},
+                 api.init(validate_utf8: false)
+               )
+
+      assert updated.adapter == {BodyProbe, :consumed}
+      assert_received {^ref, [length: 1_000_000, validate_utf8: false]}
+      refute_received {^ref, _}
+    end
   end
 
   test "query encoding matches form escaping for every byte in keys and values" do

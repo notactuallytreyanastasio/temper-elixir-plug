@@ -1,12 +1,13 @@
 # Invoke via upstream.sh with a Plug 1.18.1 source checkout.
-# Keep the test bodies intact. Only imports and aliases
-# change between the reference and generated runs.
+# Keep upstream assertions intact. Redirect imports, aliases and the
+# parser shorthand that Plug resolves to a module at runtime.
 unless Code.ensure_loaded?(Plug.Conn), do: Mix.install([{:plug, "1.18.1"}])
 {:ok, _} = Application.ensure_all_started(:telemetry)
 Application.put_env(:plug, :validate_header_keys_during_test, true)
 
 defmodule Upstream do
   @files %{
+    "plug/parsers_test" => "a2997d718d8173c5d558079c1ee40667dfc29c456bd0abcaaa8c676e1789f6fd",
     "lib/plug/conn/query.ex" =>
       "02c1e1ae7bc556f4002289e80d3eeadd88272eb83b9590d95b6d0b6491f85115",
     "plug/conn/query_test" => "7cf8bdff3e4fc49a44d8d05d91b473eed3a5d1640740a653b05041946fa9718e",
@@ -129,6 +130,39 @@ defmodule Upstream do
   # exercise the upstream dependency rather than this middleware.
   defp body("session", forms), do: Enum.reject(forms, &match?({:doctest, _, _}, &1))
 
+  # POST cases exercising the form parser or its fallthrough. The
+  # upstream dispatcher still controls multipart, pass and merge policy.
+  defp body("parsers", forms) do
+    Enum.filter(forms, fn
+      {:test, _, _} = test ->
+        {_, selected} =
+          Macro.prewalk(test, {false, false}, fn
+            {:conn, _, [:post | _]} = node, {_, type} ->
+              {node, {true, type}}
+
+            {:put_req_header, _, ["content-type", type]} = node, {post, _}
+            when type in [
+                   "application/x-www-form-urlencoded",
+                   "application/json",
+                   "text/plain",
+                   "invalid"
+                 ] ->
+              {node, {post, true}}
+
+            node, acc ->
+              {node, acc}
+          end)
+
+        selected == {true, true}
+
+      {kind, _, _} when kind in [:use, :import, :defmodule, :def] ->
+        true
+
+      _ ->
+        false
+    end)
+  end
+
   defp body("conn", forms) do
     Enum.filter(forms, fn
       {:test, _, _} = test -> selected?(test)
@@ -225,7 +259,7 @@ defmodule Upstream do
   defp redirect(form, suite) do
     Macro.prewalk(form, fn
       {{:., dot, [{:__aliases__, meta, parts}, name]}, call, args}
-      when suite == "conn" and parts in [[:Plug, :Conn], [:Conn]] and is_list(args) and
+      when suite in ["conn", "parsers"] and parts in [[:Plug, :Conn], [:Conn]] and is_list(args) and
              {name, length(args)} in @conn ->
         {{:., dot, [{:__aliases__, meta, [:Temper, :Plug, :Conn]}, name]}, call, args}
 
@@ -234,6 +268,12 @@ defmodule Upstream do
 
       {:__aliases__, meta, [:Plug, module]} when module in [:Head, :MethodOverride, :Session] ->
         {:__aliases__, meta, [:Temper, :Plug, module]}
+
+      {:__aliases__, meta, [:Plug, :Parsers, :URLENCODED]} when suite == "parsers" ->
+        {:__aliases__, meta, [:Temper, :Plug, :Parsers, :URLENCODED]}
+
+      :urlencoded when suite == "parsers" ->
+        Temper.Plug.Parsers.URLENCODED
 
       {:__aliases__, meta, [:Plug, :Conn, :Query]} when suite == "conn/query" ->
         {:__aliases__, meta, [:Temper, :Plug, :Conn, :Query]}
@@ -268,6 +308,12 @@ defmodule Upstream do
 
         "html" ->
           {Plug.HTML, Temper.Plug.HTML, [html_escape: 1, html_escape_to_iodata: 1]}
+
+        "parsers" ->
+          {Plug.Conn, Temper.Plug.Conn, [put_req_header: 3]}
+
+        "parser_reader" ->
+          {Plug.Conn, Temper.Plug.Conn, [read_body: 2]}
 
         "conn" ->
           {Plug.Conn, Temper.Plug.Conn, @conn}
@@ -360,6 +406,18 @@ defmodule Upstream do
       false = {Temper.Middleware, :run_steps, 4} in calls
       true = {Temper.Middleware, :forward_path, 3} in calls
       false = Enum.any?(calls, &match?({Plug, name, _} when name in [:run, :forward], &1))
+      {parser_module, parser} = List.keyfind(modules, Temper.Plug.Parsers.URLENCODED, 0)
+      {:ok, {_, [imports: parser_calls]}} = :beam_lib.chunks(parser, [:imports])
+      true = {Temper.Plug.Conn.Query, :decode, 4} in parser_calls
+
+      false =
+        Enum.any?(parser_calls, fn {mod, _, _} ->
+          mod in [Plug.Conn, Plug.Conn.Query, Plug.Parsers.URLENCODED]
+        end)
+
+      {{Temper.Plug.Conn, :read_body, []}, [length: 1_000_000]} =
+        parser_module.init([])
+
       {_, middleware} = List.keyfind(modules, Temper.Plug.Session, 0)
       {:ok, {_, [imports: session_calls]}} = :beam_lib.chunks(middleware, [:imports])
       true = {Temper.Middleware, :commit_session, 7} in session_calls
@@ -428,6 +486,7 @@ defmodule Upstream do
             "conn/status",
             "conn/cookies",
             "conn/query",
+            "parsers",
             "plug"
           ] do
         {path, {:defmodule, meta, [module, [do: {:__block__, block, forms}]]}} =
@@ -463,6 +522,29 @@ defmodule Upstream do
         {compiled, beam} = List.keyfind(modules, Module.concat(parts), 0)
         verify_imports!(name, mode, beam)
 
+        if name == "parsers" do
+          {_, reader} = List.keyfind(modules, Plug.ParsersTest.BodyReader, 0)
+          verify_imports!("parser_reader", mode, reader)
+
+          parser =
+            if mode == "generated",
+              do: Temper.Plug.Parsers.URLENCODED,
+              else: Plug.Parsers.URLENCODED
+
+          # Both the default parser list and the explicit parser option.
+          {_, 2} =
+            Macro.prewalk(forms, 0, fn
+              {:__aliases__, _, parts} = node, n ->
+                {node, n + if(Module.concat(parts) == parser, do: 1, else: 0)}
+
+              node, n when node == parser or node == :urlencoded ->
+                {node, n + 1}
+
+              node, n ->
+                {node, n}
+            end)
+        end
+
         if name == "plug" do
           {_, forward} = List.keyfind(modules, PlugTest.Forward, 0)
           verify_imports!("forward", mode, forward)
@@ -473,7 +555,7 @@ defmodule Upstream do
         count
       end
 
-    [3, 8, 8, 126, 13, 12, 16, 29, 6] = counts
+    [3, 8, 8, 126, 13, 12, 16, 29, 19, 6] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = ExUnit.run()
     true = total == Enum.sum(counts)
   end
