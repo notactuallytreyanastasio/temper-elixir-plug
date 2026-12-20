@@ -1080,6 +1080,16 @@
       "to_change_id": "7553e5b3-9ee7-4563-a1d9-5a6b69f0cef1",
       "weight": 1.0
     },
+    "503d4dc0d613235f792d": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:51:39.999183768+00:00",
+      "edge_id": "503d4dc0d613235f792d",
+      "edge_type": "leads_to",
+      "from_change_id": "21e82727-f10d-423d-84ec-686755ccc10e",
+      "rationale": "Protect the matching executable chunks and literal tables",
+      "to_change_id": "19fd3496-0437-4f15-a615-2547173f1d9a",
+      "weight": 1.0
+    },
     "504c3f355bdcd7a11bf9": {
       "author": "Codex",
       "created_at": "2026-12-20T06:19:03.401946171+00:00",
@@ -2100,6 +2110,16 @@
       "to_change_id": "ac98f031-bf6d-4b8c-b038-d69d700241e2",
       "weight": 1.0
     },
+    "89698cd01fe4eefa5ff1": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:50:35.702970120+00:00",
+      "edge_id": "89698cd01fe4eefa5ff1",
+      "edge_type": "leads_to",
+      "from_change_id": "f28ea0b7-23e1-4bf7-a8f0-bf8346a226aa",
+      "rationale": "Eliminate unconditional helper invocation and unnecessary updates",
+      "to_change_id": "21e82727-f10d-423d-84ec-686755ccc10e",
+      "weight": 1.0
+    },
     "8976324c106505905403": {
       "author": "Codex",
       "created_at": "2026-12-20T01:45:12.794068978+00:00",
@@ -2188,6 +2208,16 @@
       "from_change_id": "112e2956-6185-4e9b-bcf7-1d6d94fb101e",
       "rationale": "Rect.unit now compiles and exposes the next unsupported constructor.",
       "to_change_id": "caca495e-7f34-4e7f-b3d1-69dbc3679e1e",
+      "weight": 1.0
+    },
+    "8e7f9f743fbb204853f0": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:52:04.703525747+00:00",
+      "edge_id": "8e7f9f743fbb204853f0",
+      "edge_type": "leads_to",
+      "from_change_id": "19fd3496-0437-4f15-a615-2547173f1d9a",
+      "rationale": "Verified both profiles against Plug 1.18.1 on Elixir 1.18.3 and OTP 27",
+      "to_change_id": "ccb89dcf-bcf6-4747-b322-0b7e3545fcd6",
       "weight": 1.0
     },
     "8e91e63d512e12584a54": {
@@ -3340,6 +3370,16 @@
       "to_change_id": "37835876-c29b-4fa8-898c-4af2e7717313",
       "weight": 1.0
     },
+    "defa1fa59c4ee95c8030": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:52:04.844675350+00:00",
+      "edge_id": "defa1fa59c4ee95c8030",
+      "edge_type": "leads_to",
+      "from_change_id": "ccb89dcf-bcf6-4747-b322-0b7e3545fcd6",
+      "rationale": "Extend the identity proof to avoid dispatch on nonmatching request methods",
+      "to_change_id": "87a7df05-b084-4c32-8dde-03f94f8aceae",
+      "weight": 1.0
+    },
     "e0d462f62e1b0116bf90": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T23:34:57.773154391+00:00",
@@ -4348,6 +4388,20 @@
       "title": "Port Plug.Conn.read_body with explicit adapter state and partial reads",
       "updated_at": "2026-12-20T02:04:54.162756814+00:00"
     },
+    "19fd3496-0437-4f15-a615-2547173f1d9a": {
+      "author": "Codex",
+      "change_id": "19fd3496-0437-4f15-a615-2547173f1d9a",
+      "created_at": "2026-12-20T06:51:39.800129783+00:00",
+      "description": "Compare the unmodified compiler outputs after normalizing the outer module name and path. Allow only Dbgi, Docs and Line differences with metadata. With docs and debug info off and no_line_info set, require all bytes equal. Changing GET to OPTIONS in a temporary test copy left Code unchanged and changed LitT, which the check rejected.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "008d1baf1aef7cc27a1c82da0d08ffa8d84c1f9f"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Enforce two deterministic Plug.Head parity checks in CI",
+      "updated_at": "2026-12-20T06:51:39.910228266+00:00"
+    },
     "1b0d483f-5f1c-4581-ba1e-994607738fa4": {
       "author": "Codex",
       "change_id": "1b0d483f-5f1c-4581-ba1e-994607738fa4",
@@ -4442,6 +4496,20 @@
       "status": "completed",
       "title": "Lower seeded reductions with the accumulator in Elixir argument order",
       "updated_at": "2026-12-19T23:54:44.390170825+00:00"
+    },
+    "21e82727-f10d-423d-84ec-686755ccc10e": {
+      "author": "Codex",
+      "change_id": "21e82727-f10d-423d-84ec-686755ccc10e",
+      "created_at": "2026-12-20T06:50:35.367483218+00:00",
+      "description": "The binding must project and write the same single string field. Verify exact parameter identity in the equality and fallback, a single literal replacement and no additional statements. Keep the exported portable function and keep general dispatch on cross-field, computed, body-based and observable policies.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "d57283a802f6afa5d5de633f9f378bfa2b0b53c6"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Use a struct pattern when a literal match rewrites one connection field",
+      "updated_at": "2026-12-20T06:50:35.517537610+00:00"
     },
     "230e453f-c7a7-45ad-a167-7c6dec1c37aa": {
       "author": "Robert  Grayson",
@@ -6512,6 +6580,19 @@
       "title": "Snapshot map iteration inputs while passing live state through each visit",
       "updated_at": "2026-12-20T06:28:52.967739784+00:00"
     },
+    "87a7df05-b084-4c32-8dde-03f94f8aceae": {
+      "author": "Codex",
+      "change_id": "87a7df05-b084-4c32-8dde-03f94f8aceae",
+      "created_at": "2026-12-20T06:52:04.770573387+00:00",
+      "description": "For MethodOverride, only POST requests require looking at the override value. Detect a literal comparison on the updated field, with a pure identity branch, and preserve the general checked policy on hits. Reject observable or unrelated guards. Verify mixed methods, invalid bytes and generated dispatch.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Move proven identity guards on body-based Plug policies into connection patterns",
+      "updated_at": "2026-12-20T06:52:04.770573387+00:00"
+    },
     "87e30e2c-4ae5-4030-88c4-d3c1a849f341": {
       "author": "Codex",
       "change_id": "87e30e2c-4ae5-4030-88c4-d3c1a849f341",
@@ -8009,6 +8090,20 @@
       "title": "Collection result shapes verified with interpreter, Plug and CLI regressions",
       "updated_at": "2026-12-20T06:38:07.683128068+00:00"
     },
+    "ccb89dcf-bcf6-4747-b322-0b7e3545fcd6": {
+      "author": "Codex",
+      "change_id": "ccb89dcf-bcf6-4747-b322-0b7e3545fcd6",
+      "created_at": "2026-12-20T06:52:04.563759374+00:00",
+      "description": "Full build 3324 upstream vs 3260 generated, differing only in Dbgi Docs Line. MethodOverride HTML and BasicAuth differ in both profiles. 146 CLI tests, Clippy clean, 47 shared interpreter matches and zero deferred, 99 tests per portable target, 111 Mix, 175 local, 469 upstream tests plus 76 doctests on each implementation.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "008d1baf1aef7cc27a1c82da0d08ffa8d84c1f9f"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Plug.Head matches upstream across all 2316 bytes in the controlled no-line-info build",
+      "updated_at": "2026-12-20T06:52:04.634421855+00:00"
+    },
     "ccbbc1fc-bc5c-4f4b-9416-25baaac83b1d": {
       "author": "Codex",
       "change_id": "ccbbc1fc-bc5c-4f4b-9416-25baaac83b1d",
@@ -8822,9 +8917,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Lower exact single-field Plug policies into struct pattern clauses",
-      "updated_at": "2026-12-20T06:46:40.108849782+00:00"
+      "updated_at": "2026-12-20T06:50:35.099738608+00:00"
     },
     "f2e47d9a-f558-4ee2-8634-5331dcb6130a": {
       "author": "Robert  Grayson",
