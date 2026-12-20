@@ -1,5 +1,10 @@
 [
   {
+    "kind": "form_parser", "module": "Temper.Plug.Parsers.URLENCODED",
+    "function": "parseForm", "connection": "Temper.Plug.Conn",
+    "query_module": "Temper.Plug.Conn.Query"
+  },
+  {
     "kind": "query_encoder", "module": "Temper.Plug.Conn.Query", "function": "queryFields"
   },
   {

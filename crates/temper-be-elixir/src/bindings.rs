@@ -71,6 +71,12 @@ enum Binding {
         function: String,
         callback: String,
     },
+    FormParser {
+        module: String,
+        function: String,
+        connection: String,
+        query_module: String,
+    },
     QueryEncoder {
         module: String,
         function: String,
@@ -296,6 +302,9 @@ impl Generator<'_> {
                 | Binding::AdapterQuery {
                     module, function, ..
                 }
+                | Binding::FormParser {
+                    module, function, ..
+                }
                 | Binding::QueryEncoder { module, function }
                 | Binding::QueryDecoder {
                     module, function, ..
@@ -352,6 +361,23 @@ impl Generator<'_> {
                     &[(&merge, 2)]
                 }
                 Binding::Plug { .. } => &[("init", 1)],
+                Binding::FormParser {
+                    connection,
+                    query_module,
+                    ..
+                } => {
+                    if !bindings.iter().any(
+                        |b| matches!(b, Binding::ReadBody {module, ..} if module == connection),
+                    ) {
+                        return Err(format!(
+                            "{context}: form_parser requires read_body in {connection}"
+                        ));
+                    }
+                    if !bindings.iter().any(|b| matches!(b, Binding::QueryDecoder {module, ..} if module == query_module)) {
+                        return Err(format!("{context}: form_parser requires query_decoder in {query_module}"));
+                    }
+                    &[("init", 1)]
+                }
                 Binding::QueryEncoder { .. } => &[
                     ("encode", 1),
                     ("query_value", 3),
@@ -1072,6 +1098,7 @@ impl Generator<'_> {
                 | Binding::SendResp { .. }
                 | Binding::PlugRun { .. }
                 | Binding::AdapterQuery { .. }
+                | Binding::FormParser { .. }
                 | Binding::QueryEncoder { .. }
                 | Binding::QueryDecoder { .. }
                 | Binding::FetchQuery { .. }
@@ -1286,6 +1313,28 @@ end"
                     indent(&expr)
                 );
                 return Ok((callback.clone(), 1, text));
+            }
+            Binding::FormParser {
+                connection,
+                query_module,
+                ..
+            } => {
+                if !matches!((self.p.decls.type_params(decl), sig.params),
+                    ([param], [TypeId::STRING, TypeId::STRING, read, fallback])
+                    if self.p.decls.supers(*param).is_empty()
+                    && matches!(self.p.types.get(*fallback), temper_tmpl::TypeData::TypeParam {decl} if decl == *param)
+                    && sig.result == *fallback
+                    && self.p.types.signature(*read).is_some_and(|f| !f.bubbles && f.params.is_empty() && f.result == sig.result))
+                    || self.literal_dispatch(params, body)
+                        != Some(("application", "x-www-form-urlencoded"))
+                {
+                    return Err("expected exact form media type dispatch with one lazy reader and an opaque fallback".into());
+                }
+                let code = include_str!("form_parser.ex")
+                    .trim_end()
+                    .replace("Temper.Connection", connection)
+                    .replace("Temper.Decoder.decode", &format!("{query_module}.decode"));
+                return Ok(("parse".into(), 5, code));
             }
             Binding::QueryEncoder { .. } => {
                 if !self.query_encoder_signature(self.p.decls.type_params(decl), &sig) {

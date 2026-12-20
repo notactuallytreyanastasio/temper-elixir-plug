@@ -3003,7 +3003,13 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(text.contains("def parse_form(_, _, _, unhandled), do: unhandled"));
         let adapters =
             fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
-        assert_eq!(adapters.matches("@behaviour Plug").count(), 3);
+        assert_eq!(adapters.matches("@behaviour Plug\n").count(), 3);
+        assert_eq!(adapters.matches("@behaviour Plug.Parsers").count(), 1);
+        assert!(adapters.contains("Keyword.pop(:body_reader, {Temper.Plug.Conn, :read_body, []})"));
+        assert!(adapters.contains(
+            "Temper.Plug.Conn.Query.decode(raw, %{}, Plug.Parsers.BadEncodingError, validation)"
+        ));
+        assert!(!adapters.contains("Temper.A.parse_form("));
         assert!(adapters.contains("defmodule Temper.Plug.Session do"));
         assert!(adapters.contains("Temper.A.commit_session("));
         for callback in [
@@ -4966,6 +4972,76 @@ fn elixir_adapter_queries_require_a_single_opaque_call() {
             );
         }
     });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_form_parser_requires_exact_lazy_dispatch_and_checked_dependencies() {
+    let source = include_str!("../../temper-be-elixir/examples/plug/src/body.temper");
+    let query = include_str!("../../temper-be-elixir/examples/plug/src/query.temper");
+    let maps = include_str!("../../temper-be-elixir/examples/plug/src/maps.temper");
+    let decoder = r#"{"kind":"query_decoder","module":"Temper.Query","function":"queryPairs","path":"queryPath"}"#;
+    let read = r#"{"kind":"read_body","module":"Temper.Conn","function":"readBody"}"#;
+    let parser = r#"{"kind":"form_parser","module":"Temper.Parser","function":"parseForm","connection":"Temper.Conn","query_module":"Temper.Query"}"#;
+    with_library(
+        "elixir-form",
+        &[("maps.temper", maps), ("query.temper", query)],
+        |dir| {
+            let path = Path::new(dir);
+            let build = |code: &str, bindings: &str| {
+                fs::write(path.join("body.temper"), code).unwrap();
+                fs::write(path.join("elixir.bindings.json"), format!("[{bindings}]")).unwrap();
+                tempest(&["build", "-w", dir, "-b", "elixir"])
+            };
+            let bindings = format!("{parser},{decoder},{read}");
+            for (manifest, diagnostic) in [
+                (format!("{parser},{decoder}"), "requires read_body"),
+                (format!("{parser},{read}"), "requires query_decoder"),
+                (format!("{bindings},{parser}"), "duplicate definition"),
+                (
+                    format!(
+                        "{parser},{decoder},{}",
+                        read.replace("Temper.Conn", "Temper.Other")
+                    ),
+                    "requires read_body",
+                ),
+                (
+                    format!(
+                        "{parser},{read},{}",
+                        decoder.replace("Temper.Query", "Temper.Other")
+                    ),
+                    "requires query_decoder",
+                ),
+            ] {
+                let (code, out, err) = build(source, &manifest);
+                assert!(
+                    code != 0 && format!("{out}{err}").contains(diagnostic),
+                    "{out}{err}"
+                );
+            }
+            for invalid in [
+                source.replace(" && ", " || "),
+                source.replace("subtype ==", "mediaType =="),
+                source.replace("read()", "read(); read()"),
+                source.replace("    unhandled", "    read()"),
+                source.replace("x-www-form-urlencoded", "json"),
+            ] {
+                let (code, out, err) = build(&invalid, &bindings);
+                assert!(
+                    code != 0 && format!("{out}{err}").contains("exact form media type dispatch"),
+                    "{out}{err}"
+                );
+            }
+            let alternate = source.replace("x-www-form-urlencoded", "json");
+            let (code, out, err) = build(&alternate, &format!("{decoder},{read}"));
+            assert_eq!(code, 0, "{out}{err}");
+            let text = fs::read_to_string(path.join("temper.out/elixir/a/lib/main.ex")).unwrap();
+            assert!(
+                text.contains(r#"def parse_form("application", "json", read, _), do: read.()"#),
+                "{text}"
+            );
+        },
+    );
 }
 
 #[cfg(feature = "elixir")]
