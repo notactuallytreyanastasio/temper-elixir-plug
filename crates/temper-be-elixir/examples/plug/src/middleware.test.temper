@@ -354,6 +354,12 @@ test("adapter queries can return a different type from the payload") {
   assert(queryAdapter<Int, String>(2, protocol) == "HTTP/2");
 }
 
+test("a named adapter query can be reused across payloads") {
+  let query: AdapterQuery<Int, Int> = fn (state: Int): Int { state + 1 };
+  assert(queryAdapter<Int, Int>(1, query) == 2);
+  assert(queryAdapter<Int, Int>(7, query) == 8);
+}
+
 test("a protocol upgrade forwards arguments and commits the new payload") {
   let advance: fn (String, Int): String = fn (conn: String, next: Int): String { "${conn}:${next}" };
   let adapter: fn (Int, String, Int, update: fn (Int): String): String = fn (

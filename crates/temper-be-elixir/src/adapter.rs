@@ -38,10 +38,13 @@ impl Generator<'_> {
         else {
             return false;
         };
+        let Some(signature) = temper_tmpl::analysis::fun_signature(self.p, *query) else {
+            return false;
+        };
         types.iter().all(|&p| self.p.decls.supers(p).is_empty())
             && opaque(*state, *s)
             && opaque(sig.result, *r)
-            && self.p.types.signature(*query).is_some_and(|q| {
+            && self.p.types.signature(signature).is_some_and(|q| {
                 !q.bubbles
                     && !q.optional.iter().any(|&opt| opt)
                     && q.params == [*state]

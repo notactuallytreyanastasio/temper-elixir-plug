@@ -3231,7 +3231,7 @@ fn elixir_plug_string_and_branch_semantics() {
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 108 of 108\n"), "{out}{err}");
+            assert!(out.ends_with("Tests passed: 110 of 110\n"), "{out}{err}");
         }
         let (file, manifest) = files[0];
         let path = Path::new(dir).join(file);
@@ -5444,6 +5444,22 @@ fn elixir_adapter_queries_require_a_single_opaque_call() {
     let source = include_str!("../../temper-be-elixir/examples/plug/src/body.temper");
     let binding = r#"{"kind":"adapter_query","module":"Temper.Conn","function":"queryAdapter","callback":"get_peer_data"}"#;
     with_library("elixir-query", &[], |dir| {
+        let path = Path::new(dir);
+        fs::write(path.join("elixir.bindings.json"), format!("[{binding}]")).unwrap();
+        for code in [
+            source.to_owned(),
+            source.replace("query: AdapterQuery<S, R>", "query: fn (S): R"),
+        ] {
+            fs::write(path.join("body.temper"), code).unwrap();
+            let (status, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(status, 0, "{out}{err}");
+            let lib = path.join("temper.out/elixir/a/lib");
+            let main = fs::read_to_string(lib.join("main.ex")).unwrap();
+            let bindings = fs::read_to_string(lib.join("bindings.ex")).unwrap();
+            assert!(main.contains("query.(state)"));
+            assert!(!main.contains("defprotocol AdapterQuery"));
+            assert!(bindings.contains("adapter.get_peer_data(state)"));
+        }
         for (code, manifest, reason) in [
             (
                 source.replace("query(state)", "query(state); query(state)"),
@@ -5452,8 +5468,8 @@ fn elixir_adapter_queries_require_a_single_opaque_call() {
             ),
             (
                 source.replace(
-                    "<S, R>(state: S, query: fn (S)",
-                    "<R>(state: Int, query: fn (Int)",
+                    "<S, R>(state: S, query: AdapterQuery<S, R>",
+                    "<R>(state: Int, query: AdapterQuery<Int, R>",
                 ),
                 binding.to_owned(),
                 "expected a single query",

@@ -10,7 +10,9 @@ export let readBody<C, S, O, R>(
 }
 
 // Metadata queries observe the adapter payload without advancing it.
-export let queryAdapter<S, R>(state: S, query: fn (S): R): R {
+export @fun interface AdapterQuery<S, R>(state: S): R;
+
+export let queryAdapter<S, R>(state: S, query: AdapterQuery<S, R>): R {
   query(state)
 }
 
