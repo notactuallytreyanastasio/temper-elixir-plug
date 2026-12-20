@@ -33,6 +33,7 @@ then runs local comparisons and four upstream variants. The default consumer
 loads the compiled middleware application and runs its 154 generated tests
 plus two [request pipeline checks](request_pipeline_cases.exs),
 four [route pipeline checks](route_pipeline_cases.exs),
+two [mounted application checks](mounted_pipeline_cases.exs),
 six [static file checks](static_pipeline_cases.exs),
 two [request correlation checks](correlation_pipeline_cases.exs),
 three [form workflows](form_pipeline_cases.exs),
@@ -55,8 +56,8 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 98 tests include the same two request pipeline checks,
-four route pipeline checks, six static file checks, three form workflows, two correlation checks, four error pipeline checks, six cart workflows, three Cowboy checks, five router checks,
+status overrides for 418 and 998. Its 100 tests include the same two request pipeline checks,
+four route pipeline checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, four error pipeline checks, six cart workflows, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, nineteen Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
@@ -995,6 +996,27 @@ The SSL cases explicitly enable forwarded scheme rewriting in the test
 pipeline. The cookie sequences use each library's test client to recycle
 cookies. They exercise the server response and client helper, without
 simulating a browser's cookie policy.
+
+### Mounted applications and public URLs
+
+The [mounted application](mounted_pipeline_cases.exs) forwards through a
+module at `/shop` and a function at `/v2`. The handler and before-send
+callback see both mount segments in `script_name`. Returning from each
+forward restores the caller's path while preserving assignments, the sent
+response and the halt. The absolute URL retains the raw request path,
+including repeated slashes, encoded separators, Unicode and repeated query
+keys. HEAD sends no body.
+
+Four methods and three paths run through five proxy configurations for
+60 direct deliveries. Changing the scheme to HTTPS before applying port
+80 produces an explicit `:80`. Reversing those rules switches HTTP port
+80 to the HTTPS default and omits it. Other cases exercise a custom port,
+standard HTTPS and a host excluded from SSL handling.
+
+Two additional HTTP configurations give 24 redirects and 24 follow-ups
+using the returned Location. The tests check 301 for GET and HEAD, 307
+for POST and PATCH, and no handler calls before the redirect. These 108
+comparisons per consumer use synthetic headers with the test adapter.
 
 ### Request correlation and delivery
 
