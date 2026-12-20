@@ -10344,6 +10344,37 @@ let extras = [item(), 2];"#,
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_module_lists_reject_effectful_and_identity_sensitive_elements() {
+    let source = r#"
+class Point(public x: Int) {}
+let points = [new Point(1)];
+let first(): Point { points[0] }
+console.log(first().x.toString());
+"#;
+    with_library("elixir-list-points", &[("main.temper", source)], |dir| {
+        let build = || tempest(&["build", "-w", dir, "-b", "elixir"]);
+        let (code, out, err) = build();
+        assert_eq!(code, 0, "{out}{err}");
+        for invalid in [
+            source.replace("new Point(1)", "new Point(read())")
+                + r#"let read(): Int { console.log("once"); 1 }"#,
+            format!(
+                "{source}\nlet same(a: Point?, b: Point?): Boolean {{ a == b }}\nconsole.log(same(first(), first()).toString());"
+            ),
+        ] {
+            fs::write(Path::new(dir).join("main.temper"), invalid).unwrap();
+            let (code, out, err) = build();
+            assert!(
+                code != 0
+                    && format!("{out}{err}").contains("non-literal or mutable module binding"),
+                "{out}{err}"
+            );
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_private_module_slots_preserve_order_and_lifetime() {
     let source = r#"
 var ticks = 0;

@@ -65,7 +65,7 @@ control-flow-async	core.async()
 control-flow-async-broken-early	New
 control-flow-async-waiters	core.async()
 control-flow-await-in-loop	New
-testing-asserts	non-literal or mutable module binding
+testing-asserts	pass
 regex-match	pass
 regex-zero-advance	pass
 types-date	pass

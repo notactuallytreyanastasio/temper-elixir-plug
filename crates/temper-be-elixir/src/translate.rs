@@ -216,16 +216,27 @@ impl Generator<'_> {
         self.scalar_literal(value)
     }
 
-    // Literal scalar lists can be emitted as BEAM constants. Do not
-    // replay a computed element or allocate a fresh object on each read.
+    // A known layout proves the constructor only copies its arguments
+    // and has no observable identity. Never replay computed arguments.
     fn literal_list(&self, value: NodeId) -> bool {
         let n = &self.p.nodes;
         let source = match n.get(value) {
             Node::Upcast { value } => value,
             _ => value,
         };
-        matches!(n.get(source), Node::ListLit {items}
-            if n.list(items).iter().all(|&item| self.scalar_literal(item)))
+        let Node::ListLit { items } = n.get(source) else {
+            return false;
+        };
+        n.list(items).iter().all(|&item| match n.get(item) {
+            Node::New { ctor, args, .. } => {
+                let args = n.list(args);
+                self.layouts
+                    .get(&ctor)
+                    .is_some_and(|fields| fields.len() == args.len())
+                    && args.iter().all(|&arg| self.module_scalar(arg))
+            }
+            _ => self.module_scalar(item),
+        })
     }
 
     // Non-literal module bindings only needed during initialization are real locals.
@@ -392,9 +403,9 @@ impl Generator<'_> {
                         .ok_or_else(|| self.unsupported(id, "uninitialized module binding"))?;
                     let literal = if self.p.decls.get(decl).facts.contains(Facts::VAR) {
                         None
-                    } else if self.regex_literal(value) {
+                    } else if self.regex_literal(value) || self.literal_list(value) {
                         Some(self.lazy(value)?)
-                    } else if self.module_scalar(value) || self.literal_list(value) {
+                    } else if self.module_scalar(value) {
                         Some(self.render(value, &mut vec![])?)
                     } else {
                         self.constant_map(value).map(|(_, table)| table)
