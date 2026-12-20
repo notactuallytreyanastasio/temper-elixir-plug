@@ -1230,6 +1230,16 @@
       "to_change_id": "394187d3-702f-4184-a4fe-07582f7e6471",
       "weight": 1.0
     },
+    "4721bac7ee349df6978d": {
+      "author": "Codex",
+      "created_at": "2026-12-20T09:59:21.998901780+00:00",
+      "edge_id": "4721bac7ee349df6978d",
+      "edge_type": "leads_to",
+      "from_change_id": "bc240738-c842-4166-ac98-147949213106",
+      "rationale": "Model UploadError and BadEncodingError defaults accurately",
+      "to_change_id": "3cb8c157-6138-44b9-8d1d-41b54e04285e",
+      "weight": 1.0
+    },
     "4747a21eb035aa71955c": {
       "author": "Codex",
       "created_at": "2026-12-20T06:30:02.202722230+00:00",
@@ -1268,6 +1278,16 @@
       "from_change_id": "3684c1d4-728e-45e9-bd13-3711567c918e",
       "rationale": "Needed by the shared map fixture and checked against interpreter behavior",
       "to_change_id": "868a1118-66aa-4c16-9eb9-7f90988bcff8",
+      "weight": 1.0
+    },
+    "4bb84662f145e6cbd8dd": {
+      "author": "Codex",
+      "created_at": "2026-12-20T10:01:37.283148592+00:00",
+      "edge_id": "4bb84662f145e6cbd8dd",
+      "edge_type": "leads_to",
+      "from_change_id": "1f67ebd6-9a95-4e6e-be1b-6b5660af2afc",
+      "rationale": "These two parser exception types need computed rather than literal messages",
+      "to_change_id": "aeca8215-1ade-488a-95b2-3e5ad3066ead",
       "weight": 1.0
     },
     "4c1814554f020a2d85db": {
@@ -3300,6 +3320,16 @@
       "to_change_id": "fe63c45d-6d86-4d36-acef-7d7d337152bb",
       "weight": 1.0
     },
+    "aff45850977ba263e7be": {
+      "author": "Codex",
+      "created_at": "2026-12-20T10:01:36.965087783+00:00",
+      "edge_id": "aff45850977ba263e7be",
+      "edge_type": "leads_to",
+      "from_change_id": "c824c36d-03d5-4d34-ae8b-819f3699c7e3",
+      "rationale": "Exercise malformed fields and filenames, missing storage and callback passthrough",
+      "to_change_id": "1f67ebd6-9a95-4e6e-be1b-6b5660af2afc",
+      "weight": 1.0
+    },
     "b0845b351177b883d6af": {
       "author": "Codex",
       "created_at": "2026-12-20T07:03:56.089441117+00:00",
@@ -3638,6 +3668,16 @@
       "from_change_id": "193d788d-a2f1-4113-b3b7-885a14754f7a",
       "rationale": "Forwarded headers must occur exactly once.",
       "to_change_id": "ea4f8aa8-fbfc-41eb-8b07-674cf3750b7d",
+      "weight": 1.0
+    },
+    "c353d99506660d15fec1": {
+      "author": "Codex",
+      "created_at": "2026-12-20T09:59:23.484084587+00:00",
+      "edge_id": "c353d99506660d15fec1",
+      "edge_type": "leads_to",
+      "from_change_id": "efc8ddcc-3d52-418e-9a6e-b5e76994856c",
+      "rationale": "Make the new types useful in real parser paths",
+      "to_change_id": "c824c36d-03d5-4d34-ae8b-819f3699c7e3",
       "weight": 1.0
     },
     "c39efeb281fcdc8e2989": {
@@ -4428,6 +4468,16 @@
       "from_change_id": "fb1fc2be-47ae-4a9e-93bf-12574dc4a851",
       "rationale": "Verify the policy and its dependencies in compiled modules",
       "to_change_id": "f619d627-c9ed-438d-9575-40ef5fc51662",
+      "weight": 1.0
+    },
+    "f1872cf31692e2e396aa": {
+      "author": "Codex",
+      "created_at": "2026-12-20T09:59:22.913692141+00:00",
+      "edge_id": "f1872cf31692e2e396aa",
+      "edge_type": "leads_to",
+      "from_change_id": "3cb8c157-6138-44b9-8d1d-41b54e04285e",
+      "rationale": "Exercise nil and overridden messages through both exception protocols",
+      "to_change_id": "efc8ddcc-3d52-418e-9a6e-b5e76994856c",
       "weight": 1.0
     },
     "f1f049163973d70c3d6c": {
@@ -5433,6 +5483,20 @@
       "title": "Recover assignment statements from discarded Void block values",
       "updated_at": "2026-12-20T07:05:36.552758015+00:00"
     },
+    "1f67ebd6-9a95-4e6e-be1b-6b5660af2afc": {
+      "author": "Codex",
+      "change_id": "1f67ebd6-9a95-4e6e-be1b-6b5660af2afc",
+      "created_at": "2026-12-20T10:01:36.750211505+00:00",
+      "description": "119 portable tests per backend, 134 Mix tests, 8 parser tests per profile, 193 comparisons, 502 tests and 76 doctests per upstream run passed. Full Plug CLI regression, focused tests, Clippy and 50 shared matches passed. Six of nine BEAM comparisons exact without metadata, two exact with metadata.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "2b1411eb4252172636b4a08a43e69be1a5355d98"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify encoding, upload and host callback failure paths in both profiles",
+      "updated_at": "2026-12-20T10:01:36.864470266+00:00"
+    },
     "1f9f688e-01da-4d48-bed7-db4630a0ce4b": {
       "author": "Codex",
       "change_id": "1f9f688e-01da-4d48-bed7-db4630a0ce4b",
@@ -6162,6 +6226,20 @@
       "status": "completed",
       "title": "Require a matching map membership guard before lowering removal to Map.delete",
       "updated_at": "2026-12-20T01:38:17.701396255+00:00"
+    },
+    "3cb8c157-6138-44b9-8d1d-41b54e04285e": {
+      "author": "Codex",
+      "change_id": "3cb8c157-6138-44b9-8d1d-41b54e04285e",
+      "created_at": "2026-12-20T09:59:21.722104932+00:00",
+      "description": "Read a literal null or a string widened to String? with AsNullable. Keep empty strings and literal nil text distinct. Require non-null string literals in reason phrase tables and reject dynamic exception defaults.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "af85cf67c7994ec8074d8c3d71a263c2201c7e52"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Preserve nullable literal messages without evaluating defaults",
+      "updated_at": "2026-12-20T09:59:21.867245634+00:00"
     },
     "3cf9a10a-9bfc-435a-b99c-31646eb6f8c2": {
       "author": "Codex",
@@ -9133,6 +9211,19 @@
       "title": "Register typed before-send callbacks on real Plug connections",
       "updated_at": "2026-12-19T23:50:50.611682205+00:00"
     },
+    "aeca8215-1ade-488a-95b2-3e5ad3066ead": {
+      "author": "Codex",
+      "change_id": "aeca8215-1ade-488a-95b2-3e5ad3066ead",
+      "created_at": "2026-12-20T10:01:37.107716160+00:00",
+      "description": "Keep the opaque exception or media_type field and status in the native struct. A scratch test matched Plug using portable string interpolation and host to_string(media_type), inspect(reason.__struct__) and inspect(Exception.message(reason)), including arbitrary bytes and embedded newlines. Validate formatter signatures, preserve lazy rendering and causes, opt into generated exceptions for JSON, multipart and unsupported media.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Compute native ParseError and UnsupportedMediaTypeError messages in Temper",
+      "updated_at": "2026-12-20T10:01:37.107716160+00:00"
+    },
     "af524f5a-b0b5-4dee-ac55-3c407a08983a": {
       "author": "Codex",
       "change_id": "af524f5a-b0b5-4dee-ac55-3c407a08983a",
@@ -9455,9 +9546,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Preserve nullable exception messages for uploads and malformed request encoding",
-      "updated_at": "2026-12-20T09:53:14.621598163+00:00"
+      "updated_at": "2026-12-20T09:59:21.565085962+00:00"
     },
     "bcefe59f-1dfc-4af4-8d9f-a31a2cb9f0cf": {
       "author": "Codex",
@@ -9769,6 +9860,20 @@
       "status": "completed",
       "title": "Require exact shared case outcomes and reject missing Elixir host bindings",
       "updated_at": "2026-12-20T00:21:34.696123089+00:00"
+    },
+    "c824c36d-03d5-4d34-ae8b-819f3699c7e3": {
+      "author": "Codex",
+      "change_id": "c824c36d-03d5-4d34-ae8b-819f3699c7e3",
+      "created_at": "2026-12-20T09:59:23.153395133+00:00",
+      "description": "Check that upload_error references a generated message-only exception and bad_encoding references a 400 exception. Derive the multipart writer exception from the upload service. Allow host and generated callback failures through the rescue boundary. Default output stays byte identical.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "5251a3c3dc9267975e8fa9fa0cb3d41cc49df174"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Inherit upload failure types at the multipart boundary",
+      "updated_at": "2026-12-20T09:59:23.310073369+00:00"
     },
     "c85c7cf3-d38b-487f-b8dd-d94d6ca8fa15": {
       "author": "Codex",
@@ -10751,6 +10856,20 @@
       "status": "completed",
       "title": "Implement Plug.Conn.inform and inform! with status checks and optional payload replacement",
       "updated_at": "2026-12-20T02:15:22.555823396+00:00"
+    },
+    "efc8ddcc-3d52-418e-9a6e-b5e76994856c": {
+      "author": "Codex",
+      "change_id": "efc8ddcc-3d52-418e-9a6e-b5e76994856c",
+      "created_at": "2026-12-20T09:59:22.198239662+00:00",
+      "description": "UploadError compiles to defexception [:message]. BadEncodingError retains plug_status 400 and message nil. The generated Mix application now exposes 284 of 362 exports and matches 45 complete module surfaces. UploadError metadata-on builds are byte identical at 3100 bytes.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "eb1c797e3f77d60376198a6f49f8d912d9dd3718"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Compile two more native Plug exceptions and compare UploadError with metadata",
+      "updated_at": "2026-12-20T09:59:22.754197466+00:00"
     },
     "f0fb8284-5fae-4540-a142-231e8d1f798e": {
       "author": "Codex",
