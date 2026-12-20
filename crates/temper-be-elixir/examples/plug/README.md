@@ -30,10 +30,10 @@ compiler path supplied in `TEMPER`.
 It checks SHA-256 digests of nine Hex archives and the upstream source
 archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
-loads the compiled middleware application and runs its 153 generated tests
+loads the compiled middleware application and runs its 154 generated tests
 plus two [request pipeline checks](request_pipeline_cases.exs),
 four [route pipeline checks](route_pipeline_cases.exs),
-five [static file checks](static_pipeline_cases.exs),
+six [static file checks](static_pipeline_cases.exs),
 six [cart workflows](cart_pipeline_cases.exs), three [Cowboy checks](cowboy_cases.exs), five [router checks](router_cases.exs), two [MIME checks](mime_cases.exs),
 two [multipart budget checks](multipart_budget_cases.exs),
 three [multipart body checks](multipart_body_cases.exs),
@@ -52,8 +52,8 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 86 tests include the same two request pipeline checks,
-four route pipeline checks, five static file checks, six cart workflows, three Cowboy checks, five router checks,
+status overrides for 418 and 998. Its 87 tests include the same two request pipeline checks,
+four route pipeline checks, six static file checks, six cart workflows, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, seventeen Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
@@ -860,6 +860,13 @@ The compiler checks the full predicates for empty and dot components and
 the four forbidden delimiters. The host retains Plug.Static.InvalidPathError,
 URI decoding, filesystem metadata, MIME lookup and callback invocation.
 
+Temper tries configured encodings in server order. The binding extracts
+each coding from its tuple and probes the filesystem only for matches.
+Missing files let the next candidate run. Plug 1.18.1 uses case-sensitive
+substring matching, so both `x-gzip` and `gzip;q=0` can select gzip while
+`GZIP` alone cannot. A wildcard accepts any configured coding. If every
+probe misses, Elixir looks up the original file.
+
 A single Range header selects the uncompressed file. The host parses the
 endpoints and the portable policy computes inclusive bounds using Int64.
 A full span returns 200. A partial span returns 206 using the generated
@@ -879,6 +886,7 @@ by the test adapter. A downstream handler returns 404 on fallthrough.
 | ---: | --- |
 | 44 | GET and HEAD with 11 ranges and two accepted encodings. Check binary slices, suffixes, open and oversized ends, malformed ranges and compression bypass. |
 | 80 | Two files, five encoding preferences and two methods. Check original and gzip bytes, a missing gzip sidecar, conditional ETag hits and the position of the version query flag. |
+| 20 | GET and HEAD with ten sets of encoding headers. Check custom priorities, repeat headers, missing sidecars, wildcard and substring matching. |
 | 27 | Nine paths or filter configurations across GET, HEAD and POST. Check encoded Unicode, spaces, plus signs, raw allowlists, directories, missing files and other mounts. |
 | 5 | Read, replace and delete a file. Check stale validators, disabled version caching and the default private cache policy when ETag caching is disabled. |
 | 4 | Delegated header callbacks on GET and HEAD. Check the custom content type and that 304 skips both callbacks. |
@@ -1412,7 +1420,7 @@ default to `true` when Plug's configuration is absent.
 | --- | --- | --- |
 | Plug.Adapters.Cowboy | missingCowboy | Delegate eight legacy exports to an optional transport and warn on a missing package |
 | Plug.MIME | validMime | Call MIME directly and preserve the legacy warnings and deprecation metadata |
-| Plug.Static | staticPath, invalidStaticSegment, staticDelimiter, staticCache, staticRange | Select file variants, invoke callbacks, read metadata and deliver via generated connection functions |
+| Plug.Static | staticPath, invalidStaticSegment, staticDelimiter, staticVariant, staticCache, staticRange | Probe file variants, invoke callbacks, read metadata and deliver via generated connection functions |
 | Plug.Builder | compilePipeline | Register declarations, quote calls and guards, validate results and log halts |
 | Plug.Router | routeMethods, nestedRoute | Compile route clauses and callbacks, merge parameters, dispatch and emit telemetry |
 | Plug.Router.Utils | splitPath, routeSegment, routeHost | Build hygienic patterns, suffix guards and bindings, decode URI components and normalize methods |
