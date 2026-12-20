@@ -4140,6 +4140,16 @@
       "to_change_id": "4a7b8b17-f893-428c-a9e8-0f227531d62c",
       "weight": 1.0
     },
+    "7e19f630325abd41f5a9": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:04:37.558463382+00:00",
+      "edge_id": "7e19f630325abd41f5a9",
+      "edge_type": "leads_to",
+      "from_change_id": "802a9806-1907-4168-8982-a3416ce229e3",
+      "rationale": "Coordinate cancellation through observable allocation and worker lifetime",
+      "to_change_id": "ac1db0b1-1596-4eda-bd1c-800739e6e584",
+      "weight": 1.0
+    },
     "7e2f93a03cb4ed291927": {
       "author": "Codex",
       "created_at": "2026-12-20T03:32:09.498319330+00:00",
@@ -5470,6 +5480,16 @@
       "to_change_id": "4bd7b51e-2bc1-4d45-acdc-a0978aad14ac",
       "weight": 1.0
     },
+    "aa05ec6816711bcc6ab7": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:05:44.514850516+00:00",
+      "edge_id": "aa05ec6816711bcc6ab7",
+      "edge_type": "leads_to",
+      "from_change_id": "ac1db0b1-1596-4eda-bd1c-800739e6e584",
+      "rationale": "Compare pinned upstream and both replacement transports",
+      "to_change_id": "735fce96-a488-4249-baa5-b59dd664dccc",
+      "weight": 1.0
+    },
     "aa07956f5beec9aa4ae6": {
       "author": "Codex",
       "created_at": "2026-12-20T08:53:39.539170043+00:00",
@@ -6738,6 +6758,16 @@
       "from_change_id": "54925c6e-5de0-4885-b8b8-c7c7d8a6110e",
       "rationale": "The reader now selects both generated scanners.",
       "to_change_id": "6a5311a2-bae7-4364-bde5-fdbf78a10a08",
+      "weight": 1.0
+    },
+    "d5c3a01e44fc86c9129e": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:05:45.437948792+00:00",
+      "edge_id": "d5c3a01e44fc86c9129e",
+      "edge_type": "leads_to",
+      "from_change_id": "735fce96-a488-4249-baa5-b59dd664dccc",
+      "rationale": "Expand reusable compiler support for typed interfaces after request lifecycle verification",
+      "to_change_id": "8d7cb154-83a2-4ccf-bbc5-41ada6f93f18",
       "weight": 1.0
     },
     "d5ec0d1c4387df5d2a90": {
@@ -13094,6 +13124,20 @@
       "title": "Expose exactly-once map literals before reachability and effect analysis",
       "updated_at": "2026-12-20T08:02:55.444520038+00:00"
     },
+    "735fce96-a488-4249-baa5-b59dd664dccc": {
+      "author": "Codex",
+      "change_id": "735fce96-a488-4249-baa5-b59dd664dccc",
+      "created_at": "2026-12-20T20:05:44.256386703+00:00",
+      "description": "Upstream 3 tests and both generated builds 5 tests each passed over cleartext and verified TLS with Cowboy 2.12. HTTP/1.1 covers 12 disconnects with fresh connection recovery. Six HTTP/2 resets retain stream progress and HPACK state. All workers exited with shutdown and both files disappeared for each cancellation. Isolated replacement matched 362 exports and passed 565 upstream tests plus 76 doctests.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "92a0e2fdaaea19ecbed0c2d494f3da19922a2bd2"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify 18 real multipart cancellations and 36 file removals",
+      "updated_at": "2026-12-20T20:05:44.904889410+00:00"
+    },
     "736b20b8-d863-4c83-bbed-097f161134f5": {
       "author": "Codex",
       "change_id": "736b20b8-d863-4c83-bbed-097f161134f5",
@@ -13645,9 +13689,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Exercise multipart cancellation on real Cowboy listeners",
-      "updated_at": "2026-12-20T20:01:23.663860455+00:00"
+      "updated_at": "2026-12-20T20:05:44.704382455+00:00"
     },
     "8042f742-d5b2-426e-8bb1-380f324b654a": {
       "author": "Codex",
@@ -14282,6 +14326,19 @@
       "status": "completed",
       "title": "Project finite Temper predicates onto native connection state guards",
       "updated_at": "2026-12-20T00:05:12.678261423+00:00"
+    },
+    "8d7cb154-83a2-4ccf-bbc5-41ada6f93f18": {
+      "author": "Codex",
+      "change_id": "8d7cb154-83a2-4ccf-bbc5-41ada6f93f18",
+      "created_at": "2026-12-20T20:05:45.256359678+00:00",
+      "description": "Address classes-object-literals in the shared matrix. Check exported interfaces, qualified constructors, default arguments, inherited method dispatch and protocol consolidation with interpreter and Mix coverage. Keep unsupported dependency state explicit. Use this to extend cross-module Plug building blocks.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Support imported interfaces and cross-module implementations for object literals",
+      "updated_at": "2026-12-20T20:05:45.256359678+00:00"
     },
     "8dbebc67-e2df-4b91-bbb0-28d7d222f7bc": {
       "author": "Codex",
@@ -15641,6 +15698,19 @@
       "status": "completed",
       "title": "Verify recovery and delivery under nested failures",
       "updated_at": "2026-12-20T19:42:12.462349624+00:00"
+    },
+    "ac1db0b1-1596-4eda-bd1c-800739e6e584": {
+      "author": "Codex",
+      "change_id": "ac1db0b1-1596-4eda-bd1c-800739e6e584",
+      "created_at": "2026-12-20T20:04:37.080353119+00:00",
+      "description": "Start Plug with a private upload directory. After parser start, monitor the worker and inspect the five-byte first file and newly allocated second file. Close fixed and chunked HTTP/1.1 uploads or cancel HTTP/2 stream 1 after stream 3 completes. Require both paths to disappear, no response stop event, and follow-up 201 responses.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Wait for both multipart files before cancelling a real Cowboy request",
+      "updated_at": "2026-12-20T20:04:37.080353119+00:00"
     },
     "ac4a44cc-623b-42ed-8d48-c4d73ad5d778": {
       "author": "Robert  Grayson",
