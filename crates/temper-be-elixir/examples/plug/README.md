@@ -30,7 +30,7 @@ compiler path supplied in `TEMPER`.
 It checks SHA-256 digests of nine Hex archives and the upstream source
 archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
-loads the compiled middleware application and runs its 151 generated tests
+loads the compiled middleware application and runs its 152 generated tests
 plus three [Cowboy checks](cowboy_cases.exs), five [router checks](router_cases.exs), two [MIME checks](mime_cases.exs),
 three [multipart body checks](multipart_body_cases.exs),
 four [multipart header checks](multipart_header_cases.exs),
@@ -41,15 +41,15 @@ four [CSRF state checks](csrf_state_cases.exs),
 four [CSRF token checks](csrf_token_cases.exs),
 four [CSRF host checks](csrf_host_cases.exs),
 three [CSRF middleware checks](csrf_middleware_cases.exs),
-fifteen [Debugger checks](debugger_cases.exs)
+seventeen [Debugger checks](debugger_cases.exs)
 and sixteen integration tests covering consolidated protocols, legacy imports, task assignment and server push, generated and reference transports,
 error handling, binary file ranges, nested routing, pipeline dispatch, structured JSON, buffered multipart
 reads, streamed uploads, worker and application restarts, form decoding with path precedence and an ETS
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 65 tests include the same three Cowboy checks, five router checks,
-two MIME checks, fourteen multipart checks, seventeen CSRF checks, fifteen Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
+status overrides for 418 and 998. Its 67 tests include the same three Cowboy checks, five router checks,
+two MIME checks, fourteen multipart checks, seventeen CSRF checks, seventeen Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
 `Code.with_diagnostics/1`, checks the warning and checks that execution
@@ -614,8 +614,9 @@ frame coordinates the exchange without sleeps.
 The same listeners also receive 12 interrupted uploads across the three
 builds. For each framing and transport, the client waits for the first
 echo. The test router emits a telemetry event from the request worker
-before reading the rest of the body. The test monitors that worker while
-it is alive, then closes the socket without completing the upload.
+before reading the rest of the body. The test checks the worker’s
+`:monitored_by` list to confirm monitor registration, then closes the socket
+without completing the upload.
 Cowboy must stop the worker with `:shutdown` within five seconds. A fresh
 form POST to the same port must return 201 with the expected body.
 
@@ -1225,7 +1226,7 @@ default to `true` when Plug's configuration is absent.
 | Plug.CSRFProtection.get_csrf_token_for/1 | csrfToken | Choose local or per-host state and sign host-specific tokens with Plug.Crypto |
 | Plug.CSRFProtection.InvalidCSRFTokenError and InvalidCrossOriginRequestError | invalidCsrfTokenErrorDefaults, invalidCrossOriginRequestErrorDefaults | Emit native exception structs with exact messages and HTTP 403 defaults |
 | Plug.Exception and Plug.Exception.Any | exceptionStatus | Dispatch status and actions through generated implementations, existing host extensions and a lazy default |
-| Plug.Debugger | debuggerCatch, debuggerHtml, debuggerMarkdown, debuggerReference, debuggerSnippet, debuggerActions, debuggerReturnPath | Wrap call/2, render errors and reraise with the original stack |
+| Plug.Debugger | debuggerCatch, debuggerHtml, debuggerMarkdown, debuggerClause, debuggerReference, debuggerSnippet, debuggerActions, debuggerReturnPath | Wrap call/2, render errors and reraise with the original stack |
 | Plug.ErrorHandler | errorResponse | Install an overridable handler, preserve sent notifications, normalize exceptions and reraise |
 | Plug.Conn.WrapperError | exceptionForReraise | Define a native exception, format the banner and raise with the selected stack |
 | Plug.Logger | instrument, logResponse, logDuration | Log the original path, time delivery and format the status inside the lazy callback |
@@ -1456,13 +1457,31 @@ The [binding](../../src/debugger.ex) implements all seven exports. Place `use Te
 development only. Responses include request headers, parameters, session
 data and exception details. Application-provided banners supply trusted HTML.
 
-Both [Mix consumers](debugger_cases.exs) compare response headers and
-Markdown with Plug.Debugger.render/6 across eight Accept combinations and
-two URLs. For HTML the byte comparison covers the escaped copy control
-contents. The generated page has a simpler layout and supports the primary
-color and banner options. The native upstream run adjusts the expected
-Markdown heading to name its generated parser exception. Compiled import
-checks cover both nested routers and the seven Temper policies.
+Both [Mix consumers](debugger_cases.exs) compare complete response headers
+and bodies with `Plug.Debugger.render/6`. Eight Accept combinations and two
+URLs cover eight HTML and eight Markdown responses. Three more HTML pages
+combine light and dark style options, a banner, session data, escaped
+request fields, source excerpts and a failing call to `String.upcase/1`.
+The same stack includes a compiled twelve-clause function with nested
+guards. The checks compare all ten displayed clauses, the total count and
+the markup for matching and failing expressions. These comparisons use
+the original bytes without normalizing whitespace.
+
+The compiler embeds an adapted [Plug 1.18.1 page template](../../src/debugger.html.eex)
+and [default styles](../../src/debugger_styles.ex) in `lib/bindings.ex`.
+EEx compiles the template as part of the generated application. Packages
+with this binding include `:eex` and [LICENSE-PLUG](../../src/LICENSE-PLUG).
+The replacement runs without upstream Plug. Custom styles are trusted CSS.
+The renderer escapes literal less-than signs in overrides to keep them
+inside the style element.
+
+Debugger manifests now require a `clause` entry naming a Temper function
+with signature `(String, String, List<String>, List<String>): String`.
+Elixir obtains clause matches from `Exception.blame_mfa/3`, escapes AST
+text and labels matched and unmatched fragments. The generated
+`debuggerClause` joins the patterns and guards for each of up to ten
+attempted clauses. The native upstream run uses its generated parser
+exception name in the expected Markdown heading.
 
 The `reference` field in the Debugger binding names the Temper function
 that separates a capture such as `Plug.Conn.send_resp/3` into module
@@ -1505,8 +1524,10 @@ endpoints. The Mix tests submit an actual rendered token and check that
 the handler runs once. They also exercise interoperability with Plug.Crypto
 and rejection of missing and malformed tokens.
 
-All 36 pinned Debugger cases run in each profile. Full HTML parity,
-including function clause details and styling, is still open.
+All 36 pinned Debugger cases run in each profile. Pages with signed actions
+use round-trip tests because token bytes vary. The generated page also
+escapes action labels and return paths that the pinned template interpolates
+directly. Exact bytes for those pages are outside the deterministic matrix.
 
 ### Native exceptions
 
