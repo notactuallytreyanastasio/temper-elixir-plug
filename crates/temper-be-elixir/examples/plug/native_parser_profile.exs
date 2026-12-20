@@ -52,12 +52,14 @@ profile =
       [
         %{
           "kind" => "connection_struct",
+          "optional_plug" => true,
           "module" => "Temper.Plug.Conn",
           "errors" => %{
             "Plug.Conn.AlreadySentError" => "Temper.Plug.Conn.AlreadySentError",
             "Plug.Conn.CookieOverflowError" => "Temper.Plug.Conn.CookieOverflowError",
             "Plug.Conn.InvalidHeaderError" => "Temper.Plug.Conn.InvalidHeaderError",
             "Plug.Conn.InvalidQueryError" => "Temper.Plug.Conn.InvalidQueryError",
+            "Plug.Router.MalformedURIError" => "Temper.Plug.Router.MalformedURIError",
             "Plug.Router.InvalidSpecError" => "Temper.Plug.Router.InvalidSpecError",
             "Plug.Static.InvalidPathError" => "Temper.Plug.Static.InvalidPathError"
           },

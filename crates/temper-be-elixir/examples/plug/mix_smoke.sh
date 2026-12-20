@@ -70,7 +70,7 @@ defmodule Consumer.MixProject do
     [app: :consumer, version: "0.1.0", deps: deps ++ sources(System.get_env("PLUG_SOURCES"))]
   end
 
-  defp sources(nil), do: []
+  defp sources(nil), do: [{:plug, "~> 1.18.1"}]
 
   defp sources(root) do
     for app <- [:plug, :mime, :plug_crypto, :telemetry] do
