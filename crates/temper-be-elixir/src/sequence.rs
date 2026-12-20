@@ -281,6 +281,54 @@ fn recovered_assignment(b: &mut Builder, stmt: NodeId, previous: NodeId) -> Opti
     Some(b.let_stmt(local, Some(recovered)))
 }
 
+// An orelse expression always enters its body. Move only leading local
+// assignments that cannot bubble out of the try, so the fallback and
+// subsequent statements see the new bindings even if a later call fails.
+fn recovery_prefix(b: &mut Builder, stmt: NodeId, out: &mut Vec<NodeId>) {
+    use Node::*;
+    let n = &b.program().nodes;
+    let ExprStatement { expr } = n.get(stmt) else {
+        return;
+    };
+    let OrElse { body, .. } = n.get(expr) else {
+        return;
+    };
+    let BlockValue { stmts, value } = n.get(body) else {
+        return;
+    };
+    let mut end = 0;
+    for (i, &s) in n.list(stmts).iter().enumerate() {
+        let rhs = match n.get(s) {
+            Let { init: None, .. } => continue,
+            Let { init: Some(v), .. } | Assign { value: v, .. } => v,
+            _ => break,
+        };
+        if !matches!(
+            n.get(rhs),
+            Local { .. }
+                | BoolLit { .. }
+                | StringLit { .. }
+                | Int32Lit { .. }
+                | Int64Lit { .. }
+                | Float64Lit { .. }
+                | Null {}
+        ) {
+            break;
+        }
+        if matches!(n.get(s), Assign { .. }) {
+            end = i + 1;
+        }
+    }
+    if end != 0 {
+        let (prefix, rest) = n.list(stmts).split_at(end);
+        out.extend_from_slice(prefix);
+        let rest = rest.to_vec();
+        let ty = n.ty(body);
+        let remaining = b.block_value(ty, &rest, value);
+        b.replace_with(body, remaining);
+    }
+}
+
 pub fn lower(p: Program) -> (Program, HashSet<DeclId>) {
     let mut joins = HashSet::new();
     let mut blocks = Vec::new();
@@ -323,6 +371,7 @@ pub fn lower(p: Program) -> (Program, HashSet<DeclId>) {
                 changed = true;
                 continue;
             }
+            recovery_prefix(&mut b, stmt, &mut out);
             match b.program().nodes.get(stmt) {
                 Node::While { cond, .. } | Node::DoWhile { cond, .. } => {
                     // A condition runs on every test, including the final miss.

@@ -107,3 +107,45 @@ fn shared_functional_cases() {
         kit::assert_none(&changes);
     });
 }
+
+#[test]
+fn recovery_observes_completed_writes() {
+    kit::with_stack(|| {
+        let Some(elixir) = kit::tool("ELIXIR", "elixir") else {
+            return kit::missing("elixir");
+        };
+        let source = r#"
+            let recover(next: Int): Int {
+                var n = 1;
+                do {
+                    n = next;
+                    bubble();
+                } orelse console.log("caught ${n}");
+                n
+            }
+            console.log("after ${recover(7)}");
+            let record(): Int { console.log("value"); 3 }
+            let show(): String {
+                let s: String = record();
+                let absent: String = null;
+                "n=${s}, absent=${absent}"
+            }
+            console.log(show());
+        "#;
+        let case = Case {
+            key: "elixir-recovery".into(),
+            library: "recovery".into(),
+            sources: vec![("recovery/main.temper".into(), source.into())],
+            dir: Default::default(),
+            expected: ["caught 7", "after 7", "value", "n=3, absent=null"]
+                .map(String::from)
+                .into(),
+            libraries: vec![],
+            host_files: vec![],
+            no_connected: false,
+            tests: None,
+            fails: false,
+        };
+        assert_eq!(evaluate(&case, &elixir), "pass");
+    });
+}

@@ -58,7 +58,7 @@ semantics-constness	pass
 casts-as-expr	pass
 types-list-operations	pass
 semantics-broken	pass
-semantics-type-checked-locals	BlockValue
+semantics-type-checked-locals	pass
 classes-angle-call	pass
 control-flow-actor-run	core.type SafeGenerator.nextSafe()
 control-flow-async	core.async()
