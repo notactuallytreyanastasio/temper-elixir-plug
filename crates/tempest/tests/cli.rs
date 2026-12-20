@@ -8488,6 +8488,11 @@ let fail(n: Int): Int throws Bubble {
 }
 let recover(n: Int): Int { fail(n) orelse ticks }
 console.log("${recover(0)} ${peek()} ${recover(2)} ${peek()}");
+var message = "Hi!";
+var repeat = false;
+let changeMessage(): Boolean { message = "Namaste!"; repeat }
+let changeRepeat(): String { repeat = true; message }
+console.log("${changeMessage()} ${changeRepeat()} ${changeMessage()}");
 "#;
     with_library("elixir-private-slots", &[("main.temper", source)], |dir| {
         let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
@@ -8498,7 +8503,7 @@ console.log("${recover(0)} ${peek()} ${recover(2)} ${peek()}");
             text.contains("defp tick(state)") && text.contains("%{state | ticks:"),
             "{text}"
         );
-        let expected = "1 4\n2 3 3\nfalse 3 true 4\n3 10\n11 11 50 12\n";
+        let expected = "1 4\n2 3 3\nfalse 3 true 4\n3 10\n11 11 50 12\nfalse Namaste! true\n";
         let (code, out, err) = tempest(&["run", "-w", dir, "--library", "a", "-b", "interp"]);
         assert_eq!(code, 0, "{out}{err}");
         assert_eq!(out, expected);
