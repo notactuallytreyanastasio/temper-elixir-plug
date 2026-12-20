@@ -25,7 +25,7 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 97 generated tests
+loads the compiled middleware application and runs its 99 generated tests
 plus twelve integration tests covering both generated and reference transports,
 error handling, binary file ranges, nested routing, pipeline dispatch, structured JSON, buffered multipart
 reads, streamed uploads, supervised shutdown, form decoding with path precedence and an ETS
@@ -59,6 +59,7 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | method_override_test.exs | 8 | All tests |
 | request_id_test.exs | 7 | All tests |
 | rewrite_on_test.exs | 13 | All tests |
+| basic_auth_test.exs | 10 | All parsing, encoding, authentication and challenge tests |
 | ssl_test.exs | 22 | HSTS, forwarded headers and redirects |
 | telemetry_test.exs | 5 | All tests including the crashing pipeline |
 | error_handler_test.exs | 5 | All tests including the invalid callback warning |
@@ -82,10 +83,10 @@ on a skipped, excluded or failing test. All other calls still use Plug.
 | conn/wrapper_error_test.exs | 2 | All tests including throw and exit |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 459 tests and 76 doctests are separate from the 173 local comparisons.
+These 469 tests and 76 doctests are separate from the 175 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
-`Plug.Conn.Query.decode_pair/2` directly. The selection omits four test files, the 13 SSL configuration tests and
+`Plug.Conn.Query.decode_pair/2` directly. The selection omits three test files, the 13 SSL configuration tests and
 doctests outside HTML, cookies, query, session store and utilities. The
 connection suite redirects the adapter module name in inspection and
 upgrade error expectations. Plug still provides the connection struct,
@@ -233,6 +234,7 @@ end
 | Plug.run/2,3 | runSteps | Resolve function or module callbacks, check returned connections and log halts |
 | Plug.forward/4 | forwardPath | Scope the path and script fields, dispatch to a module or named function, then restore both fields |
 | Plug.RequestId | requestId | Measure wire bytes, generate missing IDs, log metadata and update the connection |
+| Plug.BasicAuth | basicAccess, basicChallenge | Read options, encode and decode binaries, call Plug.Crypto and update the connection |
 | Plug.SSL | secureRequest, hstsHeader, redirectLocation | Resolve options, invoke providers, log and send responses through the generated connection module |
 | Plug.RewriteOn | rewriteOn, rewriteHeader, rewriteScheme | Resolve rule options, read headers, parse addresses and ports, and update native fields |
 | Plug.Telemetry | instrument | Validate event names, read native clocks and execute telemetry events |
@@ -440,6 +442,38 @@ end
 Use a named nested parameter in the Temper signature,
 `register: fn (C, callback: fn (C): C): C`. The shared frontend currently
 reports an unknown type if the inner function parameter is unnamed.
+
+## Basic authentication
+
+The [Temper policy](src/basic_auth.temper) calls the supplied comparator
+twice before deciding whether to return the connection or invoke the
+rejection callback. The generated Elixir preserves this order even when
+the username mismatches.
+
+```elixir
+def basic_access(conn, expected_user, expected_password, user, password, compare, deny) do
+  user_ok = compare.(expected_user, user)
+  password_ok = compare.(expected_password, password)
+  if (user_ok and password_ok) do
+    conn
+  else
+    deny.()
+  end
+end
+```
+
+The [host binding](../../src/basic_auth.ex) supplies
+`Plug.Crypto.secure_compare/2`. It accepts exactly one authorization
+header, decodes Base64 and splits at the first colon. Credentials may
+contain arbitrary bytes. The policy only passes them through to the
+comparator. The portable tests use synthetic inputs and a test comparator.
+
+The generated connection helpers set the challenge and a 401 response
+without sending it. Only the access check halts a rejected request.
+Use a trusted realm. The formatter removes double quotes, following Plug.
+The upstream harness verifies the compiled call targets for all six public
+arities. Local tests check both comparison calls, duplicate headers,
+binary values and whether the next pipeline stage runs.
 
 ## HTTPS redirects and HSTS
 

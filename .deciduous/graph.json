@@ -190,6 +190,16 @@
       "to_change_id": "1f9f688e-01da-4d48-bed7-db4630a0ce4b",
       "weight": 1.0
     },
+    "0a65ff94e12bda367c5c": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:40:32.634495317+00:00",
+      "edge_id": "0a65ff94e12bda367c5c",
+      "edge_type": "leads_to",
+      "from_change_id": "6b66d7f5-60ea-4603-ba10-b249340336ad",
+      "rationale": "Preserve authentication and challenge semantics",
+      "to_change_id": "fb1fc2be-47ae-4a9e-93bf-12574dc4a851",
+      "weight": 1.0
+    },
     "0ae8257bb8bf55a56e29": {
       "author": "Codex",
       "created_at": "2026-12-20T01:25:47.569288770+00:00",
@@ -1568,6 +1578,16 @@
       "from_change_id": "18b7b973-4b30-43ff-9ca3-c46f5716fbfb",
       "rationale": "Only proven forwarding preserves opaque keys and stream semantics",
       "to_change_id": "5062317a-389d-41b3-9378-2605646e63db",
+      "weight": 1.0
+    },
+    "7327037f353ed79d1bbc": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:40:33.134263637+00:00",
+      "edge_id": "7327037f353ed79d1bbc",
+      "edge_type": "leads_to",
+      "from_change_id": "f619d627-c9ed-438d-9575-40ef5fc51662",
+      "rationale": "Eliminate intermediate lists without relying on Plug-specific syntax",
+      "to_change_id": "14e80592-3dfd-4c37-8429-ae69467bd41e",
       "weight": 1.0
     },
     "734c52793bec2949e1dd": {
@@ -3530,6 +3550,16 @@
       "to_change_id": "dd9cb7f8-411d-4bf7-b492-1b20c20b331b",
       "weight": 1.0
     },
+    "f1563c7ad6d9bead7799": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:40:32.934307314+00:00",
+      "edge_id": "f1563c7ad6d9bead7799",
+      "edge_type": "leads_to",
+      "from_change_id": "fb1fc2be-47ae-4a9e-93bf-12574dc4a851",
+      "rationale": "Verify the policy and its dependencies in compiled modules",
+      "to_change_id": "f619d627-c9ed-438d-9575-40ef5fc51662",
+      "weight": 1.0
+    },
     "f1f049163973d70c3d6c": {
       "author": "Codex",
       "created_at": "2026-12-20T00:48:32.748256731+00:00",
@@ -4084,6 +4114,19 @@
       "status": "rejected",
       "title": "Allocate a process for each ordinary instance",
       "updated_at": "2026-12-19T17:59:03.328796312+00:00"
+    },
+    "14e80592-3dfd-4c37-8429-ae69467bd41e": {
+      "author": "Codex",
+      "change_id": "14e80592-3dfd-4c37-8429-ae69467bd41e",
+      "created_at": "2026-12-20T06:40:33.033260548+00:00",
+      "description": "Match single-return identity callbacks and unshared String.split with nonempty literal delimiter. Keep empty and dynamic delimiters, effects, shared paths and non-identity callbacks correct. Recheck generated BasicAuth and upstream Plug after the general lowering.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Fuse split and identity join for literal delimiters in the Plug challenge formatter",
+      "updated_at": "2026-12-20T06:40:33.033260548+00:00"
     },
     "150f8802-e9df-4cee-883e-411714271a3d": {
       "author": "Robert  Grayson",
@@ -5943,9 +5986,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Port BasicAuth request decisions and verify full upstream file",
-      "updated_at": "2026-12-20T06:38:07.881187127+00:00"
+      "updated_at": "2026-12-20T06:40:32.312195410+00:00"
     },
     "6b80eacd-3194-441b-93b0-13be1b8d8e66": {
       "author": "Codex",
@@ -8700,6 +8743,20 @@
       "title": "Verify all five upstream informational tests and a pipeline sending 103, 102 and 200",
       "updated_at": "2026-12-20T02:15:23.032227730+00:00"
     },
+    "f619d627-c9ed-438d-9575-40ef5fc51662": {
+      "author": "Codex",
+      "change_id": "f619d627-c9ed-438d-9575-40ef5fc51662",
+      "created_at": "2026-12-20T06:40:32.743232955+00:00",
+      "description": "99 tests per portable backend, 111 Mix, 175 local comparisons, 469 upstream tests and 76 doctests per variant, zero failures. BEAM imports confirm six API arities, generated connection operations, Temper access policy and secure comparator. Clippy and focused CLI contracts pass. Three upstream files and SSL configuration still omitted.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "910c00ac5f77a92c820ec242de7d9535edcdce07"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "All ten BasicAuth tests pass on generated and upstream modules",
+      "updated_at": "2026-12-20T06:40:32.832412604+00:00"
+    },
     "f6c8704a-37e5-4edc-b9cb-3c508f970f5f": {
       "author": "Robert  Grayson",
       "change_id": "f6c8704a-37e5-4edc-b9cb-3c508f970f5f",
@@ -8787,6 +8844,20 @@
       "status": "completed",
       "title": "Generated Builder passes all seven pinned cases and the router, logging and telemetry pipelines",
       "updated_at": "2026-12-20T05:42:20.470100552+00:00"
+    },
+    "fb1fc2be-47ae-4a9e-93bf-12574dc4a851": {
+      "author": "Codex",
+      "change_id": "fb1fc2be-47ae-4a9e-93bf-12574dc4a851",
+      "created_at": "2026-12-20T06:40:32.424324965+00:00",
+      "description": "Temper controls the comparison order and formats the challenge. The checked host binding supplies Plug.Crypto.secure_compare and raw Base64 framing, preserving arbitrary bytes and the first colon boundary. Use generated connection functions to prepare the response and halt only in basic_auth. Host binding remains until general binary and connection interop land.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "85b65b4ca0e29c6ec50e6cce01cf1eead432b8c5"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Compare both credential fields before selecting a lazy rejection callback",
+      "updated_at": "2026-12-20T06:40:32.540656361+00:00"
     },
     "fbe05716-0aee-4a38-adb7-ac92c0974001": {
       "author": "Codex",
