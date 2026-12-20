@@ -614,11 +614,32 @@ fn plug_state(state: &str) -> bool {
 
 #[derive(Clone, Copy)]
 struct Connection<'a> {
+    native_types: Option<&'a behaviours::Behaviours<'a>>,
     module: &'a str,
     errors: &'a BTreeMap<String, String>,
 }
 
 impl Connection<'_> {
+    fn contract(self, source: &str) -> String {
+        let template = connection_template(source, self.module);
+        match self
+            .native_types
+            .and_then(|providers| providers.owner("Plug"))
+        {
+            Some(owner) => template.replace("Plug.opts()", &format!("{owner}.opts()")),
+            None => template,
+        }
+    }
+
+    fn parser_contract(self, media: &str) -> String {
+        let template = self.contract(include_str!("parsers.ex"));
+        if self.native_types.is_some() {
+            template.replace("Plug.Conn.Utils.params()", &format!("{media}.params()"))
+        } else {
+            template
+        }
+    }
+
     fn already_sent(&self) -> &str {
         self.errors
             .get("Plug.Conn.AlreadySentError")
@@ -643,6 +664,57 @@ impl Connection<'_> {
 }
 
 #[test]
+fn native_types_follow_unique_providers_and_explicit_media() {
+    let errors = BTreeMap::new();
+    let host = Connection {
+        module: "Plug.Conn",
+        native_types: None,
+        errors: &errors,
+    };
+    let source = include_str!("session_store.ex");
+    assert_eq!(host.contract(source), source);
+    assert!(
+        host.parser_contract("Demo.Media")
+            .contains("Plug.Conn.Utils.params()")
+    );
+
+    let mut providers = behaviours::Behaviours::default();
+    let pipeline = Binding::PlugRun {
+        module: "Z.Pipeline".into(),
+        function: "run".into(),
+    };
+    let adapter = Binding::AdapterConn {
+        module: "Z.Adapter".into(),
+        function: "conn".into(),
+    };
+    let render = |owners: &behaviours::Behaviours<'_>| {
+        let native = Connection {
+            module: "Demo.Conn",
+            native_types: Some(owners),
+            errors: &errors,
+        };
+        (
+            native.contract(source),
+            native.parser_contract("Demo.Media"),
+        )
+    };
+    assert!(render(&providers).0.contains("Plug.opts()"));
+    providers.register("Z.Pipeline", &pipeline);
+    providers.register("Z.Adapter", &adapter);
+    let (store, parser) = render(&providers);
+    assert!(store.contains("Z.Pipeline.opts()"));
+    assert!(parser.contains("Demo.Media.params(), opts :: Z.Pipeline.opts()"));
+    assert_eq!(providers.owner("Plug.Conn.Adapter"), Some("Z.Adapter"));
+
+    providers.register("Y.Pipeline", &pipeline);
+    providers.register("Y.Adapter", &adapter);
+    let (store, parser) = render(&providers);
+    assert!(store.contains("Plug.opts()"));
+    assert!(parser.contains("Demo.Media.params(), opts :: Plug.opts()"));
+    assert_eq!(providers.owner("Plug.Conn.Adapter"), None);
+}
+
+#[test]
 fn connection_exceptions_only_replace_selected_module_tokens_once() {
     let errors = BTreeMap::from([
         (
@@ -655,6 +727,7 @@ fn connection_exceptions_only_replace_selected_module_tokens_once() {
         ),
     ]);
     let profile = Connection {
+        native_types: None,
         module: "My.Conn",
         errors: &errors,
     };
@@ -841,7 +914,21 @@ impl Generator<'_> {
             }
         }
         let conn_type = native.map_or("Plug.Conn", |(name, _)| name.as_str());
+        // Remote types can reference modules declared later. These two
+        // bindings always supply the named types and must pass validation
+        // before any output is returned.
+        let mut behaviours = behaviours::Behaviours::default();
+        if native.is_some() {
+            for binding in &bindings {
+                if let Binding::PlugRun { module, .. } | Binding::AdapterConn { module, .. } =
+                    binding
+                {
+                    behaviours.register(module, binding);
+                }
+            }
+        }
         let profile = Connection {
+            native_types: native.map(|_| &behaviours),
             module: conn_type,
             errors,
         };
@@ -1081,9 +1168,9 @@ impl Generator<'_> {
                     let opts = if bindings.iter().any(
                         |b| matches!(b, Binding::PlugRun { module: owner, .. } if owner == module),
                     ) {
-                        "opts()"
+                        "opts()".to_owned()
                     } else {
-                        "Plug.opts()"
+                        profile.contract("Plug.opts()")
                     };
                     body.insert_str(0, &format!("@spec forward({conn_type}.t(), [String.t()], atom(), {opts}) :: {conn_type}.t()\n"));
                 }
@@ -1481,10 +1568,7 @@ impl Generator<'_> {
                         )
                     }) =>
                 {
-                    body.insert_str(
-                        0,
-                        &connection_template(include_str!("session_store.ex"), conn_type),
-                    );
+                    body.insert_str(0, &profile.contract(include_str!("session_store.ex")));
                     &[("behaviour_info", 1)]
                 }
                 Binding::AdapterConn { .. } => &[("behaviour_info", 1)],
@@ -2578,10 +2662,15 @@ end"#
             );
             protocols.push(Self::render_protocol(name, &contract, Some(&body)));
         }
-        let mut behaviours = behaviours::Behaviours::default();
         if native.is_some() {
             for ((module, name, arity), binding) in &definitions {
-                if name == "behaviour_info" && *arity == 1 {
+                if name == "behaviour_info"
+                    && *arity == 1
+                    && !matches!(
+                        binding,
+                        Binding::PlugRun { .. } | Binding::AdapterConn { .. }
+                    )
+                {
                     behaviours.register(module, binding);
                 }
             }
@@ -3584,8 +3673,12 @@ end"
                     call
                 };
                 let result = callback.strip_prefix("get_").unwrap();
+                let adapter = profile
+                    .native_types
+                    .and_then(|providers| providers.owner("Plug.Conn.Adapter"))
+                    .unwrap_or("Plug.Conn.Adapter");
                 let text = format!(
-                    "@spec {callback}({conn_type}.t()) :: Plug.Conn.Adapter.{result}()\ndef {callback}(%{conn_type}{{adapter: {{adapter, state}}}}) do\n{}\nend",
+                    "@spec {callback}({conn_type}.t()) :: {adapter}.{result}()\ndef {callback}(%{conn_type}{{adapter: {{adapter, state}}}}) do\n{}\nend",
                     indent(&expr)
                 );
                 return Ok((callback.clone(), 1, text));
@@ -3636,7 +3729,8 @@ end"
                         "not match?({:next, _}, current)",
                         "invoke_parser(current, step, media)",
                     );
-                let code = connection_template(include_str!("parsers.ex"), conn_type)
+                let code = profile
+                    .parser_contract(media)
                     .trim_end()
                     .replace(
                         "Temper.Connection.fetch_query_params",
@@ -3778,7 +3872,8 @@ end"
                 {
                     return Err("expected builder fold with distinct step and syntax types and three emitters".into());
                 }
-                let code = connection_template(include_str!("builder.ex"), conn_type)
+                let code = profile
+                    .contract(include_str!("builder.ex"))
                     .trim_end()
                     .replace("Temper.Portable.compile_pipeline", &target)
                     .replace("Temper.Connection", connection);

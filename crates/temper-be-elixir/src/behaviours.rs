@@ -25,6 +25,10 @@ impl<'a> Behaviours<'a> {
             .or_insert(Some(module));
     }
 
+    pub(super) fn owner(&self, contract: &str) -> Option<&'a str> {
+        self.providers.get(contract).copied().flatten()
+    }
+
     // The parser provider itself implements Plug. Struct dependencies take
     // precedence over both, as the provider bodies can match on the struct.
     pub(super) fn priority(&self, module: &str) -> u8 {
@@ -48,7 +52,7 @@ impl<'a> Behaviours<'a> {
                 if !matches!(directive, "@behaviour" | "defoverridable") {
                     return None;
                 }
-                let owner = self.providers.get(host).copied().flatten()?;
+                let owner = self.owner(host)?;
                 // Never introduce self-references or forward compile dependencies.
                 available.contains(&owner).then_some((host, owner))
             });
