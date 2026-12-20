@@ -1,5 +1,6 @@
 # Run once per profile in a fresh VM. The two builds use the same module names.
 [_profile, lib] = System.argv()
+{:ok, _} = Application.ensure_all_started(:telemetry)
 Application.put_env(:plug, :validate_header_keys_during_test, true)
 Code.require_file("main.ex", lib)
 Code.require_file("bindings.ex", lib)
@@ -30,10 +31,71 @@ defmodule ParserPipeline do
   )
 end
 
+defmodule UnfetchedRouter do
+  use Temper.Plug.Router
+  plug(:match)
+  plug(:dispatch)
+  get("/items/:id", do: conn)
+end
+
 ExUnit.start()
 
 defmodule ParserErrorsTest do
   use ExUnit.Case
+
+  @marker if hd(System.argv()) == "native",
+            do: Temper.Plug.Conn.Unfetched,
+            else: Plug.Conn.Unfetched
+
+  test "the selected marker survives until the matching fetch" do
+    input = Temper.Plug.Test.conn(:get, "/?q=one")
+
+    for {field, aspect} <- [
+          params: :params,
+          query_params: :query_params,
+          body_params: :body_params,
+          cookies: :cookies,
+          req_cookies: :cookies
+        ] do
+      assert Map.fetch!(input, field) === struct!(@marker, aspect: aspect)
+    end
+
+    assert_raise ArgumentError, ~r/fetch_query_params/, fn -> input.query_params["q"] end
+
+    for source <- [input, Plug.Test.conn(:get, "/?q=one")] do
+      fetched = Temper.Plug.Conn.fetch_query_params(source)
+      assert fetched.query_params === %{"q" => "one"}
+      assert fetched.params === fetched.query_params
+      assert fetched.body_params === source.body_params
+      assert Temper.Plug.Conn.fetch_query_params(fetched) === fetched
+    end
+  end
+
+  test "request and response cookies can be set before fetching either marker" do
+    for client <- [Plug.Test, Temper.Plug.Test] do
+      input =
+        client.conn(:get, "/")
+        |> Temper.Plug.Test.put_req_cookie("token", "old")
+        |> Temper.Plug.Conn.put_resp_cookie("token", "new")
+
+      assert_raise ArgumentError, ~r/cookies not fetched/, fn ->
+        Temper.Plug.Conn.get_cookies(input)
+      end
+
+      fetched = Temper.Plug.Conn.fetch_cookies(input)
+      assert fetched.req_cookies === %{"token" => "old"}
+      assert Temper.Plug.Conn.get_cookies(fetched) === %{"token" => "new"}
+      assert_raise ArgumentError, fn -> Temper.Plug.Test.delete_req_cookie(fetched, "token") end
+    end
+  end
+
+  test "routing replaces an unfetched marker without leaking the aspect field" do
+    for client <- [Plug.Test, Temper.Plug.Test] do
+      output = UnfetchedRouter.call(client.conn(:get, "/items/123"), [])
+      assert output.params === %{"id" => "123"}
+      assert output.path_params === output.params
+    end
+  end
 
   @errors (case hd(System.argv()) do
              "host" ->

@@ -12,6 +12,9 @@ errors = %{
 
 native =
   Enum.map(bindings, fn
+    %{"kind" => "test_connection"} = connection ->
+      Map.put(connection, "unfetched", "Temper.Plug.Conn.Unfetched")
+
     %{"kind" => "form_parser"} = parser ->
       parser
       |> Map.put("read_errors", errors)
