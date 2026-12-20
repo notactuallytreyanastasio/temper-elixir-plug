@@ -13,14 +13,14 @@ for each architectural decision.
 | Types and control flow | Sealed struct clauses, protocols with inherited properties and default methods, native functional interfaces, shared checks for nested host callbacks | Cover optional and bubbling callbacks, general dispatch, typed cross-module imports, stateful callbacks and errors. Test warnings on supported Elixir releases. |
 | OTP | Opt-in local actor demo and a supervised Plug upload service with ownership transfer and cleanup tests | Map supported semantics to RFC 665 and test lifecycle and failure cases under concurrency. |
 | Code generation | Local value replacement, branch bounds for integer offsets, explicit shared state, native ExUnit | Verify aliasing and exceptional paths against the interpreter. Compare generated code with idiomatic Elixir. |
-| BEAM parity | Two small connection modules and a separate controlled comparison of builder and interpolation forms of the portable Plug encoder | Keep a reproducible comparison with pinned toolchains and report debug metadata separately from functional differences. |
+| BEAM parity | [Four upstream Plug comparisons](examples/plug/README.md#comparing-upstream-beam-files) with stable exports and zero exact matches, two small connection modules and equivalent portable encoder builds | Keep a reproducible comparison with pinned toolchains and report debug metadata separately from functional differences. |
 | Delivery | Standalone scripts, generated Mix projects, path dependency test, pinned Linux CI, [dispatch](examples/plug/README.md#pipeline-benchmark) and [prefix benchmarks](examples/plug/README.md#prefix-benchmark) | Verify Hex registry consumption, expand the CI version matrix, document migrations and test the release checklist. |
 
 ## Next Plug work
 
-1. Lower a split followed by an identity join to binary replacement
-   for literal nonempty separators. Test the BasicAuth challenge formatter,
-   empty delimiters, shared expressions and callback effects.
+1. Compile a single-field Plug rewrite like `head` into a literal struct
+   pattern when the other branch returns the same field unchanged. Keep
+   arbitrary policies on the general path. Check upstream BEAM differences.
 2. Move more connection transitions out of Elixir templates. Support
    shared mutable captures and outer assignments in block expressions
    beyond the private accumulator cases.

@@ -317,7 +317,12 @@ The compiler generates host-facing callback modules from an optional
   Splitting on an empty delimiter returns code points. For other delimiters,
   a split followed by a filter whose sole expression is `!part.isEmpty`
   on its parameter uses `:binary.split/3` with `[:global, :trim_all]`.
-  Other predicates and callbacks with additional statements run normally.
+  A split on a nonempty literal followed by a join that returns each
+  part unchanged becomes one `:binary.replace/4` with `[:global]`. This
+  preserves non-overlapping matches and evaluates the original string
+  before the replacement. Shared splits keep their lists. Dynamic or
+  empty delimiters keep the general join, as do callbacks with additional
+  statements or a different return value.
   A presence check of the form
   `text.indexOf("literal") is StringIndex` uses `:binary.match/2` for a
   nonempty literal with no start argument. Tail disjunctions of such
@@ -386,7 +391,7 @@ The compiler generates host-facing callback modules from an optional
   `[value]` and `_`, so duplicate entries take the fallback without
   invoking the callback. Other indices and intervening work keep the
   original control flow.
-  `join` uses `Enum.map_join/3`. The backend reverses the callback
+  General `join` calls use `Enum.map_join/3`. The backend reverses the callback
   parameters for `reduce` and `reduceFrom` so that `Enum.reduce/2` and
   `Enum.reduce/3` pass the accumulator to the correct Temper parameter.
   A seeded fold forwarding both parameters directly to a local function

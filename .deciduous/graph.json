@@ -150,6 +150,16 @@
       "to_change_id": "90d3c6f0-0c30-438c-82b7-d28e647bff4c",
       "weight": 1.0
     },
+    "0911c788bfe3bc44a163": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:46:17.220336116+00:00",
+      "edge_id": "0911c788bfe3bc44a163",
+      "edge_type": "leads_to",
+      "from_change_id": "ed3a1d7f-9847-479a-af37-0dc1b2070b7e",
+      "rationale": "Repeat integration run exposed shared shutdown race",
+      "to_change_id": "c0ad38d5-7c7e-4dda-99d9-1b199a2f1d98",
+      "weight": 1.0
+    },
     "0911f1cc6557e8049a79": {
       "author": "Codex",
       "created_at": "2026-12-20T00:48:33.121056939+00:00",
@@ -248,6 +258,16 @@
       "from_change_id": "ef7c938b-eb24-4902-8e84-9268f7bfb529",
       "rationale": "Keep validation precedence visible in generated Elixir",
       "to_change_id": "abc3a51c-57aa-437c-a75f-9063251148b1",
+      "weight": 1.0
+    },
+    "0cfe608fe92db006d68d": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:45:09.355798040+00:00",
+      "edge_id": "0cfe608fe92db006d68d",
+      "edge_type": "leads_to",
+      "from_change_id": "14e80592-3dfd-4c37-8429-ae69467bd41e",
+      "rationale": "Remove the temporary list from the generated BasicAuth challenge formatter",
+      "to_change_id": "ed3a1d7f-9847-479a-af37-0dc1b2070b7e",
       "weight": 1.0
     },
     "0e35c4f9f811e335edd8": {
@@ -550,6 +570,16 @@
       "to_change_id": "59513279-5fc8-484c-96d6-b6e31a5a8ebf",
       "weight": 1.0
     },
+    "28416561ac183e3cde10": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:46:39.924211664+00:00",
+      "edge_id": "28416561ac183e3cde10",
+      "edge_type": "leads_to",
+      "from_change_id": "7ba584ac-dcbc-4c84-9cd8-c2ef478263af",
+      "rationale": "Controlled module comparison after behavioral verification",
+      "to_change_id": "94792105-a7fb-4ddc-91c1-18f6eb60516e",
+      "weight": 1.0
+    },
     "2b00720e4eee613d5688": {
       "author": "Codex",
       "created_at": "2026-12-20T01:53:36.801700315+00:00",
@@ -838,6 +868,26 @@
       "from_change_id": "e92402cd-f257-4ff4-bff0-3dd616bc66dd",
       "rationale": "Use the optimized helper in a real connection update",
       "to_change_id": "01d9629b-9e1f-4c9b-96d7-fdca073f22da",
+      "weight": 1.0
+    },
+    "3f9a9256aa75a640201b": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:46:40.179370274+00:00",
+      "edge_id": "3f9a9256aa75a640201b",
+      "edge_type": "leads_to",
+      "from_change_id": "94792105-a7fb-4ddc-91c1-18f6eb60516e",
+      "rationale": "Remove generated helper dispatch for Plug.Head when the policy proves safe",
+      "to_change_id": "f28ea0b7-23e1-4bf7-a8f0-bf8346a226aa",
+      "weight": 1.0
+    },
+    "414b7af1e6babca97512": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:46:40.040301955+00:00",
+      "edge_id": "414b7af1e6babca97512",
+      "edge_type": "leads_to",
+      "from_change_id": "c0ad38d5-7c7e-4dda-99d9-1b199a2f1d98",
+      "rationale": "Pinned integration rerun and original failing seed both pass",
+      "to_change_id": "94792105-a7fb-4ddc-91c1-18f6eb60516e",
       "weight": 1.0
     },
     "4199752138512e3e3be3": {
@@ -2730,6 +2780,16 @@
       "to_change_id": "4fa31ca1-40a8-4d3a-9218-b710a23f0663",
       "weight": 1.0
     },
+    "b4b996ddf10216e67cc6": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:46:17.509151770+00:00",
+      "edge_id": "b4b996ddf10216e67cc6",
+      "edge_type": "leads_to",
+      "from_change_id": "ed3a1d7f-9847-479a-af37-0dc1b2070b7e",
+      "rationale": "Test whether generated code matches upstream at the byte level",
+      "to_change_id": "7ba584ac-dcbc-4c84-9cd8-c2ef478263af",
+      "weight": 1.0
+    },
     "b504f21d4dfca388ba2f": {
       "author": "Codex",
       "created_at": "2026-12-20T02:59:13.456885581+00:00",
@@ -4124,9 +4184,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Fuse split and identity join for literal delimiters in the Plug challenge formatter",
-      "updated_at": "2026-12-20T06:40:33.033260548+00:00"
+      "updated_at": "2026-12-20T06:45:09.136299896+00:00"
     },
     "150f8802-e9df-4cee-883e-411714271a3d": {
       "author": "Robert  Grayson",
@@ -6311,6 +6371,20 @@
       "title": "Require typed generated connection operations for optional test client helpers",
       "updated_at": "2026-12-20T04:49:14.368026686+00:00"
     },
+    "7ba584ac-dcbc-4c84-9cd8-c2ef478263af": {
+      "author": "Codex",
+      "change_id": "7ba584ac-dcbc-4c84-9cd8-c2ef478263af",
+      "created_at": "2026-12-20T06:46:17.319716241+00:00",
+      "description": "Compare Head, MethodOverride, HTML and BasicAuth using the same outer module names and filenames, deterministic compilation and intact dependency calls. Require identical repeated builds and export sets. Report exact and stripped bytes, Code, Dbgi and differing chunk names independently.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "9019fa42774f112c94a77d67aeadd8f78b4d201f"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Measure upstream Plug BEAM differences separately from behavioral acceptance",
+      "updated_at": "2026-12-20T06:46:17.425167879+00:00"
+    },
     "7bb4b5dc-5464-4eaa-ae85-4fbf4a210d80": {
       "author": "Robert  Grayson",
       "change_id": "7bb4b5dc-5464-4eaa-ae85-4fbf4a210d80",
@@ -6710,6 +6784,20 @@
       "status": "completed",
       "title": "Local games accumulate in the returned map",
       "updated_at": "2026-12-19T17:59:10.475020568+00:00"
+    },
+    "94792105-a7fb-4ddc-91c1-18f6eb60516e": {
+      "author": "Codex",
+      "change_id": "94792105-a7fb-4ddc-91c1-18f6eb60516e",
+      "created_at": "2026-12-20T06:46:39.708216109+00:00",
+      "description": "Clippy clean. 145 CLI tests passed. 47 interpreter matches, one IR-only and 46 translation gaps with zero deferred. 99 tests per portable target, 111 Mix, 175 local, 469 tests plus 76 doctests per upstream variant. All four export tables match by name and arity. Exact, stripped, Code and Dbgi bytes differ in each module on Elixir 1.18.3 OTP 27.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "9019fa42774f112c94a77d67aeadd8f78b4d201f"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verified replacement lowering and measured four reproducible upstream BEAM mismatches",
+      "updated_at": "2026-12-20T06:46:39.829224941+00:00"
     },
     "94e1b107-de98-45a5-b957-c84f3f4257b2": {
       "author": "Codex",
@@ -7609,6 +7697,20 @@
       "status": "completed",
       "title": "Keep integer radix fallbacks when invalid input can bubble",
       "updated_at": "2026-12-20T02:04:54.571774134+00:00"
+    },
+    "c0ad38d5-7c7e-4dda-99d9-1b199a2f1d98": {
+      "author": "Codex",
+      "change_id": "c0ad38d5-7c7e-4dda-99d9-1b199a2f1d98",
+      "created_at": "2026-12-20T06:46:17.006192248+00:00",
+      "description": "Seed 977627 exposed enoent between multipart reservation and open. Plug.UploadTest directly calls terminate(:shutdown, []) on the shared service. Schedule that suite synchronously on both sides and preserve every assertion and internal ownership race. Seed replay passed 469 tests and 76 doctests.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "aec990f81aa96952978d9cf1a8a9f353a4b97656"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Isolate upload shutdown from multipart parsing in both test variants",
+      "updated_at": "2026-12-20T06:46:17.077762213+00:00"
     },
     "c0c25fe2-99b5-4191-b133-e5778147e0bc": {
       "author": "Codex",
@@ -8600,6 +8702,20 @@
       "title": "Match two literal strings in function heads for lazy callback dispatch",
       "updated_at": "2026-12-20T02:34:15.173017027+00:00"
     },
+    "ed3a1d7f-9847-479a-af37-0dc1b2070b7e": {
+      "author": "Codex",
+      "change_id": "ed3a1d7f-9847-479a-af37-0dc1b2070b7e",
+      "created_at": "2026-12-20T06:45:09.217348145+00:00",
+      "description": "Recognize the sole return of the callback parameter. Preserve receiver and replacement evaluation order. Nonempty literal patterns have the same nonoverlapping match semantics as binary.replace. Retain the general join for dynamic and empty patterns, shared inputs, captures and additional callback statements.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "e7cd596c63ce7b5058c466ebff7e753fa03632c9"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Fuse literal split and identity join only for an unshared result",
+      "updated_at": "2026-12-20T06:45:09.283342427+00:00"
+    },
     "edeb81f7-2fa4-4fd2-834b-751541d4d7c9": {
       "author": "Codex",
       "change_id": "edeb81f7-2fa4-4fd2-834b-751541d4d7c9",
@@ -8696,6 +8812,19 @@
       "status": "completed",
       "title": "Generated test transport passes all adapter and connection cases",
       "updated_at": "2026-12-20T04:43:40.569800184+00:00"
+    },
+    "f28ea0b7-23e1-4bf7-a8f0-bf8346a226aa": {
+      "author": "Codex",
+      "change_id": "f28ea0b7-23e1-4bf7-a8f0-bf8346a226aa",
+      "created_at": "2026-12-20T06:46:40.108849782+00:00",
+      "description": "Use the Plug.Head BEAM comparison to guide a general lowering. Prove that the sole input and output refer to the same binary field and a single literal equality selects a literal replacement or the unchanged parameter. Leave body parameters, other fallbacks, side effects and different fields on the general path. Compare imports and BEAM results after lowering.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Lower exact single-field Plug policies into struct pattern clauses",
+      "updated_at": "2026-12-20T06:46:40.108849782+00:00"
     },
     "f2e47d9a-f558-4ee2-8634-5331dcb6130a": {
       "author": "Robert  Grayson",
