@@ -1270,6 +1270,16 @@
       "to_change_id": "470055f3-155b-4124-8235-5b7c579dd716",
       "weight": 1.0
     },
+    "745b29d5fcb14dad73ce": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:59:09.766852145+00:00",
+      "edge_id": "745b29d5fcb14dad73ce",
+      "edge_type": "leads_to",
+      "from_change_id": "5f2c11c6-7c2b-4ad4-b7a2-86244948a477",
+      "rationale": "Verified aliasing, identity, casts, failure ordering and byte offsets",
+      "to_change_id": "105f12f0-5d35-4d97-86cf-878a56d20f90",
+      "weight": 1.0
+    },
     "75b46410a276cf48f049": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T22:06:17.847935123+00:00",
@@ -1488,6 +1498,16 @@
       "from_change_id": "4c60ab64-7129-4269-b45c-6ff973926457",
       "rationale": "The slot example illustrates when mutation analysis permits reuse.",
       "to_change_id": "ac4a44cc-623b-42ed-8d48-c4d73ad5d778",
+      "weight": 1.0
+    },
+    "7f3e8961a0fd8cb72463": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:58:41.039442870+00:00",
+      "edge_id": "7f3e8961a0fd8cb72463",
+      "edge_type": "leads_to",
+      "from_change_id": "2bce4887-62f4-447f-b3fe-146db59dc1f9",
+      "rationale": "Preserve reference semantics and scalar failure order in generated Elixir",
+      "to_change_id": "5f2c11c6-7c2b-4ad4-b7a2-86244948a477",
       "weight": 1.0
     },
     "8074916f102a4c0d832d": {
@@ -2720,6 +2740,16 @@
       "to_change_id": "9b95b7e7-610e-4bae-91b5-548e224efe63",
       "weight": 1.0
     },
+    "e63648306b670e95cc2b": {
+      "author": "Codex",
+      "created_at": "2026-12-20T04:59:10.230071222+00:00",
+      "edge_id": "e63648306b670e95cc2b",
+      "edge_type": "leads_to",
+      "from_change_id": "105f12f0-5d35-4d97-86cf-878a56d20f90",
+      "rationale": "Avoid retaining private buffers and enable ordinary pure Plug function signatures",
+      "to_change_id": "172c4494-96b0-42f0-80ff-f42613382fb8",
+      "weight": 1.0
+    },
     "e6be9dd2315ffde8ad58": {
       "author": "Codex",
       "created_at": "2026-12-20T01:09:23.017964381+00:00",
@@ -3283,6 +3313,20 @@
       "title": "Separate halt from response lifecycle guards and inline only complete literal bodies",
       "updated_at": "2026-12-19T23:46:06.395198514+00:00"
     },
+    "105f12f0-5d35-4d97-86cf-878a56d20f90": {
+      "author": "Codex",
+      "change_id": "105f12f0-5d35-4d97-86cf-878a56d20f90",
+      "created_at": "2026-12-20T04:59:09.566942471+00:00",
+      "description": "types-string-build, types-string-indices, content-tags and types-int-shifty raise coverage to 44 of 94 plus one IR-only case, 49 translation gaps, zero network deferrals. Strict Plug tests pass 82 on each backend, Mix 91, local comparisons 156, upstream 315 tests and 66 doctests on both runs. CLI 128, frontend and tmpl 165 plus one isolated loopback net_requests test with proxy variables unset. Backend Clippy clean.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "80a9a39e3544df0fa3fd171589d28cde91fc799c"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Four more shared cases match the interpreter and reusable Plug query keys preserve snapshots",
+      "updated_at": "2026-12-20T04:59:09.674305426+00:00"
+    },
     "107155a2-b3ed-437b-863e-731704640417": {
       "author": "Codex",
       "change_id": "107155a2-b3ed-437b-863e-731704640417",
@@ -3470,6 +3514,19 @@
       "status": "completed",
       "title": "Distinguish wire and parameter map precedence for test requests",
       "updated_at": "2026-12-20T04:42:49.934589940+00:00"
+    },
+    "172c4494-96b0-42f0-80ff-f42613382fb8": {
+      "author": "Codex",
+      "change_id": "172c4494-96b0-42f0-80ff-f42613382fb8",
+      "created_at": "2026-12-20T04:59:09.966657808+00:00",
+      "description": "Before Effects::analyze, lower a proved nonescaping fresh builder with straight-line append calls and a final toString to String.cat. Check the suffix after any prelude, avoid delaying effects, preserve escapes and early snapshots. Exercise Plug cookie formatting under the existing host binding contract, compare generated code and benchmark against the interpolation baseline. Retain general explicit state when proof fails.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Remove state for private StringBuilder append chains feeding a single snapshot",
+      "updated_at": "2026-12-20T04:59:09.966657808+00:00"
     },
     "173c08c2-5d95-458f-aab4-93c44748fe2a": {
       "author": "Codex",
@@ -3782,9 +3839,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Support StringBuilder identity, byte offsets and failure-safe mutations",
-      "updated_at": "2026-12-20T04:49:35.901193516+00:00"
+      "updated_at": "2026-12-20T04:58:36.585439696+00:00"
     },
     "2d49009e-0e48-476b-bbfe-78f789c4d37e": {
       "author": "Codex",
@@ -4725,6 +4782,20 @@
       "status": "completed",
       "title": "Verify RewriteOn against all 13 upstream cases and 480 ordered combinations",
       "updated_at": "2026-12-20T03:45:46.742614418+00:00"
+    },
+    "5f2c11c6-7c2b-4ad4-b7a2-86244948a477": {
+      "author": "Codex",
+      "change_id": "5f2c11c6-7c2b-4ad4-b7a2-86244948a477",
+      "created_at": "2026-12-20T04:58:36.659903515+00:00",
+      "description": "The interpreter uses reference identity and byte offsets. Store a tagged reference and a map entry with byte count and reversed chunks. Flatten on snapshot, preserve argument mutations on invalid scalar recovery, and thread only functions that reach builder operations. Frontend change 2b24809 recognizes identity on this builtin. Validator change 3107918 permits testing a nominal type on AnyValue. Heap retention for private builders motivates a separate nonescape proof.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "031d391e7e16c10fab03e0b8256187ecb7a8e3c4"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Keep shared StringBuilder handles in the explicit state with reversed binary chunks",
+      "updated_at": "2026-12-20T04:58:40.979997594+00:00"
     },
     "5f98e7b5-5a00-496d-9eb3-54a7bbe66d0d": {
       "author": "Codex",
