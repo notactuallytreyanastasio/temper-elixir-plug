@@ -210,6 +210,16 @@
       "to_change_id": "837b023b-044a-4765-9951-3946209ef906",
       "weight": 1.0
     },
+    "05cfd0e82992c642853e": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:36:41.383215575+00:00",
+      "edge_id": "05cfd0e82992c642853e",
+      "edge_type": "leads_to",
+      "from_change_id": "242cb39d-1b30-41ba-8bd4-53054143c246",
+      "rationale": "Test native atom returns and expected logs",
+      "to_change_id": "36d52733-8210-4689-8ecc-13943d9c1621",
+      "weight": 1.0
+    },
     "060921d8e5a1a88657ac": {
       "author": "Codex",
       "created_at": "2026-12-20T02:20:17.155723981+00:00",
@@ -638,6 +648,16 @@
       "from_change_id": "6c3c700c-ef07-497b-a5be-4eb10c9cff86",
       "rationale": "Compare chunked files, strict limits, UTF-8 errors and converter input against Plug.",
       "to_change_id": "23c2f6e8-12c3-43e1-a575-6aa5e4c9f3f5",
+      "weight": 1.0
+    },
+    "1373285eec4438f1771c": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:40:25.518781243+00:00",
+      "edge_id": "1373285eec4438f1771c",
+      "edge_type": "leads_to",
+      "from_change_id": "1d39a13e-ba5e-416b-a186-10786d2e3cfa",
+      "rationale": "Return to observable integration behavior across middleware",
+      "to_change_id": "8c308501-7696-4c38-8d93-16363e4a396d",
       "weight": 1.0
     },
     "139c5537fc32bc8caeca": {
@@ -2428,6 +2448,16 @@
       "from_change_id": "7a9945ca-3a66-46a5-affa-459efd9afa7f",
       "rationale": "Only metadata queries currently recognize generic functional interfaces in the binding validator.",
       "to_change_id": "685ee4e5-2c52-42a0-801c-bb8b6f269928",
+      "weight": 1.0
+    },
+    "569404a310c929b0f5f9": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:34:40.372317807+00:00",
+      "edge_id": "569404a310c929b0f5f9",
+      "edge_type": "leads_to",
+      "from_change_id": "8b17aed1-ce69-4b45-8390-5cd39cfc98d7",
+      "rationale": "Represent values the frontend emits and respect its equality boundary",
+      "to_change_id": "242cb39d-1b30-41ba-8bd4-53054143c246",
       "weight": 1.0
     },
     "5760e68099cee1daab41": {
@@ -5450,6 +5480,16 @@
       "to_change_id": "9c04be85-d128-4375-9959-a4779dd4b42f",
       "weight": 1.0
     },
+    "c004730e977fa82a3dac": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:36:42.717521543+00:00",
+      "edge_id": "c004730e977fa82a3dac",
+      "edge_type": "leads_to",
+      "from_change_id": "36d52733-8210-4689-8ecc-13943d9c1621",
+      "rationale": "Unblock tagged templates without hoisting effects",
+      "to_change_id": "dcecca36-3073-476e-b160-01a3f52e4ca2",
+      "weight": 1.0
+    },
     "c04a8db7c9a2175b2fa3": {
       "author": "Codex",
       "created_at": "2026-12-20T02:40:53.827798835+00:00",
@@ -7260,6 +7300,16 @@
       "to_change_id": "5f98e7b5-5a00-496d-9eb3-54a7bbe66d0d",
       "weight": 1.0
     },
+    "fed9b81f41af708400c8": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:40:25.062215067+00:00",
+      "edge_id": "fed9b81f41af708400c8",
+      "edge_type": "leads_to",
+      "from_change_id": "dcecca36-3073-476e-b160-01a3f52e4ca2",
+      "rationale": "Verify template output and observable order on selected branches",
+      "to_change_id": "1d39a13e-ba5e-416b-a186-10786d2e3cfa",
+      "weight": 1.0
+    },
     "fedcab71635bea6ab7fd": {
       "author": "Codex",
       "created_at": "2026-12-20T18:08:03.697738877+00:00",
@@ -8265,6 +8315,20 @@
       "title": "Serialize editor configuration changes and compare complete debugger responses",
       "updated_at": "2026-12-20T18:30:01.928203288+00:00"
     },
+    "1d39a13e-ba5e-416b-a186-10786d2e3cfa": {
+      "author": "Codex",
+      "change_id": "1d39a13e-ba5e-416b-a186-10786d2e3cfa",
+      "created_at": "2026-12-20T18:40:24.812301969+00:00",
+      "description": "Full 94-case run with both network cases enabled verified 66 passes, one IR-only pass and 27 recorded gaps. Native atom and conditional interpolation CLI regressions passed. Plug passed 154 tests per backend. No class type tokens or type equality added.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "b148075d39822d1e28f013a2cfc3f6b3dbfe2d4a"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "All 30 class output lines match and the full matrix reaches 66 interpreter matches",
+      "updated_at": "2026-12-20T18:40:25.231944132+00:00"
+    },
     "1e506739-457e-4f9f-85df-5b332cc9b2a4": {
       "author": "Codex",
       "change_id": "1e506739-457e-4f9f-85df-5b332cc9b2a4",
@@ -8691,6 +8755,19 @@
       "status": "completed",
       "title": "Resolve remote types with native contract providers independently of emission order",
       "updated_at": "2026-12-20T14:32:56.192065206+00:00"
+    },
+    "242cb39d-1b30-41ba-8bd4-53054143c246": {
+      "author": "Codex",
+      "change_id": "242cb39d-1b30-41ba-8bd4-53054143c246",
+      "created_at": "2026-12-20T18:34:40.082191084+00:00",
+      "description": "to_tmpl accepts Void, Boolean, Int32 (also Int), Int64, Float64 and String. Preserve distinct native return values without dynamic atoms or runtime identity. Interpreter equality falls through to false even for t == t. Shared frontend rejects type identity comparisons, so leave these unsupported.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Use a closed set of Elixir atoms for the six supported scalar Type values",
+      "updated_at": "2026-12-20T18:34:40.613692054+00:00"
     },
     "24384464-48a3-425b-8bc0-3253d6cd8e21": {
       "author": "Robert  Grayson",
@@ -9451,6 +9528,20 @@
       "status": "completed",
       "title": "Preserve ordered MapBuilder aliases and snapshots through Mapped calls",
       "updated_at": "2026-12-20T06:30:01.979210604+00:00"
+    },
+    "36d52733-8210-4689-8ecc-13943d9c1621": {
+      "author": "Codex",
+      "change_id": "36d52733-8210-4689-8ecc-13943d9c1621",
+      "created_at": "2026-12-20T18:36:41.134664088+00:00",
+      "description": "Native host test verifies all six scalars, identity function and constant. classes-angle-call prints both expected lines. The classes program now stops at a nested Block inside its tagged template.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "c794ae0acba525202ce55a97f654d64107ad7ded"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Generic class angle calls match interpreter output and return native type tokens",
+      "updated_at": "2026-12-20T18:36:41.646638193+00:00"
     },
     "37835876-c29b-4fa8-898c-4af2e7717313": {
       "author": "Codex",
@@ -12670,9 +12761,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Check runtime type values and generic class results against the interpreter",
-      "updated_at": "2026-12-20T18:32:56.896494235+00:00"
+      "updated_at": "2026-12-20T18:36:41.879593422+00:00"
     },
     "8b62b46c-cb60-4f0d-8770-3e1b57cc33c0": {
       "author": "Codex",
@@ -12700,6 +12791,19 @@
       "status": "completed",
       "title": "Specialize the checked multipart cursor loop and keep binary accumulation",
       "updated_at": "2026-12-20T17:48:31.732654345+00:00"
+    },
+    "8c308501-7696-4c38-8d93-16363e4a396d": {
+      "author": "Codex",
+      "change_id": "8c308501-7696-4c38-8d93-16363e4a396d",
+      "created_at": "2026-12-20T18:40:25.379825209+00:00",
+      "description": "Check correlation across request metadata, assigned identifier, response headers and telemetry callbacks for successful, halted, rejected and interrupted requests in both Mix consumers.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Compare request identifiers and telemetry together through application delivery",
+      "updated_at": "2026-12-20T18:40:25.379825209+00:00"
     },
     "8c4177b7-8e78-4279-b6c4-3e56de0a7c71": {
       "author": "Codex",
@@ -15817,6 +15921,19 @@
       "status": "completed",
       "title": "Nullable object equality can expose identity",
       "updated_at": "2026-12-19T18:55:17.440041915+00:00"
+    },
+    "dcecca36-3073-476e-b160-01a3f52e4ca2": {
+      "author": "Codex",
+      "change_id": "dcecca36-3073-476e-b160-01a3f52e4ca2",
+      "created_at": "2026-12-20T18:36:42.110878587+00:00",
+      "description": "The frontend groups tagged template append calls in a nested block. Validate the nested statements recursively. Preserve existing state threading and reject assignments or jumps needing explicit joins.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Allow nested straight-line expression blocks without outer writes",
+      "updated_at": "2026-12-20T18:36:43.402946482+00:00"
     },
     "dd68dfe9-da40-4c8f-b1f2-ccd6add6f238": {
       "author": "Robert  Grayson",
