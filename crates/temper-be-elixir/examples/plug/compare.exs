@@ -72,6 +72,13 @@ defmodule DispatchProbe do
   end
 end
 
+defmodule UpgradeProbe do
+  def upgrade({ref, reply}, protocol, args) do
+    send(self(), {ref, protocol, args})
+    reply.()
+  end
+end
+
 defmodule MetadataProbe do
   for name <- [:get_peer_data, :get_sock_data, :get_ssl_data, :get_http_protocol] do
     def unquote(name)({ref, reply}) do
@@ -724,6 +731,69 @@ defmodule PlugParityTest do
 
     refute_received {:saved, _}
     refute_received :expired
+  end
+
+  test "upgrade replaces the payload exactly once from every unsent state" do
+    for state <- [:unset, :set, :set_file, :set_chunked],
+        next <- [nil, false, make_ref(), <<255>>] do
+      ref = make_ref()
+      args = [token: ref, token: self()]
+      base = conn(:get, "/") |> Plug.Conn.assign(:preserved, ref)
+      input = %{base | state: state, adapter: {UpgradeProbe, {ref, fn -> {:ok, next} end}}}
+
+      for api <- [Plug.Conn, Temper.Plug.Conn] do
+        output = api.upgrade_adapter(input, :custom, args)
+        assert output === %{input | adapter: {UpgradeProbe, next}, state: :upgraded}
+        assert_received {^ref, :custom, ^args}
+        refute_received {^ref, _, _}
+        refute_received {:plug_conn, :sent}
+        assert_raise Plug.Conn.AlreadySentError, fn -> api.send_resp(output, 200, "late") end
+      end
+    end
+  end
+
+  test "upgrade rejects completed responses before dispatch" do
+    for api <- [Plug.Conn, Temper.Plug.Conn],
+        state <- [:upgraded, :file, :chunked, :sent, :unknown] do
+      input = %{
+        conn(:get, "/")
+        | state: state,
+          adapter: {UpgradeProbe, {make_ref(), fn -> flunk("dispatched") end}}
+      }
+
+      assert_raise Plug.Conn.AlreadySentError, fn -> api.upgrade_adapter(input, :custom, []) end
+    end
+  end
+
+  test "upgrade distinguishes unsupported protocols, unexpected replies and adapter failures" do
+    for api <- [Plug.Conn, Temper.Plug.Conn] do
+      call = fn reply ->
+        input = %{conn(:get, "/") | adapter: {UpgradeProbe, {make_ref(), reply}}}
+        api.upgrade_adapter(input, :custom, [])
+      end
+
+      assert_raise ArgumentError, "upgrade to custom not supported by UpgradeProbe", fn ->
+        call.(fn -> {:error, :not_supported} end)
+      end
+
+      error = assert_raise CaseClauseError, fn -> call.(fn -> {:error, :closed} end) end
+      assert error.term == {:error, :closed}
+      assert_raise RuntimeError, "offline", fn -> call.(fn -> raise "offline" end) end
+    end
+  end
+
+  test "a pipeline can halt after an upgrade without sending a response" do
+    for {runner, api} <- [{Plug, Plug.Conn}, {Temper.Plug, Temper.Plug.Conn}] do
+      steps = [
+        fn input -> input |> api.upgrade_adapter(:supported, key: 42) |> api.halt() end,
+        fn _ -> flunk("ran after halt") end
+      ]
+
+      output = runner.run(conn(:get, "/"), steps)
+      assert output.state == :upgraded and output.halted
+      assert sent_upgrades(output) == [{:supported, [key: 42]}]
+      refute_received {:plug_conn, :sent}
+    end
   end
 
   test "metadata calls forward the exact payload once and propagate opaque results" do
