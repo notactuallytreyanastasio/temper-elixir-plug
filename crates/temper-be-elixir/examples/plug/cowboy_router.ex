@@ -51,7 +51,7 @@ defmodule EchoRouter do
   plug(:match)
   plug(:dispatch)
 
-  defp trace_parser(%{path_info: [route | _]} = conn, _) when route in ["json", "subscriptions", "upload"] do
+  defp trace_parser(%{path_info: [route | _]} = conn, _) when route in ["json", "subscriptions", "anniversaries", "upload"] do
     conn |> Plug.RequestId.call(@identify) |> Plug.Telemetry.call(@measure)
   end
 
@@ -144,6 +144,17 @@ defmodule EchoRouter do
     conn
     |> Plug.Conn.put_resp_header("location", conn.request_path)
     |> Plug.Conn.send_resp(303, "")
+  end
+
+  post "/anniversaries" do
+    with %{"start" => start, "asOf" => as_of} when is_binary(start) and is_binary(as_of) <-
+           conn.body_params,
+         %{start: %Date{} = first, as_of: %Date{} = last, years: years, weekday: weekday} <-
+           EchoCalendar.anniversary(start, as_of) do
+      json_response(conn, 200, %{start: first, asOf: last, years: years, weekday: weekday})
+    else
+      _ -> json_response(conn, 422, %{"error" => 422})
+    end
   end
 
   post "/subscriptions" do

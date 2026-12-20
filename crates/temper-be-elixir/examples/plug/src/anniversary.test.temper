@@ -1,0 +1,20 @@
+test("whole years change on the anniversary after February 29") {
+  let early = anniversary("2020-02-29", "2021-02-28");
+  assert(early != null);
+  if (early != null) {
+    assert(early.start.toString() == "2020-02-29");
+    assert(early.asOf.day == 28);
+    assert(early.weekday == 6);
+    assert(early.years == 0);
+  }
+  let later = anniversary("2020-02-29", "2021-03-01");
+  assert(later != null);
+  if (later != null) { assert(later.years == 1); }
+}
+
+test("invalid and noncanonical dates are rejected on either side") {
+  for (let bad of ["1900-02-29", "2024-04-31", "2024-2-29", "+2024-01-01", "10000-01-01", "2024-01-01Z"]) {
+    assert(anniversary(bad, "2000-02-29") == null);
+    assert(anniversary("2000-02-29", bad) == null);
+  }
+}

@@ -50,3 +50,7 @@ defmodule EchoSubscription do
     {:temper_bubble, _state} -> raise ArgumentError, "invalid subscription JSON"
   end
 end
+
+defmodule EchoCalendar do
+  defdelegate anniversary(start, as_of), to: Temper.Middleware
+end

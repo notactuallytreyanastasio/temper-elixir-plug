@@ -25,6 +25,21 @@ case System.argv() do
     Code.require_file("cowboy_replacement.exs", __DIR__)
 
   ["reference"] ->
+    defmodule EchoCalendar do
+      def anniversary(start, as_of) do
+        with {:ok, first} <- Date.from_iso8601(start),
+             {:ok, last} <- Date.from_iso8601(as_of),
+             true <- byte_size(start) == 10 and byte_size(as_of) == 10 do
+          years = last.year - first.year
+          before = {last.month, last.day} < {first.month, first.day}
+          %{start: first, as_of: last, weekday: Date.day_of_week(first),
+            years: if(before, do: years - 1, else: years)}
+        else
+          _ -> nil
+        end
+      end
+    end
+
     defmodule EchoSubscription do
       def decode!(body) do
         # The Temper schema reads the final occurrence of each property.
@@ -713,6 +728,34 @@ defmodule CowboyHTTPTest do
     end
   end
 
+  defp anniversary_cases do
+    for {start, as_of, result} <- [
+          {"2020-02-29", "2021-02-28", {6, 0}},
+          {"2020-02-29", "2021-03-01", {6, 1}},
+          {"2021-03-01", "2020-02-29", {1, -2}},
+          {"1900-02-29", "2000-01-01", nil},
+          {"2000-02-29", "2100-02-29", nil},
+          {"2000-02-29", "2400-02-29", {2, 400}},
+          {"0012-11-10", "0012-11-10", {6, 0}},
+          {"0000-01-01", "0001-01-01", {6, 1}},
+          {"2024-2-29", "2024-03-01", nil},
+          {"2024-01-01", "2024-02-29T00:00:00Z", nil},
+          {nil, "2024-03-01", nil},
+          {"2020-02-29", "2024-02-29", {6, 4}}
+        ] do
+      body = JSON.encode!(%{"start" => start, "asOf" => as_of})
+      {status, data} =
+        case result do
+          {weekday, years} ->
+            {200, %{"start" => start, "asOf" => as_of, "weekday" => weekday, "years" => years}}
+          nil ->
+            {422, %{"error" => 422}}
+        end
+
+      {"/anniversaries?start=2000-01-01", "application/json", body, status, data}
+    end
+  end
+
   defp parser_cases do
     json =
       for {type, body, status, data} <- json_cases() do
@@ -724,7 +767,7 @@ defmodule CowboyHTTPTest do
         {@json_path, type, body, status, expected}
       end
 
-    json ++ subscription_cases() ++ upload_cases() ++ [{"/json/after", "application/json", "{}", 200, %{"id" => "after"}}]
+    json ++ subscription_cases() ++ anniversary_cases() ++ upload_cases() ++ [{"/json/after", "application/json", "{}", 200, %{"id" => "after"}}]
   end
 
   defp observe_parser do
