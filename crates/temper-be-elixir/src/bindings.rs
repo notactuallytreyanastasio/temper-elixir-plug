@@ -487,6 +487,10 @@ enum Binding {
         states: Option<String>,
         function: String,
     },
+    LegacyMime {
+        module: String,
+        function: String,
+    },
     MediaType {
         module: String,
         function: String,
@@ -884,6 +888,7 @@ impl Generator<'_> {
                     module, function, ..
                 }
                 | Binding::Utf8Validator { module, function }
+                | Binding::LegacyMime { module, function }
                 | Binding::MediaType { module, function }
                 | Binding::BinaryList { module, function }
                 | Binding::StringOrFalse { module, function } => (module, function),
@@ -924,6 +929,7 @@ impl Generator<'_> {
                     &[(&merge, 2)]
                 }
                 Binding::Plug { .. } => &[("init", 1)],
+                Binding::LegacyMime { .. } => &[("extensions", 1), ("type", 1), ("path", 1)],
                 Binding::MediaType { .. } => &[("content_type", 1)],
                 Binding::PlugParsers {
                     connection,
@@ -2055,6 +2061,7 @@ end"#
                     | Binding::QueryEncoder { .. }
                     | Binding::Utf8Validator { .. }
                     | Binding::BinaryList { .. }
+                    | Binding::LegacyMime { .. }
                     | Binding::MediaType { .. }
                     | Binding::BinaryMap { .. }
                     | Binding::StringOrFalse { .. }
@@ -2161,9 +2168,14 @@ end"#
             text,
             needs_plug,
             needs_telemetry,
-            needs_mime: bindings
-                .iter()
-                .any(|b| matches!(b, Binding::PlugStatic { .. } | Binding::ServerPush { .. })),
+            needs_mime: bindings.iter().any(|b| {
+                matches!(
+                    b,
+                    Binding::PlugStatic { .. }
+                        | Binding::ServerPush { .. }
+                        | Binding::LegacyMime { .. }
+                )
+            }),
             needs_crypto,
             needs_plug_crypto: bindings
                 .iter()
@@ -4600,6 +4612,18 @@ end"#
                     "{guard}def {name}(%{conn_type}{{}} = conn, callback) when is_function(callback, 1) do\n  update_in(conn.private[:before_send], &{target}(&1 || [], callback))\nend"
                 );
                 return Ok((name.to_owned(), 2, body));
+            }
+            Binding::LegacyMime { .. } => {
+                if !matches!(sig.params, [list] if self.core_type(*list, "core.type List")
+                    && self.p.types.args(*list) == [TypeId::STRING])
+                    || sig.result != TypeId::BOOLEAN
+                {
+                    return Err("expected MIME validity policy (List<String>): Boolean".into());
+                }
+                let code = include_str!("legacy_mime.ex")
+                    .trim_end()
+                    .replace("Temper.Portable.valid_mime", &target);
+                return Ok(("valid?".into(), 1, code));
             }
             Binding::MediaType { .. } => {
                 if !matches!((self.p.decls.type_params(decl), sig.params),
