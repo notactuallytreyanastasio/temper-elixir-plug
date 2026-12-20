@@ -1310,6 +1310,16 @@
       "to_change_id": "65475ce1-b11c-41cb-94b1-a396f476ee00",
       "weight": 1.0
     },
+    "46b998d0098b12b348f7": {
+      "author": "Codex",
+      "created_at": "2026-12-20T11:33:26.557019220+00:00",
+      "edge_id": "46b998d0098b12b348f7",
+      "edge_type": "leads_to",
+      "from_change_id": "07bf1fc0-4d2e-422c-8994-13a7bccbea0e",
+      "rationale": "Compare returned bytes, reader imports and reduction costs",
+      "to_change_id": "dedb63d7-98f8-4443-9e41-03ccb0ea12e8",
+      "weight": 1.0
+    },
     "47043c2c14518676593d": {
       "author": "Codex",
       "created_at": "2026-12-20T01:45:13.099594844+00:00",
@@ -4130,6 +4140,16 @@
       "to_change_id": "5e5375c7-1cc4-4ecc-b9af-af9e00dc6f4d",
       "weight": 1.0
     },
+    "cc917d9f59e9999de72a": {
+      "author": "Codex",
+      "created_at": "2026-12-20T11:33:08.171830444+00:00",
+      "edge_id": "cc917d9f59e9999de72a",
+      "edge_type": "leads_to",
+      "from_change_id": "c0079cc6-f386-4189-ba74-01ec399e524d",
+      "rationale": "Handle raw bytes without converting them to Temper strings",
+      "to_change_id": "07bf1fc0-4d2e-422c-8994-13a7bccbea0e",
+      "weight": 1.0
+    },
     "ccf4fb274e3c0ca45e9b": {
       "author": "Codex",
       "created_at": "2026-12-20T00:31:04.589139044+00:00",
@@ -4810,6 +4830,16 @@
       "to_change_id": "641fbd6c-39f7-4a50-9b7f-2f4ae986ee98",
       "weight": 1.0
     },
+    "ef7f4a432cd050a0217d": {
+      "author": "Codex",
+      "created_at": "2026-12-20T11:33:26.877526250+00:00",
+      "edge_id": "ef7f4a432cd050a0217d",
+      "edge_type": "leads_to",
+      "from_change_id": "dedb63d7-98f8-4443-9e41-03ccb0ea12e8",
+      "rationale": "Header parsing is the remaining external operation in the multipart reader",
+      "to_change_id": "54925c6e-5de0-4885-b8b8-c7c7d8a6110e",
+      "weight": 1.0
+    },
     "efb07695ea766e446ebf": {
       "author": "Codex",
       "created_at": "2026-12-20T06:12:58.369637737+00:00",
@@ -5302,6 +5332,20 @@
       "status": "completed",
       "title": "Ordinary response delivery passes Plug differential tests",
       "updated_at": "2026-12-19T23:57:45.223123551+00:00"
+    },
+    "07bf1fc0-4d2e-422c-8994-13a7bccbea0e": {
+      "author": "Codex",
+      "change_id": "07bf1fc0-4d2e-422c-8994-13a7bccbea0e",
+      "created_at": "2026-12-20T11:33:07.822016252+00:00",
+      "description": "Use nullable Int64 offsets to distinguish a miss from a match at zero. The generic policy decides whether to search the CRLF delimiter or inspect the bounded suffix. BEAM primitives perform binary matching and splitting. A checked body_module reference opts the reader into generated scanning, preserving old manifests. The scanner works without Plug, while header parsing remains external.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "100bc33d526fb2944d3b3c3cefaab68407c198b4"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Select multipart body searches in Temper and preserve opaque bytes in Elixir",
+      "updated_at": "2026-12-20T11:33:08.004698947+00:00"
     },
     "088e6be4-e222-43b1-9b2d-57139d5883a9": {
       "author": "Codex",
@@ -7417,6 +7461,19 @@
       "status": "completed",
       "title": "Both profiles now expose all 23 Plug.Router exports with no extras",
       "updated_at": "2026-12-20T11:19:35.875171920+00:00"
+    },
+    "54925c6e-5de0-4885-b8b8-c7c7d8a6110e": {
+      "author": "Codex",
+      "change_id": "54925c6e-5de0-4885-b8b8-c7c7d8a6110e",
+      "created_at": "2026-12-20T11:33:26.678253964+00:00",
+      "description": "Select leading boundaries, closing delimiters and preamble retention in Temper with lazy byte callbacks. Compare :more and {:more, rest} at every split. Probe showed preamble retains the last three bytes, preamble plus an incomplete header retains the suffix after the boundary, empty headers return an empty list, and folding X: a then space b yields ab. Preserve reversed header order, ASCII case handling and malformed-input exceptions. Verify both Mix profiles and BEAM imports.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Port multipart header scanning and remove the remaining upstream reader dependency",
+      "updated_at": "2026-12-20T11:33:26.678253964+00:00"
     },
     "54f8f2e2-bb7e-4e50-ae78-01ab7e053ee1": {
       "author": "Codex",
@@ -10353,9 +10410,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Port multipart body boundary decisions and switch the generated reader to them",
-      "updated_at": "2026-12-20T11:26:21.139196376+00:00"
+      "updated_at": "2026-12-20T11:34:05.454446753+00:00"
     },
     "c057720f-c14d-402e-91f7-c42c6ee88658": {
       "author": "Codex",
@@ -11264,6 +11321,20 @@
       "status": "completed",
       "title": "Replace upstream send_file with checked generated file delivery",
       "updated_at": "2026-12-20T01:20:43.282690697+00:00"
+    },
+    "dedb63d7-98f8-4443-9e41-03ccb0ea12e8": {
+      "author": "Codex",
+      "change_id": "dedb63d7-98f8-4443-9e41-03ccb0ea12e8",
+      "created_at": "2026-12-20T11:33:26.298944914+00:00",
+      "description": "127 portable tests per backend, 153 host and 17 native Mix tests. Compare all 21844 short binary and boundary combinations, every split of sixteen wires, a 1 MiB binary, and wide offsets in portable tests. A separate run verified the scanner without Plug installed on the code path. Exports now cover 317/362 host and 321/362 native. The benchmark in ed9c5e5 shows higher reductions, especially 30.09 versus 18.05 for a partial delimiter. Optimize only under proven callback ordering and integer bounds.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "951b7f9ebe743cf084e3b0619d5bee1f68b9e63b"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Multipart reader calls the generated body scanner in both profiles",
+      "updated_at": "2026-12-20T11:33:26.428714529+00:00"
     },
     "df2ae2c2-b9b7-4abf-98f1-311f6806c89d": {
       "author": "Codex",

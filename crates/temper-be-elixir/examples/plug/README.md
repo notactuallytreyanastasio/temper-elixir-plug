@@ -29,17 +29,17 @@ compiler path supplied in `TEMPER`.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles two Mix consumers with local path dependencies,
 then runs local comparisons and three upstream variants. The default consumer
-loads the compiled middleware application and runs its 125 generated tests
-plus five [router checks](router_cases.exs), two [MIME checks](mime_cases.exs)
+loads the compiled middleware application and runs its 127 generated tests
+plus five [router checks](router_cases.exs), two [MIME checks](mime_cases.exs),
+three [multipart body checks](multipart_body_cases.exs)
 and sixteen integration tests covering consolidated protocols, legacy imports, task assignment and server push, generated and reference transports,
 error handling, binary file ranges, nested routing, pipeline dispatch, structured JSON, buffered multipart
 reads, streamed uploads, worker and application restarts, form decoding with path precedence and an ETS
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its fourteen tests include the same five router checks,
-two MIME checks,
-five connection cases, consolidated dispatch to both Inspect implementations and
+status overrides for 418 and 998. Its seventeen tests include the same five router checks,
+two MIME checks, three multipart body checks, five connection cases, consolidated dispatch to both Inspect implementations and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
 `Code.with_diagnostics/1`, checks the warning and checks that execution
@@ -230,6 +230,57 @@ The POST branch retains the portable policy, including its case folding
 and allowed verbs. The upstream harness checks that the compiled module
 calls this function. The extra field pattern increased the generated
 module size by 620 bytes in the full build and 584 bytes without metadata.
+
+## Streaming multipart bodies
+
+The generated reader calls `Temper.Plug.Multipart.parse_body/2`. The
+[Temper policy](src/multipart_body.temper) chooses which search to run.
+The [Elixir binding](../../src/multipart_body.ex) matches binary prefixes
+and passes nullable 64-bit byte offsets into the policy. No UTF-8 decoding
+or conversion to lists is required.
+
+An immediate boundary returns `:done`. A delimiter after a body consumes
+only the CRLF before the boundary. The next header read receives the two
+dashes and boundary. If a full delimiter is absent, a partial one can begin
+at most `byte_size(boundary) + 3` bytes before the end of the current chunk.
+The scanner retains everything from the first carriage return in that
+window and releases the earlier bytes.
+
+```elixir
+iex> Temper.Plug.Multipart.parse_body(<<255, 13, 10, 45, 45, 97, 98>>, "abc")
+{:ok, <<255>>, "\r\n--ab"}
+iex> Temper.Plug.Multipart.parse_body("\r\n--abc--", "abc")
+{:done, "", "--abc--"}
+```
+
+[Mix comparisons](multipart_body_cases.exs) cover all 21,844 combinations
+of four boundaries and streams of zero through six bytes drawn from CR,
+LF, dash and 0xFF. Separate cases resume at every split of sixteen fixtures
+and exercise a 1 MiB binary. The upstream harness checks the reader's
+compiled import and verifies the scanner calls the Temper policy and
+`:binary.match/3` directly. Header parsing still uses Plug.
+
+### Multipart body benchmark
+
+Run `elixir benchmark.exs --multipart-only` with Plug 1.18.1 available.
+The benchmark compares exact return values and alternates the execution
+order. These are median BEAM reductions per call over nine samples of
+20,000 calls on Elixir 1.18.3 and OTP 27 with two schedulers. Inputs are
+built outside the measured loop. Each body contains 1,024 bytes plus any
+delimiter fragment. The immediate case starts at the boundary.
+
+| Input | Plug | Generated |
+| --- | ---: | ---: |
+| Immediate boundary | 4.01 | 5.03 |
+| Whole chunk | 18.03 | 29.07 |
+| Partial delimiter | 18.05 | 30.09 |
+| Complete delimiter | 18.04 | 23.06 |
+
+The generated scanner uses more reductions in each case. On a miss it calls
+both search functions and performs checked-width arithmetic. A future
+optimization can specialize these callbacks once it proves that search
+order, offset bounds and lazy execution are preserved. The measurement
+excludes adapter reads, file writes and header parsing.
 
 ## Legacy MIME calls
 
@@ -527,8 +578,8 @@ response through the imported functions without loading a server.
 
 ## API coverage
 
-The [host profile](API_COVERAGE.md) matches 316 of 362 exports.
-The [native profile](NATIVE_API_COVERAGE.md) matches 320 of 362.
+The [host profile](API_COVERAGE.md) matches 317 of 362 exports.
+The [native profile](NATIVE_API_COVERAGE.md) matches 321 of 362.
 Each inventory includes every module in the pinned Plug application,
 including the Erlang multipart parser. `verify.sh` checks the two generated
 Mix manifests against Plug in separate VMs. The report command checks the
@@ -601,6 +652,7 @@ ERL_LIBS="$build/lib" elixir upstream.exs /path/to/plug-1.18.1 connection "$work
 | Plug.Parsers.JSON.init/1, parse/5 | acceptsJson, jsonParams | Decode application JSON and structured suffixes with the configured decoder and wrap non-object results |
 | Plug.Application | Supervision configuration | Start the upload worker and own the cookie key cache |
 | Plug.Upload | reserveUpload, transferUpload | Exclusive file creation, process monitors, atomic handoff and cleanup |
+| `:plug_multipart.parse_body/2` | multipartBody | Search and split raw binary chunks and retain incomplete delimiters |
 | Plug.Parsers.MULTIPART.init/1, parse/5, multipart_to_params/3 | acceptsMultipart, multipartField, readWhile | Select fields and files, stream bytes and assemble parameters with the generated decoder |
 | Plug.Parsers.URLENCODED.init/1, parse/5 | parseForm | Check the media type, call the configured reader and decode successful bodies with the generated query module |
 | Plug.Conn.Query.encode/1,2 | queryFields | Build field paths in Temper and convert nested iodata to a binary at the boundary |
@@ -1779,8 +1831,12 @@ before passing opaque host values into generated code.
 * `multipart_reader` requires the generic loop [readWhile](src/body.temper)
   and a `media_type` module. The [binding](../../src/multipart_reader.ex)
   keeps partial boundaries in `conn.private.plug_multipart` and carries
-  the adapter payload through each step. The generated Elixir calls
-  upstream Erlang `:plug_multipart.parse_headers/2` and `parse_body/2`.
+  the adapter payload through each step. The example selects a
+  [generated scanner](#streaming-multipart-bodies) with
+  `"body_module": "Temper.Plug.Multipart"`. The compiler checks that this
+  module has a `multipart_body` binding. Omitting the option preserves
+  the earlier `:plug_multipart.parse_body/2` call. Both configurations
+  still call `:plug_multipart.parse_headers/2`.
   The reader checks the accumulated byte count before scanning the next
   chunk. A partial result can therefore exceed the requested length.
   Tests compare complete connections at every split of a two-part request
