@@ -4300,6 +4300,16 @@
       "to_change_id": "9de6e39d-45a6-436d-98b4-c25181d954ee",
       "weight": 1.0
     },
+    "c778ed486e94c78a2eb8": {
+      "author": "Codex",
+      "created_at": "2026-12-20T13:34:38.053043798+00:00",
+      "edge_id": "c778ed486e94c78a2eb8",
+      "edge_type": "leads_to",
+      "from_change_id": "ccc76b6d-4b41-4f44-a5b8-7cff6e944688",
+      "rationale": "Exact packaged exports preserve the standalone state predicate checks",
+      "to_change_id": "22adbf7c-8cb5-4b69-90ff-54d7de54b02e",
+      "weight": 1.0
+    },
     "c7a82c9e3e1714a1cb5c": {
       "author": "Codex",
       "created_at": "2026-12-20T09:39:21.084987132+00:00",
@@ -4610,6 +4620,16 @@
       "to_change_id": "83dc4e9d-6fde-473d-a6b7-f9e4d8fd7686",
       "weight": 1.0
     },
+    "d6364d1ef3d6209fbbd8": {
+      "author": "Codex",
+      "created_at": "2026-12-20T13:38:06.722312325+00:00",
+      "edge_id": "d6364d1ef3d6209fbbd8",
+      "edge_type": "leads_to",
+      "from_change_id": "22adbf7c-8cb5-4b69-90ff-54d7de54b02e",
+      "rationale": "Complete exported API and callback runner regressions are verified separately from behaviour contracts",
+      "to_change_id": "75d80323-b3fd-4457-8a86-729066a2b14f",
+      "weight": 1.0
+    },
     "d689bc58f2dd61245f0b": {
       "author": "Codex",
       "created_at": "2026-12-20T10:55:21.553337160+00:00",
@@ -4698,6 +4718,16 @@
       "from_change_id": "13a1a12a-831d-46d7-bb37-0fd207e7582b",
       "rationale": "Status conversion is the remaining preparation dependency",
       "to_change_id": "49caab82-7997-4b2d-baad-186c46084537",
+      "weight": 1.0
+    },
+    "dc4dba6292b17a8bcdd2": {
+      "author": "Codex",
+      "created_at": "2026-12-20T13:38:07.187757328+00:00",
+      "edge_id": "dc4dba6292b17a8bcdd2",
+      "edge_type": "leads_to",
+      "from_change_id": "75d80323-b3fd-4457-8a86-729066a2b14f",
+      "rationale": "Verified exports cannot establish BEAM callback contracts. Real downstream compilation reveals the missing declarations.",
+      "to_change_id": "f0464cfd-352d-42eb-93cb-3efc1d7ccf51",
       "weight": 1.0
     },
     "dc6c6849ef2c848ef48b": {
@@ -6538,6 +6568,20 @@
       "status": "completed",
       "title": "Use a struct pattern when a literal match rewrites one connection field",
       "updated_at": "2026-12-20T06:50:35.517537610+00:00"
+    },
+    "22adbf7c-8cb5-4b69-90ff-54d7de54b02e": {
+      "author": "Codex",
+      "change_id": "22adbf7c-8cb5-4b69-90ff-54d7de54b02e",
+      "created_at": "2026-12-20T13:34:31.532312065+00:00",
+      "description": "The shipping sendResponse already reduces callbacks and validates final state. Omit the unused public wrapper from both packages. Preserve the independent Temper state guard checks in a separate build and exercise invalid and restored states through all three public senders. Require exact native function sets in both directions.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "c7bcf31a20032d8b0567f12c54cff8117dd76248"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Generate test-only connection callback APIs in a separate fixture",
+      "updated_at": "2026-12-20T13:34:37.863311755+00:00"
     },
     "230e453f-c7a7-45ad-a167-7c6dec1c37aa": {
       "author": "Robert  Grayson",
@@ -9157,6 +9201,20 @@
       "title": "Test Temper middleware against real Plug connections",
       "updated_at": "2026-12-19T23:27:52.922072156+00:00"
     },
+    "75d80323-b3fd-4457-8a86-729066a2b14f": {
+      "author": "Codex",
+      "change_id": "75d80323-b3fd-4457-8a86-729066a2b14f",
+      "created_at": "2026-12-20T13:38:06.451921983+00:00",
+      "description": "Clean pinned verification exited 0. 222 host and 63 native Mix tests, 205 local cases, three runner and three transport checks passed. All 565 tests and 76 doctests passed in each upstream profile. All 150 portable cases passed per target, both final CLI regressions passed. Native 362/362 with zero extras. Host connections passed actual loopback HTTP and verified TLS. An exploratory recompile redirecting Cowboy Conn, Exception and SSL aliases to native peers passed three checks but warned that the adapter is not a behaviour. Both separately checked API reports match only 3/23 callback declarations. BEAM exact 8/13 without metadata, 2/13 with it.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "8ea6824e5fdd10e346cdd5e055d0f30c3f9c3fb1"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Native Plug matches 60 export sets, HTTPS passes and callback inventory finds 20 gaps",
+      "updated_at": "2026-12-20T13:38:06.592027343+00:00"
+    },
     "76ed8304-49c3-4121-9482-59402307c642": {
       "author": "Codex",
       "change_id": "76ed8304-49c3-4121-9482-59402307c642",
@@ -11770,9 +11828,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Match all native export sets exactly and verify TLS transport",
-      "updated_at": "2026-12-20T13:33:59.711427101+00:00"
+      "updated_at": "2026-12-20T13:38:06.884029472+00:00"
     },
     "cd5a8a07-5d14-41b7-806b-6ec3115db196": {
       "author": "Codex",
@@ -12770,6 +12828,19 @@
       "status": "completed",
       "title": "Compile two more native Plug exceptions and compare UploadError with metadata",
       "updated_at": "2026-12-20T09:59:22.754197466+00:00"
+    },
+    "f0464cfd-352d-42eb-93cb-3efc1d7ccf51": {
+      "author": "Codex",
+      "change_id": "f0464cfd-352d-42eb-93cb-3efc1d7ccf51",
+      "created_at": "2026-12-20T13:38:07.008887785+00:00",
+      "description": "Start with Conn.Adapter (12 callbacks, three optional), Plug, Parsers and Session.Store. Validate generated types and behaviour_info against upstream, run both coverage reports and consumer compilation with warnings as errors. Exercise native Cowboy separately, distinguishing a relinked dependency from unmodified host struct interop. Retain production gaps on the roadmap.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Emit and check all required and optional Plug behaviour callbacks",
+      "updated_at": "2026-12-20T13:38:07.008887785+00:00"
     },
     "f0fb8284-5fae-4540-a142-231e8d1f798e": {
       "author": "Codex",
