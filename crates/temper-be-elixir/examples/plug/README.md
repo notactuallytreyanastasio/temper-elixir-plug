@@ -33,7 +33,7 @@ then runs local comparisons and four upstream variants. The default consumer
 loads the compiled middleware application and runs its 181 generated tests
 plus two [request pipeline checks](request_pipeline_cases.exs),
 six [custom parser checks](parser_chain_cases.exs),
-seven [multipart pipeline checks](upload_pipeline_cases.exs),
+eight [multipart pipeline checks](upload_pipeline_cases.exs),
 four [route pipeline checks](route_pipeline_cases.exs),
 two [saved search checks](search_pipeline_cases.exs),
 two [mounted application checks](mounted_pipeline_cases.exs),
@@ -66,9 +66,9 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 146 tests include the same two request pipeline checks,
+status overrides for 418 and 998. Its 147 tests include the same two request pipeline checks,
 six custom parser checks,
-seven multipart pipeline checks,
+eight multipart pipeline checks,
 four route pipeline checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, three session commit checks, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, twenty-two Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
@@ -1532,6 +1532,13 @@ both `multipart/form-data` and `multipart/mixed`. They check the body and
 merged query parameters, including absent and empty names, repeated keys,
 nested fields, arrays of maps and files that share names with text.
 Upload comparisons use filenames and file contents because paths vary.
+
+A second test checks what happens to the temporary files when a later
+field replaces a file, a list of files or an entire nested object.
+Each Mix consumer runs 24 requests across three field orders, two
+multipart subtypes, two exit modes and both implementations. Both files
+remain readable while the request lives, even when neither appears in
+the final parameters. All 48 paths disappear after normal exit or a kill.
 
 ### Custom multipart converters
 

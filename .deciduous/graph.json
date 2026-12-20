@@ -2230,6 +2230,16 @@
       "to_change_id": "5684fedf-aecf-47fe-86c0-a04efd642166",
       "weight": 1.0
     },
+    "411e26dc8f0ec8229cd5": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:37:51.523758096+00:00",
+      "edge_id": "411e26dc8f0ec8229cd5",
+      "edge_type": "leads_to",
+      "from_change_id": "9bc5dc1f-df01-46e8-a7e2-a307e47b08f9",
+      "rationale": "Separate worker-owned files from overwritten request-owned files.",
+      "to_change_id": "5fbb39d2-3755-4e52-8992-2ed8182a4562",
+      "weight": 1.0
+    },
     "414b7af1e6babca97512": {
       "author": "Codex",
       "created_at": "2026-12-20T06:46:40.040301955+00:00",
@@ -7090,6 +7100,16 @@
       "to_change_id": "ff8535e0-6393-4529-93f4-b620d9e5e812",
       "weight": 1.0
     },
+    "cc66015f82fac85feaab": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:37:50.634263528+00:00",
+      "edge_id": "cc66015f82fac85feaab",
+      "edge_type": "leads_to",
+      "from_change_id": "dcadb12f-d904-46fb-8ba7-3a02cb69acb2",
+      "rationale": "Compare contents before exit and check removal for each path.",
+      "to_change_id": "9bc5dc1f-df01-46e8-a7e2-a307e47b08f9",
+      "weight": 1.0
+    },
     "cc85037f3ac3f4cfa405": {
       "author": "Codex",
       "created_at": "2026-12-20T00:09:08.888804813+00:00",
@@ -8128,6 +8148,16 @@
       "from_change_id": "82ead788-acbe-4e80-afbb-ce41d6e2189f",
       "rationale": "Preserve the action when updating session data",
       "to_change_id": "e92402cd-f257-4ff4-bff0-3dd616bc66dd",
+      "weight": 1.0
+    },
+    "e8f897d65abde22f8588": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:37:50.311105288+00:00",
+      "edge_id": "e8f897d65abde22f8588",
+      "edge_type": "leads_to",
+      "from_change_id": "07463851-fd3e-4b6b-bba5-def649c1ea2f",
+      "rationale": "Observe filesystem effects independently of parsed values.",
+      "to_change_id": "dcadb12f-d904-46fb-8ba7-3a02cb69acb2",
       "weight": 1.0
     },
     "e9324bb49140326ef018": {
@@ -9303,9 +9333,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Check request ownership of multipart files hidden by later form values",
-      "updated_at": "2026-12-20T22:37:32.257053309+00:00"
+      "updated_at": "2026-12-20T22:37:50.934207757+00:00"
     },
     "074fffa9-f333-44fe-b32a-f6385d1f5b53": {
       "author": "Codex",
@@ -13518,6 +13548,19 @@
       "title": "Verify the complete Plug 1.18.1 cookie module and arbitrary byte round trips",
       "updated_at": "2026-12-20T01:32:09.194364323+00:00"
     },
+    "5fbb39d2-3755-4e52-8992-2ed8182a4562": {
+      "author": "Codex",
+      "change_id": "5fbb39d2-3755-4e52-8992-2ed8182a4562",
+      "created_at": "2026-12-20T22:37:51.368982094+00:00",
+      "description": "Transfer only the visible replacement file to a worker. Verify hidden paths disappear on request exit while the worker can still use its file, then verify final removal.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Exercise partial upload ownership transfers after key collisions",
+      "updated_at": "2026-12-20T22:37:51.368982094+00:00"
+    },
     "5fe11884-5868-4c81-a3a8-d1e9a093a00f": {
       "author": "Codex",
       "change_id": "5fe11884-5868-4c81-a3a8-d1e9a093a00f",
@@ -16592,6 +16635,20 @@
       "title": "Pin mutation order with interpreter comparisons",
       "updated_at": "2026-12-19T17:59:59.309103+00:00"
     },
+    "9bc5dc1f-df01-46e8-a7e2-a307e47b08f9": {
+      "author": "Codex",
+      "change_id": "9bc5dc1f-df01-46e8-a7e2-a307e47b08f9",
+      "created_at": "2026-12-20T22:37:50.446025385+00:00",
+      "description": "24 requests per consumer include reference and generated runs. All 96 temporary files remain readable until exit and disappear afterwards. Host 335 and native 147 tests pass.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "6830eeb9372035a0b0ae9fc076b718b8b78be69d"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Both Mix consumers clean up overwritten multipart files",
+      "updated_at": "2026-12-20T22:37:51.159243638+00:00"
+    },
     "9c04be85-d128-4375-9959-a4779dd4b42f": {
       "author": "Codex",
       "change_id": "9c04be85-d128-4375-9959-a4779dd4b42f",
@@ -19502,6 +19559,19 @@
       "status": "completed",
       "title": "All nine CSRF exports covered and 27 pinned CSRF tests passing across three profiles",
       "updated_at": "2026-12-20T12:42:49.720489672+00:00"
+    },
+    "dcadb12f-d904-46fb-8ba7-3a02cb69acb2": {
+      "author": "Codex",
+      "change_id": "dcadb12f-d904-46fb-8ba7-3a02cb69acb2",
+      "created_at": "2026-12-20T22:37:50.163915268+00:00",
+      "description": "Read every new file in an isolated upload directory to catch hidden paths that cannot be reached via params. Reuse the lifecycle observer with both exit modes.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Check hidden uploads on disk while the request is alive and after exit",
+      "updated_at": "2026-12-20T22:37:50.163915268+00:00"
     },
     "dcc2216e-936a-43f7-aa03-88435cdd424f": {
       "author": "Codex",
