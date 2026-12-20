@@ -5972,9 +5972,16 @@ end"#
             let prefix = guard
                 .map(|(pattern, _)| format!("{update}: {pattern}, "))
                 .unwrap_or_default();
+            // Structs can implement Access. Skip only known unfetched markers
+            // and keep the lookup behind the proven field guard.
             format!(
-                r#"def call(%{conn_type}{{{prefix}body_params: %{{"{key}" => value}}}} = conn, []) when is_binary(value) do
-  if String.valid?(value), do: {write}, else: conn
+                r#"def call(%{conn_type}{{{prefix}body_params: %kind{{}}}} = conn, []) when kind in {marker_types}, do: conn
+def call(%{conn_type}{{{prefix}body_params: params}} = conn, []) do
+  case params["{key}"] do
+    value when is_binary(value) ->
+      if String.valid?(value), do: {write}, else: conn
+    _ -> conn
+  end
 end"#
             )
         } else if let Some((pattern, hit)) = guard
@@ -5987,11 +5994,16 @@ end"#
         } else {
             format!("def call(%{conn_type}{{}} = conn, []), do: {write}")
         };
+        let fallback = if body_key.is_some() {
+            format!("%{conn_type}{{}} = conn")
+        } else {
+            "conn".to_owned()
+        };
         Ok((
             "call".into(),
             2,
             format!(
-                "@behaviour Plug\n\n@impl true\ndef init([]), do: []\n\n@impl true\n{callback}\ndef call(conn, []), do: conn"
+                "@behaviour Plug\n\n@impl true\ndef init([]), do: []\n\n@impl true\n{callback}\ndef call({fallback}, []), do: conn"
             ),
         ))
     }

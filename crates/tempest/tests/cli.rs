@@ -3689,7 +3689,13 @@ fn elixir_plug_string_and_branch_semantics() {
             r#"put_resp_header(conn, "content-type", Temper.A.content_type(media_type, charset))"#
         ));
         assert!(!adapters.contains("Plug.run("));
-        assert!(adapters.contains(r#"def call(%Plug.Conn{method: "POST", body_params: %{"_method" => value}} = conn, []) when is_binary(value)"#));
+        assert!(
+            adapters.contains(
+                r#"def call(%Plug.Conn{method: "POST", body_params: params} = conn, [])"#
+            )
+        );
+        assert!(adapters.contains(r#"case params["_method"] do"#));
+        assert!(adapters.contains("def call(%Plug.Conn{} = conn, []), do: conn"));
         assert!(adapters.contains("Temper.A.method_override(conn.method, value)"));
         assert!(text.contains(
             "byte_size(value) == byte_size(verb) and String.upcase(value, :ascii) === verb"

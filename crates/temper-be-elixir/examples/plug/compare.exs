@@ -3653,6 +3653,39 @@ defmodule PlugParityTest do
     end
   end
 
+  defmodule OverrideParams do
+    defstruct []
+    def fetch(_, "_method") do
+      send(self(), :read_override)
+      {:ok, "put"}
+    end
+  end
+
+  test "method override consults Access exactly once and only for POST" do
+    for module <- [Plug.MethodOverride, Temper.Plug.MethodOverride] do
+      request = %{conn(:post, "/") | body_params: %OverrideParams{}}
+      get = %{request | method: "GET"}
+      assert module.call(get, []) === get
+      refute_received :read_override
+      assert module.call(request, []) === %{request | method: "PUT"}
+      assert_received :read_override
+      refute_received :read_override
+    end
+  end
+
+  test "method override preserves malformed input failures and skips unfetched fields" do
+    request = conn(:post, "/")
+    for module <- [Plug.MethodOverride, Temper.Plug.MethodOverride] do
+      assert_raise FunctionClauseError, fn -> module.call(%{}, []) end
+      assert_raise ArgumentError, fn -> module.call(%{request | body_params: ["bad"]}, []) end
+      assert_raise UndefinedFunctionError, fn -> module.call(%{request | body_params: %URI{}}, []) end
+      assert module.call(request, []) === request
+    end
+
+    generated = %{request | body_params: %Temper.Plug.Conn.Unfetched{aspect: :body_params}}
+    assert Temper.Plug.MethodOverride.call(generated, []) === generated
+  end
+
   test "method overrides agree on every one-byte substitution and mixed ASCII case" do
     request = conn(:post, "/")
     check = fn value ->
