@@ -1050,6 +1050,16 @@
       "to_change_id": "7740849b-4be8-43dc-b40d-a3cbb2bfb694",
       "weight": 1.0
     },
+    "30fba72dc48cdc69b8a5": {
+      "author": "Codex",
+      "created_at": "2026-12-20T14:57:26.124138217+00:00",
+      "edge_id": "30fba72dc48cdc69b8a5",
+      "edge_type": "leads_to",
+      "from_change_id": "f295b3a1-14ea-4352-b948-0a8d49af12c2",
+      "rationale": "The guard can avoid lookup on GET while retaining POST effects",
+      "to_change_id": "793c7145-4a1d-4c84-bafc-040ac6188dab",
+      "weight": 1.0
+    },
     "3190d01a8775551e70f8": {
       "author": "Codex",
       "created_at": "2026-12-19T23:50:50.711935898+00:00",
@@ -1088,6 +1098,16 @@
       "from_change_id": "a667fed7-6552-415b-aeec-fc71ac71bf83",
       "rationale": "Make the previously rejected source portable to multiple targets",
       "to_change_id": "ffc3dc10-9789-4bac-ba65-529776c815c6",
+      "weight": 1.0
+    },
+    "332108604997a55f4d6d": {
+      "author": "Codex",
+      "created_at": "2026-12-20T15:01:07.691606806+00:00",
+      "edge_id": "332108604997a55f4d6d",
+      "edge_type": "leads_to",
+      "from_change_id": "793c7145-4a1d-4c84-bafc-040ac6188dab",
+      "rationale": "Measure the semantic fix across host, native Mix and replacement bytes",
+      "to_change_id": "22e708da-242e-472a-8bbb-cb325e3b72e2",
       "weight": 1.0
     },
     "335225765717be710c55": {
@@ -2768,6 +2788,16 @@
       "from_change_id": "6a5311a2-bae7-4364-bde5-fdbf78a10a08",
       "rationale": "Typed policy and binary matching passed both standalone and upstream checks",
       "to_change_id": "99d2c498-7f6f-4c11-b38b-bf8b2009fbef",
+      "weight": 1.0
+    },
+    "7a82c26f033e5598b3f5": {
+      "author": "Codex",
+      "created_at": "2026-12-20T15:04:44.007017107+00:00",
+      "edge_id": "7a82c26f033e5598b3f5",
+      "edge_type": "leads_to",
+      "from_change_id": "22e708da-242e-472a-8bbb-cb325e3b72e2",
+      "rationale": "Exercise the checked binding in an actual downstream dependency tree",
+      "to_change_id": "736b20b8-d863-4c83-bbed-097f161134f5",
       "weight": 1.0
     },
     "7b4e56481559feb568c6": {
@@ -7022,6 +7052,20 @@
       "title": "Generate test-only connection callback APIs in a separate fixture",
       "updated_at": "2026-12-20T13:34:37.863311755+00:00"
     },
+    "22e708da-242e-472a-8bbb-cb325e3b72e2": {
+      "author": "Codex",
+      "change_id": "22e708da-242e-472a-8bbb-cb325e3b72e2",
+      "created_at": "2026-12-20T15:01:07.456346808+00:00",
+      "description": "All 207 comparisons passed, including both formerly failing cases. Host passed 565 upstream tests and 76 doctests. Ten isolated Mix tests passed with warnings as errors. The compiler caught a static invalid plain map, so dynamic apply tests the runtime rejection. GET remains 4 reductions, POST adds 3 for both samples. Lean MethodOverride grew from 3240 to 5648 bytes in the focused harness. Full-package comparison stayed at 19 lean and zero full exact. Strict Clippy and cargo fmt passed.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "9963c99c269bd48fc684b5b3bfe97b42c5b7b27d"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Method override preserves Access and unfetched bodies across host and standalone Mix",
+      "updated_at": "2026-12-20T15:04:43.587306205+00:00"
+    },
     "230e453f-c7a7-45ad-a167-7c6dec1c37aa": {
       "author": "Robert  Grayson",
       "change_id": "230e453f-c7a7-45ad-a167-7c6dec1c37aa",
@@ -9737,6 +9781,19 @@
       "title": "Expose exactly-once map literals before reachability and effect analysis",
       "updated_at": "2026-12-20T08:02:55.444520038+00:00"
     },
+    "736b20b8-d863-4c83-bbed-097f161134f5": {
+      "author": "Codex",
+      "change_id": "736b20b8-d863-4c83-bbed-097f161134f5",
+      "created_at": "2026-12-20T15:04:43.847478245+00:00",
+      "description": "All 151 Elixir compiler CLI regressions passed after the Access change. Next use pinned local dependency sources in a clean offline Mix consumer and require unmodified plug_cowboy to compile against the generated package. Verify the application, dependency graph and actual HTTP behavior without upstream Plug. Document any explicit overrides for version resolution and retain isolated tests. Continue reducing template differences including Unfetched and conformance gaps.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Verify transitive Mix resolution with unmodified plug_cowboy and the generated plug application",
+      "updated_at": "2026-12-20T15:04:43.847478245+00:00"
+    },
     "73781628-3c8c-4960-b279-1a161880be89": {
       "author": "Codex",
       "change_id": "73781628-3c8c-4960-b279-1a161880be89",
@@ -9948,6 +10005,20 @@
       "status": "completed",
       "title": "Thread snapshots through generated Elixir",
       "updated_at": "2026-12-19T17:59:08.461178497+00:00"
+    },
+    "793c7145-4a1d-4c84-bafc-040ac6188dab": {
+      "author": "Codex",
+      "change_id": "793c7145-4a1d-4c84-bafc-040ac6188dab",
+      "created_at": "2026-12-20T14:57:25.732254292+00:00",
+      "description": "Two failing host comparisons reproduced the skipped fetch and untyped fallback. After the proven field guard, skip host or generated Unfetched markers and use bracket access exactly once, preserving exceptions and validating binary UTF-8 before the Temper call. Restrict the body-binding fallback to the connection struct. Leave Head unchanged.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "7d6267600259c7f38ceaa573ca8349f03f1744af"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Use Elixir Access for checked body parameter projections",
+      "updated_at": "2026-12-20T14:57:27.190697677+00:00"
     },
     "79de6d60-a4d6-4a48-bc40-47fb9133fbea": {
       "author": "Codex",
@@ -13702,9 +13773,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Honor Access semantics and connection clauses on projected body parameters",
-      "updated_at": "2026-12-20T14:53:53.638271818+00:00"
+      "updated_at": "2026-12-20T15:04:43.417498118+00:00"
     },
     "f2c0d789-bfb2-499b-afad-0ac6507a7ae8": {
       "author": "Codex",
