@@ -910,6 +910,16 @@
       "to_change_id": "e578c1b1-ce74-495c-bd2d-0481ce1eca69",
       "weight": 1.0
     },
+    "51403c58c10ee09164af": {
+      "author": "Codex",
+      "created_at": "2026-12-20T05:42:20.658181809+00:00",
+      "edge_id": "51403c58c10ee09164af",
+      "edge_type": "leads_to",
+      "from_change_id": "f98ca93a-7f7f-4085-ac24-200fc02e36e8",
+      "rationale": "Exercise generated Builder in file serving and cache negotiation",
+      "to_change_id": "5e50bdab-42d6-459f-9f2b-dc4803cc675a",
+      "weight": 1.0
+    },
     "51edb67d31f634404045": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T23:34:57.533651770+00:00",
@@ -1028,6 +1038,16 @@
       "from_change_id": "33f3202e-5ebd-4abe-87a0-6eb66bbb0065",
       "rationale": "Replacing adapters requires host type and callback support beyond the current UTF-8 subset.",
       "to_change_id": "3da04d05-f911-47ee-86f8-6a7386c05d9b",
+      "weight": 1.0
+    },
+    "598e9111c0224cc4e813": {
+      "author": "Codex",
+      "created_at": "2026-12-20T05:42:20.533233556+00:00",
+      "edge_id": "598e9111c0224cc4e813",
+      "edge_type": "leads_to",
+      "from_change_id": "32323ef0-d514-431b-ab28-dd06c9b32df0",
+      "rationale": "Verify initialization, options, guards, halts and direct calls",
+      "to_change_id": "f98ca93a-7f7f-4085-ac24-200fc02e36e8",
       "weight": 1.0
     },
     "5b3ceabd4126ccb5d9de": {
@@ -1738,6 +1758,16 @@
       "from_change_id": "cd5a8a07-5d14-41b7-806b-6ec3115db196",
       "rationale": "Named callback parameters make generic registration work in the existing frontend.",
       "to_change_id": "c6dd8310-9492-47d3-ab84-d074dc96e5f1",
+      "weight": 1.0
+    },
+    "88b990bf0450b89b5d01": {
+      "author": "Codex",
+      "created_at": "2026-12-20T05:42:20.344587580+00:00",
+      "edge_id": "88b990bf0450b89b5d01",
+      "edge_type": "leads_to",
+      "from_change_id": "46195833-8e16-47ff-a091-1188fa11b62e",
+      "rationale": "Assemble middleware once during compilation and keep the request path direct",
+      "to_change_id": "32323ef0-d514-431b-ab28-dd06c9b32df0",
       "weight": 1.0
     },
     "893550b86d093358ee4b": {
@@ -4177,6 +4207,20 @@
       "title": "Resolve callback types once per host contract using the compiler signature machinery",
       "updated_at": "2026-12-20T03:27:17.937843022+00:00"
     },
+    "32323ef0-d514-431b-ab28-dd06c9b32df0": {
+      "author": "Codex",
+      "change_id": "32323ef0-d514-431b-ab28-dd06c9b32df0",
+      "created_at": "2026-12-20T05:42:20.231846897+00:00",
+      "description": "Opaque step and syntax types separate local, compile-initialized and runtime emitters. Emit direct calls under guards and halt checks. Keep module tracking and variable hygiene in Elixir. Routers opt into a checked builder with matching connection ownership.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "ad1ae8614d0166ad5287a795f301bb87de247b9a"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Fold reversed plug declarations in Temper during Elixir macro expansion",
+      "updated_at": "2026-12-20T05:42:20.286751091+00:00"
+    },
     "3280f2fd-e30a-4093-85be-0cb6e0e9d371": {
       "author": "Robert  Grayson",
       "change_id": "3280f2fd-e30a-4093-85be-0cb6e0e9d371",
@@ -4526,9 +4570,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Port Plug.Builder then switch the generated router to its checked pipeline macros",
-      "updated_at": "2026-12-20T05:36:17.691843717+00:00"
+      "updated_at": "2026-12-20T05:42:20.118142339+00:00"
     },
     "46e0f934-c763-4486-8c1a-48faffefe833": {
       "author": "Robert  Grayson",
@@ -5002,6 +5046,19 @@
       "status": "completed",
       "title": "Legacy query decoding matches the pinned reference across binary keys and mixed updates",
       "updated_at": "2026-12-20T03:32:52.342367119+00:00"
+    },
+    "5e50bdab-42d6-459f-9f2b-dc4803cc675a": {
+      "author": "Codex",
+      "change_id": "5e50bdab-42d6-459f-9f2b-dc4803cc675a",
+      "created_at": "2026-12-20T05:42:20.595357473+00:00",
+      "description": "Use pinned static tests and fixtures, generated router utilities and generated connection helpers. Keep filesystem operations and MIME lookup in Elixir. Preserve byte ranges and conditional delivery.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Port Plug.Static path, range and cache policies and verify the generated pipeline",
+      "updated_at": "2026-12-20T05:42:20.595357473+00:00"
     },
     "5e5375c7-1cc4-4ecc-b9af-af9e00dc6f4d": {
       "author": "Codex",
@@ -7841,6 +7898,20 @@
       "status": "completed",
       "title": "Four more shared cases agree with the interpreter and Mix loads protocol test doubles",
       "updated_at": "2026-12-20T03:13:27.270181824+00:00"
+    },
+    "f98ca93a-7f7f-4085-ac24-200fc02e36e8": {
+      "author": "Codex",
+      "change_id": "f98ca93a-7f7f-4085-ac24-200fc02e36e8",
+      "created_at": "2026-12-20T05:42:20.409406937+00:00",
+      "description": "392 tests and 76 doctests per upstream VM, 169 local comparisons, 102 Mix tests, 91 portable per target, 133 CLI, Clippy clean and 45 shared matches with no network deferrals. BEAM import checks confirm direct module calls. Native Plug.Conn remains imported by the macro.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "ddd54c2238779ea9bf12618802d0a929227448b1"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Generated Builder passes all seven pinned cases and the router, logging and telemetry pipelines",
+      "updated_at": "2026-12-20T05:42:20.470100552+00:00"
     },
     "fbe05716-0aee-4a38-adb7-ac92c0974001": {
       "author": "Codex",
