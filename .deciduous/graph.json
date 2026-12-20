@@ -570,6 +570,16 @@
       "to_change_id": "569c5327-4307-459b-acf9-e6054df14115",
       "weight": 1.0
     },
+    "10e16585cf0a2e9273e0": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:47:59.476540369+00:00",
+      "edge_id": "10e16585cf0a2e9273e0",
+      "edge_type": "leads_to",
+      "from_change_id": "4f3f1927-965d-4c11-b5c0-ea8a43221e64",
+      "rationale": "Observe combined form decoding and query encoding across redirects",
+      "to_change_id": "59576603-43d5-4028-b3f2-49e91d074c21",
+      "weight": 1.0
+    },
     "111b1a3fef890ca3ffdd": {
       "author": "Codex",
       "created_at": "2026-12-20T11:12:54.361493965+00:00",
@@ -3120,6 +3130,16 @@
       "to_change_id": "5683bd8f-615e-442b-94d8-b24ad22dc0d5",
       "weight": 1.0
     },
+    "6e101146dac8d449d3a7": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:46:17.941614972+00:00",
+      "edge_id": "6e101146dac8d449d3a7",
+      "edge_type": "leads_to",
+      "from_change_id": "5fe11884-5868-4c81-a3a8-d1e9a093a00f",
+      "rationale": "Observe redirects and mounted endpoint effects together",
+      "to_change_id": "dc270e78-8bc9-4b93-ad5a-87550d032d37",
+      "weight": 1.0
+    },
     "6e1aa94529d9aefd2613": {
       "author": "Codex",
       "created_at": "2026-12-20T00:39:00.444877565+00:00",
@@ -4438,6 +4458,16 @@
       "from_change_id": "362eb52f-3e06-484c-9c22-991c6280545c",
       "rationale": "Apply the pure selector proof to the portable module independently from the Plug adapter",
       "to_change_id": "dcc2216e-936a-43f7-aa03-88435cdd424f",
+      "weight": 1.0
+    },
+    "958a262a3688e484b285": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:47:58.735795056+00:00",
+      "edge_id": "958a262a3688e484b285",
+      "edge_type": "leads_to",
+      "from_change_id": "dc270e78-8bc9-4b93-ad5a-87550d032d37",
+      "rationale": "Verify caller and nested endpoint observations",
+      "to_change_id": "4f3f1927-965d-4c11-b5c0-ea8a43221e64",
       "weight": 1.0
     },
     "9598a3fce30441c507a9": {
@@ -10509,6 +10539,20 @@
       "title": "Extend safe callback and block expression support for Plug pipelines",
       "updated_at": "2026-12-20T00:30:49.098247980+00:00"
     },
+    "4f3f1927-965d-4c11-b5c0-ea8a43221e64": {
+      "author": "Codex",
+      "change_id": "4f3f1927-965d-4c11-b5c0-ea8a43221e64",
+      "created_at": "2026-12-20T18:47:58.416320829+00:00",
+      "description": "60 direct deliveries, 24 redirects and 24 follow-ups. 261 host and 100 native Mix checks passed. Rule order, raw URLs, HSTS, remote address, path restoration and before-send snapshots match.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "3318dc9784addcca37d79cce0a63ae1000e05508"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "108 mounted requests agree with upstream per Mix consumer",
+      "updated_at": "2026-12-20T18:47:58.912504411+00:00"
+    },
     "4f7f8c05-5e33-4f98-a0ae-502efbc74ee6": {
       "author": "Codex",
       "change_id": "4f7f8c05-5e33-4f98-a0ae-502efbc74ee6",
@@ -10948,6 +10992,19 @@
       "title": "Check radix and overflow while parsing signed integers",
       "updated_at": "2026-12-20T00:30:49.788314708+00:00"
     },
+    "59576603-43d5-4028-b3f2-49e91d074c21": {
+      "author": "Codex",
+      "change_id": "59576603-43d5-4028-b3f2-49e91d074c21",
+      "created_at": "2026-12-20T18:47:59.289017313+00:00",
+      "description": "Compare canonical redirect URL, decoded nested filters and validation errors before migrating more streaming query policy into Temper.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Exercise saved search forms and query round trips through a real Plug pipeline",
+      "updated_at": "2026-12-20T18:47:59.289017313+00:00"
+    },
     "596bc238-52bb-41ac-845f-205037ceaa13": {
       "author": "Codex",
       "change_id": "596bc238-52bb-41ac-845f-205037ceaa13",
@@ -11167,9 +11224,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Compare externally visible URLs and redirects through mounted Plug applications",
-      "updated_at": "2026-12-20T18:45:36.970561582+00:00"
+      "updated_at": "2026-12-20T18:47:59.090864640+00:00"
     },
     "5fef495a-b4f5-499b-b2dd-a08a1f3fefd3": {
       "author": "Codex",
@@ -16020,6 +16077,19 @@
       "status": "completed",
       "title": "Formatter uses about 20 percent fewer reductions for hinted 1 KiB keys",
       "updated_at": "2026-12-20T16:36:50.757304232+00:00"
+    },
+    "dc270e78-8bc9-4b93-ad5a-87550d032d37": {
+      "author": "Codex",
+      "change_id": "dc270e78-8bc9-4b93-ad5a-87550d032d37",
+      "created_at": "2026-12-20T18:46:17.763126501+00:00",
+      "description": "Use real Plug.run and forward APIs with module and function targets. Check rewritten origin, returned Location, redirect follow-up, path snapshots at each mount and response callback, restored caller context and preserved assigns. Use synthetic proxy inputs in the test adapter.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Drive SSL and nested forwards from the outer URL through two mounted applications",
+      "updated_at": "2026-12-20T18:46:18.097001992+00:00"
     },
     "dc858020-39b6-4d11-ae83-ab8bf0d3d781": {
       "author": "Codex",
