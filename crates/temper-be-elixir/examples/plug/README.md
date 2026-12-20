@@ -32,6 +32,7 @@ archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
 loads the compiled middleware application and runs its 155 generated tests
 plus two [request pipeline checks](request_pipeline_cases.exs),
+one [multipart ownership check](upload_pipeline_cases.exs),
 four [route pipeline checks](route_pipeline_cases.exs),
 two [saved search checks](search_pipeline_cases.exs),
 two [mounted application checks](mounted_pipeline_cases.exs),
@@ -57,7 +58,8 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 105 tests include the same two request pipeline checks,
+status overrides for 418 and 998. Its 106 tests include the same two request pipeline checks,
+one multipart ownership check,
 four route pipeline checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, four error pipeline checks, six cart workflows, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, twenty-two Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
@@ -1006,6 +1008,26 @@ and merged parameters on success. For failures they compare exception
 status and message. Separate assertions pin 400, 413 and 415 responses,
 HEAD suppression, PATCH, PUT and DELETE overrides and selected field values.
 These are in-process requests. Cowboy transport tests run separately.
+
+### Multipart file ownership
+
+The [upload pipeline](upload_pipeline_cases.exs) posts three files to
+`/jobs` and checks the parsed filenames, media types and bytes on disk.
+The request gives a background task one upload by struct and another by
+path. A second attempt by the old owner must return `{:error, :unknown_path}`.
+A request that finishes normally sends `202 queued`.
+
+Each consumer compares eight cases against Plug 1.18.1. Either task can
+finish normally or be killed, and either can exit first.
+
+| First task to exit | What the surviving task can still use |
+| --- | --- |
+| Request | After the request's temporary file disappears, the worker reads both transferred files, including NUL, invalid UTF-8 and CRLF bytes. |
+| Worker | Both transferred files disappear while the original request's third file remains readable. |
+
+The test checks removal of all remaining files after the second task exits.
+It polls for missing files because the upload service processes exit
+notifications independently. Generated paths vary across runs.
 
 ### Routed requests and follow-up responses
 

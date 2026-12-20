@@ -70,7 +70,7 @@ defmodule Consumer.UploadPipelineTest do
     Task.await(task)
   end
 
-  defp run(profile, request_exit, worker_exit) do
+  defp run(profile, order, request_exit, worker_exit) do
     parent = self()
 
     worker =
@@ -88,21 +88,41 @@ defmodule Consumer.UploadPipelineTest do
     request_pid = request.pid
     worker_pid = worker.pid
     assert_receive {:handed_off, ^request_pid, paths, discard}, 5000
-    response = finish(request, request_exit)
-    removed(discard)
-    send(worker_pid, {:read, paths})
-    assert_receive {:contents, ^worker_pid, [<<0, 255, 13, 10>>, "αβ"]}, 5000
-    result = finish(worker, worker_exit)
-    Enum.each(paths, &removed/1)
-    {response, result}
+
+    finish_request = fn ->
+      response = finish(request, request_exit)
+      removed(discard)
+      response
+    end
+
+    finish_worker = fn ->
+      send(worker_pid, {:read, paths})
+      assert_receive {:contents, ^worker_pid, [<<0, 255, 13, 10>>, "αβ"]}, 5000
+      result = finish(worker, worker_exit)
+      Enum.each(paths, &removed/1)
+      result
+    end
+
+    case order do
+      :request_first ->
+        response = finish_request.()
+        {response, finish_worker.()}
+
+      :worker_first ->
+        result = finish_worker.()
+        assert File.read!(discard) == "temporary"
+        {finish_request.(), result}
+    end
   end
 
-  test "multipart handoff preserves only transferred files until the worker exits" do
-    for request <- [:normal, :kill], worker <- [:normal, :kill] do
-      {response, result} = expected = run(@reference, request, worker)
+  test "multipart handoff keeps each file until its own process exits" do
+    for order <- [:request_first, :worker_first],
+        request <- [:normal, :kill],
+        worker <- [:normal, :kill] do
+      {response, result} = expected = run(@reference, order, request, worker)
       if request == :normal, do: assert({202, _, "queued"} = response)
       assert result == if(worker == :normal, do: :processed, else: :killed)
-      assert run(@generated, request, worker) == expected
+      assert run(@generated, order, request, worker) == expected
     end
   end
 end
