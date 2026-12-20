@@ -15,7 +15,7 @@ def reraise(conn, kind, reason, stack) do
       reason,
       stack,
       kind == :error,
-      match?(%__MODULE__{stack: _}, reason),
+      match?(%{__struct__: wrapper, stack: _} when wrapper in [__MODULE__, Plug.Conn.WrapperError], reason),
       & &1.stack,
       &%__MODULE__{conn: conn, kind: :error, reason: &1, stack: &2}
     )

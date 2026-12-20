@@ -1,7 +1,87 @@
 defmodule Consumer.DebuggerTest do
   use ExUnit.Case, async: true
   alias Temper.Middleware
-  alias Temper.Plug.{Conn, Test}
+  alias Temper.Plug.{Conn, Debugger, Test}
+
+  defmodule Endpoint do
+    use Temper.Plug.Debugger, style: [primary: "#c0ffee"], banner: {__MODULE__, :banner, []}
+
+    def banner(_, status, _, _, _), do: "<strong>#{status}</strong>"
+
+    def call(conn, :sent) do
+      Conn.send_resp(conn, 201, "delivered")
+      raise "after send"
+    end
+
+    def call(conn, :wrapped) do
+      raise Temper.Plug.Conn.WrapperError,
+        conn: conn,
+        kind: :error,
+        reason: Consumer.CustomError.exception([]),
+        stack: []
+    end
+
+    def call(_, :throw), do: throw(:original)
+    def call(conn, :ok), do: conn
+  end
+
+  test "generated dispatch preserves an existing host wrapper and its stack" do
+    stack = [{Endpoint, :call, 2, [file: ~c"endpoint.ex", line: 17]}]
+    conn = Test.conn(:get, "/wrapped")
+
+    original = %Plug.Conn.WrapperError{
+      conn: conn,
+      kind: :error,
+      reason: RuntimeError.exception("wrapped"),
+      stack: stack
+    }
+
+    try do
+      Conn.WrapperError.reraise(conn, :error, original, [])
+      flunk("expected an exception")
+    rescue
+      error in Plug.Conn.WrapperError ->
+        assert error == original
+        assert __STACKTRACE__ == stack
+    end
+  end
+
+  test "an already-sent response keeps its notification and original body" do
+    conn = Test.conn(:get, "/sent")
+    assert Endpoint.call(conn, :ok) == conn
+    assert_raise RuntimeError, "after send", fn -> Endpoint.call(conn, :sent) end
+    assert_received {:plug_conn, :sent}
+    refute_received {:plug_conn, :sent}
+    assert {201, _, "delivered"} = Test.sent_resp(conn)
+  end
+
+  test "wrapped errors use the generated protocol, original reason and escaped HTML" do
+    conn =
+      Test.conn(:get, "/oops?x=<tag>")
+      |> Conn.put_req_header("accept", "text/html")
+      |> Conn.put_resp_header("content-security-policy", "default-src 'self'")
+      |> Test.init_test_session(%{"key" => "<session>"})
+
+    assert_raise Consumer.CustomError, fn -> Endpoint.call(conn, :wrapped) end
+    {422, headers, body} = Test.sent_resp(conn)
+    refute List.keymember?(headers, "content-security-policy", 0)
+    assert body =~ "<strong>422</strong>"
+    assert body =~ "color: #c0ffee"
+    assert body =~ "&lt;tag&gt;"
+    assert body =~ "&lt;session&gt;"
+    refute body =~ "<session>"
+  end
+
+  test "throws keep their value and Markdown retains the response policy" do
+    conn =
+      Test.conn(:get, "/throw?q=%{") |> Conn.put_resp_header("content-security-policy", "keep")
+
+    assert catch_throw(Endpoint.call(conn, :throw)) == :original
+    {500, headers, body} = Test.sent_resp(conn)
+    assert {"content-security-policy", "keep"} in headers
+    assert body =~ "# unhandled throw at GET /throw"
+    assert body =~ ":original"
+  end
 
   test "Markdown body and HTML copy match Plug.Debugger byte for byte" do
     for accept <- [
@@ -22,29 +102,16 @@ defmodule Consumer.DebuggerTest do
       Plug.Debugger.render(reference, 500, :error, reason, [], [])
       {500, fields, body} = Plug.Test.sent_resp(reference)
 
-      html = Middleware.debugger_html(Conn.get_req_header(conn, "accept"))
+      Debugger.render(conn, 500, :error, reason, [], [])
+      {500, actual_fields, actual_body} = Test.sent_resp(conn)
+      assert actual_fields == fields
 
-      markdown =
-        Middleware.debugger_markdown(
-          "RuntimeError",
-          conn.method,
-          conn.request_path,
-          Exception.format(:error, reason, []),
-          inspect(Conn.fetch_query_params(conn).params),
-          "#{conn.scheme}://#{conn.host}:#{conn.port}",
-          conn.query_string,
-          Enum.sort(conn.req_headers),
-          "nil",
-          not html
-        )
-
-      if html do
-        assert {"content-type", "text/html; charset=utf-8"} in fields
+      if {"content-type", "text/html; charset=utf-8"} in fields do
         [_, copy] = Regex.run(~r/role="copy-contents">(.*?)<\/textarea>/s, body)
-        assert copy == Temper.Plug.HTML.html_escape(markdown)
+        assert [_, ^copy] = Regex.run(~r/role="copy-contents">(.*?)<\/textarea>/s, actual_body)
       else
         assert {"content-type", "text/markdown; charset=utf-8"} in fields
-        assert body == markdown
+        assert actual_body == body
       end
     end
   end
