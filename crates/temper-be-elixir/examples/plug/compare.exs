@@ -740,6 +740,130 @@ defmodule PlugParityTest do
     refute_received :expired
   end
 
+  test "query encoding matches form escaping for every byte in keys and values" do
+    for byte <- 0..255 do
+      pairs = [{<<byte>>, <<byte, 32, ?+, ?%, ?&, ?=>>}]
+      assert Temper.Plug.Conn.Query.encode(pairs) === Plug.Conn.Query.encode(pairs)
+    end
+  end
+
+  test "query encoding keeps first keyword entries, empty nesting and map enumeration order" do
+    for values <- [
+          [{"", "empty"}, {"a[b]", 1}, {:a, "first"}, {"a", "also"}, {:a, "ignored"}],
+          [x: [], x: "ignored", y: nil],
+          [x: [a: []], y: [[], [1, 2], []], z: %{skip: %{}}],
+          [x: [[[]], [%{a: [nil, false]}]], z: %{"π" => "a b"}],
+          %{false => true, 2 => [1, 2], "other" => %{a: "π"}},
+          Map.new(1..128, fn n -> {n, [n, n + 1]} end),
+          [nil, false, 0, URI.encode("a b")],
+          [],
+          %{},
+          nil,
+          URI.parse("https://example.com/a?b=c")
+        ] do
+      assert Temper.Plug.Conn.Query.encode(values) === Plug.Conn.Query.encode(values)
+    end
+  end
+
+  test "query map callbacks follow Plug enumeration across the small-map boundary" do
+    for size <- [31, 32, 33, 64, 128, 1024] do
+      input = Map.new(1..size, fn n -> {n, n} end)
+
+      calls =
+        for api <- [Plug.Conn.Query, Temper.Plug.Conn.Query] do
+          ref = make_ref()
+
+          api.encode(input, fn value ->
+            send(self(), {ref, value})
+            "ok"
+          end)
+
+          order =
+            for _ <- 1..size do
+              assert_received {^ref, value}
+              value
+            end
+
+          refute_received {^ref, _}
+          order
+        end
+
+      assert [same, same] = calls
+    end
+  end
+
+  test "query callback visits scalar values once in order and skips nil, keys and duplicates" do
+    uri = URI.parse("/π?a=b")
+    input = [a: [1, false, nil], b: [x: uri, x: 7], a: 8, c: %{}, d: "last"]
+
+    for api <- [Plug.Conn.Query, Temper.Plug.Conn.Query] do
+      ref = make_ref()
+
+      encoder = fn value ->
+        send(self(), {ref, value})
+        "a b+&"
+      end
+
+      assert api.encode(input, encoder) ==
+               "a[]=a+b%2B%26&a[]=a+b%2B%26&a[]=&b[x]=a+b%2B%26&d=a+b%2B%26"
+
+      for expected <- [1, false, uri, "last"] do
+        assert_received {^ref, actual}
+        assert actual === expected
+      end
+
+      refute_received {^ref, _}
+    end
+  end
+
+  test "query encoding stops on invalid map entries and propagates callback failures" do
+    for invalid <- [%{}, %{a: 1, b: 2}, URI.parse("/")] do
+      errors =
+        for api <- [Plug.Conn.Query, Temper.Plug.Conn.Query] do
+          ref = make_ref()
+
+          error =
+            assert_raise ArgumentError, fn ->
+              api.encode([a: [1, invalid, 3]], fn n ->
+                send(self(), {ref, n})
+                "ok"
+              end)
+            end
+
+          assert_received {^ref, 1}
+          refute_received {^ref, _}
+          error.message
+        end
+
+      assert [same, same] = errors
+    end
+
+    for api <- [Plug.Conn.Query, Temper.Plug.Conn.Query] do
+      assert_raise RuntimeError, "stopped", fn ->
+        api.encode([x: [1, 2]], fn
+          1 -> raise "stopped"
+          _ -> flunk("continued encoding")
+        end)
+      end
+    end
+  end
+
+  test "generated query encoding round trips through a connection pipeline" do
+    params = %{"user" => %{"name" => "π & +", "tags" => ["a=b", "🐙"]}}
+    encoded = Temper.Plug.Conn.Query.encode(params)
+    assert encoded === Plug.Conn.Query.encode(params)
+    input = conn(:get, "/search?" <> encoded)
+
+    output =
+      Temper.Plug.run(input, [
+        &Temper.Plug.Conn.fetch_query_params/1,
+        fn c -> Temper.Plug.Conn.send_resp(c, 200, Temper.Plug.Conn.Query.encode(c.params)) end
+      ])
+
+    assert output.query_params === params
+    assert {200, _, ^encoded} = sent_resp(output)
+  end
+
   test "the two streaming decoders can alternate and finish each other's pending fields" do
     pairs = [
       {"x[y][]", 1},

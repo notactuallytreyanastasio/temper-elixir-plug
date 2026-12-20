@@ -129,20 +129,6 @@ defmodule Upstream do
   # exercise the upstream dependency rather than this middleware.
   defp body("session", forms), do: Enum.reject(forms, &match?({:doctest, _, _}, &1))
 
-  defp body("conn/query", forms) do
-    forms
-    |> Enum.filter(fn
-      {:describe, _, ["decode", _]} -> true
-      {:doctest, _, _} -> true
-      {kind, _, _} when kind in [:use, :import] -> true
-      _ -> false
-    end)
-    |> Enum.map(fn
-      {:import, meta, [mod, _]} -> {:import, meta, [mod, [only: [decode: 1]]]}
-      form -> form
-    end)
-  end
-
   defp body("conn", forms) do
     Enum.filter(forms, fn
       {:test, _, _} = test -> selected?(test)
@@ -159,7 +145,6 @@ defmodule Upstream do
       read!(root, "lib/plug/conn/query.ex")
 
     [overview] = for {:@, _, [{:moduledoc, _, [doc]}]} <- forms, do: doc
-    [decoding, _] = String.split(overview, "Maps can be encoded:", parts: 2)
 
     streaming =
       for {:@, _, [{:doc, _, [doc]}]} <- forms,
@@ -168,7 +153,7 @@ defmodule Upstream do
           do: doc
 
     [_, _] = streaming
-    text = Enum.join([decoding | streaming], "\n\n")
+    text = Enum.join([overview | streaming], "\n\n")
     path = Path.expand("query.md", work)
 
     File.write!(
@@ -216,7 +201,7 @@ defmodule Upstream do
 
   defp redirect({:import, _, [{:__aliases__, _, [:Plug, :Conn, :Query]}, _]}, "conn/query") do
     quote do
-      import Temper.Plug.Conn.Query, only: [decode: 1]
+      import Temper.Plug.Conn.Query, only: [decode: 1, encode: 1, encode: 2]
     end
   end
 
@@ -249,6 +234,9 @@ defmodule Upstream do
 
       {:__aliases__, meta, [:Plug, module]} when module in [:Head, :MethodOverride, :Session] ->
         {:__aliases__, meta, [:Temper, :Plug, module]}
+
+      {:__aliases__, meta, [:Plug, :Conn, :Query]} when suite == "conn/query" ->
+        {:__aliases__, meta, [:Temper, :Plug, :Conn, :Query]}
 
       {:__aliases__, meta, [:Plug, :Conn, :Status]} ->
         {:__aliases__, meta, [:Temper, :Plug, :Conn, :Status]}
@@ -303,7 +291,15 @@ defmodule Upstream do
 
         "conn/query" ->
           {Plug.Conn.Query, Temper.Plug.Conn.Query,
-           [decode: 1, decode_init: 0, decode_each: 2, decode_done: 1, decode_done: 2]}
+           [
+             encode: 1,
+             encode: 2,
+             decode: 1,
+             decode_init: 0,
+             decode_each: 2,
+             decode_done: 1,
+             decode_done: 2
+           ]}
 
         "conn/status" ->
           {Plug.Conn.Status, Temper.Plug.Conn.Status, [code: 1, reason_atom: 1, reason_phrase: 1]}
@@ -375,6 +371,7 @@ defmodule Upstream do
       false = {Plug.Conn.Query, :decode, 4} in imports
       {_, query} = List.keyfind(modules, Temper.Plug.Conn.Query, 0)
       {:ok, {_, [imports: query_calls]}} = :beam_lib.chunks(query, [:imports])
+      true = {Temper.Middleware, :query_fields, 5} in query_calls
       true = {Temper.Middleware, :query_pairs, 3} in query_calls
       false = {Plug.Conn.Utils, :validate_utf8!, 3} in query_calls
       true = {Temper.Middleware, :query_path, 1} in query_calls
@@ -476,7 +473,7 @@ defmodule Upstream do
         count
       end
 
-    [3, 8, 8, 126, 13, 12, 16, 12, 6] = counts
+    [3, 8, 8, 126, 13, 12, 16, 29, 6] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = ExUnit.run()
     true = total == Enum.sum(counts)
   end
