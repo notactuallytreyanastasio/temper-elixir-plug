@@ -30,23 +30,28 @@ export let methodOverride(method: String, requested: String): String {
   } else { method }
 }
 
+export let htmlEntity(c: Int): String? {
+  if (c == char'&') {
+    "&amp;"
+  } else if (c == char'<') {
+    "&lt;"
+  } else if (c == char'>') {
+    "&gt;"
+  } else if (c == 34) {
+    "&quot;"
+  } else if (c == 39) {
+    "&#39;"
+  } else { null }
+}
+
 export let htmlEscape(data: String): String {
   var output = "";
   var index = String.begin;
   while (data.hasIndex(index)) {
     let c = data[index];
     let after = data.next(index);
-    let escaped = if (c == char'&') {
-      "&amp;"
-    } else if (c == char'<') {
-      "&lt;"
-    } else if (c == char'>') {
-      "&gt;"
-    } else if (c == 34) {
-      "&quot;"
-    } else if (c == 39) {
-      "&#39;"
-    } else { data.slice(index, after) };
+    let entity = htmlEntity(c);
+    let escaped = if (entity == null) { data.slice(index, after) } else { entity };
     output = "${output}${escaped}";
     index = after;
   }

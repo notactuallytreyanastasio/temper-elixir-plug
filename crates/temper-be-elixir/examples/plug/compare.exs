@@ -566,6 +566,37 @@ defmodule PlugParityTest do
     end
   end
 
+  test "HTML binary and exact iodata agree for every byte pair" do
+    for a <- 0..255, b <- 0..255 do
+      data = <<a, b>>
+
+      assert Temper.Plug.HTML.html_escape_to_iodata(data) ===
+               Plug.HTML.html_escape_to_iodata(data)
+
+      assert Temper.Plug.HTML.html_escape(data) === Plug.HTML.html_escape(data)
+    end
+  end
+
+  test "HTML spans preserve arbitrary bytes, empty input and long runs" do
+    for data <- [
+          "",
+          "abc",
+          "🐙<&>é東京",
+          <<0xFF, ?&, 0x80, ?<, ?>, 0>>,
+          String.duplicate("a", 100_000),
+          String.duplicate("a&é", 10_000),
+          String.duplicate("<", 10_000)
+        ] do
+      result = Temper.Plug.HTML.html_escape_to_iodata(data)
+      assert result === Plug.HTML.html_escape_to_iodata(data)
+      assert IO.iodata_to_binary(result) === Plug.HTML.html_escape(data)
+    end
+
+    for name <- [:html_escape, :html_escape_to_iodata] do
+      assert_raise FunctionClauseError, fn -> apply(Temper.Plug.HTML, name, [["abc"]]) end
+    end
+  end
+
   test "HTML escaping agrees for every ASCII pair and mixed Unicode" do
     for a <- 0..127, b <- 0..127 do
       text = <<a, b>>

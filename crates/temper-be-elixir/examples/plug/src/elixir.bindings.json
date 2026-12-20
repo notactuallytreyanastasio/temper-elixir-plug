@@ -1,5 +1,9 @@
 [
   {
+    "kind": "byte_escape", "module": "Temper.Plug.HTML",
+    "function": "htmlEntity", "name": "html_escape"
+  },
+  {
     "kind": "plug", "module": "Temper.Plug.Head",
     "function": "head", "inputs": ["method"], "update": "method"
   },

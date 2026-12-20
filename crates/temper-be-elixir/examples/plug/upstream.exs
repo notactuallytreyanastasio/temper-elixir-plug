@@ -6,6 +6,7 @@ Application.put_env(:plug, :validate_header_keys_during_test, true)
 
 defmodule Upstream do
   @files %{
+    "lib/plug/html.ex" => "46c4d3b8833c599cd2ebbdb80585ab4e8b0a332322719fb9258651a0e87e3c00",
     "lib/plug/conn/status.ex" =>
       "7ebed88099e92863f05d091f3e0e71af1362c3cc9ea6e322383456c9e022eef8",
     "plug/conn/status_test" => "80eb12c58da6630726de98bd9eaba952299a49597e0d38923014436c675bb81c",
@@ -70,15 +71,27 @@ defmodule Upstream do
     end)
   end
 
-  defp body("html", forms) do
-    Enum.filter(forms, fn
-      {:test, _, ["escapes HTML" | _]} -> true
-      {kind, _, _} when kind in [:use, :import] -> true
-      _ -> false
-    end)
-  end
-
   defp body(_, forms), do: forms
+
+  # Use the same six examples for both targets. Generated modules do not
+  # contain upstream documentation, so extract the pinned raw doc strings.
+  defp html_examples(root, mode, work) do
+    {_, {:defmodule, _, [_, [do: {:__block__, _, forms}]]}} = read!(root, "lib/plug/html.ex")
+    docs = for {:@, _, [{:doc, _, [{:sigil_S, _, [{:<<>>, _, [text]}, []]}]}]} <- forms, do: text
+    [_, _] = docs
+    text = Enum.join(docs, "\n\n")
+    path = Path.expand("html.md", work)
+
+    File.write!(
+      path,
+      if(mode == "generated",
+        do: String.replace(text, "Plug.HTML.", "Temper.Plug.HTML."),
+        else: text
+      )
+    )
+
+    path
+  end
 
   defp redirect({:import, _, [{:__aliases__, _, [:Plug, :Conn]}]}) do
     quote do
@@ -96,7 +109,7 @@ defmodule Upstream do
         {:__aliases__, meta, [:Temper, :Plug, :Conn, :Status]}
 
       {:__aliases__, meta, [:Plug, :HTML]} ->
-        {:__aliases__, meta, [:Temper, :Middleware]}
+        {:__aliases__, meta, [:Temper, :Plug, :HTML]}
 
       node ->
         node
@@ -115,7 +128,7 @@ defmodule Upstream do
           {Plug.MethodOverride, Temper.Plug.MethodOverride, [call: 2]}
 
         "html" ->
-          {Plug.HTML, Temper.Middleware, [html_escape: 1]}
+          {Plug.HTML, Temper.Plug.HTML, [html_escape: 1, html_escape_to_iodata: 1]}
 
         "conn" ->
           {Plug.Conn, Temper.Plug.Conn, @conn}
@@ -175,21 +188,31 @@ defmodule Upstream do
           read!(root, "plug/#{name}_test")
 
         selected = body(name, forms)
-        count = Enum.count(selected, &match?({:test, _, _}, &1))
-        IO.puts("#{mode} #{name} #{count} tests")
+
+        selected =
+          Enum.map(selected, fn
+            {:doctest, meta, _} when name == "html" ->
+              {:doctest_file, meta, [html_examples(root, mode, work)]}
+
+            form ->
+              form
+          end)
+
         forms = if mode == "generated", do: Enum.map(selected, &redirect/1), else: selected
 
-        [{_, beam}] =
+        [{compiled, beam}] =
           Code.compile_quoted(
             {:defmodule, meta, [module, [do: {:__block__, block, forms}]]},
             path
           )
 
         verify_imports!(name, mode, beam)
+        count = length(compiled.__ex_unit__().tests)
+        IO.puts("#{mode} #{name} #{count} tests")
         count
       end
 
-    [3, 8, 1, 52, 12] = counts
+    [3, 8, 8, 52, 12] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = ExUnit.run()
     true = total == Enum.sum(counts)
   end
