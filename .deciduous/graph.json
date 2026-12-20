@@ -1790,6 +1790,16 @@
       "to_change_id": "a277bcae-e0f9-41fb-850a-101516a46e33",
       "weight": 1.0
     },
+    "4b91b26994415c7be2d1": {
+      "author": "Codex",
+      "created_at": "2026-12-20T16:24:39.076948748+00:00",
+      "edge_id": "4b91b26994415c7be2d1",
+      "edge_type": "leads_to",
+      "from_change_id": "b9ee4859-14b3-4497-91e1-71e1b650e6d8",
+      "rationale": "Check repeated invocation and exported caller",
+      "to_change_id": "1e9100e9-e5bb-4319-a9d1-a451cbb54c51",
+      "weight": 1.0
+    },
     "4bb84662f145e6cbd8dd": {
       "author": "Codex",
       "created_at": "2026-12-20T10:01:37.283148592+00:00",
@@ -3300,6 +3310,16 @@
       "to_change_id": "44943d99-5e3f-4964-ac6a-0dff786bb51d",
       "weight": 1.0
     },
+    "8124eeb21f40fa8f1626": {
+      "author": "Codex",
+      "created_at": "2026-12-20T16:24:38.236265205+00:00",
+      "edge_id": "8124eeb21f40fa8f1626",
+      "edge_type": "leads_to",
+      "from_change_id": "f0c76992-e938-48f1-9dad-22fd2ad753fa",
+      "rationale": "Resolve arity and lifetime constraints",
+      "to_change_id": "b9ee4859-14b3-4497-91e1-71e1b650e6d8",
+      "weight": 1.0
+    },
     "8255cce852f19f4c75c8": {
       "author": "Codex",
       "created_at": "2026-12-20T04:33:36.165111832+00:00",
@@ -4568,6 +4588,16 @@
       "from_change_id": "eb3a6717-ed41-4d35-add3-dd2975544c62",
       "rationale": "Expand coverage to the upstream encode group and documentation examples",
       "to_change_id": "63f3a650-c62c-42d9-99fb-3b0feae24053",
+      "weight": 1.0
+    },
+    "b4904a22210190417241": {
+      "author": "Codex",
+      "created_at": "2026-12-20T16:24:40.222717622+00:00",
+      "edge_id": "b4904a22210190417241",
+      "edge_type": "leads_to",
+      "from_change_id": "1e9100e9-e5bb-4319-a9d1-a451cbb54c51",
+      "rationale": "Address next module binding gap",
+      "to_change_id": "683c76a1-af2b-452a-88f0-8bade9515377",
       "weight": 1.0
     },
     "b4a85e1d617b408cd246": {
@@ -7350,6 +7380,20 @@
       "title": "Use the first echoed frame as a barrier before sending a 128 KiB binary tail",
       "updated_at": "2026-12-20T16:10:33.552700693+00:00"
     },
+    "1e9100e9-e5bb-4319-a9d1-a451cbb54c51": {
+      "author": "Codex",
+      "change_id": "1e9100e9-e5bb-4319-a9d1-a451cbb54c51",
+      "created_at": "2026-12-20T16:24:38.839768952+00:00",
+      "description": "59 matching cases, one IR-only case, 34 gaps. Two initializer runs reproduce the same slot values and an exported optional caller is rejected. Plug 300/300 with unchanged generated library.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "ad5a6fb353ae6baa90620ddf69b1b8c199a093d7"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Defaulting matches all 20 interpreter lines including computed null",
+      "updated_at": "2026-12-20T16:24:39.297615843+00:00"
+    },
     "1e9c479d-18a6-4298-889b-d7e0d2f4d161": {
       "author": "Robert  Grayson",
       "change_id": "1e9c479d-18a6-4298-889b-d7e0d2f4d161",
@@ -10020,6 +10064,20 @@
       "status": "completed",
       "title": "Preserve successful assignments inside orelse continue in both loop forms",
       "updated_at": "2026-12-20T15:59:02.612395429+00:00"
+    },
+    "683c76a1-af2b-452a-88f0-8bade9515377": {
+      "author": "Codex",
+      "change_id": "683c76a1-af2b-452a-88f0-8bade9515377",
+      "created_at": "2026-12-20T16:24:39.753464182+00:00",
+      "description": "Unwrap only Upcast and AsNullable around scalar module constants. A computed initializer may have effects. The casts-as-expr fixture next requires local protocol membership at runtime.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "c526b55e6d70843848a57e44d87ca2f53f9bdbe0"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Separate pure scalar widening from runtime interface checks",
+      "updated_at": "2026-12-20T16:24:40.401134475+00:00"
     },
     "685ee4e5-2c52-42a0-801c-bb8b6f269928": {
       "author": "Codex",
@@ -12704,6 +12762,20 @@
       "title": "Register Elixir build and run targets",
       "updated_at": "2026-12-19T17:59:01.735040902+00:00"
     },
+    "b9ee4859-14b3-4497-91e1-71e1b650e6d8": {
+      "author": "Codex",
+      "change_id": "b9ee4859-14b3-4497-91e1-71e1b650e6d8",
+      "created_at": "2026-12-20T16:24:37.922586687+00:00",
+      "description": "Scalar slots reuse the state argument. Forwarded object handles change the signature and stay fixed-arity. Keep the closed caller and initialization proof for private helpers.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "5de0d75276546ffac7331c1ccfe6de3af1fb1c3a"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Permit optional private helpers only for existing scalar state slots",
+      "updated_at": "2026-12-20T16:24:38.479582794+00:00"
+    },
     "ba644462-7d2f-4686-a379-23e5739be460": {
       "author": "Codex",
       "change_id": "ba644462-7d2f-4686-a379-23e5739be460",
@@ -14615,9 +14687,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Verify private module slots across optional default arguments",
-      "updated_at": "2026-12-20T16:21:29.282387945+00:00"
+      "updated_at": "2026-12-20T16:24:39.545987565+00:00"
     },
     "f0fb8284-5fae-4540-a142-231e8d1f798e": {
       "author": "Codex",
