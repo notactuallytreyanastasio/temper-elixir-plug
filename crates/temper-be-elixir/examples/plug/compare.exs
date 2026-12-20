@@ -73,6 +73,13 @@ defmodule DispatchProbe do
 end
 
 defmodule DeliveryProbe do
+  def send_file(:fail, _, _, _, _, _), do: {:error, :closed}
+
+  def send_file(ref, status, headers, file, offset, length) do
+    send(self(), {ref, :file, status, headers, file, offset, length})
+    {:ok, :delivered, {:next, ref}}
+  end
+
   def send_chunked(:fail, _, _), do: {:error, :closed}
 
   def send_chunked(ref, status, headers) do
@@ -404,6 +411,96 @@ defmodule PlugParityTest do
     refute_received {:plug_conn, :sent}
   end
 
+  @tag :tmp_dir
+  test "file delivery honors byte offsets, length defaults and HEAD", %{tmp_dir: dir} do
+    path = Path.join(dir, "東京.bin")
+    bytes = <<0, 255, "東京", 1, 2, 3>>
+    File.write!(path, bytes)
+    on_exit(fn -> File.rm!(path) end)
+
+    for method <- [:get, :head],
+        {range, expected} <- [
+          {[], bytes},
+          {[2], binary_part(bytes, 2, byte_size(bytes) - 2)},
+          {[1, 4], binary_part(bytes, 1, 4)},
+          {[9, 40], <<2, 3>>}
+        ] do
+      run = fn module ->
+        sent = apply(module, :send_file, [conn(method, "/"), 206, path | range])
+        assert sent.state == :file
+        assert sent.resp_body == if(method == :head, do: "", else: expected)
+        result = sent_resp(sent)
+        assert_received {:plug_conn, :sent}
+        refute_received {:plug_conn, :sent}
+        result
+      end
+
+      assert run.(Temper.Plug.Conn) === run.(Plug.Conn)
+    end
+  end
+
+  test "file callbacks see cleared body and preserve original owner, adapter and range" do
+    ref = make_ref()
+
+    callback = fn conn ->
+      assert %{state: :set_file, status: 200, resp_body: nil} = conn
+
+      %{
+        conn
+        | owner: nil,
+          adapter: {DeliveryProbe, :fail},
+          status: 206,
+          resp_headers: [{"x", "changed"}]
+      }
+      |> Plug.Conn.put_resp_cookie("item", "value")
+    end
+
+    base =
+      conn(:get, "/") |> Plug.Conn.resp(202, "old") |> Plug.Conn.register_before_send(callback)
+
+    input = %{base | adapter: {DeliveryProbe, ref}}
+    path = <<255, "opaque">>
+
+    for {args, offset, length} <- [{[], 0, :all}, {[7], 7, :all}, {[8, 12], 8, 12}] do
+      run = fn module ->
+        sent = apply(module, :send_file, [input, :ok, path | args])
+        assert_received first
+
+        assert {^ref, :file, 206, [{"set-cookie", _}, {"x", "changed"}], ^path, ^offset, ^length} =
+                 first
+
+        assert_received {:plug_conn, :sent}
+        assert sent.state == :file
+        assert sent.resp_body == :delivered
+        assert sent.adapter == {DeliveryProbe, {:next, ref}}
+        assert_raise Plug.Conn.AlreadySentError, fn -> module.send_file(sent, 200, path) end
+        refute_received {:plug_conn, :sent}
+        sent
+      end
+
+      assert run.(Temper.Plug.Conn) === run.(Plug.Conn)
+    end
+  end
+
+  test "file errors preserve validation order and never notify the owner" do
+    input = %{conn(:get, "/") | adapter: {DeliveryProbe, :fail}}
+
+    for state <- [:unset, :set, :set_file, :set_chunked, :file, :sent, :chunked, :upgraded],
+        status <- [:unknown_status, 200, nil],
+        path <- [nil, "bad\0file", <<255, 0, 1>>] do
+      args = [%{input | state: state}, status, path]
+      assert prepare(Temper.Plug.Conn, :send_file, args) === prepare(Plug.Conn, :send_file, args)
+    end
+
+    for module <- [Temper.Plug.Conn, Plug.Conn] do
+      assert_raise MatchError, fn -> module.send_file(input, 200, "test") end
+      changed = Plug.Conn.register_before_send(input, &%{&1 | state: :set})
+      assert_raise ArgumentError, fn -> module.send_file(changed, 200, "test") end
+    end
+
+    refute_received {:plug_conn, :sent}
+  end
+
   test "chunked delivery keeps the original adapter and owner after callbacks" do
     ref = make_ref()
 
@@ -618,20 +715,6 @@ defmodule PlugParityTest do
     end
   end
 
-  # File delivery still uses the upstream sender. Replace only the callback
-  # loop, restoring the original private list before any user callback runs.
-  defp with_runner(conn, Plug.Conn), do: conn
-
-  defp with_runner(conn, Temper.Plug.Conn) do
-    private = conn.private
-
-    run = fn incoming ->
-      Temper.Plug.Conn.run_callbacks(%{incoming | private: private}, incoming.state)
-    end
-
-    put_in(conn.private[:before_send], [run])
-  end
-
   test "normal, file and chunked sends expose the right state to each callback" do
     for state <- [:set, :set_file, :set_chunked] do
       run = fn module ->
@@ -654,7 +737,7 @@ defmodule PlugParityTest do
                 module.send_chunked(registered, 200)
 
               :set_file ->
-                registered |> with_runner(module) |> Plug.Conn.send_file(200, __ENV__.file, 0, 6)
+                module.send_file(registered, 200, __ENV__.file, 0, 6)
             end
           end)
 
