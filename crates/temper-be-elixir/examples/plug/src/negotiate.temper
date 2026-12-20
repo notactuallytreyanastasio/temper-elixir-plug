@@ -44,14 +44,14 @@ export let offerQuality(headers: List<String>, major: String, minor: String): In
   best.value
 }
 
-// GET and HEAD compare against a strong tag using weak comparison.
+// GET and HEAD allow weak comparison. If-Match requires a strong tag.
 // Commas inside opaque tags are data. Backslashes do not escape quotes.
-let matchesTag(field: String, tag: String): Boolean {
+let matchesTag(field: String, tag: String, weak: Boolean): Boolean {
   let item = stripSpaces(field);
-  item == tag || item == "W/${tag}"
+  item == tag || (weak && item == "W/${tag}")
 }
 
-export let catalogNotModified(headers: List<String>, tag: String): Boolean {
+let catalogMatches(headers: List<String>, tag: String, weak: Boolean): Boolean {
   if (headers.length == 1 && stripSpaces(headers[0]) == "*") { return true; }
   for (let header of headers) {
     var quoted = false;
@@ -62,12 +62,30 @@ export let catalogNotModified(headers: List<String>, tag: String): Boolean {
       if (c == 34) {
         quoted = !quoted;
       } else if (c == 44 && !quoted) {
-        if (matchesTag(header.slice(start, i), tag)) { return true; }
+        if (matchesTag(header.slice(start, i), tag, weak)) { return true; }
         start = header.next(i);
       }
       i = header.next(i);
     }
-    if (matchesTag(header.slice(start, header.end), tag)) { return true; }
+    if (matchesTag(header.slice(start, header.end), tag, weak)) { return true; }
   }
   false
+}
+
+export let catalogNotModified(headers: List<String>, tag: String): Boolean {
+  catalogMatches(headers, tag, true)
+}
+
+// The example requires a precondition to replace an existing item.
+// Keep the current bytes on rejection, including when only a weak tag matches.
+export let catalogReplace<T>(
+  headers: List<String>, tag: String, current: T, proposed: T,
+): Pair<Int, T> {
+  if (headers.isEmpty) {
+    new Pair(428, current)
+  } else if (catalogMatches(headers, tag, false)) {
+    new Pair(204, proposed)
+  } else {
+    new Pair(412, current)
+  }
 }

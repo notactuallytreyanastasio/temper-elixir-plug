@@ -25,3 +25,18 @@ test("If-None-Match compares whole quoted tags for the selected representation")
   assert(!catalogNotModified(["${tag}extra"], tag));
   assert(!catalogNotModified(["*, \"other\""], tag));
 }
+
+test("conditional replacement preserves the existing item unless a strong tag matches") {
+  let tag = "\"item,1\"";
+  let absent: List<String> = [];
+  let missing = catalogReplace<Int>(absent, tag, 7, 8);
+  assert(missing.key == 428 && missing.value == 7);
+  for (let field of ["", "W/${tag}", "\"item,2\"", "W/${tag}, \"other\""]) {
+    let stale = catalogReplace<Int>([field], tag, 7, 8);
+    assert(stale.key == 412 && stale.value == 7);
+  }
+  for (let field of ["*", tag, "W/${tag}, ${tag}"]) {
+    let updated = catalogReplace<Int>([field], tag, 7, 8);
+    assert(updated.key == 204 && updated.value == 8);
+  }
+}
