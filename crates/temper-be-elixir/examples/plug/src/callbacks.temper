@@ -123,3 +123,14 @@ export let cookieHeaders<V>(
     prepend<Pair<String, String>>(new Pair("set-cookie", cookie), current)
   }
 }
+
+// Do not inspect headers or contact the adapter after the response is sent.
+// Optional pushes still dispatch once, even when the reply is ignored.
+export let pushAction<T>(
+  unsent: Boolean, strict: Boolean, dispatch: fn (): Boolean,
+  sent: T, unsupported: T, keep: T,
+): T {
+  if (!unsent) { return sent; }
+  let accepted = dispatch();
+  if (strict && !accepted) { unsupported } else { keep }
+}

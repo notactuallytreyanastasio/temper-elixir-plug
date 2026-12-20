@@ -680,3 +680,14 @@ test("a rejected upgrade skips the payload update") {
   let never: fn (Int, Int): Int = fn (conn: Int, next: Int): Int { panic() };
   assert(upgradeAdapter<Int, Int, Int, Int>(100, 10, 7, 2, rejected, never) == -1);
 }
+
+test("only unsent pushes dispatch and only strict pushes require success") {
+  let reject: fn (): Boolean = fn (): Boolean { false };
+  let accept: fn (): Boolean = fn (): Boolean { true };
+  let forbidden: fn (): Boolean = fn (): Boolean { panic() };
+  assert(pushAction<Int>(false, false, forbidden, 1, 2, 3) == 1);
+  assert(pushAction<Int>(false, true, forbidden, 1, 2, 3) == 1);
+  assert(pushAction<Int>(true, false, reject, 1, 2, 3) == 3);
+  assert(pushAction<Int>(true, true, reject, 1, 2, 3) == 2);
+  assert(pushAction<Int>(true, true, accept, 1, 2, 3) == 3);
+}
