@@ -50,16 +50,16 @@ four [CSRF state checks](csrf_state_cases.exs),
 four [CSRF token checks](csrf_token_cases.exs),
 four [CSRF host checks](csrf_host_cases.exs),
 three [CSRF middleware checks](csrf_middleware_cases.exs),
-nineteen [Debugger checks](debugger_cases.exs)
+twenty [Debugger checks](debugger_cases.exs)
 and sixteen integration tests covering consolidated protocols, legacy imports, task assignment and server push, generated and reference transports,
 error handling, binary file ranges, nested routing, pipeline dispatch, structured JSON, buffered multipart
 reads, streamed uploads, worker and application restarts, form decoding with path precedence and an ETS
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 102 tests include the same two request pipeline checks,
+status overrides for 418 and 998. Its 103 tests include the same two request pipeline checks,
 four route pipeline checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, four error pipeline checks, six cart workflows, three Cowboy checks, five router checks,
-two MIME checks, sixteen multipart checks, seventeen CSRF checks, nineteen Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
+two MIME checks, sixteen multipart checks, seventeen CSRF checks, twenty Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
 `Code.with_diagnostics/1`, checks the warning and checks that execution
@@ -1825,6 +1825,14 @@ The same stack includes a compiled twelve-clause function with nested
 guards. The checks compare all ten displayed clauses, the total count and
 the markup for matching and failing expressions. These comparisons use
 the original bytes without normalizing whitespace.
+
+Six failures each run as HTML and Markdown on a POST request. They cover
+a missing key, an invalid argument, a failed match with binary data, a
+structured throw, a child startup failure with a nested stack trace and
+a timed-out GenServer call. Each comparison passes the same status to
+both renderers and checks the sent status, headers and complete body.
+These cases test rendering with a supplied status. Status selection is
+tested separately.
 
 Twelve more HTML comparisons cover four source locations with editor links
 disabled, absolute paths and relative paths. They check escaping for Unicode,

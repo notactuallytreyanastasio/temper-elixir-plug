@@ -289,6 +289,30 @@ defmodule Consumer.DebuggerTest do
     end
   end
 
+  test "exceptions, structured throws and nested exits match Plug in HTML and Markdown" do
+    stack = [{Map, :fetch!, [%{}, :job], file: ~c"jobs.ex", line: 8}]
+    failure = KeyError.exception(key: :job, term: %{"<queue>" => []})
+
+    for {kind, reason, status} <- [
+          {:error, failure, 500},
+          {:error, ArgumentError.exception("bad <input> & α"), 400},
+          {:error, MatchError.exception(term: {:error, <<0, 255>>}), 500},
+          {:throw, {:retry, %{attempt: 2, queue: "<queue>"}}, 409},
+          {:exit, {:shutdown, {:failed_to_start_child, :jobs, {failure, stack}}}, 503},
+          {:exit, {:timeout, {GenServer, :call, [:jobs, :next, 5000]}}, 504}
+        ],
+        accept <- ["text/html", "text/plain"] do
+      render = fn test, debugger ->
+        conn = %{test.conn(:post, "/jobs?attempt=2") | req_headers: [{"accept", accept}]}
+        debugger.render(conn, status, kind, reason, stack, [])
+        test.sent_resp(conn)
+      end
+
+      {^status, headers, body} = render.(Plug.Test, Plug.Debugger)
+      assert render.(Test, Debugger) == {status, headers, body}
+    end
+  end
+
   @tag :tmp_dir
   test "full HTML includes styles, session, source and clause diagnostics", %{tmp_dir: dir} do
     source = Path.join(dir, "sample.ex")
