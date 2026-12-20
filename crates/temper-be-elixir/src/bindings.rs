@@ -4675,9 +4675,15 @@ end"
                 {
                     return Err("expected multipart body policy with nullable Int64 searches and an opaque split result".into());
                 }
-                let code = include_str!("multipart_body.ex")
-                    .trim_end()
-                    .replace("Temper.Portable.multipart_body", &target);
+                let template = include_str!("multipart_body.ex").trim_end();
+                let code = if let Some(policy) =
+                    self.inline_size_policy(decl, params, body, &[1, 2], "scan_body")
+                {
+                    let host = template.replace("Temper.Portable.multipart_body", "scan_body");
+                    format!("@compile {{:inline, offset: 1}}\n{host}\n\n{policy}")
+                } else {
+                    template.replace("Temper.Portable.multipart_body", &target)
+                };
                 return Ok(("parse_body".into(), 2, code));
             }
             Binding::MultipartReader {

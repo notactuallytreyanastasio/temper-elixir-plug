@@ -1023,7 +1023,7 @@ defmodule Upstream do
 
       {_, scanner} = List.keyfind(modules, Temper.Plug.Multipart, 0)
       {:ok, {_, [imports: scan_calls]}} = :beam_lib.chunks(scanner, [:imports])
-      true = {Temper.Middleware, :multipart_body, 8} in scan_calls
+      false = {Temper.Middleware, :multipart_body, 8} in scan_calls
       true = {Temper.Middleware, :multipart_headers, 11} in scan_calls
       true = {Temper.Middleware, :multipart_frame, 6} in scan_calls
       true = {Temper.Middleware, :multipart_content, 5} in scan_calls

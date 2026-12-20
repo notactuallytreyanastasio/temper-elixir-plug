@@ -11114,8 +11114,38 @@ fn elixir_multipart_body_preserves_wide_offsets_without_plug() {
             let mix = fs::read_to_string(project.join("mix.exs")).unwrap();
             assert!(mix.contains("deps: []"), "{mix}");
             let generated = fs::read_to_string(project.join("lib/bindings.ex")).unwrap();
-            assert!(generated.contains("Temper.A.multipart_body("));
+            assert!(generated.contains("@compile {:inline, scan_body: 8}"));
+            assert!(generated.contains("from = ((size - width) - 3)"));
+            assert!(!generated.contains("temper_wrap("));
             assert!(!generated.contains(":plug_multipart"));
+            let public = fs::read_to_string(project.join("lib/main.ex")).unwrap();
+            assert!(public.contains("temper_wrap((size - width), 64)"));
+            // Specialize the supplied body, including changes to its arithmetic.
+            let (code, out, err) = build(&source.replace("3i64", "5i64"));
+            assert_eq!(code, 0, "{out}{err}");
+            let generated = fs::read_to_string(project.join("lib/bindings.ex")).unwrap();
+            assert!(generated.contains("from = ((size - width) - 5)"));
+            // A possibly overflowing intermediate cannot be cancelled, and
+            // dependencies outside the binding must stay in the root module.
+            for changed in [
+                source.replace(
+                    "size - width",
+                    "size + 9223372036854775807i64 - 9223372036854775807i64 - width",
+                ),
+                format!(
+                    "let extra(): Int64 {{ 3i64 }}\n{}",
+                    source.replace("3i64", "extra()")
+                ),
+            ] {
+                let (code, out, err) = build(&changed);
+                assert_eq!(code, 0, "{out}{err}");
+                let generated = fs::read_to_string(project.join("lib/bindings.ex")).unwrap();
+                assert!(
+                    generated.contains("Temper.A.multipart_body("),
+                    "{generated}"
+                );
+                assert!(!generated.contains("defp scan_body("));
+            }
             for wrong in [
                 source.replace("Int64", "Int").replace("i64", ""),
                 source.replace("findBoundary: fn (): Int64?", "findBoundary: fn (): Int64"),
