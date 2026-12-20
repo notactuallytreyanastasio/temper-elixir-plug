@@ -880,6 +880,16 @@
       "to_change_id": "0bd44ba7-38b0-4337-89a0-aa866e9b59a2",
       "weight": 1.0
     },
+    "2d55857aadfc46c3d8f1": {
+      "author": "Codex",
+      "created_at": "2026-12-20T13:07:52.694946493+00:00",
+      "edge_id": "2d55857aadfc46c3d8f1",
+      "edge_type": "leads_to",
+      "from_change_id": "2956eb96-13cd-4dbc-82a8-f748f43fe986",
+      "rationale": "Use the same bounded window and stack rendering path in both connection profiles",
+      "to_change_id": "596bc238-52bb-41ac-845f-205037ceaa13",
+      "weight": 1.0
+    },
     "2dfa08ef1a4d3078c7c9": {
       "author": "Codex",
       "created_at": "2026-12-20T05:36:17.435851962+00:00",
@@ -1228,6 +1238,16 @@
       "from_change_id": "62a22512-b8ba-4224-b241-594afd18e865",
       "rationale": "Status and action dispatch now works but parser error types still depend on upstream Plug",
       "to_change_id": "f3641b22-8f09-42ed-840d-c69c195501c6",
+      "weight": 1.0
+    },
+    "3ef812555f76f1960deb": {
+      "author": "Codex",
+      "created_at": "2026-12-20T13:11:23.200095489+00:00",
+      "edge_id": "3ef812555f76f1960deb",
+      "edge_type": "leads_to",
+      "from_change_id": "596bc238-52bb-41ac-845f-205037ceaa13",
+      "rationale": "Validate frame output, escaping, editor URLs, missing sources and file boundaries",
+      "to_change_id": "ffcc58be-771d-40c9-b2a4-32805dcfe7d0",
       "weight": 1.0
     },
     "3f0bd95ac36faa8baac5": {
@@ -4770,6 +4790,16 @@
       "to_change_id": "b1b5a49a-f6ae-4e4a-a104-29db269de5f8",
       "weight": 1.0
     },
+    "e21d8cc7fc2ccf49d908": {
+      "author": "Codex",
+      "created_at": "2026-12-20T13:11:23.681512576+00:00",
+      "edge_id": "e21d8cc7fc2ccf49d908",
+      "edge_type": "leads_to",
+      "from_change_id": "ffcc58be-771d-40c9-b2a4-32805dcfe7d0",
+      "rationale": "Two missing Debugger exports and ten pinned action cases remain",
+      "to_change_id": "2e992418-10fb-4ec4-a6f6-2111c012fd40",
+      "weight": 1.0
+    },
     "e2fcc6dd9ca39fe1f0de": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:09.098729993+00:00",
@@ -6633,9 +6663,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Render Debugger stack frames, source snippets and editor links",
-      "updated_at": "2026-12-20T13:03:34.696352410+00:00"
+      "updated_at": "2026-12-20T13:11:23.372862367+00:00"
     },
     "29892f39-b53b-4b4a-92a0-a3feddca9fdd": {
       "author": "Codex",
@@ -6789,6 +6819,19 @@
       "status": "completed",
       "title": "Opt into generated parser failures while keeping legacy rescue behavior",
       "updated_at": "2026-12-20T09:51:55.477441325+00:00"
+    },
+    "2e992418-10fb-4ec4-a6f6-2111c012fd40": {
+      "author": "Codex",
+      "change_id": "2e992418-10fb-4ec4-a6f6-2111c012fd40",
+      "created_at": "2026-12-20T13:11:23.555713244+00:00",
+      "description": "Implement signed action rendering and response paths using the generated exception protocol and existing Plug.Crypto library. Verify no action runs after failed verification and check redirects and halting. Cover encoded_actions_for_exception/2 and run_action/1. Retain separate coverage for full HTML and BEAM parity.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Complete the remaining ten Debugger action tests with generated connection and parser operations",
+      "updated_at": "2026-12-20T13:11:23.555713244+00:00"
     },
     "2e9f7c16-9441-4e9f-899b-c4778dfd1c40": {
       "author": "Codex",
@@ -8158,6 +8201,20 @@
       "status": "completed",
       "title": "Check radix and overflow while parsing signed integers",
       "updated_at": "2026-12-20T00:30:49.788314708+00:00"
+    },
+    "596bc238-52bb-41ac-845f-205037ceaa13": {
+      "author": "Codex",
+      "change_id": "596bc238-52bb-41ac-845f-205037ceaa13",
+      "created_at": "2026-12-20T13:07:47.176814269+00:00",
+      "description": "A typed Int to Pair<Int, Int> binding provides zero-based offset and bounded count. Elixir streams that window, escapes file names and snippets, preserves frames without sources and resolves configured editor links. Stage verified copies of conn.ex and debugger_test.exs in the test cwd. Preserve original module identity in synthetic frames and isolate editor environment changes from concurrent suites.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "88da2a0876532853a886927641f4abc666802096"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Compute source windows in Temper and render frame metadata from the BEAM",
+      "updated_at": "2026-12-20T13:07:52.582816197+00:00"
     },
     "59a26b67-c532-443c-aaab-e29339b56bb2": {
       "author": "Codex",
@@ -12986,6 +13043,20 @@
       "status": "completed",
       "title": "Preserve post-tested continue through a guarded first iteration",
       "updated_at": "2026-12-20T09:24:18.863915295+00:00"
+    },
+    "ffcc58be-771d-40c9-b2a4-32805dcfe7d0": {
+      "author": "Codex",
+      "change_id": "ffcc58be-771d-40c9-b2a4-32805dcfe7d0",
+      "created_at": "2026-12-20T13:11:22.886959995+00:00",
+      "description": "Full pinned verify.sh passed including 26/36 Debugger cases, 555 tests and 76 doctests per profile, 205 comparisons and 14 pipeline checks per profile. Mix 214 host and 57 native. Portable 148 tests on each target. Clippy and CLI manifest checks passed. Export counts remain 348/362 host and 352/362 native. Exact BEAM matches 2/13 with metadata and 8/13 without. Full HTML parity and clause diagnostics remain open.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "bf05516f3b79450b9089ee23fc51a8e3359f6043"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "All six stack and editor cases pass across reference, generated host and packaged native",
+      "updated_at": "2026-12-20T13:11:23.046492083+00:00"
     }
   },
   "tags": {},
