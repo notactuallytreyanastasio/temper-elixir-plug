@@ -3073,6 +3073,9 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(!adapters.contains("Temper.A.upgrade_adapter("));
         assert!(adapters.contains("case adapter.read_req_body(state, opts) do"));
         assert!(adapters.contains("{tag, data, %{conn | adapter: {adapter, next}}}"));
+        assert!(adapters.contains("Temper.A.read_while("));
+        assert!(adapters.contains("def read_part_body(%Plug.Conn{} = conn, opts)"));
+        assert!(!adapters.contains("Plug.Conn.read_part_"));
         assert!(!adapters.contains("Temper.A.read_body("));
         assert!(!adapters.contains("Plug.Conn.read_body("));
         let project =
@@ -3228,6 +3231,7 @@ fn elixir_plug_string_and_branch_semantics() {
                 r#""function": "params""#,
                 "expected (String): List<String>",
             ),
+            ("readWhile", "runSteps", "expected an opaque reader loop"),
             ("parserParams", "overlayMap", "expected four maps"),
             ("runSteps", "runPipeline", "expected generic parser steps"),
             ("parsesBody", "parserParams", "expected methods"),

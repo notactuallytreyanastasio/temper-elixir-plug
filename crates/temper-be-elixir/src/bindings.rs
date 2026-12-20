@@ -114,6 +114,11 @@ enum Binding {
         module: String,
         function: String,
     },
+    MultipartReader {
+        module: String,
+        function: String,
+        media: String,
+    },
     ReadBody {
         module: String,
         function: String,
@@ -358,6 +363,9 @@ impl Generator<'_> {
                 }
                 | Binding::Inform { module, function }
                 | Binding::UpgradeAdapter { module, function }
+                | Binding::MultipartReader {
+                    module, function, ..
+                }
                 | Binding::ReadBody { module, function }
                 | Binding::PlugForward { module, function }
                 | Binding::PlugRun { module, function }
@@ -507,6 +515,25 @@ impl Generator<'_> {
                         return Err(format!("{context}: query_module must name a query_decoder binding"));
                     }
                     &[("fetch_query_params", 1)]
+                }
+                Binding::MultipartReader { media, .. } => {
+                    if !bindings
+                        .iter()
+                        .any(|b| matches!(b, Binding::MediaType {module, ..} if module == media))
+                    {
+                        return Err(format!(
+                            "{context}: multipart_reader requires media_type in {media}"
+                        ));
+                    }
+                    &[
+                        ("read_part_headers", 1),
+                        ("read_part_body", 2),
+                        ("read_part", 3),
+                        ("multipart_cursor", 1),
+                        ("store_cursor", 4),
+                        ("scan_part", 5),
+                        ("refill_part", 5),
+                    ]
                 }
                 Binding::ReadBody { .. } => &[("read_body", 1)],
                 Binding::PlugRun { .. } => &[
@@ -1215,6 +1242,7 @@ impl Generator<'_> {
                 | Binding::FetchQuery { .. }
                 | Binding::Inform { .. }
                 | Binding::UpgradeAdapter { .. }
+                | Binding::MultipartReader { .. }
                 | Binding::ReadBody { .. }
                 | Binding::PlugSession { .. }
                 | Binding::ConnMap { .. }
@@ -1616,6 +1644,32 @@ end"
                     "expected one upgrade forwarding protocol, arguments and the returned payload",
                 )?;
                 return Ok(("upgrade_adapter".into(), 3, adapter::UPGRADE.into()));
+            }
+            Binding::MultipartReader { media, .. } => {
+                if !matches!((self.p.decls.type_params(decl),sig.params),
+                    ([param],[input,test,step]) if self.p.decls.supers(*param).is_empty()
+                    && matches!(self.p.types.get(*input),temper_tmpl::TypeData::TypeParam{decl} if decl == *param)
+                    && sig.result == *input
+                    && [(*test,TypeId::BOOLEAN),(*step,*input)].iter().all(|&(ty,result)|
+                        self.p.types.signature(ty).is_some_and(|f| !f.bubbles && !f.optional.iter().any(|&opt|opt)
+                            && f.params == [*input] && f.result == result)))
+                {
+                    return Err(
+                        "expected an opaque reader loop <T>(T, fn (T): Boolean, fn (T): T): T"
+                            .into(),
+                    );
+                }
+                if !self.callback_while(params, body) {
+                    return Err("expected one reader step per pending cursor".into());
+                }
+                let code = include_str!("multipart_reader.ex")
+                    .trim_end()
+                    .replace(
+                        "Temper.Media.content_type",
+                        &format!("{media}.content_type"),
+                    )
+                    .replace("Temper.Portable.read_while", &target);
+                return Ok(("read_part_headers".into(), 2, code));
             }
             Binding::ReadBody { .. } => {
                 if !self.adapter_signature(

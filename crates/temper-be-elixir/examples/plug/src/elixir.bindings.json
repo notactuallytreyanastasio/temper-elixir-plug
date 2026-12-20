@@ -47,6 +47,10 @@
     "function": "queryAdapter", "callback": "get_http_protocol"
   },
   {
+    "kind": "multipart_reader", "module": "Temper.Plug.Conn",
+    "function": "readWhile", "media": "Temper.Plug.Conn.Utils"
+  },
+  {
     "kind": "read_body", "module": "Temper.Plug.Conn", "function": "readBody"
   },
   {

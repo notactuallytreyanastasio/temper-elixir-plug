@@ -1,0 +1,86 @@
+def read_part_headers(%Plug.Conn{} = conn, opts \\ []) do
+  defaults = [length: 64_000, read_length: 64_000, read_timeout: 5000]
+  read_part(conn, :headers, opts ++ defaults)
+end
+
+def read_part_body(%Plug.Conn{} = conn, opts), do: read_part(conn, "", opts)
+
+defp read_part(%{adapter: {adapter, state}} = conn, acc, opts) do
+  case multipart_cursor(conn) do
+    :done ->
+      {:done, conn}
+
+    {boundary, buffer} ->
+      limit = if acc != :headers, do: Keyword.get(opts, :length, 8_000_000)
+
+      {data, state} =
+        case buffer do
+          "" ->
+            {_, bytes, next} = adapter.read_req_body(state, opts)
+            {bytes, next}
+
+          _ ->
+            {buffer, state}
+        end
+
+      result =
+        Temper.Portable.read_while(
+          {:scan, data, acc, state},
+          &match?({:scan, _, _, _}, &1),
+          &scan_part(&1, adapter, opts, boundary, limit)
+        )
+
+      case result do
+        {:done, state} ->
+          {:done, store_cursor(conn, :done, adapter, state)}
+
+        {status, value, rest, state} ->
+          {status, value, store_cursor(conn, {boundary, rest}, adapter, state)}
+      end
+  end
+end
+
+defp multipart_cursor(%{private: %{plug_multipart: cursor}}), do: cursor
+
+defp multipart_cursor(conn) do
+  {_, raw} = List.keyfind(conn.req_headers, "content-type", 0)
+  {:ok, "multipart", _, params} = Temper.Media.content_type(raw)
+
+  case params do
+    %{"boundary" => boundary} -> {boundary, ""}
+    _ -> :done
+  end
+end
+
+defp store_cursor(conn, cursor, adapter, state) do
+  %{conn | private: Map.put(conn.private, :plug_multipart, cursor), adapter: {adapter, state}}
+end
+
+defp scan_part({:scan, data, :headers, state}, adapter, opts, boundary, _) do
+  case :plug_multipart.parse_headers(data, boundary) do
+    {:ok, headers, rest} -> {:ok, headers, rest, state}
+    {:done, _} -> {:done, state}
+    :more -> refill_part(data, :headers, adapter, state, opts)
+    {:more, rest} -> refill_part(rest, :headers, adapter, state, opts)
+  end
+end
+
+defp scan_part({:scan, data, acc, state}, _, _, _, limit) when byte_size(acc) > limit,
+  do: {:more, acc, data, state}
+
+defp scan_part({:scan, data, acc, state}, adapter, opts, boundary, _) do
+  case :plug_multipart.parse_body(data, boundary) do
+    {:ok, bytes} -> refill_part("", acc <> bytes, adapter, state, opts)
+    {:ok, bytes, rest} -> refill_part(rest, acc <> bytes, adapter, state, opts)
+    :done -> {:ok, acc, "", state}
+    {:done, bytes} -> {:ok, acc <> bytes, "", state}
+    {:done, bytes, rest} -> {:ok, acc <> bytes, rest, state}
+  end
+end
+
+defp refill_part(prefix, acc, adapter, state, opts) do
+  reply = adapter.read_req_body(state, opts)
+  if match?({:ok, "", _}, reply), do: raise("invalid multipart, body terminated too soon")
+  {_, bytes, next} = reply
+  {:scan, prefix <> bytes, acc, next}
+end
