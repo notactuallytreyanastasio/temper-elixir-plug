@@ -424,12 +424,26 @@ The compiler generates host-facing callback modules from an optional
   order on a fresh `Map` or a stable local initialized by its constructor.
   For example, inserting `z=1, a=2, z=3` visits `z=3` then `a=2`. A local
   that needs traversal keeps a list of first-seen keys alongside its
-  native map. The constructor input runs once. Lookups, ordinary function
-  arguments and return values use the native map. Callbacks that need
-  mutable state remain unsupported. The compiler rejects ordered traversal
-  on an arbitrary map parameter or reassigned binding because a native
-  Elixir map does not retain insertion order. Map identity checks also
-  remain unsupported.
+  native map. The constructor input runs once. Module constants built from
+  literal pairs with integer or string keys and scalar values compile to
+  native map literals. Lookups and ordinary `Map` returns use native maps.
+  Private traversal functions can take keys alongside the map when their
+  callers supply known order directly. Public `Map` parameters, captured
+  functions and reassigned maps lack that guarantee. The compiler rejects
+  ordered traversal in these cases. Map identity checks remain unsupported.
+- A shared `MapBuilder` is a handle into the explicit state. Its entry
+  holds keys in reverse insertion order and a native map. New keys prepend
+  to the key list. Replacing a value keeps its position. Removal scans the
+  list and bubbles on a missing key. Removing a present null returns null.
+  Aliases observe writes and clears. Snapshots and builder copies retain
+  their previous contents. A `Mapped` view can carry either a builder
+  handle or an ordered immutable snapshot.
+- Inline `forEach` and `toListWith` callbacks can use shared state. A
+  traversal snapshots the keys and values once at entry. Each callback
+  receives the original entry, while explicit lookups see earlier writes.
+  The compiler uses `Enum.reduce` for a stateful visitor and
+  `Enum.map_reduce` for a stateful transform. Rebinding a captured local
+  still requires a separate lowering.
 - Named functions without mutable heap parameters, optional arguments
   or bubbles can be captured by arity. Indirect calls use Elixir function
   invocation. Tail chains testing local callbacks on local values or

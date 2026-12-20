@@ -8,7 +8,7 @@ for each architectural decision.
 
 | Area | Current evidence | Remaining release criterion |
 | --- | --- | --- |
-| Language semantics | [94 shared cases](tests/conformance.tsv) with 46 interpreter and Elixir matches including all seven mandatory cases, one IR-only match and 47 translation gaps | Resolve or justify each gap, then check coverage beyond this testkit inventory. |
+| Language semantics | [94 shared cases](tests/conformance.tsv) with 47 interpreter and Elixir matches including all seven mandatory cases, one IR-only match and 46 translation gaps | Resolve or justify each gap, then check coverage beyond this testkit inventory. |
 | Plug interop | 31 generated host modules, 94 portable functions, 173 local comparisons, 459 upstream tests and 76 doctests against Plug 1.18.1 | Port remaining modules and run the complete upstream suite. Remove dependence on reference implementations from the port. |
 | Types and control flow | Sealed struct clauses, protocols with inherited properties and default methods, native functional interfaces, shared checks for nested host callbacks | Cover optional and bubbling callbacks, general dispatch, typed cross-module imports, stateful callbacks and errors. Test warnings on supported Elixir releases. |
 | OTP | Opt-in local actor demo and a supervised Plug upload service with ownership transfer and cleanup tests | Map supported semantics to RFC 665 and test lifecycle and failure cases under concurrency. |
@@ -18,10 +18,9 @@ for each architectural decision.
 
 ## Next Plug work
 
-1. Extend ordered traversal to shared `MapBuilder` values, snapshots and
-   private `Mapped` parameters. The shared `types-map` fixture first stops
-   at `listKeys`, which receives both an immutable map and a builder.
-   Preserve the native Plug map operations in the process.
+1. Distinguish reads of shared collection state from writes. Avoid
+   constructing and matching an unchanged state tuple for each lookup.
+   Keep the state available to callbacks and error recovery paths.
 2. Move more connection transitions out of Elixir templates. Support
    shared mutable captures and outer assignments in block expressions
    beyond the private accumulator cases.
@@ -34,8 +33,11 @@ for each architectural decision.
 ## Collection coverage
 
 The shared list operations fixture matches all 68 interpreter output lines.
-Map CLI regressions cover ordered projection and callback traversal on
-fresh maps and stable locals, including nulls, duplicate keys and closures.
+The shared map fixture matches all 47 lines with strict warnings enabled.
+CLI regressions cover shared builders, aliases, nulls, duplicate keys,
+copies, immutable snapshots and callbacks that update the source during
+iteration. Arbitrary native maps lack insertion order. Ordered traversal
+across public `Map` parameters remains unsupported.
 The generated Plug library still uses native `Map.put`, `Map.merge` and
 `Enum.into` for connection updates. See the [ABI limits](README.md)
 before passing a map through a function boundary.

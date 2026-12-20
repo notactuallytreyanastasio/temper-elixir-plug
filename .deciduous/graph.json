@@ -110,6 +110,16 @@
       "to_change_id": "70dad177-b625-4810-9bb2-c640871e9ca0",
       "weight": 1.0
     },
+    "0723f639b2116d547d5f": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:30:02.414409272+00:00",
+      "edge_id": "0723f639b2116d547d5f",
+      "edge_type": "leads_to",
+      "from_change_id": "868a1118-66aa-4c16-9eb9-7f90988bcff8",
+      "rationale": "Exercised in map conformance and regression checks",
+      "to_change_id": "212a527f-c779-4818-aed0-de7a29861a77",
+      "weight": 1.0
+    },
     "07f7ccd27a5d3f1442d3": {
       "author": "Codex",
       "created_at": "2026-12-20T00:21:34.890676129+00:00",
@@ -620,6 +630,16 @@
       "to_change_id": "2f28590f-2f62-4d58-b6e9-283ab2f97cf1",
       "weight": 1.0
     },
+    "2fea0ff8bce84f8b0981": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:30:02.596648469+00:00",
+      "edge_id": "2fea0ff8bce84f8b0981",
+      "edge_type": "leads_to",
+      "from_change_id": "212a527f-c779-4818-aed0-de7a29861a77",
+      "rationale": "Reduce generated state overhead exposed by types-map",
+      "to_change_id": "7740849b-4be8-43dc-b40d-a3cbb2bfb694",
+      "weight": 1.0
+    },
     "3190d01a8775551e70f8": {
       "author": "Codex",
       "created_at": "2026-12-19T23:50:50.711935898+00:00",
@@ -638,6 +658,16 @@
       "from_change_id": "57b6848f-bb8c-45c0-9808-b166996b2e48",
       "rationale": "Repeat full suites after clause selection.",
       "to_change_id": "c3e727c2-f8b0-4948-9408-bdd623eee58a",
+      "weight": 1.0
+    },
+    "32ddcf25c4086a59c00e": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:30:02.474074650+00:00",
+      "edge_id": "32ddcf25c4086a59c00e",
+      "edge_type": "leads_to",
+      "from_change_id": "51e55ee0-5431-4530-a4b4-971604e5139a",
+      "rationale": "Exercised in map conformance and regression checks",
+      "to_change_id": "212a527f-c779-4818-aed0-de7a29861a77",
       "weight": 1.0
     },
     "335225765717be710c55": {
@@ -880,6 +910,16 @@
       "to_change_id": "394187d3-702f-4184-a4fe-07582f7e6471",
       "weight": 1.0
     },
+    "4747a21eb035aa71955c": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:30:02.202722230+00:00",
+      "edge_id": "4747a21eb035aa71955c",
+      "edge_type": "leads_to",
+      "from_change_id": "db29e2b3-d1dc-4dae-bfdd-f8ca92a55c8e",
+      "rationale": "Exercised in map conformance and regression checks",
+      "to_change_id": "212a527f-c779-4818-aed0-de7a29861a77",
+      "weight": 1.0
+    },
     "476fa37a21c24d24cec9": {
       "author": "Codex",
       "created_at": "2026-12-20T03:24:22.936368041+00:00",
@@ -888,6 +928,16 @@
       "from_change_id": "ad2585e0-8eb9-42d0-977a-d52bda429713",
       "rationale": "Both callback spellings pass including the fixture with an unused exported interface.",
       "to_change_id": "7a9945ca-3a66-46a5-affa-459efd9afa7f",
+      "weight": 1.0
+    },
+    "48c137a8855123cce8a3": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:28:53.200918285+00:00",
+      "edge_id": "48c137a8855123cce8a3",
+      "edge_type": "leads_to",
+      "from_change_id": "3684c1d4-728e-45e9-bd13-3711567c918e",
+      "rationale": "Needed by the shared map fixture and checked against interpreter behavior",
+      "to_change_id": "868a1118-66aa-4c16-9eb9-7f90988bcff8",
       "weight": 1.0
     },
     "4c67865ee409d6d5db4c": {
@@ -1310,6 +1360,16 @@
       "to_change_id": "c0d9415d-71de-40a1-b3ba-8142afc8c4e3",
       "weight": 1.0
     },
+    "67ea8692b76e97506101": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:30:02.348698988+00:00",
+      "edge_id": "67ea8692b76e97506101",
+      "edge_type": "leads_to",
+      "from_change_id": "76ed8304-49c3-4121-9482-59402307c642",
+      "rationale": "Exercised in map conformance and regression checks",
+      "to_change_id": "212a527f-c779-4818-aed0-de7a29861a77",
+      "weight": 1.0
+    },
     "67f6d1136982ae825baf": {
       "author": "Codex",
       "created_at": "2026-12-20T03:27:47.568383148+00:00",
@@ -1378,6 +1438,16 @@
       "from_change_id": "3efa764d-1d29-4fc5-8935-f566f6acbcb8",
       "rationale": "All three built-in parsers have generated boundaries, but reusable interface dispatch is missing.",
       "to_change_id": "cfb7837b-b94d-49c7-be76-14bec788454a",
+      "weight": 1.0
+    },
+    "6c2a10c456fe204633f3": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:28:52.639254799+00:00",
+      "edge_id": "6c2a10c456fe204633f3",
+      "edge_type": "leads_to",
+      "from_change_id": "3684c1d4-728e-45e9-bd13-3711567c918e",
+      "rationale": "Needed by the shared map fixture and checked against interpreter behavior",
+      "to_change_id": "76ed8304-49c3-4121-9482-59402307c642",
       "weight": 1.0
     },
     "6dd52cc72e63f5116c89": {
@@ -1950,6 +2020,16 @@
       "to_change_id": "3104e19d-b99a-4dff-bd47-4165bf64de82",
       "weight": 1.0
     },
+    "89abc5047f9285a174a0": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:30:02.288710025+00:00",
+      "edge_id": "89abc5047f9285a174a0",
+      "edge_type": "leads_to",
+      "from_change_id": "83dc4e9d-6fde-473d-a6b7-f9e4d8fd7686",
+      "rationale": "Exercised in map conformance and regression checks",
+      "to_change_id": "212a527f-c779-4818-aed0-de7a29861a77",
+      "weight": 1.0
+    },
     "8a062230658a7bfb2217": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:02.869435692+00:00",
@@ -1978,6 +2058,16 @@
       "from_change_id": "d0bcc2cd-1d64-4b42-b6d9-71071009db79",
       "rationale": "A generic twice callback, named functions, fields and static method references require no wrapper.",
       "to_change_id": "ccbbc1fc-bc5c-4f4b-9416-25baaac83b1d",
+      "weight": 1.0
+    },
+    "8d5054bc8f07e63fe7bf": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:30:01.920623676+00:00",
+      "edge_id": "8d5054bc8f07e63fe7bf",
+      "edge_type": "leads_to",
+      "from_change_id": "3684c1d4-728e-45e9-bd13-3711567c918e",
+      "rationale": "Run the shared fixture without Elixir warnings",
+      "to_change_id": "51e55ee0-5431-4530-a4b4-971604e5139a",
       "weight": 1.0
     },
     "8dcb66aabc78531329f6": {
@@ -2690,6 +2780,16 @@
       "to_change_id": "6aac68c4-3a8a-4490-b61c-a325a8c28cac",
       "weight": 1.0
     },
+    "beb143c7ab5a03b88e7c": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:28:51.712959846+00:00",
+      "edge_id": "beb143c7ab5a03b88e7c",
+      "edge_type": "leads_to",
+      "from_change_id": "3684c1d4-728e-45e9-bd13-3711567c918e",
+      "rationale": "Needed by the shared map fixture and checked against interpreter behavior",
+      "to_change_id": "db29e2b3-d1dc-4dae-bfdd-f8ca92a55c8e",
+      "weight": 1.0
+    },
     "bf0127e9eec6826f9a3d": {
       "author": "Codex",
       "created_at": "2026-12-20T01:45:12.457633219+00:00",
@@ -2998,6 +3098,16 @@
       "from_change_id": "23c2f6e8-12c3-43e1-a575-6aa5e4c9f3f5",
       "rationale": "Cover the remaining built-in Plug parser.",
       "to_change_id": "a26e87dd-284f-4aa5-984a-b57290e33d76",
+      "weight": 1.0
+    },
+    "d5ec0d1c4387df5d2a90": {
+      "author": "Codex",
+      "created_at": "2026-12-20T06:28:52.125330826+00:00",
+      "edge_id": "d5ec0d1c4387df5d2a90",
+      "edge_type": "leads_to",
+      "from_change_id": "3684c1d4-728e-45e9-bd13-3711567c918e",
+      "rationale": "Needed by the shared map fixture and checked against interpreter behavior",
+      "to_change_id": "83dc4e9d-6fde-473d-a6b7-f9e4d8fd7686",
       "weight": 1.0
     },
     "d781934da45481483649": {
@@ -4159,6 +4269,20 @@
       "title": "Validate callback nesting and gate the direct telemetry dependency",
       "updated_at": "2026-12-20T03:50:00.862436619+00:00"
     },
+    "212a527f-c779-4818-aed0-de7a29861a77": {
+      "author": "Codex",
+      "change_id": "212a527f-c779-4818-aed0-de7a29861a77",
+      "created_at": "2026-12-20T06:30:02.045898797+00:00",
+      "description": "Unmodified types-map strict output matches the interpreter. Shared inventory 47 matches, one IR-only match, 46 gaps, no network deferrals. CLI 142 passed plus the new unused-initializer test separately. Clippy and formatting clean. Plug 97 per target, 109 Mix, 173 comparisons, 459 tests and 76 doctests per upstream variant. Native map update functions verified in generated code.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "e9891ac3e398c6037b596e04219fe49684845811"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Promote the complete types-map fixture with all 47 output lines matching",
+      "updated_at": "2026-12-20T06:30:02.107262669+00:00"
+    },
     "21668cdb-b4ce-45d6-a6e2-e323ec7cd140": {
       "author": "Codex",
       "change_id": "21668cdb-b4ce-45d6-a6e2-e323ec7cd140",
@@ -4633,9 +4757,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Preserve ordered MapBuilder aliases and snapshots through Mapped calls",
-      "updated_at": "2026-12-20T06:20:32.145902683+00:00"
+      "updated_at": "2026-12-20T06:30:01.979210604+00:00"
     },
     "37835876-c29b-4fa8-898c-4af2e7717313": {
       "author": "Codex",
@@ -5139,6 +5263,20 @@
       "status": "completed",
       "title": "Port Plug.Conn.put_resp_cookie and delete_resp_cookie",
       "updated_at": "2026-12-20T01:45:12.087235381+00:00"
+    },
+    "51e55ee0-5431-4530-a4b4-971604e5139a": {
+      "author": "Codex",
+      "change_id": "51e55ee0-5431-4530-a4b4-971604e5139a",
+      "created_at": "2026-12-20T06:30:01.793167660+00:00",
+      "description": "The shared fixture discards two map copies and triggered compiler warnings. Track reads and assignments in the initializer, handle both module and lowered local declarations, and discard only the result. A regression checks logging and an observable removal.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "e9891ac3e398c6037b596e04219fe49684845811"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Evaluate unused initializers once without retaining their result",
+      "updated_at": "2026-12-20T06:30:01.853347134+00:00"
     },
     "52122e40-7a71-4747-8c6f-94d70ca7462b": {
       "author": "Robert  Grayson",
@@ -5948,6 +6086,33 @@
       "title": "Test Temper middleware against real Plug connections",
       "updated_at": "2026-12-19T23:27:52.922072156+00:00"
     },
+    "76ed8304-49c3-4121-9482-59402307c642": {
+      "author": "Codex",
+      "change_id": "76ed8304-49c3-4121-9482-59402307c642",
+      "created_at": "2026-12-20T06:28:26.362541295+00:00",
+      "description": "Detect projections on Map formals. Pass keys and native lookup data together for those positions, rejecting unknown inputs, public exports and first-class references. Disable forwarding captures for these functions.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "04273d7d40cb9addc558f8dd4629634fdc77ed85"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Restrict ordered map parameters to private direct calls with known inputs",
+      "updated_at": "2026-12-20T06:28:52.362715702+00:00"
+    },
+    "7740849b-4be8-43dc-b40d-a3cbb2bfb694": {
+      "author": "Codex",
+      "change_id": "7740849b-4be8-43dc-b40d-a3cbb2bfb694",
+      "created_at": "2026-12-20T06:30:02.537750638+00:00",
+      "description": "Generated MapBuilder lookups currently bind {result, state} to {read, state}. Separate reads requiring heap access from writes returning updated state. Keep evaluation order, conditional and bubbling paths, native ExUnit isolation, callback state detection and private Plug operations covered. Apply the same proof to Listed where safe.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Eliminate unchanged state pairs on collection reads while retaining callback effects",
+      "updated_at": "2026-12-20T06:30:02.537750638+00:00"
+    },
     "77b479a4-df1e-42cb-bdb7-0b2bae6d71e3": {
       "author": "Codex",
       "change_id": "77b479a4-df1e-42cb-bdb7-0b2bae6d71e3",
@@ -6122,6 +6287,20 @@
       "title": "Keep session metadata and lazy option priority generic in Temper",
       "updated_at": "2026-12-20T01:53:24.246316732+00:00"
     },
+    "83dc4e9d-6fde-473d-a6b7-f9e4d8fd7686": {
+      "author": "Codex",
+      "change_id": "83dc4e9d-6fde-473d-a6b7-f9e4d8fd7686",
+      "created_at": "2026-12-20T06:28:26.169043378+00:00",
+      "description": "A module binding read from multiple functions can be expressed as native literals when all pairs are pure scalar literals. Reject effectful initializers. Test duplicate HTTP statuses and side effects.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "91b4090578e02061d9379b360a82b22d175e167e"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Compile literal scalar map constants once and preserve first key order",
+      "updated_at": "2026-12-20T06:28:51.918876916+00:00"
+    },
     "83ef492f-5208-4e9b-be55-8d222e355513": {
       "author": "Codex",
       "change_id": "83ef492f-5208-4e9b-be55-8d222e355513",
@@ -6148,6 +6327,20 @@
       "status": "completed",
       "title": "All 25 Plug.Router.Utils cases pass on generated code including quoted metadata",
       "updated_at": "2026-12-20T05:30:17.701496068+00:00"
+    },
+    "868a1118-66aa-4c16-9eb9-7f90988bcff8": {
+      "author": "Codex",
+      "change_id": "868a1118-66aa-4c16-9eb9-7f90988bcff8",
+      "created_at": "2026-12-20T06:28:26.557790644+00:00",
+      "description": "Interpreter probe changes the next value from 2 to 9. Callback still receives 2 while fresh lookup observes 9. Use Enum.reduce for visitors and Enum.map_reduce for transforms, carrying state across early returns.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "b227081f2f5aa08084e058a9daee7b06864795ea"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Snapshot map iteration inputs while passing live state through each visit",
+      "updated_at": "2026-12-20T06:28:52.967739784+00:00"
     },
     "87e30e2c-4ae5-4030-88c4-d3c1a849f341": {
       "author": "Codex",
@@ -7883,6 +8076,20 @@
       "status": "completed",
       "title": "Compile typed HTTP status data into native status clauses",
       "updated_at": "2026-12-20T00:09:08.478148203+00:00"
+    },
+    "db29e2b3-d1dc-4dae-bfdd-f8ca92a55c8e": {
+      "author": "Codex",
+      "change_id": "db29e2b3-d1dc-4dae-bfdd-f8ca92a55c8e",
+      "created_at": "2026-12-20T06:28:25.987668796+00:00",
+      "description": "Keep reversed insertion keys and a lookup table per handle. Existing keys retain position. Remove bubbles with the latest state on a miss, even with nil values. Mapped can carry an ordered pair or a shared handle. Preserve native Plug fast paths when map updates are private.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "eb677f0071fc679828a8db416fa83d2c2afe89f3"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Represent shared map builders as explicit state handles with persistent snapshots",
+      "updated_at": "2026-12-20T06:28:51.448223618+00:00"
     },
     "dcdf7f71-10a7-4fd6-9c17-6fc0541cea4b": {
       "author": "Robert  Grayson",
