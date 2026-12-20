@@ -425,6 +425,14 @@ specs. HTTPS repeats both requests with an ephemeral OTP test CA and a
 localhost certificate. The client verifies the peer and hostname. Cowboy
 still expects the host connection struct on both sides of the handler.
 
+A [second VM](cowboy_native.exs) compiles the pinned plug_cowboy source
+against the native package. The test redirects the Elixir aliases for
+`Plug.Conn` and its submodules, `Plug.SSL` and `Plug.Exception` to their
+generated peers. It rejects compiler diagnostics, checks the adapter
+behaviour and the actual request struct, then runs the same three checks.
+This establishes source compatibility for these paths. The original
+Cowboy BEAM still pattern matches on the host struct.
+
 ## Legacy MIME calls
 
 The optional `legacy_mime` binding exposes Plug 1.18.1's four deprecated
@@ -724,11 +732,20 @@ response through the imported functions without loading a server.
 
 The [host profile](API_COVERAGE.md) matches 358 of 362 exports.
 The [native profile](NATIVE_API_COVERAGE.md) matches 362 of 362.
-Both profiles match 3 of 23 [behaviour callbacks](NATIVE_API_COVERAGE.md#behaviour-callbacks).
-For example, a consumer declaring `@behaviour Temper.Plug.Conn.Adapter`
-currently gets a compiler warning even though `conn/5` is available.
-The report compares required and optional declarations separately using
-`behaviour_info/1`. It does not check argument or return types.
+Both profiles match all 23 [behaviour callbacks](NATIVE_API_COVERAGE.md#behaviour-callbacks).
+The report distinguishes required and optional callbacks. Separate
+[contract tests](callback_contracts.exs) read the compiled BEAM typespecs
+and compare the callback arguments, return types and public type declarations
+against the pinned dependency. They map module references to the selected
+connection profile and compare the quoted declarations without source locations.
+The native build matches all 40 public types, including the opaque query
+decoder and Erlang multipart headers. The host profile emits 17 definitions
+and uses the other 23 directly from Plug.Conn.
+
+Function specs are measured separately. The host package emits a spec for
+29 of 101 upstream exports that have specs, and the native package covers
+30 of 101. This count checks names and arities only. The largest gap is
+`Plug.Conn`, with 49 missing specs.
 
 Each inventory includes every module in the pinned Plug application,
 including the Erlang multipart parser. `verify.sh` checks the two generated
@@ -2665,5 +2682,5 @@ result type before writing files.
 The [production roadmap](../../ROADMAP.md) tracks outstanding compiler
 and integration work. The default profile still depends on Plug's connection struct,
 several host adapters and specialized templates.
-The real Cowboy HTTP and HTTPS checks still use the host connection struct.
+The native Cowboy checks still require recompiling the transport against generated peers.
 Keep signing and encryption in established host libraries.
