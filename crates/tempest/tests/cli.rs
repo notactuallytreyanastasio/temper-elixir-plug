@@ -13300,7 +13300,20 @@ fn elixir_session_bindings_check_metadata_callback_and_cookie_dependency() {
         "elixir-sessions",
         &[("sessions.temper", sessions), ("maps.temper", maps)],
         |dir| {
+            let loader = middleware.replace(
+                r#""connection":"Temper.Conn""#,
+                r#""connection":"Temper.Conn","load":"loadSession""#,
+            );
             for (manifest, reason) in [
+                (
+                    loader.replace("loadSession", "absentLoader"),
+                    "expected an exported top-level function",
+                ),
+                (
+                    loader.replace("loadSession", "storeSession"),
+                    "expected generic session loader",
+                ),
+                (loader, "plug_session requires put_private/3"),
                 (
                     middleware.replace("commitSession", "sessionAction"),
                     "generic session commit",

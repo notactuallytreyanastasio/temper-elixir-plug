@@ -21,14 +21,10 @@ def call(conn, config) do
 end
 
 defp load_session(conn, config) do
-  {sid, stored} =
-    if cookie = Temper.Connection.get_cookies(conn)[config.key] do
-      config.store.get(conn, cookie, config.store_config)
-    else
-      {nil, %{}}
-    end
-
-  session = Map.merge(stored, Map.get(conn.private, :plug_session, %{}))
+  cookie = Temper.Connection.get_cookies(conn)[config.key]
+  fetch = fn -> {_, _} = config.store.get(conn, cookie, config.store_config) end
+  overrides = Map.get(conn.private, :plug_session, %{})
+  {sid, session} = Temper.Portable.load_session(!!cookie, fetch, nil, overrides)
 
   conn
   |> Temper.Connection.put_private(:plug_session, session)

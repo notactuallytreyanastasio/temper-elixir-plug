@@ -1,0 +1,21 @@
+test("session loading keeps the store id and overlays even a null private value") {
+  let stored = new Map<String, String?>([
+    new Pair<String, String?>("only", "stored"),
+    new Pair<String, String?>("shared", "old"),
+  ]);
+  let updates = new Map<String, String?>([
+    new Pair<String, String?>("shared", null),
+    new Pair<String, String?>("local", "private"),
+  ]);
+  let read(): Pair<Int, Map<String, String?>> { new Pair(42, stored) }
+  let loaded = loadSession<Int, String?>(true, read, 0, updates);
+  assert(loaded.key == 42);
+  assert(loaded.value["only"] == "stored");
+  assert(loaded.value.getOr("shared", "missing") == null);
+  assert(loaded.value["local"] == "private");
+  assert(stored["shared"] == "old");
+  let fresh = loadSession<Int, String?>(false, read, 0, updates);
+  assert(fresh.key == 0);
+  assert(!fresh.value.has("only"));
+  assert(fresh.value["local"] == "private");
+}

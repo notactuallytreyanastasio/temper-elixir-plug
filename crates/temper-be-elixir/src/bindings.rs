@@ -504,6 +504,7 @@ enum Binding {
         function: String,
     },
     PlugSession {
+        load: Option<String>,
         resolver: Option<String>,
         ets: Option<String>,
         cookie: Option<String>,
@@ -3293,6 +3294,33 @@ end"#
             }
     }
 
+    // Store ids and session values can be arbitrary host terms. The
+    // callback and loader must agree on both parts of the returned pair.
+    fn session_loader(
+        &self,
+        params: &[temper_tmpl::DeclId],
+        sig: &temper_tmpl::Signature<'_>,
+    ) -> bool {
+        use temper_tmpl::TypeData::TypeParam;
+        let types = &self.p.types;
+        let ([id, value], [TypeId::BOOLEAN, fetch, absent, overrides], [key, data]) =
+            (params, sig.params, types.args(sig.result))
+        else {
+            return false;
+        };
+        let [TypeId::STRING, item] = types.args(*data) else {
+            return false;
+        };
+        params.iter().all(|&d| self.p.decls.supers(d).is_empty())
+            && self.matches_callback(*fetch, &[], sig.result)
+            && self.core_type(sig.result, "core.type Pair")
+            && absent == key
+            && overrides == data
+            && matches!(types.get(*key), TypeParam {decl} if decl == *id)
+            && self.core_type(*data, "core.type Map")
+            && matches!(types.get(*item), TypeParam {decl} if decl == *value)
+    }
+
     // The selector receives opaque host atoms, including nil for no change.
     fn session_selector(&self, decl: temper_tmpl::DeclId) -> bool {
         let [param] = self.p.decls.type_params(decl) else {
@@ -5482,6 +5510,7 @@ end"#
             }
             Binding::PlugSession {
                 connection,
+                load,
                 ets,
                 cookie,
                 resolver,
@@ -5526,9 +5555,20 @@ end"#
                         "case Keyword.fetch!(opts, :store) do\n{routes}    other -> {resolver}.get(other)\n  end"
                     )
                 };
+                let loader = if let Some(name) = load {
+                    let (loader, _, _, signature) = exported(name)?;
+                    if !self.session_loader(self.p.decls.type_params(loader), &signature) {
+                        return Err("expected generic session loader returning Pair<I, Map<String, V>> with a lazy store callback".into());
+                    }
+                    format!("{}.{}", self.root, self.names.get(loader))
+                } else {
+                    // Manifests predating the portable loader only name a commit function.
+                    "(fn present, read, absent, private ->\n    {sid, stored} = if present, do: read.(), else: {absent, %{}}\n    {sid, Map.merge(stored, private)}\n  end).".into()
+                };
                 let code = include_str!("plug_session.ex")
                     .trim_end()
                     .replace("Temper.Connection", connection)
+                    .replace("Temper.Portable.load_session", &loader)
                     .replace("Temper.Portable.commit_session", &target)
                     .replace("Temper.Store.resolve(opts)", &store);
                 return Ok(("call".into(), 2, code));

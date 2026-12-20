@@ -1,3 +1,15 @@
+// Keep the store identifier opaque. A private value, even null, wins
+// over a stored value with the same key.
+export let loadSession<I, V>(
+  present: Boolean, fetch: fn (): Pair<I, Map<String, V>>,
+  absent: I, overrides: Map<String, V>,
+): Pair<I, Map<String, V>> {
+  let record = if (present) { fetch() } else {
+    new Pair(absent, new Map<String, V>([]))
+  };
+  new Pair(record.key, overlayMap<String, V>(record.value, overrides))
+}
+
 // Host keys and values stay opaque. A write must not replace a previous
 // renew, drop or ignore instruction, even when the session becomes empty.
 export let storeSession<K extends MapKey<K>, V>(
