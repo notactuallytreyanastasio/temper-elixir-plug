@@ -40,7 +40,7 @@ two [mounted application checks](mounted_pipeline_cases.exs),
 six [static file checks](static_pipeline_cases.exs),
 two [request correlation checks](correlation_pipeline_cases.exs),
 three [form workflows](form_pipeline_cases.exs),
-six [error pipeline checks](error_pipeline_cases.exs),
+nine [error pipeline checks](error_pipeline_cases.exs),
 six [cart workflows](cart_pipeline_cases.exs), three [Cowboy checks](cowboy_cases.exs), five [router checks](router_cases.exs), two [MIME checks](mime_cases.exs),
 two [multipart budget checks](multipart_budget_cases.exs),
 three [multipart body checks](multipart_body_cases.exs),
@@ -59,10 +59,10 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 117 tests include the same two request pipeline checks,
+status overrides for 418 and 998. Its 120 tests include the same two request pipeline checks,
 five custom parser checks,
 five multipart pipeline checks,
-four route pipeline checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, six error pipeline checks, six cart workflows, three Cowboy checks, five router checks,
+four route pipeline checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six cart workflows, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, twenty-two Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
@@ -1292,9 +1292,25 @@ without the inner handler’s header. If it throws after sending, the
 inner body, header and original 422 or 500 reach the client. The caller
 observes `:render_failed` in both paths.
 
+Another 18 scenarios exercise GET and HEAD when a chunk producer raises,
+throws or exits. Each failure happens just after the headers, after a
+binary chunk, or after three writes including empty and improper iodata.
+The test adapters accumulate bytes in `resp_body`. GET retains each
+accepted prefix and HEAD stays empty. The checks compare snapshots,
+verify the per-request ETS buffer is gone and ensure the handler
+requeues the sent notification without sending a second response.
+
+Four adapter cases return `{:error, :closed}` or `{:error, :timeout}`
+on the first or second nonempty write. Empty chunks consume no write
+budget. The producer stops immediately with three or one unread entries
+and releases the buffer. The sent notification keeps its original place
+in the mailbox because no exception handler runs. These cases simulate
+transport errors at the adapter boundary. See [streaming HTTP bodies](#streaming-http-bodies)
+for socket tests.
+
 Both ordinary callbacks write the same header. The second callback runs first, so
-the first callback supplies the final value. Each test compares the full
-sent response and event order and checks for exactly one sent notification.
+the first callback supplies the final value. Each test compares the delivered response or stream
+snapshots and event order and checks for exactly one sent notification.
 
 ### Shopping cart sessions
 
