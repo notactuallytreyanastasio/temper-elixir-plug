@@ -13,7 +13,7 @@ classes-inherited-getter	pass
 classes-object-literals-extra-class	pass
 classes-private-method	pass
 classes-setters	pass
-classes-static-properties	Interface
+classes-static-properties	pass
 classes-static-properties-scope	pass
 classes-write-back-through-field	pass
 imports-types	Elixir currently requires one module per library

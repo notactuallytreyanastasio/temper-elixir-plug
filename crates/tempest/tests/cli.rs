@@ -1905,6 +1905,56 @@ test("constant field order") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_static_interface_functions_do_not_dispatch_on_a_receiver() {
+    let source = r#"
+export interface Rules {
+  public static port = 80;
+  private static base(): Int { Rules.port }
+  public static defaultPort(): Int { Rules.base() }
+  public static next(c: Counter): Int { c.tick() }
+}
+export class Counter(private var n: Int) extends Rules {
+  public tick(): Int { n += 1; n }
+}
+test("static interface methods") {
+  assert(Rules.defaultPort() == 80);
+  let c = new Counter(0);
+  assert(Rules.next(c) == 1);
+  assert(Rules.next(c) == 2);
+}
+"#;
+    with_library(
+        "elixir-static-interface",
+        &[("main.temper", source)],
+        |dir| {
+            let (status, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(status, 0, "{out}{err}");
+            let code =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+            assert!(
+                code.contains("defmodule Rules do")
+                    && code.contains("defp base()")
+                    && code.contains("def next(state, c)"),
+                "{code}"
+            );
+            assert!(
+                !code.contains("defprotocol")
+                    && !code.contains("defimpl")
+                    && code.matches("defstruct").count() == 1,
+                "{code}"
+            );
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let (status, out, err) =
+                    tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                assert_eq!(status, 0, "{out}{err}");
+                assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_classes_preserve_aliases_and_dispatch() {
     let source = r#"
 let twice(n: Int): Int { n * 2 }

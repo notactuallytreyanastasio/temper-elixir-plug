@@ -7,6 +7,17 @@ use temper_tmpl::{
 };
 
 impl Generator<'_> {
+    // Static functions and constants never take a dispatch receiver.
+    // A purely static interface needs a module but no protocol or impl.
+    pub(super) fn static_only(&self, members: Kids) -> bool {
+        self.p.nodes.list(members).iter().all(|&id| {
+            matches!(
+                self.p.nodes.get(id),
+                Node::StaticField { .. } | Node::Function { .. }
+            )
+        })
+    }
+
     // Mix consolidates library protocols before loading test/*.exs. Only
     // implementations added by those scripts need late dispatch.
     pub(crate) fn extends_protocol_in_tests(&self) -> bool {
@@ -19,7 +30,7 @@ impl Generator<'_> {
             ancestors(p, decl).into_iter().any(|parent| {
                 module.items.iter().any(|&id| {
                     matches!(p.nodes.get(id),
-                    Node::Interface { decl, members } if decl == parent && !members.is_empty())
+                    Node::Interface { decl, members } if decl == parent && !self.static_only(members))
                 })
             })
         })
@@ -175,7 +186,7 @@ impl Generator<'_> {
                     _ => None,
                 })
                 .ok_or_else(|| self.unsupported(id, "class supertypes"))?;
-            if abstract_members.is_empty() {
+            if self.static_only(abstract_members) {
                 continue;
             }
             let mut methods = Vec::new();

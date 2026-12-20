@@ -273,7 +273,11 @@ impl Generator<'_> {
                         continue;
                     }
                     self.modules.borrow_mut().defined.insert(decl);
-                    defs.push(self.protocol(id, decl, members)?);
+                    defs.push(if self.static_only(members) {
+                        self.class_def(id, decl, members)?
+                    } else {
+                        self.protocol(id, decl, members)?
+                    });
                 }
                 Node::Class { decl, members } => {
                     self.modules.borrow_mut().defined.insert(decl);

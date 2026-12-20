@@ -55,7 +55,10 @@ impl Generator<'_> {
         } else {
             self.names.get(member)
         };
-        if self.class == Some(d.owner) && self.p.is_virtual(member) {
+        if self.class == Some(d.owner)
+            && self.p.is_virtual(member)
+            && !matches!(d.kind, DeclKind::StaticField | DeclKind::Function)
+        {
             // A call from a default body still goes through the protocol.
             format!("{}.{name}", self.names.get(d.owner))
         } else if self.class == Some(d.owner) {
@@ -77,7 +80,10 @@ impl Generator<'_> {
             values.push(self.eval(receiver, lines)?)
         }
         if self.effects.needs(member) {
-            values.insert(usize::from(self.p.is_virtual(member)), self.heap.into());
+            values.insert(
+                usize::from(receiver.is_some() && self.p.is_virtual(member)),
+                self.heap.into(),
+            );
         }
         values.extend(self.args(args, lines)?);
         Ok(format!(
@@ -263,7 +269,10 @@ impl Generator<'_> {
                 }
             }
         }
-        let mut defs = vec![format!("defstruct [{}]", keys.join(", "))];
+        let mut defs = vec![];
+        if self.p.decls.get(decl).kind == DeclKind::Class {
+            defs.push(format!("defstruct [{}]", keys.join(", ")));
+        }
         if !vars.is_empty() {
             let map = self.module_prefix("Map");
             for &field in &vars {
