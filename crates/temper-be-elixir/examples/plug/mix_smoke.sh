@@ -36,6 +36,44 @@ Code.require_file("test/main_test.exs", System.fetch_env!("TEMPER_MIDDLEWARE"))
 defmodule ConsumerTest do
   use ExUnit.Case
 
+  test "generated session middleware persists, renews and drops an ETS session" do
+    table = :ets.new(:sessions, [:set, :private])
+    config = Temper.Plug.Session.init(store: :ets, key: "example", table: table)
+    load = fn conn ->
+      conn |> Temper.Plug.Session.call(config) |> Temper.Plug.Conn.fetch_session()
+    end
+
+    first =
+      Plug.Test.conn(:get, "/")
+      |> load.()
+      |> Temper.Plug.Conn.put_session(:visits, 1)
+      |> Temper.Plug.Conn.send_resp(200, "created")
+
+    sid = first.resp_cookies["example"].value
+    next = Plug.Test.conn(:get, "/") |> Plug.Test.recycle_cookies(first) |> load.()
+    assert Temper.Plug.Conn.get_session(next, "visits") == 1
+
+    renewed =
+      next
+      |> Temper.Plug.Conn.configure_session(renew: true)
+      |> Temper.Plug.Conn.send_resp(200, "renewed")
+
+    fresh = renewed.resp_cookies["example"].value
+    refute fresh == sid
+    refute :ets.member(table, sid)
+    assert :ets.member(table, fresh)
+
+    dropped =
+      Plug.Test.conn(:get, "/")
+      |> Plug.Test.recycle_cookies(renewed)
+      |> load.()
+      |> Temper.Plug.Conn.configure_session(drop: true)
+      |> Temper.Plug.Conn.send_resp(200, "dropped")
+
+    assert dropped.resp_cookies["example"].max_age == 0
+    assert :ets.info(table, :size) == 0
+  end
+
   test "compiled dependency runs module and function plugs" do
     assert :application.get_application(Temper.Plug) == {:ok, :temper_middleware}
     input = Plug.Test.conn(:head, "/")

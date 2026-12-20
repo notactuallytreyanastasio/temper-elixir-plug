@@ -659,6 +659,35 @@ defmodule PlugParityTest do
     end
   end
 
+  test "session commit deletes before renewal and stops on storage failure" do
+    remove = fn -> send(self(), :removed) end
+    expire = fn -> send(self(), :expired) end
+    save = fn fresh -> send(self(), {:saved, fresh}) end
+
+    assert Temper.Middleware.commit_session(:original, true, false, true, remove, expire, save) ==
+             {:saved, true}
+
+    assert_received first
+    assert first == :removed
+    assert_received {:saved, true}
+    refute_received :expired
+
+    assert_raise RuntimeError, "storage failure", fn ->
+      Temper.Middleware.commit_session(
+        :original,
+        true,
+        false,
+        true,
+        fn -> raise "storage failure" end,
+        expire,
+        save
+      )
+    end
+
+    refute_received {:saved, _}
+    refute_received :expired
+  end
+
   test "session fetch prepares cookies once and preserves callback results" do
     for module <- [Plug.Conn, Temper.Plug.Conn] do
       callback = fn conn ->

@@ -111,13 +111,9 @@ defmodule Upstream do
     found
   end
 
-  defp body("session", forms) do
-    Enum.filter(forms, fn
-      {:test, _, _} = test -> selected?(test)
-      {kind, _, _} when kind in [:use, :import, :alias] -> true
-      _ -> false
-    end)
-  end
+  # Store resolution still comes from Plug.Session.Store. Its doctests
+  # exercise the upstream dependency rather than this middleware.
+  defp body("session", forms), do: Enum.reject(forms, &match?({:doctest, _, _}, &1))
 
   defp body("conn", forms) do
     Enum.filter(forms, fn
@@ -189,7 +185,7 @@ defmodule Upstream do
       {:., dot, [{:__aliases__, meta, [:Plug]}, op]} when op in [:run, :forward] ->
         {:., dot, [{:__aliases__, meta, [:Temper, :Plug]}, op]}
 
-      {:__aliases__, meta, [:Plug, module]} when module in [:Head, :MethodOverride] ->
+      {:__aliases__, meta, [:Plug, module]} when module in [:Head, :MethodOverride, :Session] ->
         {:__aliases__, meta, [:Temper, :Plug, module]}
 
       {:__aliases__, meta, [:Plug, :Conn, :Status]} ->
@@ -247,6 +243,17 @@ defmodule Upstream do
           {Plug.Conn.Status, Temper.Plug.Conn.Status, [code: 1, reason_atom: 1, reason_phrase: 1]}
       end
 
+    if name in ["conn", "session"] do
+      {session, other} =
+        if mode == "generated",
+          do: {Temper.Plug.Session, Plug.Session},
+          else: {Plug.Session, Temper.Plug.Session}
+
+      true = {session, :init, 1} in imports
+      true = {session, :call, 2} in imports
+      false = Enum.any?(imports, &match?({^other, _, _}, &1))
+    end
+
     {target, other} =
       if mode == "generated", do: {generated, reference}, else: {reference, generated}
 
@@ -291,6 +298,10 @@ defmodule Upstream do
       false = {Temper.Middleware, :run_steps, 4} in calls
       true = {Temper.Middleware, :forward_path, 3} in calls
       false = Enum.any?(calls, &match?({Plug, name, _} when name in [:run, :forward], &1))
+      {_, middleware} = List.keyfind(modules, Temper.Plug.Session, 0)
+      {:ok, {_, [imports: session_calls]}} = :beam_lib.chunks(middleware, [:imports])
+      true = {Temper.Middleware, :commit_session, 7} in session_calls
+      false = Enum.any?(session_calls, fn {mod, _, _} -> mod in [Plug.Conn, Plug.Session] end)
       {_, sender} = List.keyfind(modules, Temper.Plug.Conn, 0)
       {:ok, {_, [imports: imports]}} = :beam_lib.chunks(sender, [:imports])
       true = {Temper.Middleware, :invalid_header_key, 1} in imports
@@ -382,7 +393,7 @@ defmodule Upstream do
         count
       end
 
-    [3, 8, 8, 114, 12, 12, 16, 6] = counts
+    [3, 8, 8, 114, 13, 12, 16, 6] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = ExUnit.run()
     true = total == Enum.sum(counts)
   end
