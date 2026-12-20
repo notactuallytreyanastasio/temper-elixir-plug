@@ -91,6 +91,11 @@ enum Binding {
         module: String,
         function: String,
     },
+    BinaryMap {
+        module: String,
+        function: String,
+        name: String,
+    },
     StringOrFalse {
         module: String,
         function: String,
@@ -189,6 +194,9 @@ impl Generator<'_> {
                 | Binding::Status { module, function }
                 | Binding::RunBeforeSend { module, function }
                 | Binding::BeforeSend { module, function }
+                | Binding::BinaryMap {
+                    module, function, ..
+                }
                 | Binding::StringOrFalse { module, function } => (module, function),
             };
             let context = format!("{FILE} binding {} ({function})", index + 1);
@@ -342,6 +350,7 @@ impl Generator<'_> {
             !matches!(
                 b,
                 Binding::ByteEscape { .. }
+                    | Binding::BinaryMap { .. }
                     | Binding::StringOrFalse { .. }
                     | Binding::Status { .. }
                     | Binding::CookieEncoder { .. }
@@ -1059,6 +1068,20 @@ end"#
                     "{guard}def {name}(%Plug.Conn{{}} = conn, callback) when is_function(callback, 1) do\n  update_in(conn.private[:before_send], &{target}(&1 || [], callback))\nend"
                 );
                 return Ok((name.to_owned(), 2, body));
+            }
+            Binding::BinaryMap { name, .. } => {
+                check_name(name)?;
+                if sig.params != [TypeId::STRING]
+                    || !self.core_type(sig.result, "core.type Map")
+                    || self.p.types.args(sig.result) != [TypeId::STRING, TypeId::STRING]
+                {
+                    return Err("expected (String): Map<String, String>".into());
+                }
+                return Ok((
+                    name.clone(),
+                    1,
+                    format!("def {name}(data) when is_binary(data), do: {target}(data)"),
+                ));
             }
             Binding::StringOrFalse { .. } => {
                 if sig.params != [TypeId::STRING]

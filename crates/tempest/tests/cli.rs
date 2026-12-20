@@ -3022,6 +3022,11 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(adapters.contains("Temper.A.cookie_expiry("));
         assert!(adapters.contains("Temper.A.encode_cookie("));
         assert!(
+            adapters.contains(
+                "def decode(data) when is_binary(data), do: Temper.A.decode_cookies(data)"
+            )
+        );
+        assert!(
             text.contains(r#"key <> "=" <> value <> "; path=" <> path <> domain_part <> expiry"#)
         );
         assert!(adapters.contains("if Temper.A.invalid_file_path(path) do"));
@@ -4398,6 +4403,7 @@ fn elixir_cookie_binding_checks_both_formatters_and_sender_dependency() {
     let callbacks = include_str!("../../temper-be-elixir/examples/plug/src/callbacks.temper");
     let binding = r#"{"kind":"cookie_encoder","module":"Temper.Example.Cookies","function":"encodeCookie","expiry":"cookieExpiry"}"#;
     let sender = r#"{"kind":"send_resp","module":"Temper.Example.Conn","function":"sendResponse","cookie_module":"Temper.Example.Missing"}"#;
+    let decoder = r#"{"kind":"binary_map","module":"Temper.Example.Cookies","function":"decodeCookies","name":"decode"}"#;
     with_library(
         "elixir-cookie",
         &[
@@ -4410,6 +4416,19 @@ fn elixir_cookie_binding_checks_both_formatters_and_sender_dependency() {
         ],
         |dir| {
             for (manifest, reason) in [
+                (
+                    decoder.replace("decodeCookies", "encodeCookie"),
+                    "expected (String): Map<String, String>",
+                ),
+                (
+                    decoder.replace("decodeCookies", "invalidFilePath"),
+                    "expected (String): Map<String, String>",
+                ),
+                (
+                    decoder.replace(r#""decode""#, r#""end""#),
+                    "invalid Elixir function name",
+                ),
+                (format!("{decoder},{decoder}"), "duplicate definition"),
                 (
                     binding.replace("cookieExpiry", "missing"),
                     "missing cookie expiry formatter",
@@ -4441,7 +4460,7 @@ fn elixir_cookie_binding_checks_both_formatters_and_sender_dependency() {
             }
             fs::write(
                 Path::new(dir).join("elixir.bindings.json"),
-                format!("[{binding}]"),
+                format!("[{binding},{decoder}]"),
             )
             .unwrap();
             let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
