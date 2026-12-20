@@ -1070,6 +1070,16 @@
       "to_change_id": "f75ee79b-752e-40f7-a3a8-6bacd3ca1c2a",
       "weight": 1.0
     },
+    "38be3407e5d1a858a258": {
+      "author": "Codex",
+      "created_at": "2026-12-20T11:45:16.449377333+00:00",
+      "edge_id": "38be3407e5d1a858a258",
+      "edge_type": "leads_to",
+      "from_change_id": "99d2c498-7f6f-4c11-b38b-bf8b2009fbef",
+      "rationale": "Two scanner exports complete, eight multipart exports remain",
+      "to_change_id": "79de6d60-a4d6-4a48-bc40-47fb9133fbea",
+      "weight": 1.0
+    },
     "3a05e9ee94757fb77f29": {
       "author": "Codex",
       "created_at": "2026-12-20T04:42:50.612499523+00:00",
@@ -2408,6 +2418,16 @@
       "from_change_id": "4928f9d1-ae92-4999-a0ef-285851c79663",
       "rationale": "Optimize the generated request path without a Plug-specific rewrite",
       "to_change_id": "2f166a49-4cc7-4dbd-9c0d-97b0e8d7551a",
+      "weight": 1.0
+    },
+    "7a54d617543bdb69dd99": {
+      "author": "Codex",
+      "created_at": "2026-12-20T11:45:16.104513310+00:00",
+      "edge_id": "7a54d617543bdb69dd99",
+      "edge_type": "leads_to",
+      "from_change_id": "6a5311a2-bae7-4364-bde5-fdbf78a10a08",
+      "rationale": "Typed policy and binary matching passed both standalone and upstream checks",
+      "to_change_id": "99d2c498-7f6f-4c11-b38b-bf8b2009fbef",
       "weight": 1.0
     },
     "7b6c2b9d5e8932026f7d": {
@@ -4278,6 +4298,16 @@
       "from_change_id": "8f399e68-15b7-4fd8-9536-7cd9fd54b5dc",
       "rationale": "Myers diff exercises both collections and nested returning loops",
       "to_change_id": "482dd554-82b2-423c-8a09-3290857aced5",
+      "weight": 1.0
+    },
+    "d56eebbd49145fcc77b8": {
+      "author": "Codex",
+      "created_at": "2026-12-20T11:40:23.941036319+00:00",
+      "edge_id": "d56eebbd49145fcc77b8",
+      "edge_type": "leads_to",
+      "from_change_id": "54925c6e-5de0-4885-b8b8-c7c7d8a6110e",
+      "rationale": "The reader now selects both generated scanners.",
+      "to_change_id": "6a5311a2-bae7-4364-bde5-fdbf78a10a08",
       "weight": 1.0
     },
     "d5ec0d1c4387df5d2a90": {
@@ -7471,9 +7501,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Port multipart header scanning and remove the remaining upstream reader dependency",
-      "updated_at": "2026-12-20T11:33:26.678253964+00:00"
+      "updated_at": "2026-12-20T11:45:16.216100717+00:00"
     },
     "54f8f2e2-bb7e-4e50-ae78-01ab7e053ee1": {
       "author": "Codex",
@@ -8124,6 +8154,20 @@
       "title": "Separate portable send ordering from native adapter and owner operations",
       "updated_at": "2026-12-19T23:57:44.736675073+00:00"
     },
+    "6a5311a2-bae7-4364-bde5-fdbf78a10a08": {
+      "author": "Codex",
+      "change_id": "6a5311a2-bae7-4364-bde5-fdbf78a10a08",
+      "created_at": "2026-12-20T11:40:18.249924008+00:00",
+      "description": "Leading and preamble boundaries have distinct incomplete-buffer semantics. Typed lazy search, predicates and opaque result callbacks preserve raw bytes with Int64 offsets. Validate both scanner modules independently and allow old manifests to fall back to Plug.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "5423fcfc0e0c276a854dcef87c1fff335f231cfe"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Keep multipart buffering in Temper and byte matching in generated Elixir",
+      "updated_at": "2026-12-20T11:40:23.720436282+00:00"
+    },
     "6aac68c4-3a8a-4490-b61c-a325a8c28cac": {
       "author": "Codex",
       "change_id": "6aac68c4-3a8a-4490-b61c-a325a8c28cac",
@@ -8567,6 +8611,19 @@
       "status": "completed",
       "title": "Thread snapshots through generated Elixir",
       "updated_at": "2026-12-19T17:59:08.461178497+00:00"
+    },
+    "79de6d60-a4d6-4a48-bc40-47fb9133fbea": {
+      "author": "Codex",
+      "change_id": "79de6d60-a4d6-4a48-bc40-47fb9133fbea",
+      "created_at": "2026-12-20T11:45:16.334416497+00:00",
+      "description": "Cover first_part/2, part/2, close/1 and boundary/0. Preserve order, duplicate fields, nested binary lists and exact bytes. Use OTP for random bytes and check 48-byte Base64 contract. Retain scanner performance evidence for specialization.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Port multipart builders and verify exact iodata shape and boundary format",
+      "updated_at": "2026-12-20T11:45:16.334416497+00:00"
     },
     "7a983d3a-66f0-4743-98d3-94d52d924f35": {
       "author": "Codex",
@@ -9365,6 +9422,20 @@
       "status": "completed",
       "title": "Implement stable sorting for immutable lists and shared builders with comparator parity",
       "updated_at": "2026-12-20T05:16:23.522833016+00:00"
+    },
+    "99d2c498-7f6f-4c11-b38b-bf8b2009fbef": {
+      "author": "Codex",
+      "change_id": "99d2c498-7f6f-4c11-b38b-bf8b2009fbef",
+      "created_at": "2026-12-20T11:45:15.858086277+00:00",
+      "description": "129 tests each on interpreter and Elixir. Mix 159 host and 21 native. Standalone scanner pair runs without Plug. Compared 48 wires at every split, all single bytes and 20,000 additional seeded inputs. Pinned verification passed 204 local comparisons, three profiles of 14 parser checks and 502 tests plus 76 doctests each. Exports 318/362 host, 322/362 native. Closing marker costs 14.08 reductions vs 4.02. BEAM parity remains separate from behavior.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "08a7226d21fe5582024c295810613a5bf1c3d64c"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Generated multipart reader runs both scanners without upstream parser calls",
+      "updated_at": "2026-12-20T11:45:15.976103532+00:00"
     },
     "9aa63f18-dbcc-4889-98b9-1d528946b6ce": {
       "author": "Codex",
