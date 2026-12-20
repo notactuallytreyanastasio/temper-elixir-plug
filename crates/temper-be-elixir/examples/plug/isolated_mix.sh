@@ -47,6 +47,8 @@ MIX
 mix deps.get
 mix compile --warnings-as-errors
 if [ -n "${COWBOY_TRANSPORT:-}" ]; then
+    reference=${PLUG_REFERENCE_EBIN:-"$SOURCES/build/lib/plug/ebin"}
+    elixir "$fixture/replacement_exports.exs" "$reference" "$work/_build/test/lib/plug/ebin"
     # Only the generated application and the previously compiled transport.
     ERL_LIBS="$work/_build/test/lib:$COWBOY_TRANSPORT" elixir "$fixture/cowboy_http.exs" replacement
     ERL_LIBS="$work/_build/test/lib" elixir "$fixture/upstream.exs" "$upstream" replacement "$work/upstream"
