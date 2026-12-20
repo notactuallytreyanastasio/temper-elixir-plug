@@ -42,20 +42,17 @@ def decode_init, do: %{root: []}
 def decode_each({key, value}, decoder) when is_binary(key) do
   [root | segments] = Temper.Portable.query_path(key)
 
-  {decoder, level, field, _} =
-    Enum.reduce(segments, {decoder, :root, root, byte_size(root)}, fn segment,
-                                                                      {acc, level, field, size} ->
-      group = binary_part(key, 0, size)
+  {{decoder, level}, field} =
+    Temper.Portable.query_groups(root, segments, {decoder, :root}, &byte_size/1, fn
+      {acc, level}, size, field ->
+        group = binary_part(key, 0, size)
 
-      acc =
         if Map.has_key?(acc, group) do
-          acc
+          {acc, group}
         else
-          acc |> record_field(level, field, [:pointer | group]) |> Map.put(group, [])
+          linked = record_field(acc, level, field, [:pointer | group])
+          {Map.put(linked, group, []), group}
         end
-
-      field = if segment == "", do: nil, else: segment
-      {acc, group, field, size + 2 + byte_size(segment)}
     end)
 
   record_field(decoder, level, field, value)

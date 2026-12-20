@@ -700,3 +700,19 @@ test("multipart accepts exact chunks but requires spare capacity to convert") {
   assert(multipartBudget(1i64, false));
   assert(multipartBudget(1i64, true));
 }
+
+test("nested query links use byte offsets and distinguish empty roots from list slots") {
+  let bytes: fn (String): Int64 = fn (part: String): Int64 {
+    if (part == "π") { 2i64 } else if (part == "🐙") { 4i64 } else { 0i64 }
+  };
+  let link: fn (String, Int64, String?): String = fn (trace: String, size: Int64, field: String?): String {
+    let label = if (field == null) { "list" } else { field };
+    "${trace}[${size}:${label}]"
+  };
+  let path = queryGroups<String>("π", ["🐙", "", "leaf"], "", bytes, link);
+  assert(path.key == "[2:π][8:🐙][10:list]");
+  assert(path.value == "leaf");
+  let empty: List<String> = [];
+  assert(queryGroups<String>("", empty, "", bytes, link).value == "");
+  assert(queryGroups<String>("π", [""], "", bytes, link).value == null);
+}

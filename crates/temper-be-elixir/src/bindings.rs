@@ -311,6 +311,7 @@ enum Binding {
         function: String,
     },
     QueryDecoder {
+        groups: String,
         validator: Option<String>,
         path: String,
         module: String,
@@ -4271,7 +4272,10 @@ end"
                 return Ok(("validate_utf8!".into(), 3, utf8_validator(Some(&target))));
             }
             Binding::QueryDecoder {
-                path, validator, ..
+                path,
+                groups,
+                validator,
+                ..
             } => {
                 if !matches!((self.p.decls.type_params(decl), sig.params),
                     ([param], [TypeId::STRING, state, insert])
@@ -4302,10 +4306,29 @@ end"
                         .then_some(decl)
                     })
                     .ok_or("expected an exported query path (String): List<String>")?;
+                let (fold, _, _, group) = exported(groups)?;
+                let types = &self.p.types;
+                if !matches!((self.p.decls.type_params(fold),group.params),
+                    ([t],[TypeId::STRING,segments,state,bytes,link])
+                    if opaque(*state,*t)
+                    && self.core_type(*segments, "core.type List")
+                    && types.args(*segments) == [TypeId::STRING]
+                    && self.matches_callback(*bytes, &[TypeId::STRING], TypeId::INT64)
+                    && self.core_type(group.result,"core.type Pair")
+                    && matches!(types.args(group.result), [result,field]
+                        if *result == *state && types.nullable_of(TypeId::STRING) == Some(*field)
+                        && self.matches_callback(*link, &[*state,TypeId::INT64,*field], *state)))
+                {
+                    return Err("expected a generic query group fold with Int64 byte offsets and nullable field names".into());
+                }
                 let mut code = profile
                     .template(include_str!("query_decoder.ex"))
                     .trim_end()
                     .replace("Temper.Portable.query_pairs", &target)
+                    .replace(
+                        "Temper.Portable.query_groups",
+                        &format!("{}.{}", self.root, self.names.get(fold)),
+                    )
                     .replace(
                         "Temper.Portable.query_path",
                         &format!("{}.{}", self.root, self.names.get(path_decl)),

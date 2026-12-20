@@ -10499,7 +10499,7 @@ fn elixir_query_encoder_requires_opaque_entries_and_fragments_without_plug() {
 fn elixir_query_bindings_check_decoder_ownership_and_opaque_types() {
     let source = include_str!("../../temper-be-elixir/examples/plug/src/query.temper");
     let maps = include_str!("../../temper-be-elixir/examples/plug/src/maps.temper");
-    let decoder = r#"{"kind":"query_decoder","module":"Temper.Query","function":"queryPairs","path":"queryPath"}"#;
+    let decoder = r#"{"kind":"query_decoder","module":"Temper.Query","function":"queryPairs","path":"queryPath","groups":"queryGroups"}"#;
     let fetch = r#"{"kind":"fetch_query","module":"Temper.Conn","function":"queryParams","query_module":"Temper.Query"}"#;
     with_library("elixir-query-contract", &[("maps.temper", maps)], |dir| {
         let reject = |code: &str, bindings: &str, reason: &str| {
@@ -10580,6 +10580,11 @@ fn elixir_query_bindings_check_decoder_ownership_and_opaque_types() {
             source,
             &both.replace("queryParams", "overlayMap"),
             "expected a generic query merge",
+        );
+        reject(
+            source,
+            &both.replace("queryGroups", "queryPairs"),
+            "expected a generic query group fold",
         );
         for path in ["queryPairs", "queryParams", "missing", "prependQueryRoot"] {
             reject(
@@ -11765,7 +11770,7 @@ fn elixir_parser_read_errors_require_matching_exception_bindings() {
                 {"kind":"form_parser","module":"Temper.Form","function":"parseForm","connection":"Temper.Conn","query_module":"Temper.Query"},
                 {"kind":"json_parser","module":"Temper.Json","function":"jsonParams","accepts":"acceptsJson","connection":"Temper.Conn"},
                 {"kind":"read_body","module":"Temper.Conn","function":"readBody"},
-                {"kind":"query_decoder","module":"Temper.Query","function":"queryPairs","path":"queryPath"},
+                {"kind":"query_decoder","module":"Temper.Query","function":"queryPairs","path":"queryPath","groups":"queryGroups"},
                 {"kind":"exception","module":"Temper.ConnectionFailure","function":"badRequestErrorDefaults"},
                 {"kind":"exception","module":"Temper.Slow","function":"timeoutErrorDefaults"},
                 {"kind":"exception","module":"Temper.Cause","function":"malformedRequest","render":{"field":"exception","status":400}},
@@ -11886,7 +11891,7 @@ fn elixir_form_parser_requires_exact_lazy_dispatch_and_checked_dependencies() {
     let source = include_str!("../../temper-be-elixir/examples/plug/src/body.temper");
     let query = include_str!("../../temper-be-elixir/examples/plug/src/query.temper");
     let maps = include_str!("../../temper-be-elixir/examples/plug/src/maps.temper");
-    let decoder = r#"{"kind":"query_decoder","module":"Temper.Query","function":"queryPairs","path":"queryPath"}"#;
+    let decoder = r#"{"kind":"query_decoder","module":"Temper.Query","function":"queryPairs","path":"queryPath","groups":"queryGroups"}"#;
     let read = r#"{"kind":"read_body","module":"Temper.Conn","function":"readBody"}"#;
     let parser = r#"{"kind":"form_parser","module":"Temper.Parser","function":"parseForm","connection":"Temper.Conn","query_module":"Temper.Query"}"#;
     with_library(

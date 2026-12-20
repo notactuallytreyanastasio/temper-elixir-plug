@@ -70,3 +70,22 @@ export let queryFields<E, I>(
 export let invalidUtf8Message(context: String, byte: Int): String {
   "invalid UTF-8 on ${context}, got byte ${byte}"
 }
+
+// Walk the parent groups in order. The host uses byte offsets into the
+// original key, including both brackets around each completed segment.
+export let queryGroups<D>(
+  root: String, segments: List<String>, initial: D,
+  bytes: fn (String): Int64, link: fn (D, Int64, String?): D,
+): Pair<D, String?> {
+  let start = new Pair<D, String?>(initial, root);
+  if (segments.isEmpty) { return start; }
+  let seed = new Pair(bytes(root), start);
+  let result = segments.reduceFrom(seed) { (cursor: Pair<Int64, Pair<D, String?>>, part: String): Pair<Int64, Pair<D, String?>> =>
+    let offset = cursor.key;
+    let entry = cursor.value;
+    let next = link(entry.key, offset, entry.value);
+    let field: String? = if (part == "") { null } else { part };
+    new Pair(offset + 2i64 + bytes(part), new Pair<D, String?>(next, field))
+  };
+  result.value
+}
