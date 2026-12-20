@@ -3033,6 +3033,7 @@ fn elixir_plug_string_and_branch_semantics() {
         }
         assert!(!text.contains("Plug.Conn"));
         assert!(text.contains("List.keydelete(headers, key, 0)"));
+        assert!(text.contains("(incoming ++ current)"));
         assert!(text.contains("[callback | callbacks]"));
         assert!(text.contains("Enum.reduce(callbacks, initial, & &1.(&2))"));
         assert!(text.contains("def run_steps(current, [], _, _), do: current"));
@@ -3044,7 +3045,7 @@ fn elixir_plug_string_and_branch_semantics() {
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 38 of 38\n"), "{out}{err}");
+            assert!(out.ends_with("Tests passed: 40 of 40\n"), "{out}{err}");
         }
     });
 }

@@ -15,3 +15,12 @@ export let deleteHeader(headers: List<Pair<String, String>>, key: String): List<
     }
   }
 }
+
+// Keep both lists in wire order, including every duplicate.
+export let prependHeaders(
+  current: List<Pair<String, String>>, incoming: List<Pair<String, String>>,
+): List<Pair<String, String>> {
+  let result = incoming.toListBuilder();
+  result.addAll(current);
+  result.toList()
+}

@@ -181,3 +181,14 @@ test("map updates preserve the original and replace duplicate keys") {
   assert(merged.getOr("unknown", 7) == 7);
   assert((merged["unknown"] orelse 9) == 9);
 }
+
+test("prepend keeps new and existing duplicate headers in wire order") {
+  let original = [new Pair("x", "old"), new Pair("x", "older")];
+  let result = prependHeaders(original, [new Pair("x", "new"), new Pair("y", "")]);
+  assert(result.length == 4);
+  assert(result[0].value == "new");
+  assert(result[1].key == "y");
+  assert(result[2].value == "old");
+  assert(result[3].value == "older");
+  assert(original.length == 2);
+}
