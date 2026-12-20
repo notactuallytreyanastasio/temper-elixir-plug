@@ -12,6 +12,28 @@ mod iodata;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+struct ReadErrors {
+    bad_request: String,
+    timeout: String,
+}
+
+impl ReadErrors {
+    fn emit(template: &str, errors: Option<&Self>) -> String {
+        template
+            .trim_end()
+            .replace(
+                ":temper_bad_request",
+                errors.map_or("Plug.BadRequestError", |e| e.bad_request.as_str()),
+            )
+            .replace(
+                ":temper_timeout",
+                errors.map_or("Plug.TimeoutError", |e| e.timeout.as_str()),
+            )
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct ExceptionProtocol {
     module: String,
     function: String,
@@ -123,6 +145,7 @@ enum Binding {
         callback: String,
     },
     PlugParsers {
+        too_large: Option<String>,
         module: String,
         function: String,
         connection: String,
@@ -135,6 +158,7 @@ enum Binding {
         accepts: String,
     },
     JsonParser {
+        read_errors: Option<ReadErrors>,
         module: String,
         function: String,
         accepts: String,
@@ -190,6 +214,7 @@ enum Binding {
         utils: String,
     },
     FormParser {
+        read_errors: Option<ReadErrors>,
         module: String,
         function: String,
         connection: String,
@@ -1244,7 +1269,47 @@ impl Generator<'_> {
             }
             functions.push(body);
         }
+        // Resolve after collecting all definitions so declaration order does
+        // not affect the parser. A module with exception/1 alone is insufficient.
+        let require_error = |owner: &str, name: &String, expected: i32| -> Result<(), String> {
+            if let Some(Binding::Exception { function, .. }) =
+                definitions.get(&(name, "exception".to_owned(), 1))
+            {
+                let (_, _, body, _) = self.exported_binding(m, function)?;
+                if let Some((code, _)) = self
+                    .exception_literal(body)
+                    .and_then(|item| self.literal_status(item))
+                    && code == expected
+                {
+                    return Ok(());
+                }
+            }
+            Err(format!(
+                "{FILE}: {owner} requires an exception binding with status {expected} in {name}"
+            ))
+        };
         for binding in &bindings {
+            match binding {
+                Binding::JsonParser {
+                    module,
+                    read_errors: Some(errors),
+                    ..
+                }
+                | Binding::FormParser {
+                    module,
+                    read_errors: Some(errors),
+                    ..
+                } => {
+                    require_error(module, &errors.bad_request, 400)?;
+                    require_error(module, &errors.timeout, 408)?;
+                }
+                Binding::PlugParsers {
+                    module,
+                    too_large: Some(name),
+                    ..
+                } => require_error(module, name, 413)?,
+                _ => {}
+            }
             if let Binding::PlugSsl {
                 module,
                 rewrite,
@@ -1965,12 +2030,18 @@ end"#
             .then(|| (code, self.p.strings.get(value)))
     }
 
-    fn exception_defaults(&self, body: temper_tmpl::NodeId, result: TypeId) -> Option<String> {
+    fn exception_literal(&self, body: temper_tmpl::NodeId) -> Option<temper_tmpl::NodeId> {
         let n = &self.p.nodes;
         let [stmt] = n.kids(body) else { return None };
         let Node::Return { value: Some(item) } = n.get(*stmt) else {
             return None;
         };
+        Some(item)
+    }
+
+    fn exception_defaults(&self, body: temper_tmpl::NodeId, result: TypeId) -> Option<String> {
+        let n = &self.p.nodes;
+        let item = self.exception_literal(body)?;
         if result == TypeId::STRING {
             let Node::StringLit { value } = n.get(item) else {
                 return None;
@@ -2653,6 +2724,7 @@ end"
                 return Ok((callback.clone(), 1, text));
             }
             Binding::PlugParsers {
+                too_large,
                 connection,
                 form_parser,
                 media,
@@ -2702,6 +2774,12 @@ end"
                         "Temper.Connection.fetch_query_params",
                         &format!("{connection}.fetch_query_params"),
                     )
+                    .replace(
+                        ":temper_too_large",
+                        too_large
+                            .as_deref()
+                            .unwrap_or("Plug.Parsers.RequestTooLargeError"),
+                    )
                     .replace(":temper_form", form_parser)
                     .replace(
                         "Temper.Media.content_type",
@@ -2719,6 +2797,7 @@ end"
                 return Ok(("call".into(), 2, format!("{code}\n\n{traversal}")));
             }
             Binding::JsonParser {
+                read_errors,
                 connection,
                 accepts,
                 ..
@@ -2736,13 +2815,13 @@ end"
                     );
                 }
                 let code = include_str!("json_parser.ex")
-                    .trim_end()
                     .replace("Temper.Connection", connection)
                     .replace("Temper.Portable.json_params", &target)
                     .replace(
                         "Temper.Portable.accepts_json",
                         &media_predicate(accepts, "JSON")?,
                     );
+                let code = ReadErrors::emit(&code, read_errors.as_ref());
                 return Ok(("parse".into(), 5, code));
             }
             Binding::PlugStatic {
@@ -2979,6 +3058,7 @@ end"
                 return Ok(("parse".into(), 5, code));
             }
             Binding::FormParser {
+                read_errors,
                 connection,
                 query_module,
                 ..
@@ -2995,9 +3075,9 @@ end"
                     return Err("expected exact form media type dispatch with one lazy reader and an opaque fallback".into());
                 }
                 let code = include_str!("form_parser.ex")
-                    .trim_end()
                     .replace("Temper.Connection", connection)
                     .replace("Temper.Decoder.decode", &format!("{query_module}.decode"));
+                let code = ReadErrors::emit(&code, read_errors.as_ref());
                 return Ok(("parse".into(), 5, code));
             }
             Binding::QueryPair { .. } => {

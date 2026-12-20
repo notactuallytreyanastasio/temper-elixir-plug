@@ -19,10 +19,10 @@ def parse(conn, "application", "x-www-form-urlencoded", _, {{mod, fun, args}, op
       {:error, :too_large, next}
 
     {:error, :timeout} ->
-      raise Plug.TimeoutError
+      raise :temper_timeout
 
     {:error, _} ->
-      raise Plug.BadRequestError
+      raise :temper_bad_request
   end
 end
 

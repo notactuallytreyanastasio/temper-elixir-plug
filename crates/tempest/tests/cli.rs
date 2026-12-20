@@ -4049,6 +4049,11 @@ fn elixir_plug_string_and_branch_semantics() {
                 "Missing.Multipart",
                 "multipart must name a multipart_parser",
             ),
+            (
+                r#""kind": "plug_parsers""#,
+                r#""kind": "plug_parsers", "too_large": "Temper.Plug.TimeoutError""#,
+                "requires an exception binding with status 413",
+            ),
             ("parserParams", "overlayMap", "expected four maps"),
             ("runSteps", "runPipeline", "expected generic parser steps"),
             ("parsesBody", "parserParams", "expected methods"),
@@ -9105,6 +9110,83 @@ fn elixir_adapter_queries_require_a_single_opaque_call() {
             );
         }
     });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_parser_read_errors_require_matching_exception_bindings() {
+    with_library(
+        "elixir-parser-errors",
+        &[
+            (
+                "body.temper",
+                include_str!("../../temper-be-elixir/examples/plug/src/body.temper"),
+            ),
+            (
+                "maps.temper",
+                include_str!("../../temper-be-elixir/examples/plug/src/maps.temper"),
+            ),
+            (
+                "query.temper",
+                include_str!("../../temper-be-elixir/examples/plug/src/query.temper"),
+            ),
+            (
+                "parsers.temper",
+                include_str!("../../temper-be-elixir/examples/plug/src/parsers.temper"),
+            ),
+            (
+                "exceptions.temper",
+                include_str!("../../temper-be-elixir/examples/plug/src/exceptions.temper"),
+            ),
+        ],
+        |dir| {
+            let root = Path::new(dir);
+            let build = |manifest: &serde_json::Value| {
+                fs::write(root.join("elixir.bindings.json"), manifest.to_string()).unwrap();
+                tempest(&["build", "-b", "elixir", "-w", dir])
+            };
+            let mut manifest = serde_json::json!([
+                {"kind":"form_parser","module":"Temper.Form","function":"parseForm","connection":"Temper.Conn","query_module":"Temper.Query"},
+                {"kind":"json_parser","module":"Temper.Json","function":"jsonParams","accepts":"acceptsJson","connection":"Temper.Conn"},
+                {"kind":"read_body","module":"Temper.Conn","function":"readBody"},
+                {"kind":"query_decoder","module":"Temper.Query","function":"queryPairs","path":"queryPath"},
+                {"kind":"exception","module":"Temper.ConnectionFailure","function":"badRequestErrorDefaults"},
+                {"kind":"exception","module":"Temper.Slow","function":"timeoutErrorDefaults"},
+                {"kind":"exception","module":"Temper.Plain","function":"notSentErrorDefaults"}
+            ]);
+            let file = root.join("temper.out/elixir/a/lib/bindings.ex");
+            let (code, out, err) = build(&manifest);
+            assert_eq!(code, 0, "{out}{err}");
+            let original = fs::read_to_string(&file).unwrap();
+            assert!(original.contains("raise Plug.TimeoutError"));
+            assert!(original.contains("raise(Plug.BadRequestError)"));
+            for i in [0, 1] {
+                manifest[i]["read_errors"] = serde_json::json!({"bad_request":"Temper.ConnectionFailure","timeout":"Temper.Slow"});
+                for (field, value, diagnostic) in [
+                    ("bad_request", "Temper.Slow", "status 400"),
+                    ("timeout", "Temper.Missing", "status 408"),
+                    ("timeout", "Temper.Plain", "status 408"),
+                    ("timeout", "Temper.Conn", "status 408"),
+                ] {
+                    let mut bad = manifest.clone();
+                    bad[i]["read_errors"][field] = value.into();
+                    let (code, out, err) = build(&bad);
+                    assert!(
+                        code != 0 && format!("{out}{err}").contains(diagnostic),
+                        "{out}{err}"
+                    );
+                }
+            }
+            let (code, out, err) = build(&manifest);
+            assert_eq!(code, 0, "{out}{err}");
+            assert_eq!(
+                fs::read_to_string(file).unwrap(),
+                original
+                    .replace("Plug.TimeoutError", "Temper.Slow")
+                    .replace("Plug.BadRequestError", "Temper.ConnectionFailure")
+            );
+        },
+    );
 }
 
 #[cfg(feature = "elixir")]

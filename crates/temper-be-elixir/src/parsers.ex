@@ -79,7 +79,7 @@ def call(conn, {parsers, pass, limit, validate}) do
             end
 
           {:error, :too_large, _} ->
-            raise Plug.Parsers.RequestTooLargeError
+            raise :temper_too_large
         end
     end
   else
