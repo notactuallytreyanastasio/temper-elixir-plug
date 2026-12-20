@@ -66,6 +66,11 @@ enum Binding {
         function: String,
         field: String,
     },
+    AdapterQuery {
+        module: String,
+        function: String,
+        callback: String,
+    },
     ReadBody {
         module: String,
         function: String,
@@ -266,6 +271,9 @@ impl Generator<'_> {
                     module, function, ..
                 }
                 | Binding::SendFile { module, function }
+                | Binding::AdapterQuery {
+                    module, function, ..
+                }
                 | Binding::ReadBody { module, function }
                 | Binding::PlugForward { module, function }
                 | Binding::PlugRun { module, function }
@@ -950,6 +958,7 @@ impl Generator<'_> {
                 | Binding::RunBeforeSend { .. }
                 | Binding::SendResp { .. }
                 | Binding::PlugRun { .. }
+                | Binding::AdapterQuery { .. }
                 | Binding::ReadBody { .. }
                 | Binding::PlugSession { .. }
                 | Binding::ConnMap { .. }
@@ -1134,6 +1143,31 @@ end"
                     "def {name}(%Plug.Conn{{}} = conn, {args}){guard} do\n  %{{conn | {field}: {target}(conn.{field}, {args})}}\nend"
                 );
                 return Ok((name.into(), sig.params.len(), text));
+            }
+            Binding::AdapterQuery { callback, .. } => {
+                let optional = match callback.as_str() {
+                    "get_peer_data" | "get_http_protocol" => false,
+                    "get_sock_data" | "get_ssl_data" => true,
+                    _ => return Err("expected a Plug metadata callback".into()),
+                };
+                if !self.forwards_query(self.p.decls.type_params(decl), &sig, params, body) {
+                    return Err(
+                        "expected a single query of the original opaque adapter state".into(),
+                    );
+                }
+                let call = format!("adapter.{callback}(state)");
+                let expr = if optional {
+                    format!(
+                        "if function_exported?(adapter, :{callback}, 1) do\n  {call}\nelse\n  raise \"{callback} not supported by #{{inspect(adapter)}}\"\nend"
+                    )
+                } else {
+                    call
+                };
+                let text = format!(
+                    "def {callback}(%Plug.Conn{{adapter: {{adapter, state}}}}) do\n{}\nend",
+                    indent(&expr)
+                );
+                return Ok((callback.clone(), 1, text));
             }
             Binding::ReadBody { .. } => {
                 if !self.reader_signature(self.p.decls.type_params(decl), &sig) {

@@ -2998,6 +2998,19 @@ fn elixir_plug_string_and_branch_semantics() {
         assert_eq!(adapters.matches("@behaviour Plug").count(), 3);
         assert!(adapters.contains("defmodule Temper.Plug.Session do"));
         assert!(adapters.contains("Temper.A.commit_session("));
+        for callback in [
+            "get_peer_data",
+            "get_http_protocol",
+            "get_sock_data",
+            "get_ssl_data",
+        ] {
+            assert!(adapters.contains(&format!("adapter.{callback}(state)")));
+            assert_eq!(
+                adapters.contains(&format!("function_exported?(adapter, :{callback}, 1)")),
+                matches!(callback, "get_sock_data" | "get_ssl_data")
+            );
+        }
+        assert!(!adapters.contains("Temper.A.query_adapter("));
         assert!(adapters.contains("case adapter.read_req_body(state, opts) do"));
         assert!(adapters.contains("{tag, data, %{conn | adapter: {adapter, next}}}"));
         assert!(!adapters.contains("Temper.A.read_body("));
@@ -3131,7 +3144,7 @@ fn elixir_plug_string_and_branch_semantics() {
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 72 of 72\n"), "{out}{err}");
+            assert!(out.ends_with("Tests passed: 74 of 74\n"), "{out}{err}");
         }
     });
 }
@@ -4586,6 +4599,52 @@ fn elixir_file_delivery_requires_a_proven_nul_check_and_matching_sender() {
                 &code,
                 &format!("{bindings},{extra}"),
                 &format!("send_file/{arity}"),
+            );
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_adapter_queries_require_a_single_opaque_call() {
+    let source = include_str!("../../temper-be-elixir/examples/plug/src/body.temper");
+    let binding = r#"{"kind":"adapter_query","module":"Temper.Conn","function":"queryAdapter","callback":"get_peer_data"}"#;
+    with_library("elixir-query", &[], |dir| {
+        for (code, manifest, reason) in [
+            (
+                source.replace("query(state)", "query(state); query(state)"),
+                binding.to_owned(),
+                "expected a single query",
+            ),
+            (
+                source.replace(
+                    "<S, R>(state: S, query: fn (S)",
+                    "<R>(state: Int, query: fn (Int)",
+                ),
+                binding.to_owned(),
+                "expected a single query",
+            ),
+            (
+                source.to_owned(),
+                binding.replace("get_peer_data", "send_resp"),
+                "expected a Plug metadata callback",
+            ),
+            (
+                source.to_owned(),
+                format!("{binding},{binding}"),
+                "duplicate definition",
+            ),
+        ] {
+            fs::write(Path::new(dir).join("body.temper"), code).unwrap();
+            fs::write(
+                Path::new(dir).join("elixir.bindings.json"),
+                format!("[{manifest}]"),
+            )
+            .unwrap();
+            let (status, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert!(
+                status != 0 && format!("{out}{err}").contains(reason),
+                "{reason}: {out}{err}"
             );
         }
     });

@@ -1,9 +1,51 @@
-//! Specialize a single request-body adapter call. The adapter chooses
+//! Specialize single adapter calls. For body reads the adapter chooses
 //! whether to resume, so no connection update occurs on the error path.
 use crate::translate::Generator;
 use temper_tmpl::{DeclId, Kids, Node, NodeId, Signature, TypeData, TypeId};
 
 impl Generator<'_> {
+    pub(super) fn forwards_query(
+        &self,
+        types: &[DeclId],
+        sig: &Signature<'_>,
+        params: Kids,
+        body: NodeId,
+    ) -> bool {
+        use Node::*;
+        let n = &self.p.nodes;
+        let ([s, r], [state, query], [input, callback], [ret]) =
+            (types, sig.params, n.list(params), n.kids(body))
+        else {
+            return false;
+        };
+        let opaque =
+            |ty, p| matches!(self.p.types.get(ty), TypeData::TypeParam {decl} if decl == p);
+        let (Param { decl: payload }, Param { decl: function }, Return { value: Some(expr) }) =
+            (n.get(*input), n.get(*callback), n.get(*ret))
+        else {
+            return false;
+        };
+        let CallValue {
+            callee,
+            args,
+            may_bubble: false,
+        } = n.get(expr)
+        else {
+            return false;
+        };
+        types.iter().all(|&p| self.p.decls.supers(p).is_empty())
+            && opaque(*state, *s)
+            && opaque(sig.result, *r)
+            && self.p.types.signature(*query).is_some_and(|q| {
+                !q.bubbles
+                    && !q.optional.iter().any(|&opt| opt)
+                    && q.params == [*state]
+                    && q.result == sig.result
+            })
+            && matches!(n.get(callee), Local{local} if local == function)
+            && matches!(n.list(args), [arg] if matches!(n.get(*arg), Local{local} if local == payload))
+    }
+
     pub(super) fn reader_signature(&self, params: &[DeclId], sig: &Signature<'_>) -> bool {
         let ([c, s, o, r], [conn, state, opts, read, advance]) = (params, sig.params) else {
             return false;

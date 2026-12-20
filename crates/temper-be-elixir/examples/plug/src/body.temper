@@ -8,3 +8,8 @@ export let readBody<C, S, O, R>(
   let update: fn (S): C = fn (next: S): C { advance(conn, next) };
   read(state, options, update)
 }
+
+// Metadata queries observe the adapter payload without advancing it.
+export let queryAdapter<S, R>(state: S, query: fn (S): R): R {
+  query(state)
+}

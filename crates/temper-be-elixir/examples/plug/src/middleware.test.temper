@@ -348,3 +348,8 @@ test("body reads return a new connection only through the supplied continuation"
   assert(readBody<Int, Int, Int, Int>(100, 10, 2, partial, advance) == 112);
   assert(readBody<Int, Int, Int, Int>(100, 10, 2, failed, advance) == -1);
 }
+
+test("adapter queries can return a different type from the payload") {
+  let protocol: fn (Int): String = fn (version: Int): String { "HTTP/${version}" };
+  assert(queryAdapter<Int, String>(2, protocol) == "HTTP/2");
+}

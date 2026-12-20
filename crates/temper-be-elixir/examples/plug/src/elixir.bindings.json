@@ -1,5 +1,21 @@
 [
   {
+    "kind": "adapter_query", "module": "Temper.Plug.Conn",
+    "function": "queryAdapter", "callback": "get_peer_data"
+  },
+  {
+    "kind": "adapter_query", "module": "Temper.Plug.Conn",
+    "function": "queryAdapter", "callback": "get_sock_data"
+  },
+  {
+    "kind": "adapter_query", "module": "Temper.Plug.Conn",
+    "function": "queryAdapter", "callback": "get_ssl_data"
+  },
+  {
+    "kind": "adapter_query", "module": "Temper.Plug.Conn",
+    "function": "queryAdapter", "callback": "get_http_protocol"
+  },
+  {
     "kind": "read_body", "module": "Temper.Plug.Conn", "function": "readBody"
   },
   {
