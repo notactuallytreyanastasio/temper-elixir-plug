@@ -30,8 +30,9 @@ compiler path supplied in `TEMPER`.
 It checks SHA-256 digests of nine Hex archives and the upstream source
 archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
-loads the compiled middleware application and runs its 152 generated tests
+loads the compiled middleware application and runs its 153 generated tests
 plus three [Cowboy checks](cowboy_cases.exs), five [router checks](router_cases.exs), two [MIME checks](mime_cases.exs),
+two [multipart budget checks](multipart_budget_cases.exs),
 three [multipart body checks](multipart_body_cases.exs),
 four [multipart header checks](multipart_header_cases.exs),
 three [multipart builder checks](multipart_builder_cases.exs),
@@ -48,8 +49,8 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 67 tests include the same three Cowboy checks, five router checks,
-two MIME checks, fourteen multipart checks, seventeen CSRF checks, seventeen Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
+status overrides for 418 and 998. Its 69 tests include the same three Cowboy checks, five router checks,
+two MIME checks, sixteen multipart checks, seventeen CSRF checks, seventeen Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
 `Code.with_diagnostics/1`, checks the warning and checks that execution
@@ -1261,7 +1262,7 @@ default to `true` when Plug's configuration is absent.
 | `:plug_multipart.boundary/0` | multipartBoundary | Encode 48 random bytes with standard Base64 |
 | `:plug_multipart.parse_headers/2` | multipartHeaders | Match boundaries and parse raw binary fields |
 | `:plug_multipart.parse_body/2` | multipartBody | Search and split raw binary chunks and retain incomplete delimiters |
-| Plug.Parsers.MULTIPART.init/1, parse/5, multipart_to_params/3 | acceptsMultipart, multipartField, readWhile | Select fields and files, stream bytes and assemble parameters with the generated decoder |
+| Plug.Parsers.MULTIPART.init/1, parse/5, multipart_to_params/3 | acceptsMultipart, multipartField, multipartBudget, readWhile | Select fields and files, stream bytes and assemble parameters with the generated decoder |
 | Plug.Parsers.URLENCODED.init/1, parse/5 | parseForm | Check the media type, call the configured reader and decode successful bodies with the generated query module |
 | Plug.Conn.Query.encode/1,2 | queryFields | Build field paths in Temper and convert nested iodata to a binary at the boundary |
 | Plug.Conn.Query.decode/1,2,3,4 | queryPairs | Split raw pairs before form decoding and validate UTF-8 with native binary patterns |
@@ -2721,7 +2722,16 @@ before passing opaque host values into generated code.
   filenames skip the part. Only a lowercase `utf-8''` prefix triggers
   percent decoding. Files stream to paths managed by `Temper.Plug.Upload` and
   close in an `after` clause. Text fields accumulate as reversed chunks
-  and flatten once for validation. The final byte budget must be positive.
+  and flatten once for validation.
+  The required `budget` entry names a Temper predicate with signature
+  `(Int64, Boolean): Boolean`. The parser calls it with `false` before
+  accepting a chunk or starting another part and `true` before conversion.
+  An exact fit still appends the chunk and permits the next part, so a
+  malformed field or filename can raise before the size error. Conversion
+  requires a positive balance. Elixir subtracts byte counts at full precision
+  and clamps only the predicate input to the signed 64-bit range.
+  [Pipeline tests](multipart_budget_cases.exs) compare both consumers with
+  Plug for binary uploads, UTF-8 validation and limits up to 2⁸⁰ bytes.
   Custom converters receive parts in reverse order, including unnamed
   fields. The default converter restores wire order and skips unnamed
   fields before query assembly. The dispatcher's optional `multipart`
