@@ -890,6 +890,16 @@
       "to_change_id": "d09376a7-0328-461f-a8c6-c97e98c6b6bb",
       "weight": 1.0
     },
+    "1bbc9bd4324757fac3d8": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:47:05.362216999+00:00",
+      "edge_id": "1bbc9bd4324757fac3d8",
+      "edge_type": "leads_to",
+      "from_change_id": "be98d8f4-4c12-4df4-a193-feee02917cf2",
+      "rationale": "Close the gap between test adapter observations and server-side failure over sockets",
+      "to_change_id": "f08efac6-5ee6-4400-9c3a-7d5f9736cba6",
+      "weight": 1.0
+    },
     "1bc7a4bac0c2848570b1": {
       "author": "Codex",
       "created_at": "2026-12-20T02:49:02.124633662+00:00",
@@ -2288,6 +2298,16 @@
       "from_change_id": "3684c1d4-728e-45e9-bd13-3711567c918e",
       "rationale": "Needed by the shared map fixture and checked against interpreter behavior",
       "to_change_id": "868a1118-66aa-4c16-9eb9-7f90988bcff8",
+      "weight": 1.0
+    },
+    "48efe857102884ea2c72": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:44:04.238528543+00:00",
+      "edge_id": "48efe857102884ea2c72",
+      "edge_type": "leads_to",
+      "from_change_id": "a72605ec-189d-484f-92d9-5b58ca7fa903",
+      "rationale": "Exercise producer failure after headers, binary data and empty iodata",
+      "to_change_id": "4889d13a-f6e3-4675-a305-a6778c6ceb7b",
       "weight": 1.0
     },
     "49d2282421b53086460f": {
@@ -5060,6 +5080,16 @@
       "to_change_id": "f48c5499-f305-4c94-b7e7-9038b8713695",
       "weight": 1.0
     },
+    "a005d86b00d71b76bd57": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:45:29.391411745+00:00",
+      "edge_id": "a005d86b00d71b76bd57",
+      "edge_type": "leads_to",
+      "from_change_id": "4889d13a-f6e3-4675-a305-a6778c6ceb7b",
+      "rationale": "Compare halting a source on error return with unwinding its exception",
+      "to_change_id": "168d4cdb-c245-4fb4-80a6-dde39dd75091",
+      "weight": 1.0
+    },
     "a0b27d4e86bc3e837f4f": {
       "author": "Codex",
       "created_at": "2026-12-20T00:13:02.449318470+00:00",
@@ -7030,6 +7060,16 @@
       "to_change_id": "2e992418-10fb-4ec4-a6f6-2111c012fd40",
       "weight": 1.0
     },
+    "e298864ed48fd7104a16": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:47:03.982555694+00:00",
+      "edge_id": "e298864ed48fd7104a16",
+      "edge_type": "leads_to",
+      "from_change_id": "168d4cdb-c245-4fb4-80a6-dde39dd75091",
+      "rationale": "Verify producer and transport cases in both consumers",
+      "to_change_id": "be98d8f4-4c12-4df4-a193-feee02917cf2",
+      "weight": 1.0
+    },
     "e2bf4bded3730edd427b": {
       "author": "Codex",
       "created_at": "2026-12-20T18:22:48.079827062+00:00",
@@ -8822,6 +8862,19 @@
       "status": "completed",
       "title": "Represent multipart reads as an explicit cursor passed through Temper readWhile",
       "updated_at": "2026-12-20T02:52:44.956494232+00:00"
+    },
+    "168d4cdb-c245-4fb4-80a6-dde39dd75091": {
+      "author": "Codex",
+      "change_id": "168d4cdb-c245-4fb4-80a6-dde39dd75091",
+      "created_at": "2026-12-20T19:45:28.817617112+00:00",
+      "description": "Reject the first or second nonempty chunk with closed or timeout. Check the returned error, exact bytes of rejected data, unread count at cleanup and original sent notification position. Producer failure takes the handler path and requeues the notification.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Distinguish adapter error returns from failing producers",
+      "updated_at": "2026-12-20T19:45:28.817617112+00:00"
     },
     "1719be4e-98a6-40cf-9ea7-d0edb23e698b": {
       "author": "Codex",
@@ -10954,6 +11007,19 @@
       "status": "completed",
       "title": "Verify four new shared cases and warning-free Myers diff",
       "updated_at": "2026-12-20T10:48:56.763780284+00:00"
+    },
+    "4889d13a-f6e3-4675-a305-a6778c6ceb7b": {
+      "author": "Codex",
+      "change_id": "4889d13a-f6e3-4675-a305-a6778c6ceb7b",
+      "created_at": "2026-12-20T19:44:03.619378846+00:00",
+      "description": "The test adapter accumulates streamed bytes in resp_body without producing a sent_resp entry. Compare each GET and HEAD snapshot, headers, callback order, sent notification, original failure and ETS release. Actual network transport has separate Cowboy checks.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Observe chunked responses on the connection and distinguish normal sends",
+      "updated_at": "2026-12-20T19:44:03.619378846+00:00"
     },
     "48934774-f8d2-4ab3-a945-4e02abf53e4c": {
       "author": "Codex",
@@ -15124,9 +15190,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Compare streamed response failures and cleanup across Plug consumers",
-      "updated_at": "2026-12-20T19:42:12.703571738+00:00"
+      "updated_at": "2026-12-20T19:47:04.294357358+00:00"
     },
     "a7271fdc-f1a7-4834-a288-56252c7c085c": {
       "author": "Codex",
@@ -16035,6 +16101,20 @@
       "status": "completed",
       "title": "Admit default-start prefix comparisons on pure operands in short-circuiting list predicates",
       "updated_at": "2026-12-20T05:56:02.732946457+00:00"
+    },
+    "be98d8f4-4c12-4df4-a193-feee02917cf2": {
+      "author": "Codex",
+      "change_id": "be98d8f4-4c12-4df4-a193-feee02917cf2",
+      "created_at": "2026-12-20T19:47:03.650399690+00:00",
+      "description": "Host 283 and native 120 tests pass with warnings as errors. Eighteen producer failures and four simulated write errors match Plug 1.18.1, including partial binary snapshots, HEAD suppression, sent notification order, unread counts and cleanup. No new network behavior claimed.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "42871e1fffb1019f8ccaa613e14aee7f0c62cc51"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify 1056 pipeline scenarios in each Mix consumer",
+      "updated_at": "2026-12-20T19:47:04.549236278+00:00"
     },
     "bf0b77c5-c210-4f12-b5f9-fe20099fce9a": {
       "author": "Codex",
@@ -18172,6 +18252,19 @@
       "status": "completed",
       "title": "Emit and check all required and optional Plug behaviour callbacks",
       "updated_at": "2026-12-20T13:48:37.680620756+00:00"
+    },
+    "f08efac6-5ee6-4400-9c3a-7d5f9736cba6": {
+      "author": "Codex",
+      "change_id": "f08efac6-5ee6-4400-9c3a-7d5f9736cba6",
+      "created_at": "2026-12-20T19:47:04.914223308+00:00",
+      "description": "Extend the existing Cowboy stream tests with a gated failure after the client has received the first binary response chunk. Compare visible bytes, termination, worker cleanup and subsequent request viability for HTTP/1.1 and HTTP/2 across upstream and generated libraries.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Compare wire behavior after server-side chunk producer failure",
+      "updated_at": "2026-12-20T19:47:04.914223308+00:00"
     },
     "f0c76992-e938-48f1-9dad-22fd2ad753fa": {
       "author": "Codex",
