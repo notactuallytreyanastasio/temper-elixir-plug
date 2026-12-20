@@ -126,7 +126,14 @@ defmodule CowboyHTTPTest do
 
           http2_connection(scheme, transport, client, port, fn first, headers ->
             http2_connection(scheme, transport, client, port, fn second, ^headers ->
-              shutdown_with_uploads(first, second, headers, adapter, ref)
+              shutdown_with_uploads(
+                first,
+                second,
+                headers,
+                adapter,
+                ref,
+                {transport, client, port}
+              )
             end)
           end)
         else
@@ -498,12 +505,16 @@ defmodule CowboyHTTPTest do
 
   defp stream(transport, client, port, framing, payload) do
     with_stream(transport, client, port, framing, payload, fn socket, tail ->
-      :ok = transport.send(socket, tail)
-      size = Integer.to_string(byte_size(payload) + 2, 16)
-
-      assert read(transport, socket, "") ==
-               <<size::binary, "\r\n", payload::binary, 0, 255, "\r\n0\r\n\r\n">>
+      finish_stream(transport, socket, tail, payload)
     end)
+  end
+
+  defp finish_stream(transport, socket, tail, payload) do
+    :ok = transport.send(socket, tail)
+    size = Integer.to_string(byte_size(payload) + 2, 16)
+
+    assert read(transport, socket, "") ==
+             <<size::binary, "\r\n", payload::binary, 0, 255, "\r\n0\r\n\r\n">>
   end
 
   def observe_stream(_event, _measurements, %{worker: worker}, {observer, ref}) do
@@ -695,21 +706,34 @@ defmodule CowboyHTTPTest do
     assert {:error, :closed} = transport.recv(socket, 1, 5000)
   end
 
-  defp shutdown_with_uploads(first, second, headers, adapter, listener) do
+  defp shutdown_with_uploads(first, second, headers, adapter, listener, {transport, client, port}) do
     {a, _} = upload_a = pending_upload(first, headers)
     {b, _} = upload_b = pending_upload(second, headers)
     refute a == b
 
-    shutdown = Task.async(fn -> apply(adapter, :shutdown, [listener]) end)
-    expect_shutdown(first)
-    expect_shutdown(second)
-    assert Process.alive?(a) and Process.alive?(b)
+    observe_upload(fn ref ->
+      payload = "third"
 
-    finish_upload(first, upload_a, "first")
-    assert Process.alive?(b)
-    assert Task.yield(shutdown, 0) == nil
-    finish_upload(second, upload_b, "second")
-    assert :ok = Task.await(shutdown, 5000)
+      with_stream(transport, client, port, :chunked, payload, "keep-alive", fn socket, tail ->
+        {worker, monitor} = monitor_upload(ref)
+        shutdown = Task.async(fn -> apply(adapter, :shutdown, [listener]) end)
+        expect_shutdown(first)
+        expect_shutdown(second)
+        assert Process.alive?(a) and Process.alive?(b)
+
+        finish_upload(first, upload_a, "first")
+        assert Process.alive?(b)
+        assert Task.yield(shutdown, 0) == nil
+        finish_upload(second, upload_b, "second")
+
+        # HTTP/1.1 keeps the listener busy after both HTTP/2 sockets close.
+        assert Process.alive?(worker)
+        assert Task.yield(shutdown, 0) == nil
+        finish_stream(transport, socket, tail, payload)
+        assert_receive {:DOWN, ^monitor, :process, ^worker, :normal}, 5000
+        assert :ok = Task.await(shutdown, 5000)
+      end)
+    end)
   end
 
   # Use a separate listener so the short grace period never affects a
@@ -817,7 +841,7 @@ defmodule CowboyHTTPTest do
     end
   end
 
-  defp with_stream(transport, client, port, framing, payload, on_echo) do
+  defp with_stream(transport, client, port, framing, payload, connection \\ "close", on_echo) do
     {header, head, tail} =
       case framing do
         :fixed ->
@@ -832,7 +856,7 @@ defmodule CowboyHTTPTest do
     try do
       :ok =
         transport.send(socket, [
-          "POST /stream HTTP/1.1\r\nhost: localhost\r\nconnection: close\r\n",
+          "POST /stream HTTP/1.1\r\nhost: localhost\r\nconnection: #{connection}\r\n",
           "content-type: application/octet-stream\r\n#{header}\r\n\r\n",
           head
         ])
@@ -840,6 +864,7 @@ defmodule CowboyHTTPTest do
       {headers, prefix} = read_headers(transport, socket, "")
       ["HTTP/1.1 200 OK" | fields] = :binary.split(headers, "\r\n", [:global])
       assert "transfer-encoding: chunked" in fields
+      if connection == "keep-alive", do: refute("connection: close" in fields)
       assert "content-type: application/octet-stream" in fields
       refute Enum.any?(fields, &String.starts_with?(&1, "content-length:"))
 
