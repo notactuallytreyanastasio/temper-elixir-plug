@@ -1,9 +1,17 @@
-//! Lower postfix local updates inside eager expressions to statements.
+//! Lower postfix local updates inside expressions to statements.
 //! Elixir rebindings in one argument are not visible to sibling arguments.
 use temper_tmpl::{Builder, DeclId, DeclKind, Node, NodeId, Program, analysis::walk};
 
 enum Step {
     Snapshot(NodeId, DeclId),
+    ShortCircuit {
+        expr: NodeId,
+        owner: DeclId,
+        left: NodeId,
+        right: NodeId,
+        is_or: bool,
+        taken: Vec<Step>,
+    },
     Update {
         expr: NodeId,
         save: NodeId,
@@ -60,6 +68,23 @@ fn plan(p: &Program, id: NodeId, steps: &mut Vec<Step>) -> Option<DeclId> {
             });
             Some(p.decls.get(old).owner)
         }
+        And { left, right } | Or { left, right } => {
+            // Only the left operand runs unconditionally. Keep the right
+            // operand's plan isolated until the branch has been selected.
+            let mut taken = Vec::new();
+            let scope = plan(p, right, &mut taken);
+            if let Some(owner) = scope {
+                steps.push(Step::ShortCircuit {
+                    expr: id,
+                    owner,
+                    left,
+                    right,
+                    is_or: matches!(n.get(id), Or { .. }),
+                    taken,
+                });
+            }
+            plan(p, left, steps).or(scope)
+        }
         Op { .. }
         | CallMethod { .. }
         | CallFunction { .. }
@@ -96,6 +121,56 @@ fn plan(p: &Program, id: NodeId, steps: &mut Vec<Step>) -> Option<DeclId> {
     }
 }
 
+fn emit(b: &mut Builder, steps: impl Iterator<Item = Step>, out: &mut Vec<NodeId>) {
+    for step in steps {
+        match step {
+            Step::Update {
+                expr,
+                save,
+                update,
+                result,
+            } => {
+                out.extend([save, update]);
+                b.replace_with(expr, result);
+            }
+            Step::ShortCircuit {
+                expr,
+                owner,
+                left,
+                right,
+                is_or,
+                taken,
+            } => {
+                let ty = b.program().nodes.ty(expr);
+                let name = b.declare_made(DeclKind::Local, &["condition"], owner, ty);
+                let fallback = b.bool_lit(is_or);
+                out.push(b.let_stmt(name, Some(fallback)));
+                let mut arm = vec![];
+                emit(b, taken.into_iter().rev(), &mut arm);
+                arm.push(b.assign(name, right));
+                let branch = b.block(&arm);
+                let test = if is_or {
+                    let skip = b.block(&[]);
+                    b.if_stmt(left, skip, Some(branch))
+                } else {
+                    b.if_stmt(left, branch, None)
+                };
+                out.push(test);
+                let read = b.local(name);
+                b.replace_with(expr, read);
+            }
+            Step::Snapshot(expr, owner) => {
+                let ty = b.program().nodes.ty(expr);
+                let name = b.declare_made(DeclKind::Local, &["before"], owner, ty);
+                let original = b.moved(expr);
+                out.push(b.let_stmt(name, Some(original)));
+                let read = b.local(name);
+                b.replace_with(expr, read);
+            }
+        }
+    }
+}
+
 pub fn lower(p: Program) -> Program {
     let mut blocks = Vec::new();
     let mut needed = false;
@@ -129,27 +204,7 @@ pub fn lower(p: Program) -> Program {
                 }
                 _ => {}
             }
-            for step in steps.drain(..).rev() {
-                match step {
-                    Step::Update {
-                        expr,
-                        save,
-                        update,
-                        result,
-                    } => {
-                        out.extend([save, update]);
-                        b.replace_with(expr, result);
-                    }
-                    Step::Snapshot(expr, owner) => {
-                        let ty = b.program().nodes.ty(expr);
-                        let name = b.declare_made(DeclKind::Local, &["before"], owner, ty);
-                        let original = b.moved(expr);
-                        out.push(b.let_stmt(name, Some(original)));
-                        let read = b.local(name);
-                        b.replace_with(expr, read);
-                    }
-                }
-            }
+            emit(&mut b, steps.drain(..).rev(), &mut out);
             out.push(stmt);
         }
         if out.len() != stmts.len() {

@@ -4626,6 +4626,48 @@ test("postfix updates preserve operand order and branch scope") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_postfix_updates_respect_short_circuiting() {
+    let source = r#"
+let observe(log: StringBuilder, x: Int): Int { log.append("${x}"); x }
+export let gated(enabled: Boolean): Int {
+  var i = 0;
+  let hit = enabled && i++ == 0;
+  if (hit) { i } else { i + 10 }
+}
+test("a skipped increment does not change the result or the counter") {
+  assert(gated(false) == 10);
+  assert(gated(true) == 1);
+}
+export let either(skip: Boolean, log: StringBuilder): Int {
+  var i = 0;
+  let hit = i++ == 0 && (skip || observe(log, i++) == 1);
+  if (hit) { i } else { i + 10 }
+}
+test("short circuit observes effects only on the selected path") {
+  let log = new StringBuilder();
+  assert(either(true, log) == 1);
+  assert(either(false, log) == 2);
+  assert(log.toString() == "1");
+}
+"#;
+    with_library(
+        "elixir-short-circuit",
+        &[("conditions.temper", source)],
+        |dir| {
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let (code, out, err) =
+                    tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                assert_eq!(code, 0, "{out}{err}");
+                assert!(out.ends_with("Tests passed: 4 of 4\n"), "{out}{err}");
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_discarded_assignments_keep_nested_loop_outputs() {
     let source = r#"
 export let nested(enabled: Boolean, log: StringBuilder): Int {
