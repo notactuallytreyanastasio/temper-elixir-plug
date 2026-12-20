@@ -25,7 +25,7 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 101 generated tests
+loads the compiled middleware application and runs its 102 generated tests
 plus twelve integration tests covering both generated and reference transports,
 error handling, binary file ranges, nested routing, pipeline dispatch, structured JSON, buffered multipart
 reads, streamed uploads, supervised shutdown, form decoding with path precedence and an ETS
@@ -87,7 +87,7 @@ still run concurrently.
 | conn/wrapper_error_test.exs | 2 | All tests including throw and exit |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 469 tests and 76 doctests are separate from the 177 local comparisons.
+These 469 tests and 76 doctests are separate from the 178 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
 `Plug.Conn.Query.decode_pair/2` directly. The selection omits three test files, the 13 SSL configuration tests and
@@ -1252,6 +1252,32 @@ before passing opaque host values into generated code.
   The example points to `Temper.Plug.Conn.Status`. Omitting the field
   preserves the previous upstream status lookup.
   Body validation accepts binaries and lists without flattening iodata.
+
+  The optional `cookie_overflow` field selects a Temper predicate on the
+  byte count of the entire encoded cookie, including its attributes.
+
+  ```temper
+  export let cookieOverflow(encodedBytes: Int64): Boolean {
+    encodedBytes > 4096i64
+  }
+  ```
+
+  The compiler derives the largest accepted count from the comparison.
+  Both the guard and diagnostic use this value. The default for manifests
+  without a predicate is 4096 bytes.
+
+  ```elixir
+  defp verify_cookie!(cookie, key) when byte_size(cookie) > 4096 do
+    raise Plug.Conn.CookieOverflowError,
+          "cookie named #{inspect(key)} exceeds maximum size of 4096 bytes"
+  end
+  ```
+
+  A direct comparison such as `4097i64 <= encodedBytes` generates the
+  same guard. Arithmetic, extra statements and negative limits are rejected.
+  The adapter probe compares 4096 and 4097 encoded bytes against Plug,
+  including Unicode, invalid UTF-8 and a trailing newline. Overflow takes
+  precedence over control-byte validation and prevents delivery.
 
   The compiler's [Elixir template](../../src/send_resp.ex) checks the
   state after callbacks, merges cookies using the configured encoder, checks
