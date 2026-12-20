@@ -111,6 +111,8 @@ defmodule CowboyHTTPTest do
                      {"HTTP/1.1 201 Created", "42:hello world"}
           end
 
+          http2_reset(scheme, transport, client, port)
+
           assert post(transport, client, port, "/bad-query") ==
                    {"HTTP/1.1 400 Bad Request", "bad query"}
         end
@@ -134,7 +136,7 @@ defmodule CowboyHTTPTest do
     send(observer, {ref, worker})
   end
 
-  defp disconnect(transport, client, port, framing) do
+  defp observe_upload(run) do
     ref = make_ref()
 
     :ok =
@@ -146,19 +148,134 @@ defmodule CowboyHTTPTest do
       )
 
     try do
+      run.(ref)
+    after
+      :ok = :telemetry.detach(ref)
+    end
+  end
+
+  defp disconnect(transport, client, port, framing) do
+    observe_upload(fn ref ->
       # Monitor before with_stream closes the socket. Neither the remaining
       # content-length bytes nor the terminal chunk reach the server.
       {worker, monitor} =
         with_stream(transport, client, port, framing, <<0, 13, 10, 128>>, fn _, _ ->
-          assert_receive {^ref, worker}, 5000
-          monitor = Process.monitor(worker)
-          assert Process.alive?(worker)
-          {worker, monitor}
+          monitor_upload(ref)
         end)
 
       assert_receive {:DOWN, ^monitor, :process, ^worker, :shutdown}, 5000
+    end)
+  end
+
+  defp monitor_upload(ref) do
+    assert_receive {^ref, worker}, 5000
+    monitor = Process.monitor(worker)
+    assert Process.alive?(worker)
+    {worker, monitor}
+  end
+
+  defp http2_reset(scheme, transport, client, port) do
+    opts = if scheme == :https, do: [alpn_advertised_protocols: ["h2"]], else: []
+
+    {:ok, socket} =
+      transport.connect(@localhost, port, [:binary, active: false] ++ client ++ opts, 5000)
+
+    try do
+      if scheme == :https, do: assert({:ok, "h2"} = :ssl.negotiated_protocol(socket))
+      conn = {transport, socket}
+
+      headers = [
+        {":method", "POST"},
+        {":scheme", Atom.to_string(scheme)},
+        {":authority", "localhost"}
+      ]
+
+      {upload, encoder} =
+        :cow_hpack.encode(
+          headers ++ [{":path", "/stream"}, {"content-type", "application/octet-stream"}]
+        )
+
+      decoder =
+        observe_upload(fn ref ->
+          :ok =
+            transport.send(socket, [
+              "PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n",
+              :cow_http2.settings(%{initial_window_size: 0}),
+              :cow_http2.headers(1, :nofin, upload),
+              :cow_http2.data(1, :nofin, <<0, 255>>)
+            ])
+
+          assert {:headers, 1, :nofin, :head_fin, block} = next_frame(conn)
+          {fields, decoder} = :cow_hpack.decode(block)
+          assert {":status", "200"} in fields
+          {worker, monitor} = monitor_upload(ref)
+
+          # The router has queued its echo. Synchronize with Cowboy without
+          # relying on a sleep or a negative socket timeout.
+          :ok = transport.send(socket, :cow_http2.ping(42))
+          assert {:ping_ack, 42} = next_frame(conn)
+          :ok = transport.send(socket, :cow_http2.window_update(1, 2))
+          assert {:data, 1, :nofin, <<0, 255>>} = next_frame(conn)
+
+          :ok = transport.send(socket, :cow_http2.rst_stream(1, :cancel))
+          assert_receive {:DOWN, ^monitor, :process, ^worker, :shutdown}, 5000
+          decoder
+        end)
+
+      # Keep both HPACK tables and the socket across the stream reset.
+      {form, _} =
+        :cow_hpack.encode(
+          headers ++
+            [{":path", "/echo/42"}, {"content-type", "application/x-www-form-urlencoded"}],
+          encoder
+        )
+
+      :ok =
+        transport.send(socket, [
+          :cow_http2.headers(3, :nofin, form),
+          :cow_http2.window_update(3, 1024),
+          :cow_http2.data(3, :fin, "message=hello+world")
+        ])
+
+      assert {:headers, 3, :nofin, :head_fin, block} = next_frame(conn)
+      {fields, _} = :cow_hpack.decode(block, decoder)
+      assert {":status", "201"} in fields
+      assert {:data, 3, :fin, "42:hello world"} = next_frame(conn)
     after
-      :ok = :telemetry.detach(ref)
+      transport.close(socket)
+    end
+  end
+
+  # Read one complete frame regardless of TCP or TLS record boundaries.
+  defp next_frame({transport, socket} = conn) do
+    assert {:ok, <<length::24, _::48>> = header} = transport.recv(socket, 9, 5000)
+
+    payload =
+      if length == 0 do
+        ""
+      else
+        assert {:ok, bytes} = transport.recv(socket, length, 5000)
+        bytes
+      end
+
+    assert {:ok, frame, ""} = :cow_http2.parse(header <> payload)
+
+    case frame do
+      {:settings, _} ->
+        :ok = transport.send(socket, :cow_http2.settings_ack())
+        next_frame(conn)
+
+      :settings_ack ->
+        next_frame(conn)
+
+      {:window_update, _} ->
+        next_frame(conn)
+
+      {:window_update, _, _} ->
+        next_frame(conn)
+
+      other ->
+        other
     end
   end
 
