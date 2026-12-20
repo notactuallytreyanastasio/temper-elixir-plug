@@ -25,7 +25,7 @@ Run `./verify.sh` after building to reproduce the Linux CI checks.
 It checks SHA-256 digests of four Hex archives and the upstream source
 archive, compiles a temporary Mix consumer with local path dependencies,
 then runs local comparisons and both upstream variants. The consumer
-loads the compiled middleware application and runs its 105 generated tests
+loads the compiled middleware application and runs its 108 generated tests
 plus twelve integration tests covering both generated and reference transports,
 error handling, binary file ranges, nested routing, pipeline dispatch, structured JSON, buffered multipart
 reads, streamed uploads, supervised shutdown, form decoding with path precedence and an ETS
@@ -78,6 +78,7 @@ still run concurrently.
 | router_test.exs | 51 | All route, forwarding, dispatch, error and telemetry tests |
 | router/utils_test.exs | 25 | All 15 tests and ten doctests including quoted match patterns |
 | upload_test.exs | 4 | All ownership transfer, process exit and termination tests |
+| session/cookie_test.exs | 20 | All store tests, including rotation and serializers |
 | session/ets_test.exs | 4 | All store tests |
 | session_test.exs | 15 | All 13 middleware tests and both Plug.Session.Store doctests |
 | conn/adapter_test.exs | 1 | Complete adapter constructor test |
@@ -87,10 +88,10 @@ still run concurrently.
 | conn/wrapper_error_test.exs | 2 | All tests including throw and exit |
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
-These 482 tests and 76 doctests are separate from the 180 local comparisons.
+These 502 tests and 76 doctests are separate from the 182 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
-`Plug.Conn.Query.decode_pair/2` directly. The selection omits three test files and
+`Plug.Conn.Query.decode_pair/2` directly. The selection omits two test files and
 doctests outside HTML, cookies, query, session store and utilities. The
 connection suite redirects the adapter module name in inspection and
 upgrade error expectations. Plug still provides the connection struct,
@@ -339,6 +340,7 @@ end
 | Plug.Conn.put_resp_cookie/3,4 and delete_resp_cookie/2,3 | cookieOptions | Check state, sign or encrypt via Plug.Crypto and update the connection |
 | Plug.Conn session operations | storeSession, sessionAction | Normalize keys, fetch once, check connection state and retain opaque values |
 | Plug.Session.Store.get/1 | resolveStore | Convert configuration atoms to names and expand shorthand under Plug.Session |
+| Plug.Session.COOKIE | readStoredCookie, writeStoredCookie | Authenticate profiles in order, serialize terms and call Plug.Crypto |
 | Plug.Session.ETS | reserveRecord, loadRecord | Native ETS, timestamps and random session IDs |
 | Plug.Session.init/1 and call/2 | commitSession | Resolve the store, load its data, register a callback and persist at send time |
 | Plug.Conn.fetch_cookies/1,2 and get_cookies/1, get_resp_cookies/1 | requestCookies, responseCookies | Project headers and response metadata, check fetch state and call Plug.Crypto |
@@ -1371,7 +1373,7 @@ before passing opaque host values into generated code.
 
 * `plug_session` implements the Plug behaviour. Its
   [host binding](../../src/plug_session.ex) selects the configured generated
-  store for `:ets` and calls the generated resolver for other names.
+  stores for `:ets` and `:cookie` and calls the generated resolver for other names.
   It merges loaded data with existing
   connection values and registers a before-send callback. Temper decides
   when to remove the old record, expire the cookie or save the session.
@@ -1395,6 +1397,34 @@ before passing opaque host values into generated code.
   the table. Local tests force collisions, check the exact retry limit and
   exercise 32 concurrent writes. The upstream runner checks BEAM imports
   for both portable functions and excludes calls to Plug.Session.ETS.
+
+* `cookie_store` implements Plug.Session.Store. The [Temper policy](src/store.temper)
+  tries the current profile before any configured rotation profiles.
+  Only the first accepted result reaches the decoder. Writes select the
+  signing or encryption callback for the current profile. The compiler
+  lowers the read loop to the following Elixir.
+
+  ```elixir
+  def read_stored_cookie(profiles, read, accepted, missing) do
+    Enum.reduce_while(profiles, missing, fn profile, _ ->
+      result = read.(profile)
+      if accepted.(result), do: {:halt, result}, else: {:cont, missing}
+    end)
+  end
+  ```
+
+  The [host binding](../../src/cookie_store.ex) uses Plug.Crypto for
+  key derivation, signing, encryption, verification, decryption and
+  non-executable term decoding. Projects with this binding declare
+  `plug_crypto` directly. Use trusted configuration for serializers and
+  salt providers. Treat the complete store configuration as sensitive,
+  including prederived material and rotation options.
+
+  Local tests use disposable inputs to write and read in both directions
+  with the reference store. Signed output is compared byte for byte.
+  Encrypted output is checked by reading the resulting session data.
+  The upstream runner checks session, test client and connection imports
+  and excludes calls to the reference cookie store in the generated adapter.
 
 * `fetch_cookies` checks both [portable functions](src/cookies.temper).
   Each header decodes independently. Later header lines override earlier
@@ -1497,5 +1527,5 @@ result type before writing files.
 The [production roadmap](../../ROADMAP.md) tracks outstanding compiler
 and integration work. The port still depends on Plug's connection struct,
 several host adapters and specialized templates. The upstream harness
-excludes CSRFProtection, Debugger and Session.COOKIE.
+excludes CSRFProtection and Debugger.
 Keep signing and encryption in established host libraries.

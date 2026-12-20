@@ -580,6 +580,16 @@
       "to_change_id": "ea33e393-0637-4d14-b8e4-b45eb41c88cd",
       "weight": 1.0
     },
+    "2325cc8aece96e000102": {
+      "author": "Codex",
+      "created_at": "2026-12-20T07:52:03.603337846+00:00",
+      "edge_id": "2325cc8aece96e000102",
+      "edge_type": "leads_to",
+      "from_change_id": "c608941a-75ab-4911-b508-7aa64ba3d441",
+      "rationale": "Verified BEAM imports and session store interoperability",
+      "to_change_id": "7b0825ff-621b-4ffd-bffe-1a0cf0c8e03b",
+      "weight": 1.0
+    },
     "24ebb2ae89a3d00559db": {
       "author": "Codex",
       "created_at": "2026-12-20T00:59:39.340216921+00:00",
@@ -2050,6 +2060,16 @@
       "to_change_id": "ac00fe92-16bb-4cb5-9616-a6aee04b9c9f",
       "weight": 1.0
     },
+    "7e773106e50b0a927bca": {
+      "author": "Codex",
+      "created_at": "2026-12-20T07:49:38.064926494+00:00",
+      "edge_id": "7e773106e50b0a927bca",
+      "edge_type": "leads_to",
+      "from_change_id": "4acb55bb-1296-4825-844d-3cecdd8ebac4",
+      "rationale": "Pass opaque profiles and authenticated results through checked callbacks",
+      "to_change_id": "c608941a-75ab-4911-b508-7aa64ba3d441",
+      "weight": 1.0
+    },
     "7ed633e5a9e9ff3269c3": {
       "author": "Codex",
       "created_at": "2026-12-20T02:07:41.012714524+00:00",
@@ -3200,6 +3220,16 @@
       "to_change_id": "fbe05716-0aee-4a38-adb7-ac92c0974001",
       "weight": 1.0
     },
+    "c1c6794cfde7738a85c7": {
+      "author": "Codex",
+      "created_at": "2026-12-20T07:52:03.752650852+00:00",
+      "edge_id": "c1c6794cfde7738a85c7",
+      "edge_type": "leads_to",
+      "from_change_id": "7b0825ff-621b-4ffd-bffe-1a0cf0c8e03b",
+      "rationale": "Expand callback semantics after the store pipeline benchmark",
+      "to_change_id": "5836e5c7-cda1-4d1a-a6d3-8463424fde80",
+      "weight": 1.0
+    },
     "c1d3b0ab48881c547a92": {
       "author": "Codex",
       "created_at": "2026-12-20T06:05:30.431122267+00:00",
@@ -3718,6 +3748,16 @@
       "from_change_id": "105f12f0-5d35-4d97-86cf-878a56d20f90",
       "rationale": "Avoid retaining private buffers and enable ordinary pure Plug function signatures",
       "to_change_id": "172c4494-96b0-42f0-80ff-f42613382fb8",
+      "weight": 1.0
+    },
+    "e6988637f9819770b83a": {
+      "author": "Codex",
+      "created_at": "2026-12-20T07:49:37.508643697+00:00",
+      "edge_id": "e6988637f9819770b83a",
+      "edge_type": "leads_to",
+      "from_change_id": "e063451c-af06-46db-a497-e7eebf6f0158",
+      "rationale": "Keep rotation policy in a portable function without redundant work",
+      "to_change_id": "4acb55bb-1296-4825-844d-3cecdd8ebac4",
       "weight": 1.0
     },
     "e6be9dd2315ffde8ad58": {
@@ -5746,6 +5786,20 @@
       "title": "Verify response headers against Plug for every two-byte key and value",
       "updated_at": "2026-12-20T01:45:27.775445404+00:00"
     },
+    "4acb55bb-1296-4825-844d-3cecdd8ebac4": {
+      "author": "Codex",
+      "change_id": "4acb55bb-1296-4825-844d-3cecdd8ebac4",
+      "created_at": "2026-12-20T07:49:37.352700667+00:00",
+      "description": "Only specialize a single non-bubbling unary callback per element followed by a predicate on that exact result, its direct return, and a local fallback. Enum.reduce_while preserves false and nil hits, ordered reads and early termination without indexed traversal or throw/catch.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "f9e20d2223ee207e6c3ee8e3fcec82ff63054105"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Stop a mapped list search on the first accepted callback result",
+      "updated_at": "2026-12-20T07:49:37.694077217+00:00"
+    },
     "4c60ab64-7129-4269-b45c-6ff973926457": {
       "author": "Robert  Grayson",
       "change_id": "4c60ab64-7129-4269-b45c-6ff973926457",
@@ -6063,6 +6117,19 @@
       "status": "completed",
       "title": "Split complete nested Boolean decisions into disjoint clauses",
       "updated_at": "2026-12-20T04:08:21.276218593+00:00"
+    },
+    "5836e5c7-cda1-4d1a-a6d3-8463424fde80": {
+      "author": "Codex",
+      "change_id": "5836e5c7-cda1-4d1a-a6d3-8463424fde80",
+      "created_at": "2026-12-20T07:52:03.681618192+00:00",
+      "description": "Advance functions-locals. Inspect mutableCapture in the shared fixture. Compile proven immediate map callbacks to Enum.map_reduce with the captured accumulator and a live result binding. Preserve element order, aliasing, empty input and later reads. Keep unsupported escaping and nested captures explicit until proven.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Carry a captured accumulator through immediate list mapping",
+      "updated_at": "2026-12-20T07:52:03.681618192+00:00"
     },
     "58af64a6-0a6b-4250-bf87-283feec4c155": {
       "author": "Codex",
@@ -6911,6 +6978,20 @@
       "status": "completed",
       "title": "Require typed generated connection operations for optional test client helpers",
       "updated_at": "2026-12-20T04:49:14.368026686+00:00"
+    },
+    "7b0825ff-621b-4ffd-bffe-1a0cf0c8e03b": {
+      "author": "Codex",
+      "change_id": "7b0825ff-621b-4ffd-bffe-1a0cf0c8e03b",
+      "created_at": "2026-12-20T07:52:03.463284928+00:00",
+      "description": "Both implementations passed 502 upstream tests and 76 doctests. Signed output matched byte for byte and encrypted cookies round-tripped bidirectionally in disposable fixtures. 182 local comparisons, 120 Mix tests, 216 portable checks, 155 CLI tests with unrelated tools skipped and clean Clippy. Inventory 49 interpreter matches, one IR-only and 44 gaps. Plug.Head retains controlled parity. Native serialization and crypto adapters remain.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "91459d62d3614631964367a85fce248cfdf28784"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "All 20 cookie store tests run on the generated session pipeline",
+      "updated_at": "2026-12-20T07:52:03.537229884+00:00"
     },
     "7ba584ac-dcbc-4c84-9cd8-c2ef478263af": {
       "author": "Codex",
@@ -8547,6 +8628,20 @@
       "title": "Keep cookie wire formatting in Temper and calendar arithmetic in the host",
       "updated_at": "2026-12-20T01:25:47.434456478+00:00"
     },
+    "c608941a-75ab-4911-b508-7aa64ba3d441": {
+      "author": "Codex",
+      "change_id": "c608941a-75ab-4911-b508-7aa64ba3d441",
+      "created_at": "2026-12-20T07:49:37.851325301+00:00",
+      "description": "Keep OTP and serializer formats at the Elixir boundary. Use Plug.Crypto for key derivation, data protection and non-executable term decoding. Validate generic callbacks and declare the Mix dependency. Route configured :cookie and :ets shorthands to generated modules, retaining explicit module identity.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "1de45ed088dff07b1292019cfc1b49a5b807c9ca"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Use a generated Plug.Session.Store adapter with direct Plug.Crypto operations",
+      "updated_at": "2026-12-20T07:49:37.988284407+00:00"
+    },
     "c6d6a873-9b81-4a0b-b29b-1e966432cc98": {
       "author": "Codex",
       "change_id": "c6d6a873-9b81-4a0b-b29b-1e966432cc98",
@@ -9171,9 +9266,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Port the Plug.Session.COOKIE store and activate the upstream cookie store tests",
-      "updated_at": "2026-12-20T07:44:44.621276696+00:00"
+      "updated_at": "2026-12-20T07:52:03.363792869+00:00"
     },
     "e1d3f0c7-597a-4029-a9c5-9b8634a8f478": {
       "author": "Codex",
