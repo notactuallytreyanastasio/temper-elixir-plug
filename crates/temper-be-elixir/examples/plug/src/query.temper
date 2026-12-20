@@ -89,3 +89,27 @@ export let queryGroups<D>(
   };
   result.value
 }
+
+// Plug stores a group newest first. Its first field selects the container.
+// The root is always a map. Links can occupy an anonymous map key.
+export let queryFinish<T>(
+  entries: List<Pair<String?, T>>, root: Boolean, initial: T, emptyList: T,
+  linked: fn (T): Boolean, expand: fn (T): T,
+  putNew: fn (T, String?, T): T, prepend: fn (T, T): T,
+): T {
+  let list = !root && !entries.isEmpty && ((entries[0].key == null) orelse false);
+  let start = if (list) { emptyList } else { initial };
+  entries.reduceFrom(start) { (acc: T, entry: Pair<String?, T>): T =>
+    let key = entry.key;
+    let value = entry.value;
+    if (list) {
+      if (key == null) { prepend(acc, expand(value)) } else { acc }
+    } else if (linked(value)) {
+      putNew(acc, key, expand(value))
+    } else if (key != null) {
+      putNew(acc, key, value)
+    } else {
+      acc
+    }
+  }
+}

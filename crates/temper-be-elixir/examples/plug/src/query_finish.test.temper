@@ -1,0 +1,33 @@
+let traceQueryGroup(entries: List<Pair<String?, String>>, root: Boolean): String {
+  let linked: fn (String): Boolean = fn (v: String): Boolean { v == "*" };
+  let expand: fn (String): String = fn (v: String): String {
+    if (v == "*") { "child" } else { v }
+  };
+  let put: fn (String, String?, String): String = fn (acc: String, key: String?, v: String): String {
+    let name = if (key == null) { "_" } else { key };
+    "${acc} ${name}=${v}"
+  };
+  let prepend: fn (String, String): String = fn (acc: String, v: String): String { "${v} ${acc}" };
+  queryFinish<String>(entries, root, "map", "list", linked, expand, put, prepend)
+}
+
+test("anonymous query groups restore wire order and ignore named values") {
+  let entries = [
+    new Pair<String?, String>(null, "last"),
+    new Pair<String?, String>("skip", "named"),
+    new Pair<String?, String>(null, "*"),
+    new Pair<String?, String>(null, "first"),
+  ];
+  assert(traceQueryGroup(entries, false) == "first child last list");
+  assert(traceQueryGroup(entries, true) == "map skip=named _=child");
+}
+
+test("named groups keep anonymous links and skip anonymous scalars") {
+  let entries = [
+    new Pair<String?, String>("field", "v"),
+    new Pair<String?, String>(null, "hidden"),
+    new Pair<String?, String>(null, "*"),
+  ];
+  assert(traceQueryGroup(entries, false) == "map field=v _=child");
+  assert(traceQueryGroup([], false) == "map");
+}
