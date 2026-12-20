@@ -570,12 +570,36 @@ end"#
             fields.push("temper_id: make_ref()".to_owned());
         }
         let mut statements = self.p.nodes.kids(body);
+        let mut setup = Vec::new();
         if !mutable && !self.threaded {
+            // The frontend evaluates parameter defaults before assigning
+            // fields. Keep those bindings in order and defer creation of
+            // an unobservable receiver until its first use.
+            if !identity {
+                while let Some((&id, rest)) = statements.split_first() {
+                    if !matches!(
+                        self.p.nodes.get(id),
+                        Node::Let { init: Some(_), .. } | Node::Assign { .. }
+                    ) {
+                        break;
+                    }
+                    let mut observes_receiver = false;
+                    walk(self.p, id, &mut |node| {
+                        observes_receiver |= matches!(self.p.nodes.get(node), Node::This {});
+                    });
+                    if observes_receiver {
+                        break;
+                    }
+                    setup.push(self.stmt(id, None)?);
+                    statements = rest;
+                }
+            }
             let initial = self.constructor_fields(statements)?;
             statements = &statements[initial.len()..];
             fields.extend(initial);
             if statements.is_empty() {
-                return Ok(indent(&format!("%__MODULE__{{{}}}", fields.join(", "))));
+                setup.push(format!("%__MODULE__{{{}}}", fields.join(", ")));
+                return Ok(indent(&setup.join("\n")));
             }
         }
         let mut lines = vec![];
@@ -614,7 +638,8 @@ end"#
             }
         }
         lines.push(result);
-        let mut code = format!("{receiver} = %__MODULE__{{{}}}\n", fields.join(", "));
+        setup.push(format!("{receiver} = %__MODULE__{{{}}}", fields.join(", ")));
+        let mut code = setup.join("\n") + "\n";
         if mutable {
             let state = self.heap;
             code.push_str(&format!(

@@ -2088,6 +2088,9 @@ console.log("${new Pairing(3).total(1)} ${new Pairing().total()}");
         let text =
             fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
         assert!(text.contains(r"def pick(x \\ nil, y \\ nil)"), "{text}");
+        assert!(text.contains("%__MODULE__{x: x, y: y}"), "{text}");
+        assert!(!text.contains("pairing = %__MODULE__{}"), "{text}");
+        assert!(!text.contains("%{pairing |"), "{text}");
         assert!(!text.contains("state"), "{text}");
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = run("elixir");
