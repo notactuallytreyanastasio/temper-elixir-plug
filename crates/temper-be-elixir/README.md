@@ -336,6 +336,51 @@ result type. A private wrapper disappears if no references remain.
 Skipping, repeating or conditionally invoking the callback prevents
 this optimization. The usual capture checks then apply.
 
+### Direct local recursion
+
+The shared `functions-locals` example doubles each element of a list.
+Its local function captures `x` and appends to a shared list builder.
+
+```temper
+let mapper(i: Int, out: ListBuilder<Int>): Void {
+  if (i < x.length) {
+    out.add(x[i] * 2);
+    mapper(i + 1, out);
+  }
+}
+```
+
+When every use calls the function directly, the compiler can lift the
+local into a private module function. Here is the generated helper.
+
+```elixir
+defp self_recursion_mapper(state, i, out, x) do
+  text = length(x)
+  if (i < text) do
+    text_2 = temper_at(x, i)
+    state = temper_list_insert(state, out, [temper_wrap((text_2 * 2), 32)], nil)
+    self_recursion_mapper(state, temper_wrap((i + 1), 32), out, x)
+  else
+    {nil, state}
+  end
+end
+```
+
+The caller passes `x` explicitly. The tail call forwards the updated
+builder state, and the base case returns it. A pure recursive helper
+can omit `state` entirely. The current proof covers one self-recursive
+local declared directly in a non-generic module function. Captures
+must be stable local bindings or parameters. Nested closures, escaping
+references, optional arguments and bubbling calls need separate handling.
+
+The nested mapper in the same fixture uses an exactly-once `Void`
+wrapper. Its single statement is an `if` that appends to the builder
+and calls the mapper again. The compiler can place this statement
+directly in the mapper before checking recursion. It preserves the
+callback boundary if the statement contains a declaration, assignment,
+local return, loop, jump, yield, nested closure or block expression.
+In particular, a callback-local `return` must never exit the caller.
+
 ## Common subexpression elimination
 
 The emitter can reuse a bound expression while
@@ -556,7 +601,9 @@ The compiler generates host-facing callback modules from an optional
   return a local, a scalar literal or a call to a local callback that
   needs no extra bindings and cannot bubble. Only the selected arm runs.
   Indirect calls prevent common subexpression elimination of enclosing calls.
-  Function literals with stable captures become native closures. Escaping
+  Function literals with stable captures become native closures.
+  [Direct local recursion](#direct-local-recursion) can use private
+  functions with explicit capture parameters. Escaping
   closures that share reassigned bindings, require a mutable heap or
   reference a recursive local before initialization are rejected.
 - Block expressions support local declarations and expression statements.

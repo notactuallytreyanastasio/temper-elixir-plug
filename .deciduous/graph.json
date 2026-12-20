@@ -1750,6 +1750,16 @@
       "to_change_id": "079e0291-5f25-458d-b8c0-df7261ed2556",
       "weight": 1.0
     },
+    "6e4b67d88c627e2905e2": {
+      "author": "Codex",
+      "created_at": "2026-12-20T08:09:27.914369908+00:00",
+      "edge_id": "6e4b67d88c627e2905e2",
+      "edge_type": "leads_to",
+      "from_change_id": "24bd384b-3bff-4dfa-bcde-6a0d80190d9f",
+      "rationale": "Static direct calls give the compiler ordinary recursive edges for heap analysis",
+      "to_change_id": "f2c0d789-bfb2-499b-afad-0ac6507a7ae8",
+      "weight": 1.0
+    },
     "6f8f96d818002e6a60c3": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T18:55:17.876785233+00:00",
@@ -2030,6 +2040,16 @@
       "to_change_id": "a4303bb2-874a-4bdc-8b16-65b3b9ae5f1b",
       "weight": 1.0
     },
+    "7cd48592cc4318497d4f": {
+      "author": "Codex",
+      "created_at": "2026-12-20T08:15:22.512472394+00:00",
+      "edge_id": "7cd48592cc4318497d4f",
+      "edge_type": "leads_to",
+      "from_change_id": "f2c0d789-bfb2-499b-afad-0ac6507a7ae8",
+      "rationale": "The nested recursive mapper only becomes a direct recursive call after proving its wrapper transparent",
+      "to_change_id": "8778edf2-aacd-4c4f-85d3-d807c5e915e8",
+      "weight": 1.0
+    },
     "7d316dc701b6161cc1c5": {
       "author": "Codex",
       "created_at": "2026-12-20T02:53:53.902763819+00:00",
@@ -2128,6 +2148,16 @@
       "from_change_id": "2bce4887-62f4-447f-b3fe-146db59dc1f9",
       "rationale": "Preserve reference semantics and scalar failure order in generated Elixir",
       "to_change_id": "5f2c11c6-7c2b-4ad4-b7a2-86244948a477",
+      "weight": 1.0
+    },
+    "7f796ac50c6319241d2a": {
+      "author": "Codex",
+      "created_at": "2026-12-20T08:15:23.074286241+00:00",
+      "edge_id": "7f796ac50c6319241d2a",
+      "edge_type": "leads_to",
+      "from_change_id": "a4a86200-a9c8-4db8-bac6-b3fbd641350b",
+      "rationale": "The complete fixture now stops at the first mutually recursive mapper",
+      "to_change_id": "ba9f31c9-cac3-45fa-94d6-99628dd361e3",
       "weight": 1.0
     },
     "7fd1f7470e75b1c1faaa": {
@@ -2788,6 +2818,16 @@
       "from_change_id": "63cafb30-26e7-4078-8352-3e67b44d36c5",
       "rationale": "Preserve the BEAM callback lifecycle while keeping policy portable.",
       "to_change_id": "78ee74a9-3cce-4823-a570-a1f453aaf82d",
+      "weight": 1.0
+    },
+    "a5c372b217c709b3f4f2": {
+      "author": "Codex",
+      "created_at": "2026-12-20T08:15:22.904397276+00:00",
+      "edge_id": "a5c372b217c709b3f4f2",
+      "edge_type": "leads_to",
+      "from_change_id": "8778edf2-aacd-4c4f-85d3-d807c5e915e8",
+      "rationale": "Checked scope, emitted tail call and Plug artifacts",
+      "to_change_id": "a4a86200-a9c8-4db8-bac6-b3fbd641350b",
       "weight": 1.0
     },
     "a5fddfa158ea98887854": {
@@ -5054,9 +5094,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Lift direct self-recursive locals with stable captures",
-      "updated_at": "2026-12-20T08:06:27.971703026+00:00"
+      "updated_at": "2026-12-20T08:09:27.365841558+00:00"
     },
     "25805296-0e3b-41f3-9428-ca685040630d": {
       "author": "Robert  Grayson",
@@ -7276,6 +7316,20 @@
       "title": "Snapshot map iteration inputs while passing live state through each visit",
       "updated_at": "2026-12-20T06:28:52.967739784+00:00"
     },
+    "8778edf2-aacd-4c4f-85d3-d807c5e915e8": {
+      "author": "Codex",
+      "change_id": "8778edf2-aacd-4c4f-85d3-d807c5e915e8",
+      "created_at": "2026-12-20T08:15:22.298281869+00:00",
+      "description": "Splice a single effect statement at the statement site before lifting. Keep callback boundaries for declarations, assignments, jumps, loops, local returns, yields, nested closures and block expressions. The callback-local return regression verifies the caller still returns 42.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "585f2a9b8f0dcebaf59abf5dfde541c74c23037c"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Preserve callback-local control flow in exactly-once Void wrappers",
+      "updated_at": "2026-12-20T08:15:22.415178045+00:00"
+    },
     "87a7df05-b084-4c32-8dde-03f94f8aceae": {
       "author": "Codex",
       "change_id": "87a7df05-b084-4c32-8dde-03f94f8aceae",
@@ -8019,6 +8073,20 @@
       "title": "Compute forwarded scope from path lengths in Temper",
       "updated_at": "2026-12-20T00:37:44.473384528+00:00"
     },
+    "a4a86200-a9c8-4db8-bac6-b3fbd641350b": {
+      "author": "Codex",
+      "change_id": "a4a86200-a9c8-4db8-bac6-b3fbd641350b",
+      "created_at": "2026-12-20T08:15:22.681410431+00:00",
+      "description": "Eight shared outputs match through selfRecursionNested. Pure captures, name collision and rejected escaping or unstable cases covered. 159 CLI tests with unrelated tools skipped, then 4 focused including new Void return coverage. Clean Clippy. Network inventory 49 matches, one IR-only and 44 gaps. 216 portable, 120 Mix, 182 local and 502 upstream with 76 doctests passed on direct recursion. Generated Plug sources identical after Void pass with portable suite rerun. Plug.Head exact controlled match.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "585f2a9b8f0dcebaf59abf5dfde541c74c23037c"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Direct and nested local mapper outputs match the interpreter",
+      "updated_at": "2026-12-20T08:15:22.772717919+00:00"
+    },
     "a687f318-1151-4f62-8877-e89b476ab099": {
       "author": "Codex",
       "change_id": "a687f318-1151-4f62-8877-e89b476ab099",
@@ -8513,6 +8581,19 @@
       "status": "completed",
       "title": "Register Elixir build and run targets",
       "updated_at": "2026-12-19T17:59:01.735040902+00:00"
+    },
+    "ba9f31c9-cac3-45fa-94d6-99628dd361e3": {
+      "author": "Codex",
+      "change_id": "ba9f31c9-cac3-45fa-94d6-99628dd361e3",
+      "created_at": "2026-12-20T08:15:22.984012478+00:00",
+      "description": "Advance functions-locals at walker and putter. Predeclare all private targets before rewriting calls. Validate direct use and stable captures for the entire group before lifting any member. Cover heterogeneous arities, shared builder effects and escaping group members. Check the stored handler separately.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Lift mutually recursive local functions as a group",
+      "updated_at": "2026-12-20T08:15:22.984012478+00:00"
     },
     "baa08978-febc-42b8-9396-088edd5a4122": {
       "author": "Codex",
@@ -9795,6 +9876,20 @@
       "status": "completed",
       "title": "Lower exact single-field Plug policies into struct pattern clauses",
       "updated_at": "2026-12-20T06:50:35.099738608+00:00"
+    },
+    "f2c0d789-bfb2-499b-afad-0ac6507a7ae8": {
+      "author": "Codex",
+      "change_id": "f2c0d789-bfb2-499b-afad-0ac6507a7ae8",
+      "created_at": "2026-12-20T08:09:27.567683363+00:00",
+      "description": "Use shared function_groups and prove every read is a direct invocation. Pass immutable bindings as additional parameters and rely on ordinary effect analysis for mutable objects, heap forwarding and name allocation. Limit the first pass to one recursive local in a non-generic top-level function with no nested closures, optional parameters or bubbling.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "b6cb4a9be0c88776efada0ca152b0aad6871a3e7"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Lift self-recursive locals with stable captures into private module functions",
+      "updated_at": "2026-12-20T08:09:27.738043954+00:00"
     },
     "f2e47d9a-f558-4ee2-8634-5331dcb6130a": {
       "author": "Robert  Grayson",
