@@ -114,6 +114,9 @@ defmodule EchoRouter do
 
   defp profile(%{method: method, body_params: %{"name" => name}} = conn)
        when method in ["POST", "PATCH"] do
+    revision = Plug.Conn.get_session(conn, :revision, 0)
+    status = EchoProfile.edit_status(Map.get(conn.body_params, "if_revision", "null"), revision)
+
     cond do
       String.trim(name) == "" ->
         Plug.Conn.send_resp(conn, 422, "name required")
@@ -121,8 +124,13 @@ defmodule EchoRouter do
       not EchoProfile.valid?(Map.get(conn.body_params, "preferences", "{}")) ->
         Plug.Conn.send_resp(conn, 422, "invalid preferences")
 
+      status == 409 ->
+        Plug.Conn.send_resp(conn, 409, "stale revision")
+
+      status == 422 ->
+        Plug.Conn.send_resp(conn, 422, "invalid revision")
+
       true ->
-        revision = Plug.Conn.get_session(conn, :revision, 0)
         conn
         |> Plug.Conn.put_session(:name, name)
         |> Plug.Conn.put_session(:revision, revision + 1)

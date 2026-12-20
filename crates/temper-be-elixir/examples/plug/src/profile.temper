@@ -46,3 +46,21 @@ export let preferencesError(source: String): String? {
   parseJsonToProducer(source, producer);
   producer.jsonError
 }
+
+let { OrNullJsonAdapter, NullInterchangeContext, int64JsonAdapter, JsonInt32, JsonInt64 } = import("std/json");
+
+// A missing precondition uses JSON null. Never truncate a fractional
+// revision or let a malformed value disable the check.
+export let profileEditStatus(source: String, current: Int64): Int {
+  checkRevision(source, current) orelse 422
+}
+
+let checkRevision(source: String, current: Int64): Int throws Bubble {
+  let tree = parseJson(source);
+  if (!(tree is JsonNull || tree is JsonInt32 || tree is JsonInt64)) {
+    return 422;
+  }
+  let adapter = new OrNullJsonAdapter<Int64>(Int64.jsonAdapter());
+  let expected = adapter.decodeFromJson(tree, NullInterchangeContext.instance);
+  if (expected == null || expected == current) { 303 } else { 409 }
+}

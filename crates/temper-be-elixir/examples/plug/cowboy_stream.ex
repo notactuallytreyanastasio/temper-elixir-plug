@@ -27,6 +27,8 @@ defmodule EchoStream do
 end
 
 defmodule EchoProfile do
+  def edit_status(text, current), do: Temper.Middleware.profile_edit_status(text, current)
+
   def valid?(text) do
     {error, _state} = Temper.Middleware.preferences_error(%{}, text)
     is_nil(error)

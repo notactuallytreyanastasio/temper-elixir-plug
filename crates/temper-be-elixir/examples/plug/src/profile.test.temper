@@ -35,3 +35,13 @@ test("invalid preferences report the unconsumed suffix") {
   assert(preferencesError('{"tags":["茶",]}') == "Expected JSON value, but got `]}`");
   assert(preferencesError('{"tags":["茶"]}') == null);
 }
+
+test("conditional profile edits distinguish absent, stale and malformed revisions") {
+  assert(profileEditStatus("null", 1i64) == 303);
+  assert(profileEditStatus("1", 1i64) == 303);
+  assert(profileEditStatus("0", 1i64) == 409);
+  assert(profileEditStatus("9007199254740993", 9007199254740993i64) == 303);
+  for (let invalid of ['"1"', "1.5", "[]", "null!", "9223372036854775808"]) {
+    assert(profileEditStatus(invalid, 1i64) == 422);
+  }
+}

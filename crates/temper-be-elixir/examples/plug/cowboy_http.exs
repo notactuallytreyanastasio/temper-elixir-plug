@@ -26,6 +26,17 @@ case System.argv() do
 
   ["reference"] ->
     defmodule EchoProfile do
+      def edit_status(text, current) do
+        case JSON.decode!(text) do
+          nil -> 303
+          ^current -> 303
+          n when is_integer(n) and abs(n) <= 9_223_372_036_854_775_807 -> 409
+          _ -> 422
+        end
+      rescue
+        JSON.DecodeError -> 422
+      end
+
       def valid?(text) do
         JSON.decode!(text)
         true
@@ -300,7 +311,14 @@ defmodule CowboyHTTPTest do
       {%{"_method" => "PATCH", "name" => "Lost", "preferences" => ~s({"tags":["茶",]})},
        422, "invalid preferences", :keep},
       {nil, 200, {name, 1}, :keep},
-      {%{"_method" => "PATCH", "name" => "Tea", "preferences" => ~s({"tags":["茶"]})},
+      {%{"_method" => "PATCH", "name" => "Stale", "if_revision" => "0"},
+       409, "stale revision", :keep},
+      {nil, 200, {name, 1}, :keep},
+      {%{"_method" => "PATCH", "name" => "Fraction", "if_revision" => "1.5"},
+       422, "invalid revision", :keep},
+      {nil, 200, {name, 1}, :keep},
+      {%{"_method" => "PATCH", "name" => "Tea", "if_revision" => "1",
+         "preferences" => ~s({"tags":["茶"]})},
        303, nil, :set},
       {nil, 200, {"Tea", 2}, :keep},
       {%{"_method" => "DELETE"}, 303, nil, :expire},
@@ -338,7 +356,7 @@ defmodule CowboyHTTPTest do
               assert [^root] = locations
               {state, hd(locations), next, token}
 
-            422 ->
+            code when code in [409, 422] ->
               assert locations == []
               assert bytes == expected
               {state, root, next, token}
