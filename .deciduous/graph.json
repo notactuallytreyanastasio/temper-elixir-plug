@@ -2620,6 +2620,16 @@
       "to_change_id": "aeca8215-1ade-488a-95b2-3e5ad3066ead",
       "weight": 1.0
     },
+    "4c041a169f3ee9183861": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:42:08.702519509+00:00",
+      "edge_id": "4c041a169f3ee9183861",
+      "edge_type": "leads_to",
+      "from_change_id": "cfd83013-ef09-4675-b2a5-d68f233775ed",
+      "rationale": "Compare all headers and bytes and separately assert the expected status, Vary, type and payload.",
+      "to_change_id": "aa6f1f43-b92d-4bec-a15e-d25e91ec648e",
+      "weight": 1.0
+    },
     "4c1814554f020a2d85db": {
       "author": "Codex",
       "created_at": "2026-12-20T06:56:51.709323951+00:00",
@@ -3708,6 +3718,16 @@
       "from_change_id": "dacdc650-1c77-4637-8d9b-31f273b92a14",
       "rationale": "Expand coverage to another upstream module and enable route compilation",
       "to_change_id": "77b479a4-df1e-42cb-bdb7-0b2bae6d71e3",
+      "weight": 1.0
+    },
+    "6b831cd9133fb5b0974a": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:42:08.404822340+00:00",
+      "edge_id": "6b831cd9133fb5b0974a",
+      "edge_type": "leads_to",
+      "from_change_id": "a32d028e-7389-46e6-89f2-10400e8d540b",
+      "rationale": "Drive the policy through routing, HEAD middleware and the response adapter.",
+      "to_change_id": "cfd83013-ef09-4675-b2a5-d68f233775ed",
       "weight": 1.0
     },
     "6bb1345687aef29e495e": {
@@ -8818,6 +8838,16 @@
       "from_change_id": "ff1085a6-dbb8-4f18-86c2-f7d204359016",
       "rationale": "Interpreter probes distinguish exact integer conversion from truncation and token fallback.",
       "to_change_id": "e6f43f61-079c-4411-82ad-c73c2305acc5",
+      "weight": 1.0
+    },
+    "f93d1a80e7d5db9a5e6c": {
+      "author": "Codex",
+      "created_at": "2026-12-20T22:42:09.616899801+00:00",
+      "edge_id": "f93d1a80e7d5db9a5e6c",
+      "edge_type": "leads_to",
+      "from_change_id": "aa6f1f43-b92d-4bec-a15e-d25e91ec648e",
+      "rationale": "Test transport framing and combined header lines beyond the in-process adapter.",
+      "to_change_id": "d86ade72-5a31-4670-9a24-f0209bc0d886",
       "weight": 1.0
     },
     "f951fcea98bc14ba4218": {
@@ -17112,9 +17142,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Exercise Accept media negotiation through a routed application",
-      "updated_at": "2026-12-20T22:39:43.044886913+00:00"
+      "updated_at": "2026-12-20T22:42:08.969613818+00:00"
     },
     "a334cb04-7f0e-436f-8751-ac2fb96d1069": {
       "author": "Robert  Grayson",
@@ -17370,6 +17400,20 @@
       "status": "completed",
       "title": "Reuse pre-branch bindings on all continuing paths",
       "updated_at": "2026-12-19T21:32:21.234425002+00:00"
+    },
+    "aa6f1f43-b92d-4bec-a15e-d25e91ec648e": {
+      "author": "Codex",
+      "change_id": "aa6f1f43-b92d-4bec-a15e-d25e91ec648e",
+      "created_at": "2026-12-20T22:42:08.557010830+00:00",
+      "description": "0f0be6a and e46caf9 cover repeated and missing Accept fields, invalid weights, specific exclusions and 406. Both backends pass 183 tests in an isolated run. Host Mix passes 339 tests and native passes 149. The matrix now includes 1663 scenarios per consumer.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "e46caf9751869d82328e2f922343a4190a2ea19c"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "All 40 catalog responses agree in both generated Mix consumers",
+      "updated_at": "2026-12-20T22:42:09.225047436+00:00"
     },
     "aaaccb4b-f836-4b29-b50d-2a15125f9df6": {
       "author": "Codex",
@@ -19146,6 +19190,19 @@
       "title": "Support pure virtual interface dispatch for typed callback contracts",
       "updated_at": "2026-12-20T03:12:43.518931186+00:00"
     },
+    "cfd83013-ef09-4675-b2a5-d68f233775ed": {
+      "author": "Codex",
+      "change_id": "cfd83013-ef09-4675-b2a5-d68f233775ed",
+      "created_at": "2026-12-20T22:42:08.240733207+00:00",
+      "description": "Use the Temper list and media parsers to score a bare offer. An exact range overrides type and global wildcards even at zero. Use an independent Elixir reference based on Plug.Conn.Utils. Application tie policy favors JSON. Media parameters other than q are out of scope.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Keep Accept selection in the catalog application and measure quality in thousandths",
+      "updated_at": "2026-12-20T22:42:08.240733207+00:00"
+    },
     "d070ee1b-23be-42fc-8a5b-762d5c9b6ee0": {
       "author": "Robert  Grayson",
       "change_id": "d070ee1b-23be-42fc-8a5b-762d5c9b6ee0",
@@ -19475,6 +19532,19 @@
       "status": "completed",
       "title": "Separate unfetched access policy from native struct operations",
       "updated_at": "2026-12-20T10:14:54.999430147+00:00"
+    },
+    "d86ade72-5a31-4670-9a24-f0209bc0d886": {
+      "author": "Codex",
+      "change_id": "d86ade72-5a31-4670-9a24-f0209bc0d886",
+      "created_at": "2026-12-20T22:42:09.399392957+00:00",
+      "description": "Exercise real repeated Accept headers, method changes and 406 recovery with the replacement application. Verify a HEAD response leaves no unexpected bytes before the next GET.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Verify negotiated responses and HEAD framing on persistent Cowboy connections",
+      "updated_at": "2026-12-20T22:42:09.399392957+00:00"
     },
     "d961ff27-6f2e-462c-997b-b32c801d1eee": {
       "author": "Codex",

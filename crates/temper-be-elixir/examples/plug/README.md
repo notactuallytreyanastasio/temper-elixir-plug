@@ -30,11 +30,12 @@ compiler path supplied in `TEMPER`.
 It checks SHA-256 digests of nine Hex archives and the upstream source
 archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
-loads the compiled middleware application and runs its 181 generated tests
+loads the compiled middleware application and runs its 183 generated tests
 plus two [request pipeline checks](request_pipeline_cases.exs),
 six [custom parser checks](parser_chain_cases.exs),
 nine [multipart pipeline checks](upload_pipeline_cases.exs),
 four [route pipeline checks](route_pipeline_cases.exs),
+one [catalog negotiation check](negotiation_cases.exs),
 two [saved search checks](search_pipeline_cases.exs),
 two [mounted application checks](mounted_pipeline_cases.exs),
 six [static file checks](static_pipeline_cases.exs),
@@ -66,10 +67,10 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 148 tests include the same two request pipeline checks,
+status overrides for 418 and 998. Its 149 tests include the same two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
-four route pipeline checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, three session commit checks, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
+four route pipeline checks, one catalog negotiation check, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, three session commit checks, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, twenty-two Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
@@ -1588,6 +1589,33 @@ The SSL cases explicitly enable forwarded scheme rewriting in the test
 pipeline. The cookie sequences use each library's test client to recycle
 cookies. They exercise the server response and client helper, without
 simulating a browser's cookie policy.
+
+### Catalog content negotiation
+
+The [catalog route](negotiation_cases.exs) serves `/catalog/%CF%80` as
+JSON or plain text. This is an application policy. Plug supplies the
+header parsers, router, HEAD middleware and response adapter. The
+reference application uses `Plug.Conn.Utils.list/1` and `media_type/1`.
+The generated application calls [offerQuality](src/negotiate.temper)
+for each representation, using the existing Temper parsers.
+
+An exact range takes precedence over a type wildcard, then the universal
+wildcard. At equal specificity the first range wins. The route prefers
+JSON when both offers have equal positive quality. Quality is measured
+in thousandths. The example considers only the parsed `q` parameter
+and does not negotiate charset or other media parameters.
+
+| Accept | GET status | Response body |
+| --- | ---: | --- |
+| Absent | 200 | `{"sku":"π"}` |
+| `application/json;q=0, */*` | 200 | `π` |
+| `text/plain;q=0.501, application/json;q=0.5` | 200 | `π` |
+| `image/png, application/xml` | 406 | `not acceptable` |
+
+Each consumer tests 20 inputs with GET and HEAD, including repeated
+fields, empty values and invalid weights. All 40 responses must match
+Plug in status, headers and bytes. Separate assertions check the chosen
+content type, UTF-8 charset, `Vary: accept` and empty HEAD bodies.
 
 ### Saved search redirects
 
