@@ -3549,6 +3549,7 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(adapters.contains("Temper.A.debugger_catch("));
         assert!(adapters.contains("Temper.A.debugger_html("));
         assert!(adapters.contains("Temper.A.debugger_markdown("));
+        assert!(adapters.contains("Temper.A.debugger_reference("));
         assert!(!adapters.contains("Plug.Debugger.render("));
         assert!(adapters.contains("Temper.A.csrf_request("));
         assert!(adapters.contains("Temper.A.csrf_response("));
@@ -4151,6 +4152,11 @@ fn elixir_plug_string_and_branch_semantics() {
                 r#""headers_module": "Temper.Plug.Multipart""#,
                 r#""headers_module": "Temper.Plug.Conn.Utils""#,
                 "multipart_reader requires multipart_headers",
+            ),
+            (
+                "debuggerReference",
+                "debuggerMarkdown",
+                "expected debugger reference parser with opaque result",
             ),
             (
                 "debuggerCatch",

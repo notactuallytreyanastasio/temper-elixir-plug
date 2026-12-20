@@ -414,6 +414,7 @@ enum Binding {
         function: String,
         html: String,
         markdown: String,
+        reference: String,
         connection: String,
         protocol: String,
         wrapper: String,
@@ -1377,9 +1378,12 @@ impl Generator<'_> {
                     ("cookie_age", 1),
                     ("write_cookie", 5),
                 ],
-                Binding::Debugger { .. } => {
-                    &[("__using__", 1), ("__before_compile__", 1), ("render", 6)]
-                }
+                Binding::Debugger { .. } => &[
+                    ("__using__", 1),
+                    ("__before_compile__", 1),
+                    ("render", 6),
+                    ("get_mfa", 1),
+                ],
                 Binding::ErrorHandler { .. } => &[
                     ("__using__", 1),
                     ("__before_compile__", 1),
@@ -4384,6 +4388,7 @@ end"
                 escape,
                 html,
                 markdown,
+                reference,
                 ..
             } => {
                 if !matches!(sig.params, [TypeId::BOOLEAN, status, sent, render, log]
@@ -4412,8 +4417,23 @@ end"
                 {
                     return Err("expected debugger Markdown renderer".into());
                 }
+                let (parser, _, _, parse) = exported(reference)?;
+                if !matches!((self.p.decls.type_params(parser), parse.params),
+                    ([t], [TypeId::STRING, invalid, resolve])
+                    if opaque(*invalid, *t) && parse.result == *invalid
+                        && self.host_callback(*resolve).is_some_and(|cb|
+                            cb.result == *invalid && matches!(cb.params,
+                                [names, TypeId::STRING, TypeId::STRING]
+                                if self.core_type(*names, "core.type List") && self.p.types.args(*names) == [TypeId::STRING])))
+                {
+                    return Err("expected debugger reference parser with opaque result".into());
+                }
                 let code = connection_template(include_str!("debugger.ex"), conn_type)
                     .trim_end()
+                    .replace(
+                        "Temper.Portable.debugger_reference(",
+                        &format!("{}.{}(", self.root, self.names.get(parser)),
+                    )
                     .replace("Temper.Portable.debugger_catch(", &format!("{target}("))
                     .replace(
                         "Temper.Portable.debugger_html(",

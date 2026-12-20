@@ -74,7 +74,7 @@
   },
   {
     "kind": "debugger", "module": "Temper.Plug.Debugger", "function": "debuggerCatch",
-    "html": "debuggerHtml", "markdown": "debuggerMarkdown",
+    "html": "debuggerHtml", "markdown": "debuggerMarkdown", "reference": "debuggerReference",
     "connection": "Temper.Plug.Conn", "wrapper": "Temper.Plug.Conn.WrapperError",
     "protocol": "Temper.Plug.Exception", "escape": "Temper.Plug.HTML"
   },

@@ -115,7 +115,7 @@ def render(%Plug.Conn{} = conn, status, kind, reason, stack, opts) do
       "<h1>",
       heading,
       "</h1><pre>",
-      escape(message),
+      linked_message(message),
       "</pre><pre>",
       escape(formatted),
       "</pre>",
@@ -154,4 +154,62 @@ rescue
       %kind{} when kind in :temper_unfetched_types -> %{}
       params -> params
     end
+end
+
+@spec get_mfa(term()) :: {:ok, module(), atom(), integer()} | :error
+def get_mfa(capture) when is_binary(capture) do
+  Temper.Portable.debugger_reference(capture, :error, &resolve_reference/3)
+end
+
+def get_mfa(_), do: :error
+
+defp resolve_reference(parts, member, digits) do
+  case Integer.parse(digits) do
+    {arity, ""} -> {:ok, Module.safe_concat(parts), String.to_existing_atom(member), arity}
+    _ -> :error
+  end
+rescue
+  ArgumentError -> :error
+end
+
+@reference ~r/`[A-Z][A-Za-z0-9_.]+\.[a-z][A-Za-z0-9_!?]*\/\d+`/
+defp linked_message(message) do
+  @reference
+  |> Regex.split(message, include_captures: true, trim: true)
+  |> Enum.map(&link_fragment/1)
+end
+
+defp link_fragment("`" <> rest = text) do
+  reference = String.trim_trailing(rest, "`")
+
+  with {:ok, module, name, arity} <- get_mfa(reference),
+       url when is_binary(url) <- documentation_url(module, name, arity) do
+    ["<a href=\"", escape(url), "\" target=\"_blank\">`", escape(reference), "`</a>"]
+  else
+    _ -> escape(text)
+  end
+end
+
+defp link_fragment(text), do: escape(text)
+
+defp documentation_url(module, name, arity) do
+  with app when not is_nil(app) <- Application.get_application(module),
+       {:ok, version} <- :application.get_key(app, :vsn),
+       {:docs_v1, _, _, _, visibility, _, entries} when visibility != :hidden <-
+         Code.fetch_docs(module),
+       true <-
+         Enum.any?(entries, fn
+           {{kind, ^name, ^arity}, _, _, doc, _}
+           when kind in [:function, :macro] and doc not in [:hidden, :none] ->
+             true
+
+           _ ->
+             false
+         end) do
+    release = version |> List.to_string() |> String.split("-", parts: 2) |> hd()
+    member = URI.encode(Atom.to_string(name))
+    "https://hexdocs.pm/#{app}/#{release}/#{inspect(module)}.html##{member}/#{arity}"
+  else
+    _ -> nil
+  end
 end
