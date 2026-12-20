@@ -46,6 +46,7 @@ three [body relay checks](relay_pipeline_cases.exs),
 two [session load checks](session_load_cases.exs),
 three [session commit checks](session_commit_cases.exs),
 three [overlapping session checks](session_overlap_cases.exs),
+three [session upgrade checks](session_handoff_cases.exs),
 six [cart workflows](cart_pipeline_cases.exs), three [Cowboy checks](cowboy_cases.exs), five [router checks](router_cases.exs), two [MIME checks](mime_cases.exs),
 two [multipart budget checks](multipart_budget_cases.exs),
 three [multipart body checks](multipart_body_cases.exs),
@@ -64,10 +65,10 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 140 tests include the same two request pipeline checks,
+status overrides for 418 and 998. Its 143 tests include the same two request pipeline checks,
 six custom parser checks,
 seven multipart pipeline checks,
-four route pipeline checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three body relay checks, two session load checks, three session commit checks, three overlapping session checks, six cart workflows, three Cowboy checks, five router checks,
+four route pipeline checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three body relay checks, two session load checks, three session commit checks, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, twenty-two Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
@@ -1549,6 +1550,28 @@ A pending ETS write can recreate the original record after a drop or
 renewal. Two renewals create independent records. These observations
 match Plug for the tested order of operations. The tests control when
 each response commits and do not race individual ETS operations.
+
+### Rolling session upgrades
+
+The [handoff tests](session_handoff_cases.exs) alternate requests between
+Plug and generated middleware, starting with each implementation in turn.
+A test client takes the value from the response’s Set-Cookie header and
+sends it alongside a language cookie in the next request. Both applications
+run in one VM with a shared test secret or ETS table. Each initializes its
+own middleware configuration.
+
+Ten requests create a cart, add an item, read it, preview a change that
+should be ignored, renew at checkout, read again, drop the session, check
+the empty cart, then create and read a fresh one. Five configurations
+cover ETS plus signed and encrypted cookies with either the default
+serializer or JSON. Both starting orders give 100 requests per consumer.
+
+Another 20 requests exercise a serializer upgrade in both directions.
+A versioned reader rejects the old format and sees an empty cart. Reading
+alone leaves the cookie intact, so the previous version can still read
+the cart. An explicit write replaces the cookie. The other implementation
+then reads it using the upgraded serializer. This models application
+compatibility on test connections within one VM.
 
 ### Shopping cart sessions
 

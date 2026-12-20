@@ -31,6 +31,7 @@ covers 101 parser inputs, [60 custom parser requests](examples/plug/README.md#cu
 [31 session loads and retries](examples/plug/README.md#loading-a-session),
 [20 session commits and subsequent reads](examples/plug/README.md#session-commit-failures),
 [75 overlapping request pairs](examples/plug/README.md#overlapping-session-requests),
+[120 requests across session implementations](examples/plug/README.md#rolling-session-upgrades),
 [144 cart requests](examples/plug/README.md#shopping-cart-sessions),
 [39 profile form requests](examples/plug/README.md#profile-form-submissions),
 [48 saved search exchanges](examples/plug/README.md#saved-search-redirects),
@@ -39,7 +40,7 @@ covers 101 parser inputs, [60 custom parser requests](examples/plug/README.md#cu
 [44 lazy GET and HEAD deliveries](examples/plug/README.md#lazy-chunk-delivery),
 [58 incremental body relays](examples/plug/README.md#relaying-request-bodies)
 and [36 error scenarios](examples/plug/README.md#failures-before-and-after-sending)
-for 1,385 scenarios per Mix consumer. [Cowboy JSON requests](examples/plug/README.md#json-requests-over-cowboy)
+for 1,505 scenarios per Mix consumer. [Cowboy JSON requests](examples/plug/README.md#json-requests-over-cowboy)
 and [multipart uploads](examples/plug/README.md#multipart-uploads-over-cowboy)
 cover parser errors and recovery on persistent HTTP/1.1 and HTTP/2
 connections. The same 288 requests check [request IDs and telemetry](examples/plug/README.md#request-ids-over-cowboy). [Static file delivery](examples/plug/README.md#static-files-over-cowboy)
