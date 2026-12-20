@@ -905,6 +905,42 @@ fn elixir_connected_requires_host_only_when_selected() {
     }
 }
 
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_connected_test_helpers_stay_in_exunit() {
+    let files = [
+        (
+            "example.test.temper",
+            r#"
+@connected
+let normalize(input: String): String;
+test("trim input") {
+  assert(normalize(" cleaned ") == "cleaned");
+}
+"#,
+        ),
+        (
+            "_connected/normalize.ex",
+            "&String.trim(&1) # keep the placeholder",
+        ),
+    ];
+    with_library("elixir-connected-test", &files, |dir| {
+        let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_eq!(code, 0, "{out}{err}");
+        let root = Path::new(dir).join("temper.out/elixir/a");
+        let main = fs::read_to_string(root.join("lib/main.ex")).unwrap();
+        let test = fs::read_to_string(root.join("test/main_test.exs")).unwrap();
+        assert!(!main.contains("normalize"), "{main}");
+        assert!(test.contains("defp normalize(input)"), "{test}");
+        assert!(test.contains("&String.trim(&1)"), "{test}");
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = tempest(&["test", "-w", dir, "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 1 of 1\n"), "{out}{err}");
+        }
+    });
+}
+
 /// Two libraries of one name, or none, fail the build.
 #[test]
 fn build_needs_libraries_with_names_of_their_own() {
