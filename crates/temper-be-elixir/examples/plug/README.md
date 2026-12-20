@@ -42,6 +42,7 @@ two [request correlation checks](correlation_pipeline_cases.exs),
 three [form workflows](form_pipeline_cases.exs),
 nine [error pipeline checks](error_pipeline_cases.exs),
 six [lazy stream checks](stream_pipeline_cases.exs),
+three [iodata checks](iodata_cases.exs),
 three [body relay checks](relay_pipeline_cases.exs),
 two [session load checks](session_load_cases.exs),
 three [session commit checks](session_commit_cases.exs),
@@ -65,10 +66,10 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 143 tests include the same two request pipeline checks,
+status overrides for 418 and 998. Its 146 tests include the same two request pipeline checks,
 six custom parser checks,
 seven multipart pipeline checks,
-four route pipeline checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three body relay checks, two session load checks, three session commit checks, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
+four route pipeline checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, three session commit checks, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, twenty-two Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
@@ -1421,6 +1422,25 @@ The comparisons keep the effective method, status, header order, cookie
 attributes and response body. The two clients each use their own generated
 cookie and hidden field values. These are test adapter requests without a
 browser or network connection.
+
+### Binary and nested response bodies
+
+The [iodata comparisons](iodata_cases.exs) wrap the Plug and generated
+test adapters. They record the body seen by the before-send callback,
+the raw fragments reaching the adapter, the response bytes and the
+delivery notification. Each consumer checks 90 cases.
+
+| Cases | Input and observation |
+| --- | --- |
+| 40 | Ten valid bodies across GET and HEAD, whole and chunked. They include every byte value, Unicode, empty nested lists and binary tails. Empty chunks skip the adapter. |
+| 32 | Eight malformed lists across the same four paths. GET fails at conversion and can retry from the last accepted connection. HEAD skips conversion. |
+| 16 | A before-send callback replaces each malformed whole body on GET and HEAD before the adapter processes it. |
+| 2 | A probe returns a closed error for one chunk on each method. The caller retains its prior connection and can pass a different chunk to the test adapter. |
+
+Whole responses notify the owner after delivery. Chunked responses
+notify at the start, before individual writes. The simulated rejection
+checks the caller’s state. It makes no guarantee that a closed network
+socket can accept another write.
 
 ### Lazy chunk delivery
 

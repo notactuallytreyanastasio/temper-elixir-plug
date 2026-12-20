@@ -2010,6 +2010,16 @@
       "to_change_id": "f3641b22-8f09-42ed-840d-c69c195501c6",
       "weight": 1.0
     },
+    "3e821a7629a824de6ca8": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:53:02.961698321+00:00",
+      "edge_id": "3e821a7629a824de6ca8",
+      "edge_type": "leads_to",
+      "from_change_id": "0e7d2384-ed39-4f15-b379-46a95a6aa674",
+      "rationale": "Separate the connection, callback and adapter effects for invalid and empty bodies.",
+      "to_change_id": "dea24966-702b-40dc-a930-9b6d3dbd8237",
+      "weight": 1.0
+    },
     "3ea5216f971208b9ecdc": {
       "author": "Codex",
       "created_at": "2026-12-20T16:46:55.914594811+00:00",
@@ -6110,6 +6120,16 @@
       "to_change_id": "4a6203d3-8237-4b88-9025-48ba630034f6",
       "weight": 1.0
     },
+    "b67f990e5876a812f082": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:53:37.857645362+00:00",
+      "edge_id": "b67f990e5876a812f082",
+      "edge_type": "leads_to",
+      "from_change_id": "1ee91ee3-0b9f-4783-9057-7274925bf372",
+      "rationale": "Test adapter parity alone leaves network behavior open.",
+      "to_change_id": "46cbc3e8-5d64-4ac7-841c-2995e5e894c8",
+      "weight": 1.0
+    },
     "b6ecfd3708be7513a4a5": {
       "author": "Codex",
       "created_at": "2026-12-20T00:48:32.533154797+00:00",
@@ -7308,6 +7328,16 @@
       "from_change_id": "ccb89dcf-bcf6-4747-b322-0b7e3545fcd6",
       "rationale": "Extend the identity proof to avoid dispatch on nonmatching request methods",
       "to_change_id": "87a7df05-b084-4c32-8dde-03f94f8aceae",
+      "weight": 1.0
+    },
+    "df58ba3036fcc269bc1b": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:53:36.933189212+00:00",
+      "edge_id": "df58ba3036fcc269bc1b",
+      "edge_type": "leads_to",
+      "from_change_id": "dea24966-702b-40dc-a930-9b6d3dbd8237",
+      "rationale": "Verify exact bytes, malformed input errors and order of observed effects.",
+      "to_change_id": "1ee91ee3-0b9f-4783-9057-7274925bf372",
       "weight": 1.0
     },
     "df71e1d8176e0653d6bb": {
@@ -8961,9 +8991,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Exercise binary and nested iodata response pipelines through Plug adapters",
-      "updated_at": "2026-12-20T20:51:38.734612697+00:00"
+      "updated_at": "2026-12-20T20:53:37.181408577+00:00"
     },
     "0e7f23df-63d2-4c9f-8ead-23f7136b3633": {
       "author": "Codex",
@@ -9727,6 +9757,20 @@
       "status": "completed",
       "title": "Generate ExUnit suites and feed native results to the Temper CLI",
       "updated_at": "2026-12-19T22:06:17.783516601+00:00"
+    },
+    "1ee91ee3-0b9f-4783-9057-7274925bf372": {
+      "author": "Codex",
+      "change_id": "1ee91ee3-0b9f-4783-9057-7274925bf372",
+      "created_at": "2026-12-20T20:53:36.682835572+00:00",
+      "description": "313 host and 146 native tests passed. GET validates during conversion and HEAD skips it. Malformed fragments can be replaced in a callback. Notification order and retry from the prior connection after a simulated rejected chunk match Plug.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "9a7e6cc0b80beb01fe0931a550a717373c4e3988"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Match 90 whole and chunked iodata response scenarios per consumer",
+      "updated_at": "2026-12-20T20:53:37.382353680+00:00"
     },
     "1f00d8e6-942a-4820-b56d-21d41b83270d": {
       "author": "Codex",
@@ -11516,6 +11560,19 @@
       "status": "completed",
       "title": "Exercise recovery with a wrapped connection and interrupted response",
       "updated_at": "2026-12-20T18:26:01.644043161+00:00"
+    },
+    "46cbc3e8-5d64-4ac7-841c-2995e5e894c8": {
+      "author": "Codex",
+      "change_id": "46cbc3e8-5d64-4ac7-841c-2995e5e894c8",
+      "created_at": "2026-12-20T20:53:37.595256018+00:00",
+      "description": "Compare upstream and generated responses across HTTP/1.1 and HTTP/2 using the existing Cowboy fixtures. Exercise arbitrary bytes, binary tails, empty chunks, HEAD and persistent connection reuse. Distinguish test adapter behavior from real responses including header and body length.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Check nested iodata and binary response delivery over Cowboy",
+      "updated_at": "2026-12-20T20:53:37.595256018+00:00"
     },
     "46e0f934-c763-4486-8c1a-48faffefe833": {
       "author": "Robert  Grayson",
@@ -18509,6 +18566,19 @@
       "status": "completed",
       "title": "Replace upstream send_file with checked generated file delivery",
       "updated_at": "2026-12-20T01:20:43.282690697+00:00"
+    },
+    "dea24966-702b-40dc-a930-9b6d3dbd8237": {
+      "author": "Codex",
+      "change_id": "dea24966-702b-40dc-a930-9b6d3dbd8237",
+      "created_at": "2026-12-20T20:53:02.552448243+00:00",
+      "description": "Wrap both Plug test adapters with the same observer to compare raw fragments, callback inputs, accepted bytes, replies and sent notifications. Reuse the previous immutable connection after conversion failure. Inject a closed reply on a chosen chunk to check error propagation independently of conversion.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Observe raw response bodies and delivery events around the real test adapters",
+      "updated_at": "2026-12-20T20:53:02.552448243+00:00"
     },
     "dedb63d7-98f8-4443-9e41-03ccb0ea12e8": {
       "author": "Codex",

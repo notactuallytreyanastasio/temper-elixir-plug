@@ -37,10 +37,11 @@ covers 101 parser inputs, [60 custom parser requests](examples/plug/README.md#cu
 [48 saved search exchanges](examples/plug/README.md#saved-search-redirects),
 [108 mounted requests](examples/plug/README.md#mounted-applications-and-public-urls),
 [48 request correlation cases](examples/plug/README.md#request-correlation-and-delivery),
+[90 whole and chunked iodata responses](examples/plug/README.md#binary-and-nested-response-bodies),
 [44 lazy GET and HEAD deliveries](examples/plug/README.md#lazy-chunk-delivery),
 [58 incremental body relays](examples/plug/README.md#relaying-request-bodies)
 and [36 error scenarios](examples/plug/README.md#failures-before-and-after-sending)
-for 1,505 scenarios per Mix consumer. [Cowboy JSON requests](examples/plug/README.md#json-requests-over-cowboy)
+for 1,595 scenarios per Mix consumer. [Cowboy JSON requests](examples/plug/README.md#json-requests-over-cowboy)
 and [multipart uploads](examples/plug/README.md#multipart-uploads-over-cowboy)
 cover parser errors and recovery on persistent HTTP/1.1 and HTTP/2
 connections. The same 288 requests check [request IDs and telemetry](examples/plug/README.md#request-ids-over-cowboy). [Static file delivery](examples/plug/README.md#static-files-over-cowboy)
