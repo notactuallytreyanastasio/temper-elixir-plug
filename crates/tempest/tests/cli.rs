@@ -7298,6 +7298,10 @@ fn elixir_rewrite_checks_selectors_and_connection_ownership() {
             assert_eq!(status, 0, "{out}{err}");
             let lib = root.join("temper.out/elixir/a/lib");
             let text = fs::read_to_string(lib.join("main.ex")).unwrap();
+            assert!(
+                text.contains("Enum.reduce(rules, conn, &apply_rule.(&2, &1))"),
+                "{text}"
+            );
             let selector = text
                 .split_once("def rewrite_header(")
                 .unwrap()

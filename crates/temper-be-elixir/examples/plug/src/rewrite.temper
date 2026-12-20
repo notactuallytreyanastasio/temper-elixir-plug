@@ -31,5 +31,5 @@ export let rewriteScheme<T>(
 
 // Each rule observes the previous result, including any change to the port.
 export let rewriteOn<C, R>(conn: C, rules: List<R>, applyRule: fn (C, R): C): C {
-  rules.reduceFrom(conn) { (current: C, rule: R): C => applyRule(current, rule) }
+  rules.reduceFrom(conn, applyRule)
 }
