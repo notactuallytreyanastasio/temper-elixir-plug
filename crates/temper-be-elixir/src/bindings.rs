@@ -1211,6 +1211,7 @@ impl Generator<'_> {
                 Binding::CsrfState { token, .. } => {
                     let functions = &[
                         ("get_csrf_token", 0),
+                        ("get_csrf_token_for", 1),
                         ("issue_token", 2),
                         ("valid_state_and_csrf_token?", 2),
                         ("init", 1),
@@ -1222,7 +1223,7 @@ impl Generator<'_> {
                     if token.is_some() {
                         functions
                     } else {
-                        &functions[3..]
+                        &functions[4..]
                     }
                 }
                 Binding::MultipartContent { .. } => &[

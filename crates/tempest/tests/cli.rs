@@ -5125,7 +5125,10 @@ fn elixir_csrf_state_checks_callbacks_and_uses_only_otp() {
             "{mix}"
         );
         let generated = fs::read_to_string(project.join("lib/bindings.ex")).unwrap();
-        assert!(generated.contains("Temper.A.csrf_token("));
+        assert_eq!(generated.matches("Temper.A.csrf_token(").count(), 2);
+        assert!(generated.contains("def get_csrf_token_for(%URI{host: nil})"));
+        assert!(generated.contains("Plug.Crypto.KeyGenerator.generate("));
+        assert!(generated.contains("Plug.Crypto.MessageVerifier.sign("));
         assert!(generated.contains("Plug.Crypto.masked_compare("));
         assert!(!generated.contains("Plug.CSRFProtection"));
         let (code, out, err) = build(&tokens.replace("csrfToken", "csrfState"));
