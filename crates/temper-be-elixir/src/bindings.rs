@@ -349,6 +349,7 @@ enum Binding {
         function: String,
         session_size: String,
         session_key: String,
+        token: Option<String>,
     },
     MultipartContent {
         module: String,
@@ -1207,13 +1208,23 @@ impl Generator<'_> {
                     }
                     &[("fetch_query_params", 1)]
                 }
-                Binding::CsrfState { .. } => &[
-                    ("init", 1),
-                    ("load_state", 2),
-                    ("dump_state_from_session", 1),
-                    ("delete_csrf_token", 0),
-                    ("fresh_state", 1),
-                ],
+                Binding::CsrfState { token, .. } => {
+                    let functions = &[
+                        ("get_csrf_token", 0),
+                        ("issue_token", 2),
+                        ("valid_state_and_csrf_token?", 2),
+                        ("init", 1),
+                        ("load_state", 2),
+                        ("dump_state_from_session", 1),
+                        ("delete_csrf_token", 0),
+                        ("fresh_state", 1),
+                    ];
+                    if token.is_some() {
+                        functions
+                    } else {
+                        &functions[3..]
+                    }
+                }
                 Binding::MultipartContent { .. } => &[
                     ("parse_content_transfer_encoding", 1),
                     ("parse_content_type", 1),
@@ -2268,9 +2279,12 @@ end"#
                 )
             }),
             needs_crypto,
-            needs_plug_crypto: bindings
-                .iter()
-                .any(|b| matches!(b, Binding::CookieStore { .. })),
+            needs_plug_crypto: bindings.iter().any(|b| {
+                matches!(
+                    b,
+                    Binding::CookieStore { .. } | Binding::CsrfState { token: Some(_), .. }
+                )
+            }),
             needs_ssl: bindings.iter().any(|b| {
                 matches!(
                     b,
@@ -3833,6 +3847,7 @@ end"
             Binding::CsrfState {
                 session_size,
                 session_key,
+                token,
                 ..
             } => {
                 if !matches!((self.p.decls.type_params(decl), sig.params),
@@ -3856,7 +3871,7 @@ end"
                 {
                     return Err("expected CSRF session key default (): String".into());
                 }
-                let code = include_str!("csrf_state.ex")
+                let mut code = include_str!("csrf_state.ex")
                     .trim_end()
                     .replace("Temper.Portable.csrf_state", &target)
                     .replace(
@@ -3867,6 +3882,23 @@ end"
                         "Temper.Portable.csrf_session_key",
                         &format!("{}.{}", self.root, self.names.get(key)),
                     );
+                if let Some(token) = token {
+                    let (policy, _, _, issue) = exported(token)?;
+                    if !matches!((self.p.decls.type_params(policy), issue.params),
+                        ([t], [cached, state, mask, remember]) if opaque(issue.result, *t)
+                        && self.p.types.nullable_of(issue.result) == Some(*cached)
+                        && self.matches_callback(*state, &[], issue.result)
+                        && self.matches_callback(*mask, &[issue.result, TypeId::INT32], issue.result)
+                        && self.matches_callback(*remember, &[issue.result], TypeId::VOID))
+                    {
+                        return Err("expected CSRF token policy with nullable cache, state lookup, masking and cache write".into());
+                    }
+                    code.push_str("\n\n");
+                    code.push_str(&include_str!("csrf_token.ex").trim_end().replace(
+                        "Temper.Portable.csrf_token",
+                        &format!("{}.{}", self.root, self.names.get(policy)),
+                    ));
+                }
                 return Ok(("dump_state".into(), 0, code));
             }
             Binding::MultipartContent {

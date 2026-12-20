@@ -5115,6 +5115,32 @@ fn elixir_csrf_state_checks_callbacks_and_uses_only_otp() {
         let generated = fs::read_to_string(project.join("lib/bindings.ex")).unwrap();
         assert!(generated.contains("Temper.A.csrf_state("));
         assert!(!generated.contains("Plug.CSRFProtection"));
+        assert!(!generated.contains("get_csrf_token"));
+        let tokens = manifest.replace(r#""session_key":"#, r#""token":"csrfToken","session_key":"#);
+        let (code, out, err) = build(&tokens);
+        assert_eq!(code, 0, "{out}{err}");
+        let mix = fs::read_to_string(project.join("mix.exs")).unwrap();
+        assert!(
+            mix.contains(":plug_crypto,") && !mix.contains(":plug,"),
+            "{mix}"
+        );
+        let generated = fs::read_to_string(project.join("lib/bindings.ex")).unwrap();
+        assert!(generated.contains("Temper.A.csrf_token("));
+        assert!(generated.contains("Plug.Crypto.masked_compare("));
+        assert!(!generated.contains("Plug.CSRFProtection"));
+        let (code, out, err) = build(&tokens.replace("csrfToken", "csrfState"));
+        assert!(
+            code != 0 && format!("{out}{err}").contains("expected CSRF token policy"),
+            "{out}{err}"
+        );
+        let wrong_write = source.replace("remember: fn (T): Void", "remember: fn (T): Int");
+        fs::write(root.join("state.temper"), wrong_write).unwrap();
+        let (code, out, err) = build(&tokens);
+        assert!(
+            code != 0 && format!("{out}{err}").contains("expected CSRF token policy"),
+            "{out}{err}"
+        );
+        fs::write(root.join("state.temper"), source).unwrap();
         for (old, new, expected) in [
             ("csrfState", "csrfSessionSize", "expected CSRF state policy"),
             (
@@ -5134,7 +5160,9 @@ fn elixir_csrf_state_checks_callbacks_and_uses_only_otp() {
             root.join("state.temper"),
             source
                 .replace("fn (Int): T", "fn (Int64): T")
-                .replace("fresh(18)", "fresh(18i64)"),
+                .replace("fresh(18)", "fresh(18i64)")
+                .replace("fn (bytes: Int)", "fn (bytes: Int64)")
+                .replace("fn (T, Int): T", "fn (T, Int64): T"),
         )
         .unwrap();
         let (code, out, err) = build(manifest);
