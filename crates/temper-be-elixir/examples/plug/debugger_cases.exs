@@ -370,3 +370,82 @@ defmodule Consumer.DebuggerTest do
     end
   end
 end
+
+# PLUG_EDITOR is global to this VM.
+defmodule Consumer.DebuggerEditorTest do
+  use ExUnit.Case, async: false
+  @moduletag :tmp_dir
+
+  setup do
+    original = System.get_env("PLUG_EDITOR")
+    on_exit(fn -> editor(original) end)
+  end
+
+  defp editor(nil), do: System.delete_env("PLUG_EDITOR")
+  defp editor(value), do: System.put_env("PLUG_EDITOR", value)
+
+  defp render(test, debugger, stack) do
+    input = test.conn(:get, "/jobs")
+    conn = %{input | req_headers: [{"accept", "text/html"}]}
+    debugger.render(conn, 500, :error, RuntimeError.exception("job failed"), stack, [])
+    test.sent_resp(conn)
+  end
+
+  test "editor links and source excerpts match across missing and available files", %{
+    tmp_dir: dir
+  } do
+    file = Path.relative_to_cwd(Path.join(dir, "π source.ex"))
+    File.write!(file, "first\n<second>\nthird\n")
+    missing = file <> ".missing"
+
+    for template <- [
+          nil,
+          "editor://open?path=__FILE__&line=__LINE__",
+          "editor://root/__RELATIVEFILE__:__LINE__"
+        ],
+        {location, excerpt} <- [
+          {[file: file, line: 2], true},
+          {[file: missing, line: 3], false},
+          {[file: file, line: 100], false},
+          {[], false}
+        ] do
+      editor(template)
+      stack = [{Consumer.NoSource, :perform, 1, location}]
+      expected = render(Plug.Test, Plug.Debugger, stack)
+      actual = render(Temper.Plug.Test, Temper.Plug.Debugger, stack)
+      assert actual === expected
+      assert {500, _, page} = actual
+      assert page =~ "&lt;second&gt;" == excerpt
+      assert page =~ "No code available." == not excerpt
+      assert page =~ "href=\"editor://" == is_binary(template)
+
+      if template && excerpt do
+        assert page =~ "%CF%80%20source.ex"
+        if template =~ "__FILE__", do: assert(page =~ "&amp;line=2")
+      end
+    end
+  end
+
+  test "line zero highlights the last available line of the first five", %{tmp_dir: dir} do
+    editor(nil)
+    file = Path.join(dir, "generated.ex")
+
+    for size <- [0, 1, 3, 5, 8] do
+      File.write!(file, Enum.map_join(1..size//1, "\n", &"row #{&1}"))
+      stack = [{Consumer.NoSource, :perform, 1, file: file, line: 0}]
+      expected = render(Plug.Test, Plug.Debugger, stack)
+      actual = render(Temper.Plug.Test, Temper.Plug.Debugger, stack)
+      assert actual === expected
+      assert {500, _, page} = actual
+
+      if size == 0 do
+        assert page =~ "No code available."
+      else
+        assert page =~
+                 ~s(<span class="line -highlight"><span class="ln">0</span><span class="code">row #{min(size, 5)}</span>)
+
+        refute page =~ "row 6"
+      end
+    end
+  end
+end
