@@ -330,6 +330,16 @@
       "to_change_id": "5123b941-3722-4432-b7c2-ede5efd686e5",
       "weight": 1.0
     },
+    "2e6c1aa32fb0856b1ea8": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:10:45.691735429+00:00",
+      "edge_id": "2e6c1aa32fb0856b1ea8",
+      "edge_type": "leads_to",
+      "from_change_id": "fe63c45d-6d86-4d36-acef-7d7d337152bb",
+      "rationale": "Cover three more unselected connection tests and redirect two mixed tests",
+      "to_change_id": "ef7c938b-eb24-4902-8e84-9268f7bfb529",
+      "weight": 1.0
+    },
     "2eab4d392ec6a3778270": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:09.634422374+00:00",
@@ -628,6 +638,16 @@
       "from_change_id": "34afab09-0388-448c-8b18-096c1ff177e4",
       "rationale": "Preserve the semantics that the process dictionary had provided.",
       "to_change_id": "9bb6d942-7095-415b-b988-c7a6ca98f289",
+      "weight": 1.0
+    },
+    "644422275ffdc0a03300": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:10:45.428735142+00:00",
+      "edge_id": "644422275ffdc0a03300",
+      "edge_type": "leads_to",
+      "from_change_id": "b3709ac6-a3b9-4d44-8973-e97d1fe1e222",
+      "rationale": "Prove the adapter receives the original values once",
+      "to_change_id": "b4b443a2-414d-4402-8494-772e14fb4805",
       "weight": 1.0
     },
     "64d8319082af71135f07": {
@@ -1228,6 +1248,16 @@
       "from_change_id": "7553e5b3-9ee7-4563-a1d9-5a6b69f0cef1",
       "rationale": "Case folding, HTML escaping and token recognition need code-point semantics.",
       "to_change_id": "6b86ac62-776f-4835-8154-c25622154f05",
+      "weight": 1.0
+    },
+    "af17e58a50b3550a2cfb": {
+      "author": "Codex",
+      "created_at": "2026-12-20T02:10:45.584898145+00:00",
+      "edge_id": "af17e58a50b3550a2cfb",
+      "edge_type": "leads_to",
+      "from_change_id": "b4b443a2-414d-4402-8494-772e14fb4805",
+      "rationale": "Check success, unsupported protocols, malformed responses and state gating",
+      "to_change_id": "fe63c45d-6d86-4d36-acef-7d7d337152bb",
       "weight": 1.0
     },
     "b0a9e51484c6d7061266": {
@@ -3742,9 +3772,23 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Port Plug.Conn.upgrade_adapter with explicit payload replacement and state checks",
-      "updated_at": "2026-12-20T02:07:41.215124758+00:00"
+      "updated_at": "2026-12-20T02:10:45.273332867+00:00"
+    },
+    "b4b443a2-414d-4402-8494-772e14fb4805": {
+      "author": "Codex",
+      "change_id": "b4b443a2-414d-4402-8494-772e14fb4805",
+      "created_at": "2026-12-20T02:10:45.327130131+00:00",
+      "description": "Refactor a6b6de6 checks all forwarded inputs and the update closure. Specialize upgrades with opaque payload, protocol and argument types. Reuse the generated unsent guard, preserve unrelated fields and change state only after adapter success.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "c0f98093321c47f2626690c8d3af2fbb03e05bb5"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Share checked continuation forwarding between body reads and protocol upgrades",
+      "updated_at": "2026-12-20T02:10:45.376613423+00:00"
     },
     "b711138b-85c1-4847-b53e-c9eb5bf68383": {
       "author": "Codex",
@@ -4337,6 +4381,18 @@
       "title": "Reduce middleware dispatch overhead while retaining generic Temper semantics",
       "updated_at": "2026-12-20T00:48:32.286328103+00:00"
     },
+    "ef7c938b-eb24-4902-8e84-9268f7bfb529": {
+      "author": "Codex",
+      "change_id": "ef7c938b-eb24-4902-8e84-9268f7bfb529",
+      "created_at": "2026-12-20T02:10:45.642629431+00:00",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Implement Plug.Conn.inform and inform! with status checks and optional payload replacement",
+      "updated_at": "2026-12-20T02:10:45.642629431+00:00"
+    },
     "f0fb8284-5fae-4540-a142-231e8d1f798e": {
       "author": "Codex",
       "change_id": "f0fb8284-5fae-4540-a142-231e8d1f798e",
@@ -4456,6 +4512,20 @@
       "status": "completed",
       "title": "Merge maps directly only for an exact fold inserting every pair unchanged",
       "updated_at": "2026-12-20T01:38:18.235640240+00:00"
+    },
+    "fe63c45d-6d86-4d36-acef-7d7d337152bb": {
+      "author": "Codex",
+      "change_id": "fe63c45d-6d86-4d36-acef-7d7d337152bb",
+      "created_at": "2026-12-20T02:10:45.484548912+00:00",
+      "description": "38 portable tests per target, 96 CLI regressions, 40 Mix tests, 73 comparisons and 176 selected upstream tests plus nine doctests per target passed. One upgrade case already exercised send_chunked, so three tests were added. 119 of 135 connection tests selected. Clippy passed with warnings denied.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "47078d98bb8f260ab58d4e22cca1f14aebd64d53"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify all four upstream upgrade tests and an explicit halt pipeline",
+      "updated_at": "2026-12-20T02:10:45.534134284+00:00"
     },
     "ff767361-299d-4268-ade9-5b880a1dd67e": {
       "author": "Codex",
