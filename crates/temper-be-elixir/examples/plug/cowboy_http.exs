@@ -25,6 +25,26 @@ case System.argv() do
     Code.require_file("cowboy_replacement.exs", __DIR__)
 
   ["reference"] ->
+    defmodule EchoSubscription do
+      def decode!(body) do
+        # The Temper schema reads the final occurrence of each property.
+        # JSON.decode/3 passes object entries to the callback in reverse order.
+        finish = fn entries, acc -> {Map.new(Enum.reverse(entries)), acc} end
+        {decoded, nil, ""} = JSON.decode(body, nil, object_finish: finish)
+
+        case decoded do
+          %{"topics" => topics, "alerts" => alerts, "aliases" => aliases} = params
+          when is_list(topics) and is_list(aliases) and (is_boolean(alerts) or is_nil(alerts)) ->
+            if Enum.all?(topics, &is_binary/1) and Enum.all?(aliases, &(is_nil(&1) or is_binary(&1))) do
+              JSON.encode!(Map.take(params, ["topics", "alerts", "aliases"]))
+            end
+
+          _ ->
+            nil
+        end
+      end
+    end
+
     defmodule EchoProfile do
       def edit_status(text, current) do
         case JSON.decode!(text) do
@@ -667,6 +687,32 @@ defmodule CowboyHTTPTest do
     end
   end
 
+  defp subscription_cases do
+    json = "application/json"
+    vendor = "application/vnd.subscription+json"
+    empty = %{"topics" => [], "alerts" => nil, "aliases" => []}
+    valid = %{"topics" => ["茶", "x", "茶"], "alerts" => false, "aliases" => [nil, "a"]}
+    invalid = %{"error" => 422}
+
+    for {type, body, status, expected} <- [
+          {json, JSON.encode!(Map.put(valid, "extra", true)), 200, valid},
+          {json, ~s({"topics":["x",null],"aliases":[],"alerts":true}), 422, invalid},
+          {vendor, JSON.encode!(empty), 200, empty},
+          {json, ~s({"topics":[],"aliases":[]}), 422, invalid},
+          {json, ~s({"topics":[],"alerts":1,"aliases":[]}), 422, invalid},
+          {json, ~s({"topics":[],"alerts":true,"aliases":[null,7]}), 422, invalid},
+          {json, "null", 422, invalid},
+          {json, "{", 400, %{"error" => 400}},
+          {json, "", 422, invalid},
+          {"text/plain", "", 415, %{"error" => 415}},
+          {vendor, ~s({"topics":[],"alerts":false,"alerts":true,"aliases":[]}), 200,
+           Map.put(empty, "alerts", true)},
+          {json, JSON.encode!(valid), 200, valid}
+        ] do
+      {"/subscriptions?_json=ignore", type, body, status, expected}
+    end
+  end
+
   defp parser_cases do
     json =
       for {type, body, status, data} <- json_cases() do
@@ -678,7 +724,7 @@ defmodule CowboyHTTPTest do
         {@json_path, type, body, status, expected}
       end
 
-    json ++ upload_cases() ++ [{"/json/after", "application/json", "{}", 200, %{"id" => "after"}}]
+    json ++ subscription_cases() ++ upload_cases() ++ [{"/json/after", "application/json", "{}", 200, %{"id" => "after"}}]
   end
 
   defp observe_parser do

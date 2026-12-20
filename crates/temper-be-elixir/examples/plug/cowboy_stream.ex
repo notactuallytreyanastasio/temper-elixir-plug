@@ -39,3 +39,14 @@ defmodule EchoProfile do
     body
   end
 end
+
+# Plug.Parsers.JSON translates decoder exceptions to a parse error.
+# Keep a schema mismatch as nil for the handler to distinguish from bad JSON.
+defmodule EchoSubscription do
+  def decode!(body) do
+    {result, _state} = Temper.Middleware.subscription_json(%{}, body)
+    result
+  catch
+    {:temper_bubble, _state} -> raise ArgumentError, "invalid subscription JSON"
+  end
+end

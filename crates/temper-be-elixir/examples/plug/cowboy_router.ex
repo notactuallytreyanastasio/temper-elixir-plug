@@ -26,6 +26,7 @@ end
 defmodule EchoRouter do
   use Plug.Router, copy_opts_to_assign: :router_opts
 
+  @subscriptions Plug.Parsers.init(parsers: [:json], json_decoder: EchoSubscription)
   @parsers Plug.Parsers.init(
              parsers: [:urlencoded, :json, :multipart],
              json_decoder: JSON,
@@ -50,7 +51,7 @@ defmodule EchoRouter do
   plug(:match)
   plug(:dispatch)
 
-  defp trace_parser(%{path_info: [route | _]} = conn, _) when route in ["json", "upload"] do
+  defp trace_parser(%{path_info: [route | _]} = conn, _) when route in ["json", "subscriptions", "upload"] do
     conn |> Plug.RequestId.call(@identify) |> Plug.Telemetry.call(@measure)
   end
 
@@ -63,6 +64,7 @@ defmodule EchoRouter do
   defp parse_request(conn, _) do
     options =
       case conn.path_info do
+        ["subscriptions"] -> @subscriptions
         ["prefix"] -> @prefix
         ["upload", "pending"] -> @pending
         _ -> @parsers
@@ -142,6 +144,18 @@ defmodule EchoRouter do
     conn
     |> Plug.Conn.put_resp_header("location", conn.request_path)
     |> Plug.Conn.send_resp(303, "")
+  end
+
+  post "/subscriptions" do
+    # Only a decoded request body may supply the response, even if a
+    # client sends a query parameter with Plug's reserved wrapper name.
+    case conn.body_params do
+      %{"_json" => text} when is_binary(text) ->
+        conn |> Plug.Conn.put_resp_content_type("application/json") |> Plug.Conn.send_resp(200, text)
+
+      _ ->
+        json_response(conn, 422, %{"error" => 422})
+    end
   end
 
   post "/json/:id" do
