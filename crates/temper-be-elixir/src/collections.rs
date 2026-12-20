@@ -587,7 +587,7 @@ impl Generator<'_> {
         walk(self.p, body, &mut |id| {
             let node = self.p.nodes.get(id);
             if matches!(node, Node::Assign {local, ..} if captures.contains(&local))
-                || (!threaded && self.returns_pair(id))
+                || (!threaded && self.uses_state(id))
             {
                 safe = false;
             }

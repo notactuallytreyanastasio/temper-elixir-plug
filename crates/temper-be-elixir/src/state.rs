@@ -313,7 +313,7 @@ impl Effects {
         for (call, callback, body, keyed) in maps {
             let mut stateful = false;
             walk(p, body, &mut |id| {
-                stateful |= effects.returns_pair(p, id);
+                stateful |= effects.uses_state(p, id);
             });
             if stateful {
                 effects.threaded.insert(callback);
@@ -327,7 +327,7 @@ impl Effects {
         effects
     }
 
-    pub fn returns_pair(&self, p: &Program, id: temper_tmpl::NodeId) -> bool {
+    pub fn uses_state(&self, p: &Program, id: temper_tmpl::NodeId) -> bool {
         self.map_calls.contains(&id)
             || self.list_calls.contains(&id)
             || called(p.nodes.get(id)).is_some_and(|d| self.needs(d))

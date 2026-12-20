@@ -709,9 +709,9 @@ end"#
                 value,
             } => self.write_field(id, field, object, value, lines).map(Some),
             ExprStatement { expr }
-                if self.returns_pair(expr) && nodes.ty(expr) == temper_tmpl::TypeId::VOID =>
+                if self.uses_state(expr) && nodes.ty(expr) == temper_tmpl::TypeId::VOID =>
             {
-                self.render(expr, lines).map(Some)
+                self.returned(Some(expr), lines).map(Some)
             }
             _ => Ok(None),
         }
@@ -1395,26 +1395,11 @@ end"#
                 ..
             } => {
                 let q = self.qname(method);
-                let mut args = self.p.nodes.list(args);
-                while args
-                    .last()
-                    .is_some_and(|&n| matches!(self.p.nodes.get(n), Omitted {}))
-                {
-                    args = &args[..args.len() - 1];
-                }
+                let args = self.method_args(args);
                 if self.testing.is_some()
                     && let Some(op) = crate::state::test_op(self.p, method)
                 {
                     return self.test_call(id, receiver, op, args, lines);
-                }
-                if self.effects.map_calls.contains(&id) {
-                    return self.map_method(id, &q, receiver, args, lines);
-                }
-                if self.effects.list_calls.contains(&id) {
-                    return self.list_method(id, &q, receiver, args, lines);
-                }
-                if let Some(method) = q.strip_prefix("core.type StringBuilder.") {
-                    return self.builder_method(id, method, receiver, args, lines);
                 }
                 match (q.as_str(), args) {
                     (

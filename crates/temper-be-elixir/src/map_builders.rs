@@ -1,6 +1,7 @@
 //! Builders are handles into the same explicit state as classes and lists.
 //! Store keys in reverse insertion order so new keys are constant-time
 //! prepends. Only materialize forward order for traversal and snapshots.
+use super::expressions::Value;
 use super::{Code, DeclId, Generator, Node, NodeId, maps::Projection};
 
 const NEW: &str = r#"defp temper_map_new(state, {keys, values}) do
@@ -67,11 +68,11 @@ impl Generator<'_> {
         receiver: NodeId,
         args: &[NodeId],
         lines: &mut Vec<String>,
-    ) -> Code {
+    ) -> Result<Value, String> {
         let state = self.heap;
         if name == "core.type Mapped.toMapBuilder()" {
             let snapshot = self.ordered_receiver(id, receiver, name, lines)?;
-            return Ok(self.new_map_builder(&snapshot));
+            return Ok(Value::Pair(self.new_map_builder(&snapshot)));
         }
         if let Some(projection) = Projection::of(name) {
             if let [callback] = args
@@ -88,10 +89,12 @@ impl Generator<'_> {
                     _ => return Err(self.unsupported(id, name)),
                 };
                 self.helpers.borrow_mut().insert(code.trim_end());
-                return Ok(format!("{helper}({snapshot}, {state}, {visit})"));
+                return Ok(Value::Pair(format!(
+                    "{helper}({snapshot}, {state}, {visit})"
+                )));
             }
             let result = self.map_projection(id, receiver, name, projection, args, lines)?;
-            return Ok(format!("{{{result}, {state}}}"));
+            return Ok(Value::Ordered(result));
         }
         let object = self.eval(receiver, lines)?;
         let table = || {
@@ -103,17 +106,21 @@ impl Generator<'_> {
                 self.helpers.borrow_mut().insert(SET);
                 let key = self.eval(*key, lines)?;
                 let value = self.eval(*value, lines)?;
-                return Ok(format!("temper_map_set({state}, {object}, {key}, {value})"));
+                return Ok(Value::Pair(format!(
+                    "temper_map_set({state}, {object}, {key}, {value})"
+                )));
             }
             ("core.type MapBuilder.remove()", [key]) => {
                 self.helpers.borrow_mut().insert(REMOVE);
                 let key = self.eval(*key, lines)?;
-                return Ok(format!("temper_map_remove({state}, {object}, {key})"));
+                return Ok(Value::Pair(format!(
+                    "temper_map_remove({state}, {object}, {key})"
+                )));
             }
             ("core.type MapBuilder.clear()", []) => {
-                return Ok(format!(
+                return Ok(Value::Pair(format!(
                     "{{nil, Elixir.Map.replace!({state}, {object}, {{[], %{{}}}})}}"
-                ));
+                )));
             }
             ("core.type Mapped.toMap()", []) => table(),
             ("core.type Mapped.get length()", []) => format!("map_size({})", table()),
@@ -137,6 +144,6 @@ impl Generator<'_> {
             }
             _ => return Err(self.unsupported(id, name)),
         };
-        Ok(format!("{{{result}, {state}}}"))
+        Ok(Value::Ordered(result))
     }
 }

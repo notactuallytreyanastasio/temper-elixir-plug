@@ -37,7 +37,7 @@ impl Generator<'_> {
                 }
                 if let Some(d) = called(node) {
                     safe &= test_op(self.p, d).is_none();
-                    if self.returns_pair(id) {
+                    if self.uses_state(id) {
                         heap_uses.push(id);
                     }
                 }
@@ -202,9 +202,9 @@ impl Plan<'_> {
                 } = f.p.nodes.get(stmt)
             {
                 let one = Generator { heap: "%{}", ..f };
-                let call = one.render(rhs, &mut lines)?;
+                let call = one.expression(rhs, &mut lines)?;
                 let name = f.names.get(local);
-                lines.push(format!("{{{name}, _}} = {call}"));
+                lines.push(call.bind(name, "_"));
                 continue;
             }
             let code = f.stmt(stmt, None)?;

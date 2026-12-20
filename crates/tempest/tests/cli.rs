@@ -5501,6 +5501,103 @@ console.log(ordered([8], compare)[0].toString());
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_collection_reads_sequence_without_rebinding_state() {
+    let source = r#"
+export let add(xs: ListBuilder<Int>): Int {
+  xs.add(5);
+  xs.length
+}
+export let combine(before: Int, after: Int): Int { before * 10 + after }
+export let ordered(xs: ListBuilder<Int>): Int { combine(xs.length, add(xs)) }
+export let account(xs: ListBuilder<Int>, balances: MapBuilder<String, Int>, log: StringBuilder): Int {
+  let before = xs.length;
+  let amount = balances.getOr("fee", -1);
+  let snapshot = log.toString();
+  log.clear();
+  balances.clear();
+  xs.clear();
+  before + amount + (if (snapshot == "done") { 1 } else { 0 })
+}
+export let missing(balances: MapBuilder<String, Int>): String {
+  balances["fee"] = 4;
+  "missing"
+}
+export let checked(balances: MapBuilder<String, Int>): Int {
+  balances[missing(balances)] orelse balances.getOr("fee", -1)
+}
+export let visit(xs: ListBuilder<Int>, totals: MapBuilder<Int, Int>): Void {
+  totals.forEach { key, value => console.log("${xs.length}:${key}=${value}"); }
+}
+test("read before argument mutation and observe changes on fallback") {
+  let xs = [1].toListBuilder();
+  let value = ordered(xs);
+  let balances = new MapBuilder<String, Int>();
+  let fee = checked(balances);
+  let log = new StringBuilder();
+  log.append("done");
+  let result = account(xs, balances, log);
+  assert(value == 12);
+  assert(fee == 4);
+  assert(result == 7);
+  assert(log.toString() == "");
+  assert(xs.isEmpty);
+  assert(balances.length == 0);
+}
+test("native isolated read keeps a scalar") {
+  let initial: Listed<Int> = [1, 2];
+  let size = initial.length;
+  assert(size == 2);
+}
+"#;
+    with_library(
+        "elixir-collection-reads",
+        &[("reads.temper", source)],
+        |dir| {
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            let root = Path::new(dir).join("temper.out/elixir/a");
+            let text = fs::read_to_string(root.join("lib/main.ex")).unwrap();
+            for read in [
+                "before = temper_list_size(state, xs)",
+                "amount = Elixir.Map.get(temper_map_table(state, balances)",
+                "snapshot = temper_builder_snapshot(state, log)",
+                "{temper_list_size(state, xs), state}",
+                "temper_map_visit(temper_map_view(state, totals), state, fn key, value, state ->",
+            ] {
+                assert!(text.contains(read), "{read} missing in {text}");
+            }
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let (code, out, err) =
+                    tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                assert_eq!(code, 0, "{out}{err}");
+                assert!(out.ends_with("Tests passed: 4 of 4\n"), "{out}{err}");
+                let exunit = fs::read_to_string(root.join("test/main_test.exs")).unwrap();
+                assert!(
+                    exunit.contains("size = temper_list_size(%{}, initial)"),
+                    "{exunit}"
+                );
+            }
+            fs::write(
+                Path::new(dir).join("reads.temper"),
+                r#"
+export let escape(xs: ListBuilder<Int>): fn (): Int {
+  fn (): Int { xs.length }
+}
+"#,
+            )
+            .unwrap();
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_ne!(code, 0);
+            assert!(
+                format!("{out}{err}").contains("function literal requiring mutable state"),
+                "{out}{err}"
+            );
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_list_builders_preserve_shared_state_and_snapshot_order() {
     let source = r#"
 export class Bag(public items: ListBuilder<Int>) {

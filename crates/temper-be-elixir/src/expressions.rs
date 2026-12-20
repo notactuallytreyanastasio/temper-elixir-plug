@@ -2,7 +2,7 @@
 //! evaluations in source order before the enclosing statement, including
 //! the receiver. Lazy branches get their own bindings and return a pair.
 use super::{Code, Generator, indent};
-use temper_tmpl::{Flags, Node, NodeId, naming::snake_case};
+use temper_tmpl::{Flags, Kids, Node, NodeId, naming::snake_case};
 
 /// A call may need sequencing before the next operand even if it has
 /// no state argument. Only Pair already carries the updated state.
@@ -82,8 +82,8 @@ impl Generator<'_> {
         }
     }
 
-    pub(super) fn returns_pair(&self, id: NodeId) -> bool {
-        self.effects.returns_pair(self.p, id)
+    pub(super) fn uses_state(&self, id: NodeId) -> bool {
+        self.effects.uses_state(self.p, id)
     }
 
     // Forward the pair directly in tail position. In particular, a recursive
@@ -152,6 +152,17 @@ impl Generator<'_> {
         Ok(name)
     }
 
+    pub(super) fn method_args(&self, args: Kids) -> &[NodeId] {
+        let mut args = self.p.nodes.list(args);
+        while args
+            .last()
+            .is_some_and(|&n| matches!(self.p.nodes.get(n), Node::Omitted {}))
+        {
+            args = &args[..args.len() - 1];
+        }
+        args
+    }
+
     pub(super) fn expression(&self, id: NodeId, lines: &mut Vec<String>) -> Result<Value, String> {
         use Node::*;
         if let Some(name) = self.cse.borrow().lookup(id) {
@@ -167,7 +178,30 @@ impl Generator<'_> {
                 .ordered_receiver(id, value, "Map to Mapped", lines)
                 .map(Value::Inline);
         }
-        if !self.threaded
+        // A collection read uses the current heap, but only a write or a
+        // stateful callback returns a pair. Let the lowering that selects
+        // the operation choose its result convention as well.
+        if let CallMethod {
+            method,
+            receiver,
+            args,
+            ..
+        } = nodes.get(id)
+            && self.uses_state(id)
+        {
+            let q = self.qname(method);
+            let args = self.method_args(args);
+            if self.effects.map_calls.contains(&id) {
+                return self.map_method(id, &q, receiver, args, lines);
+            }
+            if self.effects.list_calls.contains(&id) {
+                return self.list_method(id, &q, receiver, args, lines);
+            }
+            if let Some(method) = q.strip_prefix("core.type StringBuilder.") {
+                return self.builder_method(id, method, receiver, args, lines);
+            }
+        }
+        if (!self.threaded && !self.uses_state(id))
             || self.scalar_literal(id)
             || matches!(
                 nodes.get(id),
@@ -229,13 +263,13 @@ impl Generator<'_> {
                     Op { op, .. } if op.info().is_some_and(|info| !info.bubbles) => {
                         return Ok(Value::Inline(code));
                     }
-                    GetField { .. } if !self.returns_pair(id) => return Ok(Value::Inline(code)),
+                    GetField { .. } if !self.uses_state(id) => return Ok(Value::Inline(code)),
                     Bubble { .. } => {
                         return Ok(Value::Inline(format!("throw({{:temper_bubble, {state}}})")));
                     }
                     _ => {}
                 }
-                pair = self.returns_pair(id);
+                pair = self.uses_state(id);
                 // At the point of failure preserve all preceding writes.
                 // Stateful callees already attach their own latest state.
                 if !pair

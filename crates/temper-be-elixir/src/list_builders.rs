@@ -1,7 +1,8 @@
 //! A shared builder is a reference to a length and reversed list. Appending
 //! and removing the last element are constant time. Immutable snapshots
 //! expose ordinary Elixir lists, including through the Listed interface.
-use super::{Code, DeclId, Generator, Node, NodeId};
+use super::expressions::Value;
+use super::{DeclId, Generator, Node, NodeId};
 
 const NEW: &str = r#"defp temper_list_new(state, items) do
   builder = {:temper_list_builder, make_ref()}
@@ -196,14 +197,16 @@ impl Generator<'_> {
         receiver: NodeId,
         args: &[NodeId],
         lines: &mut Vec<String>,
-    ) -> Code {
+    ) -> Result<Value, String> {
         let state = self.heap;
         let method = q.rsplit('.').next().unwrap();
         if let ("map()", [callback]) = (method, args)
             && let Node::FunctionLiteral { decl, .. } = self.p.nodes.get(*callback)
             && self.effects.needs(decl)
         {
-            return self.stateful_map(receiver, *callback, lines);
+            return self
+                .stateful_map(receiver, *callback, lines)
+                .map(Value::Pair);
         }
         let enumeration = match (method, args) {
             ("join()", [sep, f]) => Some(("map_join", Some(*sep), *f)),
@@ -215,7 +218,7 @@ impl Generator<'_> {
         };
         if let Some((op, seed, callback)) = enumeration {
             let result = self.enumerate(receiver, callback, op, seed, lines)?;
-            return Ok(format!("{{{result}, {state}}}"));
+            return Ok(Value::Ordered(result));
         }
         let builder = self.eval(receiver, lines)?;
         let snapshot = || self.list_snapshot(receiver, builder.clone());
@@ -227,11 +230,13 @@ impl Generator<'_> {
                     .insert(include_str!("stable_sort.ex").trim_end());
                 if method == "sort()" {
                     self.helpers.borrow_mut().insert(SORT);
-                    return Ok(format!("temper_list_sort({state}, {builder}, {compare})"));
+                    return Ok(Value::Pair(format!(
+                        "temper_list_sort({state}, {builder}, {compare})"
+                    )));
                 }
                 format!("temper_sorted({}, {compare})", snapshot())
             }
-            ("toListBuilder()", []) => return Ok(self.new_list_builder(&snapshot())),
+            ("toListBuilder()", []) => return Ok(Value::Pair(self.new_list_builder(&snapshot()))),
             ("toList()", []) => snapshot(),
             ("get length()" | "get isEmpty()", []) => {
                 self.helpers.borrow_mut().insert(SIZE);
@@ -271,9 +276,9 @@ impl Generator<'_> {
                 } else {
                     self.list_snapshot(*items, value)
                 };
-                return Ok(format!(
+                return Ok(Value::Pair(format!(
                     "temper_list_insert({state}, {builder}, {values}, {index})"
-                ));
+                )));
             }
             ("splice()", _) if args.len() <= 3 => {
                 self.helpers.borrow_mut().extend([SPLICE, SNAPSHOT]);
@@ -281,34 +286,36 @@ impl Generator<'_> {
                 for (slot, &arg) in values.iter_mut().zip(args) {
                     *slot = self.eval(arg, lines)?;
                 }
-                return Ok(format!(
+                return Ok(Value::Pair(format!(
                     "temper_list_splice({state}, {builder}, {})",
                     values.join(", ")
-                ));
+                )));
             }
             ("set()", [index, item]) => {
                 self.helpers.borrow_mut().insert(SET);
                 let index = self.eval(*index, lines)?;
                 let item = self.eval(*item, lines)?;
-                return Ok(format!(
+                return Ok(Value::Pair(format!(
                     "temper_list_set({state}, {builder}, {index}, {item})"
-                ));
+                )));
             }
             ("removeLast()", []) => {
                 self.helpers.borrow_mut().insert(POP);
-                return Ok(format!("temper_list_pop({state}, {builder})"));
+                return Ok(Value::Pair(format!("temper_list_pop({state}, {builder})")));
             }
             ("clear()", []) => {
-                return Ok(format!(
+                return Ok(Value::Pair(format!(
                     "{{nil, Elixir.Map.replace!({state}, {builder}, {{0, []}})}}"
-                ));
+                )));
             }
             ("reverse()", []) => {
                 self.helpers.borrow_mut().insert(REVERSE);
-                return Ok(format!("temper_list_reverse({state}, {builder})"));
+                return Ok(Value::Pair(format!(
+                    "temper_list_reverse({state}, {builder})"
+                )));
             }
             _ => return Err(self.unsupported(id, q)),
         };
-        Ok(format!("{{{result}, {state}}}"))
+        Ok(Value::Ordered(result))
     }
 }

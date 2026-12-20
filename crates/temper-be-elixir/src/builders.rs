@@ -1,7 +1,8 @@
 //! Mutable string builders use the same explicit state as class handles.
 //! Keep the byte offset beside reversed chunks. Snapshots flatten only
 //! the current chunks, and later mutations cannot change an earlier result.
-use super::{Code, Generator, NodeId};
+use super::expressions::Value;
+use super::{Generator, NodeId};
 
 const NEW: &str = r#"defp temper_builder_new(state) do
   builder = {:temper_string_builder, make_ref()}
@@ -21,7 +22,7 @@ end"#;
 
 const SNAPSHOT: &str = r#"defp temper_builder_snapshot(state, builder) do
   {_, chunks} = Elixir.Map.fetch!(state, builder)
-  {Elixir.IO.iodata_to_binary(:lists.reverse(chunks)), state}
+  Elixir.IO.iodata_to_binary(:lists.reverse(chunks))
 end"#;
 
 impl Generator<'_> {
@@ -37,7 +38,7 @@ impl Generator<'_> {
         receiver: NodeId,
         args: &[NodeId],
         lines: &mut Vec<String>,
-    ) -> Code {
+    ) -> Result<Value, String> {
         let state = self.heap;
         let builder = self.eval(receiver, lines)?;
         match (method, args) {
@@ -65,17 +66,17 @@ impl Generator<'_> {
                 let code = self.eval(*code, lines)?;
                 Ok(format!("temper_builder_scalar({state}, {builder}, {code})"))
             }
-            ("get end()", []) => Ok(format!(
-                "{{elem(Elixir.Map.fetch!({state}, {builder}), 0), {state}}}"
-            )),
+            ("get end()", []) => return Ok(Value::Ordered(format!(
+                "elem(Elixir.Map.fetch!({state}, {builder}), 0)"
+            ))),
             ("clear()", []) => Ok(format!(
                 "{{nil, Elixir.Map.replace!({state}, {builder}, {{0, []}})}}"
             )),
             ("toString()", []) => {
                 self.helpers.borrow_mut().insert(SNAPSHOT);
-                Ok(format!("temper_builder_snapshot({state}, {builder})"))
+                return Ok(Value::Ordered(format!("temper_builder_snapshot({state}, {builder})")))
             }
             _ => Err(self.unsupported(id, method)),
-        }
+        }.map(Value::Pair)
     }
 }
