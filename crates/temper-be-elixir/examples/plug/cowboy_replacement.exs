@@ -1,29 +1,4 @@
-defmodule EchoRouter do
-  use Plug.Router
-  plug(Plug.Parsers, parsers: [:urlencoded])
-  plug(:match)
-  plug(:dispatch)
-
-  post "/echo/:id" do
-    %Plug.Conn{adapter: {Plug.Cowboy.Conn, _}} = conn
-    # Leave the response in :set for the unmodified Cowboy handler to send.
-    Plug.Conn.resp(conn, 201, id <> ":" <> conn.params["message"])
-  end
-
-  post "/bad-query" do
-    try do
-      Plug.Conn.Query.decode("x=%FF")
-      raise "accepted invalid UTF-8"
-    rescue
-      error in Plug.Conn.InvalidQueryError ->
-        Plug.Conn.send_resp(conn, Plug.Exception.status(error), "bad query")
-    end
-  end
-
-  match _ do
-    Plug.Conn.send_resp(conn, 404, "missing")
-  end
-end
+unless Code.ensure_loaded?(EchoRouter), do: Code.require_file("cowboy_router.ex", __DIR__)
 
 defmodule ReplacementPackageTest do
   use ExUnit.Case
@@ -52,7 +27,7 @@ defmodule ReplacementPackageTest do
     assert File.exists?(Plug.Upload.random_file!("replacement"))
   end
 
-  test "Cowboy loads the precompiled handler and adapter" do
+  test "Cowboy loads the expected handler and adapter BEAMs" do
     for module <- [Plug.Cowboy, Plug.Cowboy.Handler, Plug.Cowboy.Conn] do
       path =
         Path.join([

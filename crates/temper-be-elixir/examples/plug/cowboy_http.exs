@@ -3,7 +3,7 @@ for app <- [:plug, :cowboy, :cowboy_telemetry] do
   {:ok, _} = Application.ensure_all_started(app)
 end
 
-{:ok, _} = Plug.Cowboy.start(:normal, [])
+unless Application.spec(:plug_cowboy), do: {:ok, _} = Plug.Cowboy.start(:normal, [])
 ExUnit.start()
 
 if System.argv() == ["replacement"] do

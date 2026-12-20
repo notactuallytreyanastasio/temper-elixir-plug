@@ -160,6 +160,7 @@ elixir native_parser_profile.exs "$work/connection" connection
 elixir native_parser_profile.exs "$work/replacement" replacement
 "${TEMPER:-temper}" build -w "$work/replacement" -b elixir
 ./isolated_mix.sh "$work/replacement" "$work" "$work/transport" "$work/plug-1.18.1"
+./cowboy_mix.sh "$work/replacement" "$work" "$work/transport"
 # Keep host dependencies out of the native Mix build and its export report.
 (
     unset ERL_LIBS
