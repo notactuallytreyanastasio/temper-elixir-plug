@@ -816,18 +816,8 @@ impl Generator<'_> {
         let Node::FunctionLiteral { decl, params, body } = self.p.nodes.get(callback) else {
             unreachable!()
         };
-        for &param in self.p.nodes.list(params) {
-            if let Node::Param { decl } = self.p.nodes.get(param)
-                && self
-                    .p
-                    .decls
-                    .get(decl)
-                    .facts
-                    .contains(temper_tmpl::Facts::OPTIONAL)
-            {
-                return Err(self.unsupported(callback, "optional function literal parameter"));
-            }
-        }
+        // Local functions have one full-arity clause. Their lowered body
+        // applies defaults, including those that read the enclosing scope.
         let locals = RefCell::default();
         let cse = RefCell::default();
         let scope = Generator { cse: &cse, ..*self };

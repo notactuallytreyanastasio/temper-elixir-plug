@@ -2361,6 +2361,43 @@ route("/one");
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_local_defaults_capture_outer_values_and_prior_arguments() {
+    let source = r#"
+let trace(value: String): String {
+  console.log("default:${value}");
+  value
+}
+export let route(path: String): Void {
+  let render(name: String = trace(path), header: String = trace(name)): String {
+    "${name}:${header}"
+  }
+  console.log("ready");
+  console.log(render());
+  console.log(render("json"));
+  console.log(render("text", "plain"));
+}
+route("/orders");
+"#;
+    with_library("elixir-local-defaults", &[("main.temper", source)], |dir| {
+        let run = |backend| {
+            let (code, out, err) = tempest(&["run", "-w", dir, "--library", "a", "-b", backend]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert!(!err.contains("warning:"), "{err}");
+            out
+        };
+        let expected = run("interp");
+        assert_eq!(
+            expected,
+            "ready\ndefault:/orders\ndefault:/orders\n/orders:/orders\ndefault:json\njson:json\ntext:plain\n"
+        );
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            assert_eq!(run("elixir"), expected);
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_imports_reject_unhandled_semantics_and_module_collisions() {
     let root =
         r#"let { scale } = import("./math"); export let applyScale(x: Int): Int { scale(x) }"#;
