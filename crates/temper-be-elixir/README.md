@@ -727,13 +727,27 @@ The compiler generates host-facing callback modules from an optional
   decrements with `remaining - 1`. The proof uses declaration identity
   and excludes reassigned locals. Dynamic offsets retain the wrap.
   Bitwise shifts mask the distance to the operand width. Three-way comparison supports
-  integers, strings, booleans and finite floats, including signed zero.
-  Finite `Float64` values support `sign`, saturating `toInt32Unsafe` and
-  decimal formatting. The formatter uses plain notation for exponents
+  integers, strings, booleans and floats, including signed zero.
+- [Float64 lowering](src/floats.rs) keeps finite values as BEAM floats.
+  Native callers may also see `:temper_negative_infinity`, `:temper_infinity`
+  and `:temper_nan`. These atoms represent values the BEAM cannot store
+  as floats. Temper orders negative zero before positive zero and treats
+  NaN as equal to itself and greater than infinity. Use generated Temper
+  comparisons for this order. Arithmetic overflow produces a signed infinity.
+  Division and remainder by either zero bubble.
+  [String parsing](src/parse_float.ex) trims whitespace and accepts JSON
+  numbers, `NaN`, `Infinity` and `-Infinity`. Invalid text bubbles. Checked
+  Int64 conversions use the safe integer range up to 2⁵³ − 1 in magnitude.
+  Unsafe float-to-integer conversions truncate and saturate, mapping NaN to zero.
+  [Near](src/float_near.ex) defaults to relative tolerance 1e−9 and absolute
+  tolerance zero. Rounding breaks ties toward even. Transcendental functions
+  use OTP math with compensated calculations for `expm1` and `log1p`.
+  Shared tests check tolerance, without guaranteeing bit-identical libm
+  results on different platforms.
+  The formatter uses plain notation for exponents
   from −3 through 6 and keeps up to 16 fractional digits. It corrects
   shortest-decimal midpoint rounding to match the Rust interpreter.
-  Nonfinite floats and general string-to-float parsing remain gaps.
-  Parsing signed 32-bit and 64-bit integers checks radix, whitespace and
+- Parsing signed 32-bit and 64-bit integers checks radix, whitespace and
   bounds, and bubbles on invalid input. Integer formatting uses lowercase
   digits and bubbles for bases outside 2 through 36. String casts test binary values.
 - A required `@connected` declaration without a host implementation fails
