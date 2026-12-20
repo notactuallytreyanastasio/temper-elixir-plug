@@ -45,14 +45,26 @@ impl Generator<'_> {
         let p = self.p;
         let name = self.names.get(decl);
         let mut methods = Vec::new();
+        let mut defaults = Vec::new();
+        let scope = Generator {
+            class: Some(decl),
+            helpers: &Default::default(),
+            needs_wrap: &std::cell::Cell::new(false),
+            ..*self
+        };
         if p.decls.get(decl).facts.contains(Facts::FUN) {
             return Err(self.unsupported(id, "Interface"));
         }
         for &item in p.nodes.list(members) {
-            let Node::AbstractMethod {
+            let (Node::AbstractMethod {
                 decl: method,
                 params,
-            } = p.nodes.get(item)
+            }
+            | Node::Method {
+                decl: method,
+                params,
+                ..
+            }) = p.nodes.get(item)
             else {
                 return Err(self.unsupported(id, "Interface"));
             };
@@ -71,11 +83,47 @@ impl Generator<'_> {
                 self.names.get(method),
                 args.join(", ")
             ));
+            if let Node::Method { body, .. } = p.nodes.get(item) {
+                let receiver = self.receiver_name(name, item);
+                let default = Generator {
+                    receiver: &receiver,
+                    ..scope
+                };
+                let locals = std::cell::RefCell::default();
+                let function = default.function(method, item, &locals);
+                let mut used = false;
+                temper_tmpl::analysis::walk(p, body, &mut |n| {
+                    used |= matches!(p.nodes.get(n), Node::This {})
+                });
+                let mut args = self.parameters(params, false)?;
+                args.insert(
+                    0,
+                    if used {
+                        receiver.clone()
+                    } else {
+                        "_receiver".into()
+                    },
+                );
+                if function.threaded {
+                    args.insert(0, function.heap.into());
+                }
+                let head = format!("def {}", self.names.get(method));
+                defaults.push(function.definition(&head, params, &args, body)?);
+            }
         }
-        Ok(format!(
+        let mut code = format!(
             "defprotocol {name} do\n{}\nend",
             indent(&methods.join("\n"))
-        ))
+        );
+        if !defaults.is_empty() {
+            code.push_str("\n\n");
+            code.push_str(
+                scope
+                    .finish_module(&format!("{name}.Defaults"), defaults)?
+                    .trim_end(),
+            );
+        }
+        Ok(code)
     }
 
     fn protocol_args(&self, method: DeclId, count: usize) -> Vec<String> {
@@ -110,14 +158,19 @@ impl Generator<'_> {
             }
             let mut methods = Vec::new();
             for &item in p.nodes.list(abstract_members) {
-                let Node::AbstractMethod {
+                let (Node::AbstractMethod {
                     decl: method,
                     params,
-                } = p.nodes.get(item)
+                }
+                | Node::Method {
+                    decl: method,
+                    params,
+                    ..
+                }) = p.nodes.get(item)
                 else {
                     return Err(self.unsupported(item, "Interface"));
                 };
-                let target = crate::state::implementation(p, members, method)
+                let target = crate::state::implementation(p, class, members, method)
                     .ok_or_else(|| self.unsupported(item, "unresolved interface override"))?;
                 let args = self.protocol_args(method, p.nodes.list(params).len());
                 let head = format!("def {}({})", self.names.get(method), args.join(", "));
@@ -134,6 +187,9 @@ impl Generator<'_> {
                 let call =
                     if p.decls.get(target).kind == DeclKind::Field && !self.effects.needs(target) {
                         format!("receiver.{name}")
+                    } else if p.is_virtual(target) {
+                        let owner = self.module_name(p.decls.get(target).owner);
+                        format!("{owner}.Defaults.{name}({})", actual.join(", "))
                     } else {
                         format!("{concrete}.{name}({})", actual.join(", "))
                     };

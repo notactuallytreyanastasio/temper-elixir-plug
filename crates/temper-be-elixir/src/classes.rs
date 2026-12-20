@@ -54,7 +54,10 @@ impl Generator<'_> {
         } else {
             self.names.get(member)
         };
-        if self.class == Some(d.owner) {
+        if self.class == Some(d.owner) && self.p.is_virtual(member) {
+            // A call from a default body still goes through the protocol.
+            format!("{}.{name}", self.names.get(d.owner))
+        } else if self.class == Some(d.owner) {
             name.to_string()
         } else {
             format!("{}.{name}", self.module_name(d.owner))
@@ -139,7 +142,7 @@ impl Generator<'_> {
 
     // Keep the receiver local to one method. A parameter of another
     // function (or an unrelated field) should not force a suffix here.
-    fn receiver_name(&self, class: &str, member: NodeId) -> String {
+    pub(super) fn receiver_name(&self, class: &str, member: NodeId) -> String {
         let full = temper_tmpl::naming::snake_case(class);
         let mut name = full.strip_suffix("_state").unwrap_or(&full).to_owned();
         let mut bound = HashSet::new();

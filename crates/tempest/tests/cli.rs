@@ -4148,6 +4148,56 @@ test("captured binding observes later assignments") { assert(changed() == 6); }
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_protocol_defaults_call_overrides_with_current_state() {
+    let source = r#"let increment(n: Int): Int { n + 1 }
+export interface Tick {
+  public get value(): Int;
+  public set value(n: Int): Void;
+  public next(): Int { increment(value) }
+  public step(): Int {
+    value = next();
+    value
+  }
+}
+export class Counter(public var value: Int) extends Tick {}
+export class Double(public var value: Int) extends Tick {
+  public next(): Int { value + 2 }
+}
+export let run(obj: Tick): Int { obj.step() }
+"#;
+    let tests = r#"test("default calls override") {
+  let c = new Counter(2);
+  assert(run(c) == 3);
+  assert(run(c) == 4);
+  let d = new Double(2);
+  assert(run(d) == 4);
+  assert(d.value == 4);
+}
+"#;
+    with_library(
+        "elixir-protocol-default",
+        &[("main.temper", source), ("a.test.temper", tests)],
+        |dir| {
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            let text =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+            assert_eq!(text.matches("defmodule Tick.Defaults do").count(), 1);
+            assert!(text.contains("Tick.next(tick, state)"));
+            assert!(text.contains("Tick.Defaults.next(state, receiver)"));
+            assert!(text.contains("Double.next(state, receiver)"));
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let (code, out, err) =
+                    tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                assert_eq!(code, 0, "{out}{err}");
+                assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_protocols_inherit_effects_and_identity_once_per_ancestor() {
     let source = r#"export interface Reader<T> { public get value(): T; }
 export interface Left extends Reader<Int> {}

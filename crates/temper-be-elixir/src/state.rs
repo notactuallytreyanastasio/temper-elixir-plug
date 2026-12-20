@@ -50,9 +50,27 @@ pub fn test_op(p: &Program, decl: DeclId) -> Option<&str> {
 // The typed IR has already checked the substituted interface signature.
 pub(crate) fn implementation(
     p: &Program,
+    class: DeclId,
     members: temper_tmpl::Kids,
     method: DeclId,
 ) -> Option<DeclId> {
+    // Match interp::find_member. An abstract declaration never hides a
+    // concrete body later in the breadth-first search.
+    provider(p, members, method).or_else(|| {
+        ancestors(p, class).into_iter().find_map(|parent| {
+            p.modules[0]
+                .all_items()
+                .find_map(|item| match p.nodes.get(item) {
+                    Node::Interface { decl, members } if decl == parent => {
+                        provider(p, members, method)
+                    }
+                    _ => None,
+                })
+        })
+    })
+}
+
+fn provider(p: &Program, members: temper_tmpl::Kids, method: DeclId) -> Option<DeclId> {
     let expected = p.signature(method)?;
     let mut matches = p.nodes.list(members).iter().filter_map(|&id| {
         let (Node::Method { decl, .. } | Node::Field { decl }) = p.nodes.get(id) else {
@@ -145,7 +163,9 @@ impl Effects {
                 continue;
             };
             for &entry in p.nodes.list(members) {
-                let Node::AbstractMethod { decl: method, .. } = p.nodes.get(entry) else {
+                let (Node::AbstractMethod { decl: method, .. } | Node::Method { decl: method, .. }) =
+                    p.nodes.get(entry)
+                else {
                     continue;
                 };
                 let summary = access.entry(method).or_default();
@@ -156,7 +176,7 @@ impl Effects {
                         members,
                     } = p.nodes.get(class)
                         && ancestors(p, owner).contains(&decl)
-                        && let Some(target) = implementation(p, members, method)
+                        && let Some(target) = implementation(p, owner, members, method)
                     {
                         if p.decls.get(target).kind == DeclKind::Field {
                             if p.decls.get(method).kind == DeclKind::Setter {

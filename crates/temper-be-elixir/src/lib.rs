@@ -77,7 +77,10 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
     let mut from_functions = std::collections::HashSet::new();
     for item in module.all_items().chain(module.tests.iter().copied()) {
         let refs = temper_tmpl::analysis::module_refs(&p, item);
-        if matches!(p.nodes.get(item), temper_tmpl::Node::Class { .. }) {
+        if matches!(
+            p.nodes.get(item),
+            temper_tmpl::Node::Class { .. } | temper_tmpl::Node::Interface { .. }
+        ) {
             from_classes.extend(refs.iter().copied());
         }
         from_functions.extend(refs);
