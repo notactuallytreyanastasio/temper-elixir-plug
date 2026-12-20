@@ -340,6 +340,16 @@
       "to_change_id": "90d3c6f0-0c30-438c-82b7-d28e647bff4c",
       "weight": 1.0
     },
+    "08eed394a44c55f51bce": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:28:10.344055610+00:00",
+      "edge_id": "08eed394a44c55f51bce",
+      "edge_type": "leads_to",
+      "from_change_id": "eb8b669e-873a-4e90-9edb-01deb879fd60",
+      "rationale": "Exercise full consumption as well as early termination",
+      "to_change_id": "3a34bd33-5eef-487a-a705-190e0cbd8fda",
+      "weight": 1.0
+    },
     "0911c788bfe3bc44a163": {
       "author": "Codex",
       "created_at": "2026-12-20T06:46:17.220336116+00:00",
@@ -2200,6 +2210,16 @@
       "to_change_id": "3cb8c157-6138-44b9-8d1d-41b54e04285e",
       "weight": 1.0
     },
+    "47316adb421b173a9e71": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:28:09.406853986+00:00",
+      "edge_id": "47316adb421b173a9e71",
+      "edge_type": "leads_to",
+      "from_change_id": "31e38d60-e71c-43ac-bb50-2ab9712d1d8d",
+      "rationale": "Compare real TCP and verified TLS sockets",
+      "to_change_id": "eb8b669e-873a-4e90-9edb-01deb879fd60",
+      "weight": 1.0
+    },
     "4747a21eb035aa71955c": {
       "author": "Codex",
       "created_at": "2026-12-20T06:30:02.202722230+00:00",
@@ -3070,6 +3090,16 @@
       "to_change_id": "fe50e16c-c23c-4e47-85cf-a537f370f181",
       "weight": 1.0
     },
+    "65483b83e045aa538283": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:26:40.524528491+00:00",
+      "edge_id": "65483b83e045aa538283",
+      "edge_type": "leads_to",
+      "from_change_id": "a09b14b3-7600-4062-b21a-5f2a3b39fa85",
+      "rationale": "Use a recovery fixture reflecting the pinned adapter behavior",
+      "to_change_id": "31e38d60-e71c-43ac-bb50-2ab9712d1d8d",
+      "weight": 1.0
+    },
     "654dd067b20f54deeff0": {
       "author": "Codex",
       "created_at": "2026-12-20T07:20:58.064644619+00:00",
@@ -3308,6 +3338,16 @@
       "from_change_id": "03ca98fa-6f20-4020-bcce-ebf7890660d0",
       "rationale": "The matrix identified one missing macro in Plug.Test",
       "to_change_id": "6f09af26-ca43-4ffe-bc76-7400ae69abbd",
+      "weight": 1.0
+    },
+    "6d5c689c66010b88038d": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:25:44.622866694+00:00",
+      "edge_id": "6d5c689c66010b88038d",
+      "edge_type": "leads_to",
+      "from_change_id": "88c591ca-3f31-41dc-be32-10b320dba9e2",
+      "rationale": "Probe upstream behavior first",
+      "to_change_id": "a09b14b3-7600-4062-b21a-5f2a3b39fa85",
       "weight": 1.0
     },
     "6dd52cc72e63f5116c89": {
@@ -4970,6 +5010,16 @@
       "to_change_id": "d300ce67-ee7a-4823-bc7c-341911b913d9",
       "weight": 1.0
     },
+    "9f3e235b44465102e67c": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:28:56.267298015+00:00",
+      "edge_id": "9f3e235b44465102e67c",
+      "edge_type": "leads_to",
+      "from_change_id": "d2d92207-cfc4-47f1-8cbc-0dd7b7077832",
+      "rationale": "Extend informational response coverage to client-directed body reads",
+      "to_change_id": "f48c5499-f305-4c94-b7e7-9038b8713695",
+      "weight": 1.0
+    },
     "a0b27d4e86bc3e837f4f": {
       "author": "Codex",
       "created_at": "2026-12-20T00:13:02.449318470+00:00",
@@ -5478,6 +5528,16 @@
       "from_change_id": "8dbebc67-e2df-4b91-bbb0-28d7d222f7bc",
       "rationale": "Extend behavior checks across requests and middleware",
       "to_change_id": "87f9e94b-a8e5-40e2-acff-e0ba5959c449",
+      "weight": 1.0
+    },
+    "b14961bc3a70612a88fa": {
+      "author": "Codex",
+      "created_at": "2026-12-20T19:28:55.495848720+00:00",
+      "edge_id": "b14961bc3a70612a88fa",
+      "edge_type": "leads_to",
+      "from_change_id": "3a34bd33-5eef-487a-a705-190e0cbd8fda",
+      "rationale": "Check link header isolation, binary reconstruction and short follow-up",
+      "to_change_id": "d2d92207-cfc4-47f1-8cbc-0dd7b7077832",
       "weight": 1.0
     },
     "b1edf17f51ae79722c9f": {
@@ -9887,6 +9947,19 @@
       "title": "Resolve callback types once per host contract using the compiler signature machinery",
       "updated_at": "2026-12-20T03:27:17.937843022+00:00"
     },
+    "31e38d60-e71c-43ac-bb50-2ab9712d1d8d": {
+      "author": "Codex",
+      "change_id": "31e38d60-e71c-43ac-bb50-2ab9712d1d8d",
+      "created_at": "2026-12-20T19:26:40.257712110+00:00",
+      "description": "Fixed-length recovery spans multiple reads with 128 KiB of form padding, chunked requests with no final chunk must close, and HTTP/2 must reset only the incomplete stream with NO_ERROR and serve the next one. Preserve the small coalesced follow-up limitation explicitly.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Verify early responses against Cowboy transport-specific cleanup behavior",
+      "updated_at": "2026-12-20T19:26:40.257712110+00:00"
+    },
     "32323ef0-d514-431b-ab28-dd06c9b32df0": {
       "author": "Codex",
       "change_id": "32323ef0-d514-431b-ab28-dd06c9b32df0",
@@ -10215,6 +10288,19 @@
       "status": "completed",
       "title": "Run the shared backend functional baseline in Elixir",
       "updated_at": "2026-12-19T23:34:57.730080927+00:00"
+    },
+    "3a34bd33-5eef-487a-a705-190e0cbd8fda": {
+      "author": "Codex",
+      "change_id": "3a34bd33-5eef-487a-a705-190e0cbd8fda",
+      "created_at": "2026-12-20T19:28:09.917924658+00:00",
+      "description": "The second parser sends a Link hint before consuming the tail. Verify the complete binary body, the absence of the hint from final response headers and a short follow-up on the same connection.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Use a 103 response to synchronize full body reads with the client",
+      "updated_at": "2026-12-20T19:28:09.917924658+00:00"
     },
     "3b0fcf83-a7a6-44a7-856c-c5c0d01fd081": {
       "author": "Codex",
@@ -13562,9 +13648,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Compare the same partial-read parser chain on persistent Cowboy requests",
-      "updated_at": "2026-12-20T19:23:03.121193312+00:00"
+      "updated_at": "2026-12-20T19:28:55.861889535+00:00"
     },
     "88d7d226-6bf1-4696-903e-1b3e4922817a": {
       "author": "Codex",
@@ -14653,6 +14739,19 @@
       "status": "completed",
       "title": "Lower pure prefix search loops in Plug.Static and other programs to Enum.any?",
       "updated_at": "2026-12-20T05:56:02.582529328+00:00"
+    },
+    "a09b14b3-7600-4062-b21a-5f2a3b39fa85": {
+      "author": "Codex",
+      "change_id": "a09b14b3-7600-4062-b21a-5f2a3b39fa85",
+      "created_at": "2026-12-20T19:25:44.408988746+00:00",
+      "description": "Pinned upstream Plug 1.18.1 returned 202 after a two-byte prefix on both TCP and TLS. A single write containing the remaining 4096 bytes plus an entire small form request timed out waiting for 201. Cowboy after_parse loops with unprocessed buffered bytes until another read. An unknown remaining length instead closes the connection.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "observation",
+      "status": "completed",
+      "title": "Cowboy 2.12 can buffer a complete follow-up after skipping a fixed request tail",
+      "updated_at": "2026-12-20T19:25:44.408988746+00:00"
     },
     "a0d54b0a-f729-4f59-b88c-107a5328df3d": {
       "author": "Codex",
@@ -16657,6 +16756,20 @@
       "title": "Return typed snapshots from the blocks probes",
       "updated_at": "2026-12-19T18:50:34.507822998+00:00"
     },
+    "d2d92207-cfc4-47f1-8cbc-0dd7b7077832": {
+      "author": "Codex",
+      "change_id": "d2d92207-cfc4-47f1-8cbc-0dd7b7077832",
+      "created_at": "2026-12-20T19:28:55.298314858+00:00",
+      "description": "Across fixed and chunked HTTP/1.1 and HTTP/2, cleartext and TLS, upstream and two replacements, 126 final responses and 18 informational responses matched. 3 upstream transport checks, 5 per replacement, 362 exports, 565 upstream tests and 76 doctests passed. The separate small coalesced request limitation remains.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "a49e54e1e3f5fa13f302045f60599008d14631e7"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Parser chains send Early Hints and recover after full body consumption on all three transports",
+      "updated_at": "2026-12-20T19:28:55.661944699+00:00"
+    },
     "d300ce67-ee7a-4823-bc7c-341911b913d9": {
       "author": "Codex",
       "change_id": "d300ce67-ee7a-4823-bc7c-341911b913d9",
@@ -17647,6 +17760,20 @@
       "title": "Cookie boundaries and error order agree with Plug at 4096 and 4097 bytes",
       "updated_at": "2026-12-20T07:31:15.902592228+00:00"
     },
+    "eb8b669e-873a-4e90-9edb-01deb879fd60": {
+      "author": "Codex",
+      "change_id": "eb8b669e-873a-4e90-9edb-01deb879fd60",
+      "created_at": "2026-12-20T19:28:09.075964102+00:00",
+      "description": "90 final responses. Fixed-length requests allow a large follow-up after 4096 skipped bytes. Unknown-length incomplete requests close. HTTP/2 sends the final data, NO_ERROR stream reset and accepts the next stream. 3 reference checks and 5 per replacement passed, including 565 upstream tests and 76 doctests in the precompiled build.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "cf0b7ec0c7434fd4cb5fd55710054402a95b54a2"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Early custom parser responses match Cowboy across three builds and two transports",
+      "updated_at": "2026-12-20T19:28:09.664179899+00:00"
+    },
     "eb99e03b-059d-413b-8603-ba2cd204a1ad": {
       "author": "Codex",
       "change_id": "eb99e03b-059d-413b-8603-ba2cd204a1ad",
@@ -18018,6 +18145,19 @@
       "status": "completed",
       "title": "Reduce per-chunk costs of generated multipart body search callbacks",
       "updated_at": "2026-12-20T17:57:45.567868080+00:00"
+    },
+    "f48c5499-f305-4c94-b7e7-9038b8713695": {
+      "author": "Codex",
+      "change_id": "f48c5499-f305-4c94-b7e7-9038b8713695",
+      "created_at": "2026-12-20T19:28:56.034330563+00:00",
+      "description": "Use the pinned Cowboy adapters to verify when informational 100 is emitted, what happens for an early rejection without a read, and how clients recover. Keep the Cowboy 2.12 skip-body buffering limitation documented.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Compare Expect 100-continue handling before and after starting a request body",
+      "updated_at": "2026-12-20T19:28:56.034330563+00:00"
     },
     "f4afc6cb-3cee-4a5c-9078-ac1a2fa9c235": {
       "author": "Codex",
