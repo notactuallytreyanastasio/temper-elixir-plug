@@ -3048,7 +3048,7 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(text.contains("Enum.any?(pass, fn pattern ->"));
         let adapters =
             fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
-        assert_eq!(adapters.matches("@behaviour Plug\n").count(), 7);
+        assert_eq!(adapters.matches("@behaviour Plug\n").count(), 8);
         assert!(adapters.contains("defp try_parsers(current, [step | steps], media)"));
         assert!(
             adapters.contains("Temper.A.parser_params(conn.query_params, existing, body, path)")
@@ -5859,12 +5859,18 @@ fn elixir_body_reader_requires_one_call_and_fresh_state() {
 fn elixir_telemetry_checks_nested_callbacks_and_dependencies() {
     let source = include_str!("../../temper-be-elixir/examples/plug/src/telemetry.temper");
     let callbacks = include_str!("../../temper-be-elixir/examples/plug/src/callbacks.temper");
+    let formatter = include_str!("../../temper-be-elixir/examples/plug/src/logger.temper");
+    let logger = r#"{"kind":"logger","module":"Temper.Logging","function":"instrument","connection":"Temper.Conn","response":"logResponse"}"#;
     let telemetry = r#"{"kind":"telemetry","module":"Temper.Events","function":"instrument","connection":"Temper.Conn"}"#;
     let register =
         r#"{"kind":"before_send","module":"Temper.Conn","function":"registerBeforeSend"}"#;
     with_library(
         "elixir-telemetry",
-        &[("events.temper", source), ("callbacks.temper", callbacks)],
+        &[
+            ("events.temper", source),
+            ("callbacks.temper", callbacks),
+            ("logger.temper", formatter),
+        ],
         |dir| {
             let root = Path::new(dir);
             let build = |manifest: &str| {
@@ -5875,6 +5881,27 @@ fn elixir_telemetry_checks_nested_callbacks_and_dependencies() {
             let (status, out, err) = build(register);
             assert_eq!(status, 0, "{out}{err}");
             assert!(!mix().contains(":telemetry"));
+            let logging = format!("{register},{logger}");
+            let (status, out, err) = build(&logging);
+            assert_eq!(status, 0, "{out}{err}");
+            assert!(!mix().contains(":telemetry"));
+            for (invalid, reason) in [
+                (
+                    logging.replace("logResponse", "logDuration"),
+                    "expected logger response formatter",
+                ),
+                (logger.to_string(), "requires register_before_send/2"),
+                (
+                    logging.replace("instrument", "logResponse"),
+                    "expected opaque logger",
+                ),
+            ] {
+                let (status, out, err) = build(&invalid);
+                assert!(
+                    status != 0 && format!("{out}{err}").contains(reason),
+                    "{reason}: {out}{err}"
+                );
+            }
             let manifest = format!("{register},{telemetry}");
             let (status, out, err) = build(&manifest);
             assert_eq!(status, 0, "{out}{err}");

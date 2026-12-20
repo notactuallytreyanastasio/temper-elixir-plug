@@ -1,5 +1,9 @@
 [
   {
+    "kind": "logger", "module": "Temper.Plug.Logger",
+    "function": "instrument", "connection": "Temper.Plug.Conn", "response": "logResponse"
+  },
+  {
     "kind": "telemetry", "module": "Temper.Plug.Telemetry",
     "function": "instrument", "connection": "Temper.Plug.Conn"
   },

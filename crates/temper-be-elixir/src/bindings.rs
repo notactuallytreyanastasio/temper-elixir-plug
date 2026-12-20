@@ -164,6 +164,12 @@ enum Binding {
         module: String,
         function: String,
     },
+    Logger {
+        module: String,
+        function: String,
+        connection: String,
+        response: String,
+    },
     Telemetry {
         module: String,
         function: String,
@@ -353,6 +359,9 @@ impl Generator<'_> {
                     module, function, ..
                 }
                 | Binding::ResponseCookie { module, function }
+                | Binding::Logger {
+                    module, function, ..
+                }
                 | Binding::Telemetry {
                     module, function, ..
                 }
@@ -699,7 +708,7 @@ impl Generator<'_> {
                     ("cookie_age", 1),
                     ("write_cookie", 5),
                 ],
-                Binding::Telemetry { .. } => &[("init", 1)],
+                Binding::Logger { .. } | Binding::Telemetry { .. } => &[("init", 1)],
                 Binding::RewriteOn { .. } => &[("init", 1), ("apply_rule", 2), ("rewrite", 3)],
                 Binding::RequestId { .. } => &[("init", 1), ("generate_request_id", 0)],
                 Binding::PlugSession { .. } => {
@@ -889,14 +898,15 @@ impl Generator<'_> {
                     ));
                 }
             }
-            if let Binding::Telemetry { connection, .. } = binding
+            if let Binding::Logger { connection, .. } | Binding::Telemetry { connection, .. } =
+                binding
                 && !matches!(
                     definitions.get(&(connection, "register_before_send".to_owned(), 2)),
                     Some(Binding::BeforeSend { .. })
                 )
             {
                 return Err(format!(
-                    "{FILE}: telemetry requires register_before_send/2 in {connection}"
+                    "{FILE}: instrumentation requires register_before_send/2 in {connection}"
                 ));
             }
             if let Binding::PlugSession { connection, .. } = binding {
@@ -1440,6 +1450,7 @@ impl Generator<'_> {
                 | Binding::UpgradeAdapter { .. }
                 | Binding::MultipartReader { .. }
                 | Binding::ReadBody { .. }
+                | Binding::Logger { .. }
                 | Binding::Telemetry { .. }
                 | Binding::RewriteOn { .. }
                 | Binding::PlugSession { .. }
@@ -2067,9 +2078,14 @@ end"
                     .replace("Temper.Portable.cookie_options", &target);
                 return Ok(("put_resp_cookie".into(), 4, code));
             }
-            Binding::Telemetry { connection, .. } => {
+            Binding::Logger { connection, .. } | Binding::Telemetry { connection, .. } => {
+                let kind = if matches!(binding, Binding::Logger { .. }) {
+                    "logger"
+                } else {
+                    "telemetry"
+                };
                 if !module_name(connection) {
-                    return Err("invalid telemetry connection module".into());
+                    return Err(format!("invalid {kind} connection module"));
                 }
                 if !matches!((self.p.decls.type_params(decl), sig.params),
                     ([c, t], [conn, start, stop, register]) if opaque(*conn, *c) && sig.result == *conn
@@ -2079,9 +2095,29 @@ end"
                         && matches!(f.params, [input, finish] if input == conn
                             && self.matches_callback(*finish, &[*conn], *conn))))
                 {
-                    return Err("expected opaque telemetry connection and token with start, stop and before-send registration callbacks".into());
+                    return Err(format!(
+                        "expected opaque {kind} connection and token with start, stop and before-send registration callbacks"
+                    ));
                 }
-                let code = include_str!("telemetry.ex")
+                let template = if let Binding::Logger { response, .. } = binding {
+                    let (formatter, _, _, format) = exported(response)?;
+                    if !self.p.decls.type_params(formatter).is_empty()
+                        || format.params != [TypeId::BOOLEAN, TypeId::STRING, TypeId::INT64]
+                        || format.result != TypeId::STRING
+                    {
+                        return Err(
+                            "expected logger response formatter (Boolean, String, Int64): String"
+                                .into(),
+                        );
+                    }
+                    include_str!("logger.ex").replace(
+                        "Temper.Portable.log_response",
+                        &format!("{}.{}", self.root, self.names.get(formatter)),
+                    )
+                } else {
+                    include_str!("telemetry.ex").to_owned()
+                };
+                let code = template
                     .trim_end()
                     .replace("Temper.Portable.instrument", &target)
                     .replace("Temper.Connection", connection);
