@@ -1755,6 +1755,99 @@ fn killing_tempest_kills_its_children() {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_qualified_imports_keep_private_helpers_and_compose() {
+    let files = [
+        (
+            "math/deep/ops.temper",
+            r#"let twice(x: Int): Int { x + x }
+export let scale(x: Int): Int { twice(x) }
+"#,
+        ),
+        (
+            "math/main.temper",
+            r#"let { scale } = import("./deep");
+export let adjust(x: Int): Int { scale(x) + 1 }
+"#,
+        ),
+        (
+            "main.temper",
+            r#"let { adjust as change } = import("./math");
+let { scale } = import("./math/deep");
+export let adjust(x: Int): Int { change(x) - 2 }
+export let callback(): fn (Int): Int { scale }
+console.log("${adjust(4)} ${callback()(5)}");
+"#,
+        ),
+        (
+            "main.test.temper",
+            r#"test("calls across modules") {
+  assert(adjust(4) == 7);
+  assert(callback()(5) == 10);
+  assert(change(4) == 9);
+}
+"#,
+        ),
+    ];
+    with_library("elixir-imports", &files, |dir| {
+        let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_eq!(code, 0, "{out}{err}");
+        let root = Path::new(dir).join("temper.out/elixir/a");
+        let text = fs::read_to_string(root.join("lib/main.ex")).unwrap();
+        for expected in [
+            "defp twice(x)",
+            "Temper.A.Math.Deep.scale(x)",
+            "Temper.A.Math.adjust(x)",
+            "&Temper.A.Math.Deep.scale/1",
+        ] {
+            assert!(text.contains(expected), "{text}");
+        }
+        assert_eq!(text.matches("def temper_main()").count(), 1);
+        assert_eq!(text.matches("defmodule Temper.A.Math.Deep do").count(), 1);
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_imports_reject_unhandled_semantics_and_module_collisions() {
+    let root =
+        r#"let { scale } = import("./math"); export let applyScale(x: Int): Int { scale(x) }"#;
+    let function = "export let scale(x: Int): Int { x + x }";
+    for (source, dependency, error) in [
+        (
+            root.to_string(),
+            format!("console.log(\"init\"); {function}"),
+            "function-only dependencies",
+        ),
+        (
+            root.to_string(),
+            "export let scale(x: Int = 0): Int { x }".into(),
+            "unsupported Elixir import signature",
+        ),
+        (
+            format!("{root}\nexport class Math {{}}"),
+            function.into(),
+            "duplicate Elixir dependency module",
+        ),
+    ] {
+        with_library(
+            "elixir-import-errors",
+            &[("main.temper", &source), ("math/main.temper", &dependency)],
+            |dir| {
+                let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+                assert_ne!(code, 0, "{source} / {dependency}");
+                assert!(format!("{out}{err}").contains(error), "{out}{err}");
+            },
+        );
+    }
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_build_and_run() {
     let source = r##"
 export let limit = 2147483647;

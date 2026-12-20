@@ -1,8 +1,9 @@
-//! Experimental Elixir backend for single-module Temper libraries.
+//! Experimental Elixir backend for Temper libraries.
 mod bindings;
 mod copies;
 mod cse;
 mod immediate;
+mod imports;
 mod init;
 mod mix;
 mod module_inputs;
@@ -72,9 +73,9 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
     let (p, mut joins) = sequence::lower(scalar::lower(init::lower(module_inputs::lower(p))));
     let qnames = QNames::derive(&p);
     let p = copies::lower(p, &qnames);
-    let [module] = p.modules.as_slice() else {
-        return Err("Elixir currently requires one module per library".into());
-    };
+    if p.modules.len() != 1 && !p.modules.last().is_some_and(|m| m.path.is_empty()) {
+        return Err("Elixir requires a root module after its dependencies".into());
+    }
     let name = &p.library.name;
     let alias = naming::pascal_case(&name.replace('-', "_"));
     if !alias.starts_with(|c: char| c.is_ascii_uppercase())
@@ -82,130 +83,153 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
     {
         return Err(format!("invalid Elixir module name for {name}"));
     }
-    let alias = format!("Temper.{alias}");
-    let mut from_classes = std::collections::HashSet::new();
-    let mut from_functions = std::collections::HashSet::new();
-    for item in module.all_items().chain(module.tests.iter().copied()) {
-        let refs = temper_tmpl::analysis::module_refs(&p, item);
-        if matches!(
-            p.nodes.get(item),
-            temper_tmpl::Node::Class { .. } | temper_tmpl::Node::Interface { .. }
-        ) {
-            from_classes.extend(refs.iter().copied());
-        }
-        from_functions.extend(refs);
-    }
-    // Tests run in a separate ExUnit module. Expose only the private
-    // library functions it actually calls across the module boundary.
-    let parts = temper_tmpl::analysis::test_parts(&p, module);
-    from_classes.extend(&parts.used);
-    // Elixir closes over a value. A later rebinding or a forward reference
-    // requires a shared cell or recursive lowering instead.
-    let mut assigned = std::collections::HashSet::new();
-    let mut unstable = temper_tmpl::analysis::assigned_captures(&p);
-    for root in module.roots() {
-        temper_tmpl::analysis::walk(&p, root, &mut |id| {
-            if let temper_tmpl::Node::Assign { local, .. }
-            | temper_tmpl::Node::SetModuleLet { target: local, .. } = p.nodes.get(id)
-            {
-                assigned.insert(local);
+    let root = format!("Temper.{alias}");
+    let names = naming::assign_qualified(&p, &names::RULES)?;
+    let mut imports = imports::Imports::default();
+    let mut text = String::new();
+    for (index, module) in p.modules.iter().enumerate() {
+        let entry = index + 1 == p.modules.len();
+        let alias = if entry {
+            root.clone()
+        } else {
+            imports.dependency(&p, module, &root)?
+        };
+        let mut from_classes = std::collections::HashSet::new();
+        let mut from_functions = std::collections::HashSet::new();
+        for item in module.all_items().chain(module.tests.iter().copied()) {
+            let refs = temper_tmpl::analysis::module_refs(&p, item);
+            if matches!(
+                p.nodes.get(item),
+                temper_tmpl::Node::Class { .. } | temper_tmpl::Node::Interface { .. }
+            ) {
+                from_classes.extend(refs.iter().copied());
             }
-            if let temper_tmpl::Node::Block { stmts }
-            | temper_tmpl::Node::BlockValue { stmts, .. } = p.nodes.get(id)
-            {
-                let children = p.nodes.list(stmts);
-                for (index, &stmt) in children.iter().enumerate() {
-                    if let temper_tmpl::Node::Let { local, init: None } = p.nodes.get(stmt)
-                        && sequence::initialized_in_arms(&p, &children[index + 1..], local)
-                    {
-                        joins.insert(local);
+            from_functions.extend(refs);
+        }
+        // Tests run in a separate ExUnit module. Expose only the private
+        // library functions it actually calls across the module boundary.
+        let parts = temper_tmpl::analysis::test_parts(&p, module);
+        from_classes.extend(&parts.used);
+        // Elixir closes over a value. A later rebinding or a forward reference
+        // requires a shared cell or recursive lowering instead.
+        let mut assigned = std::collections::HashSet::new();
+        let mut unstable = temper_tmpl::analysis::assigned_captures(&p);
+        for root in module.roots() {
+            temper_tmpl::analysis::walk(&p, root, &mut |id| {
+                if let temper_tmpl::Node::Assign { local, .. }
+                | temper_tmpl::Node::SetModuleLet { target: local, .. } = p.nodes.get(id)
+                {
+                    assigned.insert(local);
+                }
+                if let temper_tmpl::Node::Block { stmts }
+                | temper_tmpl::Node::BlockValue { stmts, .. } = p.nodes.get(id)
+                {
+                    let children = p.nodes.list(stmts);
+                    for (index, &stmt) in children.iter().enumerate() {
+                        if let temper_tmpl::Node::Let { local, init: None } = p.nodes.get(stmt)
+                            && sequence::initialized_in_arms(&p, &children[index + 1..], local)
+                        {
+                            joins.insert(local);
+                        }
+                    }
+                    for group in temper_tmpl::analysis::function_groups(&p, children) {
+                        unstable.extend(group.early);
                     }
                 }
-                for group in temper_tmpl::analysis::function_groups(&p, children) {
-                    unstable.extend(group.early);
-                }
-            }
-        });
-    }
-    let analysis = translate::Generator {
-        current: module,
-        unstable: &unstable,
-        joins: &joins,
-        ordered_maps: &Default::default(),
-        assigned: &assigned,
-        bound: None,
-        effects: &Default::default(),
-        layouts: &Default::default(),
-        threaded: false,
-        root: &alias,
-        testing: None,
-        class: None,
-        receiver: "",
-        heap: "state",
-        locals: &Default::default(),
-        cse: &Default::default(),
-        modules: &Default::default(),
-        from_classes: &from_classes,
-        from_functions: &from_functions,
-        p: &p,
-        names: &naming::assign_checked(&p, &names::RULES)?,
-        qnames: &qnames,
-        helpers: &Default::default(),
-        loops: &Default::default(),
-        needs_wrap: &std::cell::Cell::new(false),
-    };
-    // Reuse the exact private list patterns used by code generation.
-    let effects = state::Effects::analyze(&p, module, &analysis);
-    let generator = translate::Generator {
-        ordered_maps: &analysis.ordered_map_locals(module),
-        effects: &effects,
-        layouts: &translate::updates::layouts(&p, module, &effects),
-        ..analysis
-    };
-    let text = generator.module(module)?;
-    let host = generator.bindings(module)?;
-    let mut files = vec![
-        OutFile {
-            path: format!("{name}/mix.exs"),
-            text: mix::project(
-                &alias,
-                &p.library.version,
-                host.as_ref(),
-                generator.extends_protocol_in_tests(),
-            ),
-        },
-        OutFile {
-            path: format!("{name}/test/test_helper.exs"),
-            text: "ExUnit.start()\n".into(),
-        },
-        OutFile {
-            path: format!("{name}/lib/main.ex"),
-            text,
-        },
-        OutFile {
-            path: format!("{name}/run.exs"),
-            text: format!(
-                "unless Code.ensure_loaded?({alias}), do: Code.require_file(\"lib/main.ex\", __DIR__)\n{alias}.temper_main()\n"
-            ),
-        },
-    ];
-    if let Some(host) = host {
-        if !host.children.is_empty() {
-            files.push(OutFile {
-                path: format!("{name}/lib/application.ex"),
-                text: mix::application(&alias, &host),
             });
         }
-        files.push(OutFile {
-            path: format!("{name}/lib/bindings.ex"),
-            text: host.text,
-        });
+        let analysis = translate::Generator {
+            current: module,
+            imports: &imports,
+            unstable: &unstable,
+            joins: &joins,
+            ordered_maps: &Default::default(),
+            assigned: &assigned,
+            bound: None,
+            effects: &Default::default(),
+            layouts: &Default::default(),
+            threaded: false,
+            root: &alias,
+            testing: None,
+            class: None,
+            receiver: "",
+            heap: "state",
+            locals: &Default::default(),
+            cse: &Default::default(),
+            modules: &Default::default(),
+            from_classes: &from_classes,
+            from_functions: &from_functions,
+            p: &p,
+            names: &names,
+            qnames: &qnames,
+            helpers: &Default::default(),
+            loops: &Default::default(),
+            needs_wrap: &std::cell::Cell::new(false),
+        };
+        // Reuse the exact private list patterns used by code generation.
+        let effects = state::Effects::analyze(&p, module, &analysis);
+        let generator = translate::Generator {
+            ordered_maps: &analysis.ordered_map_locals(module),
+            effects: &effects,
+            layouts: &translate::updates::layouts(&p, module, &effects),
+            ..analysis
+        };
+        if !entry {
+            let exports = imports::Imports::exports(&generator)?;
+            text.push_str(&generator.dependency(module)?);
+            text.push('\n');
+            for decl in exports {
+                imports.functions.insert(decl, alias.clone());
+            }
+            continue;
+        }
+        imports.check_nested(&generator)?;
+        text.push_str(&generator.module(module)?);
+        let host = generator.bindings(module)?;
+        let mut files = vec![
+            OutFile {
+                path: format!("{name}/mix.exs"),
+                text: mix::project(
+                    &alias,
+                    &p.library.version,
+                    host.as_ref(),
+                    generator.extends_protocol_in_tests(),
+                ),
+            },
+            OutFile {
+                path: format!("{name}/test/test_helper.exs"),
+                text: "ExUnit.start()\n".into(),
+            },
+            OutFile {
+                path: format!("{name}/lib/main.ex"),
+                text,
+            },
+            OutFile {
+                path: format!("{name}/run.exs"),
+                text: format!(
+                    "unless Code.ensure_loaded?({alias}), do: Code.require_file(\"lib/main.ex\", __DIR__)\n{alias}.temper_main()\n"
+                ),
+            },
+        ];
+        if let Some(host) = host {
+            if !host.children.is_empty() {
+                files.push(OutFile {
+                    path: format!("{name}/lib/application.ex"),
+                    text: mix::application(&alias, &host),
+                });
+            }
+            files.push(OutFile {
+                path: format!("{name}/lib/bindings.ex"),
+                text: host.text,
+            });
+        }
+        if !module.tests.is_empty() {
+            files.push(OutFile {
+                path: format!("{name}/test/main_test.exs"),
+                text: generator.tests(module, &parts)?,
+            });
+        }
+        return Ok(files);
     }
-    if !module.tests.is_empty() {
-        files.push(OutFile {
-            path: format!("{name}/test/main_test.exs"),
-            text: generator.tests(module, &parts)?,
-        });
-    }
-    Ok(files)
+    unreachable!("the library has an entry module")
 }

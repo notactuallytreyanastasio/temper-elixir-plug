@@ -16,7 +16,7 @@ classes-setters	pass
 classes-static-properties	pass
 classes-static-properties-scope	pass
 classes-write-back-through-field	pass
-imports-types	Elixir currently requires one module per library
+imports-types	Elixir imports require function-only dependencies without initialization or tests
 interfaces-empty	pass
 interfaces-pure-virtual	pass
 control-flow-bubble	pass
@@ -24,14 +24,14 @@ semantics-mutually-referencing-types	pass
 types-float-basics	pass
 types-int-limits	pass
 casts-specific	pass
-imports-values	Elixir currently requires one module per library
+imports-values	Elixir imports require function-only dependencies without initialization or tests
 types-list-empty	pass
 control-flow-for-of-folded	pass
 functions-as-values	pass
 functions-constructor-callbacks	pass
 functions-locals	pass
 functions-simple-locals	pass
-imports-functions	Elixir currently requires one module per library
+imports-functions	pass
 types-list-sorting	pass
 classes-property-order	pass
 functions-defaulting	pass
@@ -51,7 +51,7 @@ types-int-shifty	pass
 types-list-reduce	pass
 types-map	pass
 algos-myers-diff	pass
-classes-object-literals	Elixir currently requires one module per library
+classes-object-literals	Elixir imports require function-only dependencies without initialization or tests
 control-flow-loops	pass
 interfaces-property-members	pass
 semantics-constness	pass
@@ -76,12 +76,12 @@ classes	TypeValue
 nullables	pass
 generics	pass
 functions	function literal capturing a reassigned or recursive binding
-defaults	Elixir currently requires one module per library
+defaults	Elixir imports require function-only dependencies without initialization or tests
 module-state	non-literal or mutable module binding
 operators	pass
 string-order	pass
 jumps	pass (IR only)
-modules	Elixir currently requires one module per library
+modules	Elixir requires a root module after its dependencies
 imports-library	another library's name: modules/core.type Ratio, without modules's names
 testing	another library's name: std/testing.type Test, without std's names
 renamed	pass

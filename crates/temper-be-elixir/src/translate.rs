@@ -63,6 +63,7 @@ pub struct Generator<'a> {
     pub threaded: bool,
     pub p: &'a Program,
     pub current: &'a Module,
+    pub imports: &'a crate::imports::Imports,
     pub names: &'a NameMap,
     pub testing: Option<(&'a str, &'a temper_tmpl::analysis::TestParts)>,
     pub root: &'a str,
@@ -240,8 +241,18 @@ impl Generator<'_> {
         }
     }
 
+    fn available_function(&self, target: DeclId) -> bool {
+        self.imports.functions.contains_key(&target)
+            || self.current.all_items().any(
+                |id| matches!(self.p.nodes.get(id), Node::Function { decl, .. } if decl == target),
+            )
+    }
+
     fn root_name(&self, decl: DeclId) -> String {
         let name = self.names.get(decl);
+        if let Some(module) = self.imports.functions.get(&decl) {
+            return format!("{}{module}.{name}", self.module_prefix("Temper"));
+        }
         if let Some((library, parts)) = self.testing
             && !parts.own.contains(&decl)
         {
@@ -512,6 +523,10 @@ end"#
             }
         }
         Ok(defs)
+    }
+
+    pub fn dependency(&self, m: &Module) -> Code {
+        self.finish_scope(self.declarations(&m.items)?)
     }
 
     pub fn module(&self, m: &Module) -> Code {
@@ -1366,7 +1381,9 @@ end"#
                 let text = format!("{value:?}");
                 // Elixir requires a decimal point before an exponent.
                 Ok(match text.split_once('e') {
-                    Some((whole, exponent)) if !whole.contains('.') => format!("{whole}.0e{exponent}"),
+                    Some((whole, exponent)) if !whole.contains('.') => {
+                        format!("{whole}.0e{exponent}")
+                    }
                     _ => text,
                 })
             }
@@ -1376,7 +1393,8 @@ end"#
                 ":temper_negative_infinity"
             } else {
                 ":temper_infinity"
-            }.into()),
+            }
+            .into()),
             StringLit { value } => Ok(string(self.p.strings.get(value))),
             VoidLit {} | Null {} | Omitted {} => Ok("nil".into()),
             Is {
@@ -1389,20 +1407,25 @@ end"#
             )),
             // Empty has one inhabitant. Keep it distinct from nil, including
             // when a successful cast is wrapped in a nullable result.
-            Is { value, ty } if self.core_type(ty, "core.type Empty") =>
-                Ok(format!("({} === :ok)", self.eval(value, lines)?)),
-            As { value, .. } if self.core_type(self.p.nodes.ty(id), "core.type Empty") => Ok(format!(
-                "(case {} do :ok -> :ok; _ -> throw(:temper_bubble) end)",
-                self.eval(value, lines)?
-            )),
+            Is { value, ty } if self.core_type(ty, "core.type Empty") => {
+                Ok(format!("({} === :ok)", self.eval(value, lines)?))
+            }
+            As { value, .. } if self.core_type(self.p.nodes.ty(id), "core.type Empty") => {
+                Ok(format!(
+                    "(case {} do :ok -> :ok; _ -> throw(:temper_bubble) end)",
+                    self.eval(value, lines)?
+                ))
+            }
             Is { ty, value } if self.core_type(ty, "core.type StringBuilder") => Ok(format!(
                 "match?({{:temper_string_builder, ref}} when is_reference(ref), {})",
                 self.eval(value, lines)?
             )),
-            As { value, .. } if self.core_type(self.p.nodes.ty(id), "core.type StringBuilder") => Ok(format!(
-                "(case {} do {{:temper_string_builder, ref}} = temper_result when is_reference(ref) -> temper_result; _ -> throw(:temper_bubble) end)",
-                self.eval(value, lines)?
-            )),
+            As { value, .. } if self.core_type(self.p.nodes.ty(id), "core.type StringBuilder") => {
+                Ok(format!(
+                    "(case {} do {{:temper_string_builder, ref}} = temper_result when is_reference(ref) -> temper_result; _ -> throw(:temper_bubble) end)",
+                    self.eval(value, lines)?
+                ))
+            }
             Is { ty, value } => {
                 if let Some((receiver, needle)) = self.literal_search(id) {
                     return Ok(format!(
@@ -1421,7 +1444,10 @@ end"#
                     ));
                 }
                 if let Some(protocol) = self.dispatch_protocol(ty) {
-                    return Ok(format!("(not is_nil({protocol}.impl_for({})))", self.eval(value, lines)?));
+                    return Ok(format!(
+                        "(not is_nil({protocol}.impl_for({})))",
+                        self.eval(value, lines)?
+                    ));
                 }
                 let class = self.class_type(id, ty)?;
                 Ok(format!("is_struct({}, {class})", self.eval(value, lines)?))
@@ -1455,8 +1481,12 @@ end"#
             GetStatic { target } if self.local_member(target) => {
                 Ok(format!("{}()", self.member_name(target)))
             }
-            GetStatic { target } if self.qname(target) == "core.type Float64.pi" => Ok(":math.pi()".into()),
-            GetStatic { target } if self.qname(target) == "core.type Float64.e" => Ok("2.718281828459045".into()),
+            GetStatic { target } if self.qname(target) == "core.type Float64.pi" => {
+                Ok(":math.pi()".into())
+            }
+            GetStatic { target } if self.qname(target) == "core.type Float64.e" => {
+                Ok("2.718281828459045".into())
+            }
             GetStatic { target } if self.qname(target) == "core.type StringIndex.none" => {
                 Ok("(-1)".into())
             }
@@ -1467,16 +1497,33 @@ end"#
                 self.call_member(callee, None, args, lines)
             }
             This {} => Ok(self.receiver.into()),
-            New { args, .. } if self.effects.map_calls.contains(&id) && self.p.nodes.list(args).is_empty() => Ok(self.new_map_builder("{[], %{}}")),
-            New { args, .. } if self.effects.list_calls.contains(&id) && self.p.nodes.list(args).is_empty() => Ok(self.new_list_builder("[]")),
-            New { ctor, args, .. } if self.qname(ctor) == "core.type DenseBitVector.constructor()" => {
+            New { args, .. }
+                if self.effects.map_calls.contains(&id) && self.p.nodes.list(args).is_empty() =>
+            {
+                Ok(self.new_map_builder("{[], %{}}"))
+            }
+            New { args, .. }
+                if self.effects.list_calls.contains(&id) && self.p.nodes.list(args).is_empty() =>
+            {
+                Ok(self.new_list_builder("[]"))
+            }
+            New { ctor, args, .. }
+                if self.qname(ctor) == "core.type DenseBitVector.constructor()" =>
+            {
                 let [capacity] = self.p.nodes.list(args) else {
                     return Err(self.unsupported(id, "DenseBitVector constructor arity"));
                 };
                 self.new_bits(*capacity, lines)
             }
-            New { ctor, args, .. } if self.qname(ctor) == "core.type Deque.constructor()" && self.p.nodes.list(args).is_empty() => Ok(self.new_deque()),
-            New { ctor, args, .. } if self.qname(ctor) == "core.type StringBuilder.constructor()" => {
+            New { ctor, args, .. }
+                if self.qname(ctor) == "core.type Deque.constructor()"
+                    && self.p.nodes.list(args).is_empty() =>
+            {
+                Ok(self.new_deque())
+            }
+            New { ctor, args, .. }
+                if self.qname(ctor) == "core.type StringBuilder.constructor()" =>
+            {
                 if !self.p.nodes.list(args).is_empty() {
                     return Err(self.unsupported(id, "StringBuilder constructor arity"));
                 }
@@ -1535,9 +1582,7 @@ end"#
             }
             Local { local } => Ok(self.local_read(local)),
             FunctionRef { target }
-                if self.local_member(target) || self.current.all_items().any(
-                    |item| matches!(self.p.nodes.get(item), Function {decl, ..} if decl == target),
-                ) =>
+                if self.local_member(target) || self.available_function(target) =>
             {
                 let sig = self
                     .p
@@ -1613,7 +1658,9 @@ end"#
             {
                 Err(self.unsupported(id, "map identity comparison"))
             }
-            Identical { left, right } | EqNullable { left, right, .. } => self.strict_equality(left, right, lines),
+            Identical { left, right } | EqNullable { left, right, .. } => {
+                self.strict_equality(left, right, lines)
+            }
             Or { left, right } => Ok(format!(
                 "({} or {})",
                 self.eval(left, lines)?,
@@ -1646,20 +1693,25 @@ end"#
                 }
                 Ok(format!(
                     "if {test} do\n{}\nelse\n{}\nend",
-                    indent(&yes), indent(&no)
+                    indent(&yes),
+                    indent(&no)
                 ))
             }
             Bubble { .. } => Ok("throw(:temper_bubble)".into()),
             Panic {} => Ok("raise(\"Temper panic\")".into()),
-            OrElse {body, fallback}
-                if let Some(code) = self.cast_field_or(body, fallback, lines) => code,
-            OrElse {body, fallback}
+            OrElse { body, fallback }
+                if let Some(code) = self.cast_field_or(body, fallback, lines) =>
+            {
+                code
+            }
+            OrElse { body, fallback }
                 if let Some(value) = self.empty_cast_operand(body)
                     && matches!(self.p.nodes.get(value), Local { .. }) =>
             {
                 Ok(format!(
                     "case {} do\n  :ok -> :ok\n  _ -> {}\nend",
-                    self.eval(value, lines)?, self.lazy(fallback)?
+                    self.eval(value, lines)?,
+                    self.lazy(fallback)?
                 ))
             }
             // Only the cast can fail when the receiver is a local or
@@ -1682,11 +1734,7 @@ end"#
                 self.lazy(body)?,
                 self.lazy(fallback)?
             )),
-            CallFunction { callee, args, .. }
-                if self.current
-                    .all_items()
-                    .any(|n| matches!(self.p.nodes.get(n),Function{decl,..} if decl==callee)) =>
-            {
+            CallFunction { callee, args, .. } if self.available_function(callee) => {
                 let mut values = self.call_arguments(id, callee, args, lines)?;
                 if self.effects.needs(callee) {
                     values.insert(0, self.heap.into());
@@ -1717,7 +1765,9 @@ end"#
             }
             CallFunction { callee, args, .. }
                 if self.qname(callee) == "core.empty()" && self.p.nodes.list(args).is_empty() =>
-                Ok(":ok".into()),
+            {
+                Ok(":ok".into())
+            }
             CallFunction { callee, .. } => Err(self.unsupported(id, self.qname(callee))),
             CallMethod {
                 method,
@@ -1772,8 +1822,9 @@ end"#
                         self.helpers.borrow_mut().insert("defp temper_narrow(n) when n in -2147483648..2147483647, do: n\ndefp temper_narrow(_), do: throw(:temper_bubble)");
                         Ok(format!("temper_narrow({})", self.eval(receiver, lines)?))
                     }
-                    (name, args) if let Some(projection) = maps::Projection::of(name) =>
-                        self.map_projection(id, receiver, name, projection, args, lines),
+                    (name, args) if let Some(projection) = maps::Projection::of(name) => {
+                        self.map_projection(id, receiver, name, projection, args, lines)
+                    }
                     ("core.type Mapped.toMap()", []) => self.eval(receiver, lines),
                     ("core.type Mapped.get length()", []) => {
                         Ok(format!("map_size({})", self.eval(receiver, lines)?))
@@ -1799,7 +1850,9 @@ end"#
                             self.eval(*key, lines)?
                         ))
                     }
-                    ("core.type String.split()", [sep]) => self.split_string(receiver, *sep, false, lines),
+                    ("core.type String.split()", [sep]) => {
+                        self.split_string(receiver, *sep, false, lines)
+                    }
                     ("core.type List.get length()" | "core.type Listed.get length()", []) => {
                         Ok(format!("length({})", self.eval(receiver, lines)?))
                     }
@@ -1818,7 +1871,9 @@ end"#
                             self.eval(*index, lines)?
                         ))
                     }
-                    ("core.type Listed.toList()" | "core.type List.toList()", []) => self.eval(receiver, lines),
+                    ("core.type Listed.toList()" | "core.type List.toList()", []) => {
+                        self.eval(receiver, lines)
+                    }
                     ("core.type Listed.getOr()" | "core.type List.getOr()", [index, fallback]) => {
                         let items = self.eval(receiver, lines)?;
                         let index = self.eval(*index, lines)?;
@@ -1826,15 +1881,23 @@ end"#
                         Ok(self.list_get_or(&items, &index, &fallback))
                     }
                     ("core.type Listed.sorted()", [compare]) => {
-                        self.helpers.borrow_mut().insert(include_str!("stable_sort.ex").trim_end());
-                        Ok(format!("temper_sorted({}, {})", self.eval(receiver, lines)?, self.eval(*compare, lines)?))
+                        self.helpers
+                            .borrow_mut()
+                            .insert(include_str!("stable_sort.ex").trim_end());
+                        Ok(format!(
+                            "temper_sorted({}, {})",
+                            self.eval(receiver, lines)?,
+                            self.eval(*compare, lines)?
+                        ))
                     }
                     ("core.type Listed.join()", [separator, callback]) => {
                         if let Some((text, pattern)) = self.replacement_split(receiver, *callback) {
                             let text = self.eval(text, lines)?;
                             let pattern = self.eval(pattern, lines)?;
                             let replacement = self.eval(*separator, lines)?;
-                            return Ok(format!(":binary.replace({text}, {pattern}, {replacement}, [:global])"));
+                            return Ok(format!(
+                                ":binary.replace({text}, {pattern}, {replacement}, [:global])"
+                            ));
                         }
                         self.enumerate(receiver, *callback, "map_join", Some(*separator), lines)
                     }
@@ -1904,7 +1967,9 @@ end"#
                             self.eval(*other, lines)?
                         ))
                     }
-                    ("core.type StringIndexOption.eq()", [other]) => self.strict_equality(receiver, *other, lines),
+                    ("core.type StringIndexOption.eq()", [other]) => {
+                        self.strict_equality(receiver, *other, lines)
+                    }
                     ("core.type String.indexOf()", [needle] | [needle, _]) => {
                         self.string_helper(include_str!("string_step.ex"));
                         self.helpers
@@ -1954,11 +2019,16 @@ end"#
                             Ok(format!("temper_count({slice}, 0, :all)"))
                         }
                     }
-                    ("core.type String.toFloat64()" | "core.type Int32.toFloat64()" |
-                     "core.type Int64.toFloat64()" | "core.type Int64.toFloat64Unsafe()", _)
-                        => self.float_method(id, &q, receiver, args, lines),
-                    (name, _) if name.starts_with("core.type Float64.") =>
-                        self.float_method(id, name, receiver, args, lines),
+                    (
+                        "core.type String.toFloat64()"
+                        | "core.type Int32.toFloat64()"
+                        | "core.type Int64.toFloat64()"
+                        | "core.type Int64.toFloat64Unsafe()",
+                        _,
+                    ) => self.float_method(id, &q, receiver, args, lines),
+                    (name, _) if name.starts_with("core.type Float64.") => {
+                        self.float_method(id, name, receiver, args, lines)
+                    }
                     ("core.type Int32.toString()" | "core.type Int64.toString()", [base]) => {
                         self.helpers
                             .borrow_mut()
@@ -2007,10 +2077,14 @@ end"#
                 // directly is equivalent to comparing their nullness.
                 if name == "Boolean.eq"
                     && let &[a, b] = self.p.nodes.list(args)
-                    && let (IsNull {value: left}, IsNull {value: right}) =
+                    && let (IsNull { value: left }, IsNull { value: right }) =
                         (self.p.nodes.get(a), self.p.nodes.get(b))
-                    && [left, right].iter().all(|&id| self.core_type(
-                        self.p.types.non_null(self.p.nodes.ty(id)), "core.type Empty"))
+                    && [left, right].iter().all(|&id| {
+                        self.core_type(
+                            self.p.types.non_null(self.p.nodes.ty(id)),
+                            "core.type Empty",
+                        )
+                    })
                 {
                     return self.strict_equality(left, right, lines);
                 }
@@ -2053,7 +2127,9 @@ end"#
                         .borrow_mut()
                         .insert(include_str!("compare.ex").trim_end());
                     let cmp = if name.starts_with("Float64.") {
-                        self.helpers.borrow_mut().insert(include_str!("float_compare.ex").trim_end());
+                        self.helpers
+                            .borrow_mut()
+                            .insert(include_str!("float_compare.ex").trim_end());
                         format!("temper_float_compare({})", args.join(", "))
                     } else {
                         format!("temper_compare({})", args.join(", "))
@@ -2065,10 +2141,15 @@ end"#
                         .ok_or_else(|| self.unsupported(id, name));
                 }
                 if name == "Float64.pow" {
-                    self.helpers.borrow_mut().extend([include_str!("float_pow.ex").trim_end(), include_str!("float_negative.ex").trim_end()]);
+                    self.helpers.borrow_mut().extend([
+                        include_str!("float_pow.ex").trim_end(),
+                        include_str!("float_negative.ex").trim_end(),
+                    ]);
                     return Ok(format!("temper_pow({})", args.join(", ")));
                 }
-                if let Some(op @ ("add" | "sub" | "mul" | "div" | "mod" | "neg")) = name.strip_prefix("Float64.") {
+                if let Some(op @ ("add" | "sub" | "mul" | "div" | "mod" | "neg")) =
+                    name.strip_prefix("Float64.")
+                {
                     self.float_arithmetic();
                     return Ok(if op == "neg" {
                         format!("temper_float_op(:mul, {}, -1.0)", args[0])
