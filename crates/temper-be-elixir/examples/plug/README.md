@@ -26,11 +26,11 @@ The script builds a [parser profile](#parser-exception-selection) and
 a [native connection profile](#native-connection-profile) in a temporary
 directory. It uses `temper` on the path or the absolute
 compiler path supplied in `TEMPER`.
-It checks SHA-256 digests of four Hex archives and the upstream source
+It checks SHA-256 digests of nine Hex archives and the upstream source
 archive, compiles two Mix consumers with local path dependencies,
 then runs local comparisons and three upstream variants. The default consumer
 loads the compiled middleware application and runs its 150 generated tests
-plus five [router checks](router_cases.exs), two [MIME checks](mime_cases.exs),
+plus three [Cowboy checks](cowboy_cases.exs), five [router checks](router_cases.exs), two [MIME checks](mime_cases.exs),
 three [multipart body checks](multipart_body_cases.exs),
 four [multipart header checks](multipart_header_cases.exs),
 three [multipart builder checks](multipart_builder_cases.exs),
@@ -47,7 +47,7 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its sixty tests include the same five router checks,
+status overrides for 418 and 998. Its 63 tests include the same three Cowboy checks, five router checks,
 two MIME checks, fourteen multipart checks, seventeen CSRF checks, fifteen Debugger checks, five connection cases, consolidated dispatch to both Inspect implementations and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
@@ -56,7 +56,9 @@ raises `FunctionClauseError`. Both consumers treat other warnings as errors.
 
 For offline runs pass an archive directory to `./verify.sh` containing
 `plug-1.18.1.tar`, `mime-2.0.6.tar`, `plug_crypto-2.1.1.tar`,
-`telemetry-1.3.0.tar` and `plug-1.18.1.tar.gz`. Mix and Hex must
+`telemetry-1.3.0.tar`, `plug_cowboy-2.7.4.tar`, `cowboy-2.12.0.tar`,
+`cowboy_telemetry-0.4.0.tar`, `cowlib-2.13.0.tar`, `ranch-1.8.0.tar`
+and `plug-1.18.1.tar.gz`. Mix and Hex must
 already be installed. To exercise normal Hex resolution in a fresh
 consumer, use `./mix_smoke.sh` without arguments.
 
@@ -398,6 +400,29 @@ Temper policy, checks the closing marker and invokes a result callback.
 Any specialization must still respect the supplied policy and avoid
 searching the remainder after a closing marker.
 
+## Optional Cowboy transport
+
+The [binding manifest](src/elixir.bindings.json) uses `optional_delegate`
+to generate five definitions with eight public arities. Each entry names an
+external `target`, a function `name` and unique `params`. Setting
+`default_options` defaults the last parameter to `[]`. The compiler reserves
+both arities. Setting `deprecated` emits the replacement call in the docs.
+
+The generated function checks `Code.ensure_loaded?(Plug.Cowboy)` at call
+time. If the package is missing, [missingCowboy](src/cowboy.temper) returns
+a checked `Pair<String, String>` containing the warning and exit reason.
+Otherwise the wrapper calls the target directly. This preserves the
+`UndefinedFunctionError` from legacy `child_spec/3` and `child_spec/4` calls
+against plug_cowboy 2.7.4, which only provides `child_spec/1`.
+
+Both Mix consumers check the missing package and load a test module to
+compare every call against Plug. In a separate VM, [two transport tests](cowboy_http.exs)
+use the pinned Cowboy packages and the host connection profile. Each adapter
+starts a listener on an ephemeral loopback port. A form POST passes through
+the generated parser and router, returns `201` with decoded fields, and an
+unmatched request returns `404`. The suite also checks shutdown and child
+specs. TLS and native connection transport remain unverified.
+
 ## Legacy MIME calls
 
 The optional `legacy_mime` binding exposes Plug 1.18.1's four deprecated
@@ -694,8 +719,8 @@ response through the imported functions without loading a server.
 
 ## API coverage
 
-The [host profile](API_COVERAGE.md) matches 350 of 362 exports.
-The [native profile](NATIVE_API_COVERAGE.md) matches 354 of 362.
+The [host profile](API_COVERAGE.md) matches 358 of 362 exports.
+The [native profile](NATIVE_API_COVERAGE.md) matches 362 of 362.
 Each inventory includes every module in the pinned Plug application,
 including the Erlang multipart parser. `verify.sh` checks the two generated
 Mix manifests against Plug in separate VMs. The report command checks the
@@ -728,6 +753,7 @@ ERL_LIBS="$build/lib" elixir upstream.exs /path/to/plug-1.18.1 connection "$work
 
 | Plug reference | Temper code | Elixir boundary |
 | --- | --- | --- |
+| Plug.Adapters.Cowboy | missingCowboy | Delegate eight legacy exports to an optional transport and warn on a missing package |
 | Plug.MIME | validMime | Call MIME directly and preserve the legacy warnings and deprecation metadata |
 | Plug.Static | staticPath, invalidStaticSegment, staticDelimiter, staticCache, staticRange | Select file variants, invoke callbacks, read metadata and deliver via generated connection functions |
 | Plug.Builder | compilePipeline | Register declarations, quote calls and guards, validate results and log halts |
@@ -2625,6 +2651,5 @@ result type before writing files.
 
 The [production roadmap](../../ROADMAP.md) tracks outstanding compiler
 and integration work. The default profile still depends on Plug's connection struct,
-several host adapters and specialized templates. The native profile still
-lacks the eight deprecated Plug.Adapters.Cowboy exports.
+several host adapters and specialized templates. The real Cowboy HTTP check still uses the host connection struct.
 Keep signing and encryption in established host libraries.
