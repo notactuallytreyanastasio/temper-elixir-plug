@@ -659,6 +659,77 @@ defmodule PlugParityTest do
     end
   end
 
+  test "session fetch prepares cookies once and preserves callback results" do
+    for module <- [Plug.Conn, Temper.Plug.Conn] do
+      callback = fn conn ->
+        send(self(), {:fetch, conn.cookies})
+        %{conn | private: %{plug_session_fetch: :done, plug_session: %{"k" => nil}}}
+      end
+
+      input = %{
+        conn(:get, "/")
+        | req_headers: [{"cookie", "x=first;x=second"}],
+          private: %{plug_session_fetch: callback}
+      }
+
+      fetched = module.fetch_session(input, [])
+      assert_received {:fetch, %{"x" => "first"}}
+      assert module.fetch_session(fetched) === fetched
+      refute_received {:fetch, _}
+      assert module.get_session(fetched) === %{"k" => nil}
+      assert module.get_session(fetched, :k, :missing) == nil
+      assert module.get_session(fetched, "absent", :missing) == :missing
+    end
+  end
+
+  test "session writes preserve markers, opaque values and atom normalization" do
+    base = init_test_session(conn(:get, "/"), %{"existing" => "present"})
+
+    for marker <- [:write, :drop, :ignore, :renew, nil, false],
+        key <- [:existing, "existing", nil, false, :東京, <<255>>],
+        value <- [nil, false, self(), make_ref(), {:nested, [1, 2]}] do
+      input = %{base | private: Map.put(base.private, :plug_session_info, marker)}
+
+      exercise = fn module ->
+        updated = module.put_session(input, key, value)
+        assert module.get_session(updated, key, :absent) === value
+        assert updated.private.plug_session_info === marker
+        {updated, module.delete_session(updated, key), module.clear_session(updated)}
+      end
+
+      assert exercise.(Temper.Plug.Conn) === exercise.(Plug.Conn)
+    end
+  end
+
+  test "configuration priority and sent-state errors match Plug including clear" do
+    base = conn(:get, "/")
+
+    for original <- [base, init_test_session(base, %{"k" => 1})],
+        state <- [:unset, :set, :set_chunked, :set_file, :sent, :chunked, :file, :upgraded] do
+      input = %{original | state: state}
+
+      for {op, args} <- [
+            fetch_session: [input],
+            get_session: [input],
+            get_session: [input, :k],
+            put_session: [input, :k, nil],
+            put_session: [input, 1, nil],
+            delete_session: [input, "k"],
+            delete_session: [input, 1],
+            clear_session: [input]
+          ] do
+        assert prepare(Temper.Plug.Conn, op, args) === prepare(Plug.Conn, op, args)
+      end
+
+      for renew <- [true, false, nil], drop <- [:yes, false], ignore <- [1, false] do
+        args = [input, [renew: renew, drop: drop, ignore: ignore]]
+
+        assert prepare(Temper.Plug.Conn, :configure_session, args) ===
+                 prepare(Plug.Conn, :configure_session, args)
+      end
+    end
+  end
+
   test "response options and deletion agree across schemes and fetched states" do
     for scheme <- [:http, :https],
         fetched <- [true, false],

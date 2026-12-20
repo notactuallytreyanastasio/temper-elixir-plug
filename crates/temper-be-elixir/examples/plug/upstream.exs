@@ -7,6 +7,7 @@ Application.put_env(:plug, :validate_header_keys_during_test, true)
 
 defmodule Upstream do
   @files %{
+    "plug/session_test" => "37d67da0a03702847979da2ffe29843e1e92fd956b77c2fd6fced200d16d146c",
     "lib/plug/conn/cookies.ex" =>
       "02d9b0307623738ad2a14217d9b1577e225e00dcfb14a4d964e51c22821f8987",
     "plug/conn/cookies_test" =>
@@ -24,6 +25,14 @@ defmodule Upstream do
     "plug/html_test" => "6e0494afea4dfca41e5609c9d118f09e873a5600c67bb2bd39034a0ffe8f01b0"
   }
   @conn [
+    fetch_session: 1,
+    fetch_session: 2,
+    get_session: 2,
+    get_session: 3,
+    put_session: 3,
+    delete_session: 2,
+    clear_session: 1,
+    configure_session: 2,
     put_resp_cookie: 3,
     put_resp_cookie: 4,
     delete_resp_cookie: 2,
@@ -100,6 +109,14 @@ defmodule Upstream do
       end)
 
     found
+  end
+
+  defp body("session", forms) do
+    Enum.filter(forms, fn
+      {:test, _, _} = test -> selected?(test)
+      {kind, _, _} when kind in [:use, :import, :alias] -> true
+      _ -> false
+    end)
   end
 
   defp body("conn", forms) do
@@ -209,6 +226,20 @@ defmodule Upstream do
         "conn" ->
           {Plug.Conn, Temper.Plug.Conn, @conn}
 
+        "session" ->
+          {Plug.Conn, Temper.Plug.Conn,
+           [
+             fetch_session: 1,
+             get_session: 2,
+             put_session: 3,
+             delete_session: 2,
+             clear_session: 1,
+             configure_session: 2,
+             fetch_cookies: 1,
+             get_resp_cookies: 1,
+             send_resp: 3
+           ]}
+
         "conn/cookies" ->
           {Plug.Conn.Cookies, Temper.Plug.Conn.Cookies, [decode: 1, encode: 1, encode: 2]}
 
@@ -265,6 +296,9 @@ defmodule Upstream do
       true = {Temper.Middleware, :invalid_header_key, 1} in imports
       true = {Temper.Middleware, :invalid_header_value, 1} in imports
       true = {Temper.Middleware, :cookie_options, 4} in imports
+      true = {Temper.Middleware, :store_session, 5} in imports
+      true = {Temper.Middleware, :session_action, 5} in imports
+      false = {Plug.Conn, :get_session, 1} in imports
       true = {Temper.Middleware, :request_cookies, 1} in imports
       true = {Temper.Middleware, :response_cookies, 2} in imports
       false = {Plug.Conn.Cookies, :decode, 1} in imports
@@ -303,6 +337,7 @@ defmodule Upstream do
             "method_override",
             "html",
             "conn",
+            "session",
             "conn/status",
             "conn/cookies",
             "plug"
@@ -347,7 +382,7 @@ defmodule Upstream do
         count
       end
 
-    [3, 8, 8, 107, 12, 16, 6] = counts
+    [3, 8, 8, 114, 12, 12, 16, 6] = counts
     %{total: total, failures: 0, skipped: 0, excluded: 0} = ExUnit.run()
     true = total == Enum.sum(counts)
   end
