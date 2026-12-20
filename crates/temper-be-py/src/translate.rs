@@ -2161,10 +2161,11 @@ impl<'a> Translator<'a> {
                 // `x is not None` for `not (x is None)`.
                 if let (Spelling::Unary(tree::Unary::Not), [only]) = (spelling, ids) {
                     if let Node::IsNull { .. } = p.nodes.get(*only) {
-                        let Expr::Bin(_, value, none) = self.expr(*only)? else {
-                            unreachable!("a null check is `is None`")
-                        };
-                        return Ok(Expr::Bin(Bin::IsNot, value, none));
+                        return Ok(match self.expr(*only)? {
+                            Expr::Bin(Bin::Is, value, none) => Expr::Bin(Bin::IsNot, value, none),
+                            Expr::Bool(b) => Expr::Bool(!b),
+                            _ => unreachable!("unexpected null check"),
+                        });
                     }
                 }
                 let mut args = present(self.ordered(ids)?)?;
@@ -2306,7 +2307,12 @@ impl<'a> Translator<'a> {
                     self.var_null_check |= p.decls.get(local).facts.contains(Facts::VAR)
                         || self.defaulted.contains(&local);
                 }
-                Expr::bin(Bin::Is, self.expr(value)?, Expr::None)
+                match self.expr(value)? {
+                    // Empty is (). Python warns about literal identity tests.
+                    // Keep nonempty tuples intact to evaluate their elements.
+                    Expr::Tuple(items) if items.is_empty() => Expr::Bool(false),
+                    operand => Expr::bin(Bin::Is, operand, Expr::None),
+                }
             }
             Node::NonNull { value } | Node::AsNullable { value } => self.expr(value)?,
             Node::EqNullable { op, left, right } => {

@@ -1095,6 +1095,19 @@ fn library_without_root_module_lua() {
 
 #[test]
 #[cfg(feature = "py")]
+fn py_empty_equality_avoids_literal_identity_checks() {
+    let source = "export let same(x: Empty?): Boolean { x == empty() }";
+    with_library("py-empty", &[("main.temper", source)], |dir| {
+        let (code, _, err) = tempest(&["build", "-w", dir, "-b", "py"]);
+        assert_eq!(code, 0, "{err}");
+        let text = fs::read_to_string(Path::new(dir).join("temper.out/py/a/a/a.py")).unwrap();
+        assert!(text.contains("x is None"), "{text}");
+        assert!(!text.contains("() is "), "{text}");
+    });
+}
+
+#[test]
+#[cfg(feature = "py")]
 fn library_without_root_module_py() {
     library_without_root_module("py");
 }
