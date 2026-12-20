@@ -1,6 +1,8 @@
 //! Decide which calls need an explicit object-state argument. Propagate
 //! backwards along call edges so mutually recursive functions agree on
 //! their signatures. The module initializer is the root with no declaration.
+#[path = "handlers.rs"]
+mod handlers;
 use std::collections::{HashMap, HashSet};
 use temper_tmpl::{
     DeclId, DeclKind, Facts, Module, Node, Program,
@@ -19,6 +21,8 @@ pub struct Access {
 pub struct Effects {
     access: HashMap<DeclId, Access>,
     threaded: HashSet<DeclId>,
+    pub(super) handlers: HashSet<DeclId>,
+    pub(super) handler_calls: HashSet<temper_tmpl::NodeId>,
     identity: HashSet<DeclId>,
     pub immutable_params: HashSet<DeclId>,
     pub map_calls: HashSet<temper_tmpl::NodeId>,
@@ -287,7 +291,6 @@ impl Effects {
         // through any ancestor also observes the concrete instance.
         let mut effects = Self {
             identity: owners,
-            immutable_params: proof.immutable_params,
             map_calls,
             list_calls,
             access,
@@ -324,12 +327,15 @@ impl Effects {
                 }
             }
         }
+        handlers::analyze(p, module, generator, &mut effects);
+        effects.immutable_params = proof.immutable_params;
         effects
     }
 
     pub fn uses_state(&self, p: &Program, id: temper_tmpl::NodeId) -> bool {
         self.map_calls.contains(&id)
             || self.list_calls.contains(&id)
+            || self.handler_calls.contains(&id)
             || called(p.nodes.get(id)).is_some_and(|d| self.needs(d))
     }
 

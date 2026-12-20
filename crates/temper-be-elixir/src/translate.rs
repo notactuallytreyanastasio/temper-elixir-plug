@@ -1397,8 +1397,12 @@ end"#
                 may_bubble: false,
             } => {
                 let function = self.eval(callee, lines)?;
-                let values = self.args(args, lines)?;
-                let function = if matches!(self.p.nodes.get(callee), Local { .. }) {
+                let mut values = self.args(args, lines)?;
+                let handler = self.effects.handler_calls.contains(&id);
+                if handler {
+                    values.push(self.heap.to_owned());
+                }
+                let function = if handler || matches!(self.p.nodes.get(callee), Local { .. }) {
                     function
                 } else {
                     format!("({function})")

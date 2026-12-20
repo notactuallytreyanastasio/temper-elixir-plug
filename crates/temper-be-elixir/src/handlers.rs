@@ -1,0 +1,201 @@
+//! A private list of callbacks has a closed calling convention only if
+//! every write is a literal registration and every indexed read invokes it.
+//! Pass the current heap at dispatch time, never the registration snapshot.
+use crate::{state::Effects, translate::Generator};
+use std::collections::HashMap;
+use temper_tmpl::{
+    DeclId, Facts, Module,
+    Node::*,
+    NodeId, Program, TypeId,
+    analysis::{nominal_decl, walk},
+};
+
+struct Registry {
+    register: DeclId,
+    calls: Vec<NodeId>,
+    literals: Vec<DeclId>,
+    stateful: bool,
+}
+
+pub(super) fn analyze(p: &Program, module: &Module, g: &Generator, effects: &mut Effects) {
+    let mut candidates = vec![];
+    for item in module.all_items() {
+        let Class { decl, members } = p.nodes.get(item) else {
+            continue;
+        };
+        if p.decls.get(decl).facts.contains(Facts::EXPORTED) || !p.decls.supers(decl).is_empty() {
+            continue;
+        }
+        for &member in p.nodes.list(members) {
+            if let Field { decl } = p.nodes.get(member) {
+                let d = p.decls.get(decl);
+                if d.facts.contains(Facts::PRIVATE)
+                    && !d.facts.contains(Facts::VAR)
+                    && g.core_type(d.ty, "core.type ListBuilder")
+                {
+                    candidates.push(decl);
+                }
+            }
+        }
+    }
+    if candidates.is_empty() {
+        return;
+    }
+    let mut parents = HashMap::new();
+    for root in module.roots() {
+        walk(p, root, &mut |id| {
+            for &kid in p.nodes.kids(id) {
+                parents.insert(kid, id);
+            }
+        });
+    }
+    for field in candidates {
+        if let Some(registry) = registry(p, g, effects, &parents, field)
+            && registry.stateful
+            && !registry.calls.is_empty()
+        {
+            effects.handler_calls.extend(registry.calls);
+            effects.threaded.extend(registry.literals.iter().copied());
+            effects.handlers.extend(registry.literals);
+        }
+    }
+}
+
+fn registry(
+    p: &Program,
+    g: &Generator,
+    effects: &Effects,
+    parents: &HashMap<NodeId, NodeId>,
+    field: DeclId,
+) -> Option<Registry> {
+    let n = &p.nodes;
+    let owner = p.decls.get(field).owner;
+    let mut registry = Registry {
+        register: DeclId::NONE,
+        calls: vec![],
+        literals: vec![],
+        stateful: false,
+    };
+    let mut initialized = false;
+    for (&id, &parent) in parents {
+        match n.get(id) {
+            SetField {
+                field: target,
+                value,
+                ..
+            } if target == field => {
+                if !matches!(n.get(value), New { ctor, args, .. }
+                    if g.qname(ctor) == "core.type ListBuilder.constructor()" && n.list(args).is_empty())
+                {
+                    return None;
+                }
+                initialized = true;
+            }
+            GetField { field: target, .. } if target == field => {
+                let CallMethod {
+                    receiver,
+                    method,
+                    args,
+                    ..
+                } = n.get(parent)
+                else {
+                    return None;
+                };
+                if receiver != id {
+                    return None;
+                }
+                match (g.qname(method).as_str(), g.method_args(args)) {
+                    (
+                        "core.type ListBuilder.get length()" | "core.type Listed.get length()",
+                        [],
+                    ) => {}
+                    ("core.type Listed.get()", [_]) => {
+                        let call = *parents.get(&parent)?;
+                        if !matches!(n.get(call), CallValue { callee, may_bubble: false, .. } if callee == parent)
+                            || n.ty(call) != TypeId::VOID
+                            || !effects.list_calls.contains(&parent)
+                        {
+                            return None;
+                        }
+                        registry.calls.push(call);
+                    }
+                    ("core.type ListBuilder.add()", [value])
+                        if registry.register == DeclId::NONE =>
+                    {
+                        registry.register = registration(p, parents, owner, parent, *value)?;
+                    }
+                    _ => return None,
+                }
+            }
+            _ => {}
+        }
+    }
+    if !initialized || registry.register == DeclId::NONE {
+        return None;
+    }
+    for &id in parents.keys() {
+        match n.get(id) {
+            FunctionRef { target } if target == registry.register => return None,
+            CallMethod { method, args, .. } if method == registry.register => {
+                let [arg] = n.list(args) else { return None };
+                let FunctionLiteral { decl, body, .. } = n.get(*arg) else {
+                    return None;
+                };
+                let mut safe = true;
+                walk(p, body, &mut |site| {
+                    if effects.uses_state(p, site) {
+                        safe &= effects.list_calls.contains(&site);
+                        registry.stateful = true;
+                    }
+                    safe &= !matches!(n.get(site), FunctionLiteral { .. } | CallValue { .. });
+                });
+                if !safe {
+                    return None;
+                }
+                registry.literals.push(decl);
+            }
+            _ => {}
+        }
+    }
+    Some(registry)
+}
+
+// The registration method must do nothing except append its sole
+// parameter. A conversion, second use or return could leak the new arity.
+fn registration(
+    p: &Program,
+    parents: &HashMap<NodeId, NodeId>,
+    owner: DeclId,
+    parent: NodeId,
+    value: NodeId,
+) -> Option<DeclId> {
+    let n = &p.nodes;
+    let Local { local } = n.get(value) else {
+        return None;
+    };
+    let interface = nominal_decl(p, p.decls.get(local).ty)?;
+    let facts = p.decls.get(interface).facts;
+    if !facts.contains(Facts::FUN) || facts.contains(Facts::EXPORTED) {
+        return None;
+    }
+    let statement = *parents.get(&parent)?;
+    let body = *parents.get(&statement)?;
+    let Method {
+        decl,
+        params,
+        body: method_body,
+    } = n.get(*parents.get(&body)?)
+    else {
+        return None;
+    };
+    let [param] = n.list(params) else { return None };
+    if method_body != body
+        || n.kids(body) != [statement]
+        || !matches!(n.get(statement), ExprStatement { expr } if expr == parent)
+        || !matches!(n.get(*param), Param { decl } if decl == local)
+        || p.decls.get(decl).owner != owner
+    {
+        return None;
+    }
+    Some(decl)
+}

@@ -4343,6 +4343,85 @@ export let sum(items: List<Int>): Int {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_stored_handlers_receive_the_current_heap_only_in_closed_lists() {
+    // The shared case ignores the final log. Observe both rounds explicitly.
+    let (_, handlers) =
+        include_str!("../../temper-funtests/cases/functions/locals/locals.temper.md")
+            .split_once("### Capture scope in a loop")
+            .unwrap();
+    let source = format!(
+        r#"{handlers}
+
+    console.log(items.join(",") {{ i => i.toString() }});
+    hub.actionPerformed(10);
+    console.log(items.join(",") {{ i => i.toString() }});
+"#
+    );
+    with_library("elixir-stored-handler", &[], |dir| {
+        let build = |src: &str| {
+            fs::write(Path::new(dir).join("handlers.temper.md"), src).unwrap();
+            tempest(&["build", "-w", dir, "-b", "elixir"])
+        };
+        let verify = |src: &str, expected: &str| {
+            let (code, out, err) = build(src);
+            assert_eq!(code, 0, "{out}{err}");
+            let text =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                for backend in ["interp", "elixir"] {
+                    let (code, out, err) =
+                        tempest(&["run", "--library", "a", "-w", dir, "-b", backend]);
+                    assert_eq!(code, 0, "{out}{err}");
+                    assert_eq!(out.trim_end(), expected, "{backend}: {err}");
+                }
+            }
+            text
+        };
+        let text = verify(&source, "1,2,3\n1,2,3,10,11,12");
+        assert!(text.contains("handler = fn item, state ->"), "{text}");
+        assert!(
+            text.contains("{_, state} = handler.(item, state)"),
+            "{text}"
+        );
+
+        let mixed = source.replace(
+            "hub.actionPerformed(1);",
+            r#"hub.onAction { item => console.log(item.toString()); }
+    items.add(9);
+    hub.actionPerformed(1);"#,
+        );
+        verify(&mixed, "1\n9,1,2,3\n10\n9,1,2,3,10,11,12");
+        let pure = handlers.replace(
+            "items.add(item + i);",
+            "console.log((item + i).toString());",
+        );
+        let text = verify(&pure, "1\n2\n3");
+        assert!(
+            text.contains("fn item ->") && !text.contains("fn item, state ->"),
+            "{text}"
+        );
+
+        let (code, out, err) = build(&source.replace("let i = i;", ""));
+        assert_ne!(code, 0);
+        assert!(
+            format!("{out}{err}").contains("reassigned or recursive binding"),
+            "{out}{err}"
+        );
+
+        for open in [
+            source.replace("class Hub", "export class Hub"),
+            source.replace("public onAction", "public first(): Handler<T> { handlers[0] }\n      public onAction"),
+            source.replace("hub.actionPerformed(1);", "let attach(h: Hub<Int>, extra: Handler<Int>): Void { h.onAction(extra); }\n    attach(hub) { item => console.log(item.toString()); }\n    hub.actionPerformed(1);"),
+        ] {
+            let (code,out,err) = build(&open);
+            assert_ne!(code, 0, "{open}");
+            assert!(format!("{out}{err}").contains("function literal requiring mutable state"), "{out}{err}");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_mutual_recursion_forwards_only_required_captures() {
     let source = r#"
 export let alternate(n: Int, seed: Int, delta: Int): Int {

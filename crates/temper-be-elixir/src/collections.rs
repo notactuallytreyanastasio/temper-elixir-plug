@@ -616,7 +616,8 @@ impl Generator<'_> {
                 "function literal capturing a reassigned or recursive binding",
             ));
         }
-        let threaded = !escaping && self.effects.needs(decl);
+        let threaded =
+            self.effects.needs(decl) && (!escaping || self.effects.handlers.contains(&decl));
         let mut safe = true;
         walk(self.p, body, &mut |id| {
             let node = self.p.nodes.get(id);

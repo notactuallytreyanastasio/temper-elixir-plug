@@ -40,6 +40,14 @@ impl Generator<'_> {
             CallMethod { method, .. } if self.local_member(method) => {
                 self.names.get(method).to_owned()
             }
+            FunctionLiteral { decl, .. } if self.effects.handlers.contains(&decl) => {
+                "handler".into()
+            }
+            CallMethod { .. }
+                if temper_tmpl::analysis::fun_signature(self.p, self.p.nodes.ty(id)).is_some() =>
+            {
+                "handler".into()
+            }
             CallMethod { .. } => "text".into(),
             IfValue { .. } => "selected".into(),
             OrElse { .. } => "recovered".into(),
@@ -160,7 +168,7 @@ impl Generator<'_> {
         Ok(name)
     }
 
-    pub(super) fn method_args(&self, args: Kids) -> &[NodeId] {
+    pub(crate) fn method_args(&self, args: Kids) -> &[NodeId] {
         let mut args = self.p.nodes.list(args);
         while args
             .last()
