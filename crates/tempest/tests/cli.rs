@@ -4116,7 +4116,13 @@ fn elixir_mix_uses_library_metadata_without_unneeded_dependencies() {
 #[test]
 fn elixir_map_bindings_require_proven_operations() {
     let source = include_str!("../../temper-be-elixir/examples/plug/src/maps.temper");
-    let discarded = source.replace("setEntry<K, V>(current, entry.key, entry.value)", "current");
+    // Only break the entry-list fold. The separate map overlay must
+    // remain translatable so we reach the binding contract check.
+    let discarded = source.replacen(
+        "setEntry<K, V>(current, entry.key, entry.value)",
+        "current",
+        1,
+    );
     for (name, body, function, field, expected) in [
         (
             "discard",
