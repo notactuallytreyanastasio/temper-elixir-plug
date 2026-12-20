@@ -1210,7 +1210,18 @@ impl Generator<'_> {
                 | Binding::StringOrFalse { module, function } => (module, function),
             };
             let context = format!("{FILE} binding {} ({function})", index + 1);
-            if !module_name(module)
+            // Plug ships its scanner as an Erlang module. Only checked
+            // multipart operations may emit this single atom module name.
+            let multipart = replacement
+                && module == ":plug_multipart"
+                && matches!(
+                    binding,
+                    Binding::MultipartBuilder { .. }
+                        | Binding::MultipartContent { .. }
+                        | Binding::MultipartHeaders { .. }
+                        | Binding::MultipartBody { .. }
+                );
+            if (!module_name(module) && !multipart)
                 || module == self.root
                 || module.starts_with(&format!("{}.", self.root))
             {

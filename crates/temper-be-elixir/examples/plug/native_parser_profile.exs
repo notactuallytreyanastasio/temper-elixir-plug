@@ -76,6 +76,7 @@ defmodule Replacement do
   end
 
   def select(map) when is_map(map), do: fields(map)
+  def select("Temper.Plug.Multipart"), do: ":plug_multipart"
   def select("Temper.Plug"), do: "Plug"
   def select("Temper.Plug." <> name), do: "Plug." <> name
   def select(value), do: value
