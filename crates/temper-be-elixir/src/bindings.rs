@@ -239,6 +239,7 @@ enum Binding {
         function: String,
         reserved: String,
         delimiter: String,
+        variant: String,
         cache: String,
         range: String,
         connection: String,
@@ -3912,6 +3913,7 @@ end"
             Binding::PlugStatic {
                 reserved,
                 delimiter,
+                variant,
                 cache,
                 range,
                 connection,
@@ -3942,6 +3944,21 @@ end"
                     );
                 }
                 let separators = self.delimiter_predicate(m, delimiter, &["/", "\\", ":", "\0"])?;
+                let (select, _, _, choice) = exported(variant)?;
+                let result = self.p.types.non_null(choice.result);
+                if !matches!((self.p.decls.type_params(select),choice.params),
+                    ([c,t],[TypeId::BOOLEAN,variants,accepted,coding,probe])
+                    if opaque(result,*t) && result != choice.result && *accepted == sig.result
+                    && self.core_type(*variants,"core.type List")
+                    && matches!(self.p.types.args(*variants),[item] if opaque(*item,*c)
+                        && self.matches_callback(*coding,&[*item],TypeId::STRING)
+                        && self.matches_callback(*probe,&[*item],choice.result)))
+                {
+                    return Err(
+                        "expected static variant selector with coding and nullable probe callbacks"
+                            .into(),
+                    );
+                }
                 let (policy, _, _, action) = exported(cache)?;
                 if !matches!((self.p.decls.type_params(policy),action.params),
                     ([t],[TypeId::STRING,TypeId::BOOLEAN,TypeId::BOOLEAN,a,b,c])
@@ -3965,6 +3982,7 @@ end"
                     .replace("Temper.Portable.static_path", &target)
                     .replace("Temper.Portable.invalid_static_segment", &portable(check))
                     .replace("Temper.Portable.static_delimiter", &separators)
+                    .replace("Temper.Portable.static_variant", &portable(select))
                     .replace("Temper.Portable.static_cache", &portable(policy))
                     .replace("Temper.Portable.static_range", &portable(interval))
                     .replace("Temper.RouterUtils", router_utils)

@@ -61,3 +61,28 @@ export let staticRange<T>(
     if (first == 0i64 && stop == end) { whole } else { partial(first, stop) }
   }
 }
+
+// Plug checks substrings, including "*" and codings with quality parameters.
+// Probe accepted files in configuration order until one exists.
+export let staticVariant<C, T>(
+  singleRange: Boolean, variants: List<C>, accepted: List<String>,
+  coding: fn (C): String, probe: fn (C): T?,
+): T? {
+  if (singleRange) { return null; }
+  for (let variant of variants) {
+    if (staticAccepted(accepted, coding(variant))) {
+      let file = probe(variant);
+      if (file != null) { return file; }
+    }
+  }
+  null
+}
+
+let staticAccepted(accepted: List<String>, coding: String): Boolean {
+  for (let token of accepted) {
+    if (token.indexOf(coding) is StringIndex || token.indexOf("*") is StringIndex) {
+      return true;
+    }
+  }
+  false
+}

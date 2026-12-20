@@ -72,15 +72,16 @@ defp regular(path, encoding) do
   end
 end
 
-defp select_file(path, [_], _, _), do: regular(path, nil)
-defp select_file(path, _, [], _), do: regular(path, nil)
-
-defp select_file(path, _, encodings, conn) do
+defp select_file(path, ranges, encodings, conn) do
   accepted = Conn.get_req_header(conn, "accept-encoding") |> Enum.flat_map(&Utils.list/1)
 
-  Enum.find_value(encodings, fn {coding, ext} ->
-    if Enum.any?(accepted, &String.contains?(&1, [coding, "*"])), do: regular(path <> ext, coding)
-  end) || regular(path, nil)
+  Temper.Portable.static_variant(
+    match?([_], ranges),
+    encodings,
+    accepted,
+    &elem(&1, 0),
+    fn {coding, ext} -> regular(path <> ext, coding) end
+  ) || regular(path, nil)
 end
 
 defp serve(conn, opts, path, stat, encoding, filename, ranges) do

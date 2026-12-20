@@ -34,3 +34,15 @@ test("byte ranges clamp ends and preserve wide offsets") {
   assert(staticRange<String>(5i64, 6i64, null, true, "", pair) == "");
   assert(staticRange<String>(5000000000i64, 3i64, null, true, "", pair) == "4999999997-4999999999");
 }
+
+test("static variants skip unavailable files and stop at the first match") {
+  let variants = ["missing", "br", "gzip"];
+  let name: fn (String): String = fn (value: String): String { value };
+  let probe: fn (String): String? = fn (value: String): String? {
+    if (value == "missing") { null } else { value }
+  };
+  assert(staticVariant<String, String>(false, variants, ["*"], name, probe) == "br");
+  assert(staticVariant<String, String>(false, variants, ["gzip;q=0"], name, probe) == "gzip");
+  assert(staticVariant<String, String>(true, variants, ["*"], name, probe) == null);
+  assert(staticVariant<String, String>(false, variants, ["BR"], name, probe) == null);
+}

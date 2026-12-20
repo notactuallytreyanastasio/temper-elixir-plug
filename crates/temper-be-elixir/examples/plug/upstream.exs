@@ -842,7 +842,7 @@ defmodule Upstream do
       {_, static} = List.keyfind(modules, Temper.Plug.Static, 0)
       {:ok, {_, [imports: static_calls]}} = :beam_lib.chunks(static, [:imports])
       for {fun, arity} <- [static_path: 5, invalid_static_segment: 1, static_delimiter: 1,
-                           static_cache: 6, static_range: 6] do
+                           static_cache: 6, static_range: 6, static_variant: 5] do
         true = {Temper.Middleware, fun, arity} in static_calls
       end
       for {fun, arity} <- [get_req_header: 2, put_resp_header: 3, send_file: 3,

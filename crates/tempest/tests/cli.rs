@@ -4834,6 +4834,7 @@ fn elixir_plug_string_and_branch_semantics() {
                 "staticDelimiter",
                 "expected static segment predicate",
             ),
+            ("staticVariant", "staticCache", "expected static variant"),
             ("staticRange", "staticCache", "expected static range"),
             ("staticCache", "staticRange", "expected static cache"),
             (

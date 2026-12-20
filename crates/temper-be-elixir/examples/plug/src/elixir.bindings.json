@@ -417,7 +417,7 @@
   {
     "kind": "plug_static", "module": "Temper.Plug.Static", "function": "staticPath",
     "reserved": "invalidStaticSegment", "delimiter": "staticDelimiter",
-    "cache": "staticCache", "range": "staticRange", "connection": "Temper.Plug.Conn",
+    "variant": "staticVariant", "cache": "staticCache", "range": "staticRange", "connection": "Temper.Plug.Conn",
     "utils": "Temper.Plug.Conn.Utils", "router_utils": "Temper.Plug.Router.Utils"
   }
 ]
