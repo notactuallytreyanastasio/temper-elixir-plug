@@ -229,10 +229,10 @@ For the other five exceptions and `Plug.Head`, only the `Dbgi`, `Docs` and
 | --- | ---: | ---: | --- | --- | --- | --- |
 | Plug.Application | 2332 | 2352 | Different | Different | Equal | Different |
 | Plug.Head | 3324 | 3260 | Different | Different | Equal | Different |
-| Plug.Conn.Unfetched | 5208 | 4364 | Different | Different | Different | Different |
+| Plug.Conn.Unfetched | 5208 | 4356 | Different | Different | Different | Different |
 | Plug.MethodOverride | 5400 | 7232 | Different | Different | Different | Different |
-| Plug.HTML | 3924 | 3852 | Different | Different | Different | Different |
-| Plug.BasicAuth | 8932 | 6796 | Different | Different | Different | Different |
+| Plug.HTML | 3924 | 3876 | Different | Different | Different | Different |
+| Plug.BasicAuth | 8932 | 7156 | Different | Different | Different | Different |
 | Plug.BadRequestError | 3332 | 3284 | Different | Different | Equal | Different |
 | Plug.TimeoutError | 3280 | 3248 | Different | Different | Equal | Different |
 | Plug.CSRFProtection.InvalidCSRFTokenError | 3604 | 3576 | Different | Different | Equal | Different |
@@ -269,6 +269,26 @@ Its atom and literal tables still refer to `Temper.Plug.Keys` and
 BEAM file. For example, `Temper.Plug.Conn.Unfetched` calls the portable
 formatter while upstream Plug formats the error locally. The table measures neither the total application size nor
 runtime performance.
+
+### Unfetched callback comparison
+
+The focused comparison prints byte counts for the code, import, literal
+and local function tables. It also disassembles the four Access functions.
+These are the lean profile results on the pinned toolchain.
+
+| Implementation | Code | ImpT | LitT | LocT | Whole file |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Plug 1.18.1 | 686 | 88 | 275 | 64 | 3,076 |
+| Previous template | 511 | 124 | 186 | 52 | 2,708 |
+| Generated Access binding | 508 | 112 | 211 | 52 | 2,708 |
+
+Each implementation has eight disassembled instructions in `fetch/2`
+and `pop/2` and nine in `get/3` and `get_and_update/3`. Equal counts
+do not imply equal operands. Plug passes a function and arity tuple to a
+private helper and formats hints locally. The generated callbacks pass
+operation strings to a helper that calls the Temper formatter.
+This removes an atom conversion and adds string literals. The size of
+the separately compiled formatter is outside this measurement.
 
 ## Matching a connection field
 
@@ -912,9 +932,21 @@ bytes are separate checks.
 ## Unfetched fields
 
 The [portable formatter](src/unfetched.temper) decides which hint to give
-when a caller reads a field before fetching it. The `unfetched` binding
-generates a dependency-free struct with the Elixir `Access` behaviour.
-It passes the operation name, inspected key, printed aspect and an atom
+when a caller reads a field before fetching it. The backend generates
+a dependency-free struct with the Elixir `Access` behaviour from this
+entry in `elixir.bindings.json`.
+
+```json
+{
+  "kind": "access_error",
+  "module": "Temper.Plug.Conn.Unfetched",
+  "field": "aspect",
+  "function": "unfetchedMessage",
+  "connection_marker": true
+}
+```
+
+The generated helper passes the operation name, inspected key, printed aspect and an atom
 flag to Temper. The atom `:cookies` suggests fetching cookies. The string
 `"cookies"` has the same visible name and receives no hint.
 
@@ -931,8 +963,9 @@ through dynamic access.
 
 The default test client keeps upstream struct identity. Set
 `"unfetched": "Temper.Plug.Conn.Unfetched"` on `test_connection` to construct
-generated markers for parameters and cookies. The target must be a declared
-`unfetched` binding. Generated query, cookie, routing and parser code accepts
+generated markers for parameters and cookies. A connection marker requires
+the `aspect` field and explicit opt-in. The legacy `unfetched` binding selects
+both automatically. Generated query, cookie, routing and parser code accepts
 both marker types. Upstream functions can still pattern match specifically
 on `%Plug.Conn.Unfetched{}`, so use the default in mixed pipelines that rely
 on those patterns.

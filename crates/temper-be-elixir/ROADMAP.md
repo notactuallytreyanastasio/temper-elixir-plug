@@ -18,9 +18,11 @@ for each architectural decision.
 
 ## Next Plug work
 
-1. Trace the differing Code and literal tables for Plug.Conn.Unfetched
-   back to generated helpers and bindings. Keep portable semantics and public types covered while replacing templates.
-   Extend streaming checks to larger transfers and client disconnects.
+1. Extend streaming checks to larger transfers and client disconnects.
+   The [Access generator](README.md#access-error-structs) replaced the
+   Unfetched template. Its [BEAM comparison](examples/plug/README.md#unfetched-callback-comparison)
+   still shows a separate formatter call. Investigate safe cross-module
+   specialization while retaining atom and binary distinctions.
 2. The shared `libraries` program now matches all 22 interpreter output lines.
    It covers [static factories](README.md#static-properties),
    [callback folds](README.md#reducing-a-captured-local),

@@ -60,6 +60,24 @@ defmodule BeamComparison do
         "changed=[#{Enum.join(changed, ",")}]"
     )
 
+    if module == Plug.Conn.Unfetched do
+      for {label, build} <- [upstream: upstream, generated: generated] do
+        sizes =
+          Enum.map_join(~w(Code ImpT LitT LocT)c, " ", fn key ->
+            "#{key}=#{byte_size(Map.fetch!(build.chunks, key))}"
+          end)
+
+        {:beam_file, ^module, _, _, _, functions} = :beam_disasm.file(build.beam)
+        callbacks =
+          for {:function, name, arity, _, instructions} <- functions,
+              name in [:fetch, :get, :get_and_update, :pop] do
+            "#{name}/#{arity}=#{length(instructions)}"
+          end
+
+        IO.puts("  #{label} bytes #{sizes} instructions #{Enum.join(callbacks, " ")}")
+      end
+    end
+
     if module in [Plug.Head, Plug.BadRequestError, Plug.TimeoutError, Plug.UploadError,
                   Plug.CSRFProtection.InvalidCSRFTokenError,
                   Plug.CSRFProtection.InvalidCrossOriginRequestError,
