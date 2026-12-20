@@ -47,16 +47,16 @@ four [CSRF state checks](csrf_state_cases.exs),
 four [CSRF token checks](csrf_token_cases.exs),
 four [CSRF host checks](csrf_host_cases.exs),
 three [CSRF middleware checks](csrf_middleware_cases.exs),
-seventeen [Debugger checks](debugger_cases.exs)
+nineteen [Debugger checks](debugger_cases.exs)
 and sixteen integration tests covering consolidated protocols, legacy imports, task assignment and server push, generated and reference transports,
 error handling, binary file ranges, nested routing, pipeline dispatch, structured JSON, buffered multipart
 reads, streamed uploads, worker and application restarts, form decoding with path precedence and an ETS
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 94 tests include the same two request pipeline checks,
+status overrides for 418 and 998. Its 96 tests include the same two request pipeline checks,
 four route pipeline checks, six static file checks, three form workflows, four error pipeline checks, six cart workflows, three Cowboy checks, five router checks,
-two MIME checks, sixteen multipart checks, seventeen CSRF checks, seventeen Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
+two MIME checks, sixteen multipart checks, seventeen CSRF checks, nineteen Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
 `Code.with_diagnostics/1`, checks the warning and checks that execution
@@ -1718,6 +1718,14 @@ The same stack includes a compiled twelve-clause function with nested
 guards. The checks compare all ten displayed clauses, the total count and
 the markup for matching and failing expressions. These comparisons use
 the original bytes without normalizing whitespace.
+
+Twelve more HTML comparisons cover four source locations with editor links
+disabled, absolute paths and relative paths. They check escaping for Unicode,
+spaces and query parameters, plus missing files, absent locations and lines
+past the end of the file. Five additional pages cover line zero in files of
+0, 1, 3, 5 and 8 lines. Plug takes the first five lines and highlights the
+last available one as line zero. An empty file shows “No code available.”
+The editor tests run synchronously and restore the previous environment.
 
 The compiler embeds an adapted [Plug 1.18.1 page template](../../src/debugger.html.eex)
 and [default styles](../../src/debugger_styles.ex) in `lib/bindings.ex`.

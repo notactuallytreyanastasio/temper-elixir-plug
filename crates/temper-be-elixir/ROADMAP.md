@@ -9,7 +9,7 @@ for each architectural decision.
 | Area | Current evidence | Remaining release criterion |
 | --- | --- | --- |
 | Language semantics | [94 shared cases](tests/conformance.tsv) with 64 interpreter and Elixir matches including all seven mandatory cases and both Float64 fixtures, one IR-only match and 29 translation gaps | Resolve or justify each gap, then check coverage beyond this testkit inventory. |
-| Plug interop | [358/362 host exports](examples/plug/API_COVERAGE.md) and [362/362 native exports across 60 matching modules](examples/plug/NATIVE_API_COVERAGE.md), [101 matching native function specs](examples/plug/NATIVE_API_COVERAGE.md#function-specs), 23 callback signatures, 40 public types, [31 remote types resolved without Plug](examples/plug/README.md#remote-type-resolution), 155 portable functions, 208 local comparisons, fourteen pipeline tests in each of three profiles, [255 host, 94 native and ten isolated Mix checks](examples/plug/README.md#mix-and-pinned-integration-checks), [362 replacement exports under 60 original module names](examples/plug/README.md#replacement-package), [five HTTP and HTTPS checks each with precompiled and Mix-built plug_cowboy](examples/plug/README.md#downstream-mix-dependency), [120 static file exchanges](examples/plug/README.md#static-files-over-cowboy), [288 JSON, multipart and recovery responses](examples/plug/README.md#multipart-uploads-over-cowboy), [24 completed and 12 interrupted HTTP/1.1 streaming exchanges](examples/plug/README.md#streaming-http-bodies), [36 HTTP/2 flow-control streams on 18 connections](examples/plug/README.md#http2-flow-control-and-cancellation), 565 upstream tests and 76 doctests across all 31 files per target on four profiles of Plug 1.18.1 | Expand application coverage beyond a path override and separately built Erlang dependencies. |
+| Plug interop | [358/362 host exports](examples/plug/API_COVERAGE.md) and [362/362 native exports across 60 matching modules](examples/plug/NATIVE_API_COVERAGE.md), [101 matching native function specs](examples/plug/NATIVE_API_COVERAGE.md#function-specs), 23 callback signatures, 40 public types, [31 remote types resolved without Plug](examples/plug/README.md#remote-type-resolution), 155 portable functions, 208 local comparisons, fourteen pipeline tests in each of three profiles, [257 host, 96 native and ten isolated Mix checks](examples/plug/README.md#mix-and-pinned-integration-checks), [362 replacement exports under 60 original module names](examples/plug/README.md#replacement-package), [five HTTP and HTTPS checks each with precompiled and Mix-built plug_cowboy](examples/plug/README.md#downstream-mix-dependency), [120 static file exchanges](examples/plug/README.md#static-files-over-cowboy), [288 JSON, multipart and recovery responses](examples/plug/README.md#multipart-uploads-over-cowboy), [24 completed and 12 interrupted HTTP/1.1 streaming exchanges](examples/plug/README.md#streaming-http-bodies), [36 HTTP/2 flow-control streams on 18 connections](examples/plug/README.md#http2-flow-control-and-cancellation), 565 upstream tests and 76 doctests across all 31 files per target on four profiles of Plug 1.18.1 | Expand application coverage beyond a path override and separately built Erlang dependencies. |
 | Types and control flow | Sealed struct clauses, protocols with inherited properties and default methods, native functional interfaces, shared checks for nested host callbacks | Cover optional and bubbling callbacks, general dispatch, imported protocols and mutable classes, stateful callbacks and errors. Test warnings on supported Elixir releases. |
 | OTP | Opt-in local actor demo and a generated Plug application with distinct upload worker and cookie cache lifetimes | Map supported semantics to RFC 665 and test lifecycle and failure cases under concurrency. |
 | Code generation | Local value replacement, branch bounds for integer offsets, explicit shared state, native ExUnit | Verify aliasing and exceptional paths against the interpreter. Compare generated code with idiomatic Elixir. |
@@ -32,7 +32,7 @@ checks byte ranges, conditional requests and HEAD on both protocols.
 Temper selects precompressed assets using typed filesystem callbacks.
 Error tests include wrapped connections and failed before-send callbacks.
 Form tests follow redirects and verify persisted state after rejected writes.
-Next check full debugger responses for editor links and missing source files.
+Debugger comparisons include editor links, missing files and zero-line annotations.
 Keep compiler performance and byte comparisons secondary.
 
 1. [HTTP/2 tests](examples/plug/README.md#http2-flow-control-and-cancellation)
@@ -71,10 +71,10 @@ Keep compiler performance and byte comparisons secondary.
    separately. The reader now specializes the checked callback loop, but
    small chunks still cost substantially more than upstream.
 4. [Debugger rendering](examples/plug/README.md#debugger-rendering-and-actions)
-   matches eleven complete HTML pages and eight Markdown responses in each
+   matches 28 complete HTML pages and eight Markdown responses in each
    Mix consumer, including styles, nested guards and the ten-clause display
-   limit. Keep signed actions under behavioral comparison. Check editor links
-   and missing-source pages against upstream full responses next.
+   limit. Keep signed actions under behavioral comparison. Check additional exception types
+   and nested errors across the generated diagnostic pipeline.
 
 ## Response cookie delivery
 
