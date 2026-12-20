@@ -172,6 +172,18 @@ impl Generator<'_> {
         )
     }
 
+    // Literal scalar lists can be emitted as BEAM constants. Do not
+    // replay a computed element or allocate a fresh object on each read.
+    fn literal_list(&self, value: NodeId) -> bool {
+        let n = &self.p.nodes;
+        let source = match n.get(value) {
+            Node::Upcast { value } => value,
+            _ => value,
+        };
+        matches!(n.get(source), Node::ListLit {items}
+            if n.list(items).iter().all(|&item| self.scalar_literal(item)))
+    }
+
     // Non-literal module bindings only needed during initialization are real locals.
     // In particular, reading a top-level object twice must not construct it twice.
     fn main_local(&self, decl: DeclId) -> bool {
@@ -322,7 +334,7 @@ impl Generator<'_> {
                         .ok_or_else(|| self.unsupported(id, "uninitialized module binding"))?;
                     let literal = if self.p.decls.get(decl).facts.contains(Facts::VAR) {
                         None
-                    } else if self.scalar_literal(value) {
+                    } else if self.scalar_literal(value) || self.literal_list(value) {
                         Some(self.render(value, &mut vec![])?)
                     } else {
                         self.constant_map(value).map(|(_, table)| table)

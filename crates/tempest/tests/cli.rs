@@ -8427,6 +8427,45 @@ bits.set(-1, true);"#,
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_module_lists_require_literal_elements() {
+    let source = r#"
+let extras = [1, 2];
+export let sizeWith<T>(items: List<T>): Int { items.length + extras.length }
+console.log("${sizeWith(["a"])} ${sizeWith([1,2,3])}");
+"#;
+    with_library("elixir-module-lists", &[("main.temper", source)], |dir| {
+        let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_eq!(code, 0, "{out}{err}");
+        let root = Path::new(dir);
+        let text = fs::read_to_string(root.join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        assert!(
+            text.contains("defp extras(), do: [1, 2]") && text.contains("def size_with(items)"),
+            "{text}"
+        );
+        for backend in ["interp", "elixir"] {
+            if backend == "elixir" && temper_be_testkit::tool("ELIXIR", "elixir").is_none() {
+                continue;
+            }
+            let (code, out, err) = tempest(&["run", "-w", dir, "--library", "a", "-b", backend]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert_eq!(out, "3 5\n");
+        }
+        let computed = source.replace(
+            "let extras = [1, 2];",
+            r#"let item(): Int { console.log("once"); 1 }
+let extras = [item(), 2];"#,
+        );
+        fs::write(root.join("main.temper"), computed).unwrap();
+        let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert!(
+            code != 0 && format!("{out}{err}").contains("non-literal or mutable module binding"),
+            "{out}{err}"
+        );
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_private_module_slots_preserve_order_and_lifetime() {
     let source = r#"
 var ticks = 0;
