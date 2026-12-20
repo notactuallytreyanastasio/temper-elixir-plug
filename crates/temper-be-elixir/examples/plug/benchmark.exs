@@ -99,6 +99,22 @@ defmodule PipelineBench do
         fn -> Temper.Plug.Multipart.parse_body(input, boundary) end
       )
     end
+
+    start = "--" <> boundary
+    fields = "\r\nX: first\r\n\tsecond\r\nX: " <> <<0, 255>> <> "\r\n\r\nbody"
+
+    for {label, input} <- [
+          {"closing", start <> "--tail"},
+          {"incomplete", start <> "\r\nX: first"},
+          {"folded", start <> fields},
+          {"preamble", data <> "\r\n" <> start <> fields}
+        ] do
+      compare(
+        "headers_#{label}",
+        fn -> :plug_multipart.parse_headers(input, boundary) end,
+        fn -> Temper.Plug.Multipart.parse_headers(input, boundary) end
+      )
+    end
   end
 
   def run do
