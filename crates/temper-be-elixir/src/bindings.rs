@@ -104,6 +104,10 @@ enum Binding {
         connection: String,
         query_module: String,
     },
+    QueryPair {
+        module: String,
+        function: String,
+    },
     QueryEncoder {
         module: String,
         function: String,
@@ -377,6 +381,7 @@ impl Generator<'_> {
                 | Binding::FormParser {
                     module, function, ..
                 }
+                | Binding::QueryPair { module, function }
                 | Binding::QueryEncoder { module, function }
                 | Binding::QueryDecoder {
                     module, function, ..
@@ -832,6 +837,7 @@ impl Generator<'_> {
             !matches!(
                 b,
                 Binding::ByteEscape { .. }
+                    | Binding::QueryPair { .. }
                     | Binding::QueryEncoder { .. }
                     | Binding::Utf8Validator { .. }
                     | Binding::BinaryList { .. }
@@ -1323,6 +1329,7 @@ impl Generator<'_> {
                 | Binding::JsonParser { .. }
                 | Binding::MultipartParser { .. }
                 | Binding::FormParser { .. }
+                | Binding::QueryPair { .. }
                 | Binding::QueryEncoder { .. }
                 | Binding::QueryDecoder { .. }
                 | Binding::FetchQuery { .. }
@@ -1685,6 +1692,29 @@ end"
                     .replace("Temper.Connection", connection)
                     .replace("Temper.Decoder.decode", &format!("{query_module}.decode"));
                 return Ok(("parse".into(), 5, code));
+            }
+            Binding::QueryPair { .. } => {
+                let valid = matches!((self.p.decls.type_params(decl), sig.params),
+                    ([param], [TypeId::STRING, value, initial, missing, empty, TypeId::BOOLEAN,
+                        absent, nonempty, container, lookup, put, prepend])
+                    if self.p.decls.supers(*param).is_empty()
+                    && matches!(self.p.types.get(*value), temper_tmpl::TypeData::TypeParam {decl} if decl == *param)
+                    && [*initial, *missing, *empty, sig.result] == [*value; 4]
+                    && [*absent, *nonempty, *container].into_iter().all(|ty|
+                        self.matches_callback(ty, &[*value], TypeId::BOOLEAN))
+                    && self.host_callback(*lookup).is_some_and(|f|
+                        f.params == [*value, TypeId::STRING]
+                        && self.core_type(f.result, "core.type Pair")
+                        && self.p.types.args(f.result) == [TypeId::BOOLEAN, *value])
+                    && self.matches_callback(*put, &[*value, TypeId::STRING, *value], *value)
+                    && self.matches_callback(*prepend, &[*value, *value], *value));
+                if !valid {
+                    return Err("expected a query pair decoder with opaque values and checked lookup, put and prepend callbacks".into());
+                }
+                let code = include_str!("query_pair.ex")
+                    .trim_end()
+                    .replace("Temper.Portable.decode_pair", &target);
+                return Ok(("decode_pair".into(), 2, code));
             }
             Binding::QueryEncoder { .. } => {
                 if !self.query_encoder_signature(self.p.decls.type_params(decl), &sig) {

@@ -23,6 +23,9 @@
     "query_module": "Temper.Plug.Conn.Query"
   },
   {
+    "kind": "query_pair", "module": "Temper.Plug.Conn.Query", "function": "decodePair"
+  },
+  {
     "kind": "query_encoder", "module": "Temper.Plug.Conn.Query", "function": "queryFields"
   },
   {

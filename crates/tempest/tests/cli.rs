@@ -2966,6 +2966,14 @@ fn elixir_plug_string_and_branch_semantics() {
             include_str!("../../temper-be-elixir/examples/plug/src/parsers.temper"),
         ),
         (
+            "query_pair.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/query_pair.temper"),
+        ),
+        (
+            "query_pair.test.temper",
+            include_str!("../../temper-be-elixir/examples/plug/src/query_pair.test.temper"),
+        ),
+        (
             "query.temper",
             include_str!("../../temper-be-elixir/examples/plug/src/query.temper"),
         ),
@@ -3231,7 +3239,7 @@ fn elixir_plug_string_and_branch_semantics() {
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
-            assert!(out.ends_with("Tests passed: 110 of 110\n"), "{out}{err}");
+            assert!(out.ends_with("Tests passed: 112 of 112\n"), "{out}{err}");
         }
         let (file, manifest) = files[0];
         let path = Path::new(dir).join(file);
@@ -5090,6 +5098,67 @@ test("later conditions run only on fallthrough") {
             }
         },
     );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_legacy_query_pair_requires_opaque_values_without_plug() {
+    let source = include_str!("../../temper-be-elixir/examples/plug/src/query_pair.temper");
+    let binding = r#"{"kind":"query_pair","module":"Temper.Query","function":"decodePair"}"#;
+    with_library("elixir-query-pair", &[], |dir| {
+        let path = Path::new(dir);
+        let build = |code: &str, manifest: &str| {
+            fs::write(path.join("pair.temper"), code).unwrap();
+            fs::write(path.join("elixir.bindings.json"), format!("[{manifest}]")).unwrap();
+            tempest(&["build", "-w", dir, "-b", "elixir"])
+        };
+        let (status, out, err) = build(source, binding);
+        assert_eq!(status, 0, "{out}{err}");
+        let root = path.join("temper.out/elixir/a");
+        assert!(
+            fs::read_to_string(root.join("mix.exs"))
+                .unwrap()
+                .contains("deps: []")
+        );
+        if let Some(elixir) = temper_be_testkit::tool("ELIXIR", "elixir") {
+            let output = std::process::Command::new(elixir)
+                .current_dir(root)
+                .args([
+                    "-r",
+                    "lib/main.ex",
+                    "-r",
+                    "lib/bindings.ex",
+                    "-e",
+                    r#"false = Code.ensure_loaded?(Plug.Conn.Query)
+                       decode = fn pair, acc -> apply(Temper.Query, :decode_pair, [pair, acc]) end
+                       %{"a" => [1, 2]} = Enum.reduce([{"a[]", 2}, {"a[]", 1}], %{}, decode)
+                       %{"a" => nil} = decode.({"a[x]", 2}, %{"a" => nil})"#,
+                ])
+                .output()
+                .unwrap();
+            assert!(
+                output.status.success(),
+                "{}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+        }
+        let (status, out, err) = build(source, &format!("{binding},{binding}"));
+        assert!(
+            status != 0 && format!("{out}{err}").contains("duplicate definition"),
+            "{out}{err}"
+        );
+        let (status, out, err) = build(
+            &source.replace(
+                "T, String): Pair<Boolean, T>",
+                "AnyValue, String): Pair<Boolean, T>",
+            ),
+            binding,
+        );
+        assert!(
+            status != 0 && format!("{out}{err}").contains("expected a query pair decoder"),
+            "{out}{err}"
+        );
+    });
 }
 
 #[cfg(feature = "elixir")]
