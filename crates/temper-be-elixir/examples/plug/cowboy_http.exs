@@ -54,10 +54,12 @@ defmodule CowboyHTTPTest do
     end
   end
 
+  @tag capture_log: true
   test "an HTTP listener dispatches form posts and shuts down" do
     exercise(:http, [], :gen_tcp, [])
   end
 
+  @tag capture_log: true
   test "HTTPS verifies a temporary localhost certificate and dispatches form posts" do
     localhost = {:Extension, {2, 5, 29, 17}, false, [dNSName: ~c"localhost"]}
 
@@ -113,6 +115,7 @@ defmodule CowboyHTTPTest do
             consume_http1(transport, client, port, framing, false)
             consume_http1(transport, client, port, framing, true)
             disconnect(transport, client, port, framing)
+            failed_producer_http1(transport, client, port, framing)
 
             assert post(transport, client, port, "/echo/42") ==
                      {"HTTP/1.1 201 Created", "42:hello world"}
@@ -123,6 +126,7 @@ defmodule CowboyHTTPTest do
           http2_connection(scheme, transport, client, port, &parser_http2/2)
           http2_connection(scheme, transport, client, port, &prefix_http2/2)
           http2_connection(scheme, transport, client, port, &http2_reset/2)
+          http2_connection(scheme, transport, client, port, &failed_producer_http2/2)
           http2_connection(scheme, transport, client, port, &http2_drain/2)
 
           assert post(transport, client, port, "/bad-query") ==
@@ -473,13 +477,7 @@ defmodule CowboyHTTPTest do
       assert bytes == <<0, 255>> <> @suffix
       refute @hint in fields
 
-      :ok =
-        transport.send(socket, [
-          "POST /echo/next HTTP/1.1\r\nhost: localhost\r\ncontent-type: application/x-www-form-urlencoded\r\n",
-          "content-length: 10\r\n\r\nmessage=ok"
-        ])
-
-      assert {_, "next:ok"} = http1_response(transport, socket, "POST", 201)
+      follow_up_http1(transport, socket)
 
       if expect do
         # Unsupported media is rejected before the first body read.
@@ -753,6 +751,58 @@ defmodule CowboyHTTPTest do
     end
   end
 
+  defp follow_up_http1(transport, socket) do
+    :ok =
+      transport.send(socket, [
+        "POST /echo/next HTTP/1.1\r\nhost: localhost\r\ncontent-type: application/x-www-form-urlencoded\r\n",
+        "content-length: 10\r\n\r\nmessage=ok"
+      ])
+
+    assert {_, "next:ok"} = http1_response(transport, socket, "POST", 201)
+  end
+
+  defp assert_failed_worker(worker, monitor) do
+    assert_receive {:DOWN, ^monitor, :process, ^worker,
+                    {{:producer_failed, {EchoRouter, :call, _}}, _}},
+                   5000
+  end
+
+  @failed_stream "/stream?fail=after_echo"
+
+  # The client has the echo before the final request bytes release the worker.
+  defp failed_producer_http1(transport, client, port, framing) do
+    observe_upload(fn ref ->
+      with_stream(
+        transport,
+        client,
+        port,
+        framing,
+        <<1, 0>>,
+        "keep-alive",
+        @failed_stream,
+        fn socket, tail ->
+          {worker, monitor} = monitor_upload(ref)
+          :ok = transport.send(socket, tail)
+          assert_failed_worker(worker, monitor)
+          assert {:ok, "0\r\n\r\n"} = transport.recv(socket, 5, 5000)
+          follow_up_http1(transport, socket)
+        end
+      )
+    end)
+  end
+
+  defp failed_producer_http2({transport, socket} = conn, headers) do
+    observe_upload(fn ref ->
+      {_, encoder, decoder} = start_upload(conn, headers, 65_535, @failed_stream)
+      assert {:data, 1, :nofin, <<0, 255>>} = next_frame(conn)
+      {worker, monitor} = monitor_upload(ref)
+      :ok = transport.send(socket, :cow_http2.data(1, :fin, <<1, 0>>))
+      assert_failed_worker(worker, monitor)
+      assert {:rst_stream, 1, :internal_error} = next_frame(conn)
+      http2_form(conn, headers, 3, {encoder, decoder})
+    end)
+  end
+
   defp disconnect(transport, client, port, framing) do
     observe_upload(fn ref ->
       # Monitor before with_stream closes the socket. Neither the remaining
@@ -799,8 +849,8 @@ defmodule CowboyHTTPTest do
     end
   end
 
-  defp start_upload({transport, socket} = conn, headers, stream_window) do
-    request = headers ++ [{":path", "/stream"}, {"content-type", "application/octet-stream"}]
+  defp start_upload({transport, socket} = conn, headers, stream_window, path \\ "/stream") do
+    request = headers ++ [{":path", path}, {"content-type", "application/octet-stream"}]
     {first, encoder} = :cow_hpack.encode(request)
 
     :ok =
@@ -1055,7 +1105,16 @@ defmodule CowboyHTTPTest do
     end
   end
 
-  defp with_stream(transport, client, port, framing, payload, connection \\ "close", on_echo) do
+  defp with_stream(
+         transport,
+         client,
+         port,
+         framing,
+         payload,
+         connection \\ "close",
+         path \\ "/stream",
+         on_echo
+       ) do
     {header, head, tail} =
       case framing do
         :fixed ->
@@ -1070,7 +1129,7 @@ defmodule CowboyHTTPTest do
     try do
       :ok =
         transport.send(socket, [
-          "POST /stream HTTP/1.1\r\nhost: localhost\r\nconnection: #{connection}\r\n",
+          "POST #{path} HTTP/1.1\r\nhost: localhost\r\nconnection: #{connection}\r\n",
           "content-type: application/octet-stream\r\n#{header}\r\n\r\n",
           head
         ])

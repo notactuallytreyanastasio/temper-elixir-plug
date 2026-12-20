@@ -122,6 +122,7 @@ defmodule EchoRouter do
     # Emit from the request process itself, after the response has started.
     :telemetry.execute([:echo_router, :stream, :reading], %{}, %{worker: self()})
     {:ok, last, conn} = Plug.Conn.read_body(conn)
+    if conn.query_string == "fail=after_echo", do: exit(:producer_failed)
     {:ok, ^conn} = Plug.Conn.chunk(conn, [[], ""])
     {:ok, conn} = Plug.Conn.chunk(conn, [last, [0, 255]])
     conn
