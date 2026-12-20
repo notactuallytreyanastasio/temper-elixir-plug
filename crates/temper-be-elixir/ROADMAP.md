@@ -25,8 +25,9 @@ for each architectural decision.
    The [Access generator](README.md#access-error-structs) replaced the
    Unfetched template. The [formatter benchmark](examples/plug/README.md#unfetched-formatter-benchmark)
    found a 472-byte cost to embedding the revised formatter in the Access
-   module. Keep the remote call. Improve the readability of long nested
-   conditional expressions while preserving lazy evaluation and BEAM code.
+   module. Keep the remote call. [Long conditionals](README.md#conditional-values)
+   now use blocks. Both host and replacement builds reproduced all seven
+   lean BEAM files from the previous generated `main.ex` byte for byte.
 2. The shared `libraries` program now matches all 22 interpreter output lines.
    It covers [static factories](README.md#static-properties),
    [callback folds](README.md#reducing-a-captured-local),
@@ -37,7 +38,9 @@ for each architectural decision.
    Optional defaults in `functions-defaulting` match all 20 lines, including
    side effects on computed null. [Runtime interface checks](README.md#runtime-interface-checks)
    and widened constants cover all seven lines in `casts-as-expr`.
-   Exported mutable state remains a separate gap.
+   Start cross-module imports with `imports-functions`, including a captured
+   function reference and a direct call. Exported mutable state remains
+   a separate gap.
 3. Expand to arbitrary binaries, iodata and request-body parsers.
    Track remaining native dependencies in multipart and adapters explicitly.
    Measure [body scanner reductions](examples/plug/README.md#multipart-body-benchmark)

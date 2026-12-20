@@ -591,6 +591,37 @@ Loops, unknown calls and exception recovery still stop reuse. See the
 [branch examples](examples/branches/branches.temper). Constructors and calls with
 writes or untracked effects are never merged.
 
+### Conditional values
+
+A pure conditional stays on one line when the expression fits in 98
+characters and both arms fit on one line. Longer expressions use
+`do` and `else` blocks. A temporary shared only inside one branch
+stays in that branch.
+
+```temper
+export let delta(skip: Boolean, value: Int): Int {
+  let chosen = if (!skip) { (value + 1) * (value + 1) } else { 0 };
+  chosen + 1
+}
+```
+
+```elixir
+def delta(skip, value) do
+  chosen = if not skip do
+    result = temper_wrap((value + 1), 32)
+    temper_wrap((result * result), 32)
+  else
+    0
+  end
+  temper_wrap((chosen + 1), 32)
+end
+```
+
+When a block becomes an operand inside a call or concatenation, the
+emitter adds parentheses so the block stays attached to the conditional.
+The [Unfetched formatter](examples/plug/src/unfetched.temper) uses nested
+blocks to choose a hint before building its final message.
+
 ## Access error structs
 
 Use `access_error` to represent a marker whose keys are unavailable.
