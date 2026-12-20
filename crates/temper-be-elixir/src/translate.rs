@@ -1642,6 +1642,12 @@ end"#
             }
             Op { op, args, .. } => {
                 let name = op.info().unwrap().name;
+                if let Some(op) = name.strip_prefix("Int32.")
+                    && let Some((list, empty)) = self.list_emptiness(op, args)
+                {
+                    let operator = if empty { "===" } else { "!==" };
+                    return Ok(format!("({} {operator} [])", self.eval(list, lines)?));
+                }
                 if name == "String.eq"
                     && let Some(affix) = self.literal_affix(args)
                 {

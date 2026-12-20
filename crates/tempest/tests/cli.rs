@@ -3444,6 +3444,7 @@ fn elixir_plug_string_and_branch_semantics() {
                 "Enum.any?(prefixes, fn prefix -> String.starts_with?(first, prefix) end)"
             )
         );
+        assert!(text.contains("((only === []) and (prefixes === []))"));
         let adapters =
             fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
         // Count module declarations separately from Builder's quoted declaration.
@@ -6007,6 +6008,77 @@ test("empty and multibyte prefixes") {
             assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
         }
     });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_list_length_bounds_compare_only_immutable_lists_with_empty() {
+    let mut source = String::new();
+    let mut tests = String::from("test(\"list boundaries\") {\n");
+    for (i, (expr, empty)) in [
+        ("xs.length == 0", true),
+        ("0 == xs.length", true),
+        ("xs.length <= 0", true),
+        ("0 >= xs.length", true),
+        ("xs.length < 1", true),
+        ("1 > xs.length", true),
+        ("xs.length > 0", false),
+        ("0 < xs.length", false),
+        ("xs.length >= 1", false),
+        ("1 <= xs.length", false),
+    ]
+    .iter()
+    .enumerate()
+    {
+        source.push_str(&format!(
+            "export let bound{i}(xs: List<Int>): Boolean {{ {expr} }}\n"
+        ));
+        tests.push_str(&format!("assert(bound{i}([]) == {empty}); assert(bound{i}([3]) == {}); assert(bound{i}([3,4]) == {});\n", !empty,!empty));
+    }
+    source.push_str(
+        r#"
+export let singleton(xs: List<Int>): Boolean { xs.length == 1 }
+export let longer(xs: List<Int>): Boolean { xs.length > 1 }
+export let invoke(get: fn (): List<Int>): Boolean { get().length == 0 }
+export let builderEmpty(xs: ListBuilder<Int>): Boolean { xs.length == 0 }
+"#,
+    );
+    tests.push_str(
+        r#"
+  assert(singleton([1]));
+  assert(!singleton([1,2]));
+  assert(longer([1,2]));
+  assert(!invoke(fn (): List<Int> { [1] }));
+  let xs = new ListBuilder<Int>();
+  assert(builderEmpty(xs));
+  xs.add(1);
+  assert(!builderEmpty(xs));
+}
+"#,
+    );
+    with_library(
+        "elixir-empty-list",
+        &[("bounds.temper", &source), ("bounds.test.temper", &tests)],
+        |dir| {
+            let (status, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(status, 0, "{out}{err}");
+            let text =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+            assert_eq!(text.matches("xs === []").count(), 6, "{text}");
+            assert_eq!(text.matches("xs !== []").count(), 4, "{text}");
+            assert!(
+                text.contains("length(xs) === 1") && text.contains("length(xs) > 1"),
+                "{text}"
+            );
+            assert!(text.contains("length(get.())"), "{text}");
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let (status, out, err) =
+                    tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                assert_eq!(status, 0, "{out}{err}");
+                assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+            }
+        },
+    );
 }
 
 #[cfg(feature = "elixir")]
