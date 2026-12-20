@@ -1,3 +1,10 @@
+@doc """
+Sets the response status and body and sends them through the connection adapter.
+
+Runs the registered before-send callbacks and returns the updated connection.
+Use that connection for subsequent operations. Sending a second response raises
+an already-sent error.
+"""
 @spec send_resp(Plug.Conn.t(), Plug.Conn.status(), Plug.Conn.body()) :: Plug.Conn.t() | no_return()
 def send_resp(%Plug.Conn{} = conn, status, body) do
   conn |> resp(status, body) |> send_resp()
