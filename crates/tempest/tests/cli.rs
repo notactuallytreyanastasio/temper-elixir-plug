@@ -2092,7 +2092,36 @@ console.log("${new Pairing(3).total(1)} ${new Pairing().total()}");
         assert!(!text.contains("pairing = %__MODULE__{}"), "{text}");
         assert!(!text.contains("%{pairing |"), "{text}");
         assert!(!text.contains("state"), "{text}");
-        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+        if let Some(elixir) = temper_be_testkit::tool("ELIXIR", "elixir") {
+            // Temper passes explicit nil for omitted arguments. Also check
+            // the shorter arities exposed directly to Elixir callers.
+            let host = Command::new(elixir)
+                .current_dir(Path::new(dir).join("temper.out/elixir/a"))
+                .args([
+                    "-r",
+                    "lib/main.ex",
+                    "-e",
+                    r#"
+alias Temper.A.Helpers
+alias Temper.A.Helpers.Pairing
+42 = Helpers.pick()
+4 = Helpers.pick(2)
+false = Helpers.flag(false)
+true = Helpers.flag()
+"guest" = Helpers.label()
+%Pairing{x: 21, y: 21} = p = Pairing.new()
+63 = Pairing.total(p)
+7 = Pairing.total(Pairing.new(3), 1)
+"#,
+                ])
+                .output()
+                .unwrap();
+            assert!(
+                host.status.success(),
+                "{}",
+                String::from_utf8_lossy(&host.stderr)
+            );
+            assert_eq!(host.stdout, b"default\ndefault\ndefault\n");
             let (code, out, err) = run("elixir");
             assert_eq!(code, 0, "{err}");
             assert_eq!(out, expected, "{err}");
