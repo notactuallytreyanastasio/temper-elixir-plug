@@ -282,7 +282,7 @@ writes or untracked effects are never merged.
 
 The [Plug example](examples/plug) runs generated Temper code in real
 Plug.Builder pipelines and compares it with Plug 1.18.1. It includes
-HEAD handling, method overrides, request URLs, binary and iodata HTML escaping, header
+HEAD handling, request IDs, method overrides, request URLs, binary and iodata HTML escaping, header
 tokens and lists, ordered header lookup and deletion, module and function
 dispatch with halt logging, forwarded path scoping,
 before-send registration and execution, cookie fetching, updates and encoding,
@@ -334,8 +334,10 @@ The compiler generates host-facing callback modules from an optional
   parameters, all other entries pass through and the builder is private.
   A tail branch testing an immutable list for emptiness can match
   `[]` and `[first | _]` directly when the other arm returns index zero
-  of that same local or feeds it to a unary callback. Other indices and
-  intervening work keep the original control flow.
+  of that same local, feeds it to a unary callback, or binds it as the
+  first operation in the branch. Later statements can use that binding
+  directly. Other indices and intervening work keep the original control
+  flow.
   `join` uses `Enum.map_join/3`. The backend reverses the callback
   parameters for `reduce` and `reduceFrom` so that `Enum.reduce/2` and
   `Enum.reduce/3` pass the accumulator to the correct Temper parameter.

@@ -990,6 +990,16 @@
       "to_change_id": "1b0d483f-5f1c-4581-ba1e-994607738fa4",
       "weight": 1.0
     },
+    "7235079162c07afc73ae": {
+      "author": "Codex",
+      "created_at": "2026-12-20T03:37:21.710266757+00:00",
+      "edge_id": "7235079162c07afc73ae",
+      "edge_type": "leads_to",
+      "from_change_id": "91a48eb1-fac4-4002-9d3b-8d198f6019c7",
+      "rationale": "The VM supplies wire byte length and time while Temper controls first-match selection and laziness.",
+      "to_change_id": "e3b02656-39ff-4046-9d3d-59c87a54d8d3",
+      "weight": 1.0
+    },
     "72414eeb57b657a26628": {
       "author": "Codex",
       "created_at": "2026-12-20T00:54:42.600246893+00:00",
@@ -1068,6 +1078,16 @@
       "from_change_id": "640dd4c7-817c-4e2b-970e-9fb7afee2412",
       "rationale": "The same logical position can have multiple object identities.",
       "to_change_id": "57a3523c-f378-4aea-a0eb-38849af902d5",
+      "weight": 1.0
+    },
+    "7b6c2b9d5e8932026f7d": {
+      "author": "Codex",
+      "created_at": "2026-12-20T03:39:58.301675496+00:00",
+      "edge_id": "7b6c2b9d5e8932026f7d",
+      "edge_type": "leads_to",
+      "from_change_id": "e38c091b-a031-454b-8756-b47e69b7a841",
+      "rationale": "The next middleware also depends on validated header access, with singleton semantics instead of first-match selection.",
+      "to_change_id": "193d788d-a2f1-4113-b3b7-885a14754f7a",
       "weight": 1.0
     },
     "7b9fa634f9a0aa57f89d": {
@@ -1568,6 +1588,16 @@
       "from_change_id": "b711138b-85c1-4847-b53e-c9eb5bf68383",
       "rationale": "Exercise full byte range and redirected imports",
       "to_change_id": "4a9078d0-15b5-4993-a2cd-f631a96b0f40",
+      "weight": 1.0
+    },
+    "a5fddfa158ea98887854": {
+      "author": "Codex",
+      "created_at": "2026-12-20T03:39:58.194404232+00:00",
+      "edge_id": "a5fddfa158ea98887854",
+      "edge_type": "leads_to",
+      "from_change_id": "c0e42b7e-3456-4771-9019-f64724796d53",
+      "rationale": "The portable selector emits a list pattern and only generates on missing or invalid first values.",
+      "to_change_id": "e38c091b-a031-454b-8756-b47e69b7a841",
       "weight": 1.0
     },
     "a64c1232c7fdc26e8a99": {
@@ -2340,6 +2370,16 @@
       "to_change_id": "51007122-285a-4067-bba5-7973c29e9467",
       "weight": 1.0
     },
+    "f3a76fd09c9748d7f100": {
+      "author": "Codex",
+      "created_at": "2026-12-20T03:37:22.153205433+00:00",
+      "edge_id": "f3a76fd09c9748d7f100",
+      "edge_type": "leads_to",
+      "from_change_id": "e3b02656-39ff-4046-9d3d-59c87a54d8d3",
+      "rationale": "The original request selector measured the entire list and indexed its first element.",
+      "to_change_id": "c0e42b7e-3456-4771-9019-f64724796d53",
+      "weight": 1.0
+    },
     "f4ed00b3d0d52b8558a6": {
       "author": "Codex",
       "created_at": "2026-12-20T02:52:45.104789135+00:00",
@@ -2800,6 +2840,19 @@
       "status": "completed",
       "title": "Use native BEAM maps for key operations and proven snapshot updates",
       "updated_at": "2026-12-20T00:54:41.643926020+00:00"
+    },
+    "193d788d-a2f1-4113-b3b7-885a14754f7a": {
+      "author": "Codex",
+      "change_id": "193d788d-a2f1-4113-b3b7-885a14754f7a",
+      "created_at": "2026-12-20T03:39:58.249825750+00:00",
+      "description": "Handle ordered rewrites, custom keys, default ports and first addresses in Temper. Keep arbitrary integer parsing, IP handling and trusted MFA configuration at the Elixir boundary. Test all 13 upstream cases and document trusted proxies. A prototype in /tmp/g241 passed two tests per backend. Generalize the guarded-head optimization for equality with one before using it.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Port Plug.RewriteOn and optimize exact singleton list branches",
+      "updated_at": "2026-12-20T03:39:58.249825750+00:00"
     },
     "19872d6d-56c5-492e-8df5-89a86ca5ba9e": {
       "author": "Codex",
@@ -4313,9 +4366,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Port Plug.RequestId using generated connection helpers and a lazy ID generator",
-      "updated_at": "2026-12-20T03:32:52.531581193+00:00"
+      "updated_at": "2026-12-20T03:37:21.270435825+00:00"
     },
     "9262efe1-a0a4-40e5-9c41-250fa0e0eaae": {
       "author": "Codex",
@@ -5025,6 +5078,20 @@
       "title": "Pass all 32 upstream dispatcher tests through the generated Plug.Parsers",
       "updated_at": "2026-12-20T02:41:15.672479585+00:00"
     },
+    "c0e42b7e-3456-4771-9019-f64724796d53": {
+      "author": "Codex",
+      "change_id": "c0e42b7e-3456-4771-9019-f64724796d53",
+      "created_at": "2026-12-20T03:37:21.901470905+00:00",
+      "description": "When the first operation is a binding of index zero from the same immutable local as the emptiness test, use its name in the list pattern and emit the rest of the branch. Preserve binding identity for CSE. Other indices, different lists and intervening work keep general lowering.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "9f3f528738fe92c3afe93055665ff791e0efd0c1"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Bind a guarded immutable list head in its nonempty pattern",
+      "updated_at": "2026-12-20T03:37:22.058679315+00:00"
+    },
     "c1209834-1ce5-40e7-bbe1-b3b8c416ea39": {
       "author": "Codex",
       "change_id": "c1209834-1ce5-40e7-bbe1-b3b8c416ea39",
@@ -5573,6 +5640,34 @@
       "status": "completed",
       "title": "Verify request streaming through Plug.Builder and Plug.Parsers",
       "updated_at": "2026-12-20T02:04:54.412635850+00:00"
+    },
+    "e38c091b-a031-454b-8756-b47e69b7a841": {
+      "author": "Codex",
+      "change_id": "e38c091b-a031-454b-8756-b47e69b7a841",
+      "created_at": "2026-12-20T03:39:58.082137941+00:00",
+      "description": "Seven pinned upstream tests redirect to the generated module, verified through imports. Byte boundaries, malformed binaries, duplicate headers, logger ordering and successive pipeline IDs match expectations. 57 portable tests per backend, 63 Mix tests, 123 comparisons, 253 upstream tests and 64 doctests on both targets, 111 CLI tests and clean Clippy. Shared inventory remains at 38 interpreter matches, 1 IR-only and 55 gaps.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "8f568ba4d79227e1cff17381131d9979cd059433"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "RequestId passes its full upstream suite and generated pipeline checks",
+      "updated_at": "2026-12-20T03:39:58.140215190+00:00"
+    },
+    "e3b02656-39ff-4046-9d3d-59c87a54d8d3": {
+      "author": "Codex",
+      "change_id": "e3b02656-39ff-4046-9d3d-59c87a54d8d3",
+      "created_at": "2026-12-20T03:37:21.410173468+00:00",
+      "description": "Temper applies the inclusive 20–200 wire-byte limit. Validate the byte counter and generator signatures plus generated request lookup, assignment and response header owners. The Elixir binding uses VM time, process hash and unique counter and records metadata before assignment and response insertion.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "5d165ddd72de3b8863fcbb3f40246ad8adef390e"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Select the first request ID in Temper and defer VM generation to a callback",
+      "updated_at": "2026-12-20T03:37:21.507802215+00:00"
     },
     "e5571764-d7b5-4bf9-a1de-193a326dd12c": {
       "author": "Codex",
