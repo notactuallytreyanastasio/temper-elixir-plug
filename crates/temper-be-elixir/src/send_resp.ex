@@ -29,15 +29,7 @@ defp deliver_response(
       Enum.reduce(ready.resp_cookies, ready.resp_headers, fn {key, options}, headers ->
         cookie = Plug.Conn.Cookies.encode(key, options)
 
-        if byte_size(cookie) > 4096 do
-          raise Plug.Conn.CookieOverflowError,
-                "cookie named #{inspect(key)} exceeds maximum size of 4096 bytes"
-        end
-
-        if invalid_cookie_value(cookie) do
-          raise Plug.Conn.InvalidHeaderError,
-                "value for header \"set-cookie\" contains control feed (\\r), newline (\\n) or null (\\x00): #{inspect(cookie)}"
-        end
+        verify_cookie!(cookie, key)
 
         [{"set-cookie", cookie} | headers]
       end)
@@ -65,6 +57,18 @@ defp deliver_response(
   end
 
   Temper.Portable.send_response(conn.private[:before_send] || [], conn, deliver, notify)
+end
+
+defp verify_cookie!(cookie, key) when byte_size(cookie) > COOKIE_BYTE_LIMIT do
+  raise Plug.Conn.CookieOverflowError,
+        "cookie named #{inspect(key)} exceeds maximum size of COOKIE_BYTE_LIMIT bytes"
+end
+
+defp verify_cookie!(cookie, _key) do
+  if invalid_cookie_value(cookie) do
+    raise Plug.Conn.InvalidHeaderError,
+          "value for header \"set-cookie\" contains control feed (\\r), newline (\\n) or null (\\x00): #{inspect(cookie)}"
+  end
 end
 
 def chunk(%Plug.Conn{state: :chunked, adapter: {adapter, payload}} = conn, data) do

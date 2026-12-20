@@ -7522,6 +7522,73 @@ fn elixir_callback_state_guard_uses_the_selected_temper_predicate() {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_cookie_overflow_requires_a_proven_wire_byte_bound() {
+    let callbacks = include_str!("../../temper-be-elixir/examples/plug/src/callbacks.temper");
+    let config = r#"[{"kind":"send_resp","module":"Temper.Example","function":"sendResponse","cookie_overflow":"overflow"}]"#;
+    with_library(
+        "elixir-cookie-limit",
+        &[
+            ("elixir.bindings.json", config),
+            ("callbacks.temper", callbacks),
+        ],
+        |dir| {
+            let root = Path::new(dir);
+            let build = |ty: &str, expr: &str| {
+                fs::write(
+                    root.join("limit.temper"),
+                    format!("export let overflow(n: {ty}): Boolean {{ {expr} }}"),
+                )
+                .unwrap();
+                tempest(&["build", "-w", dir, "-b", "elixir"])
+            };
+            for (expr, limit) in [
+                ("n > 0i64", 0i64),
+                ("n >= 8193i64", 8192),
+                ("257i64 < n", 257),
+                ("4294967297i64 <= n", 4294967296),
+            ] {
+                let (code, out, err) = build("Int64", expr);
+                assert_eq!(code, 0, "{expr}: {out}{err}");
+                let generated =
+                    fs::read_to_string(root.join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
+                assert!(
+                    generated.contains(&format!("when byte_size(cookie) > {limit} do")),
+                    "{generated}"
+                );
+                assert!(
+                    generated.contains(&format!("exceeds maximum size of {limit} bytes")),
+                    "{generated}"
+                );
+                assert!(
+                    !generated.contains("4096") && !generated.contains("Temper.A.overflow("),
+                    "{generated}"
+                );
+            }
+            for expr in [
+                "n < 4096i64",
+                "n >= 0i64",
+                "n == 4096i64",
+                "n + 1i64 > 12i64",
+                "console.log(\"checked\"); n > 1i64",
+            ] {
+                let (code, out, err) = build("Int64", expr);
+                assert!(
+                    code != 0
+                        && format!("{out}{err}").contains("direct comparison of encoded bytes"),
+                    "{expr}: {out}{err}"
+                );
+            }
+            let (code, out, err) = build("Int", "n > 4096");
+            assert!(
+                code != 0 && format!("{out}{err}").contains("cookie overflow predicate (Int64)"),
+                "{out}{err}"
+            );
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_send_action_compiles_only_proven_state_selections() {
     let source = include_str!("../../temper-be-elixir/examples/plug/src/callbacks.temper");
     let binding = r#"[{"kind":"send_resp","module":"Temper.Example","function":"sendResponse","action":"sendAction"}]"#;

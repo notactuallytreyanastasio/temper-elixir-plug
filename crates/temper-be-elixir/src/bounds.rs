@@ -1,4 +1,4 @@
-//! Facts scoped to a single arm of a signed comparison. Never derive
+//! Facts from signed comparisons and their individual arms. Never derive
 //! facts from rendered Elixir names, which can be rebound or shared by CSE.
 use super::{DeclId, Generator, Kids, Node, NodeId};
 
@@ -57,6 +57,27 @@ impl Generator<'_> {
             lower,
             limit,
         })
+    }
+
+    // For a unary overflow predicate the false arm gives the largest
+    // accepted byte count. Preserve the operand order and inclusivity
+    // proven by comparison_bound, including a literal on the left.
+    pub(crate) fn byte_limit(&self, params: Kids, body: NodeId) -> Option<i64> {
+        let nodes = &self.p.nodes;
+        let ([param], [stmt]) = (nodes.list(params), nodes.kids(body)) else {
+            return None;
+        };
+        let Node::Param { decl } = nodes.get(*param) else {
+            return None;
+        };
+        let Node::Return { value: Some(cond) } = nodes.get(*stmt) else {
+            return None;
+        };
+        let bound = self.comparison_bound(cond, false)?;
+        if bound.local != decl || bound.width != "Int64" || bound.lower || bound.limit < 0 {
+            return None;
+        }
+        i64::try_from(bound.limit).ok()
     }
 
     pub(super) fn in_arm(&self, cond: NodeId, truth: bool) -> Self {

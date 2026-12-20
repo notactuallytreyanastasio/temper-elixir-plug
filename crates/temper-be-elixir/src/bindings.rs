@@ -315,6 +315,7 @@ enum Binding {
         unsent: Option<String>,
         status_module: Option<String>,
         cookie_module: Option<String>,
+        cookie_overflow: Option<String>,
     },
     Status {
         module: String,
@@ -1060,6 +1061,7 @@ impl Generator<'_> {
                         ("send_chunked", 2),
                         ("deliver_response", 1),
                         ("deliver_response", 2),
+                        ("verify_cookie!", 2),
                         ("chunk", 2),
                     ]
                 }
@@ -3526,6 +3528,7 @@ end"#
             }
             Binding::SendResp {
                 action,
+                cookie_overflow,
                 status_module,
                 cookie_module,
                 ..
@@ -3556,8 +3559,23 @@ end"#
                     vec![(Some("unset"), 0), (Some("set"), 1), (None, 2)]
                 };
                 let clauses = send_clauses(&cases)?;
+                let limit = if let Some(predicate) = cookie_overflow {
+                    let (decl, params, body, sig) = exported(predicate)?;
+                    if !self.p.decls.type_params(decl).is_empty()
+                        || sig.params != [TypeId::INT64]
+                        || sig.result != TypeId::BOOLEAN
+                    {
+                        return Err("expected cookie overflow predicate (Int64): Boolean".into());
+                    }
+                    self.byte_limit(params, body).ok_or(
+                        "expected a direct comparison of encoded bytes exceeding a nonnegative literal limit",
+                    )?
+                } else {
+                    4096
+                };
                 let body = include_str!("send_resp.ex")
                     .trim_end()
+                    .replace("COOKIE_BYTE_LIMIT", &limit.to_string())
                     .replace("Temper.Portable.send_response", &target)
                     .replace(
                         "Plug.Conn.Cookies",
