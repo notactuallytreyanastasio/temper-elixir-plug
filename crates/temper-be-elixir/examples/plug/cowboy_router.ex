@@ -1,6 +1,6 @@
 defmodule EchoRouter do
   use Plug.Router
-  plug(Plug.Parsers, parsers: [:urlencoded])
+  plug(Plug.Parsers, parsers: [:urlencoded], pass: ["application/octet-stream"])
   plug(Plug.MethodOverride)
   plug(:match)
   plug(:dispatch)
@@ -13,6 +13,18 @@ defmodule EchoRouter do
 
   patch "/echo/:id" do
     Plug.Conn.send_resp(conn, 200, conn.method <> ":" <> id <> ":" <> conn.params["message"])
+  end
+
+  post "/stream" do
+    # The client waits for the first echo before sending the rest of the body.
+    {:more, first, conn} = Plug.Conn.read_body(conn, length: 1, read_length: 2)
+    conn = Plug.Conn.put_resp_header(conn, "content-type", "application/octet-stream")
+    %Plug.Conn{state: :chunked} = conn = Plug.Conn.send_chunked(conn, 200)
+    {:ok, conn} = Plug.Conn.chunk(conn, first)
+    {:ok, last, conn} = Plug.Conn.read_body(conn)
+    {:ok, ^conn} = Plug.Conn.chunk(conn, [[], ""])
+    {:ok, conn} = Plug.Conn.chunk(conn, [last, [0, 255]])
+    conn
   end
 
   post "/bad-query" do

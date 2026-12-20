@@ -6,29 +6,34 @@ end
 unless Application.spec(:plug_cowboy), do: {:ok, _} = Plug.Cowboy.start(:normal, [])
 ExUnit.start()
 
-if System.argv() == ["replacement"] do
-  Code.require_file("cowboy_replacement.exs", __DIR__)
-else
-  defmodule EchoRouter do
-    use Temper.Plug.Router
-    plug(Temper.Plug.Parsers, parsers: [:urlencoded])
-    plug(:match)
-    plug(:dispatch)
+case System.argv() do
+  ["replacement"] ->
+    Code.require_file("cowboy_replacement.exs", __DIR__)
 
-    post "/echo/:id" do
-      Temper.Plug.Conn.send_resp(conn, 201, id <> ":" <> conn.params["message"])
-    end
+  ["reference"] ->
+    Code.require_file("cowboy_router.ex", __DIR__)
 
-    match _ do
-      Temper.Plug.Conn.send_resp(conn, 404, "missing")
+  _ ->
+    defmodule EchoRouter do
+      use Temper.Plug.Router
+      plug(Temper.Plug.Parsers, parsers: [:urlencoded])
+      plug(:match)
+      plug(:dispatch)
+
+      post "/echo/:id" do
+        Temper.Plug.Conn.send_resp(conn, 201, id <> ":" <> conn.params["message"])
+      end
+
+      match _ do
+        Temper.Plug.Conn.send_resp(conn, 404, "missing")
+      end
     end
-  end
 end
 
 defmodule CowboyHTTPTest do
   use ExUnit.Case
-  @replacement System.argv() == ["replacement"]
-  @adapters (if @replacement do
+  @canonical System.argv() in [["replacement"], ["reference"]]
+  @adapters (if @canonical do
                [Plug.Adapters.Cowboy]
              else
                [Temper.Plug.Adapters.Cowboy, Plug.Adapters.Cowboy]
@@ -88,9 +93,11 @@ defmodule CowboyHTTPTest do
 
         assert post(transport, client, port, "/missing") == {"HTTP/1.1 404 Not Found", "missing"}
 
-        if @replacement do
+        if @canonical do
           assert post(transport, client, port, "/echo/42", "_method=pAtCh&message=edited") ==
                    {"HTTP/1.1 200 OK", "PATCH:42:edited"}
+
+          for framing <- [:fixed, :chunked], do: stream(transport, client, port, framing)
 
           assert post(transport, client, port, "/bad-query") ==
                    {"HTTP/1.1 400 Bad Request", "bad query"}
@@ -100,6 +107,61 @@ defmodule CowboyHTTPTest do
       end
     end
   end
+
+  defp stream(transport, client, port, framing) do
+    {header, head, tail} =
+      case framing do
+        :fixed ->
+          {"content-length: 6", <<255, 1>>, <<0, 13, 10, 128>>}
+
+        :chunked ->
+          {"transfer-encoding: chunked", <<"2\r\n", 255, 1, "\r\n">>,
+           <<"4\r\n", 0, 13, 10, 128, "\r\n0\r\n\r\n">>}
+      end
+
+    {:ok, socket} = transport.connect(@localhost, port, [:binary, active: false] ++ client, 5000)
+
+    try do
+      :ok =
+        transport.send(socket, [
+          "POST /stream HTTP/1.1\r\nhost: localhost\r\nconnection: close\r\n",
+          "content-type: application/octet-stream\r\n#{header}\r\n\r\n",
+          head
+        ])
+
+      {headers, prefix} = read_headers(transport, socket, "")
+      ["HTTP/1.1 200 OK" | fields] = :binary.split(headers, "\r\n", [:global])
+      assert "transfer-encoding: chunked" in fields
+      assert "content-type: application/octet-stream" in fields
+      refute Enum.any?(fields, &String.starts_with?(&1, "content-length:"))
+
+      # Neither TCP nor TLS preserves write boundaries.
+      first = <<"2\r\n", 255, 1, "\r\n">>
+      assert read_prefix(transport, socket, prefix, byte_size(first)) == first
+      :ok = transport.send(socket, tail)
+      assert read(transport, socket, "") == <<"6\r\n", 0, 13, 10, 128, 0, 255, "\r\n0\r\n\r\n">>
+    after
+      transport.close(socket)
+    end
+  end
+
+  defp read_headers(transport, socket, data) do
+    case :binary.split(data, "\r\n\r\n") do
+      [headers, prefix] ->
+        {headers, prefix}
+
+      [_] ->
+        {:ok, bytes} = transport.recv(socket, 0, 5000)
+        read_headers(transport, socket, data <> bytes)
+    end
+  end
+
+  defp read_prefix(transport, socket, data, size) when byte_size(data) < size do
+    {:ok, bytes} = transport.recv(socket, size - byte_size(data), 5000)
+    data <> bytes
+  end
+
+  defp read_prefix(_, _, data, _), do: data
 
   defp post(transport, client, port, path, form \\ "message=hello+world") do
     {:ok, socket} = transport.connect(@localhost, port, [:binary, active: false] ++ client, 5000)

@@ -99,6 +99,7 @@ ERL_LIBS="$work/build/lib" elixir callback_contracts.exs host
     done
     elixirc -o plug_cowboy/ebin plug_cowboy/lib/plug/cowboy.ex plug_cowboy/lib/plug/cowboy/*.ex
     elixir "$fixture/cowboy_http.exs"
+    elixir "$fixture/cowboy_http.exs" reference
 )
 # The token extension needs plug_crypto but must also work without Plug.
 mkdir -p "$work/token/src"
