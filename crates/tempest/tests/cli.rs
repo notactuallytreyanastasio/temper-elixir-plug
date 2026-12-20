@@ -4746,14 +4746,23 @@ test("field overrides") {
 
 #[cfg(feature = "elixir")]
 #[test]
-fn elixir_literal_suffix_requires_same_local_and_scalar_count() {
+fn elixir_literal_affix_requires_same_local_and_scalar_count() {
     let source = r#"
 export let exact(s: String): Boolean { s.slice(s.step(s.end, -2), s.end) == "π🐙" }
 export let wrongWidth(s: String): Boolean { s.slice(s.step(s.end, -6), s.end) == "π🐙" }
 export let otherStart(s: String, t: String): Boolean { s.slice(s.step(t.end, -2), s.end) == "ab" }
 export let otherEnd(s: String, t: String): Boolean { s.slice(s.step(s.end, -2), t.end) == "ab" }
 export let otherStep(s: String, t: String): Boolean { s.slice(t.step(s.end, -2), s.end) == "ab" }
-test("suffix width is measured in scalars") {
+export let prefix(s: String): Boolean { s.slice(String.begin, s.step(String.begin, 2)) == "π🐙" }
+export let wide(s: String): Boolean { s.slice(String.begin, s.step(String.begin, 6)) == "π🐙" }
+export let shifted(s: String): Boolean { s.slice(String.begin, s.step(s.end, 2)) == "π🐙" }
+export let mixed(s: String, t: String): Boolean { s.slice(String.begin, t.step(String.begin, 2)) == "ab" }
+test("affix width is measured in scalars") {
+  assert(prefix("π🐙ab"));
+  assert(!prefix("π"));
+  assert(!wide("π🐙ab"));
+  assert(!shifted("π🐙ab"));
+  assert(!mixed("ab", "a"));
   assert(exact("abπ🐙"));
   assert(!exact("🐙"));
   assert(!wrongWidth("abπ🐙"));
@@ -4767,6 +4776,7 @@ test("suffix width is measured in scalars") {
         assert_eq!(status, 0, "{out}{err}");
         let text =
             fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        assert_eq!(text.matches("String.starts_with?(").count(), 1, "{text}");
         assert_eq!(text.matches("String.ends_with?(").count(), 1, "{text}");
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (status, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);

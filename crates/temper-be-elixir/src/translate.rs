@@ -852,10 +852,10 @@ end"#
         Ok(format!("(\n{}\n)", indent(&lines.join("\n"))))
     }
 
-    // A literal suffix of N scalars cannot match a string shorter than N,
-    // even though step clamps at the beginning. All four receivers must
+    // A literal prefix or suffix of N scalars cannot match a string shorter than N,
+    // even though step clamps at either end. All receivers must
     // read the same local, so eliminating the extra reads loses no effects.
-    fn literal_suffix(&self, args: Kids) -> Option<String> {
+    fn literal_affix(&self, args: Kids) -> Option<String> {
         use Node::*;
         let n = &self.p.nodes;
         let [slice, literal] = n.list(args) else {
@@ -896,12 +896,21 @@ end"#
             }
             _ => None,
         };
-        let [end, by] = method_args(*start, "core.type String.step()")? else {
+        let begin = |id| matches!(n.get(id), GetStatic { target } if self.qname(target) == "core.type String.begin");
+        let prefix = begin(*start);
+        let step = if prefix { *stop } else { *start };
+        let [anchor, by] = method_args(step, "core.type String.step()")? else {
             return None;
         };
-        for id in [*stop, *end] {
-            if !method_args(id, "core.type String.get end()")?.is_empty() {
+        if prefix {
+            if !begin(*anchor) {
                 return None;
+            }
+        } else {
+            for id in [*stop, *anchor] {
+                if !method_args(id, "core.type String.get end()")?.is_empty() {
+                    return None;
+                }
             }
         }
         let delta = match n.get(*by) {
@@ -915,9 +924,14 @@ end"#
             }
             _ => return None,
         };
-        (delta < 0 && delta.unsigned_abs() as usize == text.chars().count()).then(|| {
+        let function = match (prefix, delta.signum()) {
+            (true, 1) => "starts_with?",
+            (false, -1) => "ends_with?",
+            _ => return None,
+        };
+        (delta.unsigned_abs() as usize == text.chars().count()).then(|| {
             format!(
-                "{}String.ends_with?({}, {})",
+                "{}String.{function}({}, {})",
                 self.module_prefix("String"),
                 self.names.get(local),
                 string(text)
@@ -1526,9 +1540,9 @@ end"#
             Op { op, args, .. } => {
                 let name = op.info().unwrap().name;
                 if name == "String.eq"
-                    && let Some(suffix) = self.literal_suffix(args)
+                    && let Some(affix) = self.literal_affix(args)
                 {
-                    return Ok(suffix);
+                    return Ok(affix);
                 }
                 if name == "String.cat"
                     && let Some(chain) = self.string_chain(id, lines)
