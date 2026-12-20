@@ -1792,13 +1792,14 @@ fn elixir_reports_unsupported_declarations() {
         "elixir-class",
         &[(
             "box.temper",
-            "export class Box { public static answer = 42; }\n",
+            "export class Box { public static answers = [42]; }\n",
         )],
         |dir| {
             let (code, _, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
             assert_eq!(code, 1);
             assert!(
-                err.contains("Elixir backend: StaticField") && err.contains("box.temper"),
+                err.contains("Elixir backend: nonconstant static property")
+                    && err.contains("box.temper"),
                 "{err}"
             );
         },
