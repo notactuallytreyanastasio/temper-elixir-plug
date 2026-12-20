@@ -4050,6 +4050,16 @@
       "to_change_id": "f2c0d789-bfb2-499b-afad-0ac6507a7ae8",
       "weight": 1.0
     },
+    "6ea2e2552580a4a7910e": {
+      "author": "Codex",
+      "created_at": "2026-12-20T23:58:24.260918763+00:00",
+      "edge_id": "6ea2e2552580a4a7910e",
+      "edge_type": "leads_to",
+      "from_change_id": "5a6c57b2-b8f5-4413-821c-8bd11b20f993",
+      "rationale": "Typed host-only classes now run in both downstream consumers.",
+      "to_change_id": "bb65fc1b-269f-4718-90e8-b51a0a8b30e3",
+      "weight": 1.0
+    },
     "6ec85c0361100687214f": {
       "author": "Codex",
       "created_at": "2026-12-20T10:35:21.523793009+00:00",
@@ -4098,6 +4108,16 @@
       "from_change_id": "a0108e62-41a3-4c1a-bf2b-0bbf52e0ba73",
       "rationale": "Source, generated code and shared testkit results agree for the supported cases.",
       "to_change_id": "ee889b59-65ec-4c75-ae7b-f96df0e9e143",
+      "weight": 1.0
+    },
+    "70f6e32257c874478b6f": {
+      "author": "Codex",
+      "created_at": "2026-12-20T23:57:27.413254859+00:00",
+      "edge_id": "70f6e32257c874478b6f",
+      "edge_type": "leads_to",
+      "from_change_id": "e2eb4043-c8f3-4625-9080-5a98d8f76833",
+      "rationale": "The initial downstream prototype duplicated each host binding in a fallback.",
+      "to_change_id": "5a6c57b2-b8f5-4413-821c-8bd11b20f993",
       "weight": 1.0
     },
     "70fbe362789e6e91b367": {
@@ -6148,6 +6168,16 @@
       "from_change_id": "5f0460f2-1d21-4732-9666-8060a686607d",
       "rationale": "Port and verify request handling independently of host TLS setup",
       "to_change_id": "b0abadbb-5d25-44b3-aa42-4411cb2f8a35",
+      "weight": 1.0
+    },
+    "a42c9c44b1b62cdd4b74": {
+      "author": "Codex",
+      "created_at": "2026-12-20T23:58:24.943114222+00:00",
+      "edge_id": "a42c9c44b1b62cdd4b74",
+      "edge_type": "leads_to",
+      "from_change_id": "bb65fc1b-269f-4718-90e8-b51a0a8b30e3",
+      "rationale": "Exercise real transport normalization and delivery beyond Plug.Test.",
+      "to_change_id": "928e9111-3952-4d4b-ab0f-527f729c9446",
       "weight": 1.0
     },
     "a463e49f4d9068074de7": {
@@ -14068,6 +14098,20 @@
       "title": "Combine tail searches of one local into a single binary match",
       "updated_at": "2026-12-20T01:45:13.284416064+00:00"
     },
+    "5a6c57b2-b8f5-4413-821c-8bd11b20f993": {
+      "author": "Codex",
+      "change_id": "5a6c57b2-b8f5-4413-821c-8bd11b20f993",
+      "created_at": "2026-12-20T23:57:27.204109264+00:00",
+      "description": "A generated constructor is not a Temper fallback. Retain bodiless instance methods as connected abstract methods in the shared IR and select the host even under --no-connected. Elixir applies the same immutable value or explicit mutable state convention as for complete classes. This avoids declaring each Plug binding twice and keeps the connection type through callbacks.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "155d28d5cd7a23730e6795be81489ce88d7b0301"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Allow a connected class to declare only its instance method signatures",
+      "updated_at": "2026-12-20T23:57:27.204109264+00:00"
+    },
     "5aa9e659-24d9-4718-821e-0ba54f5fc3ed": {
       "author": "Codex",
       "change_id": "5aa9e659-24d9-4718-821e-0ba54f5fc3ed",
@@ -17120,6 +17164,19 @@
       "title": "Local games accumulate in the returned map",
       "updated_at": "2026-12-19T17:59:10.475020568+00:00"
     },
+    "928e9111-3952-4d4b-ab0f-527f729c9446": {
+      "author": "Codex",
+      "change_id": "928e9111-3952-4d4b-ab0f-527f729c9446",
+      "created_at": "2026-12-20T23:58:24.791106716+00:00",
+      "description": "Use the existing transport fixture and generated downstream order client. Compare upstream with the host and native connection builds on missing, empty, repeated and accepted IDs, HEAD responses, callback headers, and connection reuse. Distinguish HTTP header coalescing at the adapter from the Plug.Test duplicate cases.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Compare the typed Temper order gate on real Cowboy HTTP connections",
+      "updated_at": "2026-12-20T23:58:24.791106716+00:00"
+    },
     "92c4dd98-1538-4dd4-aaa4-4d1a3f67b29f": {
       "author": "Codex",
       "change_id": "92c4dd98-1538-4dd4-aaa4-4d1a3f67b29f",
@@ -19035,6 +19092,20 @@
       "status": "completed",
       "title": "Compare whole Plug packages twice per metadata profile under original names",
       "updated_at": "2026-12-20T14:51:56.820450390+00:00"
+    },
+    "bb65fc1b-269f-4718-90e8-b51a0a8b30e3": {
+      "author": "Codex",
+      "change_id": "bb65fc1b-269f-4718-90e8-b51a0a8b30e3",
+      "created_at": "2026-12-20T23:58:24.094445576+00:00",
+      "description": "Host and native Plug consumers passed 352 and 159 checks. Twelve invalid-header cases confirmed status, exception message, callback interruption and no adapter delivery. Two reverse-completion scenarios kept POST and HEAD IDs, audit labels and bodies separate. 372 fixture checks, 17 frontend IR tests, 76 tmpl checks, 7 connected CLI tests, formatting and Clippy passed. JS and Python returned 42 in a separate bodiless class probe with --no-connected. Shared matrix unchanged at 80 dual passes, 2 host-specific, 1 IR-only and 11 gaps.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "c553942ad4c990231a15d8561fd4b23c127b7d4c"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Typed Connection<C> passes 37 order scenarios per Mix profile",
+      "updated_at": "2026-12-20T23:58:24.623952703+00:00"
     },
     "bb7ae807-97d5-4106-b4f6-bbe6c4757a85": {
       "author": "Codex",
@@ -20962,9 +21033,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Exercise host-backed connections in a downstream Temper Plug pipeline",
-      "updated_at": "2026-12-20T23:53:06.212408009+00:00"
+      "updated_at": "2026-12-20T23:58:24.440105678+00:00"
     },
     "e32b72b5-3c2e-4898-84a3-63a0a478108f": {
       "author": "Codex",
