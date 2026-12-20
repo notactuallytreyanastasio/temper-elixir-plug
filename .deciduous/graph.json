@@ -4130,6 +4130,16 @@
       "to_change_id": "6c021e39-fcb1-43b1-8a93-41a1445bdf58",
       "weight": 1.0
     },
+    "78f5c85e645ae49ed984": {
+      "author": "Codex",
+      "created_at": "2026-12-20T21:48:26.439740329+00:00",
+      "edge_id": "78f5c85e645ae49ed984",
+      "edge_type": "leads_to",
+      "from_change_id": "c90a3833-aed7-4c6f-b9bd-17381518e03e",
+      "rationale": "Test malformed syntax, schema, repeated keys and same-connection recovery across both protocols.",
+      "to_change_id": "4ee7970b-d3f6-4991-a2cf-9d38cc6f34d2",
+      "weight": 1.0
+    },
     "791106b4d16390ec4ef1": {
       "author": "Codex",
       "created_at": "2026-12-20T19:21:22.802508614+00:00",
@@ -6340,6 +6350,16 @@
       "to_change_id": "863bff34-e68e-4868-8034-70414f89060b",
       "weight": 1.0
     },
+    "bae69d9bfee65e55579b": {
+      "author": "Codex",
+      "created_at": "2026-12-20T21:48:44.936359143+00:00",
+      "edge_id": "bae69d9bfee65e55579b",
+      "edge_type": "leads_to",
+      "from_change_id": "11a47414-7f49-4dad-9840-b6c0f83d181c",
+      "rationale": "Move from scalar JSON validation to calendar values crossing the HTTP boundary.",
+      "to_change_id": "2f899658-dc77-4360-becc-e9317bfd5c34",
+      "weight": 1.0
+    },
     "bb377207fe186b4ed1a4": {
       "author": "Codex",
       "created_at": "2026-12-20T19:03:00.290133362+00:00",
@@ -7078,6 +7098,16 @@
       "from_change_id": "dd9cb7f8-411d-4bf7-b492-1b20c20b331b",
       "rationale": "Advance ordered data handling without changing native Plug map ABI",
       "to_change_id": "2a79ecf3-36fa-402e-8aa9-892a66b1a424",
+      "weight": 1.0
+    },
+    "d1f9b12605490a844896": {
+      "author": "Codex",
+      "created_at": "2026-12-20T21:48:43.964921759+00:00",
+      "edge_id": "d1f9b12605490a844896",
+      "edge_type": "leads_to",
+      "from_change_id": "4ee7970b-d3f6-4991-a2cf-9d38cc6f34d2",
+      "rationale": "Verify bodies, lengths, status, per-request IDs, telemetry and transport recovery.",
+      "to_change_id": "11a47414-7f49-4dad-9840-b6c0f83d181c",
       "weight": 1.0
     },
     "d279c29155155baccda0": {
@@ -9349,6 +9379,20 @@
       "title": "Reuse constructor layout proofs before emitting literal static structs",
       "updated_at": "2026-12-20T04:01:06.624449337+00:00"
     },
+    "11a47414-7f49-4dad-9840-b6c0f83d181c": {
+      "author": "Codex",
+      "change_id": "11a47414-7f49-4dad-9840-b6c0f83d181c",
+      "created_at": "2026-12-20T21:48:43.659248011+00:00",
+      "description": "94831e5 composes nullable and list adapters with scalars and generated records. 2c3087b separates schema mismatch from syntax. 305b266 verifies 12 additions per connection across 18 connections, including 400, 415, 422 and successful follow-ups. 504 parser responses and 1008 telemetry events total. Seven CLI JSON comparisons, 170 Plug tests per backend, 323 host and 146 native checks, 3 reference and 5 Cowboy tests per replacement, 362 exports, 565 upstream tests and 76 doctests passed. Shared matrix remains 74 matches, one IR only, 19 gaps. The example still has a thin Elixir bridge for the Plug decoder callback.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "305b266fef99ff5740dba00ede95e65f2a90884c"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "216 typed subscription requests pass across upstream and both Plug replacements",
+      "updated_at": "2026-12-20T21:48:44.546274852+00:00"
+    },
     "11c452f0-188f-480f-83f2-d11029c8ab46": {
       "author": "Codex",
       "change_id": "11c452f0-188f-480f-83f2-d11029c8ab46",
@@ -10850,6 +10894,19 @@
       "title": "All ten multipart exports match the upstream inventory in both profiles",
       "updated_at": "2026-12-20T12:00:31.893100844+00:00"
     },
+    "2f899658-dc77-4360-becc-e9317bfd5c34": {
+      "author": "Codex",
+      "change_id": "2f899658-dc77-4360-becc-e9317bfd5c34",
+      "created_at": "2026-12-20T21:48:44.780315510+00:00",
+      "description": "The shared types-date case first stops at New. Compare ISO text, invalid calendar values, leap days and day arithmetic with the interpreter. Use a separate typed input example to verify observable success and error behavior without changing existing endpoint schemas. Retain the open task of generating the Plug decoder callback bridge.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Connect Temper calendar dates to native Elixir Date and verify typed date inputs in Plug",
+      "updated_at": "2026-12-20T21:48:44.780315510+00:00"
+    },
     "2fa1ff48-a8a6-4e30-b778-3d1728fa8af3": {
       "author": "Codex",
       "change_id": "2fa1ff48-a8a6-4e30-b778-3d1728fa8af3",
@@ -12279,6 +12336,19 @@
       "status": "completed",
       "title": "Extend safe callback and block expression support for Plug pipelines",
       "updated_at": "2026-12-20T00:30:49.098247980+00:00"
+    },
+    "4ee7970b-d3f6-4991-a2cf-9d38cc6f34d2": {
+      "author": "Codex",
+      "change_id": "4ee7970b-d3f6-4991-a2cf-9d38cc6f34d2",
+      "created_at": "2026-12-20T21:48:26.125386452+00:00",
+      "description": "The first upstream run failed because JSON.decode! selected false for duplicate alerts false then true. The typed reference route uses JSON.decode/3 with a callback that restores source order before Map.new. The generated route decodes through Temper, which selects the final value. Generic JSON remains unchanged. Parse errors are 400, schema failures are 422 and a reserved query key cannot supply body data. Nested adapters delegate each non-null value to its inner adapter.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Use a route-specific subscription decoder and preserve the final repeated property",
+      "updated_at": "2026-12-20T21:48:26.125386452+00:00"
     },
     "4f3f1927-965d-4c11-b5c0-ea8a43221e64": {
       "author": "Codex",
@@ -18070,9 +18140,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Decode typed request bodies with nested built-in JSON adapters in Plug",
-      "updated_at": "2026-12-20T21:43:51.932487263+00:00"
+      "updated_at": "2026-12-20T21:48:44.303365003+00:00"
     },
     "c9613582-a89a-4e92-b0f8-a5afdd58447d": {
       "author": "Codex",

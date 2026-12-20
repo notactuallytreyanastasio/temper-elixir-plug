@@ -392,10 +392,29 @@ checks nine results. These include renamed properties, nullable strings,
 nested lists of records, sealed variants chosen by field names or an
 explicit discriminator, a custom numeric encoding, missing required fields
 and unknown variants. A list decoder bubbles if an element fails.
-The compiler also recognizes nullable Int and Int64 adapters. Other nullable
-types and arbitrary combinations of built-in and custom adapters need more
-coverage. Adapter structs currently require a stateful encoder and a
-stateless decoder.
+
+List and nullable adapters now wrap another adapter. They compose with
+String, Boolean, Int, Int64, Float64 and generated records. For example,
+`List<Row?>` accepts a null element, while `List<Float64>?` accepts a null
+list. A null element in that second list still fails. The CLI regression
+round trips nested integer lists and checks a successful batch after
+four rejected ones. Adapter structs currently require a stateful encoder
+and a stateless decoder.
+
+The [subscription endpoint](examples/plug/README.md#typed-subscriptions-over-cowboy)
+uses this Temper schema.
+
+```temper
+@json class Subscription(
+  public topics: List<String>,
+  public alerts: Boolean?,
+  public aliases: List<String?>,
+) {}
+```
+
+The parser accepts `{"topics":["茶"],"alerts":false,"aliases":[null]}`.
+Omitting `alerts` or putting null in `topics` yields 422. The application
+handles a malformed body separately with 400.
 
 ### Numeric JSON projections
 
