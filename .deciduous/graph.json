@@ -1320,6 +1320,16 @@
       "to_change_id": "22e708da-242e-472a-8bbb-cb325e3b72e2",
       "weight": 1.0
     },
+    "334f7d9bba23eb441231": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:05:40.741506771+00:00",
+      "edge_id": "334f7d9bba23eb441231",
+      "edge_type": "leads_to",
+      "from_change_id": "a2d1fd21-e807-4bbf-99f3-1cd86f9cc183",
+      "rationale": "Verify delegated callbacks run once per stage and skip fresh responses",
+      "to_change_id": "8927fa7f-a18d-4c00-890c-1d03ad557bd3",
+      "weight": 1.0
+    },
     "335225765717be710c55": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T23:27:52.640659749+00:00",
@@ -6220,6 +6230,16 @@
       "to_change_id": "48934774-f8d2-4ab3-a945-4e02abf53e4c",
       "weight": 1.0
     },
+    "e49a4bd39d2bccabe179": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:05:41.641473742+00:00",
+      "edge_id": "e49a4bd39d2bccabe179",
+      "edge_type": "leads_to",
+      "from_change_id": "8927fa7f-a18d-4c00-890c-1d03ad557bd3",
+      "rationale": "Extend request coverage across application state changes",
+      "to_change_id": "62441641-603d-4d8e-a733-d9277c62c62f",
+      "weight": 1.0
+    },
     "e536e4602d6c33f0ccfc": {
       "author": "Codex",
       "created_at": "2026-12-20T12:00:32.913610655+00:00",
@@ -6228,6 +6248,16 @@
       "from_change_id": "2f609ceb-3f7d-41ef-a4d2-3110f498c1fb",
       "rationale": "Next close eight exception exports without new host adapters.",
       "to_change_id": "6ff6b600-605d-4798-bfa2-37cb00177ec6",
+      "weight": 1.0
+    },
+    "e573ba82ebef490f62c4": {
+      "author": "Codex",
+      "created_at": "2026-12-20T18:03:38.817190805+00:00",
+      "edge_id": "e573ba82ebef490f62c4",
+      "edge_type": "leads_to",
+      "from_change_id": "e11ebe9e-53bb-441a-89e5-a8bc1dbdfafe",
+      "rationale": "Reproduce a client-observable mismatch before changing the binding",
+      "to_change_id": "a2d1fd21-e807-4bbf-99f3-1cd86f9cc183",
       "weight": 1.0
     },
     "e587f06bbca0a4ee1a96": {
@@ -10632,6 +10662,19 @@
       "title": "Select generated behaviours for native Plug consumers and reduce the upstream dependency surface",
       "updated_at": "2026-12-20T14:11:28.153938530+00:00"
     },
+    "62441641-603d-4d8e-a733-d9277c62c62f": {
+      "author": "Codex",
+      "change_id": "62441641-603d-4d8e-a733-d9277c62c62f",
+      "created_at": "2026-12-20T18:05:41.391692424+00:00",
+      "description": "Exercise generated and upstream application workflows using isolated cookie and ETS test stores. Check cart updates, reads, clearing, response cookies and visible state on subsequent requests. Use deterministic assertions for application behavior and avoid comparing randomized cookie values.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Compare multi-request shopping cart behavior through Plug session middleware",
+      "updated_at": "2026-12-20T18:05:41.391692424+00:00"
+    },
     "6281c7c1-c89f-4381-9493-24d384948548": {
       "author": "Codex",
       "change_id": "6281c7c1-c89f-4381-9493-24d384948548",
@@ -12083,6 +12126,20 @@
       "title": "Replace the Unfetched Access callback template and measure the BEAM differences",
       "updated_at": "2026-12-20T16:10:32.592654376+00:00"
     },
+    "8927fa7f-a18d-4c00-890c-1d03ad557bd3": {
+      "author": "Codex",
+      "change_id": "8927fa7f-a18d-4c00-890c-1d03ad557bd3",
+      "created_at": "2026-12-20T18:05:40.573064090+00:00",
+      "description": "44 range requests, 80 encoding/cache checks, 27 path and fallback cases, 5 file changes and 4 delegated header checks. Confirmed the default private cache header remains when ETag caching is disabled. Mix 240 host and 80 native passed, 208 local comparisons, 5 transport checks, all 362 replacement exports and 565 tests plus 76 doctests per host, native and replacement upstream profile.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "6ada108cb72c740ac3b6e89a1a66a68a565b75ab"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Static delivery matches Plug across 160 requests in each consumer",
+      "updated_at": "2026-12-20T18:05:41.089491050+00:00"
+    },
     "8952cd30-c864-404e-96eb-9544f287b476": {
       "author": "Codex",
       "change_id": "8952cd30-c864-404e-96eb-9544f287b476",
@@ -13074,6 +13131,19 @@
       "status": "completed",
       "title": "Compile native connection profile in Mix and verify consolidated Inspect and exports",
       "updated_at": "2026-12-20T11:13:00.152885378+00:00"
+    },
+    "a2d1fd21-e807-4bbf-99f3-1cd86f9cc183": {
+      "author": "Codex",
+      "change_id": "a2d1fd21-e807-4bbf-99f3-1cd86f9cc183",
+      "created_at": "2026-12-20T18:03:38.460847104+00:00",
+      "description": "Both generated consumers failed when a header MFA returned another MFA. Plug resolves delegated callbacks with the current connection. Match that behavior on file sends and preserve the 304 short circuit. Exercise binary range, version, compressed sidecar, filesystem change, fallback and callback effects with actual files.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "completed",
+      "title": "Resolve delegated static header callbacks until a header collection is returned",
+      "updated_at": "2026-12-20T18:03:39.064465813+00:00"
     },
     "a2da34bc-ce0e-4ddd-8a7c-8c417a9fa523": {
       "author": "Codex",
@@ -15378,9 +15448,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Compare observable static asset delivery across generated and upstream Plug",
-      "updated_at": "2026-12-20T18:01:00.354398296+00:00"
+      "updated_at": "2026-12-20T18:05:41.240375513+00:00"
     },
     "e1d3f0c7-597a-4029-a9c5-9b8634a8f478": {
       "author": "Codex",
