@@ -8,3 +8,15 @@ export let csrfSessionKey(): String { "_csrf_token" }
 export let csrfState<T>(current: T?, fresh: fn (Int): T): T {
   if (current == null) { fresh(18) } else { current }
 }
+
+// The state, mask and result remain opaque. Cache a completed token only
+// after both the state lookup and host masking operation have succeeded.
+export let csrfToken<T>(
+  cached: T?, state: fn (): T, issue: fn (T, Int): T, remember: fn (T): Void,
+): T {
+  csrfState<T>(cached, fn (bytes: Int): T {
+    let token = issue(state(), bytes);
+    remember(token);
+    token
+  })
+}

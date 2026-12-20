@@ -21,7 +21,7 @@
   },
   {
     "kind": "csrf_state", "module": "Temper.Plug.CSRFProtection", "function": "csrfState",
-    "session_size": "csrfSessionSize", "session_key": "csrfSessionKey"
+    "session_size": "csrfSessionSize", "session_key": "csrfSessionKey", "token": "csrfToken"
   },
   {
     "kind": "exception", "module": "Temper.Plug.CSRFProtection.InvalidCSRFTokenError",

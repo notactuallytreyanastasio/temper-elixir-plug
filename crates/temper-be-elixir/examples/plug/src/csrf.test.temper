@@ -13,3 +13,17 @@ test("CSRF state is lazy and preserves explicitly loaded values") {
   assert(csrfState<String>("loaded", never) == "loaded");
   assert(csrfState<Int>(null, count) == 18);
 }
+
+test("a cached CSRF token skips state lookup, masking and cache writes") {
+  let state: fn (): Int = fn (): Int { panic() };
+  let issue: fn (Int, Int): Int = fn (value: Int, size: Int): Int { panic() };
+  let remember: fn (Int): Void = fn (token: Int): Void { panic() };
+  assert(csrfToken<Int>(42, state, issue, remember) == 42);
+}
+
+test("a fresh CSRF token uses the state and passes the result to the cache") {
+  let state: fn (): Int = fn (): Int { 24 };
+  let issue: fn (Int, Int): Int = fn (value: Int, size: Int): Int { value + size };
+  let remember: fn (Int): Void = fn (token: Int): Void { if (token != 42) { panic(); } };
+  assert(csrfToken<Int>(null, state, issue, remember) == 42);
+}
