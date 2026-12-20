@@ -8,8 +8,8 @@ See [build settings and interpretation](README.md#whole-package-byte-comparison)
 
 | Profile | Exact files | Equal after stripping | Equal Code chunks | Different LitT chunks |
 | --- | ---: | ---: | ---: | ---: |
-| Full | 0 | 0 | 20 | 33 |
-| Lean | 19 | 20 | 20 | 33 |
+| Full | 0 | 0 | 19 | 34 |
+| Lean | 18 | 19 | 19 | 34 |
 
 Exact means identical bytes before any processing. The full build retains
 Elixir documentation, debug information and source lines. The lean build
@@ -60,7 +60,7 @@ different literal, atom and import tables.
 | `Plug.Parsers.MULTIPART` | AtU8 Attr Code Dbgi Docs ExCk ExpT FunT ImpT Line LitT LocT Type | AtU8 Attr Code ExCk ExpT FunT ImpT LitT LocT Type |
 | `Plug.Parsers.ParseError` | AtU8 Attr Code Dbgi Docs ExCk ExpT FunT ImpT Line LocT StrT | AtU8 Attr Code ExCk ExpT FunT ImpT LocT StrT |
 | `Plug.Parsers.RequestTooLargeError` | Dbgi Docs Line | **Exact** |
-| `Plug.Parsers.URLENCODED` | Dbgi Docs Line | **Exact** |
+| `Plug.Parsers.URLENCODED` | AtU8 Attr Code Dbgi Docs ExpT ImpT Line LitT LocT | AtU8 Attr Code ExpT ImpT LitT LocT |
 | `Plug.Parsers.UnsupportedMediaTypeError` | AtU8 Attr Code Dbgi Docs ExCk ExpT FunT ImpT Line LocT StrT | AtU8 Attr Code ExCk ExpT FunT ImpT LocT StrT |
 | `Plug.RequestId` | AtU8 Attr Code Dbgi Docs ExpT FunT ImpT Line LitT LocT Type | AtU8 Attr Code ExpT FunT ImpT LitT LocT Type |
 | `Plug.RewriteOn` | AtU8 Attr Code Dbgi Docs ExCk ExpT FunT ImpT Line LitT LocT Type | AtU8 Attr Code ExCk ExpT FunT ImpT LitT LocT Type |

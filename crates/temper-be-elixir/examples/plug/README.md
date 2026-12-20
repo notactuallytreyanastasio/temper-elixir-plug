@@ -30,9 +30,9 @@ compiler path supplied in `TEMPER`.
 It checks SHA-256 digests of nine Hex archives and the upstream source
 archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
-loads the compiled middleware application and runs its 156 generated tests
+loads the compiled middleware application and runs its 157 generated tests
 plus two [request pipeline checks](request_pipeline_cases.exs),
-five [custom parser checks](parser_chain_cases.exs),
+six [custom parser checks](parser_chain_cases.exs),
 five [multipart pipeline checks](upload_pipeline_cases.exs),
 four [route pipeline checks](route_pipeline_cases.exs),
 two [saved search checks](search_pipeline_cases.exs),
@@ -59,8 +59,8 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 120 tests include the same two request pipeline checks,
-five custom parser checks,
+status overrides for 418 and 998. Its 121 tests include the same two request pipeline checks,
+six custom parser checks,
 five multipart pipeline checks,
 four route pipeline checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six cart workflows, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, twenty-two Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
@@ -204,10 +204,10 @@ and compares the matrix with the committed version. Review any change
 under the pinned CI toolchain before appending `--write` to the command
 and inspecting the resulting Git diff.
 
-Of 60 modules, 19 match byte for byte in lean builds and none in full
+Of 60 modules, 18 match byte for byte in lean builds and none in full
 builds. One additional lean module, the `Plug.Exception` protocol, differs
 only in its retained `Dbgi` chunk and matches after `:beam_lib.strip/1`.
-The other 40 have different `Code` chunks. Even identical instructions can
+The other 41 have different `Code` chunks. Even identical instructions can
 refer to different literals and imports, so behavior needs its own tests.
 
 For example, `Plug.Conn.Status` had equal instructions but a different
@@ -1094,6 +1094,24 @@ can still read the suffix. Failures produce no sent response. A separate
 initialization check verifies that an exception in the second stage
 prevents initialization of the last stage.
 
+### Partial body reader failures
+
+A [custom reader](parser_chain_cases.exs) drives the real test adapter
+through zero, one or two two-byte reads. The next adapter call returns
+an error. The reader forwards that error to the form, JSON or structured
+`+json` parser. Each Mix consumer compares 45 requests with Plug.
+
+| Adapter reason | Exception | Response |
+| --- | --- | --- |
+| `:timeout` | `TimeoutError` | 408 |
+| `:closed`, `:econnreset`, `"timeout"`, `{:timeout, 1}` | `BadRequestError` | 400 |
+
+The tests check the exact bytes read, unread suffix, timeout option,
+exception message, callback order and response headers and body.
+The error handler sends once with the body still unfetched. The JSON
+decoder never runs. The reader consumes intermediate `:more` results.
+Returning `:more` directly to Plug's parser instead triggers a 413.
+
 ### Multipart file ownership
 
 The [upload pipeline](upload_pipeline_cases.exs) posts three files to
@@ -1816,7 +1834,7 @@ default to `true` when Plug's configuration is absent.
 | Plug.Conn.Unfetched | unfetchedMessage | Implement Access, inspect keys and distinguish atom aspects from binary values |
 | Plug.Parsers.init/1, call/2 | parsesBody, runSteps, acceptsMedia, parserParams | Try parsers in order, stop on success or error and merge parameters |
 | Plug.Parsers.ParseError and Plug.Parsers.UnsupportedMediaTypeError | malformedRequest, unsupportedMedia | Keep the cause or media type in the exception struct and format on demand |
-| Plug.Parsers.JSON.init/1, parse/5 | acceptsJson, jsonParams | Decode application JSON and structured suffixes with the configured decoder and wrap non-object results |
+| Plug.Parsers.JSON.init/1, parse/5 | acceptsJson, jsonParams, readFailure | Decode application JSON and structured suffixes with the configured decoder and wrap non-object results |
 | Plug.Application | Supervision configuration | Start the upload worker and own the cookie key cache |
 | Plug.Upload | reserveUpload, transferUpload | Exclusive file creation, process monitors, atomic handoff and cleanup |
 | `:plug_multipart.parse_content_disposition/1`, `parse_content_type/1` | multipartContent, multipartParameter | Locate tokens and quoted parameters in raw bytes |
@@ -1827,7 +1845,7 @@ default to `true` when Plug's configuration is absent.
 | `:plug_multipart.parse_headers/2` | multipartHeaders | Match boundaries and parse raw binary fields |
 | `:plug_multipart.parse_body/2` | multipartBody | Search and split raw binary chunks and retain incomplete delimiters |
 | Plug.Parsers.MULTIPART.init/1, parse/5, multipart_to_params/3 | acceptsMultipart, multipartField, multipartBudget, multipartParams, readWhile | Select fields and files, stream bytes and assemble parameters with the generated decoder |
-| Plug.Parsers.URLENCODED.init/1, parse/5 | parseForm | Check the media type, call the configured reader and decode successful bodies with the generated query module |
+| Plug.Parsers.URLENCODED.init/1, parse/5 | parseForm, readFailure | Check the media type, call the configured reader and decode successful bodies with the generated query module |
 | Plug.Conn.Query.encode/1,2 | queryFields | Build field paths in Temper and convert nested iodata to a binary at the boundary |
 | Plug.Conn.Query.decode/1,2,3,4 | queryPairs | Split raw pairs before form decoding and validate UTF-8 with native binary patterns |
 | Plug.Conn.Query.decode_pair/2 | decodePair | Supply opaque map operations, list construction and runtime type predicates |
@@ -2251,11 +2269,23 @@ add this field to either the `form_parser` or `json_parser` binding, or both.
 
 Both names must resolve to generated `exception` bindings. The compiler
 checks that their Temper defaults declare status 400 and 408 respectively.
-The generated JSON parser then contains these clauses.
+The example also sets `"read_failure": "readFailure"` on both parsers.
+The compiler checks the exported function’s two generic types and comparison
+callback. Without this option the binding retains Plug’s default selection.
+
+```temper
+export let readFailure<R, T>(reason: R, timeout: R, slow: T, invalid: T, same: fn (R, R): Boolean): T {
+  if (same(reason, timeout)) { slow } else { invalid }
+}
+```
+
+The generated native parser passes the original reason and exception modules
+through unchanged. Only the atom `:timeout` selects the timeout exception.
 
 ```elixir
-defp decode({:error, :timeout}, _, _), do: raise(Temper.Plug.TimeoutError)
-defp decode({:error, _}, _, _), do: raise(Temper.Plug.BadRequestError)
+defp read_error(reason) do
+  raise Temper.Middleware.read_failure(reason, :timeout, Temper.Plug.TimeoutError, Temper.Plug.BadRequestError, &Kernel.===/2)
+end
 ```
 
 The outer `plug_parsers` binding independently accepts
