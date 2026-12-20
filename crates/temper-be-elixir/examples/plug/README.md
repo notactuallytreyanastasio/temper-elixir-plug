@@ -819,6 +819,29 @@ and verified TLS, upstream and the two replacement builds exercise
 24 HTTP/1.1 relays, 12 HTTP/2 relays and 12 follow-up requests.
 The small read size is specific to this synchronization test.
 
+#### Cancelling a relay
+
+The client cancels after receiving two or four echoes. The router
+reports every read and write through synchronous telemetry. Before
+disconnecting, the test checks the alternating operations and bytes
+in order, including the start of the next read. It then monitors the
+request worker. The worker must exit with `:shutdown` within five
+seconds. Since the worker sends its own trace events, the monitor
+notification lets the test check for extra operations without a sleep.
+
+| Across three builds and both transports | Cancellations | Other requests |
+| --- | ---: | --- |
+| HTTP/1.1 fixed length | 12 | 12 fresh connections |
+| HTTP/1.1 chunked | 12 | 12 fresh connections |
+| HTTP/2 | 12 | 12 concurrent and 12 subsequent streams |
+
+The HTTP/1.1 client closes without supplying the remaining bytes or
+terminal chunk. A new form POST to the same listener must return 201.
+For HTTP/2, stream 3 completes a form POST while stream 1 is still
+waiting for data. The client sends `RST_STREAM(CANCEL)` on stream 1,
+waits for the worker to exit and completes another POST on stream 5.
+Both requests reuse the socket and header compression state.
+
 ### Streaming HTTP bodies
 
 The [wire tests](cowboy_http.exs) run the same `/stream` route against

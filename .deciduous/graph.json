@@ -3050,6 +3050,16 @@
       "to_change_id": "cac0751e-475f-4ef5-96ba-b487b95b588c",
       "weight": 1.0
     },
+    "5fef6b529636d48b34df": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:37:51.368464038+00:00",
+      "edge_id": "5fef6b529636d48b34df",
+      "edge_type": "leads_to",
+      "from_change_id": "e36061f7-8f6e-4eeb-9617-35580fe98fc0",
+      "rationale": "Return to porting middleware behavior after the transport cancellation matrix.",
+      "to_change_id": "a625758f-88c7-4279-8060-3ca0ab3b2421",
+      "weight": 1.0
+    },
     "6039013daa5ddcb24bcd": {
       "author": "Codex",
       "created_at": "2026-12-20T02:34:15.236336441+00:00",
@@ -4128,6 +4138,16 @@
       "from_change_id": "f2c0d789-bfb2-499b-afad-0ac6507a7ae8",
       "rationale": "The nested recursive mapper only becomes a direct recursive call after proving its wrapper transparent",
       "to_change_id": "8778edf2-aacd-4c4f-85d3-d807c5e915e8",
+      "weight": 1.0
+    },
+    "7d1d28d951f3c08a77e1": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:37:02.657435434+00:00",
+      "edge_id": "7d1d28d951f3c08a77e1",
+      "edge_type": "leads_to",
+      "from_change_id": "5b9c44dd-aa9e-46c6-9ade-37e1fe481f54",
+      "rationale": "Observe cancellation with real sockets and avoid timing-dependent negative assertions.",
+      "to_change_id": "0a55963e-9b7f-4860-af3a-deef3b9ab355",
       "weight": 1.0
     },
     "7d220c45aa6af6c465b6": {
@@ -6398,6 +6418,16 @@
       "from_change_id": "965bd0d8-e436-4877-bd6e-e626cd9e1c7f",
       "rationale": "Keep the native atom and tuple representation at the Elixir boundary.",
       "to_change_id": "966dbdc9-1469-4134-ab9b-5100a1fb2953",
+      "weight": 1.0
+    },
+    "c61aacf52e0be451c67f": {
+      "author": "Codex",
+      "created_at": "2026-12-20T20:37:50.311180031+00:00",
+      "edge_id": "c61aacf52e0be451c67f",
+      "edge_type": "leads_to",
+      "from_change_id": "0a55963e-9b7f-4860-af3a-deef3b9ab355",
+      "rationale": "Observe actual worker exits and successful independent requests across three builds.",
+      "to_change_id": "e36061f7-8f6e-4eeb-9617-35580fe98fc0",
       "weight": 1.0
     },
     "c68250febb97670427ea": {
@@ -8759,6 +8789,20 @@
       "status": "active",
       "title": "Complete the production Temper Elixir backend",
       "updated_at": "2026-12-19T23:34:57.361143937+00:00"
+    },
+    "0a55963e-9b7f-4860-af3a-deef3b9ab355": {
+      "author": "Codex",
+      "change_id": "0a55963e-9b7f-4860-af3a-deef3b9ab355",
+      "created_at": "2026-12-20T20:37:02.262863597+00:00",
+      "description": "Start cancellation after two and four confirmed echoes and the following read attempt. Telemetry sends events synchronously from that worker. The shutdown signal gives an ordering boundary for checking that no extra calls occurred. For HTTP/2 complete an independent stream before the reset and another after it with the same HPACK state. For HTTP/1.1 reconnect to the same listener.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "a52ffee478aed6e0bcd3f0f0655f585240f8dd30"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Use worker event order and a monitor to bound cancellation traces",
+      "updated_at": "2026-12-20T20:37:02.262863597+00:00"
     },
     "0bc81789-02d5-4e55-a62b-76cb90cb3725": {
       "author": "Codex",
@@ -12271,9 +12315,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Check real relay cancellation after partial progress",
-      "updated_at": "2026-12-20T20:34:49.689154737+00:00"
+      "updated_at": "2026-12-20T20:37:50.529214029+00:00"
     },
     "5d993daf-f076-4fb3-af5f-ec50c00a652d": {
       "author": "Robert  Grayson",
@@ -15730,6 +15774,19 @@
       "title": "Direct and nested local mapper outputs match the interpreter",
       "updated_at": "2026-12-20T08:15:22.772717919+00:00"
     },
+    "a625758f-88c7-4279-8060-3ca0ab3b2421": {
+      "author": "Codex",
+      "change_id": "a625758f-88c7-4279-8060-3ca0ab3b2421",
+      "created_at": "2026-12-20T20:37:51.089162873+00:00",
+      "description": "Reduce the handwritten load_session binding. Check store lookup laziness, stored versus private session keys, present nil, repeat fetch, callback registration, cookies and error propagation against Plug. Keep native store and connection operations in a narrow checked binding. Run both Mix consumers and replacement tests.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Move Plug session loading and merge precedence into Temper",
+      "updated_at": "2026-12-20T20:37:51.089162873+00:00"
+    },
     "a667fed7-6552-415b-aeec-fc71ac71bf83": {
       "author": "Codex",
       "change_id": "a667fed7-6552-415b-aeec-fc71ac71bf83",
@@ -18365,6 +18422,20 @@
       "status": "completed",
       "title": "Verify request streaming through Plug.Builder and Plug.Parsers",
       "updated_at": "2026-12-20T02:04:54.412635850+00:00"
+    },
+    "e36061f7-8f6e-4eeb-9617-35580fe98fc0": {
+      "author": "Codex",
+      "change_id": "e36061f7-8f6e-4eeb-9617-35580fe98fc0",
+      "created_at": "2026-12-20T20:37:49.899376552+00:00",
+      "description": "The upstream reference passed three tests. Precompiled and downstream Mix Cowboy replacements each passed five. Cleartext and verified TLS covered 24 HTTP/1.1 closes and 12 HTTP/2 resets after two or four echoes. All request workers exited with shutdown after the expected final read attempt, with no extra operations. Verified 24 fresh connections and 24 same-socket form requests. The replacement retained 362 matching exports and passed 565 upstream tests and 76 doctests. These are test harness changes.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "a52ffee478aed6e0bcd3f0f0655f585240f8dd30"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify 36 cancelled relays and 48 independent form requests",
+      "updated_at": "2026-12-20T20:37:50.795867800+00:00"
     },
     "e373f011-71e3-4c0d-8e7c-562d0b6021ff": {
       "author": "Codex",
