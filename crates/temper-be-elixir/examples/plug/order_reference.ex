@@ -11,4 +11,15 @@ defmodule Consumer.OrderReference do
   def audit_order(conn, label) do
     Plug.Conn.register_before_send(conn, &Plug.Conn.put_resp_header(&1, "x-order-audit", label))
   end
+
+  def search_orders(conn) do
+    fetched = Plug.Conn.fetch_query_params(conn, length: 64)
+
+    case Map.fetch(fetched.query_params, "q") do
+      :error -> fetched |> Plug.Conn.send_resp(400, "missing query") |> Plug.Conn.halt()
+      {:ok, ""} -> fetched |> Plug.Conn.send_resp(400, "empty query") |> Plug.Conn.halt()
+      {:ok, text} when is_binary(text) -> Plug.Conn.send_resp(fetched, 200, text)
+      {:ok, _} -> fetched |> Plug.Conn.send_resp(422, "expected text") |> Plug.Conn.halt()
+    end
+  end
 end
