@@ -71,3 +71,55 @@ pub fn link(
     });
     Ok(libraries)
 }
+
+// External naming interfaces carry source signatures, but not the producer's
+// state analysis. Check the actual compiled exports before any initializer
+// can run. Optional parameters can otherwise mask a leading state argument.
+pub fn check_exports(p: &Program, names: &naming::NameMap, imports: &Imports) -> String {
+    if imports.libraries.is_empty() {
+        return String::new();
+    }
+    let mut exports = Vec::new();
+    for id in p.decls.ids() {
+        let decl = p.decls.get(id);
+        let Some(module) = imports
+            .symbols
+            .get(&id)
+            .or_else(|| imports.types.get(&decl.owner))
+        else {
+            continue;
+        };
+        let name = if decl.kind == DeclKind::Constructor {
+            "new"
+        } else {
+            names.get(id)
+        };
+        let arity = match decl.kind {
+            DeclKind::ModuleLet => 0,
+            DeclKind::Constructor | DeclKind::Function | DeclKind::Getter | DeclKind::Method => {
+                let Some(sig) = p.signature(id) else { continue };
+                sig.params.len()
+                    + usize::from(matches!(decl.kind, DeclKind::Getter | DeclKind::Method))
+            }
+            _ => continue,
+        };
+        exports.push(format!("{{{module}, :{name}, {arity}}}"));
+    }
+    if exports.is_empty() {
+        return String::new();
+    }
+    format!(
+        r#"
+for {{owner, name, arity}} <- [
+  {}
+] do
+  unless Code.ensure_loaded?(owner) and function_exported?(owner, name, arity) and
+           not function_exported?(owner, name, arity + 1) do
+    raise ArgumentError, "expected stateless Temper export #{{inspect(owner)}}.#{{name}}/#{{arity}}"
+  end
+end
+
+"#,
+        exports.join(",\n  ")
+    )
+}

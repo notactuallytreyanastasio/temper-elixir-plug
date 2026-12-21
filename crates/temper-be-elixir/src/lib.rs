@@ -115,6 +115,7 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
     for lib in &imports.libraries {
         text.push_str(&format!("unless Code.ensure_loaded?({}), do: Code.require_file(\"../../{}/lib/main.ex\", __DIR__)\n", lib.root, lib.name));
     }
+    text.push_str(&libraries::check_exports(&p, &names, &imports));
     let mut startup = Vec::new();
     let mut files = Vec::new();
     // A client importing ".." runs after the root. Keep definitions in

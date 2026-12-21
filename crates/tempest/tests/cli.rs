@@ -2923,6 +2923,47 @@ route("/orders");
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_libraries_check_state_arguments_before_startup() {
+    // The producer also exports next/1 through its default argument.
+    // That argument is the state map, not the caller's Int.
+    let files = [
+        (
+            "main.temper",
+            r#"export var count = 0;
+export let next(n: Int = 1): Int { count += n; count }
+console.log("producer started");"#,
+        ),
+        (
+            "buyer/config.temper.md",
+            "    export let name = \"buyer\";\n",
+        ),
+        (
+            "buyer/main.temper",
+            r#"let { next } = import("a");
+console.log("consumer started");
+console.log("${next(2)}");"#,
+        ),
+    ];
+    with_library("elixir-state-abi", &files, |dir| {
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) =
+                tempest(&["run", "-w", dir, "--library", "buyer", "-b", "elixir"]);
+            assert_ne!(code, 0);
+            let log = format!("{out}{err}");
+            assert!(
+                log.contains("expected stateless Temper export Temper.A.next/1"),
+                "{log}"
+            );
+            assert!(
+                !log.contains("producer started") && !log.contains("consumer started"),
+                "{log}"
+            );
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_libraries_initialize_shared_dependencies_once_per_run() {
     let files = [
         (
