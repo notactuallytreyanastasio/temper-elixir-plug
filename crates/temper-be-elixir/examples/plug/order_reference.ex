@@ -92,6 +92,12 @@ defmodule Consumer.OrderReference do
     end
   end
 
+  def submission_change(conn, current, allowed, excluded) do
+    note = Map.get(conn.body_params, "note")
+    text = if is_binary(note), do: note
+    checked_transition(current, conn.method, text, allowed, excluded)
+  end
+
   def checked_transition(current, method, note, allowed, excluded) do
     action = if method == "HEAD", do: "GET", else: method
     proposed = transition(current, action, note)

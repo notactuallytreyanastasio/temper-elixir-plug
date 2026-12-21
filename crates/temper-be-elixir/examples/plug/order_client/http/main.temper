@@ -11,6 +11,7 @@ export class Connection<C>(private conn: C) {
   public overrideMethod(): C;
   public method(): String;
   public paramText(key: String): String?;
+  public bodyText(key: String): String?;
   public hasQueryParam(key: String): Boolean;
   public queryText(key: String): String?;
   public respond(status: Int, body: String): C;

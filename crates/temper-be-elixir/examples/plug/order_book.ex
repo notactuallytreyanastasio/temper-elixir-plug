@@ -5,15 +5,13 @@ defmodule Consumer.OrderBook do
 
   def call(conn, table, id, orders, api, matcher) do
     prepared = orders.prepare_submission(conn)
-    note = Map.get(prepared.body_params, "note")
-    text = if is_binary(note), do: note
     conditions = api.get_req_header(prepared, "if-match")
     exclusions = api.get_req_header(prepared, "if-none-match")
 
     transition = fn current, tag ->
       allowed = matches?(matcher, conditions, tag)
       excluded = tag != nil and matcher.catalog_not_modified(exclusions, tag)
-      orders.checked_transition(current, prepared.method, text, allowed, excluded)
+      orders.submission_change(prepared, current, allowed, excluded)
     end
 
     {status, body, tag} = update(table, {orders, id}, transition)

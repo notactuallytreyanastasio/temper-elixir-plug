@@ -89,6 +89,14 @@ export let transition(current: Order?, method: String, note: String?): Change {
   }
 }
 
+// Only the parsed form may supply a note. The merged params include query fields.
+export let submissionChange<C>(
+  conn: C, current: Order?, matchAllowed: Boolean, excluded: Boolean,
+): Change {
+  let request = new Connection<C>(conn);
+  checkedTransition(current, request.method(), request.bodyText("note"), matchAllowed, excluded)
+}
+
 // HEAD selects the same representation as GET. The adapter suppresses its body.
 export let checkedTransition(
   current: Order?, method: String, note: String?, matchAllowed: Boolean, excluded: Boolean,
