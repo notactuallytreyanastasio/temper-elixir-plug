@@ -1130,11 +1130,11 @@ These rules belong to this example's GET and HEAD routes.
 | Wildcard with an acceptable representation | 304 |
 | Wildcard with only an unsupported media type | 406 without an ETag |
 
-Each Mix consumer checks eleven GET and eleven HEAD responses against
+Each Mix consumer checks 17 GET and 17 HEAD responses against
 Plug. Each Cowboy connection adds a final GET for text using the JSON
 validator. Its two-byte UTF-8 body must arrive intact after HEAD. Across
-three builds, HTTP/1.1 and HTTP/2, TCP and TLS, these 276 additional
-responses comprise 132 successes, 120 bodyless 304s and 24 rejections.
+three builds, HTTP/1.1 and HTTP/2, TCP and TLS, these 420 additional
+responses comprise 156 successes, 240 bodyless 304s and 24 rejections.
 
 ### Competing writes over Cowboy
 
@@ -1317,7 +1317,7 @@ Cowboy over HTTP/1.1 and HTTP/2, cleartext and TLS. That gives **432
 exchanges across 12 connections**.
 
 A second connection learns the identity and gzip ETags from actual
-responses. It sends 16 HEAD/GET pairs using those tags. These are the
+responses. It sends 26 HEAD/GET pairs using those tags. These are the
 observed results for Plug 1.18.1 with gzip accepted and `Range: bytes=1-2`.
 
 | Additional input | Status | GET result |
@@ -1331,7 +1331,7 @@ observed results for Plug 1.18.1 with gzip accepted and `Range: bytes=1-2`.
 
 Without Range, gzip requests validate against the gzip ETag. HEAD checks
 the corresponding GET length for 200 and 206 without reading a body.
-These 384 exchanges run on 12 more connections.
+These 624 exchanges run on 12 more connections.
 
 A third connection sends 14 HEAD/GET pairs while the files change.
 The client saves the original identity and gzip tags, replaces the
@@ -1344,11 +1344,11 @@ requests keep returning bytes 128 and 0 with `bytes 1-2/8` unless the
 new identity tag matches, in which case Plug returns 304.
 
 Both replacements change size so this check can run without waiting
-for a timestamp change. These 336 exchanges bring static delivery to **1,152 exchanges
+for a timestamp change. These 336 exchanges bring static delivery to **1,392 exchanges
 on 36 connections**.
 
-The [adapter tests](static_range_cases.exs) exercise the same 86 requests
-plus eight EOF and 37 cache policy inputs per profile (131 total). A 304 skips
+The [adapter tests](static_range_cases.exs) exercise the same 106 requests
+plus eight EOF and 37 cache policy inputs per profile (151 total). A 304 skips
 the configured file headers callback and runs before-send once in
 `:set`. File responses run both callbacks and reach before-send in
 `:set_file`.
@@ -1372,6 +1372,23 @@ either of two If-None-Match fields triggers 304. A single comma-separated
 field containing that tag returns 200. Weak tags, a wildcard and a change
 in case also return 200 for the fixture's strong tag. These rules apply
 to Plug.Static. The catalog has its own conditional request policy.
+
+On both HTTP/1.1 and HTTP/2, Cowboy combines repeated fields before
+Plug sees them. The clients use tags learned from the responses. Here
+`A` names the selected representation and `B` names the other one.
+
+| If-None-Match input | Static via Plug.Test | Static via Cowboy | Catalog via either adapter |
+| --- | --- | --- | --- |
+| One field with A | 304 | 304 | 304 |
+| Separate fields A and B, in either order | 304 | 200 | 304 |
+| Separate fields A and A | 304 | 200 | 304 |
+| One field containing A and B, comma-separated | 200 | 200 | 304 |
+
+With a byte range and separate gzip and identity tags, Plug.Test returns
+304 for the matching identity tag. Cowboy returns 206 with bytes 255 and
+1. A single comma-separated field produces 206 on both paths. The catalog
+also checks that a JSON tag paired with a stale tag cannot validate text.
+The clients verify bodyless 304 framing and subsequent full reads.
 
 #### When an edit preserves size and modification time
 
