@@ -258,12 +258,8 @@ jobs:
           TEMPER="$PWD/target/debug/temper" python3 crates/temper-be-elixir/tests/binary_entry.py
           TEMPER="$PWD/target/debug/temper" python3 crates/temper-be-elixir/tests/connected_aliases.py
           TEMPER="$PWD/target/debug/temper" python3 crates/temper-be-elixir/tests/connected_specs.py
-          TEMPER="$PWD/target/debug/temper" python3 crates/temper-be-elixir/tests/net_redirects.py
-          TEMPER="$PWD/target/debug/temper" python3 crates/temper-be-elixir/tests/net_bodies.py
-          TEMPER="$PWD/target/debug/temper" python3 crates/temper-be-elixir/tests/net_orders.py
-          TEMPER="$PWD/target/debug/temper" python3 crates/temper-be-elixir/tests/net_conditional.py
-          TEMPER="$PWD/target/debug/temper" python3 crates/temper-be-elixir/tests/net_cache.py
-          TEMPER="$PWD/target/debug/temper" python3 crates/temper-be-elixir/tests/net_edits.py
+          python3 crates/temper-be-elixir/tests/net_helpers_test.py
+          TEMPER="$PWD/target/debug/temper" python3 crates/temper-be-elixir/tests/net_suite.py
           target/debug/temper build -w "$examples/counter" -b elixir
           (cd "$examples/counter/temper.out/elixir/counter" && mix test --warnings-as-errors)
           TEMPER_STRICT_WARNINGS=1 target/debug/temper test -w "$examples/plug" -b interp -b elixir

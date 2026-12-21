@@ -173,6 +173,25 @@ GET and HEAD responses, including 304, and successful creation carry
 the validator. Transformed PUT and PATCH responses omit it. Clients
 read the order again to get its new validator.
 
+### Running all HTTP comparisons
+
+Run all six suites from the repository root with the same command as CI.
+
+```sh
+TEMPER="$PWD/target/debug/temper" python3 crates/temper-be-elixir/tests/net_suite.py
+```
+
+By default each suite checks the interpreter and generated Elixir.
+Use `--backend interp` or `--backend elixir` to isolate a failure. The
+individual scripts accept the same options. Each check uses its own
+temporary Temper project and loopback server. Client subprocesses ignore
+HTTP proxy variables so the test traffic stays on localhost.
+
+On Linux, the standalone runner waits for orphaned helper processes
+after each check. This protects containers where PID 1 does not reap
+Erlang helpers. A helper that remains alive for five seconds fails
+the check. The runner cannot collect helpers from earlier invocations.
+
 ### Interpreter comparison for order submissions
 
 The [order transcript](../../tests/net_orders.py) runs the same

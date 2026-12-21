@@ -220,9 +220,9 @@ transcript](tests/net_edits.py) compares 11 outcomes and 12 wire requests
 per backend, including rejected validators and redirects.
 Two additional generated-client tests await a live rerun. They add 20
 requests for competing edits and 12 for deletion and identical recreation,
-bringing the expected total to 281 per build. The ten-request recreation
-transcript passed the interpreter and compiled to Elixir. Its Elixir execution
-is pending alongside the live cases because the workspace ran out of threads.
+bringing the expected total to 281 per build. All eight programs in the [six HTTP suites](tests/net_suite.py) passed
+the interpreter and compiled to Elixir. Their Elixir rerun is pending
+alongside the live cases because the workspace ran out of threads.
 The [cache transcript](tests/net_cache.py) compares 13 transitions on both
 backends, including absent, duplicate and malformed response ETags. OTP sends 108 for independent header checks,
 conditional writes and HEAD. One raw POST omits Content-Type.
@@ -365,6 +365,8 @@ cargo test -p tempest --test cli
 TEMPER_REQUIRE_CHECKERS=1 TEMPER_ELIXIR_NET=1 TEMPER_ELIXIR_MIX=1 cargo test -p temper-be-elixir -- --nocapture
 cargo clippy -p temper-be-elixir --all-targets --no-deps -- -D warnings
 examples=crates/temper-be-elixir/examples
+python3 crates/temper-be-elixir/tests/net_helpers_test.py
+TEMPER="$PWD/target/debug/temper" python3 crates/temper-be-elixir/tests/net_suite.py
 TEMPER_STRICT_WARNINGS=1 target/debug/temper test -w "$examples/plug" -b interp -b elixir
 target/debug/temper build -w "$examples/counter" -b elixir
 (cd "$examples/counter/temper.out/elixir/counter" && mix test --warnings-as-errors)
