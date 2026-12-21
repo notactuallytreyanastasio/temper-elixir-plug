@@ -1237,9 +1237,30 @@ including every possible byte value, then performs a GET on the same
 connection. This verifies one delivery for each tested sequence with
 one explicit replay. It does not guarantee deduplication of retries.
 
-The three builds run four sequences per connection over both protocols,
-with and without TLS. These **144 exchanges on 12 connections** comprise
-48 redirects, 48 successful replays and 48 follow-up reads.
+#### Withholding the body until 100 Continue
+
+The same POST and PATCH cases also run with `Expect: 100-continue`,
+both with a known length and without one. The first response to the
+insecure request must be 307. The client sends no body bytes.
+
+* HTTP/1.1 closes that socket with its body outstanding. The client
+  replays on a separate persistent connection, using chunked transfer
+  when the length is unknown.
+* HTTP/2 sends only the initial HEADERS without END_STREAM. Cowboy
+  resets that stream with NO_ERROR after the redirect. Replay uses
+  the same connection, omitting Content-Length for unknown lengths.
+
+The secure route starts its read before the client receives 100. At this
+point the test checks that no delivery occurred. Only then does it send
+the payload and check the 201 and subsequent GET. The HTTP/2 client
+returns connection credit for consumed response bytes so that successive
+echoes can cross the initial 65,535-byte receive window.
+
+Each build runs eight sequences per protocol and transport. Across all
+three builds, **288 final responses** comprise 96 redirects, 96 successful
+replays and 96 follow-up reads. The 48 interim Continue responses are
+counted separately. There are 12 persistent connections and 24 additional
+HTTP/1.1 connections for redirects with an outstanding body.
 
 ### Static files over Cowboy
 
