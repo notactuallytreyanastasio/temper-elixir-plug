@@ -65,6 +65,106 @@ defmodule Consumer.OrderDeliveryTest do
     end
   end
 
+  @tag :tmp_dir
+  test "the original request owns delivery even when a hook swaps the adapter and owner", %{
+    tmp_dir: dir
+  } do
+    path = Path.join(dir, "order.bin")
+    File.write!(path, @bytes)
+
+    for method <- [:get, :head],
+        mode <- [:response, :chunked, :file, :range],
+        result <- [:send, :reject] do
+      compare(&swap_owner(&1, method, mode, result, path))
+    end
+  end
+
+  # Each request is created in its own process. The caller sends the
+  # inspection message after delivery, so it follows any adapter messages
+  # and owner notifications from that same caller in the mailbox.
+  defp request_owner(client, method) do
+    caller = self()
+
+    task =
+      Task.async(fn ->
+        conn = client.conn(method, "/orders/export")
+        send(caller, {self(), conn})
+
+        receive do
+          {:inspect_delivery, expected} ->
+            if expected != :none, do: assert_received({:plug_conn, :sent})
+            refute_received {:plug_conn, :sent}
+
+            if expected == :complete do
+              client.sent_resp(conn)
+            else
+              assert_raise RuntimeError, ~r/no sent response/, fn -> client.sent_resp(conn) end
+              nil
+            end
+        end
+      end)
+
+    pid = task.pid
+    assert_receive {^pid, conn}, 1000
+    {task, conn}
+  end
+
+  defp swap_owner({client, api, audit}, method, mode, result, path) do
+    {owner, original} = request_owner(client, method)
+    {other, replacement} = request_owner(client, if(method == :head, do: :get, else: :head))
+    status = if mode == :range, do: 206, else: 201
+
+    pending =
+      original
+      |> audit.("corrected")
+      |> api.register_before_send(fn prepared ->
+        changed = Consumer.OrderDeliveryInputs.swap(prepared, replacement, api, status)
+        if result == :reject, do: %{changed | state: :unset}, else: changed
+      end)
+
+    sent =
+      case result do
+        :send ->
+          deliver(api, pending, mode, path)
+
+        :reject ->
+          assert_raise ArgumentError,
+                       "cannot send/change response from run_before_send callback",
+                       fn ->
+                         deliver(api, pending, mode, path)
+                       end
+
+          nil
+      end
+
+    expected =
+      cond do
+        result == :reject -> :none
+        mode == :chunked -> :chunked
+        true -> :complete
+      end
+
+    send(owner.pid, {:inspect_delivery, expected})
+    send(other.pid, {:inspect_delivery, :none})
+    refute_received {:plug_conn, :sent}
+    assert Task.await(other) == nil
+    observed = Task.await(owner)
+
+    if sent do
+      assert sent.owner == other.pid
+      assert sent.status == status
+      assert api.get_resp_header(sent, "x-order-audit") == ["corrected"]
+      assert api.get_resp_header(sent, "x-source") == ["callback"]
+      expected = expected_bytes(method, mode)
+      assert sent.resp_body == expected
+      response = if mode != :chunked, do: {status, sent.resp_headers, expected}
+      assert observed == response
+      {observed, sent.state, sent.resp_headers, sent.resp_body}
+    else
+      assert observed == nil
+    end
+  end
+
   # The replacement package owns Plug's module names. Only the two
   # side-by-side builds also have an upstream adapter in the same VM.
   if Code.ensure_loaded?(Temper.Plug.Test) do
@@ -120,6 +220,7 @@ defmodule Consumer.OrderDeliveryTest do
   end
 
   defp expected_bytes(:head, _), do: ""
+  defp expected_bytes(:get, :response), do: "callback"
   defp expected_bytes(:get, "response"), do: "repaired"
   defp expected_bytes(:get, mode) when mode in [:range, "range"], do: <<255, 1, 128>>
   defp expected_bytes(:get, _), do: @bytes
@@ -198,6 +299,8 @@ defmodule Consumer.OrderDeliveryTest do
 
     {Exception.message(error), sent.state, sent.status, sent.resp_headers, sent.resp_body}
   end
+
+  defp deliver(api, conn, :response, _), do: api.send_resp(conn, 200, "initial")
 
   defp deliver(api, conn, :chunked, _) do
     started = api.send_chunked(conn, 200)

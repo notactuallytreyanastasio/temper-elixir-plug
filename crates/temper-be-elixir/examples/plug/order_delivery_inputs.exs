@@ -1,4 +1,17 @@
 defmodule Consumer.OrderDeliveryInputs do
+  def swap(prepared, replacement, api, status) do
+    body = if prepared.state == :set, do: "callback", else: prepared.resp_body
+
+    %{
+      prepared
+      | adapter: replacement.adapter,
+        owner: replacement.owner,
+        status: status,
+        resp_body: body
+    }
+    |> api.put_resp_header("x-source", "callback")
+  end
+
   # Run both callbacks in one send. The outer callback must observe the
   # replacement before it can restore the prepared delivery mode.
   def repair(conn, api, mode) do
