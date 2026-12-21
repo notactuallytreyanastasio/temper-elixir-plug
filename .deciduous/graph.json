@@ -1440,6 +1440,16 @@
       "to_change_id": "e7ec84e4-cd6e-42ad-8376-2c50f91f858c",
       "weight": 1.0
     },
+    "2385955e902b582a77c2": {
+      "author": "Codex",
+      "created_at": "2026-12-21T02:22:51.787298575+00:00",
+      "edge_id": "2385955e902b582a77c2",
+      "edge_type": "leads_to",
+      "from_change_id": "9122b36e-b33f-4d8a-b3bd-632bd7bfc09d",
+      "rationale": "Test the distinction with conflicting query and form inputs",
+      "to_change_id": "8f091f32-af5e-4ccc-93e9-390f72a72a04",
+      "weight": 1.0
+    },
     "238dd9e9b7323e8821a8": {
       "author": "Codex",
       "created_at": "2026-12-20T21:19:28.179646495+00:00",
@@ -2758,6 +2768,16 @@
       "from_change_id": "6b80eacd-3194-441b-93b0-13be1b8d8e66",
       "rationale": "Replace observed indexed traversal with a general compiler optimization",
       "to_change_id": "a06afb2f-8e17-427e-983c-f9beab9e30b9",
+      "weight": 1.0
+    },
+    "44b8a8e31f42d5575eee": {
+      "author": "Codex",
+      "created_at": "2026-12-21T02:22:52.096384745+00:00",
+      "edge_id": "44b8a8e31f42d5575eee",
+      "edge_type": "leads_to",
+      "from_change_id": "8f091f32-af5e-4ccc-93e9-390f72a72a04",
+      "rationale": "Generated and reference applications matched on live HTTP",
+      "to_change_id": "49a7c68e-00a1-4715-a022-95d07eb2d515",
       "weight": 1.0
     },
     "44c4f5cf3bac6e1d84ae": {
@@ -9920,6 +9940,16 @@
       "to_change_id": "a0d54b0a-f729-4f59-b88c-107a5328df3d",
       "weight": 1.0
     },
+    "f554c4335823131d9d2e": {
+      "author": "Codex",
+      "created_at": "2026-12-21T02:22:52.712514057+00:00",
+      "edge_id": "f554c4335823131d9d2e",
+      "edge_type": "leads_to",
+      "from_change_id": "49a7c68e-00a1-4715-a022-95d07eb2d515",
+      "rationale": "Expand the input matrix beyond well-labeled form POSTs",
+      "to_change_id": "fd1fc798-f2f3-4dcd-8e6e-e3b35473eb12",
+      "weight": 1.0
+    },
     "f57b3a373d9af5dd54c0": {
       "author": "Codex",
       "created_at": "2026-12-20T21:41:10.315606236+00:00",
@@ -14124,6 +14154,20 @@
       "title": "Generate Plug.Conn.Adapter.conn/5 with a checked constructor callback",
       "updated_at": "2026-12-20T04:33:36.618064169+00:00"
     },
+    "49a7c68e-00a1-4715-a022-95d07eb2d515": {
+      "author": "Codex",
+      "change_id": "49a7c68e-00a1-4715-a022-95d07eb2d515",
+      "created_at": "2026-12-21T02:22:51.939523108+00:00",
+      "description": "Each build passed 14 tests including 139 order requests, 83 using the generated client. Repeated scalar notes and overrides use the last value. Malformed forms and invalid notes preserved state. Six downstream Cowboy and six namespaced tests passed.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "ab35cf25ddd1830456f9ef6fc702da6473071743"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Both Plug builds passed ten conflicting submissions with readback",
+      "updated_at": "2026-12-21T02:22:52.374035345+00:00"
+    },
     "49caab82-7997-4b2d-baad-186c46084537": {
       "author": "Codex",
       "change_id": "49caab82-7997-4b2d-baad-186c46084537",
@@ -18219,6 +18263,19 @@
       "title": "Both Mix profiles match all 12 additional POST error responses",
       "updated_at": "2026-12-20T18:59:38.024012702+00:00"
     },
+    "8f091f32-af5e-4ccc-93e9-390f72a72a04": {
+      "author": "Codex",
+      "change_id": "8f091f32-af5e-4ccc-93e9-390f72a72a04",
+      "created_at": "2026-12-21T02:22:51.635780112+00:00",
+      "description": "Submission changes use a connected bodyText lookup. A merged lookup would let query fields fill missing notes. Keep preview semantics separate and leave atomic retries in ETS.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Select the order note from parsed form fields in the Temper application",
+      "updated_at": "2026-12-21T02:22:51.635780112+00:00"
+    },
     "8f235022-609c-49f3-ac2f-e57016ed36bc": {
       "author": "Codex",
       "change_id": "8f235022-609c-49f3-ac2f-e57016ed36bc",
@@ -18383,9 +18440,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Check order body parameter precedence against conflicting query parameters and method overrides",
-      "updated_at": "2026-12-21T02:20:24.498119657+00:00"
+      "updated_at": "2026-12-21T02:22:52.233450799+00:00"
     },
     "913e9163-dbf0-40a3-9c89-4c8977bd05fd": {
       "author": "Codex",
@@ -24202,6 +24259,19 @@
       "status": "pending",
       "title": "Use constructor layout proofs for literal lists and compare complete ExUnit reports",
       "updated_at": "2026-12-20T22:13:05.708232568+00:00"
+    },
+    "fd1fc798-f2f3-4dcd-8e6e-e3b35473eb12": {
+      "author": "Codex",
+      "change_id": "fd1fc798-f2f3-4dcd-8e6e-e3b35473eb12",
+      "created_at": "2026-12-21T02:22:52.527649024+00:00",
+      "description": "Cover absent, unsupported and parameterized media types, observe error responses and verify no unintended commits. Use an independent HTTP client for headers that std/net cannot send. Track the remaining connected bodyText getter.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Exercise content type boundaries and parser failures on persisted order submissions",
+      "updated_at": "2026-12-21T02:22:52.527649024+00:00"
     },
     "fd2826ad-efab-4061-8404-526169a10b06": {
       "author": "Codex",
