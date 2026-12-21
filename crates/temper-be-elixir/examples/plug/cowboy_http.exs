@@ -2,6 +2,7 @@
 # Mix starts Plug before loading this script and sets its own private root.
 ExUnit.start()
 Code.require_file("catalog_cases.exs", __DIR__)
+Code.require_file("order_search_inputs.exs", __DIR__)
 unless Code.ensure_loaded?(Consumer.Cart), do: Code.require_file("cart.ex", __DIR__)
 unless Code.ensure_loaded?(Consumer.Catalog), do: Code.require_file("catalog.ex", __DIR__)
 
@@ -159,20 +160,44 @@ case System.argv() do
   _ ->
     defmodule EchoRouter do
       use Temper.Plug.Router
+      # Search owns its query limit. A preceding parser would cache the query.
+      plug(:search)
       plug(Temper.Plug.Parsers, parsers: [:urlencoded])
       plug(:match)
       plug(:dispatch)
+
+      defp services("upstream"), do: {Plug, Plug.Conn, Consumer.OrderReference}
+      defp services("generated"), do: {Temper.Plug, Temper.Plug.Conn, Temper.Orders}
+
+      defp search(%{path_info: ["search", implementation, label]} = conn, _) do
+        {_, api, orders} = services(implementation)
+        pending = orders.audit_order(conn, label)
+
+        sent =
+          try do
+            orders.search_orders(pending)
+          rescue
+            error ->
+              if error.__struct__ != Module.concat(conn.__struct__, InvalidQueryError),
+                do: reraise(error, __STACKTRACE__)
+
+              case Map.fetch!(error, :plug_status) do
+                400 -> api.send_resp(pending, 400, "invalid query")
+                414 -> api.send_resp(pending, 414, "query too long")
+              end
+          end
+
+        api.halt(sent)
+      end
+
+      defp search(conn, _), do: conn
 
       post "/echo/:id" do
         Temper.Plug.Conn.send_resp(conn, 201, id <> ":" <> conn.params["message"])
       end
 
       match "/orders/:implementation/:label" do
-        {plug, api, orders} =
-          case implementation do
-            "upstream" -> {Plug, Plug.Conn, Consumer.OrderReference}
-            "generated" -> {Temper.Plug, Temper.Plug.Conn, Temper.Orders}
-          end
+        {plug, api, orders} = services(implementation)
 
         finish = fn current ->
           current |> api.put_resp_header("x-finished", "yes") |> api.send_resp(202, "accepted")
@@ -646,13 +671,31 @@ defmodule CowboyHTTPTest do
           method <- ["HEAD", "POST"],
           do: {method, index, row}
 
-    {trace, _} =
+    {trace, next} =
       Enum.map_reduce(requests, state, fn {method, index, {ids, status, message, echo}}, state ->
         label = "#{method}-#{index}"
         headers = [{"content-length", "0"} | Enum.map(ids, &{"x-order-id", &1})]
         path = "/orders/#{implementation}/#{label}"
         {fields, body, next} = send.(method, path, headers, "", status, state)
         {order_response(fields, body, method, label, status, message, echo), next}
+      end)
+
+    trace ++ search_trace(implementation, next, send)
+  end
+
+  defp search_trace(implementation, state, send) do
+    # Keep each method's failure/recovery pairs together on one connection.
+    requests =
+      for method <- ["GET", "HEAD"],
+          {row, index} <- Enum.with_index(Consumer.OrderSearchInputs.cases()),
+          do: {method, index, row}
+
+    {trace, _} =
+      Enum.map_reduce(requests, state, fn {method, index, {query, status, message}}, state ->
+        label = "search-#{method}-#{index}"
+        path = "/search/#{implementation}/#{label}?" <> query
+        {fields, body, next} = send.(method, path, [], "", status, state)
+        {order_response(fields, body, method, label, status, message, []), next}
       end)
 
     trace
