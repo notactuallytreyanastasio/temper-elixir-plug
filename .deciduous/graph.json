@@ -1400,6 +1400,16 @@
       "to_change_id": "20d42e62-965d-4291-8258-599993c49261",
       "weight": 1.0
     },
+    "26f4958c58dcfdd149df": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:24:08.432392544+00:00",
+      "edge_id": "26f4958c58dcfdd149df",
+      "edge_type": "leads_to",
+      "from_change_id": "bdacd1f8-55d0-4f33-a66a-4e6af03cd406",
+      "rationale": "Use parsed body parameters in an observable routing decision",
+      "to_change_id": "5f13daca-973e-480b-a014-260b877ce234",
+      "weight": 1.0
+    },
     "270d61ab6991cd44ae13": {
       "author": "Codex",
       "created_at": "2026-12-20T02:34:15.453852271+00:00",
@@ -2328,6 +2338,16 @@
       "from_change_id": "6d39beec-6291-4387-af07-9a3d41f660ae",
       "rationale": "Validate the transformed IR before changing module emission",
       "to_change_id": "1f64ee8f-78f5-450b-99be-4644febc95e2",
+      "weight": 1.0
+    },
+    "3ea5977514b138d89649": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:24:07.788645936+00:00",
+      "edge_id": "3ea5977514b138d89649",
+      "edge_type": "leads_to",
+      "from_change_id": "a82ed689-cee1-4eb2-8a47-1c0d1f431baa",
+      "rationale": "Verified separately supplied maps and real parsing stages",
+      "to_change_id": "bdacd1f8-55d0-4f33-a66a-4e6af03cd406",
       "weight": 1.0
     },
     "3ef812555f76f1960deb": {
@@ -3318,6 +3338,16 @@
       "from_change_id": "2a79ecf3-36fa-402e-8aa9-892a66b1a424",
       "rationale": "Recover order only from a proven map origin",
       "to_change_id": "aa5f93d3-cc31-4f43-b0c2-c1272b29235b",
+      "weight": 1.0
+    },
+    "5782db80b7c1220e7155": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:22:01.877411908+00:00",
+      "edge_id": "5782db80b7c1220e7155",
+      "edge_type": "leads_to",
+      "from_change_id": "ab601c43-a31a-4a93-aafa-72a92ea707b1",
+      "rationale": "Separate earlier parsing from pre-populated fields",
+      "to_change_id": "a82ed689-cee1-4eb2-8a47-1c0d1f431baa",
       "weight": 1.0
     },
     "57d5a160377d42eaa60d": {
@@ -14557,6 +14587,19 @@
       "title": "Port Plug.SSL request handling with generated RewriteOn and Conn",
       "updated_at": "2026-12-20T06:12:58.189440543+00:00"
     },
+    "5f13daca-973e-480b-a014-260b877ce234": {
+      "author": "Codex",
+      "change_id": "5f13daca-973e-480b-a014-260b877ce234",
+      "created_at": "2026-12-21T00:24:08.291885008+00:00",
+      "description": "Exercise browser submissions through a Temper client, parser and MethodOverride with real HTTP responses. Compare body-only method selection, competing query fields, duplicate or structured verbs, unsupported methods and downstream routing against upstream.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Route typed order mutations after Plug method override",
+      "updated_at": "2026-12-21T00:24:08.291885008+00:00"
+    },
     "5f2c11c6-7c2b-4ad4-b7a2-86244948a477": {
       "author": "Codex",
       "change_id": "5f2c11c6-7c2b-4ad4-b7a2-86244948a477",
@@ -18509,6 +18552,19 @@
       "title": "Match the 34 upstream reductions on eight unary callbacks",
       "updated_at": "2026-12-20T00:48:32.690063937+00:00"
     },
+    "a82ed689-cee1-4eb2-8a47-1c0d1f431baa": {
+      "author": "Codex",
+      "change_id": "a82ed689-cee1-4eb2-8a47-1c0d1f431baa",
+      "created_at": "2026-12-21T00:22:01.635640169+00:00",
+      "description": "Use real query or form parsing under a 256-byte outer limit before preview under the 64-byte inner limit. Test pre-populated maps separately so unread raw bodies cannot be mistaken for previously consumed input. Measure remaining bytes at the final boundary.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Compose two Temper parsing stages and check residual body bytes",
+      "updated_at": "2026-12-21T00:22:01.635640169+00:00"
+    },
     "a888c851-ffb1-44ad-9d17-1b2219226fab": {
       "author": "Codex",
       "change_id": "a888c851-ffb1-44ad-9d17-1b2219226fab",
@@ -18677,9 +18733,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Exercise cached parameters in the typed order pipeline",
-      "updated_at": "2026-12-21T00:21:27.900135399+00:00"
+      "updated_at": "2026-12-21T00:24:07.958859987+00:00"
     },
     "abc3a51c-57aa-437c-a75f-9063251148b1": {
       "author": "Codex",
@@ -19507,6 +19563,20 @@
       "status": "completed",
       "title": "Exercise 19 upstream parser cases and the generated method override pipeline",
       "updated_at": "2026-12-20T02:34:15.637387241+00:00"
+    },
+    "bdacd1f8-55d0-4f33-a66a-4e6af03cd406": {
+      "author": "Codex",
+      "change_id": "bdacd1f8-55d0-4f33-a66a-4e6af03cd406",
+      "created_at": "2026-12-21T00:24:07.652881570+00:00",
+      "description": "359 host and 166 native Mix checks passed. Both Cowboy VMs passed 3/3. All eight upstream traces matched generated host and native results for 70 note previews each. Of 18 new cases per connection, nine consume the body, five leave all bytes available and four bypass the read observer on parser failure. First parser determines each effective limit.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "2705d2742594f41d906f447c8654f3245a548efb"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Match 432 additional cached parameter exchanges and their read effects",
+      "updated_at": "2026-12-21T00:24:08.132469146+00:00"
     },
     "bded1438-54a4-42f6-8423-da73c3df3c3f": {
       "author": "Codex",
