@@ -6900,6 +6900,16 @@
       "to_change_id": "b6a7a754-7a1b-4876-bd54-1830be409910",
       "weight": 1.0
     },
+    "964673d23e0cfc8032af": {
+      "author": "Codex",
+      "created_at": "2026-12-21T05:31:56.282438522+00:00",
+      "edge_id": "964673d23e0cfc8032af",
+      "edge_type": "leads_to",
+      "from_change_id": "c58bbccb-c7a8-45ad-b503-cccbc1012147",
+      "rationale": "Conditional writes still use the independent HTTP client",
+      "to_change_id": "d4837817-804a-45ad-ac2d-1b88f4189a29",
+      "weight": 1.0
+    },
     "966ac0fd5e695d5c1cd2": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T23:27:53.871510672+00:00",
@@ -7078,6 +7088,16 @@
       "from_change_id": "8e8ac4f5-973a-4fad-a541-86d84bc6d52f",
       "rationale": "Verify status, bytes, effects and connection reuse",
       "to_change_id": "36e6232b-b053-49c1-b48f-7bc5a02f6cc7",
+      "weight": 1.0
+    },
+    "9aec686dd4fc1be7cb18": {
+      "author": "Codex",
+      "created_at": "2026-12-21T05:31:55.312264996+00:00",
+      "edge_id": "9aec686dd4fc1be7cb18",
+      "edge_type": "leads_to",
+      "from_change_id": "c8aeab40-1616-427c-8260-920b0256599d",
+      "rationale": "Compare outgoing fields and resulting cache entries",
+      "to_change_id": "c58bbccb-c7a8-45ad-b503-cccbc1012147",
       "weight": 1.0
     },
     "9b02f6ffa498db6aa492": {
@@ -10458,6 +10478,16 @@
       "from_change_id": "e4970303-39c2-43e7-9624-0657309f3c29",
       "rationale": "Protect the next input boundary before shrinking the adapter",
       "to_change_id": "9122b36e-b33f-4d8a-b3bd-632bd7bfc09d",
+      "weight": 1.0
+    },
+    "e69f5181f449d87f99bb": {
+      "author": "Codex",
+      "created_at": "2026-12-21T05:31:54.912288149+00:00",
+      "edge_id": "e69f5181f449d87f99bb",
+      "edge_type": "leads_to",
+      "from_change_id": "2645b768-ae4f-4605-8d4c-15f701b3587d",
+      "rationale": "Read response validators portably",
+      "to_change_id": "c8aeab40-1616-427c-8260-920b0256599d",
       "weight": 1.0
     },
     "e6be9dd2315ffde8ad58": {
@@ -13846,9 +13876,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Read response ETags in the generated client and revalidate without OTP handoff",
-      "updated_at": "2026-12-21T05:27:01.835715320+00:00"
+      "updated_at": "2026-12-21T05:31:55.485456646+00:00"
     },
     "2691928d-e2fb-4870-885d-eb40534be8c6": {
       "author": "Codex",
@@ -23736,6 +23766,20 @@
       "title": "Limit constant module lists to literal scalar elements",
       "updated_at": "2026-12-20T15:43:56.628662319+00:00"
     },
+    "c58bbccb-c7a8-45ad-b503-cccbc1012147": {
+      "author": "Codex",
+      "change_id": "c58bbccb-c7a8-45ad-b503-cccbc1012147",
+      "created_at": "2026-12-21T05:31:55.099968702+00:00",
+      "description": "Each Plug build passed 21 ExUnit client tests including six refreshes and three write/read pairs with double polling. The suite covers 240 order requests, 131 generated. Interpreter and Elixir passed 13 cache transitions including ambiguous tags, missing fields, URL changes, invalid text and empty bodies. All four prior network transcripts, frontend std_library and subset_a_goldens and Python std_goldens passed.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "6d9a513f0c771b0b8437d9d1cb5a12413f72aa37"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Generated order client completes a cache lifecycle independently",
+      "updated_at": "2026-12-21T05:31:55.679508490+00:00"
+    },
     "c5d18e9f-990d-4a6e-9348-f0cd9f128823": {
       "author": "Codex",
       "change_id": "c5d18e9f-990d-4a6e-9348-f0cd9f128823",
@@ -23917,6 +23961,19 @@
       "status": "completed",
       "title": "Default methods bring three more shared cases to interpreter parity",
       "updated_at": "2026-12-20T03:18:22.053075458+00:00"
+    },
+    "c8aeab40-1616-427c-8260-920b0256599d": {
+      "author": "Codex",
+      "change_id": "c8aeab40-1616-427c-8260-920b0256599d",
+      "created_at": "2026-12-21T05:31:54.739741856+00:00",
+      "description": "Expose responseEtag as an optional connected function with a null fallback to preserve the existing interface on other backends. Only reuse one well-formed ASCII tag. The application passes an immutable cached order, checks its URL and keeps its body on 304. No shared HTTP cache or OTP handoff.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Keep validation in std/net and cached representations in Temper",
+      "updated_at": "2026-12-21T05:31:54.739741856+00:00"
     },
     "c8dc160d-5245-4bb5-b566-985c32e3fec1": {
       "author": "Codex",
@@ -24621,6 +24678,19 @@
       "status": "completed",
       "title": "Preserve imported scalar snapshots when a dependency mutates its own state",
       "updated_at": "2026-12-21T01:15:13.916706060+00:00"
+    },
+    "d4837817-804a-45ad-ac2d-1b88f4189a29": {
+      "author": "Codex",
+      "change_id": "d4837817-804a-45ad-ac2d-1b88f4189a29",
+      "created_at": "2026-12-21T05:31:56.016425270+00:00",
+      "description": "Use a learned validator on a form POST through Plug.MethodOverride. Test stale retries, lost acknowledgements and reads after a 412 against both builds. Avoid replaying a request body on redirects.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Protect generated order edits with If-Match",
+      "updated_at": "2026-12-21T05:31:56.016425270+00:00"
     },
     "d497e2ea-737c-4231-b8bb-d57eee43abe1": {
       "author": "Codex",
