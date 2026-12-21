@@ -223,6 +223,7 @@ five [catalog checks](negotiation_cases.exs),
 two [saved search checks](search_pipeline_cases.exs),
 two [mounted application checks](mounted_pipeline_cases.exs),
 six [static file checks](static_pipeline_cases.exs),
+two [range boundary checks](static_range_cases.exs),
 two [request correlation checks](correlation_pipeline_cases.exs),
 three [form workflows](form_pipeline_cases.exs),
 nine [error pipeline checks](error_pipeline_cases.exs),
@@ -252,11 +253,11 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 198 tests include the same five order client checks, eight response delivery checks, one idempotency key check,
+status overrides for 418 and 998. Its 200 tests include the same five order client checks, eight response delivery checks, one idempotency key check,
 three order search checks, four order form checks, one order submission check, eight order state checks, two generated conditional order tests, four generated chunk sequencing tests, one generated response counter test, three attachment lifecycle checks, four job actor checks, two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
-four route pipeline checks, five catalog checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, three session commit checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
+four route pipeline checks, five catalog checks, two saved search checks, two mounted application checks, eight static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, three session commit checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, twenty-two Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
@@ -1198,11 +1199,34 @@ the next response readable. The original ETag then triggers a bodyless
 range boundaries, encoded bytes and cache policy. A missing file falls
 through to the router's 404, followed by a one-byte download of NUL.
 
-The ten requests share one connection per protocol and transport.
-Plug 1.18.1 and each replacement build run HTTP/1.1 and HTTP/2 over
-cleartext and TLS, for 120 exchanges across 12 connections. These checks
-cover client-visible headers and bytes. They do not measure kernel
-sendfile usage.
+Another [13 inputs](static_range_inputs.exs) run as HEAD followed by GET
+on that same connection. A six-byte binary and an empty file make the
+endpoints observable. Every request accepts gzip. The tests check the
+body, exact Content-Length, Content-Range and Content-Encoding, including
+the absence of those fields when appropriate.
+
+| Range on the six-byte file | Status | Representation |
+| --- | --- | --- |
+| No Range field | 200 | Gzip sidecar |
+| `bytes=5-` or `bytes=-1` | 206 | Last byte, `bytes 5-5/6` |
+| `bytes=4-999999999999999999999` | 206 | Last two bytes, `bytes 4-5/6` |
+| Full or oversized suffix, reversed interval or comma-separated ranges | 200 | Original six bytes |
+| Two Range fields | 200 | Cowboy combines the fields, so the combined value bypasses gzip. Plug.Test preserves two fields and selects gzip. |
+
+On the empty file, both `bytes=0-0` and `bytes=-1` return 200 with zero
+length. The following valid two-byte request checks that the client can
+still read the next response. The 36 requests per connection run against
+Plug 1.18.1 and the replacement with both precompiled and Mix-built
+Cowboy over HTTP/1.1 and HTTP/2, cleartext and TLS. That gives **432
+exchanges across 12 connections**.
+
+The [adapter tests](static_range_cases.exs) exercise the same 26 requests
+and eight additional EOF cases in each generated profile. Plug 1.18.1
+reports a zero-length 206 with `bytes 6-5/6` for `bytes=6-`. Beyond EOF,
+the before-send hook still observes 206. GET then raises `MatchError`
+with `{:error, :badarg}` and sends no notification. HEAD skips the read
+and sends one notification. These inverted ranges describe pinned
+Plug.Test behavior. They are excluded from live socket tests.
 
 ### Profile forms over Cowboy
 
@@ -1509,7 +1533,8 @@ pinned Cowboy 2.12 build.
 ### Downstream Mix dependency
 
 [The production Mix consumer](cowboy_mix.sh) runs the same six tests
-with a freshly compiled adapter and router. It copies only the unmodified
+with a freshly compiled adapter and router. It also runs the two range
+boundary checks against the packaged test adapter. It copies only the unmodified
 `mix.exs` and `lib` from plug_cowboy 2.7.4. Its dependency on Plug is
 still `{:plug, "~> 1.14"}`. The consumer selects the local implementation
 with `{:plug, path: middleware, override: true}`. This is an explicit
