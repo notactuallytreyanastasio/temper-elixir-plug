@@ -24,6 +24,13 @@ cp -R "$fixture/order_client" orders
 echo '    export let name = "orders";' >orders/config.temper.md
 "${TEMPER:-temper}" build -w "$work/orders" -b elixir
 cp orders/temper.out/elixir/orders/lib/main.ex lib/orders.ex
+# The gate imports its own library root and shares the order HTTP adapter.
+cp -R "$fixture/key_policy" policy
+cp -R "$fixture/order_client/http" policy/http
+echo '    export let name = "policy";' >policy/config.temper.md
+"${TEMPER:-temper}" build -w "$work/policy" -b elixir
+cp policy/temper.out/elixir/policy/lib/main.ex lib/policy.ex
+cp "$fixture/key_policy_cases.exs" test/key_policy_test.exs
 cp "$fixture/order_reference.ex" lib/
 cp "$fixture/order_submission_routes.ex" lib/
 cp "$fixture/order_book.ex" lib/

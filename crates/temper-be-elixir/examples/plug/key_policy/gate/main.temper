@@ -1,0 +1,12 @@
+let { check, Decision } = import("..");
+let { Connection, halt } = import("../http");
+
+export let requireKey<C>(conn: C): C {
+  let request = new Connection<C>(conn);
+  let keys = request.headers("idempotency-key");
+  let first = if (keys.length == 0) { "" } else { keys[0] };
+  let decision: Decision = check(request.method(), keys.length, first);
+  if (decision.allowed) { conn } else {
+    halt<C>(request.respond(400, decision.reason))
+  }
+}
