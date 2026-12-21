@@ -41,7 +41,7 @@ operation for each gap. A `pass` requires both Elixir and the interpreter to
 match the expected log and exit status. `pass (host-specific)` checks both
 runs against their own declared logs. `pass (IR only)` checks a compiler
 IR fixture against its expected output. Run the full inventory with
-`TEMPER_REQUIRE_CHECKERS=1 TEMPER_ELIXIR_NET=1 cargo test -p temper-be-elixir --test functional -- --nocapture`.
+`TEMPER_REQUIRE_CHECKERS=1 TEMPER_ELIXIR_NET=1 TEMPER_ELIXIR_MIX=1 cargo test -p temper-be-elixir --test functional -- --nocapture`.
 Without loopback access, omit `TEMPER_ELIXIR_NET` to defer the two
 unsupported network fixtures. A changed diagnostic or newly passing case
 requires a matrix update. Runtime mismatches always fail the test.
@@ -265,9 +265,41 @@ snapshot after the owner changes.
 
 This supports direct imports into the library root from directory modules
 with scalar literal state. Intermediate modules calling stateful dependencies,
-arbitrary initializer assignments and imports from separately compiled
-libraries remain open. The [order response client](examples/plug/order_client/responses.temper)
+arbitrary initializer assignments and stateful calls into separately
+compiled libraries remain open. The [order response client](examples/plug/order_client/responses.temper)
 uses both the original error streak and its changing value.
+
+### Sibling libraries
+
+A work root can contain several named Temper libraries. Each produces a
+separate Mix project. The [library fixture](../temper-be-testkit/programs/imports-library/imports-library.temper.md)
+imports functions, constants and immutable classes from two siblings.
+
+```temper
+let { sum } = import("modules");
+let { twice, base } = import("modules/helpers");
+export let both(n: Int): Int { sum(n) + twice(n) + base }
+```
+
+The generated `mix.exs` uses local paths such as
+`{:temper_modules, path: "../modules"}`. Keep sibling directories together.
+Raw Elixir loads the same sources relative to the generated file. The
+consumer uses names from the producer's interface, including escaped fields
+such as `end_`. The generated entry point runs dependency initializers in
+frontend order. If two libraries share a dependency, its initializer runs
+once per invocation. Requiring the file alone leaves startup effects pending.
+
+The shared fixture prints 13 lines, including `both 29` and
+`ratio true true false`. With `TEMPER_ELIXIR_MIX=1` the conformance suite
+also compiles with warnings as errors and compares `mix run --no-compile run.exs`
+with the raw Elixir trace. CI enables this check.
+
+The current boundary supports stateless calls. The consumer checks the
+producer's exported arities when Elixir loads the source, before running
+initializers. A function requiring an extra state argument fails this check,
+even if optional parameters also expose the requested arity. The source
+signature alone does not carry that information. Cross-library mutable
+state and separately distributed Hex packages remain open.
 
 ### Imported classes
 

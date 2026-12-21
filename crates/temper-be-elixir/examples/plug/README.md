@@ -2096,10 +2096,13 @@ package supplies the Plug session, connection and router APIs it calls.
 
 ## Validating idempotency keys
 
-The [gate](key_policy/gate/main.temper) imports `check` and `Decision`
-from [its library root](key_policy/main.temper) with `import("..")`.
-It reads the method and header values through the order client's HTTP
-adapter. The root decides whether to accept the request. This example
+The [gate](key_policy/gate/main.temper) imports `check` from
+[its library root](key_policy/main.temper) and `Decision` from the
+[separately compiled validation library](key_policy/validation/main.temper).
+The Mix consumer loads `key-validation` as a path dependency. The gate
+reads the method and header values through the order client's HTTP adapter.
+The root chooses which methods require validation and the sibling library
+checks the number and content of the header values. This example
 validates headers only. It does not store keys or replay responses.
 
 | Method | Idempotency-Key | Status | Body |
