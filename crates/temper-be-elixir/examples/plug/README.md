@@ -2291,20 +2291,38 @@ that field.
 | Send `note=%FF` | 400 for invalid form encoding |
 | Send a 65-byte query and invalid form | 414 before form decoding |
 
-The [adapter tests](order_form_cases.exs) compare 32 cases with upstream
+The [adapter tests](order_form_cases.exs) compare 53 cases with upstream
 Plug, including the separate parameter maps, merged values, halt flag,
 response headers and body. The before-send callback runs once on each
 reply. Parser exceptions leave the adapter unsent and the callback
-untouched. A 65-byte form raises a 413 on the test adapter. Live body
-limits still need a separate test with a partial read.
+untouched.
 
-The [shared matrix](order_form_inputs.exs) runs 27 POSTs per connection.
-The Cowboy fixture handles parser errors and checks the audit header on
-each response. Successful requests follow decoding, length and media type
-errors on the same socket. Each connection returns 16 successes, three
-400s, one 414, three 415s and four 422s. Eight connections per
-implementation across upstream Plug and the two generated builds give
-**648 responses**.
+POST, PUT, PATCH and DELETE parse eligible forms. GET, HEAD, OPTIONS and
+PROPFIND use the query value even with a malformed form or unsupported
+media type. A second read of the test connection verifies that skipped
+bytes remain available. HEAD suppresses the response body on the wire
+while retaining the length of the corresponding response.
+
+#### Delivery at the form limit
+
+The test adapter raises a 413 on a 65-byte form. **The 64-byte parser
+setting is not a strict wire limit.** The pinned Cowboy adapter checks
+its remaining budget after an unfinished read and accepts a completed
+read. With a read threshold of 65 bytes, the [live test](cowboy_http.exs)
+sends the same 65 bytes (`note=` followed by 60 letters) three ways.
+
+| Delivery | Response | Connection behavior |
+| --- | --- | --- |
+| Complete 65-byte request | 200 with all 60 letters | Next request succeeds |
+| Declare 66 bytes, hold the last byte | 413 before the last byte | HTTP/1.1 skips the released tail. HTTP/2 resets the stream with NO_ERROR. A valid follow-up returns 200 on the same socket. |
+| Omit the length and withhold the end marker | 413 | Cowboy closes the unfinished chunked HTTP/1.1 connection or resets the open HTTP/2 stream with NO_ERROR. |
+
+The [shared matrix](order_form_inputs.exs) runs 48 requests per connection.
+The four delivery and recovery checks bring that to 52. The fixture handles
+parser errors and checks the audit header on every response. Each connection
+returns 33 successes, six 400s, two 413s, one 414, six 415s and four 422s.
+Eight connections per implementation across upstream Plug and the two
+generated builds give **1,248 responses**.
 
 ## Compiling pipelines
 

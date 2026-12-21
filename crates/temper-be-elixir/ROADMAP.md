@@ -30,7 +30,7 @@ covers 101 parser inputs, [60 custom parser requests](examples/plug/README.md#cu
 [37 connected order cases including callback errors and interleaved requests](examples/plug/README.md#calling-plug-from-temper),
 [408 order responses and 12 Early Hints over Cowboy](examples/plug/README.md#order-requests-over-cowboy),
 [51 order search adapter cases and 1,152 search responses over Cowboy](examples/plug/README.md#order-search-over-cowboy),
-[32 order form adapter cases and 648 note previews over Cowboy](examples/plug/README.md#order-note-previews),
+[53 order form adapter cases and 1,248 note previews across eight methods and partial reads over Cowboy](examples/plug/README.md#order-note-previews),
 [194 routed exchanges](examples/plug/README.md#routed-requests-and-follow-up-responses),
 [40 catalog responses](examples/plug/README.md#catalog-content-negotiation),
 [22 conditional catalog responses](examples/plug/README.md#conditional-catalog-requests),
