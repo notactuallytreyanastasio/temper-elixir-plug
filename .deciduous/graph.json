@@ -830,6 +830,16 @@
       "to_change_id": "e6a9c0b1-3c3f-4901-bcd6-df5b83d02c65",
       "weight": 1.0
     },
+    "14b6ddce296712d120b4": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:20:16.311783630+00:00",
+      "edge_id": "14b6ddce296712d120b4",
+      "edge_type": "leads_to",
+      "from_change_id": "95924c73-5a3a-4b4e-b2ec-74390ea97c66",
+      "rationale": "Cover bodies deliberately skipped by the parser",
+      "to_change_id": "2691928d-e2fb-4870-885d-eb40534be8c6",
+      "weight": 1.0
+    },
     "14cf758a9bd789875875": {
       "author": "Codex",
       "created_at": "2026-12-20T14:11:27.931446090+00:00",
@@ -1138,6 +1148,16 @@
       "from_change_id": "12edd7a6-1674-4cd2-be48-97bf867cc99b",
       "rationale": "Preserve success through nullable recovery",
       "to_change_id": "6611c592-ab1d-40a4-94d9-8073a50f53c6",
+      "weight": 1.0
+    },
+    "1ef1772c94c84cea5a9e": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:18:51.475521185+00:00",
+      "edge_id": "1ef1772c94c84cea5a9e",
+      "edge_type": "leads_to",
+      "from_change_id": "46d60fca-8ee3-4d04-829d-66a8abd2c285",
+      "rationale": "Control finality separately from body size",
+      "to_change_id": "2f634c5c-b30d-47e6-bb15-030575624ff9",
       "weight": 1.0
     },
     "1f1bf21d64cef9c6f971": {
@@ -2168,6 +2188,16 @@
       "from_change_id": "5683bd8f-615e-442b-94d8-b24ad22dc0d5",
       "rationale": "Eliminating an allocation avoids guessing which map entries survive a return.",
       "to_change_id": "d3342f02-b33f-4d39-8db4-0afb6b8ac300",
+      "weight": 1.0
+    },
+    "3afc84269a4697b6c712": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:21:28.057891129+00:00",
+      "edge_id": "3afc84269a4697b6c712",
+      "edge_type": "leads_to",
+      "from_change_id": "05c284ae-b479-431d-95c9-1e94bf48e8eb",
+      "rationale": "Method checks cover skipped bodies, pre-parsed requests remain",
+      "to_change_id": "ab601c43-a31a-4a93-aafa-72a92ea707b1",
       "weight": 1.0
     },
     "3b01714798f4f83cdde4": {
@@ -7020,6 +7050,16 @@
       "to_change_id": "cd5a8a07-5d14-41b7-806b-6ec3115db196",
       "weight": 1.0
     },
+    "b9607a5544d56bc8a544": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:20:15.691249480+00:00",
+      "edge_id": "b9607a5544d56bc8a544",
+      "edge_type": "leads_to",
+      "from_change_id": "2f634c5c-b30d-47e6-bb15-030575624ff9",
+      "rationale": "Test finality and recovery on both protocols",
+      "to_change_id": "95924c73-5a3a-4b4e-b2ec-74390ea97c66",
+      "weight": 1.0
+    },
     "b9b14fac3e78cd9a456a": {
       "author": "Codex",
       "created_at": "2026-12-20T14:25:38.833537555+00:00",
@@ -8590,6 +8630,16 @@
       "to_change_id": "83fda7cd-c6f3-404d-b63c-62310e5c10f2",
       "weight": 1.0
     },
+    "e610d2ee6d3283940f47": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:21:27.276278291+00:00",
+      "edge_id": "e610d2ee6d3283940f47",
+      "edge_type": "leads_to",
+      "from_change_id": "2691928d-e2fb-4870-885d-eb40534be8c6",
+      "rationale": "Verify bytes left for downstream consumers and socket responses",
+      "to_change_id": "05c284ae-b479-431d-95c9-1e94bf48e8eb",
+      "weight": 1.0
+    },
     "e61fff43b5ac809f4173": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T22:06:18.154911311+00:00",
@@ -9941,6 +9991,20 @@
       "status": "completed",
       "title": "Compare custom parser chains and short circuit behavior against Plug",
       "updated_at": "2026-12-20T19:23:02.875024506+00:00"
+    },
+    "05c284ae-b479-431d-95c9-1e94bf48e8eb": {
+      "author": "Codex",
+      "change_id": "05c284ae-b479-431d-95c9-1e94bf48e8eb",
+      "created_at": "2026-12-21T00:21:27.051027899+00:00",
+      "description": "Re-ran both focused ExUnit suites and both live suites, each passing 3/3. Eight reference traces each record 33 successes, six 400, two 413, one 414, six 415 and four 422 for note previews. GET, HEAD, OPTIONS and PROPFIND preserve skipped bytes. PUT, POST, PATCH and DELETE consume valid forms.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "32b4751a9ab672d45d2cea45dce5aae495f96276"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify 53 form cases per adapter and 1,248 live responses",
+      "updated_at": "2026-12-21T00:21:27.714343521+00:00"
     },
     "05d59b63-e73b-49a1-8b54-44ca8f8a144b": {
       "author": "Codex",
@@ -11554,6 +11618,19 @@
       "title": "Use the existing Tempest backend interface",
       "updated_at": "2026-12-19T17:59:01.370322413+00:00"
     },
+    "2691928d-e2fb-4870-885d-eb40534be8c6": {
+      "author": "Codex",
+      "change_id": "2691928d-e2fb-4870-885d-eb40534be8c6",
+      "created_at": "2026-12-21T00:20:16.164595065+00:00",
+      "description": "Drive valid, malformed and unsupported form requests through parsing and non-parsing methods. Compare remaining body bytes and responses.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "action",
+      "status": "completed",
+      "title": "Compare form method selection and unread body side effects",
+      "updated_at": "2026-12-21T00:21:27.481202177+00:00"
+    },
     "26f1f66f-43e6-4946-b647-9be9f9452082": {
       "author": "Robert  Grayson",
       "change_id": "26f1f66f-43e6-4946-b647-9be9f9452082",
@@ -11987,6 +12064,19 @@
       "status": "completed",
       "title": "All ten multipart exports match the upstream inventory in both profiles",
       "updated_at": "2026-12-20T12:00:31.893100844+00:00"
+    },
+    "2f634c5c-b30d-47e6-bb15-030575624ff9": {
+      "author": "Codex",
+      "change_id": "2f634c5c-b30d-47e6-bb15-030575624ff9",
+      "created_at": "2026-12-21T00:18:51.302340471+00:00",
+      "description": "Deliver the same 65 bytes with a 64-byte read threshold. Compare a completed request with HTTP/1.1 chunked transfer awaiting the zero chunk and HTTP/2 DATA awaiting END_STREAM. Assert the response before termination, then check socket reuse without sleeps.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Withhold only the final body marker on order previews",
+      "updated_at": "2026-12-21T00:18:51.302340471+00:00"
     },
     "2f899658-dc77-4360-becc-e9317bfd5c34": {
       "author": "Codex",
@@ -13067,9 +13157,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Check live request size limits across partial reads",
-      "updated_at": "2026-12-21T00:18:19.730779146+00:00"
+      "updated_at": "2026-12-21T00:20:15.851662747+00:00"
     },
     "46e0f934-c763-4486-8c1a-48faffefe833": {
       "author": "Robert  Grayson",
@@ -17493,6 +17583,20 @@
       "title": "Check exact upstream module identities including the Erlang multipart API",
       "updated_at": "2026-12-20T14:43:55.522735751+00:00"
     },
+    "95924c73-5a3a-4b4e-b2ec-74390ea97c66": {
+      "author": "Codex",
+      "change_id": "95924c73-5a3a-4b4e-b2ec-74390ea97c66",
+      "created_at": "2026-12-21T00:20:15.518183981+00:00",
+      "description": "Used a 65-byte read threshold for the 64-byte policy so a complete 65-byte body remains deterministic. All eight upstream traces end 200/413/200/413 and both generated builds match. Fixed length permits recovery, unknown length closes HTTP/1.1, HTTP/2 resets unfinished streams with NO_ERROR. Mix 358/358 and 165/165, Cowboy 3/3 per build.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "496229d508963e4a392d9b4a3da50777a1235c0a"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Match 96 live delivery and recovery responses",
+      "updated_at": "2026-12-21T00:20:16.025732336+00:00"
+    },
     "959c25b2-aa8b-4fc1-b43f-82831d6378fd": {
       "author": "Codex",
       "change_id": "959c25b2-aa8b-4fc1-b43f-82831d6378fd",
@@ -18563,6 +18667,19 @@
       "status": "pending",
       "title": "Use a shared browser cookie jar across alternating Plug implementations",
       "updated_at": "2026-12-20T20:51:00.785324514+00:00"
+    },
+    "ab601c43-a31a-4a93-aafa-72a92ea707b1": {
+      "author": "Codex",
+      "change_id": "ab601c43-a31a-4a93-aafa-72a92ea707b1",
+      "created_at": "2026-12-21T00:21:27.900135399+00:00",
+      "description": "Verify middleware can supply pre-parsed body and query maps before the order handler, including skipped raw bodies and interaction with invalid or oversized input. Compare visible response and downstream reads.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Exercise cached parameters in the typed order pipeline",
+      "updated_at": "2026-12-21T00:21:27.900135399+00:00"
     },
     "abc3a51c-57aa-437c-a75f-9063251148b1": {
       "author": "Codex",
