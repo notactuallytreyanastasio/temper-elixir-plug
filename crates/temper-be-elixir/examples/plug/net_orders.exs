@@ -224,4 +224,86 @@ defmodule NetOrderTest do
              {:reply, "race", 200, ["race"], ["GET"]} => 9
            }
   end
+
+  # std/net cannot set conditional headers. Use an independent HTTP client
+  # to test the public wire contract against both packaged Plug builds.
+  defp exchange(url, verb, body, headers) do
+    method =
+      Map.fetch!(
+        %{
+          "GET" => :get,
+          "HEAD" => :head,
+          "PUT" => :put,
+          "PATCH" => :patch,
+          "POST" => :post,
+          "DELETE" => :delete
+        },
+        verb
+      )
+
+    fields = for {k, v} <- headers, do: {to_charlist(k), to_charlist(v)}
+
+    request =
+      if body == "" do
+        {to_charlist(url), fields}
+      else
+        {to_charlist(url), fields, ~c"application/x-www-form-urlencoded", body}
+      end
+
+    assert {:ok, {{_, status, _}, response, text}} =
+             :httpc.request(method, request, [timeout: 5000, autoredirect: false],
+               body_format: :binary
+             )
+
+    {status, for({k, v} <- response, do: {to_string(k), to_string(v)}), text}
+  end
+
+  test "conditional reads and edits publish only current validators", %{base: base} do
+    {:ok, _} = Application.ensure_all_started(:inets)
+    alias Consumer.OrderBookInputs
+
+    for {id, rows} <- [
+          {"edit", OrderBookInputs.conditional()},
+          {"cache", OrderBookInputs.cache()}
+        ] do
+      Enum.reduce(rows, %{}, fn {_, method, form, condition, status, message, name}, tags ->
+        headers = OrderBookInputs.condition(condition, tags)
+        expected = if method == "HEAD", do: "", else: message
+        assert {^status, fields, ^expected} = exchange(base <> id, method, form, headers)
+        assert {"x-order-audit", id} in fields
+        OrderBookInputs.remember(tags, name, fields)
+      end)
+    end
+  end
+
+  test "only one of eight conditional edits can consume a validator", %{base: base} do
+    {:ok, _} = Application.ensure_all_started(:inets)
+    url = base <> "exclusive"
+    assert {201, fields, "1: seed"} = exchange(url, "POST", "note=seed", [])
+    %{seed: tag} = Consumer.OrderBookInputs.remember(%{}, :seed, fields)
+
+    edits =
+      1..8
+      |> Task.async_stream(
+        fn i ->
+          note = "edit-#{i}"
+
+          {status, fields, text} =
+            exchange(url, "POST", "_method=PATCH&note=" <> note, [{"if-match", tag}])
+
+          assert {"x-effective-method", "PATCH"} in fields
+          refute List.keymember?(fields, "etag", 0)
+          assert text == if(status == 200, do: "2: seed\n" <> note, else: "stale")
+          {status, text}
+        end,
+        max_concurrency: 8,
+        timeout: 10000
+      )
+      |> Enum.map(fn {:ok, result} -> result end)
+
+    assert Enum.frequencies_by(edits, &elem(&1, 0)) == %{200 => 1, 412 => 7}
+    {200, winner} = List.keyfind(edits, 200, 0)
+    assert {200, current, ^winner} = exchange(url, "GET", "", [{"if-none-match", tag}])
+    Consumer.OrderBookInputs.remember(%{seed: tag}, :edited, current)
+  end
 end
