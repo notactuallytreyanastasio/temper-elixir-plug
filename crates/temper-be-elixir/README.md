@@ -1981,6 +1981,9 @@ handler = :lists.nth(i + 1, temper_items(state, hub.handlers))
 Dispatching `1` produces `[1, 2, 3]`. Dispatching `10` on the same hub
 leaves `[1, 2, 3, 10, 11, 12]`. A separate regression also adds an item
 after registration and checks that the first handler sees it.
+Without `let i = i;`, all three handlers read the same loop variable.
+It holds `3` at dispatch, so the two rounds leave
+`[4, 4, 4, 13, 13, 13]` on both the interpreter and Elixir.
 
 This convention applies to a fresh private list builder held in a stable
 field of an unexported class without supertypes. A single registration
