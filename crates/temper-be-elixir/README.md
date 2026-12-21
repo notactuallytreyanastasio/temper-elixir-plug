@@ -2254,9 +2254,52 @@ This works when the compiler sees every call to the private function,
 every argument for that parameter is a known literal or stable binding,
 and the parameter is only invoked directly. A bound callback can be
 passed repeatedly to the same parameter. Pure literals passed to that
-parameter use the same calling convention. Exported functions, indirect
-calls and escaping callbacks remain outside this analysis. Host callbacks
-such as Plug's before-send hook keep their native arity.
+parameter use the same calling convention. Host callbacks such as Plug's
+before-send hook keep their native arity.
+
+### Captured state through an exported callback parameter
+
+The [order producer test](examples/plug/order_client/exports.test.temper)
+records which parts of a file were requested. The producer captures a
+builder and the caller checks its contents after each export.
+
+```temper
+let pulls = [99].toListBuilder();
+let produce(index: Int): Int {
+  pulls.add(index);
+  index
+}
+```
+
+The public function accepts an ordinary producer of arity one. When the
+compiler can trace a named local producer through every call, it emits
+private helpers in the caller's module. Here the helpers live entirely
+in the generated ExUnit module. The producer captures the builder handle
+and receives the current state on every invocation.
+
+```elixir
+produce = fn index, state ->
+  state = temper_list_insert(state, pulls, [index], nil)
+  {index, state}
+end
+```
+
+The generated recursive branch passes the updated state forward.
+
+```elixir
+{result, state} = produce.(index, state)
+next = write.(current, result)
+temper_callback_3_write_next(state, next, temper_wrap((index + 1), 32), count, produce, failed, write)
+```
+
+This specialization handles a single stateful callback parameter on a
+pure module function. Each use of that local producer must pass it to
+the same parameter. The receiving functions may invoke it or forward it
+through other proven module functions, including recursive calls. The
+compiler declines this specialization for callbacks that escape, two
+stateful inputs to one call, optional or bubbling wrappers, and bodies
+with unrelated function calls. Existing private callback handling still
+applies independently.
 
 ### Recovering from a failed callback
 
