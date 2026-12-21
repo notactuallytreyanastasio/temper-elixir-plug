@@ -7880,6 +7880,16 @@
       "to_change_id": "6b86ac62-776f-4835-8154-c25622154f05",
       "weight": 1.0
     },
+    "aeac24bb3acd93c2823a": {
+      "author": "Codex",
+      "created_at": "2026-12-21T05:04:06.350153039+00:00",
+      "edge_id": "aeac24bb3acd93c2823a",
+      "edge_type": "leads_to",
+      "from_change_id": "3121472a-3ef3-45e1-b923-39b7bdbadab5",
+      "rationale": "Check how transport field handling affects other middleware",
+      "to_change_id": "f20713d7-ac9c-4d0b-920e-4864a492ff7a",
+      "weight": 1.0
+    },
     "aef2dee6d2636f17251a": {
       "author": "Codex",
       "created_at": "2026-12-20T20:42:58.111568685+00:00",
@@ -9128,6 +9138,16 @@
       "from_change_id": "c0079cc6-f386-4189-ba74-01ec399e524d",
       "rationale": "Handle raw bytes without converting them to Temper strings",
       "to_change_id": "07bf1fc0-4d2e-422c-8994-13a7bccbea0e",
+      "weight": 1.0
+    },
+    "ccf053af3ae2e3f433a1": {
+      "author": "Codex",
+      "created_at": "2026-12-21T05:04:05.274259521+00:00",
+      "edge_id": "ccf053af3ae2e3f433a1",
+      "edge_type": "leads_to",
+      "from_change_id": "75089fb9-1edf-4b2e-9922-541e42df458a",
+      "rationale": "Separate header coalescing from matching policy",
+      "to_change_id": "dfa67765-8507-4cb5-81d3-c866e4487302",
       "weight": 1.0
     },
     "ccf4fb274e3c0ca45e9b": {
@@ -11378,6 +11398,16 @@
       "from_change_id": "2dcfc673-d3bd-4831-a219-4a2ba374b7ce",
       "rationale": "Avoid scheduling overhead and reentrant calls to the same server.",
       "to_change_id": "14d32af1-7455-48c9-adca-ad930e24c4bd",
+      "weight": 1.0
+    },
+    "fe4979479fcd7790328c": {
+      "author": "Codex",
+      "created_at": "2026-12-21T05:04:05.656818193+00:00",
+      "edge_id": "fe4979479fcd7790328c",
+      "edge_type": "leads_to",
+      "from_change_id": "dfa67765-8507-4cb5-81d3-c866e4487302",
+      "rationale": "Verify response shapes against pinned Plug and replacement",
+      "to_change_id": "3121472a-3ef3-45e1-b923-39b7bdbadab5",
       "weight": 1.0
     },
     "fe4a6d41482b8c31c0c3": {
@@ -14280,6 +14310,20 @@
       "status": "completed",
       "title": "Keep cookie wire values separate from the original visible terms",
       "updated_at": "2026-12-20T01:45:12.713954553+00:00"
+    },
+    "3121472a-3ef3-45e1-b923-39b7bdbadab5": {
+      "author": "Codex",
+      "change_id": "3121472a-3ef3-45e1-b923-39b7bdbadab5",
+      "created_at": "2026-12-21T05:04:05.511389360+00:00",
+      "description": "19 host and 19 native adapter checks plus 4 reference, 6 precompiled and 24 Mix checks passed on cached builds. Two matching static tags returned 304 via Plug.Test but 200 on both live protocols. The catalog returned 304 in both. Updated matrix to 1392 static and 420 conditional catalog requests. Full suite remains outstanding.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "2d6341698ee17a017e2d4a4896d1ff3b9d8374b8"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "384 extra wire requests confirm static and catalog behavior on both protocols",
+      "updated_at": "2026-12-21T05:04:06.028585267+00:00"
     },
     "313bc9b2-685b-4c55-865d-72771dbcb413": {
       "author": "Codex",
@@ -18437,9 +18481,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Test conditional requests with repeated headers on live transports",
-      "updated_at": "2026-12-21T05:01:00.951122376+00:00"
+      "updated_at": "2026-12-21T05:04:05.810899203+00:00"
     },
     "752a668c-389b-42b6-9ac5-6c8eda2550f2": {
       "author": "Codex",
@@ -24889,6 +24933,19 @@
       "title": "Port Plug.Conn.Cookies.encode and integrate generated cookie output in response delivery",
       "updated_at": "2026-12-20T01:26:05.204720800+00:00"
     },
+    "dfa67765-8507-4cb5-81d3-c866e4487302": {
+      "author": "Codex",
+      "change_id": "dfa67765-8507-4cb5-81d3-c866e4487302",
+      "created_at": "2026-12-21T05:04:05.124892178+00:00",
+      "description": "Keep separate expectations for Plug.Test and Cowboy in the static matrix. Catalog list semantics should match across adapters. Check duplicate tags, order, alternate representations, ranges, framing and subsequent reads.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Exercise repeated validator fields with the same observed tags across adapters",
+      "updated_at": "2026-12-21T05:04:05.124892178+00:00"
+    },
     "e00acb8e-83db-409e-811d-0a89f39916c2": {
       "author": "Codex",
       "change_id": "e00acb8e-83db-409e-811d-0a89f39916c2",
@@ -26043,6 +26100,19 @@
       "status": "completed",
       "title": "Whole-package comparison prototype repeated exactly with 18 lean and zero metadata matches",
       "updated_at": "2026-12-20T14:45:43.575051843+00:00"
+    },
+    "f20713d7-ac9c-4d0b-920e-4864a492ff7a": {
+      "author": "Codex",
+      "change_id": "f20713d7-ac9c-4d0b-920e-4864a492ff7a",
+      "created_at": "2026-12-21T05:04:06.181341805+00:00",
+      "description": "Verify comma-separated and repeated forwarding fields on the loopback proxy fixture. Check selected scheme, client IP, port, URL, HSTS and redirect decisions. Cover malformed entries and IPv6 plus a direct request that ignores proxy metadata.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Exercise forwarded header chains across native and live transports",
+      "updated_at": "2026-12-21T05:04:06.181341805+00:00"
     },
     "f28ea0b7-23e1-4bf7-a8f0-bf8346a226aa": {
       "author": "Codex",
