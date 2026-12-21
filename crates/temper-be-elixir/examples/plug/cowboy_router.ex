@@ -71,12 +71,16 @@ defmodule EchoRouter do
 
   defp proxy(conn, _), do: conn
 
+  def report_origin(%{script_name: ["edge"], path_info: ["protected", id]} = conn, _) do
+    # Fixed loopback fixture credentials. SSL has already run before forwarding.
+    case Plug.BasicAuth.basic_auth(conn, username: "fixture", password: "test:upload", realm: "Uploads") do
+      %{halted: true} = challenge -> challenge
+      authorized -> receive_upload(authorized, id)
+    end
+  end
+
   def report_origin(%{script_name: ["edge"], path_info: ["upload", id]} = conn, _) do
-    observer = Keyword.fetch!(conn.assigns.router_opts, :upload_observer)
-    send(observer, {:upload_read, id})
-    {:ok, bytes, conn} = read_body(conn)
-    send(observer, {:upload_delivered, id, conn.method, Plug.Conn.request_url(conn), bytes})
-    conn |> send_resp(201, bytes) |> halt()
+    receive_upload(conn, id)
   end
 
   def report_origin(conn, _) do
@@ -85,6 +89,14 @@ defmodule EchoRouter do
     |> put_resp_header("x-mount", Enum.join(conn.script_name, "/"))
     |> send_resp(200, [conn.method, " ", Plug.Conn.request_url(conn)])
     |> halt()
+  end
+
+  defp receive_upload(conn, id) do
+    observer = Keyword.fetch!(conn.assigns.router_opts, :upload_observer)
+    send(observer, {:upload_read, id})
+    {:ok, bytes, conn} = read_body(conn)
+    send(observer, {:upload_delivered, id, conn.method, Plug.Conn.request_url(conn), bytes})
+    conn |> send_resp(201, bytes) |> halt()
   end
 
   defp trace_parser(%{path_info: ["items", _], query_string: "pause=yes"} = conn, _) do

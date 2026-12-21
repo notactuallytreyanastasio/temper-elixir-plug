@@ -1698,6 +1698,45 @@ defmodule CowboyHTTPTest do
     [assets: Plug.Static.init(at: "/assets", from: dir, gzip: true)]
   end
 
+  # The HTTP/1.1 body is still outstanding. Close that socket without
+  # writing it. HTTP/2 can continue on a new stream after the reset.
+  defp withheld(nil, exchange, state, method, path, headers, status) do
+    exchange.(method, path, headers, :withheld, status, state)
+  end
+
+  defp withheld(connect, _, state, method, path, headers, status) do
+    {fields, body, _} = connect.(fn initial, send_request ->
+      send_request.(method, path, headers, "", status, initial)
+    end)
+    {fields, body, state}
+  end
+
+  defp check_challenge(fields) do
+    assert (for {"www-authenticate", value} <- fields, do: value) == [~s(Basic realm="Uploads")]
+    assert {"strict-transport-security", "max-age=600; includeSubDomains"} in fields
+    refute List.keymember?(fields, "location", 0)
+    assert {"content-length", "12"} in fields
+  end
+
+  defp challenge_uploads(connect, exchange, initial, method, path, headers) do
+    invalid = [
+      [],
+      [{"authorization", "Bearer fixture"}],
+      [{"authorization", "Basic !!!"}],
+      [{"authorization", "Basic " <> Base.encode64("fixture")}],
+      [{"authorization", "Basic " <> Base.encode64("fixture:wrong")}]
+    ]
+
+    Enum.reduce(invalid, initial, fn auth, state ->
+      {fields, "Unauthorized", next} =
+        withheld(connect, exchange, state, method, path, auth ++ headers, 401)
+      check_challenge(fields)
+      refute_received {:upload_read, _}
+      refute_received {:upload_delivered, _, _, _, _}
+      next
+    end)
+  end
+
   # A 307 leaves replay to the client. For partial requests the HTTP/1.1
   # client finishes the declared body and the HTTP/2 client checks the reset.
   defp replay_uploads(initial, exchange, fresh_http1) do
@@ -1707,14 +1746,15 @@ defmodule CowboyHTTPTest do
     plain = [{"x-forwarded-proto", "http"} | edge]
 
     for method <- ["POST", "PATCH"],
-        mode <- [:complete, :partial, :expect, :expect_stream],
+        mode <- [:complete, :partial, :expect, :expect_stream, :protected],
         reduce: initial do
       state ->
         id = "#{method}-#{mode}"
-        path = "/edge/upload/#{id}?name=a%2Fb&name=a+b"
+        route = if mode == :protected, do: "protected", else: "upload"
+        path = "/edge/#{route}/#{id}?name=a%2Fb&name=a+b"
         url = origin <> path
         bytes = id <> :binary.copy(:erlang.list_to_binary(Enum.to_list(0..255)), 32)
-        expect = mode in [:expect, :expect_stream]
+        expect = mode in [:expect, :expect_stream, :protected]
         framing =
           cond do
             mode != :expect_stream -> [{"content-length", Integer.to_string(byte_size(bytes))}]
@@ -1734,21 +1774,24 @@ defmodule CowboyHTTPTest do
               <<prefix::binary-size(13), tail::binary>> = bytes
               exchange.(method, path, plain ++ headers, {:partial, prefix, tail}, 307, state)
 
-            _ when not is_nil(fresh_http1) ->
-              # The declared HTTP/1.1 body is still outstanding. Close this
-              # socket without writing it and replay on the persistent one.
-              fresh_http1.(fn initial, send_request ->
-                send_request.(method, path, plain ++ headers, "", 307, initial)
-              end)
-
             _ ->
-              exchange.(method, path, plain ++ headers, :withheld, 307, state)
+              withheld(fresh_http1, exchange, state, method, path, plain ++ headers, 307)
           end
 
         assert (for {"location", value} <- redirect, do: value) == [url]
         refute List.keymember?(redirect, "strict-transport-security", 0)
+        refute List.keymember?(redirect, "www-authenticate", 0)
         refute_received {:upload_read, _}
         refute_received {:upload_delivered, _, _, _, _}
+
+        {headers, state} =
+          if mode == :protected do
+            state = challenge_uploads(fresh_http1, exchange, state, method, path, secure ++ headers)
+            auth = {"authorization", "Basic " <> Base.encode64("fixture:test:upload")}
+            {[auth | headers], state}
+          else
+            {headers, state}
+          end
 
         replay =
           if expect do
@@ -1765,8 +1808,19 @@ defmodule CowboyHTTPTest do
         {sent, ^bytes, state} = exchange.(method, path, secure ++ headers, replay, 201, state)
         assert {"strict-transport-security", "max-age=600; includeSubDomains"} in sent
         refute List.keymember?(sent, "location", 0)
+        refute List.keymember?(sent, "www-authenticate", 0)
         unless expect, do: assert_received({:upload_read, ^id})
         assert_received {:upload_delivered, ^id, ^method, ^url, ^bytes}
+
+        state =
+          if mode == :protected do
+            # A successful request must not authorize the next one on this socket.
+            {fields, "Unauthorized", next} = exchange.("GET", path, secure, "", 401, state)
+            check_challenge(fields)
+            next
+          else
+            state
+          end
 
         {_, "GET https://shop.example.org/edge/done", state} =
           exchange.("GET", "/edge/done", secure, "", 200, state)
