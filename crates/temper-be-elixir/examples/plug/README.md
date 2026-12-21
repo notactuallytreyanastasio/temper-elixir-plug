@@ -1256,11 +1256,34 @@ the payload and check the 201 and subsequent GET. The HTTP/2 client
 returns connection credit for consumed response bytes so that successive
 echoes can cross the initial 65,535-byte receive window.
 
-Each build runs eight sequences per protocol and transport. Across all
+The unprotected route runs eight sequences per build, protocol and transport. Across all
 three builds, **288 final responses** comprise 96 redirects, 96 successful
 replays and 96 follow-up reads. The 48 interim Continue responses are
 counted separately. There are 12 persistent connections and 24 additional
 HTTP/1.1 connections for redirects with an outstanding body.
+
+#### Authentication before upload reads
+
+The protected fixture adds `Plug.BasicAuth` after `Plug.SSL` on the
+`/edge/protected` mount. Each POST and PATCH sequence sends
+`Expect: 100-continue` and a declared length. The client waits for the
+server before sending any bytes.
+
+| Request | Response | Handler effect |
+| --- | --- | --- |
+| Forwarded HTTP without credentials | 307 with Location and no challenge | No read |
+| Forwarded HTTPS with missing credentials, Bearer, invalid Base64, no separator or wrong password | 401 with `Unauthorized`, one `Basic realm="Uploads"` challenge and HSTS | No read or Continue |
+| Valid fixture credentials with a colon in the password | 100 then 201 with HSTS and no challenge | One read and one delivery of the original bytes |
+| GET on the same connection without credentials | 401 with the same challenge | No credentials carried over |
+| GET of the public endpoint | 200 with the expected absolute URL | No duplicate upload |
+
+There are **216 additional final responses** across 24 sequences.
+These include 24 redirects, 120 rejected uploads, 24 successful uploads,
+24 subsequent challenges and 24 public reads. The 24 interim Continue
+responses are separate. HTTP/1.1 uses 72 additional short-lived sockets
+for requests with outstanding bodies. The successful requests and
+follow-ups reuse the persistent replay connections. The test credentials
+are fixed loopback data.
 
 ### Static files over Cowboy
 
