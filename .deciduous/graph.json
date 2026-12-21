@@ -3050,6 +3050,16 @@
       "to_change_id": "4cdac087-7069-4409-a1fe-0b84332160d9",
       "weight": 1.0
     },
+    "521337b3ce4c22dd8a21": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:18:19.139645382+00:00",
+      "edge_id": "521337b3ce4c22dd8a21",
+      "edge_type": "leads_to",
+      "from_change_id": "932ad2c6-b7b0-4e12-bcc1-05cf691d48de",
+      "rationale": "Upstream traces and test adapter maps match",
+      "to_change_id": "55e7d5cb-5782-4d26-abe4-5f6d07856604",
+      "weight": 1.0
+    },
     "5257c0eb271a602b41f7": {
       "author": "Codex",
       "created_at": "2026-12-20T15:51:08.205245164+00:00",
@@ -5570,6 +5580,16 @@
       "to_change_id": "3c3e1f45-fd50-44da-b591-d8dec56dc80a",
       "weight": 1.0
     },
+    "92361d76949a993b8946": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:18:19.876231118+00:00",
+      "edge_id": "92361d76949a993b8946",
+      "edge_type": "leads_to",
+      "from_change_id": "55e7d5cb-5782-4d26-abe4-5f6d07856604",
+      "rationale": "Live 413 behavior depends on body delivery",
+      "to_change_id": "46d60fca-8ee3-4d04-829d-66a8abd2c285",
+      "weight": 1.0
+    },
     "926d8526feaaa49c2d54": {
       "author": "Codex",
       "created_at": "2026-12-20T03:32:52.611964219+00:00",
@@ -8018,6 +8038,16 @@
       "from_change_id": "6f2c15b6-5ff4-4dbf-924d-5d26bb47a824",
       "rationale": "The paired pipelines verify overwritten keys, missing keys and explicit nil and false values after lowering.",
       "to_change_id": "790c482d-2838-4363-984f-c5e48aa86563",
+      "weight": 1.0
+    },
+    "d9662e6ff72484c0f819": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:16:39.600094535+00:00",
+      "edge_id": "d9662e6ff72484c0f819",
+      "edge_type": "leads_to",
+      "from_change_id": "fe2aaf94-a8bb-44fb-b235-b58c51243d4c",
+      "rationale": "Compare observable form handling across both connection implementations",
+      "to_change_id": "932ad2c6-b7b0-4e12-bcc1-05cf691d48de",
       "weight": 1.0
     },
     "d96bee8fe655509fa3b3": {
@@ -13028,6 +13058,19 @@
       "title": "Check nested iodata and binary response delivery over Cowboy",
       "updated_at": "2026-12-20T20:56:53.866822023+00:00"
     },
+    "46d60fca-8ee3-4d04-829d-66a8abd2c285": {
+      "author": "Codex",
+      "change_id": "46d60fca-8ee3-4d04-829d-66a8abd2c285",
+      "created_at": "2026-12-21T00:18:19.730779146+00:00",
+      "description": "Compare the same oversized form sent in a complete read and in a non-final prefix with bounded read_length. Check error responses, audit callbacks and follow-up requests on persistent connections. Cowboy can finish a whole body before the adapter checks remaining length.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Check live request size limits across partial reads",
+      "updated_at": "2026-12-21T00:18:19.730779146+00:00"
+    },
     "46e0f934-c763-4486-8c1a-48faffefe833": {
       "author": "Robert  Grayson",
       "change_id": "46e0f934-c763-4486-8c1a-48faffefe833",
@@ -13902,6 +13945,20 @@
       "status": "completed",
       "title": "Verify telemetry through generated and upstream response delivery",
       "updated_at": "2026-12-20T03:50:37.629449658+00:00"
+    },
+    "55e7d5cb-5782-4d26-abe4-5f6d07856604": {
+      "author": "Codex",
+      "change_id": "55e7d5cb-5782-4d26-abe4-5f6d07856604",
+      "created_at": "2026-12-21T00:18:13.075608998+00:00",
+      "description": "Mix passed 358 host and 165 native checks. Reran both form suites after adding media cases. Both live VMs passed 3/3 with 27 POSTs per connection across two adapters, HTTP/1.1 and HTTP/2, cleartext and TLS. Missing Content-Type ignores the body, unsupported types produce 415. Invalid query wins before bad form. Test adapter alone establishes 413.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "54a54a37b481254b3c6326726844102a0492ed5c"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Match 32 adapter cases and 648 Cowboy note responses",
+      "updated_at": "2026-12-21T00:18:19.600252971+00:00"
     },
     "5643e4a2-8b56-4eea-8f41-bc7d88e3a16d": {
       "author": "Codex",
@@ -17321,6 +17378,20 @@
       "status": "completed",
       "title": "Use exported nominal types in stateless function signatures",
       "updated_at": "2026-12-20T17:15:34.467590832+00:00"
+    },
+    "932ad2c6-b7b0-4e12-bcc1-05cf691d48de": {
+      "author": "Codex",
+      "change_id": "932ad2c6-b7b0-4e12-bcc1-05cf691d48de",
+      "created_at": "2026-12-21T00:16:36.605968250+00:00",
+      "description": "Exercise the Temper policy through both test adapters and live Cowboy sockets. Keep request decoding in Plug. Project only binary values to nullable text and compare original maps, merged params, responses, errors and callback side effects against upstream.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "d0eda54fc75c3375de01f32e7ff93f532f9b0585"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Compare typed note previews before and after parameter merging",
+      "updated_at": "2026-12-21T00:16:36.605968250+00:00"
     },
     "942deca1-00d3-495c-8650-f2895421e9d9": {
       "author": "Codex",
@@ -22582,9 +22653,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Drive a typed Temper request through form body and query precedence",
-      "updated_at": "2026-12-21T00:13:00.989430800+00:00"
+      "updated_at": "2026-12-21T00:18:19.385699052+00:00"
     },
     "fe50e16c-c23c-4e47-85cf-a537f370f181": {
       "author": "Codex",
