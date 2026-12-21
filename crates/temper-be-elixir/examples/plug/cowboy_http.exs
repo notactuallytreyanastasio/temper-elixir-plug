@@ -325,6 +325,11 @@ case System.argv() do
         path = Keyword.fetch!(conn.assigns.listener, :export_path)
 
         case failure do
+          "direct" ->
+            conn
+            |> orders.audit_order("corrected")
+            |> Consumer.OrderDeliveryInputs.deliver(orders, api, mode, path)
+
           "swap" ->
             # A callback cannot redirect Cowboy's response to the test adapter.
             client = Module.concat(plug, Test)
@@ -334,13 +339,13 @@ case System.argv() do
             conn
             |> orders.audit_order("corrected")
             |> api.register_before_send(&Consumer.OrderDeliveryInputs.swap(&1, replacement, api, status))
-            |> export_body(api, mode, path)
+            |> Consumer.OrderDeliveryInputs.deliver(orders, api, mode, path)
 
           "repair" ->
             conn
             |> orders.audit_order("corrected")
             |> Consumer.OrderDeliveryInputs.repair(api, mode)
-            |> export_body(api, mode, path)
+            |> Consumer.OrderDeliveryInputs.deliver(orders, api, mode, path)
 
           _ ->
             export_retry(conn, api, orders, mode, failure, path)
@@ -356,7 +361,9 @@ case System.argv() do
         try do
           case failure do
             "header" ->
-              export_body(orders.audit_order(conn, "bad\nvalue"), api, mode, path)
+              conn
+              |> orders.audit_order("bad\nvalue")
+              |> Consumer.OrderDeliveryInputs.deliver(orders, api, mode, path)
 
             reason when reason in ["state", "cookie"] ->
               oversized = api.put_resp_cookie(conn, "overflow", String.duplicate("a", 4097))
@@ -366,10 +373,12 @@ case System.argv() do
                   do: api.register_before_send(oversized, &api.resp(&1, 409, "replacement")),
                   else: oversized
 
-              export_body(pending, api, mode, path)
+              Consumer.OrderDeliveryInputs.deliver(pending, orders, api, mode, path)
 
             "missing" ->
-              export_body(orders.audit_order(conn, "original"), api, mode, path <> ".missing")
+              conn
+              |> orders.audit_order("original")
+              |> Consumer.OrderDeliveryInputs.deliver(orders, api, mode, path <> ".missing")
           end
         rescue
           error ->
@@ -384,21 +393,9 @@ case System.argv() do
             conn
             |> api.put_resp_header("x-recovered", failure)
             |> orders.audit_order("corrected")
-            |> export_body(api, mode, path)
+            |> Consumer.OrderDeliveryInputs.deliver(orders, api, mode, path)
         end
       end
-
-      defp export_body(conn, api, "response", _), do: api.send_resp(conn, 200, "initial")
-
-      defp export_body(conn, api, "chunks", _) do
-        started = api.send_chunked(conn, 200)
-        {:ok, first} = api.chunk(started, [<<0>>, [255, 1]])
-        {:ok, last} = api.chunk(first, <<128, 2, 3>>)
-        last
-      end
-
-      defp export_body(conn, api, "file", path), do: api.send_file(conn, 200, path)
-      defp export_body(conn, api, "range", path), do: api.send_file(conn, 206, path, 1, 3)
 
       match "/orders/:implementation/:label" do
         {plug, api, orders} = services(implementation)
@@ -1005,11 +1002,18 @@ defmodule CowboyHTTPTest do
           method <- ["HEAD", "GET"],
           do: {mode, failure, method}
 
-    Enum.map_reduce(rows, state, fn {mode, failure, method}, state ->
+    direct =
+      for mode <- ["response", "tail", "unknown"], method <- ["HEAD", "GET"],
+        do: {mode, "direct", method}
+
+    Enum.map_reduce(direct ++ rows, state, fn {mode, failure, method}, state ->
       path = "/export/#{implementation}/#{mode}/#{failure}"
 
       {status, expected} =
         case {mode, failure} do
+          {"response", "direct"} -> {200, "initial"}
+          {"tail", "direct"} -> {206, <<128, 2, 3>>}
+          {"unknown", "direct"} -> {404, "unknown export"}
           {"response", "swap"} -> {201, "callback"}
           {"response", "repair"} -> {202, "repaired"}
           {"range", _} -> {206, <<255, 1, 128>>}
@@ -1023,6 +1027,7 @@ defmodule CowboyHTTPTest do
 
       {source, repairs, cookies, retries} =
         case failure do
+          "direct" -> {[], [], [], []}
           "swap" -> {["callback"], [], [], []}
           "repair" -> {[], [mode], ["export=ready; path=/; HttpOnly"], []}
           _ -> {[], [], [], [failure]}
