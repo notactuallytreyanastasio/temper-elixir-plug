@@ -810,6 +810,16 @@
       "to_change_id": "8c308501-7696-4c38-8d93-16363e4a396d",
       "weight": 1.0
     },
+    "138117b0f3c2703ab457": {
+      "author": "Codex",
+      "created_at": "2026-12-21T01:06:32.777390516+00:00",
+      "edge_id": "138117b0f3c2703ab457",
+      "edge_type": "leads_to",
+      "from_change_id": "f99b4b14-50cb-4c34-96bf-0823a7fb267c",
+      "rationale": "Preserve startup effects and share only selected scalar fields",
+      "to_change_id": "7715f3e8-c7cd-4184-88ab-6a86cfa79a46",
+      "weight": 1.0
+    },
     "139c5537fc32bc8caeca": {
       "author": "Codex",
       "created_at": "2026-12-20T08:06:28.084884589+00:00",
@@ -1138,6 +1148,16 @@
       "from_change_id": "be8c2606-e178-49d8-9d19-210ccf2b78d8",
       "rationale": "The first-match benchmark exposed a separate unconditional length traversal",
       "to_change_id": "c3432604-9dee-4a47-a934-c682eaade5f8",
+      "weight": 1.0
+    },
+    "1d8eac99e80848e47d2d": {
+      "author": "Codex",
+      "created_at": "2026-12-21T01:08:45.400258384+00:00",
+      "edge_id": "1d8eac99e80848e47d2d",
+      "edge_type": "leads_to",
+      "from_change_id": "7715f3e8-c7cd-4184-88ab-6a86cfa79a46",
+      "rationale": "Confirm production effects, test-only classes, filtered execution and counter boundaries",
+      "to_change_id": "e187e056-4680-4d7d-84cf-46915133802c",
       "weight": 1.0
     },
     "1dc1d8e9c7ec11436bcd": {
@@ -4758,6 +4778,16 @@
       "from_change_id": "1e751640-7f95-4096-8d08-94827789b286",
       "rationale": "Avoid allocating transport closures or converting atoms to strings at runtime",
       "to_change_id": "362eb52f-3e06-484c-9c22-991c6280545c",
+      "weight": 1.0
+    },
+    "782a3d8faf23651972d0": {
+      "author": "Codex",
+      "created_at": "2026-12-21T01:08:45.926985750+00:00",
+      "edge_id": "782a3d8faf23651972d0",
+      "edge_type": "leads_to",
+      "from_change_id": "e187e056-4680-4d7d-84cf-46915133802c",
+      "rationale": "Extend the initialization guarantee across module boundaries",
+      "to_change_id": "d3d438ce-89d0-456b-8fef-a39d237383a7",
       "weight": 1.0
     },
     "78af4f9f2f1fed30d1e1": {
@@ -16338,6 +16368,19 @@
       "title": "Restrict ordered map parameters to private direct calls with known inputs",
       "updated_at": "2026-12-20T06:28:52.362715702+00:00"
     },
+    "7715f3e8-c7cd-4184-88ab-6a86cfa79a46": {
+      "author": "Codex",
+      "change_id": "7715f3e8-c7cd-4184-88ab-6a86cfa79a46",
+      "created_at": "2026-12-21T01:06:32.613799326+00:00",
+      "description": "Capture the result of the existing temper_main call once. Project only slots read or written transitively by tests before embedding them as an Elixir module attribute. Merge test-only literals in setup_all after declaring local modules. Keep independent cases native.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Initialize ordered ExUnit cases from the scalar library snapshot",
+      "updated_at": "2026-12-21T01:06:32.613799326+00:00"
+    },
     "7740849b-4be8-43dc-b40d-a3cbb2bfb694": {
       "author": "Codex",
       "change_id": "7740849b-4be8-43dc-b40d-a3cbb2bfb694",
@@ -21476,6 +21519,19 @@
       "title": "Verify request and response prepend operations across adapters and states",
       "updated_at": "2026-12-20T00:59:39.179535956+00:00"
     },
+    "d3d438ce-89d0-456b-8fef-a39d237383a7": {
+      "author": "Codex",
+      "change_id": "d3d438ce-89d0-456b-8fef-a39d237383a7",
+      "created_at": "2026-12-21T01:08:45.795829998+00:00",
+      "description": "Work toward modules parity. Check that later bump calls update the owner while imported calls remains the initial snapshot. Keep explicit per-run isolation and observe setup order across shared dependencies.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Preserve imported scalar snapshots when a dependency mutates its own state",
+      "updated_at": "2026-12-21T01:08:45.795829998+00:00"
+    },
     "d497e2ea-737c-4231-b8bb-d57eee43abe1": {
       "author": "Codex",
       "change_id": "d497e2ea-737c-4231-b8bb-d57eee43abe1",
@@ -22084,6 +22140,20 @@
       "status": "pending",
       "title": "Generate connected class wrappers around opaque host values",
       "updated_at": "2026-12-20T23:52:58.991209690+00:00"
+    },
+    "e187e056-4680-4d7d-84cf-46915133802c": {
+      "author": "Codex",
+      "change_id": "e187e056-4680-4d7d-84cf-46915133802c",
+      "created_at": "2026-12-21T01:08:45.277348083+00:00",
+      "description": "61db8fc handles test constants, 41829a2 initializes ordered cases once. All 94 inventory entries matched expectations with 82 interpreter matches and nine gaps. Three focused CLI cases passed including two randomized seeds. Host 375 and native 182 passed with warnings as errors, including a generated counter test across 399, 400, 503 and 204. Clippy and formatting passed.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "1ec33848745bd4a68be20bac5dac7afaecdf9275"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Match reach and run generated order tests against both Plug consumers",
+      "updated_at": "2026-12-21T01:08:45.658947180+00:00"
     },
     "e1c41ee5-b556-4943-a004-4720705c4032": {
       "author": "Codex",
@@ -23431,9 +23501,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Share initialized library state with native ExUnit where tests observe it",
-      "updated_at": "2026-12-21T01:04:18.058688627+00:00"
+      "updated_at": "2026-12-21T01:08:45.527580808+00:00"
     },
     "fa34d787-775f-4230-9f15-829cbf9cc04e": {
       "author": "Codex",
