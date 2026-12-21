@@ -152,7 +152,8 @@ defp cache(conn, opts, path, stat) do
         |> Conn.put_resp_header("cache-control", opts.et_cache)
         |> Conn.put_resp_header("etag", tag)
 
-      {conn, tag in Conn.get_req_header(conn, "if-none-match")}
+      validators = Conn.get_req_header(conn, "if-none-match")
+      {conn, Temper.Portable.match_etag(validators, tag)}
   end
 end
 

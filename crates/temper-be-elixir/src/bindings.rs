@@ -234,6 +234,7 @@ enum Binding {
         delimiter: String,
         variant: String,
         cache: String,
+        match_etag: Option<String>,
         range: String,
         connection: String,
         utils: String,
@@ -4012,6 +4013,7 @@ end"
                 delimiter,
                 variant,
                 cache,
+                match_etag,
                 range,
                 connection,
                 utils,
@@ -4073,6 +4075,20 @@ end"
                     return Err("expected static range with inclusive Int64 endpoints".into());
                 }
                 let portable = |d| format!("{}.{}", self.root, self.names.get(d));
+                let matches_tag = if let Some(name) = match_etag {
+                    let (matcher, _, _, predicate) = exported(name)?;
+                    if !self.p.decls.type_params(matcher).is_empty()
+                        || predicate.params != [sig.result, TypeId::STRING]
+                        || predicate.result != TypeId::BOOLEAN
+                    {
+                        return Err(
+                            "expected static ETag matcher (List<String>, String): Boolean".into(),
+                        );
+                    }
+                    format!("{}(validators, tag)", portable(matcher))
+                } else {
+                    "tag in validators".to_owned()
+                };
                 let code = profile
                     .template(include_str!("static.ex"))
                     .trim_end()
@@ -4081,6 +4097,7 @@ end"
                     .replace("Temper.Portable.static_delimiter", &separators)
                     .replace("Temper.Portable.static_variant", &portable(select))
                     .replace("Temper.Portable.static_cache", &portable(policy))
+                    .replace("Temper.Portable.match_etag(validators, tag)", &matches_tag)
                     .replace("Temper.Portable.static_range", &portable(interval))
                     .replace("Temper.RouterUtils", router_utils)
                     .replace("Temper.Connection", connection)
