@@ -187,9 +187,9 @@ inside branch expressions, nullable callbacks, extensions and
 promises, multiple waiters, repeated awaits and host polling. Both shared
 `std/net` cases match, covering HTTP POST, 404 bodies and connection failure.
 The [typed client](examples/plug/README.md#generated-http-client) passes
-thirteen ExUnit tests on each Plug build, including redirect side effects,
+fourteen ExUnit tests on each Plug build, including redirect side effects,
 empty bodies and HTTPS trust checks. The [order scenarios](examples/plug/README.md#persistent-order-submissions)
-check 119 live requests per build for persistence, rejected writes,
+check 139 live requests per build for form precedence, persistence, rejected writes,
 cache validation and concurrent edits. Of these, 56 use OTP's HTTP client
 to send conditional headers. The [loopback test](tests/net_redirects.py)
 verifies the same 24 requests and eight outcomes for each backend,
