@@ -43,8 +43,9 @@ runs against their own declared logs. `pass (IR only)` checks a compiler
 IR fixture against its expected output. Run the full inventory with
 `TEMPER_REQUIRE_CHECKERS=1 TEMPER_ELIXIR_NET=1 TEMPER_ELIXIR_MIX=1 cargo test -p temper-be-elixir --test functional -- --nocapture`.
 Without loopback access, omit `TEMPER_ELIXIR_NET` to defer the two
-unsupported network fixtures. A changed diagnostic or newly passing case
-requires a matrix update. Runtime mismatches always fail the test.
+HTTP fixtures. The interpreter uses ureq 3.1.2, which ignores `NO_PROXY`.
+Run these tests in an environment with direct access to the local test
+server. Runtime mismatches always fail the test.
 
 ## Mix projects
 
@@ -2024,9 +2025,29 @@ alias Temper.AsyncTurns
 
 Polling drains all ready work and returns the updated state with
 `{:ok, value}`, `:broken` or `:pending`. Keep the returned state for
-subsequent calls. Polling does not wait for external events. Long-lived
-state retains promise entries. External I/O, cross-module scheduling
-and delivery of actor replies through promises remain unverified.
+subsequent calls. Polling can block while a queued HTTP request runs. Long-lived state
+retains promise entries. Cross-module scheduling and delivery of actor
+replies through promises remain unverified.
+
+### HTTP requests with std/net
+
+The [Temper client](examples/plug/net_client.temper) uses a single mutable
+request builder to send a GET and a form POST. Each send snapshots the
+current request. Calling `post` through an alias changes subsequent sends.
+The interpreter and generated Elixir both wait for a response when the
+queued request runs. The host can call `temper_poll` to run those turns.
+
+A response with status 404 resolves normally. A malformed URL or failed
+connection breaks the promise. The response exposes status, optional
+content type and a reusable body promise. A body containing invalid UTF-8
+returns null. The [Cowboy test](examples/plug/net_client.exs) exercises
+these cases against a Plug form parser.
+
+Projects that send HTTP requests use OTP's `:inets` and `:ssl`. Standalone
+scripts start those applications on demand. Requests have a five-second
+connection timeout and a thirty-second request timeout. Responses are
+buffered in memory. The loopback tests cover HTTP. Live HTTPS, redirect
+policies, large bodies and parity on timeout remain unverified.
 
 ### Counter closures
 
