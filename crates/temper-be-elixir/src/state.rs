@@ -340,6 +340,7 @@ impl Effects {
                     | "std/net.type NetRequest.constructor()"
                     | "std/net.type NetRequest.post()"
                     | "std/net.type NetRequest.send()"
+                    | "std/net.getIfNoneMatch()"
                     | "core.awakeUpon()"
                     | "core.getPromiseResultSync()"
                     | "core.type PromiseBuilder.constructor()"

@@ -1350,6 +1350,13 @@ end"#
             .map(|q| q.to_string())
             .unwrap_or_else(|| self.p.name(d).into())
     }
+    fn net_helpers(&self) {
+        self.helpers.borrow_mut().extend([
+            include_str!("net.ex").trim_end(),
+            include_str!("async.ex").trim_end(),
+            include_str!("resolve.ex").trim_end(),
+        ]);
+    }
     // Keep any new CSE temporaries inside the selected expression arm.
     fn lazy(&self, id: NodeId) -> Code {
         let mut lines = vec![];
@@ -2131,6 +2138,18 @@ end"#
                 self.lazy(body)?,
                 self.lazy(fallback)?
             )),
+            CallFunction { callee, args, .. }
+                if self.qname(callee) == "std/net.getIfNoneMatch()"
+                    && let [url, validator] = self.p.nodes.list(args) =>
+            {
+                self.net_helpers();
+                let url = self.eval(*url, lines)?;
+                let validator = self.eval(*validator, lines)?;
+                Ok(format!(
+                    "temper_send({}, {{{url}, nil}}, {validator})",
+                    self.heap
+                ))
+            }
             CallFunction { callee, args, .. } if self.available_function(callee) => {
                 let mut values = self.call_arguments(id, callee, args, lines)?;
                 if let Some(&slot) = self.effects.specialized.get(&id) {
@@ -2376,13 +2395,10 @@ end"#
                         ))
                     }
                     ("std/net.type NetRequest.send()", []) => {
-                        self.helpers.borrow_mut().extend([
-                            include_str!("net.ex").trim_end(),
-                            include_str!("async.ex").trim_end(),
-                            include_str!("resolve.ex").trim_end(),
-                        ]);
+                        self.net_helpers();
                         Ok(format!(
-                            "temper_send({}, {})",
+                            "temper_send({}, Elixir.Map.fetch!({}, {}), nil)",
+                            self.heap,
                             self.heap,
                             self.eval(receiver, lines)?
                         ))

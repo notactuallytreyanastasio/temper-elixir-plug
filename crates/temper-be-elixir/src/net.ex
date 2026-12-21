@@ -1,10 +1,9 @@
-defp temper_send(state, key) do
-  request = Elixir.Map.fetch!(state, key)
+defp temper_send(state, request, validator) do
   promise = make_ref()
   state = Elixir.Map.put(state, promise, {:pending, :queue.new()})
 
   step = fn _, current ->
-    case temper_http(request) do
+    case temper_http(request, validator, 10) do
       {:ok, status, headers, data} ->
         mime = headers["content-type"]
         mime = if is_binary(mime) and Elixir.String.valid?(mime), do: mime
@@ -22,17 +21,16 @@ defp temper_send(state, key) do
   {promise, state}
 end
 
-defp temper_http(request), do: temper_http(request, 10)
-
-defp temper_http({url, post}, remaining) do
+defp temper_http({url, post}, validator, remaining) do
   mime = if post, do: elem(post, 1), else: ""
 
-  with false <- Elixir.String.contains?(url <> mime, ["\r", "\n", <<0>>]),
+  with true <- is_nil(validator) or Elixir.Regex.match?(~r/\A[ -~]+\z/, validator),
+       false <- Elixir.String.contains?(url <> mime, ["\r", "\n", <<0>>]),
        {:ok, %Elixir.URI{scheme: scheme, host: host} = uri}
        when scheme in ["http", "https"] and host not in [nil, ""] <- Elixir.URI.new(url),
        {:ok, _} <- Elixir.Application.ensure_all_started(:inets),
        {:ok, _} <- Elixir.Application.ensure_all_started(:ssl) do
-    case temper_exchange(uri, post) do
+    case temper_exchange(uri, post, validator) do
       {:ok, status, headers, _} when status in 300..399 and status != 304 ->
         # Temper refuses redirects that would resend a request body.
         with true <- remaining > 0,
@@ -40,7 +38,7 @@ defp temper_http({url, post}, remaining) do
              location when is_binary(location) <- headers["location"],
              {:ok, target} <- Elixir.URI.new(location) do
           next = Elixir.URI.merge(uri, target) |> Elixir.URI.to_string()
-          temper_http({next, nil}, remaining - 1)
+          temper_http({next, nil}, nil, remaining - 1)
         else
           _ -> :broken
         end
@@ -55,7 +53,7 @@ end
 
 # A passive socket preserves the status even when the peer drops the body.
 # One response per socket lets us stop reading at the interpreter's limit.
-defp temper_exchange(%{host: host, port: port, userinfo: nil} = uri, post)
+defp temper_exchange(%{host: host, port: port, userinfo: nil} = uri, post, validator)
      when port in 1..65535 do
   transport = if uri.scheme == "https", do: :ssl, else: :gen_tcp
   hostname = Elixir.String.to_charlist(host)
@@ -65,7 +63,7 @@ defp temper_exchange(%{host: host, port: port, userinfo: nil} = uri, post)
 
   with {:ok, socket} <- transport.connect(hostname, port, opts, 5000) do
     try do
-      with :ok <- transport.send(socket, temper_http_request(uri, post)) do
+      with :ok <- transport.send(socket, temper_http_request(uri, post, validator)) do
         conn = {transport, socket, Elixir.System.monotonic_time(:millisecond) + 30000}
         temper_status(conn, 8)
       end
@@ -75,9 +73,9 @@ defp temper_exchange(%{host: host, port: port, userinfo: nil} = uri, post)
   end
 end
 
-defp temper_exchange(_, _), do: :broken
+defp temper_exchange(_, _, _), do: :broken
 
-defp temper_http_request(%{host: host, port: port} = uri, post) do
+defp temper_http_request(%{host: host, port: port} = uri, post, validator) do
   path = if uri.path in [nil, ""], do: "/", else: uri.path
   target = if uri.query, do: [path, "?", uri.query], else: path
   method = if post, do: "POST ", else: "GET "
@@ -111,6 +109,7 @@ defp temper_http_request(%{host: host, port: port} = uri, post) do
     " HTTP/1.1\r\nHost: ",
     authority,
     "\r\nConnection: close\r\n",
+    if(validator, do: ["If-None-Match: ", validator, "\r\n"], else: []),
     payload
   ]
 end
