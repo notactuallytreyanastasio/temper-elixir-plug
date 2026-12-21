@@ -1400,6 +1400,16 @@
       "to_change_id": "b798c957-5f00-4e52-9a0e-27267a936527",
       "weight": 1.0
     },
+    "1fc54e304b4a707a2c0a": {
+      "author": "Codex",
+      "created_at": "2026-12-21T05:01:00.444066798+00:00",
+      "edge_id": "1fc54e304b4a707a2c0a",
+      "edge_type": "leads_to",
+      "from_change_id": "931f825d-6b4c-478a-af27-b60959d6dfaf",
+      "rationale": "Check generated code and observed custom validator responses",
+      "to_change_id": "a025bba8-90b4-45e2-8a6b-58b32fbaa593",
+      "weight": 1.0
+    },
     "1fd5eee5b4658ad76e10": {
       "author": "Codex",
       "created_at": "2026-12-21T02:03:09.476399396+00:00",
@@ -1448,6 +1458,16 @@
       "from_change_id": "02003bd7-a14a-43e9-979c-1206e7e4b1bb",
       "rationale": "Cover application callbacks that bypass the default fold",
       "to_change_id": "f7e52738-bde6-45f3-a22b-e37dfba8c9d4",
+      "weight": 1.0
+    },
+    "218f71267e6208f61f72": {
+      "author": "Codex",
+      "created_at": "2026-12-21T05:01:01.084684660+00:00",
+      "edge_id": "218f71267e6208f61f72",
+      "edge_type": "leads_to",
+      "from_change_id": "a025bba8-90b4-45e2-8a6b-58b32fbaa593",
+      "rationale": "Cover field coalescing at the transport boundary",
+      "to_change_id": "75089fb9-1edf-4b2e-9922-541e42df458a",
       "weight": 1.0
     },
     "21be5675eae181b94211": {
@@ -7418,6 +7438,16 @@
       "from_change_id": "86aef737-9d58-4480-9b0d-2dfd986d2058",
       "rationale": "Verify actual store calls, repeated fetch, opaque values, callback order and cookies on the wire.",
       "to_change_id": "80bb72e6-8ff5-4aa0-855d-14b2b4df43a9",
+      "weight": 1.0
+    },
+    "a4ac8b3558d019f009cb": {
+      "author": "Codex",
+      "created_at": "2026-12-21T05:01:00.093836449+00:00",
+      "edge_id": "a4ac8b3558d019f009cb",
+      "edge_type": "leads_to",
+      "from_change_id": "4dc2edd3-0293-413a-871f-59f9f77d58bb",
+      "rationale": "Share pure selection logic and retain compatibility",
+      "to_change_id": "931f825d-6b4c-478a-af27-b60959d6dfaf",
       "weight": 1.0
     },
     "a572e37140133eb9bf35": {
@@ -15986,9 +16016,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Move static If-None-Match selection into Temper with exact header behavior",
-      "updated_at": "2026-12-21T04:55:52.135278213+00:00"
+      "updated_at": "2026-12-21T05:01:00.598946283+00:00"
     },
     "4df9dff1-6eed-4333-b770-03dd8d18ba69": {
       "author": "Codex",
@@ -18398,6 +18428,19 @@
       "title": "Verified 101 native and 100 host upstream typed exports with all compiled overloads",
       "updated_at": "2026-12-20T14:03:03.946479150+00:00"
     },
+    "75089fb9-1edf-4b2e-9922-541e42df458a": {
+      "author": "Codex",
+      "change_id": "75089fb9-1edf-4b2e-9922-541e42df458a",
+      "created_at": "2026-12-21T05:01:00.951122376+00:00",
+      "description": "Compare repeated If-None-Match against comma values through Cowboy HTTP/1.1 and HTTP/2. Reuse observed gzip and identity tags and contrast static revalidation with catalog semantics. Check follow-up reads and wire framing.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Test conditional requests with repeated headers on live transports",
+      "updated_at": "2026-12-21T05:01:00.951122376+00:00"
+    },
     "752a668c-389b-42b6-9ac5-6c8eda2550f2": {
       "author": "Codex",
       "change_id": "752a668c-389b-42b6-9ac5-6c8eda2550f2",
@@ -20430,6 +20473,19 @@
       "title": "Use exported nominal types in stateless function signatures",
       "updated_at": "2026-12-20T17:15:34.467590832+00:00"
     },
+    "931f825d-6b4c-478a-af27-b60959d6dfaf": {
+      "author": "Codex",
+      "change_id": "931f825d-6b4c-478a-af27-b60959d6dfaf",
+      "created_at": "2026-12-21T05:00:59.941232226+00:00",
+      "description": "Bind an optional non-generic (List<String>, String): Boolean export. The adapter passes raw field values without parsing or splitting. Preserve the inline membership fallback for earlier manifests. Keep the catalog policy separate.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Reuse the Temper static exact matcher for complete If-None-Match fields",
+      "updated_at": "2026-12-21T05:00:59.941232226+00:00"
+    },
     "932ad2c6-b7b0-4e12-bcc1-05cf691d48de": {
       "author": "Codex",
       "change_id": "932ad2c6-b7b0-4e12-bcc1-05cf691d48de",
@@ -21231,6 +21287,20 @@
       "status": "completed",
       "title": "Use Enum.map_join and Enum.reduce for synchronous literal callbacks",
       "updated_at": "2026-12-20T00:23:41.316031288+00:00"
+    },
+    "a025bba8-90b4-45e2-8a6b-58b32fbaa593": {
+      "author": "Codex",
+      "change_id": "a025bba8-90b4-45e2-8a6b-58b32fbaa593",
+      "created_at": "2026-12-21T05:01:00.274075787+00:00",
+      "description": "Rebuilt the CLI and three profiles. Passed 189 interpreter tests, 189 host and 189 native ExUnit tests, 14 static checks on each, 6 precompiled Cowboy and 24 rebuilt Mix consumer checks. Direct CLI checks rejected the wrong matcher signature and compiled the legacy manifest. Used cached dependencies. Full Rust integration and release suites outstanding.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "b874044453b72ea09d120760052f796ebac76370"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Generated static_exact matches repeated fields and rejects combined values",
+      "updated_at": "2026-12-21T05:01:00.752358758+00:00"
     },
     "a06afb2f-8e17-427e-983c-f9beab9e30b9": {
       "author": "Codex",
