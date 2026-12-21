@@ -1170,6 +1170,16 @@
       "to_change_id": "6611c592-ab1d-40a4-94d9-8073a50f53c6",
       "weight": 1.0
     },
+    "1e8bd1771f9fb0a5b395": {
+      "author": "Codex",
+      "created_at": "2026-12-21T01:00:17.856122136+00:00",
+      "edge_id": "1e8bd1771f9fb0a5b395",
+      "edge_type": "leads_to",
+      "from_change_id": "259a675c-9ef6-43e1-a041-294c881bb546",
+      "rationale": "Verify startup traces and real Plug decisions with effects",
+      "to_change_id": "87370c95-7581-460f-8146-de88f840b069",
+      "weight": 1.0
+    },
     "1e9eefe89ba744cfd8d2": {
       "author": "Codex",
       "created_at": "2026-12-21T00:27:35.057543090+00:00",
@@ -5530,6 +5540,16 @@
       "to_change_id": "0214f84b-9e41-4524-af37-b8c11ed853a0",
       "weight": 1.0
     },
+    "8a4777a7e0b1668faed6": {
+      "author": "Codex",
+      "created_at": "2026-12-21T01:00:18.580679872+00:00",
+      "edge_id": "8a4777a7e0b1668faed6",
+      "edge_type": "leads_to",
+      "from_change_id": "87370c95-7581-460f-8146-de88f840b069",
+      "rationale": "Mutable exports block the full modules fixture after fixing the root layout",
+      "to_change_id": "21913c78-ff70-440b-bfe2-26e81e11ad82",
+      "weight": 1.0
+    },
     "8a72fa7e3872913d21da": {
       "author": "Codex",
       "created_at": "2026-12-20T12:16:00.978838313+00:00",
@@ -8528,6 +8548,16 @@
       "from_change_id": "aaf13f8f-ee48-4593-a853-93a7090ce681",
       "rationale": "Avoid raising and catching for every bare key",
       "to_change_id": "32c054f1-b026-48ca-b11c-774bdf9dcc67",
+      "weight": 1.0
+    },
+    "dda35ce237372a296f0b": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:58:02.528704988+00:00",
+      "edge_id": "dda35ce237372a296f0b",
+      "edge_type": "leads_to",
+      "from_change_id": "c553e8b9-a9db-47b6-8238-7accd3a920b5",
+      "rationale": "The two-file reproduction fails before dispatch when root is assumed last",
+      "to_change_id": "259a675c-9ef6-43e1-a041-294c881bb546",
       "weight": 1.0
     },
     "dde4eab394da59e8b433": {
@@ -11581,6 +11611,19 @@
       "title": "48 request correlation scenarios match per Mix consumer",
       "updated_at": "2026-12-20T18:43:06.794857800+00:00"
     },
+    "21913c78-ff70-440b-bfe2-26e81e11ad82": {
+      "author": "Codex",
+      "change_id": "21913c78-ff70-440b-bfe2-26e81e11ad82",
+      "created_at": "2026-12-21T01:00:18.394217450+00:00",
+      "description": "Investigate module-state and modules fixtures. Preserve initialization, snapshot reads and writes across calls without making ordinary modules processes. Distinguish public stateful calls from private slots and verify isolation.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Check exported module state through explicit per-run values",
+      "updated_at": "2026-12-21T01:00:18.394217450+00:00"
+    },
     "21946df8-80f4-4fe2-832d-7c4891921221": {
       "author": "Codex",
       "change_id": "21946df8-80f4-4fe2-832d-7c4891921221",
@@ -11910,6 +11953,19 @@
       "status": "completed",
       "title": "Use the existing Tempest backend interface",
       "updated_at": "2026-12-19T17:59:01.370322413+00:00"
+    },
+    "259a675c-9ef6-43e1-a041-294c881bb546": {
+      "author": "Codex",
+      "change_id": "259a675c-9ef6-43e1-a041-294c881bb546",
+      "created_at": "2026-12-21T00:58:02.369781204+00:00",
+      "description": "A client importing .. must see root exports and run after its initializer. Validate root exports under the existing import rules when later modules exist, and schedule only modules with observable startup expressions. Reject unhandled cross-module mutable state.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Keep the root entry point while emitting clients in frontend order",
+      "updated_at": "2026-12-21T00:58:02.369781204+00:00"
     },
     "2691928d-e2fb-4870-885d-eb40534be8c6": {
       "author": "Codex",
@@ -17231,6 +17287,20 @@
       "title": "Use Tempest coroutine lowering and explicit state for lazy generators",
       "updated_at": "2026-12-20T20:24:20.367230275+00:00"
     },
+    "87370c95-7581-460f-8146-de88f840b069": {
+      "author": "Codex",
+      "change_id": "87370c95-7581-460f-8146-de88f840b069",
+      "created_at": "2026-12-21T01:00:17.618233648+00:00",
+      "description": "3a76068 fixes clients importing a root and preserves initialization order. All 14 import CLI tests pass. Full conformance matches the matrix including 80 interpreter comparisons, two host-specific passes and no network deferrals. Host 373 and native 180 Mix tests pass including 35 key inputs each. The modules case now reaches dependency state validation. imports-library still stops at modules.sum().",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "bcc381294a6783fa6d4619636fbfa5ed6fc34994"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Exercise root imports with order replies and 70 Plug request comparisons",
+      "updated_at": "2026-12-21T01:00:18.044399137+00:00"
+    },
     "87373726-0873-48a8-91a1-73501796667d": {
       "author": "Codex",
       "change_id": "87373726-0873-48a8-91a1-73501796667d",
@@ -20522,9 +20592,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Compare imports-library output for client code spanning modules",
-      "updated_at": "2026-12-21T00:54:39.209437163+00:00"
+      "updated_at": "2026-12-21T01:00:18.210970723+00:00"
     },
     "c5769a0e-6dea-40c7-a2a2-91aa422b687e": {
       "author": "Codex",
