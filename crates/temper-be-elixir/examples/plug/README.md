@@ -204,7 +204,7 @@ archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
 loads the compiled middleware application and runs its 188 generated tests
 plus five [connected order client checks](order_client_cases.exs),
-two [file and chunk delivery checks](order_delivery_cases.exs),
+three [response delivery checks](order_delivery_cases.exs),
 one [idempotency key check](key_policy_cases.exs),
 three [order search checks](order_search_cases.exs),
 four [order form checks](order_form_cases.exs),
@@ -251,7 +251,7 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 188 tests include the same five order client checks, two file and chunk delivery checks, one idempotency key check,
+status overrides for 418 and 998. Its 189 tests include the same five order client checks, three response delivery checks, one idempotency key check,
 three order search checks, four order form checks, one order submission check, eight order state checks, two generated conditional order tests, one generated response counter test, three attachment lifecycle checks, four job actor checks, two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
@@ -2436,9 +2436,8 @@ Upstream, host and native together handle **408 final responses and
 
 The [adapter checks](order_delivery_cases.exs) run GET and HEAD with two
 chunks, a complete six-byte binary file and a three-byte range beginning at
-offset one. The same 22 cases run in both side-by-side consumers and the
-packaged replacement. Each retry starts from an immutable connection saved
-before the failed registration or delivery.
+offset one. The first 22 cases test failures. Each retry starts from an
+immutable connection saved before the failed registration or delivery.
 
 | Failure | Callbacks observed | Result before retry |
 | --- | --- | --- |
@@ -2455,7 +2454,7 @@ chunk bytes on the returned connection. File responses also appear in
 The [Cowboy tests](cowboy_http.exs) exercise the same failure inputs on
 persistent connections. Cowboy checks file metadata even for HEAD.
 The handler recovers from a missing path by selecting the existing file.
-Each response must have one `x-recovered` header naming the failure and
+Each retry must return one `x-recovered` header naming the failure and
 one corrected audit value. No cookie from the failed attempt may reach the client. The next request uses the same connection.
 
 | Delivery | GET body in hexadecimal | Framing on GET and HEAD |
@@ -2464,9 +2463,27 @@ one corrected audit value. No cookie from the failed attempt may reach the clien
 | Whole file | `00 ff 01 80 02 03` | 200 with Content-Length 6 |
 | File range | `ff 01 80` | 206 with Content-Length 3 |
 
+Eight more inputs use the [same callbacks](order_delivery_inputs.exs)
+in the test adapter and on the wire. An inner hook replaces the response
+with status 409 and an oversized cookie. The next hook sees the changed
+state, restores the prepared mode and overwrites the cookie. The audit
+hook still runs. This succeeds in **one send** because Plug validates the
+final state after all hooks have finished.
+
+| Repaired delivery | Status | GET body |
+| --- | --- | --- |
+| Ordinary response | 202 | `repaired` |
+| Two chunks or whole file | 202 | The original six bytes |
+| File range | 206 | The original three bytes |
+
+HEAD keeps the headers and suppresses the body. Each result has one
+`export=ready` cookie, one `x-repaired` header and no retry marker.
+The test adapter must notify the owner exactly once. All 30 inputs run in
+both side-by-side consumers and the packaged replacement.
+
 Each of the eight combinations of listener adapter, protocol and TLS
-setting receives 22 requests per implementation. Across upstream Plug,
-generated host and native builds this adds **528 live responses**,
+setting receives 30 requests per implementation. Across upstream Plug,
+generated host and native builds this adds **720 live responses**,
 separate from the order gate counts above.
 
 ### Order search over Cowboy
