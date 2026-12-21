@@ -2000,6 +2000,16 @@
       "to_change_id": "2af768ad-f048-406d-8f8a-fee4f82bca98",
       "weight": 1.0
     },
+    "2e21def3ac60b40ccc17": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:34:15.552746576+00:00",
+      "edge_id": "2e21def3ac60b40ccc17",
+      "edge_type": "leads_to",
+      "from_change_id": "a82ad6fa-0cd3-482b-a2c4-23cec70fe3ea",
+      "rationale": "The new boundary table isolates compression and ranges. Combine these with cache validators in realistic request sequences.",
+      "to_change_id": "8f676c89-0f03-4d10-90bb-2dcc6fcc3bf1",
+      "weight": 1.0
+    },
     "2e6c1aa32fb0856b1ea8": {
       "author": "Codex",
       "created_at": "2026-12-20T02:10:45.691735429+00:00",
@@ -4698,6 +4708,16 @@
       "from_change_id": "3efa764d-1d29-4fc5-8935-f566f6acbcb8",
       "rationale": "All three built-in parsers have generated boundaries, but reusable interface dispatch is missing.",
       "to_change_id": "cfb7837b-b94d-49c7-be76-14bec788454a",
+      "weight": 1.0
+    },
+    "6c23eeba06039549558a": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:34:14.658670314+00:00",
+      "edge_id": "6c23eeba06039549558a",
+      "edge_type": "leads_to",
+      "from_change_id": "6d05621d-1ca6-4dde-a202-7752eb773dcf",
+      "rationale": "Observed pinned Plug 1.18.1 at the adapter boundary and on real sockets.",
+      "to_change_id": "85b52f6f-1d19-40e3-a257-5c624e31a6b8",
       "weight": 1.0
     },
     "6c2a10c456fe204633f3": {
@@ -8568,6 +8588,16 @@
       "from_change_id": "3418da0e-8233-44d9-a046-b2c72f8fa473",
       "rationale": "Eager operand snapshots alone would execute updates on skipped paths",
       "to_change_id": "3d7aa7fe-57d7-4d82-9c61-5cafc0292dcb",
+      "weight": 1.0
+    },
+    "c3c29723c5b57cecab4f": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:34:14.963080300+00:00",
+      "edge_id": "c3c29723c5b57cecab4f",
+      "edge_type": "leads_to",
+      "from_change_id": "85b52f6f-1d19-40e3-a257-5c624e31a6b8",
+      "rationale": "No backend mismatch found. The divergent adapter and live behavior is covered explicitly.",
+      "to_change_id": "a82ad6fa-0cd3-482b-a2c4-23cec70fe3ea",
       "weight": 1.0
     },
     "c49db134b9bab636b000": {
@@ -17577,9 +17607,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Verify Plug.Static range requests at file boundaries against pinned upstream Plug",
-      "updated_at": "2026-12-21T04:30:09.029316362+00:00"
+      "updated_at": "2026-12-21T04:34:15.095472573+00:00"
     },
     "6d18dffe-1251-4789-8e9f-f84e32af4497": {
       "author": "Codex",
@@ -19040,6 +19070,19 @@
       "title": "Keep shared Temper read policy despite a changed URLENCODED module",
       "updated_at": "2026-12-20T19:56:32.268814131+00:00"
     },
+    "85b52f6f-1d19-40e3-a257-5c624e31a6b8": {
+      "author": "Codex",
+      "change_id": "85b52f6f-1d19-40e3-a257-5c624e31a6b8",
+      "created_at": "2026-12-21T04:34:14.500365315+00:00",
+      "description": "A repeated Range header remains two values in Plug.Test and can select the gzip sidecar. Cowboy combines them into one value which bypasses compression. Keep inverted EOF ranges confined to the adapter tests where GET errors, HEAD suppression and owner notifications can be checked safely.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Distinguish Plug.Test range fields and EOF reads from Cowboy wire behavior",
+      "updated_at": "2026-12-21T04:34:14.500365315+00:00"
+    },
     "86018918-77d7-43ba-ad32-4ad8ad15e048": {
       "author": "Codex",
       "change_id": "86018918-77d7-43ba-ad32-4ad8ad15e048",
@@ -19729,6 +19772,19 @@
       "status": "completed",
       "title": "Verify deferred reduction and final state checks through three Plug send modes",
       "updated_at": "2026-12-19T23:54:44.558795502+00:00"
+    },
+    "8f676c89-0f03-4d10-90bb-2dcc6fcc3bf1": {
+      "author": "Codex",
+      "change_id": "8f676c89-0f03-4d10-90bb-2dcc6fcc3bf1",
+      "created_at": "2026-12-21T04:34:15.427633348+00:00",
+      "description": "Exercise an identity ETag against sidecar responses and vice versa, If-None-Match with ranges, If-Range and versioned URLs. Verify callback timing, 304 framing, subsequent reads and returned byte slices against pinned Plug.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Check conditional range requests across representation changes",
+      "updated_at": "2026-12-21T04:34:15.427633348+00:00"
     },
     "8fd7ead5-307f-4410-bf3a-e07580b1d907": {
       "author": "Codex",
@@ -21175,6 +21231,20 @@
       "status": "completed",
       "title": "Match the 34 upstream reductions on eight unary callbacks",
       "updated_at": "2026-12-20T00:48:32.690063937+00:00"
+    },
+    "a82ad6fa-0cd3-482b-a2c4-23cec70fe3ea": {
+      "author": "Codex",
+      "change_id": "a82ad6fa-0cd3-482b-a2c4-23cec70fe3ea",
+      "created_at": "2026-12-21T04:34:14.827411426+00:00",
+      "description": "Host and native each passed eight static ExUnit tests including all new requests against upstream. Pinned upstream, precompiled Cowboy with the replacement and the Mix-built replacement passed 4, 6 and 18 checks respectively. GET and HEAD across cleartext and TLS on HTTP/1.1 and HTTP/2 verified exact lengths, range fields, compression and bytes. Used cached offline builds. Full release suite pending.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "03840d5aebdb707f3c7041bef9edb0aecf886f00"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verified 34 static inputs per generated profile and 432 live exchanges on 12 connections",
+      "updated_at": "2026-12-21T04:34:15.270251312+00:00"
     },
     "a82ed689-cee1-4eb2-8a47-1c0d1f431baa": {
       "author": "Codex",
