@@ -1,5 +1,26 @@
 defmodule Consumer.OrderFormInputs do
+  @form "application/x-www-form-urlencoded"
+
   def cases do
+    forms = for {q, body, status, message} <- forms(), do: {@form, q, body, status, message}
+
+    forms ++
+      [
+        {nil, "note=query", "note=ignored", 200, "42: query"},
+        {nil, "", "note=ignored", 422, "expected text"},
+        {"text/plain", "note=query", "note=ignored", 415, "unsupported media type"},
+        {@form <> "; charset=UTF-8", "", "note=%E2%98%95", 200, "42: ☕"},
+        {"application/json", "", "{}", 415, "unsupported media type"},
+        {"Application/X-Www-Form-Urlencoded", "", "note=mixed", 200, "42: mixed"},
+        {"bad", "", "note=ignored", 415, "unsupported media type"},
+        {@form <> "; bad", "", "note=recovered", 200, "42: recovered"}
+      ]
+  end
+
+  def headers(nil), do: []
+  def headers(type), do: [{"content-type", type}]
+
+  defp forms do
     boundary = String.duplicate("n", 59)
 
     [

@@ -3,10 +3,13 @@ Code.require_file("order_form_inputs.exs", __DIR__)
 defmodule Consumer.OrderFormTest do
   use ExUnit.Case, async: true
 
-  defp run({client, api, orders}, query, body, path, existing) do
+  defp run({client, api, orders}, query, body, path, existing, media) do
+    request = client.conn(:post, "/notes?" <> query, body)
+
     input =
-      client.conn(:post, "/notes?" <> query, body)
-      |> api.put_req_header("content-type", "application/x-www-form-urlencoded")
+      Enum.reduce(Consumer.OrderFormInputs.headers(media), request, fn {key, value}, conn ->
+        api.put_req_header(conn, key, value)
+      end)
 
     ref = make_ref()
 
@@ -37,20 +40,37 @@ defmodule Consumer.OrderFormTest do
     end
   end
 
-  defp compare(query, body, path \\ %{"id" => "42"}, existing \\ nil) do
-    actual = run({Temper.Plug.Test, Temper.Plug.Conn, Temper.Orders}, query, body, path, existing)
+  defp compare(
+         query,
+         body,
+         path \\ %{"id" => "42"},
+         existing \\ nil,
+         media \\ "application/x-www-form-urlencoded"
+       ) do
+    actual =
+      run({Temper.Plug.Test, Temper.Plug.Conn, Temper.Orders}, query, body, path, existing, media)
 
     assert actual ===
-             run({Plug.Test, Plug.Conn, Consumer.OrderReference}, query, body, path, existing)
+             run(
+               {Plug.Test, Plug.Conn, Consumer.OrderReference},
+               query,
+               body,
+               path,
+               existing,
+               media
+             )
 
     actual
   end
 
   test "form preview decodes and validates merged values before sending exactly once" do
-    for {query, body, status, message} <- Consumer.OrderFormInputs.cases() do
-      result = compare(query, body)
+    for {media, query, body, status, message} <- Consumer.OrderFormInputs.cases() do
+      result = compare(query, body, %{"id" => "42"}, nil, media)
 
       case message do
+        "unsupported media type" ->
+          assert {:error, "UnsupportedMediaTypeError", 415, _} = result
+
         "invalid form" ->
           assert {:error, "BadEncodingError", 400, _} = result
 

@@ -182,11 +182,13 @@ case System.argv() do
             error ->
               query_error = Module.concat(conn.__struct__, InvalidQueryError)
               root = conn.__struct__ |> Module.split() |> Enum.drop(-1)
+              media_error = Module.concat(root ++ [Parsers, UnsupportedMediaTypeError])
               encoding_error = Module.concat(root ++ [Parsers, BadEncodingError])
 
               case {error.__struct__, Map.get(error, :plug_status)} do
                 {^query_error, 400} -> api.send_resp(pending, 400, "invalid query")
                 {^query_error, 414} -> api.send_resp(pending, 414, "query too long")
+                {^media_error, 415} -> api.send_resp(pending, 415, "unsupported media type")
                 {^encoding_error, 400} -> api.send_resp(pending, 400, "invalid form")
                 _ -> reraise(error, __STACKTRACE__)
               end
@@ -733,13 +735,13 @@ defmodule CowboyHTTPTest do
     rows = Enum.with_index(Consumer.OrderFormInputs.cases())
 
     {trace, _} =
-      Enum.map_reduce(rows, state, fn {{query, body, status, message}, index}, state ->
+      Enum.map_reduce(rows, state, fn {{media, query, body, status, message}, index}, state ->
         label = "form-#{index}"
         path = "/notes/#{implementation}/#{label}/42?" <> query
 
         headers = [
-          {"content-type", "application/x-www-form-urlencoded"},
           {"content-length", Integer.to_string(byte_size(body))}
+          | Consumer.OrderFormInputs.headers(media)
         ]
 
         {fields, bytes, next} = send.("POST", path, headers, body, status, state)
