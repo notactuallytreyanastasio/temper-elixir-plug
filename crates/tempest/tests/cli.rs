@@ -15709,19 +15709,31 @@ test("join immutable arguments in a Listed callback") {
                 assert_eq!(code, 0, "{out}{err}");
                 assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
             }
+            // A private slot with a closed set of producers can now thread
+            // the heap. Mixed inputs must not take the immutable fast path.
             for changed in [
                 source.replace(r#"f(2, ["b", "c"])"#, r#"f(2, ["b", "c"].toListBuilder())"#),
                 source.replace(
-                    r#"f(1, ["a"])"#,
-                    r#"f(1, ["a"]); let indirect = f; indirect(1, ["a"].toListBuilder())"#,
+                    r#"let right = f(2, ["b", "c"])"#,
+                    r#"let indirect = f; let right = indirect(2, ["b", "c"].toListBuilder())"#,
                 ),
             ] {
                 let (code, out, err) = build(&changed);
-                assert_ne!(code, 0);
+                assert_eq!(code, 0, "{out}{err}");
+                let text =
+                    fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex"))
+                        .unwrap();
                 assert!(
-                    format!("{out}{err}").contains("function literal requiring mutable state"),
-                    "{out}{err}"
+                    text.contains("temper_items(state, parts)")
+                        && text.contains("def words(state)"),
+                    "{text}"
                 );
+                if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                    let (code, out, err) =
+                        tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                    assert_eq!(code, 0, "{out}{err}");
+                    assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+                }
             }
         },
     );
