@@ -109,7 +109,7 @@ defp temper_http_request(%{host: host, port: port} = uri, post, validator) do
     " HTTP/1.1\r\nHost: ",
     authority,
     "\r\nConnection: close\r\n",
-    if(validator, do: ["If-None-Match: ", validator, "\r\n"], else: []),
+    if(validator, do: [if(post, do: "If-Match: ", else: "If-None-Match: "), validator, "\r\n"], else: []),
     payload
   ]
 end

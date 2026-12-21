@@ -2145,6 +2145,20 @@ end"#
                 Ok(format!("elem({}, 3)", self.eval(*response, lines)?))
             }
             CallFunction { callee, args, .. }
+                if self.qname(callee) == "std/net.postIfMatch()"
+                    && let [url, body, mime, validator] = self.p.nodes.list(args) =>
+            {
+                self.net_helpers();
+                let url = self.eval(*url, lines)?;
+                let body = self.eval(*body, lines)?;
+                let mime = self.eval(*mime, lines)?;
+                let validator = self.eval(*validator, lines)?;
+                Ok(format!(
+                    "temper_send({}, {{{url}, {{{body}, {mime}}}}}, {validator})",
+                    self.heap
+                ))
+            }
+            CallFunction { callee, args, .. }
                 if self.qname(callee) == "std/net.getIfNoneMatch()"
                     && let [url, validator] = self.p.nodes.list(args) =>
             {
