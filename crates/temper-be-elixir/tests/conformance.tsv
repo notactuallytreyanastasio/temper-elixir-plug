@@ -61,17 +61,17 @@ semantics-broken	pass
 semantics-type-checked-locals	pass
 classes-angle-call	pass
 control-flow-actor-run	pass
-control-flow-async	core.async()
-control-flow-async-broken-early	New
-control-flow-async-waiters	core.async()
-control-flow-await-in-loop	New
+control-flow-async	pass
+control-flow-async-broken-early	pass
+control-flow-async-waiters	pass
+control-flow-await-in-loop	pass
 testing-asserts	pass
 regex-match	pass
 regex-zero-advance	pass
 types-date	pass
 types-json-syntax-tree	pass
-types-netresponse	core.async()
-types-netresponse-not-found	core.async()
+types-netresponse	New
+types-netresponse-not-found	std/net.type NetRequest.send()
 classes	pass
 nullables	pass
 generics	pass
@@ -85,7 +85,7 @@ modules	pass
 imports-library	pass
 testing	pass
 renamed	pass
-async-turns	New
+async-turns	pass
 libraries	pass
 errors	pass
 triple	pass

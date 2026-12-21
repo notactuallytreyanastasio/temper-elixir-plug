@@ -830,6 +830,15 @@ end"#
                 lines.push(line);
             }
         }
+        if main
+            && self.threaded
+            && self
+                .helpers
+                .borrow()
+                .contains(include_str!("async.ex").trim_end())
+        {
+            lines.push(format!("{0} = temper_drain({0})", self.heap));
+        }
         if main && self.threaded && self.effects.public_state {
             tail = self.heap.into();
         } else if main && self.threaded {
@@ -1505,6 +1514,8 @@ end"#
         let nodes = &self.p.nodes;
         nodes.list(stmts).iter().all(|&stmt| match nodes.get(stmt) {
             Node::Let { .. } | Node::ExprStatement { .. } => true,
+            Node::Assign { local, .. } => self.threaded && self.effects.cells.contains(&local),
+            Node::Return { .. } => self.threaded,
             Node::Block { stmts } => self.expression_prefix(stmts),
             _ => false,
         })
@@ -1789,6 +1800,10 @@ end"#
             New { ctor, .. } if self.qname(ctor).starts_with("std/json.") => {
                 Err(self.unsupported(id, self.qname(ctor)))
             }
+            New { ctor, .. } if self.qname(ctor) == "core.type PromiseBuilder.constructor()" => {
+                self.helpers.borrow_mut().insert("defp temper_builder(state) do\n  key = make_ref()\n  {{:builder, key}, Elixir.Map.put(state, key, {:pending, :queue.new()})}\nend");
+                Ok(format!("temper_builder({})", self.heap))
+            }
             New { ctor, args, .. } if self.qname(ctor) == "core.type Map.constructor()" => {
                 let [entries] = self.p.nodes.list(args) else {
                     return Err(self.unsupported(id, "Map constructor arity"));
@@ -2071,6 +2086,36 @@ end"#
             {
                 self.eval(*step, lines)
             }
+            CallFunction { callee, args, .. } if self.qname(callee) == "core.async()" => {
+                self.helpers
+                    .borrow_mut()
+                    .insert(include_str!("async.ex").trim_end());
+                Ok(format!(
+                    "temper_async({}, {})",
+                    self.heap,
+                    self.args(args, lines)?.join(", ")
+                ))
+            }
+            CallFunction { callee, args, .. }
+                if matches!(
+                    self.qname(callee).as_str(),
+                    "core.awakeUpon()" | "core.getPromiseResultSync()"
+                ) =>
+            {
+                self.helpers
+                    .borrow_mut()
+                    .insert(include_str!("await.ex").trim_end());
+                let name = if self.qname(callee) == "core.awakeUpon()" {
+                    "temper_await"
+                } else {
+                    "temper_result"
+                };
+                Ok(format!(
+                    "{name}({}, {})",
+                    self.heap,
+                    self.args(args, lines)?.join(", ")
+                ))
+            }
             CallFunction { callee, .. } if self.qname(callee) == "core.doneResult()" => {
                 Ok(":done".into())
             }
@@ -2209,6 +2254,22 @@ end"#
                     }
                     (_, []) if let Some(projection) = self.json_projection(&q) => {
                         Ok(projection.replace("{}", &self.eval(receiver, lines)?))
+                    }
+                    ("core.type PromiseBuilder.get promise()", []) => {
+                        Ok(format!("elem({}, 1)", self.eval(receiver, lines)?))
+                    }
+                    ("core.type PromiseBuilder.complete()", [_])
+                    | ("core.type PromiseBuilder.breakPromise()", []) => {
+                        self.helpers
+                            .borrow_mut()
+                            .insert(include_str!("resolve.ex").trim_end());
+                        let builder = self.eval(receiver, lines)?;
+                        let value = if let [arg] = args {
+                            format!("{{:ok, {}}}", self.eval(*arg, lines)?)
+                        } else {
+                            ":broken".into()
+                        };
+                        Ok(format!("temper_resolve({}, {builder}, {value})", self.heap))
                     }
                     ("core.type SafeGenerator.nextSafe()", []) => {
                         self.helpers.borrow_mut().insert("defp temper_next_safe(state, {step, initial} = generator) do\n  step.(generator, Elixir.Map.merge(initial, state))\nend");

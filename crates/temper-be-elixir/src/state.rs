@@ -321,12 +321,18 @@ impl Effects {
                 }
             }
         }
-        work.extend(
-            callers
-                .keys()
-                .copied()
-                .filter(|&target| generator.qname(target) == "core.type SafeGenerator.nextSafe()"),
-        );
+        work.extend(callers.keys().copied().filter(|&target| {
+            matches!(
+                generator.qname(target).as_str(),
+                "core.type SafeGenerator.nextSafe()"
+                    | "core.async()"
+                    | "core.awakeUpon()"
+                    | "core.getPromiseResultSync()"
+                    | "core.type PromiseBuilder.constructor()"
+                    | "core.type PromiseBuilder.complete()"
+                    | "core.type PromiseBuilder.breakPromise()"
+            )
+        }));
         work.extend(test_calls);
         // Propagate field dependencies and non-repeatable calls, including
         // through recursive call cycles. Builtins without bodies include IO.

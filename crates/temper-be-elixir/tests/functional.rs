@@ -155,7 +155,6 @@ fn shared_functional_cases() {
             // The testkit opens a loopback server even for translation.
             if kit::NET.iter().any(|path| path.replace('/', "-") == key)
                 && std::env::var_os("TEMPER_ELIXIR_NET").is_none()
-                && expected == "core.async()"
             {
                 deferred += 1;
                 continue;
@@ -242,5 +241,123 @@ fn generator_values() {
         *source = source[start..end].to_string();
         case.expected.truncate(5);
         assert_eq!(evaluate(&case, &elixir), "pass");
+    });
+}
+
+// Completing a pending promise queues waiters in registration order.
+// Awaiting a settled promise continues in the current turn.
+#[test]
+fn ordered_promise_turns() {
+    kit::with_stack(|| {
+        let Some(elixir) = kit::tool("ELIXIR", "elixir") else {
+            return kit::missing("elixir");
+        };
+        let source = r#"
+            let gate = new PromiseBuilder<Int>();
+            let ready = new PromiseBuilder<Int>();
+            ready.complete(9);
+            async { (): GeneratorResult<Empty> extends GeneratorFn =>
+              console.log("first");
+              let x = await gate.promise orelse -1;
+              console.log("first got ${x}");
+            }
+            async { (): GeneratorResult<Empty> extends GeneratorFn =>
+              console.log("second");
+              let x = await gate.promise orelse -1;
+              console.log("second got ${x}");
+            }
+            async { (): GeneratorResult<Empty> extends GeneratorFn =>
+              console.log("third");
+              let x = await ready.promise orelse -1;
+              console.log("third got ${x}");
+            }
+            async { (): GeneratorResult<Empty> extends GeneratorFn =>
+              gate.complete(7);
+              gate.breakPromise();
+              console.log("released");
+            }
+            console.log("scheduled");
+        "#;
+        let case = Case {
+            key: "elixir-promise-order".into(),
+            library: "order".into(),
+            sources: vec![("order/main.temper".into(), source.into())],
+            dir: Default::default(),
+            expected: [
+                "scheduled",
+                "first",
+                "second",
+                "third",
+                "third got 9",
+                "released",
+                "first got 7",
+                "second got 7",
+            ]
+            .map(String::from)
+            .into(),
+            libraries: vec![],
+            host_files: vec![],
+            no_connected: false,
+            tests: None,
+            fails: false,
+        };
+        assert_eq!(evaluate(&case, &elixir), "pass");
+    });
+}
+
+#[test]
+fn host_polls_independent_promises() {
+    kit::with_stack(|| {
+        let Some(elixir) = kit::tool("ELIXIR", "elixir") else {
+            return kit::missing("elixir");
+        };
+        let Some(mut case) = inventory().into_iter().find(|c| c.key == "async-turns") else {
+            assert!(std::env::var_os("TEMPER_CASES").is_some());
+            return;
+        };
+        case.key.push_str("-host");
+        let (_, source) = case
+            .sources
+            .iter_mut()
+            .find(|(_, s)| s.contains("export let later"))
+            .unwrap();
+        source.truncate(source.find("    @fun export interface Tick").unwrap());
+        source.push_str(
+            r#"
+    export let pending(): Promise<Int> {
+      new PromiseBuilder<Int>().promise
+    }
+    export let broken(): Promise<Int> {
+      let pb = new PromiseBuilder<Int>();
+      pb.breakPromise();
+      pb.promise
+    }
+"#,
+        );
+        case.expected.clear();
+        assert_eq!(evaluate(&case, &elixir), "pass");
+        let project = Path::new(env!("CARGO_TARGET_TMPDIR"))
+            .join(&case.key)
+            .join(&case.library);
+        let script = r#"
+          alias Temper.AsyncTurns
+          {first, state} = AsyncTurns.later(%{}, 21)
+          {second, state} = AsyncTurns.later(state, -8)
+          {pending, state} = AsyncTurns.pending(state)
+          {broken, state} = AsyncTurns.broken(state)
+          {{:ok, -16}, state} = AsyncTurns.temper_poll(state, second)
+          {{:ok, 42}, ^state} = AsyncTurns.temper_poll(state, first)
+          {:pending, ^state} = AsyncTurns.temper_poll(state, pending)
+          {:broken, ^state} = AsyncTurns.temper_poll(state, broken)
+        "#;
+        let output = Command::new(elixir)
+            .current_dir(project)
+            .args(["-r", "lib/main.ex", "-e", script])
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success() && output.stderr.is_empty(),
+            "{output:?}"
+        );
     });
 }
