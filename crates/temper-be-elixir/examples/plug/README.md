@@ -1215,6 +1215,32 @@ the next response. Plug 1.18.1 and the two replacement builds run over
 HTTP/1.1 and HTTP/2, cleartext and TLS. The **240 exchanges on 12
 connections** include 102 redirects and 138 mounted responses.
 
+### Replaying uploads after a 307
+
+The client sends POST and PATCH requests to a mounted upload endpoint.
+For each method it first sends the entire binary, then tries a separate
+request with only 13 bytes of the declared body. Both receive a 307
+before the handler starts reading. The redirect preserves the encoded
+slash and repeated query keys. The test client checks the exact Location
+and explicitly resends the same method and all bytes through the trusted
+HTTPS route.
+
+* HTTP/1.1 finishes sending the declared body before reusing the socket.
+* HTTP/2 requires a NO_ERROR reset on the unfinished stream. With a
+  complete upload, Cowboy may also reset the redirected stream if the
+  final DATA arrives after the response. The client accepts that reset
+  only for the recorded stream before reading the replay response.
+
+The handler reports one read and one delivery with the original method,
+absolute URL and payload. The client checks the 201 echo byte for byte,
+including every possible byte value, then performs a GET on the same
+connection. This verifies one delivery for each tested sequence with
+one explicit replay. It does not guarantee deduplication of retries.
+
+The three builds run four sequences per connection over both protocols,
+with and without TLS. These **144 exchanges on 12 connections** comprise
+48 redirects, 48 successful replays and 48 follow-up reads.
+
 ### Static files over Cowboy
 
 Each connection requests a full 18,432-byte binary, then HEAD, then a
