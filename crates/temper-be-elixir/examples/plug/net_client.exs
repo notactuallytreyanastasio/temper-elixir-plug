@@ -30,6 +30,13 @@ defmodule NetEndpoint do
     send_resp(conn, String.to_integer(code), "")
   end
 
+  defp respond(%{request_path: "/chunked"} = conn, _) do
+    conn = conn |> put_resp_content_type("text/plain") |> send_chunked(200)
+    {:ok, conn} = chunk(conn, <<"Jos", 0xC3>>)
+    {:ok, conn} = chunk(conn, <<0xA9>>)
+    conn
+  end
+
   defp respond(%{request_path: "/result"} = conn, _), do: send_resp(conn, 200, "none")
   defp respond(%{request_path: "/missing"} = conn, _), do: send_resp(conn, 302, "missing")
   defp respond(%{request_path: "/binary"} = conn, _), do: send_resp(conn, 200, <<255>>)
@@ -106,6 +113,15 @@ defmodule NetClientTest do
     assert requests() == [get("/form"), post("/form"), get("/binary"), post("/binary")]
     assert_received :unrelated
   end
+
+  defp check_chunks(base) do
+    assert {:ok, %Exchange{get_body: "José", post_body: "José", repeated_body: "José"}} =
+             poll(base <> "/chunked")
+
+    assert requests() == [get("/chunked"), post("/chunked")]
+  end
+
+  test("UTF-8 can span HTTP chunks", %{base: base}, do: check_chunks(base))
 
   test "204 and 304 return empty text without a redirect", %{base: base} do
     for status <- [204, 304] do
@@ -205,5 +221,6 @@ defmodule NetClientTest do
     assert requests() == []
     assert {:ok, %Exchange{get_status: 404, post_status: 201, post_body: "José"}} = poll(url)
     assert requests() == [get("/form"), post("/form")]
+    check_chunks("https://localhost:#{port}")
   end
 end

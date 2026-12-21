@@ -256,6 +256,7 @@ jobs:
           cargo build --locked -p tempest
           examples=crates/temper-be-elixir/examples
           TEMPER="$PWD/target/debug/temper" python3 crates/temper-be-elixir/tests/net_redirects.py
+          TEMPER="$PWD/target/debug/temper" python3 crates/temper-be-elixir/tests/net_bodies.py
           target/debug/temper build -w "$examples/counter" -b elixir
           (cd "$examples/counter/temper.out/elixir/counter" && mix test --warnings-as-errors)
           TEMPER_STRICT_WARNINGS=1 target/debug/temper test -w "$examples/plug" -b interp -b elixir
