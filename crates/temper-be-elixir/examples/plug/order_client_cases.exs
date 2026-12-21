@@ -1,4 +1,5 @@
 Code.require_file("order_contracts.exs", __DIR__)
+Code.require_file("order_delivery_cases.exs", __DIR__)
 
 defmodule Consumer.OrderClientTest do
   use ExUnit.Case, async: true

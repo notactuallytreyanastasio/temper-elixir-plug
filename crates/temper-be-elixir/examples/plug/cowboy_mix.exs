@@ -25,6 +25,7 @@ Code.require_file("cowboy_http.exs", __DIR__)
 
 if System.get_env("TEMPER_NET_CLIENT") do
   Code.require_file("order_contracts.exs", __DIR__)
+  Code.require_file("order_delivery_cases.exs", __DIR__)
 
   defmodule PackagedOrdersTest do
     use ExUnit.Case
