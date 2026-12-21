@@ -87,9 +87,9 @@ TEMPER="$PWD/target/debug/temper" python3 crates/temper-be-elixir/tests/net_bodi
 
 ### Persistent order submissions
 
-The [order tests](net_orders.exs) send 199 HTTP requests per Plug build.
+The [order tests](net_orders.exs) send 220 HTTP requests per Plug build.
 The generated client sends 111 of them. An independent OTP HTTP client
-sends 87 because std/net cannot yet set conditional headers. One raw
+sends 108 because std/net cannot yet set conditional headers. One raw
 POST omits Content-Type entirely, which std/net cannot express.
 The generated client returns a `Submission` with two `OrderReply` values.
 It waits for the form POST and its body before reading the order with GET.
@@ -109,13 +109,16 @@ request count unchanged.
 | Eight concurrent appends | 19 | Each write returns its own revision. Each reader sees that revision or a later one. Revision nine contains every note exactly once. |
 | Conditional edits and cache checks | 46 | Read and compare ETags across GET, HEAD, creation, cancellation and recreation. Reject stale edits even when the recreated note is identical. |
 | Combined write preconditions | 13 | Correct an excluded append, replay it, and verify that a failed DELETE leaves both the body and ETag unchanged. |
+| Conflicting conditions and invalid input | 21 | Reject eight requests, verify each saved revision and ETag, then append with the current tag. |
 | Eight edits using one ETag | 10 | One append succeeds. Seven return 412. A GET with the old validator returns the winning body and a fresh validator. |
 
-For each of the 59 conditional edit, cache and combined precondition
+For each of the 80 conditional edit, cache, retry and validation
 requests, the server records exactly one incoming request and one
 before-send event. A POST carrying `_method=DELETE` records POST on
 arrival and DELETE on the response, including when the status is 412.
-The client checks the audit and effective method headers on the wire.
+The client checks the audit header on every response. Invalid UTF-8
+prevents the effective-method callback from being registered, so the
+client also checks that the corresponding header is absent.
 
 A broken promise leaves the write outcome uncertain. Polling again sends
 no traffic. Calling `submitOrder` again starts a new request. In the retry
@@ -204,7 +207,8 @@ one [idempotency key check](key_policy_cases.exs),
 three [order search checks](order_search_cases.exs),
 four [order form checks](order_form_cases.exs),
 one [order submission check](order_submission_cases.exs),
-seven [order state checks](order_book_cases.exs),
+eight [order state checks](order_book_cases.exs),
+two [generated conditional order tests](order_client/conditions.test.temper),
 one [generated response counter test](order_client/responses.test.temper),
 three [attachment lifecycle checks](order_attachment_cases.exs),
 four [job actor checks](order_actor_cases.exs),
@@ -245,8 +249,8 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 183 tests include the same five order client checks, one idempotency key check,
-three order search checks, four order form checks, one order submission check, seven order state checks, one generated response counter test, three attachment lifecycle checks, four job actor checks, two request pipeline checks,
+status overrides for 418 and 998. Its 186 tests include the same five order client checks, one idempotency key check,
+three order search checks, four order form checks, one order submission check, eight order state checks, two generated conditional order tests, one generated response counter test, three attachment lifecycle checks, four job actor checks, two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
 four route pipeline checks, five catalog checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, three session commit checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
@@ -2759,10 +2763,8 @@ order state total to 900 live responses before retries.
 
 The same [13 requests](order_book_inputs.exs) run through the adapter tests,
 the OTP client and paired HTTP/1.1 and HTTP/2 connections. Each pair runs
-over HTTP and HTTPS with each Cowboy adapter. The four pairs record 88
-responses each, including 13 retries and follow-up operations. Comparing
-upstream Plug, generated orders on upstream Plug and the native build
-gives **1,056 live responses** in the paired workflow alone.
+over HTTP and HTTPS with each Cowboy adapter. The retries and follow-up
+operations bring the running total to 88 responses per pair.
 
 In the [adapter tests](order_book_cases.exs) and on the wire, a weak exclusion
 blocks an append even when the strong tag appears in a matching list.
@@ -2770,6 +2772,31 @@ Correcting the exclusion allows exactly one append. Replaying that request
 returns 412. Subsequent reads check the revision, text and ETag after both
 the replay and a blocked DELETE. After a successful DELETE, a POST requiring
 both wildcards fails and the order stays absent.
+
+#### When validation and preconditions both fail
+
+The client sends a stale `If-Match` together with an `If-None-Match` that
+matches the current order. The expected response depends on how far the
+request gets through the order pipeline.
+
+| Input | Status | Effective method header |
+| --- | ---: | --- |
+| Invalid UTF-8 in PATCH or a POST overriding DELETE | 400 | Absent |
+| OPTIONS | 405 | OPTIONS |
+| Duplicate creation | 409 | POST |
+| Empty, nested or missing note | 422 | PATCH or PUT |
+| Otherwise valid append | 412 | PATCH |
+
+After each rejection the other connection reads the same revision and
+validator. A final append with the current tag advances the revision once.
+The [Temper tests](order_client/conditions.test.temper) also exercise
+validation with all four combinations of the two validator results.
+The host smoke script runs them in the interpreter and both Mix consumers
+run their generated ExUnit equivalents.
+
+These 21 requests bring each pair to 109 responses. Across four pairs
+and three implementations (upstream, generated host and native), the
+paired workflow checks **1,308 live responses**.
 
 ### Multipart order attachments
 
