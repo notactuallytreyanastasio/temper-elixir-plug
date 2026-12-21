@@ -80,9 +80,100 @@ def check(root, backend):
         print(f"{backend}: {len(CASES)} submissions, {len(trace)} requests")
 
 
+
+# One order, multiple revisions. Drop or damage the response only after
+# recording the write. A clean GET always reads the current revision.
+FAULTS = [
+    "drop-write", "drop-read",
+    "short-write", "short-read",
+    "invalid-write", "invalid-read",
+    "ok",
+]
+
+
+class InterruptedOrder(Endpoint):
+    def handle_order(self):
+        self.connection.settimeout(2)
+        size = int(self.headers.get("Content-Length", 0))
+        body = self.rfile.read(size)
+        self.server.trace.append((self.command, self.path, body))
+        if self.command == "POST":
+            self.server.notes.append(body.removeprefix(b"note="))
+        note = self.server.notes[-1]
+        data = str(len(self.server.notes)).encode() + b": " + note
+        fault = self.path.partition("?")[2]
+        phase = "write" if self.command == "POST" else "read"
+        if fault == "drop-" + phase:
+            return
+        if fault == "invalid-" + phase:
+            data = b"\xff"
+        self.send_response(201 if self.command == "POST" else 200)
+        self.send_header("Content-Type", "text/plain")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data[:-1] if fault == "short-" + phase else data)
+
+    do_POST = do_GET = handle_order
+
+
+def check_interruptions(root, backend):
+    with HTTPServer(("127.0.0.1", 0), InterruptedOrder) as server:
+        server.trace, server.notes = [], []
+        trace, lines = [], []
+        path = "/book/recovery"
+        url = f"http://127.0.0.1:{server.server_port}{path}"
+        source = CLIENT.read_text() + '''
+let observe(url: String, fault: String): Promise<String> {
+  let result = new PromiseBuilder<String>();
+  async { (): GeneratorResult<Empty> extends GeneratorFn =>
+    let pending = submitOrder("${url}?${fault}", "note=${fault}");
+    do {
+      let pair = await pending;
+      let write = pair.write.body ?? "null";
+      let read = pair.read.body ?? "null";
+      console.log("${fault} ${pair.write.status} [${write}] ${pair.read.status} [${read}]");
+    } orelse console.log("${fault} broken");
+    do {
+      let again = await pending;
+      console.log("again ${again.write.status} ${again.read.status}");
+    } orelse console.log("again broken");
+    do {
+      let clean = await readOrder(url);
+      let body = clean.body ?? "null";
+      result.complete("clean ${clean.status} [${body}]");
+    } orelse result.breakPromise();
+  }
+  result.promise
+}
+async { (): GeneratorResult<Empty> extends GeneratorFn =>
+'''
+        for revision, fault in enumerate(FAULTS, 1):
+            target = f"{path}?{fault}"
+            trace.append(("POST", target, f"note={fault}".encode()))
+            if fault != "drop-write":
+                trace.append(("GET", target, b""))
+            trace.append(("GET", path, b""))
+            saved = f"{revision}: {fault}"
+            if fault.startswith("drop-"):
+                lines.extend([f"{fault} broken", "again broken"])
+            else:
+                write = "null" if fault.endswith("-write") else saved
+                read = "null" if fault.endswith("-read") else saved
+                lines.extend([f"{fault} 201 [{write}] 200 [{read}]", "again 201 200"])
+            lines.append(f"clean 200 [{saved}]")
+            source += f'  do {{ console.log(await observe("{url}", "{fault}")); }} orelse console.log("clean broken");\n'
+        (root / "main.temper").write_text(source + "}\n")
+        result = run_client(root, backend, server, "client")
+        assert server.trace == trace, (backend, server.trace)
+        assert server.notes == [fault.encode() for fault in FAULTS], server.notes
+        assert result.splitlines() == lines, (backend, result)
+        print(f"{backend}: {len(FAULTS)} committed writes, {len(trace)} recovery requests")
+
+
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         (root / "config.temper.md").write_text('    export let name = "client";\n')
         for backend in ("interp", "elixir"):
             check(root, backend)
+            check_interruptions(root, backend)
