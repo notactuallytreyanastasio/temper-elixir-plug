@@ -211,7 +211,7 @@ four [order form checks](order_form_cases.exs),
 one [order submission check](order_submission_cases.exs),
 eight [order state checks](order_book_cases.exs),
 two [generated conditional order tests](order_client/conditions.test.temper),
-three [generated chunk sequencing tests](order_client/exports.test.temper),
+four [generated chunk sequencing tests](order_client/exports.test.temper),
 one [generated response counter test](order_client/responses.test.temper),
 three [attachment lifecycle checks](order_attachment_cases.exs),
 four [job actor checks](order_actor_cases.exs),
@@ -252,8 +252,8 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 197 tests include the same five order client checks, eight response delivery checks, one idempotency key check,
-three order search checks, four order form checks, one order submission check, eight order state checks, two generated conditional order tests, three generated chunk sequencing tests, one generated response counter test, three attachment lifecycle checks, four job actor checks, two request pipeline checks,
+status overrides for 418 and 998. Its 198 tests include the same five order client checks, eight response delivery checks, one idempotency key check,
+three order search checks, four order form checks, one order submission check, eight order state checks, two generated conditional order tests, four generated chunk sequencing tests, one generated response counter test, three attachment lifecycle checks, four job actor checks, two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
 four route pipeline checks, five catalog checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, three session commit checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
@@ -2469,11 +2469,13 @@ On rejection the caller gets the original `{:error, reason}` including
 binary details. No later write occurs. The owner receives exactly one
 notification when the stream starts.
 
-A [portable test](order_client/exports.test.temper) records each producer
+[Portable tests](order_client/exports.test.temper) record each producer
 index in a captured `ListBuilder`. A failed initial reply leaves the log
 untouched. A rejected second write records only indices 0 and 1, and a
-new export starts at 0. The [compiler generates private helpers](../../README.md#captured-state-through-an-exported-callback-parameter)
-for that test. The production Elixir checks the reply before calling the producer.
+new export starts at 0. Two inline producers share the same log across
+a rejection and a retry. The second producer reads lengths 3 and 4 and
+returns parts that sum to 7. The [compiler generates private helpers](../../README.md#captured-state-through-an-exported-callback-parameter)
+for those tests. The production Elixir checks the reply before calling the producer.
 
 ```elixir
   defp write_next(current, index, count, produce, failed, write) do

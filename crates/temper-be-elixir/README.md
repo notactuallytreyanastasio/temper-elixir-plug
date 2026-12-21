@@ -2272,7 +2272,7 @@ let produce(index: Int): Int {
 ```
 
 The public function accepts an ordinary producer of arity one. When the
-compiler can trace a named local producer through every call, it emits
+compiler can trace an inline or named producer through every call, it emits
 private helpers in the caller's module. Here the helpers live entirely
 in the generated ExUnit module. The producer captures the builder handle
 and receives the current state on every invocation.
@@ -2293,8 +2293,10 @@ temper_callback_3_write_next(state, next, temper_wrap((index + 1), 32), count, p
 ```
 
 This specialization handles a single stateful callback parameter on a
-pure module function. Each use of that local producer must pass it to
-the same parameter. The receiving functions may invoke it or forward it
+pure module function. An inline producer has one call site. For a named
+producer, every use must pass it to the same parameter. Two separate
+calls can reuse the same private helper and observe each other's writes
+through a shared builder. The receiving functions may invoke it or forward it
 through other proven module functions, including recursive calls. The
 compiler declines this specialization for callbacks that escape, two
 stateful inputs to one call, optional or bubbling wrappers, and bodies
