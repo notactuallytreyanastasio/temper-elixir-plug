@@ -27,7 +27,7 @@ parser. The GET returns 404. The form POST returns 201 and the decoded name
 José, even though the client changes the builder again before polling.
 Additional checks cover repeated reads, missing content type, invalid
 UTF-8, a malformed URL, a closed listener and an unrelated caller message.
-The pinned verification script runs the same seven ExUnit tests against
+The pinned verification script runs the same eight ExUnit tests against
 upstream Plug and the generated replacement. The client returns an
 `Exchange` struct. The harness checks fields directly, so a null body
 remains distinguishable from the literal response `"none"`.
@@ -62,7 +62,28 @@ TEMPER="$PWD/target/debug/temper" python3 crates/temper-be-elixir/tests/net_redi
 The HTTPS test uses a temporary CA in an isolated VM. It checks that
 the server receives no HTTP request before the issuer is trusted or
 when the requested IP differs from the certificate's DNS name. It then
-checks a successful GET and POST over verified localhost TLS.
+checks a successful GET and POST over verified localhost TLS. Both the
+HTTP and HTTPS listeners split the two UTF-8 bytes of the final character
+in José across chunks. The client decodes the complete body and a second
+read returns the same text.
+
+The [response body comparison](../../tests/net_bodies.py) uses a separate
+HTTP/1.1 loopback server to control truncation and framing. The same
+Temper program runs on both backends and reports the HTTP status,
+content type and character counts for two body reads. The fixture uses
+ASCII for byte boundaries.
+
+| Input | Observable result |
+| --- | --- |
+| Fixed or chunked, 10 MiB minus one byte | 10,485,759 characters |
+| Fixed or chunked, 10 MiB or 10 MiB plus one byte | Null body |
+| Oversized 404 or truncated 200, 206 or 404 | Original status and content type, null body |
+| Disconnect before headers | Broken response promise |
+| Close-delimited body or successful follow-up | Three characters on each read |
+
+```sh
+TEMPER="$PWD/target/debug/temper" python3 crates/temper-be-elixir/tests/net_bodies.py
+```
 
 ## Mix and pinned integration checks
 

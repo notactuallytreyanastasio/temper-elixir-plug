@@ -187,11 +187,15 @@ inside branch expressions, nullable callbacks, extensions and
 promises, multiple waiters, repeated awaits and host polling. Both shared
 `std/net` cases match, covering HTTP POST, 404 bodies and connection failure.
 The [typed client](examples/plug/README.md#generated-http-client) passes
-seven ExUnit tests on each Plug build, including redirect side effects,
+eight ExUnit tests on each Plug build, including redirect side effects,
 empty bodies and HTTPS trust checks. The [loopback test](tests/net_redirects.py)
 verifies the same 24 requests and eight outcomes for each backend,
 including fresh GET headers after POST and invalid UTF-8 labeled as text.
-Large responses and timeouts need further checks.
+A second [14-case comparison](tests/net_bodies.py) covers the exclusive
+10 MiB limit, incomplete bodies and recovery after disconnects. Both
+Plug builds also split a UTF-8 character across HTTP and HTTPS chunks.
+Timeout parity, connection reuse and the cost of retaining completed
+promise bodies in long-lived state need further checks.
 CLI tests interleave generator aliases with a second instance and caller
 writes, including repeated reads after exhaustion. Mutable captures across modules, general function conversions
 and reclaiming unreachable cells in long-lived state remain open.

@@ -2044,11 +2044,21 @@ returns null. The [Cowboy test](examples/plug/net_client.exs) exercises
 these cases against a Plug form parser.
 
 Projects that send HTTP requests use OTP's `:inets` and `:ssl`. Standalone
-scripts start those applications on demand. Requests have a five-second
-connection timeout and a thirty-second request timeout. Responses are
-buffered in memory. The loopback tests cover HTTP and HTTPS, including
-rejection of an untrusted issuer and an incorrect hostname. Public HTTPS,
-large bodies and parity on timeout remain unverified.
+scripts start those applications on demand. Each HTTP/1.1 request opens
+a passive TCP or verified TLS socket and closes it after the response.
+OTP parses the status and headers before the client reads the body.
+Connection setup has a five-second timeout, sends have a thirty-second
+timeout and response reads share a thirty-second deadline per hop.
+There is no connection pool. The loopback tests cover HTTP and HTTPS,
+including rejection of an untrusted issuer and an incorrect hostname.
+Public HTTPS and parity on timeout remain unverified.
+
+The interpreter's body limit is exclusive. At 10 MiB or more, the
+response still exposes the status and content type, but the body promise
+resolves to null. Incomplete fixed-length and chunked reads behave the
+same way. Losing the connection before the headers arrive breaks the
+response promise. The [body comparison](tests/net_bodies.py) checks both
+clients, repeated reads and a subsequent successful request.
 
 The client follows at most ten redirects. A missing location breaks the
 promise. A POST receiving 307 or 308 breaks the promise to avoid replaying
