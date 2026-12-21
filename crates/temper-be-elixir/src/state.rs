@@ -433,11 +433,18 @@ impl Effects {
                 effects.identity.insert(decl);
             }
         }
-        while let Some(target) = work.pop() {
-            if effects.threaded.insert(target) {
-                work.extend(callers.remove(&target).unwrap_or_default());
+        let mut propagate = |effects: &mut Self, mut pending: Vec<DeclId>| {
+            while let Some(target) = pending.pop() {
+                if effects.threaded.insert(target) {
+                    pending.extend(callers.remove(&target).unwrap_or_default());
+                }
             }
-        }
+        };
+        propagate(&mut effects, work);
+        // Callback bodies can reach mutable fields through ordinary methods.
+        // Resolve those first, then propagate the invocation convention.
+        let users = handlers::private_callbacks(p, module, &mut effects);
+        propagate(&mut effects, users);
         // The enclosing scan already includes effects in the callback body.
         // Decide the callback ABI after transitive callees have been resolved.
         // A stateful receiver alone does not make the callback stateful.

@@ -315,3 +315,121 @@ pub(super) fn generators(p: &Program, module: &Module, g: &Generator, effects: &
         });
     }
 }
+
+// A private parameter can use the heap convention if all its inputs are
+// known literals and its only use is invocation. A named literal must also
+// stay within that same parameter slot, even when the caller retries.
+pub(super) fn private_callbacks(
+    p: &Program,
+    module: &Module,
+    effects: &mut Effects,
+) -> Vec<DeclId> {
+    use std::collections::HashSet;
+    let n = &p.nodes;
+    let mut inputs = HashMap::<_, Vec<_>>::new();
+    let mut invocations = HashMap::<_, Vec<_>>::new();
+    let mut literals = HashMap::new();
+    let mut blocked = HashSet::new();
+    let mut seen = HashSet::new();
+    let mut passed = HashMap::new();
+    let mut uses = HashMap::<_, usize>::new();
+    let mut known = HashMap::<_, usize>::new();
+    for root in module.roots() {
+        walk(p, root, &mut |id| match n.get(id) {
+            Local { local } => *uses.entry(local).or_default() += 1,
+            Assign { local, .. } => {
+                blocked.insert(local);
+            }
+            FunctionRef { target } => {
+                blocked.insert(target);
+            }
+            FunctionLiteral { decl, .. } => {
+                blocked.extend(p.decls.captures(decl));
+                if !seen.insert(decl) {
+                    blocked.insert(decl);
+                }
+            }
+            Let {
+                local,
+                init: Some(value),
+            } if matches!(n.get(value), FunctionLiteral { .. }) => {
+                literals.insert(local, value);
+            }
+            CallValue {
+                callee,
+                may_bubble: false,
+                ..
+            } => {
+                if let Local { local } = n.get(callee) {
+                    invocations.entry(local).or_default().push(id);
+                }
+            }
+            CallFunction { callee, args, .. } => {
+                inputs.entry(callee).or_default().push(args);
+                for (index, &arg) in n.list(args).iter().enumerate() {
+                    if let Local { local } = n.get(arg) {
+                        *known.entry(local).or_default() += 1;
+                        let slot = (callee, index);
+                        if passed.insert(local, slot).is_some_and(|old| old != slot) {
+                            blocked.insert(local);
+                        }
+                    }
+                }
+            }
+            _ => {}
+        });
+    }
+    let mut users = vec![];
+    for item in module.all_items() {
+        let Function { decl, params, .. } = n.get(item) else {
+            continue;
+        };
+        let Some(sites) = inputs.get(&decl) else {
+            continue;
+        };
+        if blocked.contains(&decl) || p.decls.get(decl).facts.contains(Facts::EXPORTED) {
+            continue;
+        }
+        for (index, &param) in n.list(params).iter().enumerate() {
+            let Param { decl: local } = n.get(param) else {
+                continue;
+            };
+            let Some(calls) = invocations.get(&local) else {
+                continue;
+            };
+            if blocked.contains(&local) || uses.get(&local) != Some(&calls.len()) {
+                continue;
+            }
+            let mut threaded = false;
+            let producers: Option<Vec<_>> = sites
+                .iter()
+                .map(|&args| {
+                    let mut arg = *n.list(args).get(index)?;
+                    if let Local { local } = n.get(arg) {
+                        if blocked.contains(&local) || uses.get(&local) != known.get(&local) {
+                            return None;
+                        }
+                        arg = *literals.get(&local)?;
+                    }
+                    let FunctionLiteral { decl, body, .. } = n.get(arg) else {
+                        return None;
+                    };
+                    if blocked.contains(&decl) || effects.handlers.contains(&decl) {
+                        return None;
+                    }
+                    walk(p, body, &mut |id| threaded |= effects.uses_state(p, id));
+                    Some(decl)
+                })
+                .collect();
+            if let Some(producers) = producers
+                && threaded
+            {
+                effects.handlers.extend(&producers);
+                effects.threaded.extend(producers);
+                effects.handler_calls.extend(calls);
+                users.push(decl);
+            }
+        }
+    }
+    users
+}

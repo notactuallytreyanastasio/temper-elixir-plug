@@ -361,3 +361,100 @@ fn host_polls_independent_promises() {
         );
     });
 }
+
+// A response pipeline can recover after a callback fails. The handler must
+// observe completed writes through an alias without replaying the callback.
+#[test]
+fn response_callbacks_observe_completed_writes() {
+    kit::with_stack(|| {
+        let Some(elixir) = kit::tool("ELIXIR", "elixir") else {
+            return kit::missing("elixir");
+        };
+        let source = r#"
+            class Audit {
+                public var count: Int = 0;
+                public mark(): Int {
+                    count += 1;
+                    count
+                }
+            }
+            let send(status: Int, mark: fn (): Int): Int throws Bubble {
+                let n = mark();
+                console.log("attempt ${n}: ${status}");
+                if (status >= 500) { bubble() }
+                status
+            }
+            let run(first: Int): Void {
+                let audit = new Audit();
+                let observer = audit;
+                let callback: fn (): Int = fn (): Int { audit.mark() };
+                let status = send(first, callback) orelse 502;
+                console.log("reply ${status}: ${observer.count}");
+                let next = send(204, callback) orelse 502;
+                console.log("reply ${next}: ${observer.count}");
+            }
+            run(503);
+            run(201);
+            let plain = send(200, fn (): Int { 9 }) orelse 502;
+            console.log("plain ${plain}");
+        "#;
+        let case = Case::inline(
+            "responses",
+            "responses/main.temper",
+            source,
+            [
+                "attempt 1: 503",
+                "reply 502: 1",
+                "attempt 2: 204",
+                "reply 204: 2",
+                "attempt 1: 201",
+                "reply 201: 1",
+                "attempt 2: 204",
+                "reply 204: 2",
+                "attempt 9: 200",
+                "plain 200",
+            ]
+            .map(String::from)
+            .into(),
+        );
+        assert_eq!(evaluate(&case, &elixir), "pass");
+    });
+}
+
+#[test]
+fn callbacks_must_have_a_closed_calling_convention() {
+    kit::with_stack(|| {
+        for (visibility, extra) in [
+            ("export ", ""),
+            ("", "callback();"),
+            ("", "let other = callback; other();"),
+            ("", "invoke(fn (): Int { callback() });"),
+        ] {
+            let source = format!(
+                r#"
+                class Audit {{
+                    public var count: Int = 0;
+                    public mark(): Int {{ count += 1; count }}
+                }}
+                {visibility}let invoke(mark: fn (): Int): Int {{ mark() }}
+                let run(): Int {{
+                    let audit = new Audit();
+                    let callback: fn (): Int = fn (): Int {{ audit.mark() }};
+                    {extra}
+                    invoke(callback)
+                }}
+                console.log(run().toString());
+                "#
+            );
+            let case = Case::inline("boundary", "boundary/main.temper", source, vec![]);
+            let p = kit::program_for(&case, temper_be_elixir::BACKEND.rules);
+            let err = temper_be_elixir::translate(&p)
+                .err()
+                .unwrap_or_else(|| panic!("expected open callback for {visibility} {extra}"));
+            assert!(
+                err.contains("function literal requiring mutable state"),
+                "{extra}: {err}"
+            );
+        }
+    });
+}
