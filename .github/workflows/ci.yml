@@ -250,6 +250,7 @@ jobs:
           ERL_FLAGS: "+S 2:2"
           TEMPER_REQUIRE_CHECKERS: "1"
           TEMPER_ELIXIR_NET: "1"
+          TEMPER_ELIXIR_MIX: "1"
         run: |
           cargo test --locked -p temper-be-elixir -- --nocapture
           cargo build --locked -p tempest

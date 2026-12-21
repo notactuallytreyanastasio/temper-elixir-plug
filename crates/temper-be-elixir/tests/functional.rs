@@ -40,8 +40,9 @@ fn evaluate(case: &Case, elixir: &str) -> String {
         }
     };
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(&case.key);
-    for dependency in kit::libraries(case, "elixir") {
-        let library = kit::program_for(&dependency, temper_be_elixir::BACKEND.rules);
+    let dependencies = kit::libraries(case, "elixir");
+    for dependency in &dependencies {
+        let library = kit::program_for(dependency, temper_be_elixir::BACKEND.rules);
         let sibling = temper_be_elixir::translate(&library).unwrap();
         kit::write_files(
             &dir,
@@ -84,6 +85,27 @@ fn evaluate(case: &Case, elixir: &str) -> String {
     let mut failures = vec![];
     kit::check_case(&mut failures, &case.key, &out, case);
     kit::assert_none(&failures);
+    if !dependencies.is_empty() && std::env::var_os("TEMPER_ELIXIR_MIX").is_some() {
+        let project = dir.join(&p.library.name);
+        let mix = kit::tool("MIX", "mix").expect("TEMPER_ELIXIR_MIX requires Mix");
+        let run = |args: &[&str]| {
+            let result = Command::new(&mix)
+                .current_dir(&project)
+                .env("HEX_OFFLINE", "1")
+                .args(args)
+                .output()
+                .unwrap();
+            assert!(result.status.success(), "{} {args:?}: {result:?}", case.key);
+            result.stdout
+        };
+        run(&["compile", "--warnings-as-errors"]);
+        assert_eq!(
+            run(&["run", "--no-compile", "run.exs"]),
+            out.stdout,
+            "{} Mix output",
+            case.key
+        );
+    }
     if case.sources.iter().any(|(path, _)| path.ends_with(".tmpl")) {
         return "pass (IR only)".into();
     }
