@@ -1,0 +1,97 @@
+Code.require_file("order_attachment_inputs.exs", __DIR__)
+
+defmodule Consumer.OrderAttachmentTest do
+  use ExUnit.Case, async: false
+
+  defp uploads do
+    Path.wildcard(Path.join(System.fetch_env!("PLUG_TMPDIR"), "*/multipart-*"))
+    |> Enum.filter(&File.regular?/1)
+  end
+
+  defp removed(paths, attempts \\ 500) do
+    remaining = Enum.filter(paths, &File.exists?/1)
+
+    cond do
+      remaining == [] ->
+        :ok
+
+      attempts == 0 ->
+        flunk("upload files left behind: #{inspect(remaining)}")
+
+      true ->
+        Process.sleep(10)
+        removed(remaining, attempts - 1)
+    end
+  end
+
+  defp run({client, api, orders}, media, body) do
+    conn =
+      client.conn(:post, "/attachment?file=query", body)
+      |> api.put_req_header("content-type", media)
+
+    try do
+      orders.attachment(conn)
+    rescue
+      error ->
+        assert_raise RuntimeError, ~r/no sent response/, fn -> client.sent_resp(conn) end
+
+        {Map.fetch!(error, :plug_status), List.last(Module.split(error.__struct__)),
+         Exception.message(error)}
+    else
+      sent ->
+        {status, fields, bytes} = client.sent_resp(sent)
+        assert sent.halted == (status != 200)
+        {status, fields, bytes}
+    end
+  end
+
+  defp observe(service, media, body, files) do
+    previous = uploads()
+    parent = self()
+
+    worker =
+      Task.async(fn ->
+        result = run(service, media, body)
+        send(parent, {:completed, self(), result})
+
+        receive do
+          :release -> :ok
+        end
+      end)
+
+    pid = worker.pid
+    assert_receive {:completed, ^pid, result}, 5000
+    paths = uploads() -- previous
+    contents = Enum.map(paths, &File.read!/1)
+    send(pid, :release)
+    Task.await(worker)
+    removed(paths)
+    assert Enum.sort(contents) == Enum.sort(files)
+    result
+  end
+
+  test "order attachments preserve binary content and release every temporary file" do
+    for {media, body, status, expected, name, files} <- Consumer.OrderAttachments.cases() do
+      actual = observe({Temper.Plug.Test, Temper.Plug.Conn, Temper.Orders}, media, body, files)
+
+      assert actual ===
+               observe({Plug.Test, Plug.Conn, Consumer.OrderReference}, media, body, files)
+
+      case status do
+        400 ->
+          assert {400, "BadEncodingError", _} = actual
+
+        413 ->
+          assert {413, "RequestTooLargeError", _} = actual
+
+        _ ->
+          assert {^status, fields, ^expected} = actual
+
+          names =
+            for {"x-upload-name", value} <- fields, do: Base.url_decode64!(value, padding: false)
+
+          assert names == List.wrap(name)
+      end
+    end
+  end
+end
