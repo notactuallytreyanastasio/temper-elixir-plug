@@ -120,6 +120,27 @@ defmodule Consumer.OrderReference do
   defp reply(order, status, text), do: %{next: order, status: status, body: text}
 
   def attachment(conn) do
+    with_attachment(conn, fn named, file ->
+      named
+      |> Plug.Conn.put_resp_header("content-type", "application/octet-stream")
+      |> Plug.Conn.send_resp(200, File.read!(file.path))
+    end)
+  end
+
+  def queue_attachment(conn, worker) do
+    with_attachment(conn, fn named, file ->
+      case Plug.Upload.give_away(file, worker) do
+        :ok ->
+          send(worker, {:upload, self(), file.path})
+          Plug.Conn.send_resp(named, 202, "queued")
+
+        {:error, :unknown_path} ->
+          named |> Plug.Conn.send_resp(409, "ownership lost") |> Plug.Conn.halt()
+      end
+    end)
+  end
+
+  defp with_attachment(conn, deliver) do
     opts = Plug.Parsers.init(parsers: [:multipart], length: 32768, read_length: 4096)
     parsed = Plug.Parsers.call(conn, opts)
 
@@ -130,8 +151,7 @@ defmodule Consumer.OrderReference do
           "x-upload-name",
           Base.url_encode64(file.filename, padding: false)
         )
-        |> Plug.Conn.put_resp_header("content-type", "application/octet-stream")
-        |> Plug.Conn.send_resp(200, File.read!(file.path))
+        |> deliver.(file)
 
       %Plug.Upload{} ->
         parsed |> Plug.Conn.send_resp(415, "expected binary") |> Plug.Conn.halt()

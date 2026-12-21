@@ -21,3 +21,6 @@ export class Connection<C>(private conn: C) {
 export let putHeader<C>(conn: C, key: String, value: String): C;
 @connected
 export let halt<C>(conn: C): C;
+
+@connected
+export let transferUpload<C, W>(conn: C, key: String, worker: W): Boolean;

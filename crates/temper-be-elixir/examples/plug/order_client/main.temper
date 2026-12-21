@@ -1,4 +1,4 @@
-let { Connection, putHeader, halt } = import("./http");
+let { Connection, putHeader, halt, transferUpload } = import("./http");
 let { search } = import("./search");
 let { preview } = import("./notes");
 
@@ -92,7 +92,7 @@ export let checkedTransition(
   if (excluded) { new Change(current, 412, "stale") } else { proposed }
 }
 
-export let attachment<C>(conn: C): C {
+let withAttachment<C>(conn: C, deliver: fn (C): C): C {
   let parsed = new Connection<C>(conn).parseMultipart(32768);
   let request = new Connection<C>(parsed);
   let name = request.uploadName("file");
@@ -102,6 +102,23 @@ export let attachment<C>(conn: C): C {
     return halt<C>(request.respond(415, "expected binary"));
   }
   let named = putHeader<C>(parsed, "x-upload-name", name);
-  let typed = putHeader<C>(named, "content-type", "application/octet-stream");
-  new Connection<C>(typed).sendUpload("file")
+  deliver(named)
+}
+
+export let attachment<C>(conn: C): C {
+  withAttachment<C>(conn, fn (named: C): C {
+    let typed = putHeader<C>(named, "content-type", "application/octet-stream");
+    new Connection<C>(typed).sendUpload("file")
+  })
+}
+
+export let queueAttachment<C, W>(conn: C, worker: W): C {
+  withAttachment<C>(conn, fn (named: C): C {
+    let request = new Connection<C>(named);
+    if (transferUpload<C, W>(named, "file", worker)) {
+      request.respond(202, "queued")
+    } else {
+      halt<C>(request.respond(409, "ownership lost"))
+    }
+  })
 }
