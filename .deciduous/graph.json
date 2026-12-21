@@ -2300,6 +2300,16 @@
       "to_change_id": "84841acb-1bcb-4512-a25d-f46abc90fa80",
       "weight": 1.0
     },
+    "35f233f5c915c804971d": {
+      "author": "Codex",
+      "created_at": "2026-12-21T03:53:26.500022272+00:00",
+      "edge_id": "35f233f5c915c804971d",
+      "edge_type": "leads_to",
+      "from_change_id": "d64ff8be-0932-4691-9856-2405e7906823",
+      "rationale": "Reduce handwritten sender logic with observable safeguards",
+      "to_change_id": "b92ba239-f1ae-4429-b638-4dd4bd4beeee",
+      "weight": 1.0
+    },
     "36098727b2d482722910": {
       "author": "Codex",
       "created_at": "2026-12-20T05:30:17.569383641+00:00",
@@ -4768,6 +4778,16 @@
       "from_change_id": "a0108e62-41a3-4c1a-bf2b-0bbf52e0ba73",
       "rationale": "Source, generated code and shared testkit results agree for the supported cases.",
       "to_change_id": "ee889b59-65ec-4c75-ae7b-f96df0e9e143",
+      "weight": 1.0
+    },
+    "70142feb0195337d9216": {
+      "author": "Codex",
+      "created_at": "2026-12-21T03:53:25.955880291+00:00",
+      "edge_id": "70142feb0195337d9216",
+      "edge_type": "leads_to",
+      "from_change_id": "76f79a29-ab63-49f8-8fc7-ed5a77f7bd10",
+      "rationale": "Verified recovery, payload bytes, content lengths and transfer encoding",
+      "to_change_id": "d64ff8be-0932-4691-9856-2405e7906823",
       "weight": 1.0
     },
     "70f6e32257c874478b6f": {
@@ -9108,6 +9128,16 @@
       "from_change_id": "618f4db0-fba3-4132-94ae-644aa985510e",
       "rationale": "Separate decision logic from BEAM binary operations",
       "to_change_id": "6681620a-f9a6-4b11-b72f-27ecb7263d57",
+      "weight": 1.0
+    },
+    "d79ff1dca79a6aa563ef": {
+      "author": "Codex",
+      "created_at": "2026-12-21T03:53:25.674312697+00:00",
+      "edge_id": "d79ff1dca79a6aa563ef",
+      "edge_type": "leads_to",
+      "from_change_id": "7aca6bac-0257-4467-adc5-07c84eef4e71",
+      "rationale": "Keep observable expectations specific to each transport",
+      "to_change_id": "76f79a29-ab63-49f8-8fc7-ed5a77f7bd10",
       "weight": 1.0
     },
     "d7e720108b7d8a7a3bc0": {
@@ -17635,6 +17665,19 @@
       "title": "Restrict ordered map parameters to private direct calls with known inputs",
       "updated_at": "2026-12-20T06:28:52.362715702+00:00"
     },
+    "76f79a29-ab63-49f8-8fc7-ed5a77f7bd10": {
+      "author": "Codex",
+      "change_id": "76f79a29-ab63-49f8-8fc7-ed5a77f7bd10",
+      "created_at": "2026-12-21T03:53:25.517040966+00:00",
+      "description": "Check audit ordering, sent notifications, binary bytes, and response state on the test adapter. Compare actual framing and recovery headers separately on persistent HTTP connections because Cowboy stats files on HEAD and the test adapter skips them.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Separate callback exceptions from adapter failures and retry from the original request",
+      "updated_at": "2026-12-21T03:53:25.517040966+00:00"
+    },
     "7715f3e8-c7cd-4184-88ab-6a86cfa79a46": {
       "author": "Codex",
       "change_id": "7715f3e8-c7cd-4184-88ab-6a86cfa79a46",
@@ -17963,9 +18006,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Exercise response hooks on chunked sends and file responses",
-      "updated_at": "2026-12-21T03:46:59.690946736+00:00"
+      "updated_at": "2026-12-21T03:53:26.091247684+00:00"
     },
     "7b0825ff-621b-4ffd-bffe-1a0cf0c8e03b": {
       "author": "Codex",
@@ -21615,6 +21658,19 @@
       "title": "Represent calendar values with native Elixir Date and validate wire spelling in Temper",
       "updated_at": "2026-12-20T21:54:53.124660683+00:00"
     },
+    "b92ba239-f1ae-4429-b638-4dd4bd4beeee": {
+      "author": "Codex",
+      "change_id": "b92ba239-f1ae-4429-b638-4dd4bd4beeee",
+      "created_at": "2026-12-21T03:53:26.349859062+00:00",
+      "description": "Use the delivery retry cases to verify final-state validation after callbacks and before cookie serialization and adapter effects. Preserve ordinary Elixir exception behavior, existing manifests and native state types.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Move the response state check from the Elixir sender into a portable Temper policy",
+      "updated_at": "2026-12-21T03:53:26.349859062+00:00"
+    },
     "b9ee4859-14b3-4497-91e1-71e1b650e6d8": {
       "author": "Codex",
       "change_id": "b9ee4859-14b3-4497-91e1-71e1b650e6d8",
@@ -23254,6 +23310,20 @@
       "status": "completed",
       "title": "Keep asynchronous requests in the Elixir GenServer API",
       "updated_at": "2026-12-19T21:46:25.291666664+00:00"
+    },
+    "d64ff8be-0932-4691-9856-2405e7906823": {
+      "author": "Codex",
+      "change_id": "d64ff8be-0932-4691-9856-2405e7906823",
+      "created_at": "2026-12-21T03:53:25.823801249+00:00",
+      "description": "Seven tests per host and native order client, three per host and native Cowboy suite, and ten packaged tests passed using cached dependencies and an existing Mix build. Invalid audit, illegal state replacement and missing files exercised GET and HEAD for full and partial files and chunk streams. No full release gate rerun.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "92bc2e02e48184241e9b3aca7486b5a4520a96c2"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Matched 384 live delivery responses and 16 cases in each Plug consumer",
+      "updated_at": "2026-12-21T03:53:26.212634752+00:00"
     },
     "d669e0f8-4b57-4306-b9b9-6a44b2949bf7": {
       "author": "Codex",
