@@ -367,6 +367,14 @@ impl Generator<'_> {
         Ok(args)
     }
 
+    fn variant_name(&self, decl: DeclId, slot: usize) -> String {
+        let mut name = format!("temper_callback_{slot}_{}", self.names.get(decl));
+        while self.names.has_name(&name) {
+            name.push('_');
+        }
+        name
+    }
+
     fn declarations(&self, items: &[NodeId]) -> Result<Vec<String>, String> {
         let (reductions, elide) = self.reductions(items);
         let mut defs = vec![];
@@ -613,6 +621,31 @@ end"#
             if let Node::Class { decl, members } = self.p.nodes.get(id) {
                 defs.extend(self.implementations(id, decl, members)?);
             }
+        }
+        for variant in &self.effects.variants {
+            if variant.test != self.testing.is_some() {
+                continue;
+            }
+            let Node::Function { decl, params, body } = self.p.nodes.get(variant.item) else {
+                unreachable!()
+            };
+            let mut effects = self.effects.clone();
+            effects.handler_calls.extend(&variant.calls);
+            effects
+                .handler_calls
+                .extend(variant.forwards.iter().map(|&(call, _)| call));
+            effects.specialized.extend(variant.forwards.iter().copied());
+            let scope = Generator {
+                effects: &effects,
+                ..*self
+            };
+            let locals = RefCell::default();
+            let mut function = scope.function(decl, variant.item, &locals);
+            function.threaded = true;
+            let mut args = self.parameters(params, false)?;
+            args.insert(0, function.heap.into());
+            let head = format!("defp {}", self.variant_name(decl, variant.slot));
+            defs.push(function.definition(&head, params, &args, body)?);
         }
         Ok(defs)
     }
@@ -2100,6 +2133,14 @@ end"#
             )),
             CallFunction { callee, args, .. } if self.available_function(callee) => {
                 let mut values = self.call_arguments(id, callee, args, lines)?;
+                if let Some(&slot) = self.effects.specialized.get(&id) {
+                    values.insert(0, self.heap.into());
+                    return Ok(format!(
+                        "{}({})",
+                        self.variant_name(callee, slot),
+                        values.join(", ")
+                    ));
+                }
                 if self.effects.needs(callee) {
                     values.insert(0, self.heap.into());
                 }

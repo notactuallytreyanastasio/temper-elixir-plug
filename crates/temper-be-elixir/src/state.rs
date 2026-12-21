@@ -17,8 +17,19 @@ pub struct Access {
     pub opaque: bool,
 }
 
-#[derive(Default)]
+#[derive(Clone)]
+pub(super) struct Variant {
+    pub test: bool,
+    pub item: temper_tmpl::NodeId,
+    pub slot: usize,
+    pub calls: Vec<temper_tmpl::NodeId>,
+    pub forwards: Vec<(temper_tmpl::NodeId, usize)>,
+}
+
+#[derive(Clone, Default)]
 pub struct Effects {
+    pub(super) variants: Vec<Variant>,
+    pub(super) specialized: HashMap<temper_tmpl::NodeId, usize>,
     access: HashMap<DeclId, Access>,
     threaded: HashSet<DeclId>,
     pub(super) handlers: HashSet<DeclId>,

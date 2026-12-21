@@ -7996,6 +7996,101 @@ export let multiple(xs: List<Int>): Int {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_specializes_closed_producers_without_changing_exported_callbacks() {
+    let source = r#"
+export let run(n: Int, pull: fn (Int): Int): Int { step(n, pull, 0) }
+let step(n: Int, pull: fn (Int): Int, total: Int): Int {
+  if (n <= 0) { total } else {
+    let next = pull(n);
+    step(n - 1, pull, total + next)
+  }
+}
+export let record(): Int {
+  let log = [0].toListBuilder();
+  let read(n: Int): Int { log.add(n); log.length }
+  let first = run(2, read);
+  let second = run(1, read);
+  first + second + log.length
+}
+test("a public callback keeps its plain arity beside a stateful producer") {
+  assert(record() == 13);
+  let pure(n: Int): Int { n }
+  assert(run(3, pure) == 6);
+  let entries = [0].toListBuilder();
+  let capture(n: Int): Int { entries.add(n); n }
+  assert(run(3, capture) == 6);
+  assert(entries.length == 4 && entries[3] == 1);
+}
+"#;
+    with_library("elixir-producer", &[], |dir| {
+        let root = Path::new(dir);
+        let build = |input: &str| {
+            fs::write(root.join("producer.temper"), input).unwrap();
+            tempest(&["build", "-b", "elixir", "-w", dir])
+        };
+        let (code, out, err) = build(source);
+        assert_eq!(code, 0, "{out}{err}");
+        let project = root.join("temper.out/elixir/a");
+        let text = fs::read_to_string(project.join("lib/main.ex")).unwrap();
+        assert!(
+            text.contains("def run(n, pull)") && text.contains("pull.(n)"),
+            "{text}"
+        );
+        for file in ["lib/main.ex", "test/main_test.exs"] {
+            let generated = fs::read_to_string(project.join(file)).unwrap();
+            assert_eq!(
+                generated.matches("defp temper_callback_1_run(").count(),
+                1,
+                "{generated}"
+            );
+            assert!(generated.contains("pull.(n, state)"), "{generated}");
+        }
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+        }
+        // Copy propagation removes a stable alias before the use proof.
+        let alias = source.replace(
+            "let next = pull(n);",
+            "let alias = pull; let next = alias(n);",
+        );
+        let (code, out, err) = build(&alias);
+        assert_eq!(code, 0, "{out}{err}");
+        for invalid in [
+            source.replace("let second = run(1, read);", "let second = read(1);"),
+            r#"
+export let keep(f: fn (Int): Int): fn (Int): Int { f }
+export let escape(): fn (Int): Int {
+  let log = [0].toListBuilder();
+  let read(n: Int): Int { log.add(n); n }
+  keep(read)
+}
+"#
+            .to_owned(),
+            r#"
+export let both(f: fn (Int): Int, g: fn (Int): Int): Int { f(1) + g(2) }
+export let record(): Int {
+  let log = [0].toListBuilder();
+  let first(n: Int): Int { log.add(n); n }
+  let second(n: Int): Int { log.add(n); n }
+  both(first, second)
+}
+"#
+            .to_owned(),
+        ] {
+            let (code, out, err) = build(&invalid);
+            assert_ne!(code, 0, "{invalid}");
+            assert!(
+                format!("{out}{err}").contains("function literal requiring mutable state"),
+                "{invalid}\n{out}{err}"
+            );
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_callbacks_preserve_effects_and_reject_stateful_captures() {
     let source = r#"
 export let invoke(f: fn (Int): Int, x: Int): Int { f(x) }
