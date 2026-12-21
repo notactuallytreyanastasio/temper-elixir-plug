@@ -150,6 +150,16 @@
       "to_change_id": "a001f084-3a56-43db-b4db-b1e65c45e398",
       "weight": 1.0
     },
+    "04178ac96cf80171f630": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:03:05.703637446+00:00",
+      "edge_id": "04178ac96cf80171f630",
+      "edge_type": "leads_to",
+      "from_change_id": "928e9111-3952-4d4b-ab0f-527f729c9446",
+      "rationale": "Compare the same inputs where the transport changes the representation.",
+      "to_change_id": "d11a7032-412c-417d-8ba9-c8dc61df0673",
+      "weight": 1.0
+    },
     "0435907532e9d228e198": {
       "author": "Codex",
       "created_at": "2026-12-20T09:12:00.219723678+00:00",
@@ -3440,6 +3450,16 @@
       "to_change_id": "ce543676-6947-4069-82ce-99619cbe2c4b",
       "weight": 1.0
     },
+    "5d3fb2e1171312ff2f26": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:03:16.817210141+00:00",
+      "edge_id": "5d3fb2e1171312ff2f26",
+      "edge_type": "leads_to",
+      "from_change_id": "c318438b-8c5b-4830-aacd-f3bb9b231b05",
+      "rationale": "Keep the same externally checked behavior when extracting the connection API from one application.",
+      "to_change_id": "8aceab28-82ec-4444-9c97-499bc2a60dfc",
+      "weight": 1.0
+    },
     "5d595d3e40e4e7b67818": {
       "author": "Codex",
       "created_at": "2026-12-20T22:36:11.883047156+00:00",
@@ -6348,6 +6368,16 @@
       "from_change_id": "c85c7cf3-d38b-487f-b8dd-d94d6ca8fa15",
       "rationale": "Adapter reply handling remains in the host",
       "to_change_id": "8a431323-3f42-466b-9d3a-bb6ce42b158a",
+      "weight": 1.0
+    },
+    "a9b8ec50e9edc021fc15": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:03:16.033654756+00:00",
+      "edge_id": "a9b8ec50e9edc021fc15",
+      "edge_type": "leads_to",
+      "from_change_id": "d11a7032-412c-417d-8ba9-c8dc61df0673",
+      "rationale": "Verified coalesced headers, early responses, HEAD bodies, callback isolation and continued connection reuse.",
+      "to_change_id": "c318438b-8c5b-4830-aacd-f3bb9b231b05",
       "weight": 1.0
     },
     "a9d498f87d2fc6019182": {
@@ -16704,6 +16734,19 @@
       "title": "194 routed exchanges per consumer matched Plug including redirect hops and cookie recycling",
       "updated_at": "2026-12-20T18:00:59.991831641+00:00"
     },
+    "8aceab28-82ec-4444-9c97-499bc2a60dfc": {
+      "author": "Codex",
+      "change_id": "8aceab28-82ec-4444-9c97-499bc2a60dfc",
+      "created_at": "2026-12-21T00:03:16.629317944+00:00",
+      "description": "The order client currently declares its host-only Connection<C> alongside the application gate. Split that class into a reusable imported module, preserve generic callback and list signatures without allowing a mutable heap across modules, and run the real consumer and Cowboy comparisons. Test missing module-local bindings and wrong argument types.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Share typed Plug connection methods across Temper directory modules",
+      "updated_at": "2026-12-21T00:03:16.629317944+00:00"
+    },
     "8af692d9-4dba-4da5-b305-5ec9f4ec0f71": {
       "author": "Codex",
       "change_id": "8af692d9-4dba-4da5-b305-5ec9f4ec0f71",
@@ -17173,9 +17216,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Compare the typed Temper order gate on real Cowboy HTTP connections",
-      "updated_at": "2026-12-20T23:58:24.791106716+00:00"
+      "updated_at": "2026-12-21T00:03:16.222501110+00:00"
     },
     "92c4dd98-1538-4dd4-aaa4-4d1a3f67b29f": {
       "author": "Codex",
@@ -19495,6 +19538,20 @@
       "title": "Validate recursive groups atomically and propagate only required captures",
       "updated_at": "2026-12-20T08:18:57.018509050+00:00"
     },
+    "c318438b-8c5b-4830-aacd-f3bb9b231b05": {
+      "author": "Codex",
+      "change_id": "c318438b-8c5b-4830-aacd-f3bb9b231b05",
+      "created_at": "2026-12-21T00:03:15.848413748+00:00",
+      "description": "Per implementation 64 HTTP/1.1 and 72 HTTP/2 final responses across two adapters, TCP and verified TLS. Repeated A and B become one A, B value and yield 202 in Cowboy, compared with 422 from separate Plug.Test entries. A held HTTP/2 request sent 103, then a second stream failed at 400 before the first finished at 202 with its own audit label. Host Mix 352 and native Mix 159 checks passed. Ran the two real transport suites directly, without rerunning the full pinned release script.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "1658d03b45b355a447bb01e4610b125038afce72"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "All three order pipelines agree on 408 final responses and 12 Early Hints",
+      "updated_at": "2026-12-21T00:03:16.441140830+00:00"
+    },
     "c3432604-9dee-4a47-a934-c682eaade5f8": {
       "author": "Codex",
       "change_id": "c3432604-9dee-4a47-a934-c682eaade5f8",
@@ -20261,6 +20318,20 @@
       "status": "completed",
       "title": "Reuse unchanged fields in immutable Elixir copies",
       "updated_at": "2026-12-19T19:00:04.252527852+00:00"
+    },
+    "d11a7032-412c-417d-8ba9-c8dc61df0673": {
+      "author": "Codex",
+      "change_id": "d11a7032-412c-417d-8ba9-c8dc61df0673",
+      "created_at": "2026-12-21T00:03:05.501291314+00:00",
+      "description": "Use one upstream gate and compare the typed downstream client over reused HTTP/1.1 and HTTP/2 connections. Record sorted headers, status and body for native replay in a temporary directory. Check Date shape separately. Keep transport header coalescing distinct from the separate entries that Plug.Test supplies. Preserve the application policy.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "7295551cbcdc94bd59e41a52447ac6160e946fca"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Compare order responses at both the Plug.Test and real Cowboy boundaries",
+      "updated_at": "2026-12-21T00:03:05.501291314+00:00"
     },
     "d1877208-fded-44be-a71a-ff796415a90a": {
       "author": "Codex",
