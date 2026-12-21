@@ -40,6 +40,16 @@ defmodule Consumer.OrderReference do
     )
   end
 
+  def finish_submission(conn, status, body, tag) do
+    # PUT transforms the submitted form. Fetch its validator on a subsequent GET.
+    reply =
+      if tag && conn.method in ["GET", "HEAD", "POST"],
+        do: Plug.Conn.put_resp_header(conn, "etag", tag),
+        else: conn
+
+    Plug.Conn.send_resp(reply, status, body)
+  end
+
   def preview_after_query(conn) do
     conn |> Plug.Conn.fetch_query_params(length: 256) |> preview_note()
   end

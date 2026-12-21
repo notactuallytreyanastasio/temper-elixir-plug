@@ -49,6 +49,16 @@ export let prepareSubmission<C>(conn: C): C {
   })
 }
 
+// Only creation and reads expose the current representation's validator.
+// A transformed PUT or PATCH requires a fresh read to obtain its ETag.
+export let finishSubmission<C>(conn: C, status: Int, body: String, tag: String?): C {
+  let method = new Connection<C>(conn).method();
+  let reply = if (tag != null && (method == "GET" || method == "HEAD" || method == "POST")) {
+    putHeader<C>(conn, "etag", tag)
+  } else { conn };
+  new Connection<C>(reply).respond(status, body)
+}
+
 export class Order(public note: String, public revision: Int) {}
 export class Change(public next: Order?, public status: Int, public body: String) {}
 

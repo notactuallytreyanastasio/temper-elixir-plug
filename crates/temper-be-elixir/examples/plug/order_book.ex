@@ -18,13 +18,7 @@ defmodule Consumer.OrderBook do
 
     {status, body, tag} = update(table, {orders, id}, transition)
 
-    # PUT transforms the submitted form. Fetch its validator on a subsequent GET.
-    reply =
-      if tag && prepared.method in ["GET", "HEAD", "POST"],
-        do: api.put_resp_header(prepared, "etag", tag),
-        else: prepared
-
-    api.send_resp(reply, status, body)
+    orders.finish_submission(prepared, status, body, tag)
   end
 
   defp update(table, {_, id} = key, transition) do
