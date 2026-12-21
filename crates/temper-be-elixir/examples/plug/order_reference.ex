@@ -24,7 +24,14 @@ defmodule Consumer.OrderReference do
   end
 
   def preview_note(conn) do
-    opts = Plug.Parsers.init(parsers: [:urlencoded], length: 64, query_string_length: 64)
+    opts =
+      Plug.Parsers.init(
+        parsers: [:urlencoded],
+        length: 64,
+        read_length: 65,
+        query_string_length: 64
+      )
+
     parsed = Plug.Parsers.call(conn, opts)
 
     case parsed.params do

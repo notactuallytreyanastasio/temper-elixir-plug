@@ -182,12 +182,14 @@ case System.argv() do
             error ->
               query_error = Module.concat(conn.__struct__, InvalidQueryError)
               root = conn.__struct__ |> Module.split() |> Enum.drop(-1)
+              size_error = Module.concat(root ++ [Parsers, RequestTooLargeError])
               media_error = Module.concat(root ++ [Parsers, UnsupportedMediaTypeError])
               encoding_error = Module.concat(root ++ [Parsers, BadEncodingError])
 
               case {error.__struct__, Map.get(error, :plug_status)} do
                 {^query_error, 400} -> api.send_resp(pending, 400, "invalid query")
                 {^query_error, 414} -> api.send_resp(pending, 414, "query too long")
+                {^size_error, 413} -> api.send_resp(pending, 413, "form too large")
                 {^media_error, 415} -> api.send_resp(pending, 415, "unsupported media type")
                 {^encoding_error, 400} -> api.send_resp(pending, 400, "invalid form")
                 _ -> reraise(error, __STACKTRACE__)
@@ -734,7 +736,7 @@ defmodule CowboyHTTPTest do
   defp form_trace(implementation, state, send) do
     rows = Enum.with_index(Consumer.OrderFormInputs.cases())
 
-    {trace, _} =
+    {trace, next} =
       Enum.map_reduce(rows, state, fn {{media, query, body, status, message}, index}, state ->
         label = "form-#{index}"
         path = "/notes/#{implementation}/#{label}/42?" <> query
@@ -744,6 +746,31 @@ defmodule CowboyHTTPTest do
           | Consumer.OrderFormInputs.headers(media)
         ]
 
+        {fields, bytes, next} = send.("POST", path, headers, body, status, state)
+        {order_response(fields, bytes, "POST", label, status, message, []), next}
+      end)
+
+    trace ++ form_limit_trace(implementation, next, send)
+  end
+
+  # Withhold the tail until the server has replied. An open request without
+  # a declared length comes last because Cowboy closes that HTTP/1.1 socket.
+  defp form_limit_trace(implementation, state, send) do
+    note = String.duplicate("n", 60)
+    prefix = "note=" <> note
+
+    rows = [
+      {"complete", prefix, 65, 200, "42: " <> note},
+      {"held", {:partial, prefix, "x"}, 66, 413, "form too large"},
+      {"reused", "note=ok", 7, 200, "42: ok"},
+      {"open", {:partial, prefix, :unknown}, nil, 413, "form too large"}
+    ]
+
+    {trace, _} =
+      Enum.map_reduce(rows, state, fn {label, body, length, status, message}, state ->
+        path = "/notes/#{implementation}/#{label}/42"
+        headers = [{"content-type", "application/x-www-form-urlencoded"}]
+        headers = if length, do: [{"content-length", to_string(length)} | headers], else: headers
         {fields, bytes, next} = send.("POST", path, headers, body, status, state)
         {order_response(fields, bytes, "POST", label, status, message, []), next}
       end)
@@ -797,12 +824,22 @@ defmodule CowboyHTTPTest do
 
     try do
       run.(nil, fn method, path, headers, body, status, nil ->
+        {headers, initial} =
+          case body do
+            {:partial, prefix, :unknown} ->
+              {[{"transfer-encoding", "chunked"} | headers], request_chunks(prefix, false)}
+
+            {:partial, prefix, _} -> {headers, prefix}
+            deferred when is_function(deferred, 0) -> {headers, ""}
+            bytes -> {headers, bytes}
+          end
+
         :ok =
           transport.send(socket, [
             "#{method} #{path} HTTP/1.1\r\nhost: localhost\r\n",
             for({key, value} <- headers, do: [key, ": ", value, "\r\n"]),
             "\r\n",
-            if(is_function(body, 0), do: "", else: body)
+            initial
           ])
 
         if is_function(body, 0) do
@@ -811,6 +848,13 @@ defmodule CowboyHTTPTest do
         end
 
         {fields, bytes} = http1_response(transport, socket, method, status)
+
+        case body do
+          {:partial, _, :unknown} -> assert {:error, :closed} = transport.recv(socket, 0, 5000)
+          {:partial, _, tail} -> :ok = transport.send(socket, tail)
+          _ -> :ok
+        end
+
         {fields, bytes, nil}
       end)
     after
@@ -840,9 +884,13 @@ defmodule CowboyHTTPTest do
           decoder
         else
           frames =
-            if body == "",
-              do: :cow_http2.headers(id, :fin, block),
-              else: [:cow_http2.headers(id, :nofin, block), data_frames(id, body)]
+            case body do
+              "" -> :cow_http2.headers(id, :fin, block)
+              {:partial, prefix, _} ->
+                [:cow_http2.headers(id, :nofin, block), :cow_http2.data(id, :nofin, prefix)]
+
+              bytes -> [:cow_http2.headers(id, :nofin, block), data_frames(id, bytes)]
+            end
 
           :ok = transport.send(socket, frames)
           decoder
@@ -852,6 +900,7 @@ defmodule CowboyHTTPTest do
       {fields, decoder} = :cow_hpack.decode(reply, decoder)
       assert {":status", Integer.to_string(status)} in fields
       bytes = if fin == :fin, do: "", else: response_data(conn, id, "")
+      if match?({:partial, _, _}, body), do: assert({:rst_stream, ^id, :no_error} = next_frame(conn))
       {fields, bytes, {id + 2, encoder, decoder}}
     end)
   end
