@@ -321,15 +321,29 @@ case System.argv() do
       end
 
       match "/export/:implementation/:mode/:failure" do
-        {_, api, orders} = services(implementation)
+        {plug, api, orders} = services(implementation)
         path = Keyword.fetch!(conn.assigns.listener, :export_path)
-        if failure == "repair" do
-          conn
-          |> orders.audit_order("corrected")
-          |> Consumer.OrderDeliveryInputs.repair(api, mode)
-          |> export_body(api, mode, path)
-        else
-          export_retry(conn, api, orders, mode, failure, path)
+
+        case failure do
+          "swap" ->
+            # A callback cannot redirect Cowboy's response to the test adapter.
+            client = Module.concat(plug, Test)
+            replacement = client.conn(:get, "/other")
+            status = if mode == "range", do: 206, else: 201
+
+            conn
+            |> orders.audit_order("corrected")
+            |> api.register_before_send(&Consumer.OrderDeliveryInputs.swap(&1, replacement, api, status))
+            |> export_body(api, mode, path)
+
+          "repair" ->
+            conn
+            |> orders.audit_order("corrected")
+            |> Consumer.OrderDeliveryInputs.repair(api, mode)
+            |> export_body(api, mode, path)
+
+          _ ->
+            export_retry(conn, api, orders, mode, failure, path)
         end
       end
 
@@ -985,32 +999,39 @@ defmodule CowboyHTTPTest do
   defp export_trace(implementation, state, send) do
     rows =
       for mode <- ["response", "chunks", "file", "range"],
-          failure <- ["header", "state", "cookie", "missing", "repair"],
-          mode != "response" or failure == "repair",
+          failure <- ["header", "state", "cookie", "missing", "repair", "swap"],
+          mode != "response" or failure in ["repair", "swap"],
           mode != "chunks" or failure != "missing",
           method <- ["HEAD", "GET"],
           do: {mode, failure, method}
 
     Enum.map_reduce(rows, state, fn {mode, failure, method}, state ->
       path = "/export/#{implementation}/#{mode}/#{failure}"
+
       {status, expected} =
-        case mode do
-          "response" -> {202, "repaired"}
-          "range" -> {206, <<255, 1, 128>>}
-          _ -> {if(failure == "repair", do: 202, else: 200), <<0, 255, 1, 128, 2, 3>>}
+        case {mode, failure} do
+          {"response", "swap"} -> {201, "callback"}
+          {"response", "repair"} -> {202, "repaired"}
+          {"range", _} -> {206, <<255, 1, 128>>}
+          {_, "swap"} -> {201, <<0, 255, 1, 128, 2, 3>>}
+          {_, "repair"} -> {202, <<0, 255, 1, 128, 2, 3>>}
+          _ -> {200, <<0, 255, 1, 128, 2, 3>>}
         end
+
       {fields, body, next} = send.(method, path, [], "", status, state)
       assert body == if(method == "HEAD", do: "", else: expected)
-      if failure == "repair" do
-        refute List.keymember?(fields, "x-recovered", 0)
-        assert (for {"x-repaired", value} <- fields, do: value) == [mode]
-        assert (for {"set-cookie", cookie} <- fields, do: cookie) == ["export=ready; path=/; HttpOnly"]
-      else
-        refute List.keymember?(fields, "set-cookie", 0)
-        refute List.keymember?(fields, "x-repaired", 0)
-        assert (for {"x-recovered", reason} <- fields, do: reason) == [failure]
-      end
 
+      {source, repairs, cookies, retries} =
+        case failure do
+          "swap" -> {["callback"], [], [], []}
+          "repair" -> {[], [mode], ["export=ready; path=/; HttpOnly"], []}
+          _ -> {[], [], [], [failure]}
+        end
+
+      assert (for {"x-source", value} <- fields, do: value) == source
+      assert (for {"x-repaired", value} <- fields, do: value) == repairs
+      assert (for {"set-cookie", value} <- fields, do: value) == cookies
+      assert (for {"x-recovered", value} <- fields, do: value) == retries
       assert (for {"x-order-audit", value} <- fields, do: value) == ["corrected"]
       assert [<<_::binary-size(29)>>] = for {"date", date} <- fields, do: date
 
