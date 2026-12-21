@@ -2088,8 +2088,10 @@ package supplies the Plug session, connection and router APIs it calls.
 ## Calling Plug from Temper
 
 The [order client](order_client/main.temper) is a separate Temper library.
-It calls five existing connection functions through
-[Elixir captures](order_client/_connected/). The client needs no custom
+Its policy imports the [HTTP module](order_client/http/main.temper) with
+`let { Connection, putHeader, halt } = import("./http");`. That module
+calls five existing connection functions through
+[Elixir captures](order_client/http/_connected/). The client needs no custom
 binding manifest. The [Mix check](mix_smoke.sh) builds the client and
 compiles its generated module in each consumer alongside the generated
 middleware dependency.
@@ -2107,26 +2109,37 @@ HEAD keeps the status and headers with an empty body.
 | One value of `A-42` or `0` | 202 | accepted | Echoes the ID set by the client in the response |
 
 The client keeps the same opaque type `C` from request to response.
-Three [method captures](order_client/_connected/Connection/) pass
+Three [method captures](order_client/http/_connected/Connection/) pass
 the wrapped connection to Plug. The two remaining operations,
 `putHeader` and `halt`, are ordinary connected functions.
 
 ```temper
 @connected
-class Connection<C>(private conn: C) {
+export class Connection<C>(private conn: C) {
   public headers(key: String): List<String>;
   public respond(status: Int, body: String): C;
   public beforeSend(callback: fn (C): C): C;
 }
 ```
 
-The callback must return the type of connection it receives. The
-compiler generates this closure for `auditOrder`.
+The callback must return the type of connection it receives. The order
+policy captures its label when it registers the callback.
+
+```temper
+export let auditOrder<C>(conn: C, label: String): C {
+  new Connection<C>(conn).beforeSend(fn (pending: C): C {
+    putHeader<C>(pending, "x-order-audit", label)
+  })
+}
+```
+
+The compiler emits the HTTP module before its caller. In the generated
+`Temper.Orders` module the closure calls the imported header operation.
 
 ```elixir
 def audit_order(conn, label) do
-  Connection.before_send(Connection.new(conn), fn pending ->
-    put_header(pending, "x-order-audit", label)
+  Temper.Orders.Http.Connection.before_send(Temper.Orders.Http.Connection.new(conn), fn pending ->
+    Temper.Orders.Http.put_header(pending, "x-order-audit", label)
   end)
 end
 ```

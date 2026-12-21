@@ -116,6 +116,10 @@ Keep compiler performance and byte comparisons secondary.
    cover `imports-values` with snapshots in frontend initialization order.
    [Imported classes](README.md#imported-classes) cover `imports-types`,
    including qualified constructors and field reads.
+   [Imported connected classes](README.md#imported-connected-classes)
+   let the order gate import `Connection<C>` from a separate HTTP module.
+   The CLI checks two typed callers, rejects mismatched callbacks and
+   lists, and checks module-local host files with relative work roots.
    [Imported protocols](README.md#imported-protocols) cover all 13 output
    lines of `classes-object-literals`, including implicit constructors,
    mixed lists and structural equality. [Imported defaults](README.md#imported-defaults)

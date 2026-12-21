@@ -74,21 +74,21 @@ consumer. Elixir 1.18 and OTP 27 are the tested baseline.
 A top-level Temper function can call an Elixir library. Put a single
 Elixir function expression in `_connected/<name>.ex` beside the
 declaring module, using the original Temper spelling for the filename.
-For example, a function declared in `orders/main.temper` reads
-`orders/_connected/putHeader.ex`. The [order client](examples/plug/order_client/main.temper)
+For example, a function declared in `orders/http/main.temper` reads
+`orders/http/_connected/putHeader.ex`. The [HTTP module](examples/plug/order_client/http/main.temper)
 declares the following operation.
 
 ```temper
 @connected
-let putHeader<C>(conn: C, key: String, value: String): C;
+export let putHeader<C>(conn: C, key: String, value: String): C;
 ```
 
-Its [host file](examples/plug/order_client/_connected/putHeader.ex)
+Its [host file](examples/plug/order_client/http/_connected/putHeader.ex)
 contains only `&Temper.Plug.Conn.put_resp_header/3`. The compiler
 checks the arity of a plain module capture and generates a direct call.
 
 ```elixir
-defp put_header(conn, key, value) do
+def put_header(conn, key, value) do
   Temper.Plug.Conn.put_resp_header(conn, key, value)
 end
 ```
@@ -134,7 +134,7 @@ reports the missing implementation when a host-only method runs.
 
 The [order client](examples/plug/order_client/main.temper) uses this
 form to hold a real Plug connection. Its
-[constructor](examples/plug/order_client/_connected/Connection/constructor.ex)
+[constructor](examples/plug/order_client/http/_connected/Connection/constructor.ex)
 uses `&Function.identity/1`. The generated wrapper keeps the connection
 in an immutable struct and passes it as the first argument to Plug.
 
@@ -286,7 +286,8 @@ overwrite a nested class. It checks identity comparisons across the library,
 including tests. A comparison in the caller can require a `temper_id` in
 the defining module. An `@auto("==")` method still compares fields.
 
-Imported classes require immutable scalar fields and no type parameters.
+Imported classes with a generated Temper implementation require immutable
+scalar fields and no type parameters.
 They can implement exported interfaces. Functions and methods can take
 and return exported classes, interfaces and scalars, including nullable
 forms. Top-level functions can also pass their own unbounded type
@@ -294,6 +295,25 @@ parameters directly as arguments and results, as in `relay<C>(conn: C): C`.
 Generic methods and nested generic containers remain unsupported here.
 Imported calls must be non-bubbling and require no runtime heap. Void
 results are supported.
+
+### Imported connected classes
+
+An imported [connected class](#connected-classes) may use unbounded class
+type parameters for its private immutable fields and method signatures.
+The host owns the wrapped value. Callers construct it and call its methods
+without sharing a mutable heap between modules.
+
+The supported values are scalars, the class’s own type parameters and
+one level of immutable lists of either, including nullable values. A
+method can accept a callback with required arguments and no bubbling.
+The callback can close over an immutable value such as the order label.
+Mutable fields, bounded type parameters, generic methods and callbacks
+requiring a mutable heap are outside this import convention.
+
+Host files belong to the declaring directory. A missing
+`http/_connected/Connection/constructor.ex` produces a diagnostic even
+when a file with the same name exists at the library root. Building from
+the library with `-w .` resolves the same files as an absolute work root.
 
 ### Imported protocols
 
