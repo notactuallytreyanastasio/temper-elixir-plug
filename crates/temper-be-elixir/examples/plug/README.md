@@ -2729,6 +2729,14 @@ Each pair adds 26 requests, including eight 304 responses. Across four
 pairs and three implementations, the additional 312 responses bring the
 order state total to **900 live responses**.
 
+The [adapter tests](order_book_cases.exs) also compare 13 requests with
+combined validators across upstream and generated Plug. A weak exclusion
+blocks an append even when the strong tag appears in a matching list.
+Correcting the exclusion allows exactly one append. Replaying that request
+returns 412. Subsequent reads check the revision, text and ETag after both
+the replay and a blocked DELETE. After a successful DELETE, a POST requiring
+both wildcards fails and the order stays absent.
+
 ### Multipart order attachments
 
 The [Temper handler](order_client/main.temper) selects a single file

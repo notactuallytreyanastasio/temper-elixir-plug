@@ -68,6 +68,24 @@ defmodule Consumer.OrderBookTest do
     compare_conditions(Consumer.OrderBookInputs.cache())
   end
 
+  test "combined validators allow a corrected edit once and prevent stale replays" do
+    compare_conditions([
+      {0, "POST", "note=tea", nil, 201, "1: tea", :tea},
+      {1, "PUT", "note=hot", :tea, 200, "2: hot", nil},
+      {0, "GET", "", nil, 200, "2: hot", :hot},
+      {1, "PATCH", "note=milk", {:both, {:list, :hot}, {:weak, :hot}}, 412, "stale", nil},
+      {0, "GET", "", nil, 200, "2: hot", :hot},
+      {1, "PATCH", "note=milk", {:both, {:list, :hot}, {:weak, :tea}}, 200, "3: hot\nmilk", nil},
+      {0, "GET", "", nil, 200, "3: hot\nmilk", :milk},
+      {1, "PATCH", "note=milk", {:both, {:list, :hot}, {:weak, :tea}}, 412, "stale", nil},
+      {0, "POST", "_method=DELETE", {:both, :milk, :any}, 412, "stale", nil},
+      {1, "GET", "", nil, 200, "3: hot\nmilk", :milk},
+      {0, "POST", "_method=DELETE", {:both, :milk, :hot}, 200, "cancelled", nil},
+      {1, "POST", "note=tea", {:both, :any, :any}, 412, "stale", nil},
+      {0, "GET", "", nil, 404, "missing", nil}
+    ])
+  end
+
   defp compare_conditions(rows) do
     table = OrderBook.new()
 
