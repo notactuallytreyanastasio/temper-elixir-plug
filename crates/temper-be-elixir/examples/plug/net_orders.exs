@@ -358,6 +358,48 @@ defmodule NetOrderTest do
              ] ++ read_events(id, 200)
   end
 
+  test "generated conditional edits survive a lost acknowledgement and a stale retry", %{
+    base: base,
+    trace: observer
+  } do
+    id = "generated-guard"
+    url = base <> id
+    form = "_method=PATCH&note=more"
+    assert {%Submission{write: %{status: 201}}, _} = poll(Client.submit_order(%{}, url, "note=seed"))
+    {seed, _} = poll(Client.refresh_order(%{}, url, nil))
+    assert is_binary(seed.validator)
+    assert trace(observer) ==
+             [{:request, id, "POST"}, {:reply, id, 201, [id], ["POST"]}] ++
+               read_events(id, 200) ++ read_events(id, 200)
+
+    {proxied, proxy} = drop_response(url, 1)
+    {promise, pending} = Client.edit_order(%{}, proxied, form, seed.validator)
+    assert {:broken, failed} = Client.temper_poll(pending, promise)
+    assert :ok = Task.await(proxy, 10000)
+    assert {:broken, ^failed} = Client.temper_poll(failed, promise)
+    assert trace(observer) == [{:request, id, "POST"}, {:reply, id, 200, [id], ["PATCH"]}]
+
+    assert {%Submission{
+              write: %OrderReply{status: 412, body: "stale"},
+              read: %OrderReply{status: 200, body: "2: seed\nmore"}
+            }, _} = poll(Client.edit_order(failed, url, form, seed.validator))
+
+    {edited, _} = poll(Client.refresh_order(%{}, url, seed))
+    assert edited.body == "2: seed\nmore"
+    assert is_binary(edited.validator) and edited.validator != seed.validator
+    assert trace(observer) ==
+             [{:request, id, "POST"}, {:reply, id, 412, [id], ["PATCH"]}] ++
+               read_events(id, 200) ++ read_events(id, 200)
+
+    assert {%Submission{
+              write: %OrderReply{status: 200, body: "3: seed\nmore\nlast"},
+              read: %OrderReply{status: 200, body: "3: seed\nmore\nlast"}
+            }, _} = poll(Client.edit_order(%{}, url, "_method=PATCH&note=last", edited.validator))
+
+    assert trace(observer) ==
+             [{:request, id, "POST"}, {:reply, id, 200, [id], ["PATCH"]}] ++ read_events(id, 200)
+  end
+
   test "a lost conditional delete cannot remove an identical replacement", %{
     base: base,
     trace: observer

@@ -1,4 +1,4 @@
-let { NetRequest, NetResponse, getIfNoneMatch, responseEtag } = import("std/net");
+let { NetRequest, NetResponse, getIfNoneMatch, postIfMatch, responseEtag } = import("std/net");
 
 export class Exchange(
   public getStatus: Int,
@@ -64,12 +64,21 @@ export let submitOrder(url: String, form: String): Promise<Submission> {
 }
 
 export let submitWithType(url: String, data: String, contentType: String): Promise<Submission> {
+  let request = new NetRequest(url);
+  request.post(data, contentType);
+  finishSubmission(url, request.send())
+}
+
+export let editOrder(url: String, form: String, validator: String): Promise<Submission> {
+  let write = postIfMatch(url, form, "application/x-www-form-urlencoded", validator);
+  finishSubmission(url, write)
+}
+
+let finishSubmission(url: String, pending: Promise<NetResponse>): Promise<Submission> {
   let result = new PromiseBuilder<Submission>();
   async { (): GeneratorResult<Empty> extends GeneratorFn =>
     do {
-      let request = new NetRequest(url);
-      request.post(data, contentType);
-      let response: NetResponse = await request.send();
+      let response: NetResponse = await pending;
       let body = await response.bodyContent;
       let write = new OrderReply(response.status, body);
       let read = await readOrder(url);

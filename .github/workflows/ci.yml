@@ -263,6 +263,7 @@ jobs:
           TEMPER="$PWD/target/debug/temper" python3 crates/temper-be-elixir/tests/net_orders.py
           TEMPER="$PWD/target/debug/temper" python3 crates/temper-be-elixir/tests/net_conditional.py
           TEMPER="$PWD/target/debug/temper" python3 crates/temper-be-elixir/tests/net_cache.py
+          TEMPER="$PWD/target/debug/temper" python3 crates/temper-be-elixir/tests/net_edits.py
           target/debug/temper build -w "$examples/counter" -b elixir
           (cd "$examples/counter/temper.out/elixir/counter" && mix test --warnings-as-errors)
           TEMPER_STRICT_WARNINGS=1 target/debug/temper test -w "$examples/plug" -b interp -b elixir
