@@ -27,8 +27,30 @@ parser. The GET returns 404. The form POST returns 201 and the decoded name
 José, even though the client changes the builder again before polling.
 Additional checks cover repeated reads, missing content type, invalid
 UTF-8, a malformed URL, a closed listener and an unrelated caller message.
-The pinned verification script runs the same client against upstream Plug
-and the generated replacement.
+The pinned verification script runs the same six ExUnit tests against
+upstream Plug and the generated replacement. The client returns an
+`Exchange` struct. The harness checks fields directly, so a null body
+remains distinguishable from the literal response `"none"`.
+
+| Server response | Next request observed by Plug | Client result |
+| --- | --- | --- |
+| 301, 302 or 303 | GET with resolved relative path and query, no form or content type | Final response |
+| 307 or 308 to GET | GET with the resolved path and query | Final response |
+| 307 or 308 to POST | None | Broken promise |
+| 302 without Location | None | Broken promise |
+| Redirect loop | Ten follow-ups per send | Broken promise |
+
+The POST replay check caught OTP's default behavior of sending the form a
+second time after 307 and 308. The interpreter refused those replays.
+Full interpreter parity on POST to GET remains open. In local 301 and 303
+probes the interpreter sent GET with the previous POST's content length
+and type, sent no body, and timed out in the test harness. The Elixir
+tests require the follow-up to finish without stale form headers.
+
+The HTTPS test uses a temporary CA in an isolated VM. It checks that
+the server receives no HTTP request before the issuer is trusted or
+when the requested IP differs from the certificate's DNS name. It then
+checks a successful GET and POST over verified localhost TLS.
 
 ## Mix and pinned integration checks
 
@@ -1369,6 +1391,10 @@ dependency sources and compiled transport used by the
 ```sh
 ./cowboy_mix.sh "$work/replacement" /path/to/dependencies /path/to/transport
 ```
+
+Pass the generated client's Mix directory as a fourth argument to include
+the HTTP client tests. This adds the client as a path dependency and lets
+Mix start its declared OTP applications.
 
 ## Legacy MIME calls
 

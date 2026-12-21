@@ -2046,8 +2046,16 @@ these cases against a Plug form parser.
 Projects that send HTTP requests use OTP's `:inets` and `:ssl`. Standalone
 scripts start those applications on demand. Requests have a five-second
 connection timeout and a thirty-second request timeout. Responses are
-buffered in memory. The loopback tests cover HTTP. Live HTTPS, redirect
-policies, large bodies and parity on timeout remain unverified.
+buffered in memory. The loopback tests cover HTTP and HTTPS, including
+rejection of an untrusted issuer and an incorrect hostname. Public HTTPS,
+large bodies and parity on timeout remain unverified.
+
+The client follows at most ten redirects. A missing location breaks the
+promise. A POST receiving 307 or 308 breaks the promise to avoid replaying
+the body, as observed in the interpreter. For 301, 302 and 303 the client
+issues a fresh GET without the original body or its content type. See
+[redirect traces](examples/plug/README.md#generated-http-client) for a
+known interpreter discrepancy.
 
 ### Counter closures
 
