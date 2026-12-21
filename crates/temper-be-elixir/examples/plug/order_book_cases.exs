@@ -46,6 +46,8 @@ defmodule Consumer.OrderBookTest do
         {streak, current} = Orders.record_response(previous, status)
         newest = [status | history]
         assert streak == length(Enum.take_while(newest, &(&1 >= 400)))
+        assert Orders.Outcomes.streak(current) == streak
+        assert {0, ^current} = Orders.initial_streak(current)
         assert Orders.responses(current) == length(newest)
         assert Orders.errors(current) == Enum.count(newest, &(&1 >= 400))
         assert Orders.responses(previous) == length(history)

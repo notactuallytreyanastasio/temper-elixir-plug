@@ -1,0 +1,6 @@
+export var streak = 0;
+
+export let observe(failed: Boolean): Int {
+  if (failed) { streak += 1; } else { streak = 0; }
+  streak
+}

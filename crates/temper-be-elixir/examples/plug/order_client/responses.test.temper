@@ -4,6 +4,7 @@ test("response streak counts errors and clears on success") {
   assert(recordResponse(399) == 0);
   assert(recordResponse(400) == 1);
   assert(recordResponse(503) == 2);
+  assert(initialStreak() == 0);
   assert(recordResponse(204) == 0);
   assert(responses == 4);
   assert(errors == 2);
