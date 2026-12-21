@@ -613,8 +613,10 @@ defmodule CowboyHTTPTest do
             http2_connection(scheme, transport, client, port, &client_http2(&1, &2, run))
           end
 
+          http1.(&replay_uploads(&1, &2, http1))
+          http2.(&replay_uploads(&1, &2, nil))
+
           for {key, connect} <- [{"one", http1}, {"two", http2}] do
-            connect.(&replay_uploads/2)
             connect.(&profiles(scheme, &1, &2))
             competing_writes(connect, "/items/" <> key)
           end
@@ -1469,6 +1471,7 @@ defmodule CowboyHTTPTest do
         else
           frames =
             case body do
+              :withheld -> :cow_http2.headers(id, :nofin, block)
               "" -> :cow_http2.headers(id, :fin, block)
               {:partial, prefix, _} ->
                 [:cow_http2.headers(id, :nofin, block), :cow_http2.data(id, :nofin, prefix)]
@@ -1492,12 +1495,18 @@ defmodule CowboyHTTPTest do
       {fields, decoder} = :cow_hpack.decode(reply, decoder)
       assert {":status", Integer.to_string(status)} in fields
       bytes = if fin == :fin, do: "", else: response_data(conn, id, "")
+      # Completed streams still consume connection credit. Long sequences of
+      # echoes can exceed the initial 65,535-byte window across requests.
+      if bytes != "", do: :ok = transport.send(socket, :cow_http2.window_update(byte_size(bytes)))
+
       # Cowboy 2.12 follows final streamed HEAD headers with empty DATA.
       if method == "HEAD" and fin == :fin and String.starts_with?(path, "/export/") and
            String.contains?(path, "/chunks/") do
         assert {:data, ^id, :fin, ""} = next_frame(conn)
       end
-      if match?({:partial, _, _}, body), do: assert({:rst_stream, ^id, :no_error} = next_frame(conn))
+      if body == :withheld or match?({:partial, _, _}, body) do
+        assert {:rst_stream, ^id, :no_error} = next_frame(conn)
+      end
       next = {id + 2, encoder, decoder}
       if status == 307 and is_binary(body) and body != "" do
         {fields, bytes, {:redirect, id, next}}
@@ -1691,34 +1700,72 @@ defmodule CowboyHTTPTest do
 
   # A 307 leaves replay to the client. For partial requests the HTTP/1.1
   # client finishes the declared body and the HTTP/2 client checks the reset.
-  defp replay_uploads(initial, exchange) do
+  defp replay_uploads(initial, exchange, fresh_http1) do
     origin = "https://shop.example.org"
     edge = [{"x-forwarded-host", "shop.example.org"}]
     secure = [{"x-forwarded-proto", "https"} | edge]
     plain = [{"x-forwarded-proto", "http"} | edge]
 
-    for method <- ["POST", "PATCH"], mode <- [:complete, :partial], reduce: initial do
+    for method <- ["POST", "PATCH"],
+        mode <- [:complete, :partial, :expect, :expect_stream],
+        reduce: initial do
       state ->
         id = "#{method}-#{mode}"
         path = "/edge/upload/#{id}?name=a%2Fb&name=a+b"
         url = origin <> path
         bytes = id <> :binary.copy(:erlang.list_to_binary(Enum.to_list(0..255)), 32)
-        headers = [
-          {"content-type", "application/octet-stream"},
-          {"content-length", Integer.to_string(byte_size(bytes))}
-        ]
-        <<prefix::binary-size(13), tail::binary>> = bytes
-        first = if mode == :partial, do: {:partial, prefix, tail}, else: bytes
-        {redirect, "", state} = exchange.(method, path, plain ++ headers, first, 307, state)
+        expect = mode in [:expect, :expect_stream]
+        framing =
+          cond do
+            mode != :expect_stream -> [{"content-length", Integer.to_string(byte_size(bytes))}]
+            fresh_http1 != nil -> [{"transfer-encoding", "chunked"}]
+            true -> []
+          end
+
+        headers = [{"content-type", "application/octet-stream"} | framing]
+        headers = if expect, do: [{"expect", "100-continue"} | headers], else: headers
+
+        {redirect, "", state} =
+          case mode do
+            :complete ->
+              exchange.(method, path, plain ++ headers, bytes, 307, state)
+
+            :partial ->
+              <<prefix::binary-size(13), tail::binary>> = bytes
+              exchange.(method, path, plain ++ headers, {:partial, prefix, tail}, 307, state)
+
+            _ when not is_nil(fresh_http1) ->
+              # The declared HTTP/1.1 body is still outstanding. Close this
+              # socket without writing it and replay on the persistent one.
+              fresh_http1.(fn initial, send_request ->
+                send_request.(method, path, plain ++ headers, "", 307, initial)
+              end)
+
+            _ ->
+              exchange.(method, path, plain ++ headers, :withheld, 307, state)
+          end
+
         assert (for {"location", value} <- redirect, do: value) == [url]
         refute List.keymember?(redirect, "strict-transport-security", 0)
         refute_received {:upload_read, _}
         refute_received {:upload_delivered, _, _, _, _}
 
-        {sent, ^bytes, state} = exchange.(method, path, secure ++ headers, bytes, 201, state)
+        replay =
+          if expect do
+            # The client calls this only after decoding 100 Continue.
+            fn ->
+              assert_received {:upload_read, ^id}
+              refute_received {:upload_delivered, _, _, _, _}
+              if mode == :expect_stream and fresh_http1 != nil, do: request_chunks(bytes), else: bytes
+            end
+          else
+            bytes
+          end
+
+        {sent, ^bytes, state} = exchange.(method, path, secure ++ headers, replay, 201, state)
         assert {"strict-transport-security", "max-age=600; includeSubDomains"} in sent
         refute List.keymember?(sent, "location", 0)
-        assert_received {:upload_read, ^id}
+        unless expect, do: assert_received({:upload_read, ^id})
         assert_received {:upload_delivered, ^id, ^method, ^url, ^bytes}
 
         {_, "GET https://shop.example.org/edge/done", state} =
