@@ -1,3 +1,13 @@
+test("SSL exclusions stop at the first exact host match") {
+  let same: fn (String, String): Boolean = fn (candidate: String, host: String): Boolean {
+    if (candidate == "unused") { panic(); }
+    candidate == host
+  };
+  assert(sslExcluded<String>(["SHOP", "shop", "unused"], "shop", same));
+  assert(!sslExcluded<String>(["shop"], "SHOP", same));
+  assert(!sslExcluded<String>([], "localhost", same));
+}
+
 test("exclusions precede HSTS and redirects are lazy") {
   let never: fn (): Int = fn (): Int { panic() };
   let fail: fn (Int): Int = fn (status: Int): Int { panic() };

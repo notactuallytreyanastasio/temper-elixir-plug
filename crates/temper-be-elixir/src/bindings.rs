@@ -477,6 +477,7 @@ enum Binding {
         challenge: String,
     },
     PlugSsl {
+        excluded: Option<String>,
         configure: Option<SslOptions>,
         module: String,
         function: String,
@@ -5385,6 +5386,7 @@ end"
                 return Ok(("basic_auth".into(), 2, code));
             }
             Binding::PlugSsl {
+                excluded,
                 configure,
                 connection,
                 rewrite,
@@ -5415,9 +5417,29 @@ end"
                     }
                     Ok(format!("{}.{}", self.root, self.names.get(decl)))
                 };
+                let exclusion = if let Some(name) = excluded {
+                    let (matcher, _, _, predicate) = exported(name)?;
+                    if !matches!((self.p.decls.type_params(matcher), predicate.params),
+                        ([t], [hosts, host, same]) if opaque(*host, *t)
+                        && self.core_type(*hosts, "core.type List")
+                        && self.p.types.args(*hosts) == [*host]
+                        && self.matches_callback(*same, &[*host; 2], TypeId::BOOLEAN)
+                        && predicate.result == TypeId::BOOLEAN)
+                    {
+                        return Err("expected SSL exclusion policy <T>(List<T>, T, fn (T, T): Boolean): Boolean".into());
+                    }
+                    format!(
+                        "{}.{}(hosts, host, &Kernel.===/2)",
+                        self.root,
+                        self.names.get(matcher)
+                    )
+                } else {
+                    "host in hosts".to_owned()
+                };
                 let mut code = include_str!("plug_ssl.ex")
                     .trim_end()
                     .replace(":ssl_portable.secure_request", &target)
+                    .replace(":ssl_portable.excluded(hosts, host)", &exclusion)
                     .replace(
                         ":ssl_portable.hsts_header",
                         &formatter(hsts, &[TypeId::STRING, TypeId::BOOLEAN, TypeId::BOOLEAN])?,

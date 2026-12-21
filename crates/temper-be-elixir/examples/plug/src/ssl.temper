@@ -1,3 +1,11 @@
+// A host list can contain arbitrary terms. Compare without coercing them.
+export let sslExcluded<T>(hosts: List<T>, host: T, same: fn (T, T): Boolean): Boolean {
+  for (let candidate of hosts) {
+    if (same(candidate, host)) { return true; }
+  }
+  false
+}
+
 // Connection state stays opaque. Resolve the host and deliver a redirect
 // only when the rewritten request still needs one.
 export let secureRequest<C>(

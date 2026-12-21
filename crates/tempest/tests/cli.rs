@@ -6355,6 +6355,7 @@ fn elixir_plug_string_and_branch_semantics() {
         ));
         assert!(text.contains("def parse_form(_, _, _, unhandled), do: unhandled"));
         assert!(text.contains("Enum.any?(pass, fn pattern ->"));
+        assert!(text.contains("Enum.any?(hosts, fn candidate -> same.(candidate, host) end)"));
         assert!(
             text.contains(
                 "Enum.any?(prefixes, fn prefix -> String.starts_with?(first, prefix) end)"
@@ -6395,6 +6396,7 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(adapters.contains("Temper.A.csrf_response("));
         assert!(!adapters.contains("Plug.CSRFProtection.call("));
         assert!(adapters.contains("use Temper.Plug.Builder, unquote(options)"));
+        assert!(adapters.contains("Temper.A.ssl_excluded(hosts, host, &Kernel.===/2)"));
         assert!(adapters.contains("Temper.A.static_range("));
         assert!(adapters.contains("Temper.A.static_exact(validators, tag)"));
         assert!(!adapters.contains("Plug.Static.call("));
@@ -6823,6 +6825,7 @@ fn elixir_plug_string_and_branch_semantics() {
             .filter(|line| !line.contains(r#""multipart":"#) && !line.contains(r#""json":"#))
             .collect::<Vec<_>>()
             .join("\n")
+            .replace(r#", "excluded": "sslExcluded""#, "")
             .replace(r#", "match_etag": "staticExact""#, "");
         fs::write(&path, legacy).unwrap();
         let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
@@ -6833,6 +6836,7 @@ fn elixir_plug_string_and_branch_semantics() {
         assert_eq!(legacy.matches("keys: Plug.Keys").count(), 2);
         assert!(legacy.contains("cache: Plug.Keys"));
         assert!(legacy.contains("{conn, tag in validators}"));
+        assert!(legacy.contains("do: host in hosts"));
         assert!(legacy.contains("use Plug.Builder, unquote(options)"));
         assert!(!legacy.contains("def init_test_session("));
         assert!(legacy.contains("other -> Plug.Session.Store.get(other)"));
@@ -6866,6 +6870,7 @@ fn elixir_plug_string_and_branch_semantics() {
                 "plug_session requires cookie_store",
             ),
             ("secureRequest", "rewriteOn", "expected SSL policy"),
+            ("sslExcluded", "rewriteOn", "expected SSL exclusion policy"),
             (
                 "sslMissingOption",
                 "hstsHeader",

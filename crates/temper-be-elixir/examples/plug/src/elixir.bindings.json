@@ -127,7 +127,7 @@
   {
     "kind": "plug_ssl", "module": "Temper.Plug.SSL",
     "configure": {"missing": "sslMissingOption", "sessions": "sslSessionDefaults", "ciphers": "sslCiphers"},
-    "function": "secureRequest", "connection": "Temper.Plug.Conn",
+    "function": "secureRequest", "excluded": "sslExcluded", "connection": "Temper.Plug.Conn",
     "rewrite": "Temper.Plug.RewriteOn", "hsts": "hstsHeader", "location": "redirectLocation"
   },
   {

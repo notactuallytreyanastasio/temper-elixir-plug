@@ -31,7 +31,7 @@ def call(conn, {header, exclusions, host, rules, level}) do
   )
 end
 
-defp excluded?(host, hosts) when is_list(hosts), do: host in hosts
+defp excluded?(host, hosts) when is_list(hosts), do: :ssl_portable.excluded(hosts, host)
 defp excluded?(host, {mod, fun, args}), do: apply(mod, fun, [host | args])
 
 defp protect(conn, nil), do: conn
