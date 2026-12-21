@@ -221,7 +221,7 @@ nine [multipart pipeline checks](upload_pipeline_cases.exs),
 four [route pipeline checks](route_pipeline_cases.exs),
 five [catalog checks](negotiation_cases.exs),
 two [saved search checks](search_pipeline_cases.exs),
-two [mounted application checks](mounted_pipeline_cases.exs),
+three [mounted application checks](mounted_pipeline_cases.exs),
 six [static file checks](static_pipeline_cases.exs),
 eight [range and validator checks](static_range_cases.exs),
 two [request correlation checks](correlation_pipeline_cases.exs),
@@ -253,11 +253,11 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 206 tests include the same five order client checks, eight response delivery checks, one idempotency key check,
+status overrides for 418 and 998. Its 207 tests include the same five order client checks, eight response delivery checks, one idempotency key check,
 three order search checks, four order form checks, one order submission check, eight order state checks, two generated conditional order tests, four generated chunk sequencing tests, one generated response counter test, three attachment lifecycle checks, four job actor checks, two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
-four route pipeline checks, five catalog checks, two saved search checks, two mounted application checks, fourteen static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, three session commit checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
+four route pipeline checks, five catalog checks, two saved search checks, three mounted application checks, fourteen static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, three session commit checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, twenty-two Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
@@ -1197,7 +1197,7 @@ rewrites. The test client plays the trusted proxy. Production deployments
 must restrict access to trusted proxies and strip untrusted forwarded
 headers before adding their own.
 
-The [client](cowboy_http.exs) sends 20 requests on each connection.
+The [client](cowboy_http.exs) sends 44 requests on each connection.
 For GET, HEAD, POST and PATCH it sends a forwarded HTTP request, checks
 the redirect, then sends the HTTPS version on the same connection.
 Both paths retain their trailing slash or encoded slash and repeated
@@ -1212,8 +1212,25 @@ query keys. POST and PATCH have empty request bodies.
 
 A final secure request checks that the direct request did not affect
 the next response. Plug 1.18.1 and the two replacement builds run over
-HTTP/1.1 and HTTP/2, cleartext and TLS. The **240 exchanges on 12
-connections** include 102 redirects and 138 mounted responses.
+HTTP/1.1 and HTTP/2, cleartext and TLS. The **528 exchanges on 12
+connections** include 150 redirects and 378 mounted responses.
+
+The [shared forwarding cases](proxy_inputs.exs) exercise GET and HEAD.
+They pin how Plug 1.18.1 treats values after the adapter reads them.
+
+| Forwarded input | Plug.Test | Cowboy on HTTP/1.1 and HTTP/2 |
+| --- | --- | --- |
+| One X-Forwarded-For field with IPv6 followed by IPv4 | First IPv6 address | First IPv6 address |
+| Same addresses in separate fields | Original peer | First IPv6 address |
+| Invalid first address or bracketed IPv6 with a port | Original peer | Original peer |
+| Two X-Forwarded-Host fields | Original host | Both names joined by a comma and space |
+| Multiple ports or protocols, combined or repeated | Original port or scheme | Original port or scheme |
+| Uppercase HTTPS | Original scheme | Original scheme |
+
+The combined host appears verbatim in the computed URL. This is a
+compatibility observation, and the client never navigates to that URL.
+Configure the trusted proxy to replace forwarded host values with a
+single validated host. The direct mount ignores the forwarding fields.
 
 ### Replaying uploads after a 307
 
@@ -2174,8 +2191,9 @@ standard HTTPS and a host excluded from SSL handling.
 
 Two additional HTTP configurations give 24 redirects and 24 follow-ups
 using the returned Location. The tests check 301 for GET and HEAD, 307
-for POST and PATCH, and no handler calls before the redirect. These 108
-comparisons per consumer use synthetic headers with the test adapter.
+for POST and PATCH, and no handler calls before the redirect. Another 48
+comparisons exercise the [shared forwarding cases](proxy_inputs.exs)
+under HTTP and HTTPS, bringing the total to 156 per consumer.
 
 ### Request correlation and delivery
 
