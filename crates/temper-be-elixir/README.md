@@ -755,12 +755,21 @@ result even when ExUnit shuffles the reporting order. Excluding a test
 also excludes its writes. Independent tests retain their usual ExUnit
 bodies and can run separately.
 
-The supported variables belong exclusively to tests and start with
-integer, float, boolean or string literals. No dedicated process or global table
-stores them. The dependent bodies share the suite setup process, so
-its timeout and log capture apply to the group. Variables shared with
-production functions and relative console ordering between independent
-and dependent tests remain outside this guarantee.
+When tests use library state, the generated file calls `temper_main/0`
+once and keeps only the scalar fields those tests access. For example,
+the [reach fixture](../temper-be-testkit/programs/reach.temper.md) calls
+`shown(2)` during initialization and then prints `shown 2` from another
+call. The test sees the first result, 3, and a call count of 2. It can
+reset that count and call the same production function again.
+
+Test-only variables can start with integer, float, boolean or string
+literals. Test-only Int32 constants can also use arithmetic on immutable
+library literals. The suite merges these values with the selected library
+fields. A private scalar initialized by a direct function call can retain
+the result without calling the function a second time. The suite shares
+no object heap between cases. The setup timeout and log capture apply
+to the group. Console output from independent cases can interleave with
+the group's output.
 
 ## Calling a class
 
