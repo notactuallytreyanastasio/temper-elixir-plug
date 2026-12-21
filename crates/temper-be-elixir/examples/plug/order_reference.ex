@@ -118,4 +118,26 @@ defmodule Consumer.OrderReference do
   def transition(current, _, _), do: reply(current, 405, "unsupported")
   defp saved(order, status), do: reply(order, status, "#{order.revision}: #{order.note}")
   defp reply(order, status, text), do: %{next: order, status: status, body: text}
+
+  def attachment(conn) do
+    opts = Plug.Parsers.init(parsers: [:multipart], length: 32768, read_length: 4096)
+    parsed = Plug.Parsers.call(conn, opts)
+
+    case parsed.body_params["file"] do
+      %Plug.Upload{content_type: type} = file when type in [nil, "application/octet-stream"] ->
+        parsed
+        |> Plug.Conn.put_resp_header(
+          "x-upload-name",
+          Base.url_encode64(file.filename, padding: false)
+        )
+        |> Plug.Conn.put_resp_header("content-type", "application/octet-stream")
+        |> Plug.Conn.send_resp(200, File.read!(file.path))
+
+      %Plug.Upload{} ->
+        parsed |> Plug.Conn.send_resp(415, "expected binary") |> Plug.Conn.halt()
+
+      _ ->
+        parsed |> Plug.Conn.send_resp(422, "expected file") |> Plug.Conn.halt()
+    end
+  end
 end

@@ -91,3 +91,17 @@ export let checkedTransition(
   if (excluded && read) { return new Change(current, 304, ""); }
   if (excluded) { new Change(current, 412, "stale") } else { proposed }
 }
+
+export let attachment<C>(conn: C): C {
+  let parsed = new Connection<C>(conn).parseMultipart(32768);
+  let request = new Connection<C>(parsed);
+  let name = request.uploadName("file");
+  if (name == null) { return halt<C>(request.respond(422, "expected file")); }
+  let media = request.uploadType("file");
+  if (media != null && media != "application/octet-stream") {
+    return halt<C>(request.respond(415, "expected binary"));
+  }
+  let named = putHeader<C>(parsed, "x-upload-name", name);
+  let typed = putHeader<C>(named, "content-type", "application/octet-stream");
+  new Connection<C>(typed).sendUpload("file")
+}

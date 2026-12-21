@@ -4,6 +4,10 @@ export class Connection<C>(private conn: C) {
   public headers(key: String): List<String>;
   public fetchQuery(limit: Int): C;
   public parseForm(bodyLimit: Int, queryLimit: Int): C;
+  public parseMultipart(limit: Int): C;
+  public uploadName(key: String): String?;
+  public uploadType(key: String): String?;
+  public sendUpload(key: String): C;
   public overrideMethod(): C;
   public method(): String;
   public paramText(key: String): String?;
