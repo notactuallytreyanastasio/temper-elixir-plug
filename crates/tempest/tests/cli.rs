@@ -7179,12 +7179,9 @@ fn elixir_stored_handlers_receive_the_current_heap_only_in_closed_lists() {
             "{text}"
         );
 
-        let (code, out, err) = build(&source.replace("let i = i;", ""));
-        assert_ne!(code, 0);
-        assert!(
-            format!("{out}{err}").contains("reassigned or recursive binding"),
-            "{out}{err}"
-        );
+        // Without the shadowing let, all three handlers read the same
+        // captured loop cell after the loop has advanced it to three.
+        verify(&source.replace("let i = i;", ""), "4,4,4\n4,4,4,13,13,13");
 
         for open in [
             source.replace("class Hub", "export class Hub"),
