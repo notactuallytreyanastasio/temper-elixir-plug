@@ -2140,6 +2140,16 @@
       "to_change_id": "54f8f2e2-bb7e-4e50-ae78-01ab7e053ee1",
       "weight": 1.0
     },
+    "351cfb76d40f9d50292e": {
+      "author": "Codex",
+      "created_at": "2026-12-21T02:29:54.759211436+00:00",
+      "edge_id": "351cfb76d40f9d50292e",
+      "edge_type": "leads_to",
+      "from_change_id": "afbaed3e-3210-4311-a120-b98b91edb252",
+      "rationale": "Use one independent transcript for both backends",
+      "to_change_id": "3b6c7f92-ee1a-4a2b-853c-8ceebe4ddc13",
+      "weight": 1.0
+    },
     "3522df4d990b8cf23ea4": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T18:04:08.671284933+00:00",
@@ -6400,6 +6410,16 @@
       "to_change_id": "3ce58f90-433c-485b-a33e-c59389a7165a",
       "weight": 1.0
     },
+    "9b4e839a2c660fc2db03": {
+      "author": "Codex",
+      "created_at": "2026-12-21T02:29:55.048613641+00:00",
+      "edge_id": "9b4e839a2c660fc2db03",
+      "edge_type": "leads_to",
+      "from_change_id": "3b6c7f92-ee1a-4a2b-853c-8ceebe4ddc13",
+      "rationale": "Verified headers, encoded forms, rejected edits, multiline readbacks and recovery",
+      "to_change_id": "56bfa13b-6862-4e33-8e6b-c1bb2a0e962d",
+      "weight": 1.0
+    },
     "9b74e7d41a9a2b8b9e01": {
       "author": "Codex",
       "created_at": "2026-12-20T15:30:21.709974207+00:00",
@@ -7988,6 +8008,16 @@
       "from_change_id": "58af64a6-0a6b-4250-bf87-283feec4c155",
       "rationale": "Verify native binding across compilation and execution",
       "to_change_id": "68c1c79a-49c3-4167-b785-216823d6eb77",
+      "weight": 1.0
+    },
+    "c52ae95dbbd15fd5f8ae": {
+      "author": "Codex",
+      "created_at": "2026-12-21T02:29:55.751424934+00:00",
+      "edge_id": "c52ae95dbbd15fd5f8ae",
+      "edge_type": "leads_to",
+      "from_change_id": "56bfa13b-6862-4e33-8e6b-c1bb2a0e962d",
+      "rationale": "Cover effects when an entire submission cannot return normally",
+      "to_change_id": "e9c8fc81-f7a4-46e1-8bf0-aaff30463022",
       "weight": 1.0
     },
     "c5372eb5e7ea5cdcdc24": {
@@ -13427,6 +13457,19 @@
       "title": "Complete generated Plug.Test request cookies, recycling and test session setup",
       "updated_at": "2026-12-20T04:49:13.878619347+00:00"
     },
+    "3b6c7f92-ee1a-4a2b-853c-8ceebe4ddc13": {
+      "author": "Codex",
+      "change_id": "3b6c7f92-ee1a-4a2b-853c-8ceebe4ddc13",
+      "created_at": "2026-12-21T02:29:54.600173674+00:00",
+      "description": "Serve scripted replies on a single thread and run the generated run.exs after building. Observe exact POST and follow-up GET inputs including Content-Type multiplicity and UTF-8 length. Retain Cowboy for state and application semantics.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Compare typed client requests and results independently of Plug persistence",
+      "updated_at": "2026-12-21T02:29:54.600173674+00:00"
+    },
     "3bfd2358-4bec-40af-95be-7e67cd78a4cf": {
       "author": "Codex",
       "change_id": "3bfd2358-4bec-40af-95be-7e67cd78a4cf",
@@ -15100,6 +15143,20 @@
       "status": "pending",
       "title": "Compare observable custom multipart converter outcomes in isolated request tasks",
       "updated_at": "2026-12-20T19:18:29.402308574+00:00"
+    },
+    "56bfa13b-6862-4e33-8e6b-c1bb2a0e962d": {
+      "author": "Codex",
+      "change_id": "56bfa13b-6862-4e33-8e6b-c1bb2a0e962d",
+      "created_at": "2026-12-21T02:29:54.914854992+00:00",
+      "description": "Also reran 24 redirect requests and 14 response-body cases per backend with the shared runner. The workspace needed local-only resolver configuration and child reaping between suites due to its process limit. Added CI invocation.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "a120de7804fb2dcea3e408a62dae2c0e54f3f4d0"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Interpreter and Elixir each matched 20 order requests and ten submissions",
+      "updated_at": "2026-12-21T02:29:55.423152883+00:00"
     },
     "56e45f69-3005-4721-acf4-29ac3bc93883": {
       "author": "Codex",
@@ -20221,9 +20278,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Compare explicit HTTP media types and order readbacks in the interpreter and generated Elixir",
-      "updated_at": "2026-12-21T02:27:06.395343050+00:00"
+      "updated_at": "2026-12-21T02:29:55.275116409+00:00"
     },
     "b01f4c99-0ae7-49b7-8a6b-7196e3300286": {
       "author": "Codex",
@@ -23264,6 +23321,19 @@
       "status": "pending",
       "title": "Dispatch generated JSON adapters through typed producer events and companion functions",
       "updated_at": "2026-12-20T21:41:09.224694574+00:00"
+    },
+    "e9c8fc81-f7a4-46e1-8bf0-aaff30463022": {
+      "author": "Codex",
+      "change_id": "e9c8fc81-f7a4-46e1-8bf0-aaff30463022",
+      "created_at": "2026-12-21T02:29:55.611641512+00:00",
+      "description": "Compare dropped connections before write acknowledgement and during follow-up GET, invalid response bodies and recovery. Check committed state and ensure polling never duplicates writes. Keep scripted HTTP parity and real Plug evidence separate.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Verify partial failures between POST and readback in the order client",
+      "updated_at": "2026-12-21T02:29:55.611641512+00:00"
     },
     "ea33e393-0637-4d14-b8e4-b45eb41c88cd": {
       "author": "Codex",
