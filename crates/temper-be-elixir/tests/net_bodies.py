@@ -3,12 +3,11 @@
 # ///
 """Check repeated reads, the interpreter's byte limit and incomplete HTTP responses."""
 
-import os
-import subprocess
 import tempfile
-import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+
+from net_loopback import run_client
 
 LIMIT = 10 * 1024 * 1024
 # The fixture uses ASCII so the character count also gives the byte count.
@@ -99,19 +98,9 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
                 status, length = result
                 expected.append(f"{path} {status} text/plain {length} {length}")
         (root / "main.temper").write_text(source + "}\n")
-        thread = threading.Thread(target=server.serve_forever, daemon=True)
-        thread.start()
-        try:
-            run = subprocess.run(
-                [os.environ.get("TEMPER", "temper"), "run", "-w", str(root),
-                 "-b", backend, "--library", "body"],
-                stdout=subprocess.PIPE, text=True, check=True, timeout=90,
-            )
-        finally:
-            server.shutdown()
-            thread.join()
+        result = run_client(root, backend, server, "body", timeout=90)
         assert server.trace == list(CASES), (backend, server.trace)
-        assert run.stdout.splitlines() == expected, (backend, run.stdout)
+        assert result.splitlines() == expected, (backend, result)
         print(f"{backend}: {len(expected)} response body checks passed")
 
 

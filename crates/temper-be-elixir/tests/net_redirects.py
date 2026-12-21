@@ -3,12 +3,11 @@
 # ///
 """Compare both clients' results and every request received by a loopback server."""
 
-import os
-import subprocess
 import tempfile
-import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+
+from net_loopback import run_client
 
 CLIENT = Path(__file__).resolve().parents[1] / "examples/plug/net_client.temper"
 FORM = b"name=Jos%C3%A9"
@@ -77,19 +76,9 @@ async {{ (): GeneratorResult<Empty> extends GeneratorFn =>
 }}
 '''
         (root / "main.temper").write_text(source)
-        thread = threading.Thread(target=server.serve_forever, daemon=True)
-        thread.start()
-        try:
-            run = subprocess.run(
-                [os.environ.get("TEMPER", "temper"), "run", "-w", str(root),
-                 "-b", backend, "--library", "client"],
-                stdout=subprocess.PIPE, text=True, check=True, timeout=30,
-            )
-        finally:
-            server.shutdown()
-            thread.join()
+        result = run_client(root, backend, server, "client")
         assert server.trace == expected, (backend, server.trace)
-        assert run.stdout.splitlines() == lines, (backend, run.stdout)
+        assert result.splitlines() == lines, (backend, result)
         print(f"{backend}: {len(lines)} exchanges, {len(expected)} requests")
 
 
