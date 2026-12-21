@@ -22,10 +22,11 @@ The frontend preserves concrete signatures on uncalled host-only exports.
 The [alias test](tests/connected_aliases.py) calls a generated
 `(String): String` function from Elixir without an internal Temper use.
 [Connected typespecs](README.md#connected-typespecs) cover concrete functions
-and immutable members, including eight order connection methods. The
+and immutable members, including the order constructor and all 15 methods. The
 [BEAM check](tests/connected_specs.py) also verifies omission for mutable
 wrappers and unresolved generic types. [Plug consumers](examples/plug/order_contracts.exs)
-check concrete connection types for header updates and halts. A single
+check concrete connection types for query parsing, header updates, halts,
+response delivery and before-send callbacks. A single
 unbounded parameter shared by inputs and result can also remain generic.
 
 [Connected aliases](README.md#connected-functions) select namespaced and

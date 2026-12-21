@@ -197,8 +197,22 @@ reports the missing implementation when a host-only method runs.
 The [order client](examples/plug/order_client/main.temper) uses this
 form to hold a real Plug connection. Its
 [constructor](examples/plug/order_client/http/_connected/Connection/constructor.ex)
-uses `&Function.identity/1`. The generated wrapper keeps the connection
-in an immutable struct and passes it as the first argument to Plug.
+uses `&Elixir.Function.identity/1`. The absolute name keeps local aliases
+from changing the constructor. The compiler accepts a class mapping in
+[`_connected/Connection.types.json`](examples/plug/order_client/http/_connected/Connection.types.json)
+when the class is immutable, has one unbounded type parameter and takes
+one argument of that type through this identity capture. With
+`{"C":"Plug.Conn"}`, the wrapper and host connection have distinct types.
+
+```elixir
+@type t :: %__MODULE__{value: Elixir.Plug.Conn.t()}
+@spec new(Elixir.Plug.Conn.t()) :: t()
+@spec before_send(t(), (Elixir.Plug.Conn.t() -> Elixir.Plug.Conn.t())) :: Elixir.Plug.Conn.t()
+```
+
+The mapping covers direct uses of `C` and callbacks of type `fn(C): C`.
+The callback receives the pending connection and returns the updated
+connection. The caller wraps it again to invoke another wrapper method.
 
 An immutable connected method with one required `String` parameter and
 a `String?` result can read a binary from a map field. For example, the
@@ -215,7 +229,7 @@ atom of up to 255 ASCII letters, digits or underscores, starting with a
 lowercase letter. The generated method keeps the key dynamic.
 
 ```elixir
-@spec body_text(%__MODULE__{}, binary()) :: binary() | nil
+@spec body_text(t(), binary()) :: binary() | nil
 def body_text(%__MODULE__{value: value}, input_key) do
   case value.body_params do
     %{^input_key => text} when is_binary(text) -> text

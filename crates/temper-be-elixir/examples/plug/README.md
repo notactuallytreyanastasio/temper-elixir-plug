@@ -134,7 +134,13 @@ The side-by-side build maps it to `Temper.Plug`. Both compile identical
 Elixir host expressions. The [connection contract check](order_contracts.exs)
 compares the compiled `put_header/3` and `halt/1` specs with the connection
 struct created by the consumer. It also checks the original and updated
-headers and halt flags. The packaged Mix tests also exercise 24 search
+headers and halt flags. It checks the wrapper type and 16 compiled signatures
+by count, with exact checks on the constructor, query parser, before-send
+callback and response method. A request to `/orders?name=tea` starts with
+no `x-name` response header. The callback adds `x-name: tea` on delivery
+of the 200 response with body `saved`.
+
+The packaged Mix tests also exercise 24 search
 inputs and 15 multipart uploads through `Plug.Test` outside the HTTP counts.
 Both use the same Elixir ETS adapter for persistence. The generated
 `submissionChange` reads the effective method and asks the connected
