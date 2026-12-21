@@ -12340,7 +12340,8 @@ fn elixir_query_encoder_requires_opaque_entries_and_fragments_without_plug() {
         for code in [
             source
                 .replace("<E, I>", "<E>")
-                .replace("): I", "): E")
+                .replace("encode: fn (String, E): I,", "encode: fn (String, E): E,")
+                .replace("(entry: E): I =>", "(entry: E): E =>")
                 .replace("List<I>", "List<E>"),
             source.replace("name: fn (E): String?", "name: fn (E): String"),
             source
