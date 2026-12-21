@@ -73,7 +73,17 @@ defmodule Consumer.StaticRangeTest do
   end
 
   test "validators follow the selected representation before range delivery", %{tmp_dir: dir} do
-    Enum.reduce(StaticRangeInputs.validators(), %{}, fn
+    replay(dir, StaticRangeInputs.validators())
+  end
+
+  test "revalidation follows file replacement and sidecar removal and restoration", %{
+    tmp_dir: dir
+  } do
+    replay(dir, StaticRangeInputs.deployments(dir))
+  end
+
+  defp replay(dir, cases) do
+    Enum.reduce(cases, %{}, fn
       {method, path, {:validator, spec}, status, _} = item, tags ->
         headers = StaticRangeInputs.headers(spec, tags)
         assert {^status, _, {^status, fields, body}} = fetch(dir, method, path, headers)

@@ -67,6 +67,63 @@ defmodule Consumer.StaticRangeInputs do
     end
   end
 
+  # Different sizes invalidate default validators even within one clock tick.
+  @updated <<9, 128, 0, 3, 255, 6, 7, 8>>
+  @updated_gzip :zlib.gzip(@updated)
+
+  # Mutate only between completed exchanges. Each enumeration (one connection)
+  # starts from the original deployment and learns its own response tags.
+  def deployments(dir) do
+    file = Path.join(dir, "release.bin")
+    sidecar = file <> ".gz"
+    gzip = [{"accept-encoding", "gzip"}]
+    slice = [{"range", "bytes=1-2"} | gzip]
+    identity_tag = {"if-none-match", :identity}
+    gzip_tag = {"if-none-match", :gzip}
+    updated_tag = {"if-none-match", :updated}
+    restored_tag = {"if-none-match", :restored}
+
+    [
+      {:install, [], 200, :identity},
+      {:read, gzip, 200, :gzip},
+      {:replace, [identity_tag], 200, :updated},
+      {:read, [gzip_tag | gzip], 304, :gzip},
+      {:read, gzip, 200, :gzip},
+      {:read, [identity_tag | slice], 206, :updated},
+      {:remove, [gzip_tag | gzip], 200, :updated},
+      {:read, [updated_tag | gzip], 304, :updated},
+      {:read, slice, 206, :updated},
+      {:restore, [gzip_tag | gzip], 200, :restored},
+      {:read, [restored_tag | gzip], 304, :restored},
+      {:read, [restored_tag | slice], 206, :updated},
+      {:read, [updated_tag | slice], 304, :updated},
+      {:read, gzip, 200, :restored}
+    ]
+    |> Stream.flat_map(fn {action, headers, status, variant} ->
+      case action do
+        :install ->
+          File.write!(file, @body)
+          File.write!(sidecar, @gzip)
+
+        :replace ->
+          File.write!(file, @updated)
+
+        :remove ->
+          File.rm!(sidecar)
+
+        :restore ->
+          File.write!(sidecar, @updated_gzip)
+
+        :read ->
+          :ok
+      end
+
+      for method <- ["HEAD", "GET"] do
+        {method, "/assets/release.bin", {:validator, headers}, status, variant}
+      end
+    end)
+  end
+
   def headers(headers, tags) do
     Enum.map(headers, fn
       {key, :weak} -> {key, "W/" <> tags.identity}
@@ -82,15 +139,19 @@ defmodule Consumer.StaticRangeInputs do
       case {status, variant} do
         {304, _} -> ""
         {206, :identity} -> <<255, 1>>
+        {206, :updated} -> <<128, 0>>
+        {200, :updated} -> @updated
+        {200, :restored} -> @updated_gzip
         {200, :gzip} -> @gzip
         {200, :identity} -> @body
       end
 
     assert body == if(method == "HEAD", do: "", else: bytes)
-    assert values.("content-range") == if(status == 206, do: ["bytes 1-2/6"], else: [])
+    size = if variant == :updated, do: byte_size(@updated), else: byte_size(@body)
+    assert values.("content-range") == if(status == 206, do: ["bytes 1-2/#{size}"], else: [])
 
     assert values.("content-encoding") ==
-             if(status == 200 and variant == :gzip, do: ["gzip"], else: [])
+             if(status == 200 and variant in [:gzip, :restored], do: ["gzip"], else: [])
 
     assert values.("accept-ranges") == if(status == 304, do: [], else: ["bytes"])
     assert values.("vary") == if(status == 206, do: [], else: ["Accept-Encoding"])
@@ -111,7 +172,7 @@ defmodule Consumer.StaticRangeInputs do
       assert [tag] = values.("etag")
       tags = Map.put_new(tags || %{}, variant, tag)
       assert Map.fetch!(tags, variant) == tag
-      if map_size(tags) == 2, do: refute(tags.identity == tags.gzip)
+      assert length(Enum.uniq(Map.values(tags))) == map_size(tags)
       tags
     end
   end
