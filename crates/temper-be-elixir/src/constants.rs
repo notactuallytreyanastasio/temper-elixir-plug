@@ -211,3 +211,29 @@ fn folded_value_imports_validate() {
         );
     });
 }
+
+// Test constants can depend on immutable library literals even when the
+// library initializer as a whole has effects. Never evaluate its calls.
+pub fn test_int(p: &Program, m: &Module, names: &QNames, binding: DeclId) -> Option<i32> {
+    let mut eval = Eval {
+        p,
+        names,
+        helpers: HashMap::new(),
+        values: HashMap::new(),
+        fuel: 4096,
+    };
+    for block in std::iter::once(m.init).chain(m.test_init) {
+        for &stmt in p.nodes.kids(block) {
+            if let Node::InitLet { target, value } = p.nodes.get(stmt)
+                && !p.decls.get(target).facts.contains(Facts::VAR)
+                && let Some(Value::Int(i)) = eval.expr(value, 64)
+            {
+                if target == binding {
+                    return Some(i);
+                }
+                eval.values.insert(target, Value::Int(i));
+            }
+        }
+    }
+    None
+}

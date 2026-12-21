@@ -414,6 +414,11 @@ impl Generator<'_> {
                         Some(self.lazy(value)?)
                     } else if self.module_scalar(value) {
                         Some(self.render(value, &mut vec![])?)
+                    } else if self.testing.is_some()
+                        && let Some(i) =
+                            crate::constants::test_int(self.p, self.current, self.qnames, decl)
+                    {
+                        Some(i.to_string())
                     } else {
                         self.constant_map(value).map(|(_, table)| table)
                     }
