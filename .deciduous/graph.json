@@ -4310,6 +4310,16 @@
       "to_change_id": "6d05621d-1ca6-4dde-a202-7752eb773dcf",
       "weight": 1.0
     },
+    "6112aa261f17e6d312b3": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:46:04.163146805+00:00",
+      "edge_id": "6112aa261f17e6d312b3",
+      "edge_type": "leads_to",
+      "from_change_id": "655f25c1-c33f-44f7-ba60-3d17036c87f2",
+      "rationale": "Model both trust configurations under the same client",
+      "to_change_id": "cc1ed327-365b-49ce-b0ce-8bd114420ce6",
+      "weight": 1.0
+    },
     "6143c26b9137e004e036": {
       "author": "Codex",
       "created_at": "2026-12-20T04:49:14.232425925+00:00",
@@ -10060,6 +10070,16 @@
       "to_change_id": "2caca980-6983-4502-8801-88c219fb48be",
       "weight": 1.0
     },
+    "e47d61d0a3194b331cf7": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:46:05.131428891+00:00",
+      "edge_id": "e47d61d0a3194b331cf7",
+      "edge_type": "leads_to",
+      "from_change_id": "3cd55f2f-1e75-46a0-b5c1-437704ddf041",
+      "rationale": "Cover the observable effect of replaying write requests",
+      "to_change_id": "ef30d31f-b6a2-40c2-8b17-a6a77cd7f0eb",
+      "weight": 1.0
+    },
     "e4915168fae1a8085acb": {
       "author": "Codex",
       "created_at": "2026-12-20T06:55:56.955036417+00:00",
@@ -10658,6 +10678,16 @@
       "from_change_id": "7b358c51-e42f-4889-be41-7b3f7b36a543",
       "rationale": "Verified direct capture and the existing Plug pipeline",
       "to_change_id": "2a624f1e-0fcf-4faa-9976-16eb8187ab39",
+      "weight": 1.0
+    },
+    "f0df786b2f690f2a2ac6": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:46:04.468924029+00:00",
+      "edge_id": "f0df786b2f690f2a2ac6",
+      "edge_type": "leads_to",
+      "from_change_id": "cc1ed327-365b-49ce-b0ce-8bd114420ce6",
+      "rationale": "Compare the same wire expectations with pinned Plug",
+      "to_change_id": "3cd55f2f-1e75-46a0-b5c1-437704ddf041",
       "weight": 1.0
     },
     "f12871a81ef0a1f637fa": {
@@ -14686,6 +14716,20 @@
       "title": "Preserve nullable literal messages without evaluating defaults",
       "updated_at": "2026-12-20T09:59:21.867245634+00:00"
     },
+    "3cd55f2f-1e75-46a0-b5c1-437704ddf041": {
+      "author": "Codex",
+      "change_id": "3cd55f2f-1e75-46a0-b5c1-437704ddf041",
+      "created_at": "2026-12-21T04:46:04.331313296+00:00",
+      "description": "4 upstream, 6 precompiled replacement and 23 Mix tests passed. Recompiled the production Mix router against cached dependencies. HTTP/1.1 and HTTP/2 over cleartext and TLS gave 102 redirects and 138 mounted responses with expected HSTS, URL, remote IP, HEAD framing and next-request isolation. POST and PATCH used empty bodies. No full release run.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "f77519a84c1d9769afaf40e7968671b1856ce082"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "240 proxy exchanges match across three Cowboy profiles",
+      "updated_at": "2026-12-21T04:46:04.768430777+00:00"
+    },
     "3cda9172-eecc-4f46-aa16-71b1abfc3aab": {
       "author": "Codex",
       "change_id": "3cda9172-eecc-4f46-aa16-71b1abfc3aab",
@@ -17283,9 +17327,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Verify trusted proxy redirects and HSTS through live Cowboy pipelines",
-      "updated_at": "2026-12-21T04:43:40.050019859+00:00"
+      "updated_at": "2026-12-21T04:46:04.603987432+00:00"
     },
     "6586a111-7612-47a7-b7f6-642163303f81": {
       "author": "Codex",
@@ -23592,6 +23636,19 @@
       "title": "Preserve observable closure state in the shared functions program",
       "updated_at": "2026-12-20T20:19:17.939596352+00:00"
     },
+    "cc1ed327-365b-49ce-b0ce-8bd114420ce6": {
+      "author": "Codex",
+      "change_id": "cc1ed327-365b-49ce-b0ce-8bd114420ce6",
+      "created_at": "2026-12-21T04:45:54.040165958+00:00",
+      "description": "Send matched requests through Plug.SSL and Plug.forward on the same persistent socket. Compare Location, HSTS, client IP, path, method and URL across transports and ensure the control ignores forwarded headers.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Isolate forwarded header handling in a loopback test mount with a direct control",
+      "updated_at": "2026-12-21T04:45:54.040165958+00:00"
+    },
     "cc4e2f68-6c0e-4655-9676-9f011f99f42c": {
       "author": "Codex",
       "change_id": "cc4e2f68-6c0e-4655-9676-9f011f99f42c",
@@ -25465,6 +25522,19 @@
       "status": "completed",
       "title": "Generate Plug.Parsers behaviour callbacks with verified reader and decoder bindings",
       "updated_at": "2026-12-20T02:34:15.402420742+00:00"
+    },
+    "ef30d31f-b6a2-40c2-8b17-a6a77cd7f0eb": {
+      "author": "Codex",
+      "change_id": "ef30d31f-b6a2-40c2-8b17-a6a77cd7f0eb",
+      "created_at": "2026-12-21T04:46:04.998855757+00:00",
+      "description": "Exercise POST and PATCH with binary bodies. Check a redirect before application body consumption, explicit method and byte replay by the client, exactly one delivery, and subsequent socket usability on HTTP/1.1 and HTTP/2.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Verify 307 replay of nonempty upload bodies through trusted proxy mounts",
+      "updated_at": "2026-12-21T04:46:04.998855757+00:00"
     },
     "ef5d8702-fe72-4c87-8577-9be223bfb49a": {
       "author": "Codex",
