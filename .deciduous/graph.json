@@ -240,6 +240,16 @@
       "to_change_id": "25805296-0e3b-41f3-9428-ca685040630d",
       "weight": 1.0
     },
+    "055b9026575fbce273b3": {
+      "author": "Codex",
+      "created_at": "2026-12-21T03:38:01.565136092+00:00",
+      "edge_id": "055b9026575fbce273b3",
+      "edge_type": "leads_to",
+      "from_change_id": "f14f5800-f9a4-452a-bae0-a21d7bbaa2c1",
+      "rationale": "Check that mutation survives recovery without duplicate callback execution",
+      "to_change_id": "e81d3071-3729-4436-be9d-57ff039e269a",
+      "weight": 1.0
+    },
     "05725ab9ac620864abff": {
       "author": "Codex",
       "created_at": "2026-12-20T14:34:13.782267410+00:00",
@@ -548,6 +558,16 @@
       "from_change_id": "df7d314c-8450-4b6c-a2f2-003a9fc03308",
       "rationale": "Portable output covers ordinary, file and chunked delivery",
       "to_change_id": "c5769a0e-6dea-40c7-a2a2-91aa422b687e",
+      "weight": 1.0
+    },
+    "0b036e85b4dd9727dbdb": {
+      "author": "Codex",
+      "created_at": "2026-12-21T03:38:00.695762015+00:00",
+      "edge_id": "0b036e85b4dd9727dbdb",
+      "edge_type": "leads_to",
+      "from_change_id": "283de20e-9160-4d19-a014-ece2adae552f",
+      "rationale": "Verify all shared expectations including the two network cases",
+      "to_change_id": "5cb1ab2b-c8dc-453f-bdce-4b8df925bb11",
       "weight": 1.0
     },
     "0bc0ee70c7c353c41e2e": {
@@ -2798,6 +2818,16 @@
       "from_change_id": "8f29f8d4-1ef3-40ae-a9a0-d32b22996aca",
       "rationale": "Retest the captured fold",
       "to_change_id": "5f98e7b5-5a00-496d-9eb3-54a7bbe66d0d",
+      "weight": 1.0
+    },
+    "41c44792ea7a32696a12": {
+      "author": "Codex",
+      "created_at": "2026-12-21T03:38:01.942138980+00:00",
+      "edge_id": "41c44792ea7a32696a12",
+      "edge_type": "leads_to",
+      "from_change_id": "e81d3071-3729-4436-be9d-57ff039e269a",
+      "rationale": "Extend coverage from a failing caller to a failing callback",
+      "to_change_id": "75890dec-a763-4e0b-b1c1-8382259d120c",
       "weight": 1.0
     },
     "41d8830bd8591b45c0b6": {
@@ -5078,6 +5108,16 @@
       "from_change_id": "8d7cb154-83a2-4ccf-bbc5-41ada6f93f18",
       "rationale": "Allow the same protocol to dispatch on local, imported and test classes",
       "to_change_id": "73ffa0bc-30b0-48ec-b939-68c0228394e0",
+      "weight": 1.0
+    },
+    "76c842b8c661758b0017": {
+      "author": "Codex",
+      "created_at": "2026-12-21T03:38:01.283532732+00:00",
+      "edge_id": "76c842b8c661758b0017",
+      "edge_type": "leads_to",
+      "from_change_id": "5cb1ab2b-c8dc-453f-bdce-4b8df925bb11",
+      "rationale": "Exercise observable failure and recovery behavior beyond the shared cases",
+      "to_change_id": "f14f5800-f9a4-452a-bae0-a21d7bbaa2c1",
       "weight": 1.0
     },
     "76e2b1c55d9dc4d6611c": {
@@ -12983,9 +13023,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Refresh backend conformance and interpreter parity evidence",
-      "updated_at": "2026-12-21T03:26:13.691871674+00:00"
+      "updated_at": "2026-12-21T03:38:00.856401505+00:00"
     },
     "28986918-7dce-4e54-be44-7359c5be55f2": {
       "author": "Codex",
@@ -16039,6 +16079,19 @@
       "title": "Check real relay cancellation after partial progress",
       "updated_at": "2026-12-20T20:37:50.529214029+00:00"
     },
+    "5cb1ab2b-c8dc-453f-bdce-4b8df925bb11": {
+      "author": "Codex",
+      "change_id": "5cb1ab2b-c8dc-453f-bdce-4b8df925bb11",
+      "created_at": "2026-12-21T03:38:00.534914270+00:00",
+      "description": "91 shared interpreter passes, two host-specific and one IR-only. The standard Rust harness could not start BEAM under process limits. A scratch serial driver used the same functions, backend and testkit, calling each body on the main thread with a larger stack. All five original tests passed before the change and seven after. No fixture expectations changed.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "All 94 fixtures matched with network and Mix enabled",
+      "updated_at": "2026-12-21T03:38:01.002607172+00:00"
+    },
     "5d915eaa-6ca3-49b2-9e53-3a825447cb49": {
       "author": "Codex",
       "change_id": "5d915eaa-6ca3-49b2-9e53-3a825447cb49",
@@ -17510,6 +17563,19 @@
       "status": "completed",
       "title": "Test Temper middleware against real Plug connections",
       "updated_at": "2026-12-19T23:27:52.922072156+00:00"
+    },
+    "75890dec-a763-4e0b-b1c1-8382259d120c": {
+      "author": "Codex",
+      "change_id": "75890dec-a763-4e0b-b1c1-8382259d120c",
+      "created_at": "2026-12-21T03:38:01.811993765+00:00",
+      "description": "Check multiple callback positions, ordering, short circuit on failure, alias visibility and retry. Preserve native host arity and test whether direct callback failure can be recovered safely.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Exercise private callbacks as a chain of Plug-style response hooks",
+      "updated_at": "2026-12-21T03:38:01.811993765+00:00"
     },
     "75d80323-b3fd-4457-8a86-729066a2b14f": {
       "author": "Codex",
@@ -24085,6 +24151,20 @@
       "title": "Native Elixir dates pass the full shared date fixture and 216 calendar requests",
       "updated_at": "2026-12-20T21:56:51.068887890+00:00"
     },
+    "e81d3071-3729-4436-be9d-57ff039e269a": {
+      "author": "Codex",
+      "change_id": "e81d3071-3729-4436-be9d-57ff039e269a",
+      "created_at": "2026-12-21T03:38:01.435028253+00:00",
+      "description": "Four unsafe boundary cases retained their diagnostics. All seven functional checks passed serially, strict all-target Clippy and formatting passed. Rebuilt CLI, regenerated Plug middleware and reran three generated order tests on each cached dependency profile. Full release gate outstanding.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "821bfdb1f2c472ce327f43570bed15494fd5cc89"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Ten callback outputs matched through a failed send, recovery, fresh invocation and pure caller",
+      "updated_at": "2026-12-21T03:38:01.685671204+00:00"
+    },
     "e8b85b05-7d5f-43da-879a-7a4b1a874e6b": {
       "author": "Codex",
       "change_id": "e8b85b05-7d5f-43da-879a-7a4b1a874e6b",
@@ -24604,6 +24684,19 @@
       "status": "completed",
       "title": "Specialize proven callback folds at the Plug boundary",
       "updated_at": "2026-12-20T00:48:32.453044622+00:00"
+    },
+    "f14f5800-f9a4-452a-bae0-a21d7bbaa2c1": {
+      "author": "Codex",
+      "change_id": "f14f5800-f9a4-452a-bae0-a21d7bbaa2c1",
+      "created_at": "2026-12-21T03:38:01.129086870+00:00",
+      "description": "A response callback mutating a captured audit object failed translation. Resolve object effects first and thread state when all producers and direct invocations agree. Exclude exported functions, indirect and escaping values, reassignment and cross-slot sharing.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Restrict heap-aware callback arguments to closed private parameters",
+      "updated_at": "2026-12-21T03:38:01.129086870+00:00"
     },
     "f19a6573-3619-40dc-a2a9-0aea7d7bcfa0": {
       "author": "Codex",
