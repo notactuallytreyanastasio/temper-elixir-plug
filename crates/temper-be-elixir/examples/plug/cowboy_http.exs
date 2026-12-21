@@ -2,6 +2,7 @@
 # Mix starts Plug before loading this script and sets its own private root.
 ExUnit.start()
 Code.require_file("catalog_cases.exs", __DIR__)
+Code.require_file("order_delivery_inputs.exs", __DIR__)
 Code.require_file("order_search_inputs.exs", __DIR__)
 Code.require_file("order_form_inputs.exs", __DIR__)
 Code.require_file("order_submission_inputs.exs", __DIR__)
@@ -322,7 +323,14 @@ case System.argv() do
       match "/export/:implementation/:mode/:failure" do
         {_, api, orders} = services(implementation)
         path = Keyword.fetch!(conn.assigns.listener, :export_path)
-        export_retry(conn, api, orders, mode, failure, path)
+        if failure == "repair" do
+          conn
+          |> orders.audit_order("corrected")
+          |> Consumer.OrderDeliveryInputs.repair(api, mode)
+          |> export_body(api, mode, path)
+        else
+          export_retry(conn, api, orders, mode, failure, path)
+        end
       end
 
       # Keep the adapter and original request. Only a failed attempt may
@@ -365,6 +373,8 @@ case System.argv() do
             |> export_body(api, mode, path)
         end
       end
+
+      defp export_body(conn, api, "response", _), do: api.send_resp(conn, 200, "initial")
 
       defp export_body(conn, api, "chunks", _) do
         started = api.send_chunked(conn, 200)
@@ -974,20 +984,33 @@ defmodule CowboyHTTPTest do
 
   defp export_trace(implementation, state, send) do
     rows =
-      for mode <- ["chunks", "file", "range"],
-          failure <- ["header", "state", "cookie", "missing"],
+      for mode <- ["response", "chunks", "file", "range"],
+          failure <- ["header", "state", "cookie", "missing", "repair"],
+          mode != "response" or failure == "repair",
           mode != "chunks" or failure != "missing",
           method <- ["HEAD", "GET"],
           do: {mode, failure, method}
 
     Enum.map_reduce(rows, state, fn {mode, failure, method}, state ->
       path = "/export/#{implementation}/#{mode}/#{failure}"
-      status = if mode == "range", do: 206, else: 200
-      expected = if mode == "range", do: <<255, 1, 128>>, else: <<0, 255, 1, 128, 2, 3>>
+      {status, expected} =
+        case mode do
+          "response" -> {202, "repaired"}
+          "range" -> {206, <<255, 1, 128>>}
+          _ -> {if(failure == "repair", do: 202, else: 200), <<0, 255, 1, 128, 2, 3>>}
+        end
       {fields, body, next} = send.(method, path, [], "", status, state)
       assert body == if(method == "HEAD", do: "", else: expected)
-      refute List.keymember?(fields, "set-cookie", 0)
-      assert (for {"x-recovered", reason} <- fields, do: reason) == [failure]
+      if failure == "repair" do
+        refute List.keymember?(fields, "x-recovered", 0)
+        assert (for {"x-repaired", value} <- fields, do: value) == [mode]
+        assert (for {"set-cookie", cookie} <- fields, do: cookie) == ["export=ready; path=/; HttpOnly"]
+      else
+        refute List.keymember?(fields, "set-cookie", 0)
+        refute List.keymember?(fields, "x-repaired", 0)
+        assert (for {"x-recovered", reason} <- fields, do: reason) == [failure]
+      end
+
       assert (for {"x-order-audit", value} <- fields, do: value) == ["corrected"]
       assert [<<_::binary-size(29)>>] = for {"date", date} <- fields, do: date
 
