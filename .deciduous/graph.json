@@ -940,6 +940,16 @@
       "to_change_id": "b1076209-daf4-46b6-8e1c-238ee1e186dc",
       "weight": 1.0
     },
+    "175098318854ad91bc09": {
+      "author": "Codex",
+      "created_at": "2026-12-21T02:13:39.827785610+00:00",
+      "edge_id": "175098318854ad91bc09",
+      "edge_type": "leads_to",
+      "from_change_id": "e63221d3-0bcf-4858-8934-2e90195a7e2f",
+      "rationale": "Expand visible header and side effect coverage while shrinking the host adapter",
+      "to_change_id": "5aa9efcd-bf5c-4ec2-807a-3eec6dd4a557",
+      "weight": 1.0
+    },
     "17ad1c19175e6bf4e6bb": {
       "author": "Codex",
       "created_at": "2026-12-20T23:10:45.912144871+00:00",
@@ -2868,6 +2878,16 @@
       "from_change_id": "07bf1fc0-4d2e-422c-8994-13a7bccbea0e",
       "rationale": "Compare returned bytes, reader imports and reduction costs",
       "to_change_id": "dedb63d7-98f8-4443-9e41-03ccb0ea12e8",
+      "weight": 1.0
+    },
+    "46dac851ba93c4322403": {
+      "author": "Codex",
+      "created_at": "2026-12-21T02:13:31.903832504+00:00",
+      "edge_id": "46dac851ba93c4322403",
+      "edge_type": "leads_to",
+      "from_change_id": "fe98e4a8-5cc2-4300-9d53-9aa2bdd35d81",
+      "rationale": "Verified with independent upstream and generated server handlers",
+      "to_change_id": "e63221d3-0bcf-4858-8934-2e90195a7e2f",
       "weight": 1.0
     },
     "47043c2c14518676593d": {
@@ -7480,6 +7500,16 @@
       "to_change_id": "cd5a8a07-5d14-41b7-806b-6ec3115db196",
       "weight": 1.0
     },
+    "b932337eb51d2a79f5a5": {
+      "author": "Codex",
+      "created_at": "2026-12-21T02:13:31.645983592+00:00",
+      "edge_id": "b932337eb51d2a79f5a5",
+      "edge_type": "leads_to",
+      "from_change_id": "028102ff-b934-401b-b437-965735d04485",
+      "rationale": "Use the order book as a stateful HTTP oracle",
+      "to_change_id": "fe98e4a8-5cc2-4300-9d53-9aa2bdd35d81",
+      "weight": 1.0
+    },
     "b9607a5544d56bc8a544": {
       "author": "Codex",
       "created_at": "2026-12-21T00:20:15.691249480+00:00",
@@ -10459,9 +10489,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Exercise generated clients against application routes with persisted Plug side effects",
-      "updated_at": "2026-12-21T02:05:24.028993624+00:00"
+      "updated_at": "2026-12-21T02:13:32.040889998+00:00"
     },
     "0282bc5e-f988-408c-999b-526fbd342fe0": {
       "author": "Codex",
@@ -15225,6 +15255,19 @@
       "status": "completed",
       "title": "Compile and serve profile JSON through the Temper text producer",
       "updated_at": "2026-12-20T21:05:47.417041505+00:00"
+    },
+    "5aa9efcd-bf5c-4ec2-807a-3eec6dd4a557": {
+      "author": "Codex",
+      "change_id": "5aa9efcd-bf5c-4ec2-807a-3eec6dd4a557",
+      "created_at": "2026-12-21T02:13:39.675194120+00:00",
+      "description": "Consumer.OrderBook still selects ETag eligibility and extracts notes by hand. Test when validators appear or must be absent, stale writes, delete and recreation, and races through live HTTP. Keep ETS atomic operations in the host. Connected sources still select canonical module names before compilation.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Move order validator response policy into Temper and verify conditional HTTP behavior",
+      "updated_at": "2026-12-21T02:13:39.675194120+00:00"
     },
     "5ab73564-9f28-427f-ac80-1588c0ee1f74": {
       "author": "Codex",
@@ -22856,6 +22899,20 @@
       "title": "Validate only the negotiated representation before serving a catalog GET or HEAD",
       "updated_at": "2026-12-20T22:47:34.681113926+00:00"
     },
+    "e63221d3-0bcf-4858-8934-2e90195a7e2f": {
+      "author": "Codex",
+      "change_id": "e63221d3-0bcf-4858-8934-2e90195a7e2f",
+      "created_at": "2026-12-21T02:13:31.771938076+00:00",
+      "description": "Upstream Plug and the replacement each passed 11 client tests. Six downstream Cowboy tests passed. Separate redirect checks matched 24 requests on each backend. Cowboy accepted a complete 65-byte form, rejected a 65-byte query with 414 and preserved the prior order.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "a695be6121935e16c1b77ddb7a72577ea60e2065"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "63 live order requests per build cover two callers, limits and eight concurrent appends",
+      "updated_at": "2026-12-21T02:13:32.167102037+00:00"
+    },
     "e686e424-0a67-4882-b9fa-464e45b12628": {
       "author": "Codex",
       "change_id": "e686e424-0a67-4882-b9fa-464e45b12628",
@@ -24156,6 +24213,19 @@
       "status": "completed",
       "title": "Typed Exchange client passes six ExUnit cases on each Plug build including verified localhost TLS",
       "updated_at": "2026-12-21T01:49:10.520012481+00:00"
+    },
+    "fe98e4a8-5cc2-4300-9d53-9aa2bdd35d81": {
+      "author": "Codex",
+      "change_id": "fe98e4a8-5cc2-4300-9d53-9aa2bdd35d81",
+      "created_at": "2026-12-21T02:13:31.515741412+00:00",
+      "description": "Pair each POST with a subsequent GET in Temper. Use the final order to derive valid concurrent reads without prescribing task order. Compare statuses, nullable bodies, audit headers and request counts including repeated polls.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Check persisted order behavior through generated HTTP clients on both Plug builds",
+      "updated_at": "2026-12-21T02:13:31.515741412+00:00"
     },
     "ff0ba7c5-92df-4840-ab11-d95bdf3aff13": {
       "author": "Codex",
