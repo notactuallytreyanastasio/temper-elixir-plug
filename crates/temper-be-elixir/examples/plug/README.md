@@ -36,7 +36,7 @@ one [idempotency key check](key_policy_cases.exs),
 three [order search checks](order_search_cases.exs),
 four [order form checks](order_form_cases.exs),
 one [order submission check](order_submission_cases.exs),
-five [order state checks](order_book_cases.exs),
+six [order state checks](order_book_cases.exs),
 three [attachment lifecycle checks](order_attachment_cases.exs),
 four [job actor checks](order_actor_cases.exs),
 two [request pipeline checks](request_pipeline_cases.exs),
@@ -76,8 +76,8 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 180 tests include the same five order client checks, one idempotency key check,
-three order search checks, four order form checks, one order submission check, five order state checks, three attachment lifecycle checks, four job actor checks, two request pipeline checks,
+status overrides for 418 and 998. Its 181 tests include the same five order client checks, one idempotency key check,
+three order search checks, four order form checks, one order submission check, six order state checks, three attachment lifecycle checks, four job actor checks, two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
 four route pipeline checks, five catalog checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, three session commit checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
@@ -2486,6 +2486,13 @@ Elixir model and both generated builds yield **312 live responses**.
 The [fixture](order_book.ex) stores snapshots in a listener-local ETS
 table. The [adapter tests](order_book_cases.exs) submit 16 concurrent
 appends, check revisions 2 through 17 and read back every note exactly once.
+
+The adapter tests also run the 26 requests with [response counters](order_client/responses.temper).
+Two clients share the order book and start from the same immutable snapshot.
+Each passes only its own most recent snapshot to `Orders.record_response/2`.
+After every response the test checks the request count, error count and
+current consecutive error count against that client's status history.
+A new run starts at zero even while earlier snapshots are still in use.
 
 #### Conditional order edits
 

@@ -1689,7 +1689,7 @@ The compiler generates host-facing callback modules from an optional
   public field implementations of properties. See the protocol example below.
 - Static-only interfaces generate ordinary modules. Interfaces that mix
   static and instance members, optional interface arguments, nonconstant
-  static initializers, exported mutable module state,
+  static initializers, imports of mutable module state,
   imported mutable classes and runtime-initialized module storage, most core and
   standard library APIs, async functions and host iteration over generators
   remain open. Unsupported reachable nodes produce translation errors. Check the source location when available.
@@ -1738,14 +1738,43 @@ An omitted argument and a computed null each call `f` once. An explicit
 integer preserves the state after evaluating the argument.
 
 The compiler checks callers transitively, including recursive calls.
-Calls before initialization, escaping functions and exported helpers
-prevent this lowering. A module variable used only in the initializer
+Calls before initialization and escaping functions prevent this lowering. A module variable used only in the initializer
 can still become an ordinary local.
 
 Immutable module lists of scalar literals can become zero-argument
 functions such as `defp extras(), do: [1, 2]`. This requires no state
 argument. Computed elements could repeat effects on each read and are
 excluded from this optimization.
+
+## Public module state
+
+For a root module with an exported scalar variable or an exported
+function using one of the module's scalar variables, `temper_main/0`
+returns the state after initialization. Call it once per independent run.
+Public readers take the snapshot directly. Functions that need state
+accept it first and return `{result, next_state}`. A void result is `nil`.
+
+The [shared module-state example](../temper-be-testkit/programs/module-state.temper.md)
+prints two reports during initialization and starts the caller at 13.
+The following Elixir calls continue from that point.
+
+```elixir
+alias Temper.ModuleState
+initial = ModuleState.temper_main()
+13 = ModuleState.total(initial)
+{"hi 3 of 3 16", next} = ModuleState.report(initial)
+{nil, ticked} = ModuleState.tick(next)
+1 = ModuleState.ticks(ticked)
+0 = ModuleState.ticks(next)
+13 = ModuleState.total(initial)
+```
+
+Treat the map as opaque. It also carries private values. Two tasks given
+the same snapshot evolve independently. For a single history, pass each
+returned snapshot into the next call. The [order client](examples/plug/order_client/responses.temper)
+uses this convention for two separate response histories. Module variables
+must start with scalar literals. Cross-module imports of mutable variables
+remain unsupported.
 
 ## Static properties
 
