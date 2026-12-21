@@ -270,6 +270,16 @@
       "to_change_id": "4b9d9bca-1a18-4b44-8a70-d9d35a5eae2a",
       "weight": 1.0
     },
+    "05c1ccc82e2d18d59b5a": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:07:08.498081381+00:00",
+      "edge_id": "05c1ccc82e2d18d59b5a",
+      "edge_type": "leads_to",
+      "from_change_id": "73756da8-eb89-40ba-9cd0-3907a54df13a",
+      "rationale": "Separate the owner stored in the returned connection from the original request owner",
+      "to_change_id": "6802d352-82f8-4127-b5e7-a2478c46f96b",
+      "weight": 1.0
+    },
     "05cfd0e82992c642853e": {
       "author": "Codex",
       "created_at": "2026-12-20T18:36:41.383215575+00:00",
@@ -6180,6 +6190,16 @@
       "to_change_id": "4b2167a8-61bc-4813-aa2a-a3acede717e4",
       "weight": 1.0
     },
+    "8be9ec2f0f525b816451": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:07:09.430982979+00:00",
+      "edge_id": "8be9ec2f0f525b816451",
+      "edge_type": "leads_to",
+      "from_change_id": "60843525-886b-49e1-aa0b-c865c2473ca3",
+      "rationale": "Use the expanded delivery matrix to verify more application behavior authored in Temper",
+      "to_change_id": "e2d1b326-f903-4390-a0bb-cd85308b3c7e",
+      "weight": 1.0
+    },
     "8ccb5ccbf66f6fa821ee": {
       "author": "Codex",
       "created_at": "2026-12-21T02:57:39.197429390+00:00",
@@ -9298,6 +9318,16 @@
       "from_change_id": "674ff26a-bcf4-4c77-bee5-18280a3a6fff",
       "rationale": "Exercise persisted state in fresh request processes",
       "to_change_id": "e1c41ee5-b556-4943-a004-4720705c4032",
+      "weight": 1.0
+    },
+    "da1fb809dd58495705fa": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:07:08.842527764+00:00",
+      "edge_id": "da1fb809dd58495705fa",
+      "edge_type": "leads_to",
+      "from_change_id": "6802d352-82f8-4127-b5e7-a2478c46f96b",
+      "rationale": "Compare status, headers, bytes, recipient, returned owner and errors with pinned Plug",
+      "to_change_id": "60843525-886b-49e1-aa0b-c865c2473ca3",
       "weight": 1.0
     },
     "daddb2bd1d9b28ebc268": {
@@ -16512,6 +16542,20 @@
       "title": "Reuse sealed native actions for body reader and adapter upgrade replies",
       "updated_at": "2026-12-20T09:32:34.807572116+00:00"
     },
+    "60843525-886b-49e1-aa0b-c865c2473ca3": {
+      "author": "Codex",
+      "change_id": "60843525-886b-49e1-aa0b-c865c2473ca3",
+      "created_at": "2026-12-21T04:07:08.656840955+00:00",
+      "description": "Host and native each passed nine connected tests plus three Cowboy checks with offline dependencies. Replacement Mix passed twelve checks. Original owner alone received a notification on success. A failed final state reached neither owner. Live delivery matrix now totals 912 responses. Full release suite pending.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "6187156e29d047b390ddae6bc185ef34f222a17b"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Matched 16 owner cases and 192 additional live responses after adapter substitution",
+      "updated_at": "2026-12-21T04:07:09.168178155+00:00"
+    },
     "6093c517-440c-43d0-a2d4-e411eb4611cd": {
       "author": "Codex",
       "change_id": "6093c517-440c-43d0-a2d4-e411eb4611cd",
@@ -16892,6 +16936,19 @@
       "status": "completed",
       "title": "Port Plug.Conn assignment and private data operations with native map support",
       "updated_at": "2026-12-20T00:54:41.292935303+00:00"
+    },
+    "6802d352-82f8-4127-b5e7-a2478c46f96b": {
+      "author": "Codex",
+      "change_id": "6802d352-82f8-4127-b5e7-a2478c46f96b",
+      "created_at": "2026-12-21T04:07:08.339594584+00:00",
+      "description": "Create two Plug.Test requests with opposite methods in separate tasks. A third process sends the response then asks both owners to inspect their mailboxes. This orders observations without sleeps. Supply a test adapter inside a live Cowboy callback to verify the socket still receives the response.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Observe adapter and notification routing with three independent processes",
+      "updated_at": "2026-12-21T04:07:08.339594584+00:00"
     },
     "680f3842-75f2-4c5f-a561-8f475cba0b1b": {
       "author": "Codex",
@@ -17611,9 +17668,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Compare response delivery with distinct request and callback owners",
-      "updated_at": "2026-12-21T04:04:07.743876333+00:00"
+      "updated_at": "2026-12-21T04:07:09.008528685+00:00"
     },
     "73781628-3c8c-4960-b279-1a161880be89": {
       "author": "Codex",
@@ -24096,6 +24153,19 @@
       "status": "completed",
       "title": "Measure multipart reader buffering across fragmented request bodies",
       "updated_at": "2026-12-20T17:50:07.407231993+00:00"
+    },
+    "e2d1b326-f903-4390-a0bb-cd85308b3c7e": {
+      "author": "Codex",
+      "change_id": "e2d1b326-f903-4390-a0bb-cd85308b3c7e",
+      "created_at": "2026-12-21T04:07:09.300647141+00:00",
+      "description": "The current HTTP fixture dispatches response, file and range exports in Elixir. Extend the connected Temper client with checked send_file calls and compare GET and HEAD, ranges, missing files and callback behavior against the existing Plug oracle. Keep the input/output comparisons across all profiles.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Port order export selection and file sends into the Temper client",
+      "updated_at": "2026-12-21T04:07:09.300647141+00:00"
     },
     "e2eb4043-c8f3-4625-9080-5a98d8f76833": {
       "author": "Codex",
