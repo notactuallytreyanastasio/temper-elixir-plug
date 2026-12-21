@@ -1770,6 +1770,16 @@
       "to_change_id": "640dd4c7-817c-4e2b-970e-9fb7afee2412",
       "weight": 1.0
     },
+    "2f120b6f55ce59c8ee8d": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:31:05.691255246+00:00",
+      "edge_id": "2f120b6f55ce59c8ee8d",
+      "edge_type": "leads_to",
+      "from_change_id": "3c249d8a-121c-4750-967b-a24d68a1f38e",
+      "rationale": "Compared actual stored notes and revisions after each class of response",
+      "to_change_id": "f89568d3-847b-4ba6-864c-700e7d31c7a3",
+      "weight": 1.0
+    },
     "2f5acdcd311990122fa0": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:03.844761685+00:00",
@@ -7330,6 +7340,16 @@
       "to_change_id": "dcecca36-3073-476e-b160-01a3f52e4ca2",
       "weight": 1.0
     },
+    "c025672e8df7c490a0dc": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:31:06.352507780+00:00",
+      "edge_id": "c025672e8df7c490a0dc",
+      "edge_type": "leads_to",
+      "from_change_id": "f89568d3-847b-4ba6-864c-700e7d31c7a3",
+      "rationale": "Expose stale write conflicts and recreation behavior at the HTTP boundary",
+      "to_change_id": "696720ce-1e7e-408e-bd6f-356a256d774d",
+      "weight": 1.0
+    },
     "c04a8db7c9a2175b2fa3": {
       "author": "Codex",
       "created_at": "2026-12-20T02:40:53.827798835+00:00",
@@ -9098,6 +9118,16 @@
       "from_change_id": "fdc3cdad-5302-4c74-be36-da1bf3ec7080",
       "rationale": "Require the same observed data across reference and both generated builds",
       "to_change_id": "21946df8-80f4-4fe2-832d-7c4891921221",
+      "weight": 1.0
+    },
+    "ee1636443e9a25473ad0": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:28:07.093964303+00:00",
+      "edge_id": "ee1636443e9a25473ad0",
+      "edge_type": "leads_to",
+      "from_change_id": "7f32a87d-0e65-4ebb-8abe-4335e7c6be0d",
+      "rationale": "Check stored effects without implicit actors",
+      "to_change_id": "3c249d8a-121c-4750-967b-a24d68a1f38e",
       "weight": 1.0
     },
     "ee8b22f7cdb0970f57ea": {
@@ -12640,6 +12670,19 @@
       "title": "Complete generated Plug.Test request cookies, recycling and test session setup",
       "updated_at": "2026-12-20T04:49:13.878619347+00:00"
     },
+    "3c249d8a-121c-4750-967b-a24d68a1f38e": {
+      "author": "Codex",
+      "change_id": "3c249d8a-121c-4750-967b-a24d68a1f38e",
+      "created_at": "2026-12-21T00:28:06.925694952+00:00",
+      "description": "Keep in-memory storage in the test fixture. Use independent upstream Elixir transitions, paired HTTP/1.1 and HTTP/2 clients and follow-up reads to distinguish a committed change from a response label. Keep the application model free of OTP processes.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Thread immutable order snapshots through a pure Temper transition",
+      "updated_at": "2026-12-21T00:28:06.925694952+00:00"
+    },
     "3c26abd7-c595-42b8-9eb9-feb838df5c2a": {
       "author": "Codex",
       "change_id": "3c26abd7-c595-42b8-9eb9-feb838df5c2a",
@@ -15186,6 +15229,19 @@
       "title": "Sequence value-producing local updates in eager expressions",
       "updated_at": "2026-12-20T07:13:22.347730917+00:00"
     },
+    "696720ce-1e7e-408e-bd6f-356a256d774d": {
+      "author": "Codex",
+      "change_id": "696720ce-1e7e-408e-bd6f-356a256d774d",
+      "created_at": "2026-12-21T00:31:06.220053664+00:00",
+      "description": "Exercise two clients with stale and current validators, ensure only a matching edit commits, check follow-up reads and guard against replay after cancellation and recreation. Current concurrent tests cover adapter appends and live tests cover sequential visibility.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Check competing order edits from live clients with conditional requests",
+      "updated_at": "2026-12-21T00:31:06.220053664+00:00"
+    },
     "697d9120-fcfc-458d-94f9-7fe6778b6a4d": {
       "author": "Codex",
       "change_id": "697d9120-fcfc-458d-94f9-7fe6778b6a4d",
@@ -16365,9 +16421,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Verify persisted order effects across multiple requests",
-      "updated_at": "2026-12-21T00:27:35.523982747+00:00"
+      "updated_at": "2026-12-21T00:31:05.850855667+00:00"
     },
     "7fa1894c-63a3-473b-a18b-6a287d8ce660": {
       "author": "Codex",
@@ -22699,6 +22755,20 @@
       "status": "completed",
       "title": "Use portable bracket parsing and interoperable explicit query state",
       "updated_at": "2026-12-20T02:24:44.675064721+00:00"
+    },
+    "f89568d3-847b-4ba6-864c-700e7d31c7a3": {
+      "author": "Codex",
+      "change_id": "f89568d3-847b-4ba6-864c-700e7d31c7a3",
+      "created_at": "2026-12-21T00:31:05.555745797+00:00",
+      "description": "Mix passed 362 host and 169 native tests with warnings as errors. Both Cowboy VMs passed 3/3. Each of four upstream traces contains thirteen 200, three 201, one 400, five 404, one 405, one 409 and two 422 responses. Generated builds matched. Concurrent adapter checks observed unique revisions 2 through 17 with no missing or repeated appends. The listener-local ETS fixture is ephemeral.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "2d49796d5505030571d5502a5f436b39b057ef34"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Match 312 live cross-client order responses and concurrent adapter edits",
+      "updated_at": "2026-12-21T00:31:06.038234769+00:00"
     },
     "f8b4c56f-6a9d-4db2-a8cb-59df1c22284a": {
       "author": "Codex",
