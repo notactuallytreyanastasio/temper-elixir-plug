@@ -2217,6 +2217,47 @@ It passes the state from one conversion to the next with
 `Enum.map_reduce/3` and joins the resulting strings. Pure conversions
 still use `Enum.map_join/3`.
 
+### Mutable objects in private callbacks
+
+A [response callback test](tests/functional.rs) passes the same function
+to two sends. It captures a mutable audit object. Another local observes
+the counter through an alias.
+
+```temper
+let callback: fn (): Int = fn (): Int { audit.mark() };
+let status = send(first, callback) orelse 502;
+console.log("reply ${status}: ${observer.count}");
+let next = send(204, callback) orelse 502;
+```
+
+The closure captures the object handle. Each invocation receives the
+current state. Here is the generated binding and first recovery block.
+
+```elixir
+callback = fn state ->
+  Audit.mark(state, audit)
+end
+{status, state} = try do
+  send(state, first, callback)
+catch
+  {:temper_bubble, state} ->
+    {502, state}
+end
+```
+
+The private function calls `{n, state} = mark.(state)`. A 503 bubbles
+after the first increment. Recovery reports `reply 502: 1` and the next
+send reports `reply 204: 2`. Starting again with 201 produces counts
+one and two independently.
+
+This works when the compiler sees every call to the private function,
+every argument for that parameter is a known literal or stable binding,
+and the parameter is only invoked directly. A bound callback can be
+passed repeatedly to the same parameter. Pure literals passed to that
+parameter use the same calling convention. Exported functions, indirect
+calls and escaping callbacks remain outside this analysis. Host callbacks
+such as Plug's before-send hook keep their native arity.
+
 ### Stored list handlers
 
 In the [local functions fixture](../temper-funtests/cases/functions/locals/locals.temper.md),
