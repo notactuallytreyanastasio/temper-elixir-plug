@@ -5440,6 +5440,16 @@
       "to_change_id": "5ab73564-9f28-427f-ac80-1588c0ee1f74",
       "weight": 1.0
     },
+    "7f19e78ca919e7a62a4e": {
+      "author": "Codex",
+      "created_at": "2026-12-21T03:14:10.860020441+00:00",
+      "edge_id": "7f19e78ca919e7a62a4e",
+      "edge_type": "leads_to",
+      "from_change_id": "72e64a72-e049-4e25-a741-9b1757bd152a",
+      "rationale": "Exercise more inputs and externally visible effects",
+      "to_change_id": "33d2ba86-f82c-47d9-b011-8ca1c4f5d564",
+      "weight": 1.0
+    },
     "7f310674aa89d83e451e": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T21:20:17.967852484+00:00",
@@ -8720,6 +8730,16 @@
       "to_change_id": "11a47414-7f49-4dad-9840-b6c0f83d181c",
       "weight": 1.0
     },
+    "d218d36bbeb5a35c1441": {
+      "author": "Codex",
+      "created_at": "2026-12-21T03:14:10.295714898+00:00",
+      "edge_id": "d218d36bbeb5a35c1441",
+      "edge_type": "leads_to",
+      "from_change_id": "2d10e3d8-8537-4593-a62a-9951f4e93f27",
+      "rationale": "Checked compiled types and observed sent responses",
+      "to_change_id": "72e64a72-e049-4e25-a741-9b1757bd152a",
+      "weight": 1.0
+    },
     "d279c29155155baccda0": {
       "author": "Codex",
       "created_at": "2026-12-20T12:09:18.144530792+00:00",
@@ -10378,6 +10398,16 @@
       "from_change_id": "c3e727c2-f8b0-4948-9408-bdd623eee58a",
       "rationale": "Use the wrapper in an actual error-handling pipeline.",
       "to_change_id": "63cafb30-26e7-4078-8352-3e67b44d36c5",
+      "weight": 1.0
+    },
+    "f8d6a398fefdacf024fc": {
+      "author": "Codex",
+      "created_at": "2026-12-21T03:14:09.933931428+00:00",
+      "edge_id": "f8d6a398fefdacf024fc",
+      "edge_type": "leads_to",
+      "from_change_id": "b659ea41-c0df-4035-9655-5292fa2ed99f",
+      "rationale": "Preserve the connection type without assuming arbitrary host code is transparent",
+      "to_change_id": "2d10e3d8-8537-4593-a62a-9951f4e93f27",
       "weight": 1.0
     },
     "f8f36c77f0aa4e25030d": {
@@ -12999,6 +13029,19 @@
       "title": "Compare overlapping session requests using both actual ETS stores",
       "updated_at": "2026-12-20T20:49:01.803293692+00:00"
     },
+    "2d10e3d8-8537-4593-a62a-9951f4e93f27": {
+      "author": "Codex",
+      "change_id": "2d10e3d8-8537-4593-a62a-9951f4e93f27",
+      "created_at": "2026-12-21T03:14:09.734638165+00:00",
+      "description": "An opaque constructor may change its input. Restrict class mappings to one unbounded parameter and an absolute identity capture. Distinguish wrapper t() from connection values passed to callbacks.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Require an explicit identity constructor for typed immutable host wrappers",
+      "updated_at": "2026-12-21T03:14:09.734638165+00:00"
+    },
     "2d49009e-0e48-476b-bbfe-78f789c4d37e": {
       "author": "Codex",
       "change_id": "2d49009e-0e48-476b-bbfe-78f789c4d37e",
@@ -13406,6 +13449,19 @@
       "status": "completed",
       "title": "Lower sealed parameter tests to Elixir function heads",
       "updated_at": "2026-12-19T21:51:21.965152936+00:00"
+    },
+    "33d2ba86-f82c-47d9-b011-8ca1c4f5d564": {
+      "author": "Codex",
+      "change_id": "33d2ba86-f82c-47d9-b011-8ca1c4f5d564",
+      "created_at": "2026-12-21T03:14:10.723321179+00:00",
+      "description": "Check mixed If-Match and If-None-Match, retry behavior and side effects against the reference handlers.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Expand observable order pipeline coverage for combined HTTP preconditions",
+      "updated_at": "2026-12-21T03:14:10.723321179+00:00"
     },
     "33f3202e-5ebd-4abe-87a0-6eb66bbb0065": {
       "author": "Robert  Grayson",
@@ -17070,6 +17126,20 @@
       "status": "pending",
       "title": "Separate omitted Content-Type from empty values in live Plug order tests",
       "updated_at": "2026-12-21T02:27:05.046830276+00:00"
+    },
+    "72e64a72-e049-4e25-a741-9b1757bd152a": {
+      "author": "Codex",
+      "change_id": "72e64a72-e049-4e25-a741-9b1757bd152a",
+      "created_at": "2026-12-21T03:14:10.120502612+00:00",
+      "description": "Host and native consumers each passed five tests. Packaged Mix passed 19 HTTP client and eight Cowboy tests using cached dependencies. Three standalone compiler checks and Clippy passed. The header appears only at delivery.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "e8cf24e1ccb9fad43c60b69179e9d4969a35db71"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verified 16 order wrapper specs by count and query-to-response callback effects",
+      "updated_at": "2026-12-21T03:14:10.605201367+00:00"
     },
     "73470337-5d07-4f2e-acdc-c5fb32fe9f85": {
       "author": "Codex",
@@ -21012,9 +21082,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Cover generic class wrappers that return the wrapped host connection",
-      "updated_at": "2026-12-21T03:09:05.778353510+00:00"
+      "updated_at": "2026-12-21T03:14:10.423629386+00:00"
     },
     "b6c376c3-bd94-48a4-9bdf-cd9b78c18de6": {
       "author": "Codex",
