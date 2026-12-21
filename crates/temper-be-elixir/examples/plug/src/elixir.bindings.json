@@ -382,6 +382,7 @@
     },
     "cookie_overflow": "cookieOverflow", "cookie_headers": "cookieHeaders",
     "function": "sendResponse", "action": "sendAction", "delivery": "deliveryMode", "unsent": "isUnsent",
+    "state_error": "responseStateError",
     "status_module": "Temper.Plug.Conn.Status", "cookie_module": "Temper.Plug.Conn.Cookies"
   },
   {

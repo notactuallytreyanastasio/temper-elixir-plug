@@ -32,6 +32,18 @@ export let deliveryMode<T>(state: String, response: T, chunked: T, file: T, inva
   } else { invalid }
 }
 
+// Check the final state once, after all hooks and before adapter effects.
+// The host owns the state representation and supplies its equality operation.
+export let responseStateError<T>(
+  expected: T, actual: T, same: fn (T, T): Boolean,
+): String? {
+  if (same(expected, actual)) {
+    null
+  } else {
+    "cannot send/change response from run_before_send callback"
+  }
+}
+
 // A failed callback or delivery must leave the owner unnotified.
 export let sendResponse<T>(
   callbacks: List<fn (T): T>, initial: T,

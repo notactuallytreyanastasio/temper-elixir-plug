@@ -116,6 +116,20 @@ test("deliver the result after all callbacks") {
   assert(sendResponse<Int>([inc, twice], 3, inc, ignoreNotification) == 9);
 }
 
+test("before-send callbacks must restore the original delivery mode") {
+  let same: fn (String, String): Boolean = fn (a: String, b: String): Boolean { a == b };
+  for (let expected of ["set", "set_file", "set_chunked"]) {
+    for (let actual of ["set", "set_file", "set_chunked", "unset", "sent", "other"]) {
+      let error = responseStateError<String>(expected, actual, same);
+      if (expected == actual) {
+        assert(error == null);
+      } else {
+        assert(error == "cannot send/change response from run_before_send callback");
+      }
+    }
+  }
+}
+
 test("only pending responses may be prepared") {
   assert(isUnsent("unset"));
   assert(isUnsent("set"));
