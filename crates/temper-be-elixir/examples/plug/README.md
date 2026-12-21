@@ -151,8 +151,9 @@ callback and response method. A request to `/orders?name=tea` starts with
 no `x-name` response header. The callback adds `x-name: tea` on delivery
 of the 200 response with body `saved`.
 
-The packaged Mix tests also exercise 24 search
-inputs and 15 multipart uploads through `Plug.Test` outside the HTTP counts.
+The packaged Mix tests also exercise 24 search inputs, 15 multipart uploads
+and 16 [delivery recovery cases](#recovering-file-and-chunk-responses)
+through `Plug.Test` outside the HTTP counts.
 Both use the same Elixir ETS adapter for persistence. The generated
 `submissionChange` reads the effective method and asks the connected
 `bodyText` getter for a string in `body_params`. The preview endpoint
@@ -203,6 +204,7 @@ archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
 loads the compiled middleware application and runs its 187 generated tests
 plus five [connected order client checks](order_client_cases.exs),
+two [file and chunk delivery checks](order_delivery_cases.exs),
 one [idempotency key check](key_policy_cases.exs),
 three [order search checks](order_search_cases.exs),
 four [order form checks](order_form_cases.exs),
@@ -249,7 +251,7 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 186 tests include the same five order client checks, one idempotency key check,
+status overrides for 418 and 998. Its 188 tests include the same five order client checks, two file and chunk delivery checks, one idempotency key check,
 three order search checks, four order form checks, one order submission check, eight order state checks, two generated conditional order tests, one generated response counter test, three attachment lifecycle checks, four job actor checks, two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
@@ -2413,7 +2415,7 @@ application cannot tell this input apart from two original lines by
 calling `get_req_header/2`. Applications that require a single order
 identifier should validate its syntax after header normalization.
 
-Each connection carries 16 order requests, alternating HEAD and POST. HEAD
+Each connection carries 16 order gate requests, alternating HEAD and POST. HEAD
 keeps the corresponding POST content length and sends an empty body.
 On HTTP/2, two additional requests run first. Stream 1 registers the
 audit callback and sends 103 Early Hints before waiting for its body.
@@ -2429,6 +2431,42 @@ same temporary workspace. Two listener adapters over TCP and verified
 TLS yield 64 HTTP/1.1 and 72 HTTP/2 final responses per implementation.
 Upstream, host and native together handle **408 final responses and
 12 informational responses**.
+
+### Recovering file and chunk responses
+
+The [adapter checks](order_delivery_cases.exs) run GET and HEAD with two
+chunks, a complete six-byte binary file and a three-byte range beginning at
+offset one. The same 16 cases run in both side-by-side consumers and the
+packaged replacement. Each retry starts from an immutable connection saved
+before the failed registration or delivery.
+
+| Failure | Callbacks observed | Result before retry |
+| --- | --- | --- |
+| Invalid audit header | The inner observer sees `:set_file` or `:set_chunked`. The audit raises before the outer observer runs. | No delivery or sent notification |
+| A hook replaces the response | The outer observer sees `:set` and 409. Plug rejects the state change after the chain completes. | No delivery or sent notification |
+| Missing file on GET | The audit completes before the adapter tries to open the file. | The adapter raises `File.Error`. Creating the file allows a retry on the same connection. |
+| Missing file on HEAD | The audit completes. | The test adapter skips the file read and sends an empty body immediately. |
+
+A successful attempt notifies the owner once. The test adapter exposes
+chunk bytes on the returned connection. File responses also appear in
+`sent_resp/1`. HEAD always suppresses the body.
+
+The [Cowboy tests](cowboy_http.exs) exercise the same failure inputs on
+persistent connections. Cowboy checks file metadata even for HEAD.
+The handler recovers from a missing path by selecting the existing file.
+Each response must have one `x-recovered` header naming the failure and
+one corrected audit value. The next request uses the same connection.
+
+| Delivery | GET body in hexadecimal | Framing on GET and HEAD |
+| --- | --- | --- |
+| Two chunks | `00 ff 01 80 02 03` | HTTP/1.1 uses chunked encoding. HTTP/2 omits Transfer-Encoding. Neither supplies Content-Length. |
+| Whole file | `00 ff 01 80 02 03` | 200 with Content-Length 6 |
+| File range | `ff 01 80` | 206 with Content-Length 3 |
+
+Each of the eight combinations of listener adapter, protocol and TLS
+setting receives 16 requests per implementation. Across upstream Plug,
+generated host and native builds this adds **384 live responses**,
+separate from the order gate counts above.
 
 ### Order search over Cowboy
 
