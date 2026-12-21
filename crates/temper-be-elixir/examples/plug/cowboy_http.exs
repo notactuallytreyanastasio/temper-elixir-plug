@@ -4,6 +4,7 @@ ExUnit.start()
 Code.require_file("catalog_cases.exs", __DIR__)
 Code.require_file("order_search_inputs.exs", __DIR__)
 Code.require_file("order_form_inputs.exs", __DIR__)
+Code.require_file("order_submission_inputs.exs", __DIR__)
 unless Code.ensure_loaded?(Consumer.Cart), do: Code.require_file("cart.ex", __DIR__)
 unless Code.ensure_loaded?(Consumer.Catalog), do: Code.require_file("catalog.ex", __DIR__)
 
@@ -164,12 +165,30 @@ case System.argv() do
       # Search owns its query limit. A preceding parser would cache the query.
       plug(:search)
       plug(:preview_note)
+      plug(:submit)
       plug(Temper.Plug.Parsers, parsers: [:urlencoded])
       plug(:match)
       plug(:dispatch)
 
       defp services("upstream"), do: {Plug, Plug.Conn, Consumer.OrderReference}
       defp services("generated"), do: {Temper.Plug, Temper.Plug.Conn, Temper.Orders}
+
+      defp submit(%{path_info: ["submit", implementation, label, _id]} = conn, _) do
+        {_, api, orders} = services(implementation)
+        pending = orders.audit_order(conn, label)
+
+        router =
+          case implementation do
+            "upstream" -> Consumer.ReferenceSubmissions
+            "generated" -> Consumer.GeneratedSubmissions
+          end
+
+        handle_form(pending, api, fn ->
+          pending |> orders.prepare_submission() |> router.call(router.init([]))
+        end)
+      end
+
+      defp submit(conn, _), do: conn
 
       defp preview_note(%{path_info: ["notes", implementation, label, id]} = conn, _) do
         preview(conn, implementation, label, id, nil)
@@ -185,14 +204,20 @@ case System.argv() do
         {_, api, orders} = services(implementation)
         pending = orders.audit_order(%{conn | path_params: %{"id" => id}}, label)
 
+        handle_form(pending, api, fn ->
+          observed = if stage, do: observe_body(pending, api), else: pending
+          Consumer.OrderFormInputs.preview(orders, observed, stage)
+        end)
+      end
+
+      defp handle_form(pending, api, run) do
         sent =
           try do
-            observed = if stage, do: observe_body(pending, api), else: pending
-            Consumer.OrderFormInputs.preview(orders, observed, stage)
+            run.()
           rescue
             error ->
-              query_error = Module.concat(conn.__struct__, InvalidQueryError)
-              root = conn.__struct__ |> Module.split() |> Enum.drop(-1)
+              query_error = Module.concat(pending.__struct__, InvalidQueryError)
+              root = pending.__struct__ |> Module.split() |> Enum.drop(-1)
               size_error = Module.concat(root ++ [Parsers, RequestTooLargeError])
               media_error = Module.concat(root ++ [Parsers, UnsupportedMediaTypeError])
               encoding_error = Module.concat(root ++ [Parsers, BadEncodingError])
@@ -728,6 +753,28 @@ defmodule CowboyHTTPTest do
         path = "/orders/#{implementation}/#{label}"
         {fields, body, next} = send.(method, path, headers, "", status, state)
         {order_response(fields, body, method, label, status, message, echo), next}
+      end)
+
+    trace ++ submission_trace(implementation, next, send)
+  end
+
+  defp submission_trace(implementation, state, send) do
+    rows = Enum.with_index(Consumer.OrderSubmissions.cases())
+
+    {trace, next} =
+      Enum.map_reduce(rows, state, fn {{method, media, query, body, verb}, index}, state ->
+        label = "submit-#{index}"
+        path = "/submit/#{implementation}/#{label}/42?" <> query
+        length = Integer.to_string(byte_size(body))
+        headers = [{"content-length", length} | Consumer.OrderFormInputs.headers(media)]
+        {status, message} = Consumer.OrderSubmissions.response(verb)
+        {fields, bytes, next} = send.(method, path, headers, body, status, state)
+
+        for {key, expected} <- Consumer.OrderSubmissions.headers(verb) do
+          assert (for {^key, value} <- fields, do: value) == expected
+        end
+
+        {order_response(fields, bytes, method, label, status, message, []), next}
       end)
 
     trace ++ search_trace(implementation, next, send)
