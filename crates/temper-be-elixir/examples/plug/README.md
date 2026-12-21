@@ -37,6 +37,7 @@ four [order form checks](order_form_cases.exs),
 one [order submission check](order_submission_cases.exs),
 five [order state checks](order_book_cases.exs),
 three [attachment lifecycle checks](order_attachment_cases.exs),
+two [job actor checks](order_actor_cases.exs),
 two [request pipeline checks](request_pipeline_cases.exs),
 six [custom parser checks](parser_chain_cases.exs),
 nine [multipart pipeline checks](upload_pipeline_cases.exs),
@@ -74,8 +75,8 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 175 tests include the same five order client checks,
-three order search checks, four order form checks, one order submission check, five order state checks, three attachment lifecycle checks, two request pipeline checks,
+status overrides for 418 and 998. Its 177 tests include the same five order client checks,
+three order search checks, four order form checks, one order submission check, five order state checks, three attachment lifecycle checks, two job actor checks, two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
 four route pipeline checks, five catalog checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, three session commit checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
@@ -2615,6 +2616,20 @@ requests on eight connections per implementation, giving **360 live
 responses** across the three implementations. This harness tests process
 lifetime and single collection. It provides no durable queue or retry
 after collection.
+
+#### Tracking upload status with an opt-in actor
+
+The [attachment tests](order_attachment_cases.exs) start a generated
+[JobStatus actor](order_client/jobs.temper) for accepted uploads. The
+test decodes the actual filename from the response header, sends a
+`Ready` event after the request process exits and sends `Finish` with
+the collection outcome. The actor records `collected` or `failed` and
+closes. The existing queue worker retains ownership of the file.
+
+The separate [registry tests](order_actor_cases.exs) cover Unicode job
+keys, invalid text, raw OTP requests, send-only handles and name release.
+The CLI also runs the pure transition against the interpreter and
+generated Elixir, including an unrelated job event and a replayed finish.
 
 ## Compiling pipelines
 

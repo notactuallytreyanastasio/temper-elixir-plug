@@ -2083,7 +2083,7 @@ The experimental backend convention is an empty local interface named
 `ElixirActor`. A class that implements it must expose a public, non-bubbling
 `handle(message: Message): State` method returning its own type. State and
 message variants must be immutable, identity-free, non-generic structs with
-only Int, Int64 or Boolean fields. The adapter enumerates local classes
+only Int, Int64, Boolean or String fields. The adapter enumerates local classes
 implementing the message interface. Only a sealed interface enables
 the function clause optimization in the transition itself.
 
@@ -2108,6 +2108,35 @@ installing it as state. The [Elixir harness](examples/counter/actors.exs)
 checks independent servers, invalid requests, replies awaited out of order
 and a close following additions from one sender. Closing does not guarantee
 that messages from other senders have drained.
+
+### Text in actor state and messages
+
+The [order job tracker](examples/plug/order_client/jobs.temper) carries
+a job key, filename and phase. The compiler emits a separate
+`JobStatus.handle/2` clause for each of `Ready`, `Finish` and `Snapshot`.
+Ordinary classes still have no server. The actor starts only when the
+caller asks for one.
+
+A generated public request clause checks the binary type in a guard and
+validates UTF-8 before allocating a reply monitor.
+
+```elixir
+def request({pid, token}, %Ready{key: field_key, filename: filename} = message)
+    when is_pid(pid) and is_reference(token) and is_binary(field_key) and is_binary(filename) do
+  if Elixir.String.valid?(field_key) and Elixir.String.valid?(filename) do
+    enqueue(pid, {token, message})
+  else
+    raise Elixir.ArgumentError, "invalid UTF-8 in actor payload"
+  end
+end
+```
+
+The [actor tests](examples/plug/order_actor_cases.exs) also bypass the
+public API. Invalid initial text stops OTP initialization before registry
+insertion. Malformed messages through raw calls and casts return
+`{:error, :rejected}` without advancing the state. Registry keys remain
+opaque binaries. Composed and decomposed Unicode keys identify distinct
+workers, and a job ignores events for another key.
 
 ### Named actors and supervision
 
@@ -2164,7 +2193,8 @@ elixirc -o "$(mktemp -d)" "$example/temper.out/elixir/counter/lib/main.ex" "$exa
 
 This version infers `delta: term()` in the diagnostic. Runtime guards
 check integers and their ranges on both sides of the mailbox. Invalid
-public calls fail clause matching. A raw OTP call with a bad token or
+public argument types fail clause matching. Invalid UTF-8 in a binary
+raises `ArgumentError` on public start and request calls. A raw OTP call with a bad token or
 payload gets `{:error, :rejected}` and leaves the state unchanged.
 
 This prototype is for trusted local code. A reference token does not
