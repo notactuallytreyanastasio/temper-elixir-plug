@@ -3190,6 +3190,16 @@
       "to_change_id": "e63221d3-0bcf-4858-8934-2e90195a7e2f",
       "weight": 1.0
     },
+    "46e3b8a35de9d23cb80b": {
+      "author": "Codex",
+      "created_at": "2026-12-21T05:15:52.047057445+00:00",
+      "edge_id": "46e3b8a35de9d23cb80b",
+      "edge_type": "leads_to",
+      "from_change_id": "7aaf2c0e-70c1-44b8-93ed-9ac2eb36c22e",
+      "rationale": "Observe actual responses after host rewrites",
+      "to_change_id": "fea951a1-31b1-4ec9-9690-58cac6a70360",
+      "weight": 1.0
+    },
     "47043c2c14518676593d": {
       "author": "Codex",
       "created_at": "2026-12-20T01:45:13.099594844+00:00",
@@ -6030,6 +6040,16 @@
       "to_change_id": "bded74b4-7398-47f8-8e3a-04c50061239a",
       "weight": 1.0
     },
+    "84aed5d5b6b7a33f429b": {
+      "author": "Codex",
+      "created_at": "2026-12-21T05:15:52.361436495+00:00",
+      "edge_id": "84aed5d5b6b7a33f429b",
+      "edge_type": "leads_to",
+      "from_change_id": "fea951a1-31b1-4ec9-9690-58cac6a70360",
+      "rationale": "Verify the same policy matrix on both HTTP versions and transports",
+      "to_change_id": "1ff69d92-84c3-4165-bbd7-9661c40bd8c2",
+      "weight": 1.0
+    },
     "84c59381a0b9db7c9a1d": {
       "author": "Codex",
       "created_at": "2026-12-20T21:13:24.116647018+00:00",
@@ -6368,6 +6388,16 @@
       "from_change_id": "d0bcc2cd-1d64-4b42-b6d9-71071009db79",
       "rationale": "A generic twice callback, named functions, fields and static method references require no wrapper.",
       "to_change_id": "ccbbc1fc-bc5c-4f4b-9416-25baaac83b1d",
+      "weight": 1.0
+    },
+    "8ab95afd66a679fc4a04": {
+      "author": "Codex",
+      "created_at": "2026-12-21T05:15:52.968290222+00:00",
+      "edge_id": "8ab95afd66a679fc4a04",
+      "edge_type": "leads_to",
+      "from_change_id": "1ff69d92-84c3-4165-bbd7-9661c40bd8c2",
+      "rationale": "Expand end-to-end coverage using generated clients",
+      "to_change_id": "8293bd10-966e-4191-b5ba-19b9cff710ec",
       "weight": 1.0
     },
     "8b113c3b1484cd21c6fd": {
@@ -13279,6 +13309,20 @@
       "title": "Validate callback nesting and gate the direct telemetry dependency",
       "updated_at": "2026-12-20T03:50:00.862436619+00:00"
     },
+    "1ff69d92-84c3-4165-bbd7-9661c40bd8c2": {
+      "author": "Codex",
+      "change_id": "1ff69d92-84c3-4165-bbd7-9661c40bd8c2",
+      "created_at": "2026-12-21T05:15:52.221101435+00:00",
+      "description": "4 upstream, 6 precompiled replacement and 24 rebuilt Mix consumer tests passed on cached dependencies. Total proxy coverage is 960 exchanges across 12 sockets with 312 redirects. Excluded hosts kept the forwarded origin and bypassed HSTS, then a later protected request restored HSTS. No full release run.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "c8c3eb04410e8c53415a4e4b8d3983f715cc9661"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "432 additional live SSL exchanges match pinned Plug",
+      "updated_at": "2026-12-21T05:15:52.628881749+00:00"
+    },
     "2043e922-c58c-4c7a-93f7-eee058c3a441": {
       "author": "Codex",
       "change_id": "2043e922-c58c-4c7a-93f7-eee058c3a441",
@@ -18994,9 +19038,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Verify application-level SSL policy with a fixed redirect host and bypass list on Cowboy",
-      "updated_at": "2026-12-21T05:12:47.146915404+00:00"
+      "updated_at": "2026-12-21T05:15:52.491686081+00:00"
     },
     "7ab36dfd-5306-4b39-a89d-c9a2f73294e8": {
       "author": "Codex",
@@ -19407,6 +19451,19 @@
       "status": "completed",
       "title": "Bind generated specs to checked operations and profile-specific type owners",
       "updated_at": "2026-12-20T13:55:53.819693196+00:00"
+    },
+    "8293bd10-966e-4191-b5ba-19b9cff710ec": {
+      "author": "Codex",
+      "change_id": "8293bd10-966e-4191-b5ba-19b9cff710ec",
+      "created_at": "2026-12-21T05:15:52.801856713+00:00",
+      "description": "Inspect the std/net public API, interpreter and other backends before choosing an interoperable surface. The persistent order benchmark relies on an OTP client for 108 requests per Plug build because the generated client cannot set conditional headers. Start with typed conditional reads, comparing status, body and wire values to the existing client. Preserve existing request behavior.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Enable conditional HTTP requests from the generated Temper client",
+      "updated_at": "2026-12-21T05:15:52.801856713+00:00"
     },
     "82bc926c-3e1c-40fd-bd2d-24eca2f70048": {
       "author": "Codex",
@@ -27027,6 +27084,19 @@
       "status": "pending",
       "title": "Check persisted order behavior through generated HTTP clients on both Plug builds",
       "updated_at": "2026-12-21T02:13:31.515741412+00:00"
+    },
+    "fea951a1-31b1-4ec9-9690-58cac6a70360": {
+      "author": "Codex",
+      "change_id": "fea951a1-31b1-4ec9-9690-58cac6a70360",
+      "created_at": "2026-12-21T05:15:51.867630876+00:00",
+      "description": "Use fixed and HSTS-disabled mounts alongside the default exclusion and direct control. Check origin, redirect location, client address, body, method and mount under explicit forwarded host and port changes.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Switch SSL policies across mounts on one connection",
+      "updated_at": "2026-12-21T05:15:51.867630876+00:00"
     },
     "ff0ba7c5-92df-4840-ab11-d95bdf3aff13": {
       "author": "Codex",
