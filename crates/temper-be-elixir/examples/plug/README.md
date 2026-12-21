@@ -1191,13 +1191,15 @@ Both clients verify the full replacement and its new tag after 204.
 
 ### Proxy redirects over Cowboy
 
-The [loopback router](cowboy_router.ex) models two listeners with separate
-mounts. Only `/edge` enables forwarded host, scheme, port and client IP
-rewrites. The test client plays the trusted proxy. Production deployments
+The [loopback router](cowboy_router.ex) models four SSL policies on
+separate mounts. The `/edge` route enables forwarded host, scheme, port
+and client IP rewrites. The `/fixed` and `/quiet` routes accept only
+forwarded host, scheme and port. The `/direct` route ignores all four.
+The test client plays the trusted proxy. Production deployments
 must restrict access to trusted proxies and strip untrusted forwarded
 headers before adding their own.
 
-The [client](cowboy_http.exs) sends 44 requests on each connection.
+The [client](cowboy_http.exs) sends 80 requests on each connection.
 For GET, HEAD, POST and PATCH it sends a forwarded HTTP request, checks
 the redirect, then sends the HTTPS version on the same connection.
 Both paths retain their trailing slash or encoded slash and repeated
@@ -1210,10 +1212,10 @@ query keys. POST and PATCH have empty request bodies.
 | Forwarded port 8443 or invalid port | The URL includes 8443 or falls back to the default HTTPS port. |
 | Direct request with misleading forwarded values | HTTP redirects to localhost. TLS reports the loopback peer and localhost URL with the direct HSTS policy. |
 
-A final secure request checks that the direct request did not affect
+A secure follow-up checks that the direct request did not affect
 the next response. Plug 1.18.1 and the two replacement builds run over
-HTTP/1.1 and HTTP/2, cleartext and TLS. The **528 exchanges on 12
-connections** include 150 redirects and 378 mounted responses.
+HTTP/1.1 and HTTP/2, cleartext and TLS. The **960 exchanges on 12
+connections** include 312 redirects and 648 mounted responses.
 
 The [shared forwarding cases](proxy_inputs.exs) exercise GET and HEAD.
 They pin how Plug 1.18.1 treats values after the adapter reads them.
@@ -1231,6 +1233,25 @@ The combined host appears verbatim in the computed URL. This is a
 compatibility observation, and the client never navigates to that URL.
 Configure the trusted proxy to replace forwarded host values with a
 single validated host. The direct mount ignores the forwarding fields.
+
+#### Fixed redirect hosts and exclusions
+
+The last 36 requests per connection exercise twelve configurations with
+HEAD, POST and GET. The client keeps the same connection while switching
+mounts. It checks the encoded slash and repeated query values in the
+Location or the URL reported by the handler.
+
+| Input | Observed behavior |
+| --- | --- |
+| `localhost` on `/edge` | The default exclusion skips both the redirect and HSTS. |
+| `localhost` on `/fixed` | The atom `:localhost` in the list does not match the host string. HTTP redirects and HTTPS sets HSTS. |
+| `health.example.org` on `/fixed` | Exact match after rewriting. The handler sees the forwarded scheme and port, including HTTP port 8080. No HSTS. |
+| `HEALTH.example.org` or `shop.example.org` over forwarded HTTP on `/fixed` | GET and HEAD return 301 and POST returns 307. Location uses `https://login.example.org:9443`. |
+| Forwarded HTTPS on `/fixed` for the shop | The handler retains the shop origin. HSTS is `max-age=120; preload; includeSubDomains`. |
+| `/quiet` with empty exclusions and HSTS disabled | HTTP still redirects, even for localhost. HTTPS reaches the handler without HSTS. |
+
+The last request returns to the shop on `/fixed` and checks that HSTS
+is present again. These 432 exchanges are included in the proxy total.
 
 ### Replaying uploads after a 307
 
