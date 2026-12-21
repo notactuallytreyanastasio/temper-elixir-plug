@@ -2152,6 +2152,44 @@ run the same generated client against their respective connection structs.
 The type parameter preserves the caller’s type in Temper. It cannot
 guarantee an arbitrary Elixir value is a valid connection.
 
+### Order requests over Cowboy
+
+The [wire tests](cowboy_http.exs) run the same compiled order client
+and [upstream gate](order_reference.ex) used by the adapter tests.
+Cowboy 2.12 combines repeated header lines **before** the gate sees
+them. The gate counts the values Plug provides.
+
+| Incoming `x-order-id` | Values in Plug.Test | Values over HTTP/1.1 and HTTP/2 | Status in Plug.Test / Cowboy |
+| --- | --- | --- | --- |
+| Missing | `[]` | `[]` | 400 / 400 |
+| One empty line | `[""]` | `[""]` | 400 / 400 |
+| Separate lines for A and B | `["A", "B"]` | `["A, B"]` | 422 / 202 |
+| Separate lines for A and A | `["A", "A"]` | `["A, A"]` | 422 / 202 |
+| Empty line followed by B | `["", "B"]` | `[", B"]` | 422 / 202 |
+| One value of A-42 or 0 | One value | One value | 202 / 202 |
+
+A single line containing `A, B` also returns 202 over Cowboy. The
+application cannot tell this input apart from two original lines by
+calling `get_req_header/2`. Applications that require a single order
+identifier should validate its syntax after header normalization.
+
+Each connection carries 16 requests, alternating HEAD and POST. HEAD
+keeps the corresponding POST content length and sends an empty body.
+On HTTP/2, two additional requests run first. Stream 1 registers the
+audit callback and sends 103 Early Hints before waiting for its body.
+Stream 3 rejects a missing ID with 400. Only then does the client
+finish stream 1, which returns 202. Each response carries its own
+audit label. Only successful responses have the completion header.
+
+[verify.sh](verify.sh) compares status, body and sorted response
+headers, including repeated fields. It checks the Date field's length
+and excludes its changing value from the comparison. The native VM
+compares against the upstream responses saved by the host VM in the
+same temporary workspace. Two listener adapters over TCP and verified
+TLS yield 64 HTTP/1.1 and 72 HTTP/2 final responses per implementation.
+Upstream, host and native together handle **408 final responses and
+12 informational responses**.
+
 ## Compiling pipelines
 
 The [Temper fold](src/builder.temper) runs when the consumer compiles.

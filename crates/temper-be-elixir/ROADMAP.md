@@ -28,6 +28,7 @@ covers 101 parser inputs, [60 custom parser requests](examples/plug/README.md#cu
 [18 multipart conversions](examples/plug/README.md#multipart-parameter-order),
 [36 custom multipart requests](examples/plug/README.md#custom-multipart-converters),
 [37 connected order cases including callback errors and interleaved requests](examples/plug/README.md#calling-plug-from-temper),
+[408 order responses and 12 Early Hints over Cowboy](examples/plug/README.md#order-requests-over-cowboy),
 [194 routed exchanges](examples/plug/README.md#routed-requests-and-follow-up-responses),
 [40 catalog responses](examples/plug/README.md#catalog-content-negotiation),
 [22 conditional catalog responses](examples/plug/README.md#conditional-catalog-requests),
