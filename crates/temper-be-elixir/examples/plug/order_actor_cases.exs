@@ -80,6 +80,85 @@ defmodule Consumer.JobActorTest do
     assert :closed = Actor.await(Actor.close(local))
   end
 
+  test "a timeout abandons the reply but the queued upload still runs" do
+    key = "jobs/timeout"
+    {:ok, {pid, _} = owner} = Actor.start_named(key, JobStatus.new(key, "", "queued"))
+    {:ok, sender} = Actor.lookup(key)
+    :ok = :sys.suspend(pid)
+    late = Actor.request(sender, Ready.new(key, "original.bin"))
+    assert {:error, :timeout} = Actor.await(late, 0)
+
+    # The retry must not overwrite the first filename. A later reply from
+    # the same worker is a barrier for delivery to this process.
+    retry = Actor.request(sender, Ready.new(key, "retry.bin"))
+    :ok = :sys.resume(pid)
+    assert %JobStatus{phase: "ready", filename: "original.bin"} = Actor.await(retry)
+    refute_received {^late, _}
+    refute_received {:DOWN, ^late, :process, _, _}
+    assert :closed = Actor.await(Actor.close(owner))
+    refute_received {:DOWN, ^late, :process, _, _}
+  end
+
+  test "close drains earlier events and fails later requests on the original worker" do
+    key = "jobs/closing"
+    initial = JobStatus.new(key, "", "queued")
+    {:ok, {pid, _} = owner} = Actor.start_named(key, initial)
+    {:ok, sender} = Actor.lookup(key)
+    :ok = :sys.suspend(pid)
+    ready = Actor.request(sender, Ready.new(key, "report.csv"))
+    finish = Actor.request(sender, Finish.new(key, true))
+    closing = Actor.close(owner)
+    after_close = Actor.request(sender, Snapshot.new())
+    :ok = :sys.resume(pid)
+
+    assert :closed = Actor.await(closing)
+    assert :error = Actor.lookup(key)
+    {:ok, replacement} = Actor.start_named(key, initial)
+    assert {:error, :normal} = Actor.await(after_close)
+    assert %JobStatus{phase: "collected", filename: "report.csv"} = Actor.await(finish)
+    assert %JobStatus{phase: "ready", filename: "report.csv"} = Actor.await(ready)
+    assert ^initial = Actor.await(Actor.request(replacement, Snapshot.new()))
+    assert :closed = Actor.await(Actor.close(replacement))
+  end
+
+  test "worker loss fails every waiting caller without interrupting another upload" do
+    key = "jobs/crash"
+    initial = JobStatus.new(key, "", "queued")
+    {:ok, {pid, _} = owner} = Actor.start_named(key, initial)
+    {:ok, sender} = Actor.lookup(key)
+    other_key = "jobs/independent"
+    {:ok, other} = Actor.start_named(other_key, JobStatus.new(other_key, "", "queued"))
+    :ok = :sys.suspend(pid)
+    parent = self()
+
+    callers =
+      for index <- 1..8 do
+        Task.async(fn ->
+          pending = Actor.request(sender, Ready.new(key, "file-#{index}"))
+          send(parent, {:waiting, self()})
+          Actor.await(pending)
+        end)
+      end
+
+    for %{pid: caller} <- callers, do: assert_receive({:waiting, ^caller}, 1000)
+    assert %JobStatus{phase: "ready"} =
+             Actor.await(Actor.request(other, Ready.new(other_key, "live.bin")))
+
+    Process.exit(pid, :kill)
+    assert Task.await_many(callers) == List.duplicate({:error, :killed}, 8)
+    assert :error = Actor.lookup(key)
+    {:ok, replacement} = Actor.start_named(key, initial)
+    assert {:error, :noproc} = Actor.await(Actor.close(owner))
+    assert {:error, :noproc} = Actor.await(Actor.request(sender, Finish.new(key, true)))
+    assert ^initial = Actor.await(Actor.request(replacement, Snapshot.new()))
+
+    assert %JobStatus{phase: "collected", filename: "live.bin"} =
+             Actor.await(Actor.request(other, Finish.new(other_key, true)))
+
+    assert :closed = Actor.await(Actor.close(other))
+    assert :closed = Actor.await(Actor.close(replacement))
+  end
+
   test "concurrent claims publish a single job and preserve its winning state" do
     key = "jobs/shared"
 
