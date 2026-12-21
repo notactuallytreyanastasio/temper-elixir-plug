@@ -1,0 +1,12 @@
+// Keep each backend's connection opaque and return its updated value.
+@connected
+export class Connection<C>(private conn: C) {
+  public headers(key: String): List<String>;
+  public respond(status: Int, body: String): C;
+  public beforeSend(callback: fn (C): C): C;
+}
+
+@connected
+export let putHeader<C>(conn: C, key: String, value: String): C;
+@connected
+export let halt<C>(conn: C): C;
