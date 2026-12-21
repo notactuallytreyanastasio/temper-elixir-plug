@@ -35,6 +35,7 @@ plus five [connected order client checks](order_client_cases.exs),
 three [order search checks](order_search_cases.exs),
 four [order form checks](order_form_cases.exs),
 one [order submission check](order_submission_cases.exs),
+two [order state checks](order_book_cases.exs),
 two [request pipeline checks](request_pipeline_cases.exs),
 six [custom parser checks](parser_chain_cases.exs),
 nine [multipart pipeline checks](upload_pipeline_cases.exs),
@@ -72,8 +73,8 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 167 tests include the same five order client checks,
-three order search checks, four order form checks, one order submission check, two request pipeline checks,
+status overrides for 418 and 998. Its 169 tests include the same five order client checks,
+three order search checks, four order form checks, one order submission check, two order state checks, two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
 four route pipeline checks, five catalog checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, three session commit checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
@@ -2421,6 +2422,45 @@ response bytes, exceptions and callback timing. Each live connection runs
 or cancellations, three method rejections and three parser failures.
 Eight connections per implementation across upstream, generated host
 and generated native builds give **672 responses**.
+
+### Order state across clients
+
+The [Temper application](order_client/main.temper) takes a snapshot and
+returns a change. Its two classes compile to immutable Elixir structs.
+
+```temper
+export class Order(public note: String, public revision: Int) {}
+export class Change(public next: Order?, public status: Int, public body: String) {}
+```
+
+POST creates revision 1. PUT replaces the note and PATCH appends a line.
+Each successful edit increments the revision. DELETE removes the order.
+The application takes the order ID from the path and the note from the
+parsed body. The existing submission pipeline applies method overrides
+before the transition.
+
+| Client | Request | Observed result |
+| --- | --- | --- |
+| HTTP/1.1 | Create A with `note=first&id=B` | 201 and `1: first` |
+| HTTP/2 | Try to create A again | 409 and `already exists` |
+| HTTP/1.1 | Read A | 200 and `1: first` |
+| HTTP/2 | Append ☕ to A via POST override | 200 with both lines at revision 2 |
+| HTTP/1.1 | POST `_method=DELETE&note=%FF` | 400 and `invalid form` |
+| HTTP/2 | Read A | Both lines still present at revision 2 |
+
+The [26-step workflow](order_book_inputs.exs) also checks invalid edits,
+unsupported methods, replacement, cancellation, recreation and isolation
+between IDs. Two connected clients alternate requests. Four client pairs
+per implementation cover both adapters over cleartext and TLS. The upstream
+Elixir model and both generated builds yield **312 live responses**.
+
+The [fixture](order_book.ex) stores snapshots in a listener-local ETS
+table. Writes use conditional insert, replacement or deletion and retry
+the pure transition on conflict. The [adapter tests](order_book_cases.exs)
+also submit 16 concurrent appends, check revisions 2 through 17 and read
+back every note exactly once. The live workflow checks sequential
+visibility across sockets. Storage lasts only for the test process and
+provides no restart durability.
 
 ## Compiling pipelines
 
