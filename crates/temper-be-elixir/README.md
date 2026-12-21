@@ -2573,6 +2573,12 @@ Supervisor.stop(system)
   their current state lives only in memory. Starting a replacement takes
   a new initial state and creates fresh references. An old reference
   stays bound to its original PID, even after the name is reused.
+* The generated worker processes casts from one sender in order. Close
+  takes effect when the worker handles it. Earlier requests can still
+  deliver replies. Requests behind close observe process termination.
+  Timing out an await discards the reply without cancelling the event.
+  The [upload tests](examples/plug/order_actor_cases.exs) cover both cases
+  and the effect of worker failure on eight separate callers.
 * Use `Process.monitor(pid)` to observe termination. Requests already
   waiting for replies report the exit reason if the actor dies. Stopping
   the system terminates its named workers. If the registry supervisor

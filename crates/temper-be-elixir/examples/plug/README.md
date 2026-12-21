@@ -269,8 +269,9 @@ eight [order state checks](order_book_cases.exs),
 two [generated conditional order tests](order_client/conditions.test.temper),
 four [generated chunk sequencing tests](order_client/exports.test.temper),
 one [generated response counter test](order_client/responses.test.temper),
+one [generated job transition test](order_client/jobs.test.temper),
 three [attachment lifecycle checks](order_attachment_cases.exs),
-four [job actor checks](order_actor_cases.exs),
+seven [job actor checks](order_actor_cases.exs),
 two [request pipeline checks](request_pipeline_cases.exs),
 six [custom parser checks](parser_chain_cases.exs),
 nine [multipart pipeline checks](upload_pipeline_cases.exs),
@@ -309,8 +310,8 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 209 tests include the same five order client checks, eight response delivery checks, one idempotency key check,
-three order search checks, four order form checks, one order submission check, eight order state checks, two generated conditional order tests, four generated chunk sequencing tests, one generated response counter test, three attachment lifecycle checks, four job actor checks, two request pipeline checks,
+status overrides for 418 and 998. Its 213 tests include the same five order client checks, eight response delivery checks, one idempotency key check,
+three order search checks, four order form checks, one order submission check, eight order state checks, two generated conditional order tests, four generated chunk sequencing tests, one generated response counter test, one generated job transition test, three attachment lifecycle checks, seven job actor checks, two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
 four route pipeline checks, five catalog checks, two saved search checks, five mounted application checks, fourteen static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, three session commit checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
@@ -3379,8 +3380,21 @@ caller. After the supervisor restarts the registry, the same key can name
 a fresh job. Old handles return `{:error, :noproc}` and the unnamed job
 continues to serve snapshots.
 
-The CLI also runs the pure transition against the interpreter and
-generated Elixir, including an unrelated job event and a replayed finish.
+The [portable transition test](order_client/jobs.test.temper) runs on
+the interpreter and generated Elixir. Early finishes and unrelated events
+leave the job alone. Once accepted, the first filename and terminal outcome
+survive retries. The original queued and ready values remain available.
+
+The OTP checks suspend a real worker to control message order without
+sleeps. A zero-timeout await drops its reply address. The queued upload
+still runs, and a second upload cannot replace its filename. A close
+after two events allows both replies to be read after the close acknowledgement.
+A later snapshot sent to the suspended worker fails with `{:error, :normal}`.
+These ordering assertions apply to messages from one caller.
+
+Killing a suspended worker fails eight callers with `{:error, :killed}`.
+Another upload can still finish. Reusing the failed job's name creates a
+fresh state, and the original sender and owner cannot change or close it.
 
 ## Compiling pipelines
 
