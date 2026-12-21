@@ -241,6 +241,9 @@ pub struct Program {
     /// given by the build: what the naming pass names their declarations
     /// ([`naming::Interface`]). Not in tmpl's text, and not compared.
     pub interfaces: Vec<naming::Interface>,
+    /// Workspace libraries in frontend initialization order. Like naming
+    /// interfaces, supplied outside the textual IR. Empty for standalone IR.
+    pub library_order: Vec<String>,
     /// What the configs of the library and of each library it uses say,
     /// by library name ([`Metadata`]); given by the build, not in tmpl's
     /// text, and not compared.

@@ -279,7 +279,20 @@ fn translate(
     if let (Some(out), Some(found)) = (gaps, t.gaps.take()) {
         out.extend(found);
     }
-    result.map(|()| t.b.finish())
+    result.map(|()| {
+        // External declarations are interned on first reference. Their
+        // declaration order need not match the order of initializer effects.
+        let mut program = t.b.finish();
+        for module in &settled.modules {
+            if let Home::Other { library, .. } = &t.homes[module.id.0 as usize]
+                && library != "std"
+                && !program.library_order.contains(library)
+            {
+                program.library_order.push(library.clone());
+            }
+        }
+        program
+    })
 }
 
 fn translate_with(t: &mut Translator) -> Tx<()> {
