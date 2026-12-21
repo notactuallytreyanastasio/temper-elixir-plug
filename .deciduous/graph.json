@@ -2770,6 +2770,16 @@
       "to_change_id": "9729f740-2cdc-4b09-95f8-61fb0dd4b740",
       "weight": 1.0
     },
+    "45f5899dd8fefe80011b": {
+      "author": "Codex",
+      "created_at": "2026-12-21T01:49:10.794166817+00:00",
+      "edge_id": "45f5899dd8fefe80011b",
+      "edge_type": "leads_to",
+      "from_change_id": "fe7d1694-cd10-4f82-8c14-e29ecb37b38e",
+      "rationale": "Client-side interpretation remains unverified for POST changes to GET",
+      "to_change_id": "eeb2b338-c051-45f5-bfe1-0b24805d6263",
+      "weight": 1.0
+    },
     "460c1cac1ddbdaacc439": {
       "author": "Codex",
       "created_at": "2026-12-20T18:00:34.265014848+00:00",
@@ -4128,6 +4138,16 @@
       "from_change_id": "693aa1c1-deab-4854-8007-d9d4e4bc11c4",
       "rationale": "Eager operands need old values to survive rebinding",
       "to_change_id": "3418da0e-8233-44d9-a046-b2c72f8fa473",
+      "weight": 1.0
+    },
+    "694b94b7f5b269c394c9": {
+      "author": "Codex",
+      "created_at": "2026-12-21T01:48:09.491685266+00:00",
+      "edge_id": "694b94b7f5b269c394c9",
+      "edge_type": "leads_to",
+      "from_change_id": "96a35e85-73f3-4c3a-aad4-be0afa215ae8",
+      "rationale": "Capture both client results and the server request history",
+      "to_change_id": "3bfd2358-4bec-40af-95be-7e67cd78a4cf",
       "weight": 1.0
     },
     "694fa3dd7e5e102730ff": {
@@ -8498,6 +8518,16 @@
       "from_change_id": "3280f2fd-e30a-4093-85be-0cb6e0e9d371",
       "rationale": "The native response adapter exposed a distinction the model missed.",
       "to_change_id": "17e88de0-5dc4-415a-86d9-1ceada224383",
+      "weight": 1.0
+    },
+    "d891ae5124c513332cec": {
+      "author": "Codex",
+      "created_at": "2026-12-21T01:49:10.242492809+00:00",
+      "edge_id": "d891ae5124c513332cec",
+      "edge_type": "leads_to",
+      "from_change_id": "3bfd2358-4bec-40af-95be-7e67cd78a4cf",
+      "rationale": "Host and generated replacement receive the same request sequences",
+      "to_change_id": "fe7d1694-cd10-4f82-8c14-e29ecb37b38e",
       "weight": 1.0
     },
     "d92908186e683846a3b3": {
@@ -13148,6 +13178,20 @@
       "status": "completed",
       "title": "Complete generated Plug.Test request cookies, recycling and test session setup",
       "updated_at": "2026-12-20T04:49:13.878619347+00:00"
+    },
+    "3bfd2358-4bec-40af-95be-7e67cd78a4cf": {
+      "author": "Codex",
+      "change_id": "3bfd2358-4bec-40af-95be-7e67cd78a4cf",
+      "created_at": "2026-12-21T01:48:09.347187029+00:00",
+      "description": "Local traces showed OTP reposting on 307 and 308, while the Temper interpreter broke the promise. Disable automatic redirects. Bound follow-ups to ten, resolve relative locations and issue body-free GET after 301, 302 or 303. ExUnit observes the decoded form, path, query and content type. Return an Exchange struct to preserve null versus literal text.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "0bd1164bf9a58730e347ea84906497b262867899"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Check server side effects and refuse redirect POST replays",
+      "updated_at": "2026-12-21T01:48:09.347187029+00:00"
     },
     "3c249d8a-121c-4750-967b-a24d68a1f38e": {
       "author": "Codex",
@@ -18498,9 +18542,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Drive typed HTTP workflows through both Plug implementations",
-      "updated_at": "2026-12-21T01:42:20.361363288+00:00"
+      "updated_at": "2026-12-21T01:49:10.379485219+00:00"
     },
     "9729f740-2cdc-4b09-95f8-61fb0dd4b740": {
       "author": "Codex",
@@ -23089,6 +23133,19 @@
       "title": "Check 94 shared cases with 20 source matches and one IR match",
       "updated_at": "2026-12-20T00:23:50.149380504+00:00"
     },
+    "eeb2b338-c051-45f5-bfe1-0b24805d6263": {
+      "author": "Codex",
+      "change_id": "eeb2b338-c051-45f5-bfe1-0b24805d6263",
+      "created_at": "2026-12-21T01:49:10.650076029+00:00",
+      "description": "On POST 301 and 303 the pinned interpreter client sent a GET with Content-Length 2 and text/plain but no body. Local probes timed out. Check ureq 3.1.2 request body reuse, fix without changing the independent Elixir expectations, and verify actual headers and response completion. Keep 307/308 POST refusals. Check host and replacement behavior for empty bodies and 304.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Resolve stale POST length on interpreter redirects and lock parity with bounded loopback tests",
+      "updated_at": "2026-12-21T01:49:10.650076029+00:00"
+    },
     "eef56497-16e1-4a08-84a9-1961aeb9d461": {
       "author": "Codex",
       "change_id": "eef56497-16e1-4a08-84a9-1961aeb9d461",
@@ -23945,6 +24002,20 @@
       "status": "completed",
       "title": "Verify all four upstream upgrade tests and an explicit halt pipeline",
       "updated_at": "2026-12-20T02:10:45.534134284+00:00"
+    },
+    "fe7d1694-cd10-4f82-8c14-e29ecb37b38e": {
+      "author": "Codex",
+      "change_id": "fe7d1694-cd10-4f82-8c14-e29ecb37b38e",
+      "created_at": "2026-12-21T01:49:10.102657259+00:00",
+      "description": "82dd863 tests null versus literal none, aliasing, repeated reads, exact request order, 301/302/303 GET, no POST replay, loops and failures. 23999cf rejects untrusted issuers and IP mismatch before HTTP dispatch and accepts localhost after loading a temporary CA in the isolated test VM. Both client runs and six downstream Cowboy tests passed. Full shared suite passed 91 interpreter matches, two host-specific and one IR case. No public network verification.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "23999cf9e33bd868cf47d8aba2e17d60ff642855"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Typed Exchange client passes six ExUnit cases on each Plug build including verified localhost TLS",
+      "updated_at": "2026-12-21T01:49:10.520012481+00:00"
     },
     "ff0ba7c5-92df-4840-ab11-d95bdf3aff13": {
       "author": "Codex",
