@@ -319,6 +319,55 @@ case System.argv() do
         Temper.Plug.Conn.send_resp(conn, 201, id <> ":" <> conn.params["message"])
       end
 
+      match "/export/:implementation/:mode/:failure" do
+        {_, api, orders} = services(implementation)
+        path = Keyword.fetch!(conn.assigns.listener, :export_path)
+        export_retry(conn, api, orders, mode, failure, path)
+      end
+
+      # Keep the adapter and original request. Only a failed attempt may
+      # take the recovery path, so its marker must appear on the wire.
+      defp export_retry(conn, api, orders, mode, failure, path) do
+        invalid = Module.concat(conn.__struct__, InvalidHeaderError)
+
+        try do
+          case failure do
+            "header" ->
+              export_body(orders.audit_order(conn, "bad\nvalue"), api, mode, path)
+
+            "state" ->
+              changed = api.register_before_send(conn, &api.resp(&1, 409, "replacement"))
+              export_body(changed, api, mode, path)
+
+            "missing" ->
+              export_body(orders.audit_order(conn, "original"), api, mode, path <> ".missing")
+          end
+        rescue
+          error ->
+            case {failure, error} do
+              {"header", %{__struct__: ^invalid}} -> :ok
+              {"state", %ArgumentError{message: "cannot send/change response from run_before_send callback"}} -> :ok
+              {"missing", %File.Error{reason: :enoent}} -> :ok
+              _ -> reraise(error, __STACKTRACE__)
+            end
+
+            conn
+            |> api.put_resp_header("x-recovered", failure)
+            |> orders.audit_order("corrected")
+            |> export_body(api, mode, path)
+        end
+      end
+
+      defp export_body(conn, api, "chunks", _) do
+        started = api.send_chunked(conn, 200)
+        {:ok, first} = api.chunk(started, [<<0>>, [255, 1]])
+        {:ok, last} = api.chunk(first, <<128, 2, 3>>)
+        last
+      end
+
+      defp export_body(conn, api, "file", path), do: api.send_file(conn, 200, path)
+      defp export_body(conn, api, "range", path), do: api.send_file(conn, 206, path, 1, 3)
+
       match "/orders/:implementation/:label" do
         {plug, api, orders} = services(implementation)
 
@@ -435,7 +484,16 @@ defmodule CowboyHTTPTest do
         if @canonical do
           asset_options() ++ profile_options() ++ item_options()
         else
-          [book: Consumer.OrderBook.new(), jobs: Consumer.OrderQueue.new(), observer: self()]
+          name = "order-" <> Base.url_encode64(:crypto.strong_rand_bytes(12))
+          file = Path.join(System.tmp_dir!(), name)
+          File.write!(file, <<0, 255, 1, 128, 2, 3>>, [:exclusive])
+          on_exit(fn -> File.rm!(file) end)
+          [
+            book: Consumer.OrderBook.new(),
+            jobs: Consumer.OrderQueue.new(),
+            observer: self(),
+            export_path: file
+          ]
         end
       {:ok, _} = apply(adapter, scheme, [EchoRouter, router_opts, opts ++ server])
 
@@ -902,7 +960,36 @@ defmodule CowboyHTTPTest do
         {order_response(fields, body, method, label, status, message, echo), next}
       end)
 
-    trace ++ submission_trace(implementation, next, send)
+    {exports, next} = export_trace(implementation, next, send)
+    trace ++ exports ++ submission_trace(implementation, next, send)
+  end
+
+  defp export_trace(implementation, state, send) do
+    rows =
+      for mode <- ["chunks", "file", "range"],
+          failure <- ["header", "state", "missing"],
+          mode != "chunks" or failure != "missing",
+          method <- ["HEAD", "GET"],
+          do: {mode, failure, method}
+
+    Enum.map_reduce(rows, state, fn {mode, failure, method}, state ->
+      path = "/export/#{implementation}/#{mode}/#{failure}"
+      status = if mode == "range", do: 206, else: 200
+      expected = if mode == "range", do: <<255, 1, 128>>, else: <<0, 255, 1, 128, 2, 3>>
+      {fields, body, next} = send.(method, path, [], "", status, state)
+      assert body == if(method == "HEAD", do: "", else: expected)
+      assert (for {"x-recovered", reason} <- fields, do: reason) == [failure]
+      assert (for {"x-order-audit", value} <- fields, do: value) == ["corrected"]
+      assert [<<_::binary-size(29)>>] = for {"date", date} <- fields, do: date
+
+      lengths = for {"content-length", value} <- fields, do: value
+      encodings = for {"transfer-encoding", value} <- fields, do: value
+      http2 = List.keymember?(fields, ":status", 0)
+      assert lengths == if(mode == "chunks", do: [], else: [Integer.to_string(byte_size(expected))])
+      assert encodings == if(mode == "chunks" and not http2, do: ["chunked"], else: [])
+
+      {{status, Enum.sort(List.keydelete(fields, "date", 0)), body}, next}
+    end)
   end
 
   defp submission_trace(implementation, state, send) do
@@ -1218,6 +1305,11 @@ defmodule CowboyHTTPTest do
       {fields, decoder} = :cow_hpack.decode(reply, decoder)
       assert {":status", Integer.to_string(status)} in fields
       bytes = if fin == :fin, do: "", else: response_data(conn, id, "")
+      # Cowboy 2.12 follows final streamed HEAD headers with empty DATA.
+      if method == "HEAD" and fin == :fin and String.starts_with?(path, "/export/") and
+           String.contains?(path, "/chunks/") do
+        assert {:data, ^id, :fin, ""} = next_frame(conn)
+      end
       if match?({:partial, _, _}, body), do: assert({:rst_stream, ^id, :no_error} = next_frame(conn))
       {fields, bytes, {id + 2, encoder, decoder}}
     end)
