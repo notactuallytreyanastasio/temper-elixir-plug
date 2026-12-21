@@ -5330,6 +5330,16 @@
       "to_change_id": "193d788d-a2f1-4113-b3b7-885a14754f7a",
       "weight": 1.0
     },
+    "7b8c4e0f2150075e40f7": {
+      "author": "Codex",
+      "created_at": "2026-12-21T03:46:59.839444242+00:00",
+      "edge_id": "7b8c4e0f2150075e40f7",
+      "edge_type": "leads_to",
+      "from_change_id": "f468b239-4073-4c81-bd34-071b91150b06",
+      "rationale": "Extend the observed callback behavior to additional request and response modes",
+      "to_change_id": "7aca6bac-0257-4467-adc5-07c84eef4e71",
+      "weight": 1.0
+    },
     "7b9fa634f9a0aa57f89d": {
       "author": "Codex",
       "created_at": "2026-12-20T02:04:54.309124366+00:00",
@@ -7900,6 +7910,16 @@
       "to_change_id": "f0fb8284-5fae-4540-a142-231e8d1f798e",
       "weight": 1.0
     },
+    "b7a4fe8d58c2fc5c0852": {
+      "author": "Codex",
+      "created_at": "2026-12-21T03:46:58.979574271+00:00",
+      "edge_id": "b7a4fe8d58c2fc5c0852",
+      "edge_type": "leads_to",
+      "from_change_id": "75890dec-a763-4e0b-b1c1-8382259d120c",
+      "rationale": "Support failures inside a response hook without losing earlier writes",
+      "to_change_id": "c90b75a1-4c98-4c6d-8395-3b589f39d8c4",
+      "weight": 1.0
+    },
     "b7bef146c0bd27d878a6": {
       "author": "Codex",
       "created_at": "2026-12-20T01:38:49.236702741+00:00",
@@ -10178,6 +10198,16 @@
       "from_change_id": "7b11c146-b65f-47b4-bc14-0f8eeecf4ee1",
       "rationale": "Compared all three builds over cleartext and TLS",
       "to_change_id": "a13a98d4-1c42-4e21-ab2a-ba8d6b92c086",
+      "weight": 1.0
+    },
+    "ef49568d42fa006ee407": {
+      "author": "Codex",
+      "created_at": "2026-12-21T03:46:59.237012687+00:00",
+      "edge_id": "ef49568d42fa006ee407",
+      "edge_type": "leads_to",
+      "from_change_id": "c90b75a1-4c98-4c6d-8395-3b589f39d8c4",
+      "rationale": "Compare callback order, mutation, retry, and observable response headers",
+      "to_change_id": "f468b239-4073-4c81-bd34-071b91150b06",
       "weight": 1.0
     },
     "ef51792d538e34bf2909": {
@@ -17573,9 +17603,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Exercise private callbacks as a chain of Plug-style response hooks",
-      "updated_at": "2026-12-21T03:38:01.811993765+00:00"
+      "updated_at": "2026-12-21T03:46:59.402605825+00:00"
     },
     "75d80323-b3fd-4457-8a86-729066a2b14f": {
       "author": "Codex",
@@ -17923,6 +17953,19 @@
       "status": "completed",
       "title": "Remove handwritten connection module rewrites from packaged order client compilation",
       "updated_at": "2026-12-21T02:52:50.021296593+00:00"
+    },
+    "7aca6bac-0257-4467-adc5-07c84eef4e71": {
+      "author": "Codex",
+      "change_id": "7aca6bac-0257-4467-adc5-07c84eef4e71",
+      "created_at": "2026-12-21T03:46:59.690946736+00:00",
+      "description": "Compare upstream and generated Plug callback failures before chunk and file delivery. Check whether an unsent connection can be retried with corrected headers, and verify HEAD and partial file responses.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Exercise response hooks on chunked sends and file responses",
+      "updated_at": "2026-12-21T03:46:59.690946736+00:00"
     },
     "7b0825ff-621b-4ffd-bffe-1a0cf0c8e03b": {
       "author": "Codex",
@@ -22516,6 +22559,19 @@
       "title": "Decode typed request bodies with nested built-in JSON adapters in Plug",
       "updated_at": "2026-12-20T21:48:44.303365003+00:00"
     },
+    "c90b75a1-4c98-4c6d-8395-3b589f39d8c4": {
+      "author": "Codex",
+      "change_id": "c90b75a1-4c98-4c6d-8395-3b589f39d8c4",
+      "created_at": "2026-12-21T03:46:58.838690899+00:00",
+      "description": "Closed private callbacks can carry updated state on failure. Native-arity references may bubble without state and the caller preserves prior writes. Retain diagnostics for references requiring state. Exclude conflicting local apply arities from the Kernel import.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Use the existing Temper bubble convention when invoking callback values",
+      "updated_at": "2026-12-21T03:46:58.838690899+00:00"
+    },
     "c9613582-a89a-4e92-b0f8-a5afdd58447d": {
       "author": "Codex",
       "change_id": "c9613582-a89a-4e92-b0f8-a5afdd58447d",
@@ -24879,6 +24935,20 @@
       "status": "completed",
       "title": "Match 44 lazy stream traces per Mix consumer and exercise both Cowboy replacements",
       "updated_at": "2026-12-20T20:30:35.756254156+00:00"
+    },
+    "f468b239-4073-4c81-bd34-071b91150b06": {
+      "author": "Codex",
+      "change_id": "f468b239-4073-4c81-bd34-071b91150b06",
+      "created_at": "2026-12-21T03:46:59.108732244+00:00",
+      "description": "The failed chain produced PV and the retry PVPVF. Direct host checks covered both apply arities, default and explicit fallback, and unrelated throws. Five checks per cached Plug consumer passed, with twelve retry cases each. Eight serial functional tests passed including all 94 fixtures with Mix and network after a transient BEAM thread failure. Formatting and strict Clippy passed. Full release verification outstanding.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "3c27fc2091aff14236ec3bf9b649aafc91a33404"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Three-hook recovery matched the interpreter and twelve corrected Plug retries reached delivery",
+      "updated_at": "2026-12-21T03:46:59.554118231+00:00"
     },
     "f48b603b-7714-40ee-9fb0-638213004999": {
       "author": "Codex",
