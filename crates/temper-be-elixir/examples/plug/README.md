@@ -223,7 +223,7 @@ five [catalog checks](negotiation_cases.exs),
 two [saved search checks](search_pipeline_cases.exs),
 two [mounted application checks](mounted_pipeline_cases.exs),
 six [static file checks](static_pipeline_cases.exs),
-four [range and validator checks](static_range_cases.exs),
+seven [range and validator checks](static_range_cases.exs),
 two [request correlation checks](correlation_pipeline_cases.exs),
 three [form workflows](form_pipeline_cases.exs),
 nine [error pipeline checks](error_pipeline_cases.exs),
@@ -253,11 +253,11 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 202 tests include the same five order client checks, eight response delivery checks, one idempotency key check,
+status overrides for 418 and 998. Its 205 tests include the same five order client checks, eight response delivery checks, one idempotency key check,
 three order search checks, four order form checks, one order submission check, eight order state checks, two generated conditional order tests, four generated chunk sequencing tests, one generated response counter test, three attachment lifecycle checks, four job actor checks, two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
-four route pipeline checks, five catalog checks, two saved search checks, two mounted application checks, ten static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, three session commit checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
+four route pipeline checks, five catalog checks, two saved search checks, two mounted application checks, thirteen static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, three session commit checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, twenty-two Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
@@ -1248,22 +1248,41 @@ requests keep returning bytes 128 and 0 with `bytes 1-2/8` unless the
 new identity tag matches, in which case Plug returns 304.
 
 Both replacements change size so this check can run without waiting
-for a timestamp change. It does not cover same-size, same-timestamp
-edits. These 336 exchanges bring static delivery to **1,152 exchanges
+for a timestamp change. These 336 exchanges bring static delivery to **1,152 exchanges
 on 36 connections**.
 
 The [adapter tests](static_range_cases.exs) exercise the same 86 requests
-and eight additional EOF cases in each generated profile. A 304 skips
+plus eight EOF and 28 cache policy inputs per profile (122 total). A 304 skips
 the configured file headers callback and runs before-send once in
 `:set`. File responses run both callbacks and reach before-send in
 `:set_file`.
 
-Plug 1.18.1
-reports a zero-length 206 with `bytes 6-5/6` for `bytes=6-`. Beyond EOF,
+Plug 1.18.1 reports a zero-length 206 with `bytes 6-5/6` for `bytes=6-`. Beyond EOF,
 the before-send hook still observes 206. GET then raises `MatchError`
 with `{:error, :badarg}` and sends no notification. HEAD skips the read
 and sends one notification. These inverted ranges describe pinned
 Plug.Test behavior. They are excluded from live socket tests.
+
+#### When an edit preserves size and modification time
+
+The adapter rewrites six bytes and restores the timestamp. With the
+original tag in If-None-Match, the result depends on the cache policy.
+
+| Policy | GET | GET with `Range: bytes=1-2` |
+| --- | --- | --- |
+| Default metadata tag | 304 | 304 |
+| Tag computed from file contents | 200 with updated bytes | 206 with bytes 128 and 255 |
+| ETag caching disabled, even with a matching content tag | 200 without a tag | 206 without a tag |
+
+An unconditional read still returns the edited file with the original
+metadata tag. A client that needs to detect these edits can supply
+`:etag_generation` or use versioned URLs that change on each release.
+The tests repeat full and partial reads with HEAD and check for empty bodies.
+
+The callback receives the selected file path, including the gzip suffix
+when appropriate. A leading `vsn=` query or disabled ETag caching skips
+the callback. If the generator raises, GET and HEAD propagate the error
+before file headers or before-send callbacks run. No response is sent.
 
 ### Profile forms over Cowboy
 
@@ -1570,7 +1589,7 @@ pinned Cowboy 2.12 build.
 ### Downstream Mix dependency
 
 [The production Mix consumer](cowboy_mix.sh) runs the same six tests
-with a freshly compiled adapter and router. It also runs the four range
+with a freshly compiled adapter and router. It also runs the seven range
 and validator checks against the packaged test adapter. It copies only the unmodified
 `mix.exs` and `lib` from plug_cowboy 2.7.4. Its dependency on Plug is
 still `{:plug, "~> 1.14"}`. The consumer selects the local implementation
