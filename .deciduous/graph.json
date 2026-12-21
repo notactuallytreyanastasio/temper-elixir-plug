@@ -1120,6 +1120,16 @@
       "to_change_id": "f0f77891-f23b-49b2-8f02-d52b4a788a9e",
       "weight": 1.0
     },
+    "19fe2634805f2159edb8": {
+      "author": "Codex",
+      "created_at": "2026-12-21T03:26:12.514358790+00:00",
+      "edge_id": "19fe2634805f2159edb8",
+      "edge_type": "leads_to",
+      "from_change_id": "f9271ceb-2ece-4395-9cf3-ed1cdf4fa1e9",
+      "rationale": "Make each error and side effect independently observable",
+      "to_change_id": "407e3f16-49bd-41e2-b4e2-b88606be26b7",
+      "weight": 1.0
+    },
     "1a5e602bf3267ec657b2": {
       "author": "Codex",
       "created_at": "2026-12-20T00:48:33.256840568+00:00",
@@ -3078,6 +3088,16 @@
       "from_change_id": "31e38d60-e71c-43ac-bb50-2ab9712d1d8d",
       "rationale": "Compare real TCP and verified TLS sockets",
       "to_change_id": "eb8b669e-873a-4e90-9edb-01deb879fd60",
+      "weight": 1.0
+    },
+    "473c3be89ff00f3851ab": {
+      "author": "Codex",
+      "created_at": "2026-12-21T03:26:12.800207900+00:00",
+      "edge_id": "473c3be89ff00f3851ab",
+      "edge_type": "leads_to",
+      "from_change_id": "407e3f16-49bd-41e2-b4e2-b88606be26b7",
+      "rationale": "Rejected orders retained their original ETag and a corrected request succeeded",
+      "to_change_id": "0059a874-9ae8-4798-a3da-0ccff148e9fb",
       "weight": 1.0
     },
     "4747a21eb035aa71955c": {
@@ -10040,6 +10060,16 @@
       "to_change_id": "b7f59792-32e1-4797-9075-8d35e538ccec",
       "weight": 1.0
     },
+    "ec7c125a82923175c55a": {
+      "author": "Codex",
+      "created_at": "2026-12-21T03:26:13.973159387+00:00",
+      "edge_id": "ec7c125a82923175c55a",
+      "edge_type": "leads_to",
+      "from_change_id": "0059a874-9ae8-4798-a3da-0ccff148e9fb",
+      "rationale": "Recheck language coverage alongside Plug progress",
+      "to_change_id": "283de20e-9160-4d19-a014-ece2adae552f",
+      "weight": 1.0
+    },
     "ec8a7e256e9a75a6f4c2": {
       "author": "Codex",
       "created_at": "2026-12-20T22:47:35.640349994+00:00",
@@ -10855,6 +10885,20 @@
       "status": "pending",
       "title": "Let Temper control demand while Plug owns the connection and bytes",
       "updated_at": "2026-12-20T20:29:57.068713220+00:00"
+    },
+    "0059a874-9ae8-4798-a3da-0ccff148e9fb": {
+      "author": "Codex",
+      "change_id": "0059a874-9ae8-4798-a3da-0ccff148e9fb",
+      "created_at": "2026-12-21T03:26:12.664145048+00:00",
+      "description": "Eight adapter checks, two 20-test client suites and two three-test Cowboy suites passed. Three order tests passed in the interpreter and each generated ExUnit profile. Used cached dependencies and the packaged Plug build. Full Mix inventory and release gate not rerun.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "91fc227a66b12c37170130ed8281d05b70e304a9"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Validation precedence matched across 1308 paired responses and 220 order requests per build",
+      "updated_at": "2026-12-21T03:26:13.515861407+00:00"
     },
     "009073d2-d55a-452e-bbbd-24f5dd19b050": {
       "author": "Codex",
@@ -12930,6 +12974,19 @@
       "title": "Body scanner preserves results and public Int64 wrapping",
       "updated_at": "2026-12-20T17:57:45.419868203+00:00"
     },
+    "283de20e-9160-4d19-a014-ece2adae552f": {
+      "author": "Codex",
+      "change_id": "283de20e-9160-4d19-a014-ece2adae552f",
+      "created_at": "2026-12-21T03:26:13.691871674+00:00",
+      "description": "Run the release conformance inventory with constrained BEAM scheduling and local resolver configuration. Separate environmental failures from missing backend behavior and fix observable differences.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Refresh backend conformance and interpreter parity evidence",
+      "updated_at": "2026-12-21T03:26:13.691871674+00:00"
+    },
     "28986918-7dce-4e54-be44-7359c5be55f2": {
       "author": "Codex",
       "change_id": "28986918-7dce-4e54-be44-7359c5be55f2",
@@ -14250,6 +14307,19 @@
       "status": "completed",
       "title": "Keep CSRF state in the request process and validate session input separately",
       "updated_at": "2026-12-20T12:12:59.292917166+00:00"
+    },
+    "407e3f16-49bd-41e2-b4e2-b88606be26b7": {
+      "author": "Codex",
+      "change_id": "407e3f16-49bd-41e2-b4e2-b88606be26b7",
+      "created_at": "2026-12-21T03:26:12.305161574+00:00",
+      "description": "Use one observable sequence for adapter comparisons, OTP clients and paired HTTP versions. Expect an audit event but no effective method on parser failures. Read the representation and ETag after every rejection.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Check rejected writes against real stale and current tags on alternating clients",
+      "updated_at": "2026-12-21T03:26:12.305161574+00:00"
     },
     "41743089-6366-42ca-b6be-38a605a05603": {
       "author": "Codex",
@@ -25080,9 +25150,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Check conditional write precedence when validation and matching both fail",
-      "updated_at": "2026-12-21T03:22:59.159676708+00:00"
+      "updated_at": "2026-12-21T03:26:13.150456572+00:00"
     },
     "f9321a0e-f2e9-42fe-879c-8235d8935849": {
       "author": "Codex",
