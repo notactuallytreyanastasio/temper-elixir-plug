@@ -1,7 +1,7 @@
 # `std/net`: HTTP requests
 
 ```temper inert
-let { NetRequest, NetResponse } = import("std/net");
+let { NetRequest, NetResponse, getIfNoneMatch } = import("std/net");
 ```
 
 A small, best-effort HTTP client. `NetRequest` builds a request, and
@@ -31,5 +31,15 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
 
 Each backend connects these to its language's HTTP support; C++ needs
 libcurl, and Lua needs LuaSocket.
+
+### Conditional reads
+
+On the interpreter and Elixir, `getIfNoneMatch(url, validator)` returns a
+`Promise<NetResponse>`. Supply the complete If-None-Match value, including
+quotes around an entity tag. The initial GET carries the field. Redirects
+drop it. A 304 resolves with an empty body. The validator must be nonempty
+printable ASCII. Invalid input and unsupported backends break the promise
+without sending a request. The caller supplies the validator externally
+because `NetResponse` does not expose response ETags.
 
 Source: [net.temper.md](../../lib/std/net/net.temper.md).

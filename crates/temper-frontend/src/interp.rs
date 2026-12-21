@@ -1566,7 +1566,16 @@ impl Interp<'_> {
     fn connected_function(&mut self, s: &Settled, decl: NodeId, args: Vec<Val>) -> R {
         let name = core::let_parts(&s.library.tree, decl).0;
         match s.library.name(name).map(|n| s.library.names.get(n)) {
-            Some("sendRequest") if in_std(s, decl, "net") => self.send_request(args),
+            Some("sendRequest") if in_std(s, decl, "net") => self.send_request(args, None),
+            Some("getIfNoneMatch") if in_std(s, decl, "net") => {
+                let [url, Val::Str(tag)] = args.as_slice() else {
+                    return Err(fail("getIfNoneMatch needs a URL and validator"));
+                };
+                self.send_request(
+                    vec![url.clone(), Val::Str("GET".into()), Val::Null, Val::Null],
+                    Some(tag.to_string()),
+                )
+            }
             name => match self.host.clone().and_then(|host| host(s, decl, &args)) {
                 // Stopped as Ctrl-C stops code, not failed.
                 Some(Err(why)) if why == INTERRUPTED => Err(Abrupt::Panic(why)),

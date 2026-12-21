@@ -20,7 +20,7 @@ impl Interp<'_> {
     /// of a `NetResponse`. As in Kotlin Temper's Rust backend, the request
     /// is sent, and waited for, when the run queue reaches it. No response
     /// breaks the promise.
-    pub(super) fn send_request(&mut self, args: Vec<Val>) -> R {
+    pub(super) fn send_request(&mut self, args: Vec<Val>, validator: Option<String>) -> R {
         let text = |v: &Val| match v {
             Val::Str(s) => Some(s.to_string()),
             _ => None,
@@ -34,7 +34,13 @@ impl Interp<'_> {
         let (body, mime_type) = (text(body), text(mime_type));
         let promise = Rc::new(Promise::default());
         self.queue_job(promise.clone(), move || {
-            let response = web_client::send(&url, &method, body.as_deref(), mime_type.as_deref())?;
+            let response = web_client::send(
+                &url,
+                &method,
+                body.as_deref(),
+                mime_type.as_deref(),
+                validator.as_deref(),
+            )?;
             let body = response.body.map_or(Val::Null, |b| Val::Str(b.into()));
             Ok(Val::NetResponse(Rc::new(NetResponse {
                 status: response.status,

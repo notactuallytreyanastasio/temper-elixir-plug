@@ -1,10 +1,12 @@
 from temper_core import (
     NetResponse as _NetResponse,
     TemperFuture as _TemperFuture,
+    break_promise as _break_promise,
+    new_unbound_promise as _new_unbound_promise,
     std_net_send as _std_net_send,
 )
 
-__all__ = ('NetRequest',)
+__all__ = ('NetRequest', 'get_if_none_match')
 
 
 class NetRequest:
@@ -27,3 +29,9 @@ class NetRequest:
 
     def send(self, /) -> _TemperFuture[_NetResponse]:
         return _std_net_send(self._url, self._method, self._body_content, self._body_mime_type)
+
+
+def get_if_none_match(url: str, validator: str, /) -> _TemperFuture[_NetResponse]:
+    result: _TemperFuture[_NetResponse] = _new_unbound_promise()
+    _break_promise(result)
+    return result

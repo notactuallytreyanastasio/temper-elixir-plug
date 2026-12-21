@@ -841,7 +841,16 @@ impl Lowering {
             NodeKind::Block => return self.block(s, node, keep),
             NodeKind::Let => {
                 let (name, _, init) = core::let_parts(tree, node);
-                let connected = tree.data(node) & MEMBER_CONNECTED != 0;
+                // A std function can supply a portable fallback for targets
+                // without the interpreter's host service.
+                let connected = tree.data(node) & MEMBER_CONNECTED != 0
+                    || s.library.connected.get(&node).is_some_and(|binding| {
+                        binding
+                            .backends
+                            .as_ref()
+                            .is_some_and(|names| names.iter().any(|name| name == "interp"))
+                            && s.library.in_std(tree.span(node).start)
+                    });
                 match init {
                     _ if connected => self.store(s, name, false, |me| {
                         _ = me.emit(Op::Const(Val::Connected(node)))

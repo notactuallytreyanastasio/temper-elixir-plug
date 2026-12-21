@@ -19,12 +19,19 @@ pub fn send(
     method: &str,
     body: Option<&str>,
     mime_type: Option<&str>,
+    validator: Option<&str>,
 ) -> Result<Response, String> {
     use ureq::http;
     let mut uri: http::Uri = url.parse().map_err(|_| "invalid request URL")?;
     let mut request = http::Request::builder().uri(&uri).method(method);
     if let Some(mime_type) = mime_type {
         request = request.header(http::header::CONTENT_TYPE, mime_type);
+    }
+    if let Some(value) = validator {
+        if value.is_empty() || !value.bytes().all(|b| (32..=126).contains(&b)) {
+            return Err("invalid If-None-Match value".into());
+        }
+        request = request.header(http::header::IF_NONE_MATCH, value);
     }
     // ureq would make a 4xx or 5xx status an error, as no backend does.
     let agent: ureq::Agent = ureq::Agent::config_builder()
@@ -86,6 +93,7 @@ pub fn send(
     _method: &str,
     _body: Option<&str>,
     _mime_type: Option<&str>,
+    _validator: Option<&str>,
 ) -> Result<Response, String> {
     Err("web client not supported here".into())
 }

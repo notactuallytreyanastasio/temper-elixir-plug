@@ -68,3 +68,14 @@ accessible to Temper code.
       bodyContent: String?,
       bodyMimeType: String?,
     ): Promise<NetResponse>;
+
+*getIfNoneMatch* sends a GET with one If-None-Match field on the
+initial request. A 304 is a response with an empty body. Backends
+without conditional GET support break the promise without sending.
+
+    @connected(["interp", "elixir"])
+    export let getIfNoneMatch(url: String, validator: String): Promise<NetResponse> {
+      let result = new PromiseBuilder<NetResponse>();
+      result.breakPromise();
+      result.promise
+    }
