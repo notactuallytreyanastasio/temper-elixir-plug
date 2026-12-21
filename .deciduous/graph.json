@@ -2900,6 +2900,16 @@
       "to_change_id": "65475ce1-b11c-41cb-94b1-a396f476ee00",
       "weight": 1.0
     },
+    "465fe4802004dd902d5c": {
+      "author": "Codex",
+      "created_at": "2026-12-21T02:33:30.500806211+00:00",
+      "edge_id": "465fe4802004dd902d5c",
+      "edge_type": "leads_to",
+      "from_change_id": "ce7c288a-e469-4d81-8251-d132ffc8a995",
+      "rationale": "Checked response and storage independently under six faults and recovery",
+      "to_change_id": "2153a6d5-faee-402f-973f-cf46c2bda485",
+      "weight": 1.0
+    },
     "4682f5399f8db86d5ac2": {
       "author": "Codex",
       "created_at": "2026-12-20T17:43:53.058033863+00:00",
@@ -3158,6 +3168,16 @@
       "from_change_id": "172c4494-96b0-42f0-80ff-f42613382fb8",
       "rationale": "Preserve alias semantics while erasing private allocation",
       "to_change_id": "6cd649e1-0d0c-4c9c-bdcb-ed5770ce6897",
+      "weight": 1.0
+    },
+    "4ca1f6f210821a581846": {
+      "author": "Codex",
+      "created_at": "2026-12-21T02:33:31.179565047+00:00",
+      "edge_id": "4ca1f6f210821a581846",
+      "edge_type": "leads_to",
+      "from_change_id": "2153a6d5-faee-402f-973f-cf46c2bda485",
+      "rationale": "Extend the user-visible recovery contract to deliberate retries",
+      "to_change_id": "28e529df-348e-4691-8353-698bc46b7403",
       "weight": 1.0
     },
     "4cde656657f020cdc36a": {
@@ -8530,6 +8550,16 @@
       "to_change_id": "e48c6a19-0596-4a08-852e-9fc9f2ce065e",
       "weight": 1.0
     },
+    "d322019f516872ae59d8": {
+      "author": "Codex",
+      "created_at": "2026-12-21T02:33:30.161765303+00:00",
+      "edge_id": "d322019f516872ae59d8",
+      "edge_type": "leads_to",
+      "from_change_id": "e9c8fc81-f7a4-46e1-8bf0-aaff30463022",
+      "rationale": "Separate loss of an acknowledgement from failure to commit",
+      "to_change_id": "ce7c288a-e469-4d81-8251-d132ffc8a995",
+      "weight": 1.0
+    },
     "d34237457e9721f96905": {
       "author": "Codex",
       "created_at": "2026-12-20T11:19:36.043451039+00:00",
@@ -12054,6 +12084,20 @@
       "title": "Promote the complete types-map fixture with all 47 output lines matching",
       "updated_at": "2026-12-20T06:30:02.107262669+00:00"
     },
+    "2153a6d5-faee-402f-973f-cf46c2bda485": {
+      "author": "Codex",
+      "change_id": "2153a6d5-faee-402f-973f-cf46c2bda485",
+      "created_at": "2026-12-21T02:33:30.330791449+00:00",
+      "description": "Lost headers broke the promise. Truncated and invalid bodies retained status with null text. Both backend order checks passed 40 requests per backend with orphan cleanup between runs. Both live servers passed 17 tests including proxy failures and six downstream Cowboy tests passed.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "a6617e2d51d56b882b4c4125a84ae0f2b865df3a"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Seven writes per backend committed once and both Plug builds passed 162 live order requests",
+      "updated_at": "2026-12-21T02:33:30.829440191+00:00"
+    },
     "21668cdb-b4ce-45d6-a6e2-e323ec7cd140": {
       "author": "Codex",
       "change_id": "21668cdb-b4ce-45d6-a6e2-e323ec7cd140",
@@ -12558,6 +12602,19 @@
       "status": "completed",
       "title": "Twelve interrupted uploads preserve the prior item and exact-limit retries succeed",
       "updated_at": "2026-12-20T22:59:27.279131072+00:00"
+    },
+    "28e529df-348e-4691-8353-698bc46b7403": {
+      "author": "Codex",
+      "change_id": "28e529df-348e-4691-8353-698bc46b7403",
+      "created_at": "2026-12-21T02:33:31.008422330+00:00",
+      "description": "Compare fresh submissions after a dropped creation response, duplicate conflict behavior, and retry of a conditional update with its old validator. Distinguish deliberate retries from polling the same promise and verify no second revision on a rejected retry.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Verify order pipeline behavior after ambiguous acknowledgement and explicit client retry",
+      "updated_at": "2026-12-21T02:33:31.008422330+00:00"
     },
     "2956eb96-13cd-4dbc-82a8-f748f43fe986": {
       "author": "Codex",
@@ -22010,6 +22067,19 @@
       "title": "Observe static file delivery through real Cowboy adapters",
       "updated_at": "2026-12-20T18:18:14.317398628+00:00"
     },
+    "ce7c288a-e469-4d81-8251-d132ffc8a995": {
+      "author": "Codex",
+      "change_id": "ce7c288a-e469-4d81-8251-d132ffc8a995",
+      "created_at": "2026-12-21T02:33:29.967883535+00:00",
+      "description": "Drop replies after the service records the write. Await or poll the same promise twice and perform a fresh GET to check the persisted revision. A local TCP proxy also drains real Cowboy responses without delivering them to the client.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Observe committed orders independently of submission promise outcomes",
+      "updated_at": "2026-12-21T02:33:29.967883535+00:00"
+    },
     "cfb7837b-b94d-49c7-be76-14bec788454a": {
       "author": "Codex",
       "change_id": "cfb7837b-b94d-49c7-be76-14bec788454a",
@@ -23331,9 +23401,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Verify partial failures between POST and readback in the order client",
-      "updated_at": "2026-12-21T02:29:55.611641512+00:00"
+      "updated_at": "2026-12-21T02:33:30.632718704+00:00"
     },
     "ea33e393-0637-4d14-b8e4-b45eb41c88cd": {
       "author": "Codex",
