@@ -3680,6 +3680,16 @@
       "to_change_id": "9bb6d942-7095-415b-b988-c7a6ca98f289",
       "weight": 1.0
     },
+    "63f1db61085a250341ce": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:12:51.001478671+00:00",
+      "edge_id": "63f1db61085a250341ce",
+      "edge_type": "leads_to",
+      "from_change_id": "bf5d4608-e159-40e8-9a58-38852804f6b9",
+      "rationale": "Keep the existing order gate unchanged and use the same generic connection class for another caller.",
+      "to_change_id": "f1c3a7d7-12d6-4192-bf9e-d03455c43aa7",
+      "weight": 1.0
+    },
     "64155e0be6045514d106": {
       "author": "Codex",
       "created_at": "2026-12-20T17:45:04.592383657+00:00",
@@ -6258,6 +6268,16 @@
       "from_change_id": "c0e42b7e-3456-4771-9019-f64724796d53",
       "rationale": "The portable selector emits a list pattern and only generates on missing or invalid first values.",
       "to_change_id": "e38c091b-a031-454b-8756-b47e69b7a841",
+      "weight": 1.0
+    },
+    "a62582ef33d89cc90fff": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:13:00.510338746+00:00",
+      "edge_id": "a62582ef33d89cc90fff",
+      "edge_type": "leads_to",
+      "from_change_id": "f1c3a7d7-12d6-4192-bf9e-d03455c43aa7",
+      "rationale": "Compared both application and transport behavior, including unsent errors and callbacks.",
+      "to_change_id": "c4c3ee99-68cd-403f-b272-7ce943439af2",
       "weight": 1.0
     },
     "a64c1232c7fdc26e8a99": {
@@ -8858,6 +8878,16 @@
       "from_change_id": "b7956b74-cb7e-4632-9400-707df9f4c469",
       "rationale": "The generated setter now supports higher-level response operations",
       "to_change_id": "83ef492f-5208-4e9b-be55-8d222e355513",
+      "weight": 1.0
+    },
+    "ebbe1d9b5c97f7fa4a3b": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:13:01.181321262+00:00",
+      "edge_id": "ebbe1d9b5c97f7fa4a3b",
+      "edge_type": "leads_to",
+      "from_change_id": "c4c3ee99-68cd-403f-b272-7ce943439af2",
+      "rationale": "The current search proves query-only semantics. Real forms need an independent check of body and path precedence.",
+      "to_change_id": "fe2aaf94-a8bb-44fb-b235-b58c51243d4c",
       "weight": 1.0
     },
     "ebca343417597098593d": {
@@ -19369,9 +19399,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Exercise the shared connection API from a second Temper request policy",
-      "updated_at": "2026-12-21T00:08:25.948051641+00:00"
+      "updated_at": "2026-12-21T00:13:00.670582174+00:00"
     },
     "c0079cc6-f386-4189-ba74-01ec399e524d": {
       "author": "Codex",
@@ -19692,6 +19722,20 @@
       "status": "completed",
       "title": "Fold escaped literal fragments before Elixir quoting and exception extraction",
       "updated_at": "2026-12-20T12:05:37.085454648+00:00"
+    },
+    "c4c3ee99-68cd-403f-b272-7ce943439af2": {
+      "author": "Codex",
+      "change_id": "c4c3ee99-68cd-403f-b272-7ce943439af2",
+      "created_at": "2026-12-21T00:13:00.288507524+00:00",
+      "description": "355 host and 162 native Mix tests passed. 51 search cases per consumer cover GET and HEAD on 24 inputs plus precedence and two cached queries. Both transport suites passed, including 48 searches on each of 8 connections per implementation. Invalid percent escapes survived, invalid UTF-8 raised 400, 65 raw bytes raised 414, and the next valid request succeeded. All 408 order responses and 12 Early Hints still passed. Targeted runs used the existing pinned dependencies, without the full release script.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "d2846c17d666d0e2db716565049e4f00f5b899c9"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Search matched upstream on both Mix profiles and 1,152 Cowboy responses",
+      "updated_at": "2026-12-21T00:13:00.810843697+00:00"
     },
     "c5769a0e-6dea-40c7-a2a2-91aa422b687e": {
       "author": "Codex",
@@ -21927,6 +21971,20 @@
       "title": "Generated test transport passes all adapter and connection cases",
       "updated_at": "2026-12-20T04:43:40.569800184+00:00"
     },
+    "f1c3a7d7-12d6-4192-bf9e-d03455c43aa7": {
+      "author": "Codex",
+      "change_id": "f1c3a7d7-12d6-4192-bf9e-d03455c43aa7",
+      "created_at": "2026-12-21T00:12:50.828800471+00:00",
+      "description": "A second handler imports the HTTP module. Plug owns decoding and caching. Query text projects a binary field to String? and hasQueryParam distinguishes absent keys from non-text values without an unsupported String downcast from AnyValue. The sample uses 64 raw bytes and rejects structured q values with 422. The wire fixture runs search before a parser can cache the query and maps InvalidQueryError to the declared HTTP status.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "62d07c6d71053f72a94a7382047e3deb65ecdef7"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Keep search policy in Temper and expose typed query projections",
+      "updated_at": "2026-12-21T00:12:50.828800471+00:00"
+    },
     "f1cbad8f-0272-4d45-8b8d-903b99190691": {
       "author": "Codex",
       "change_id": "f1cbad8f-0272-4d45-8b8d-903b99190691",
@@ -22514,6 +22572,19 @@
       "status": "completed",
       "title": "Compare uploaded bytes through the application response on persistent Cowboy connections",
       "updated_at": "2026-12-20T18:13:39.926456465+00:00"
+    },
+    "fe2aaf94-a8bb-44fb-b235-b58c51243d4c": {
+      "author": "Codex",
+      "change_id": "fe2aaf94-a8bb-44fb-b235-b58c51243d4c",
+      "created_at": "2026-12-21T00:13:00.989430800+00:00",
+      "description": "Exercise URL-encoded form inputs with conflicting query, body and path values through the extracted connection API. Compare upstream and generated handlers on raw and merged values, repeated and structured fields, malformed input, length errors, halt behavior and recovery over Cowboy. Reuse existing parser capabilities and avoid moving policy into handwritten host code.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Drive a typed Temper request through form body and query precedence",
+      "updated_at": "2026-12-21T00:13:00.989430800+00:00"
     },
     "fe50e16c-c23c-4e47-85cf-a537f370f181": {
       "author": "Codex",
