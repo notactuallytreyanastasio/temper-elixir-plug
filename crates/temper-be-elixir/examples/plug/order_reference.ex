@@ -23,6 +23,23 @@ defmodule Consumer.OrderReference do
     end
   end
 
+  def prepare_submission(conn) do
+    opts =
+      Plug.Parsers.init(
+        parsers: [:urlencoded],
+        length: 64,
+        read_length: 65,
+        query_string_length: 64
+      )
+
+    conn
+    |> Plug.Parsers.call(opts)
+    |> Plug.MethodOverride.call(Plug.MethodOverride.init([]))
+    |> Plug.Conn.register_before_send(
+      &Plug.Conn.put_resp_header(&1, "x-effective-method", &1.method)
+    )
+  end
+
   def preview_after_query(conn) do
     conn |> Plug.Conn.fetch_query_params(length: 256) |> preview_note()
   end

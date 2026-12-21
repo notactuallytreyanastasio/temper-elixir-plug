@@ -39,3 +39,12 @@ export let previewAfterForm<C>(conn: C): C {
   let parsed = new Connection<C>(conn).parseForm(256, 256);
   preview<C>(parsed)
 }
+
+export let prepareSubmission<C>(conn: C): C {
+  let parsed = new Connection<C>(conn).parseForm(64, 64);
+  let routed = new Connection<C>(parsed).overrideMethod();
+  new Connection<C>(routed).beforeSend(fn (pending: C): C {
+    let method = new Connection<C>(pending).method();
+    putHeader<C>(pending, "x-effective-method", method)
+  })
+}
