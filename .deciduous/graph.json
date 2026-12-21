@@ -1150,6 +1150,16 @@
       "to_change_id": "6611c592-ab1d-40a4-94d9-8073a50f53c6",
       "weight": 1.0
     },
+    "1e9eefe89ba744cfd8d2": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:27:35.057543090+00:00",
+      "edge_id": "1e9eefe89ba744cfd8d2",
+      "edge_type": "leads_to",
+      "from_change_id": "9e6ae8ba-6265-4915-8067-5d5a80a643a2",
+      "rationale": "Observe route selection and callbacks after the typed pipeline",
+      "to_change_id": "4ebc4eb5-0735-48d8-a090-f44e4582d5d2",
+      "weight": 1.0
+    },
     "1ef1772c94c84cea5a9e": {
       "author": "Codex",
       "created_at": "2026-12-21T00:18:51.475521185+00:00",
@@ -2078,6 +2088,16 @@
       "from_change_id": "35a74b84-b4ac-4a67-8832-281951d15048",
       "rationale": "Verify callback behavior, generated targets and default response delivery together.",
       "to_change_id": "c0c25fe2-99b5-4191-b133-e5778147e0bc",
+      "weight": 1.0
+    },
+    "37b79dd7b7ef27a0032b": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:24:37.707899694+00:00",
+      "edge_id": "37b79dd7b7ef27a0032b",
+      "edge_type": "leads_to",
+      "from_change_id": "5f13daca-973e-480b-a014-260b877ce234",
+      "rationale": "Exercise downstream dispatch with observable effects",
+      "to_change_id": "9e6ae8ba-6265-4915-8067-5d5a80a643a2",
       "weight": 1.0
     },
     "382727d40b1c0efe41bc": {
@@ -7698,6 +7718,16 @@
       "from_change_id": "46e0f934-c763-4486-8c1a-48faffefe833",
       "rationale": "Preserve all repeated values in both header fields",
       "to_change_id": "ff8535e0-6393-4529-93f4-b620d9e5e812",
+      "weight": 1.0
+    },
+    "cc53430b0b6e87ba2939": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:27:35.668691916+00:00",
+      "edge_id": "cc53430b0b6e87ba2939",
+      "edge_type": "leads_to",
+      "from_change_id": "4ebc4eb5-0735-48d8-a090-f44e4582d5d2",
+      "rationale": "Selected actions now need observable state transitions",
+      "to_change_id": "7f32a87d-0e65-4ebb-8abe-4335e7c6be0d",
       "weight": 1.0
     },
     "cc66015f82fac85feaab": {
@@ -13725,6 +13755,20 @@
       "title": "Extend safe callback and block expression support for Plug pipelines",
       "updated_at": "2026-12-20T00:30:49.098247980+00:00"
     },
+    "4ebc4eb5-0735-48d8-a090-f44e4582d5d2": {
+      "author": "Codex",
+      "change_id": "4ebc4eb5-0735-48d8-a090-f44e4582d5d2",
+      "created_at": "2026-12-21T00:27:34.925472231+00:00",
+      "description": "Mix with warnings as errors passed 360 host and 167 native checks. Cowboy host and native passed 3/3 each and reference 4/4. Eight upstream traces each contain thirteen 201, nine 200, two 400, three 405 and one 415. Compared generated builds for effective method, route, headers, failure recovery and callback timing. Routes signal actions without persisting changes.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "a6993f7893bee02c5621ebb4e7dcb597282abaa0"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Match 28 order submission cases and 672 live responses",
+      "updated_at": "2026-12-21T00:27:35.381291298+00:00"
+    },
     "4ee7970b-d3f6-4991-a2cf-9d38cc6f34d2": {
       "author": "Codex",
       "change_id": "4ee7970b-d3f6-4991-a2cf-9d38cc6f34d2",
@@ -14596,9 +14640,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Route typed order mutations after Plug method override",
-      "updated_at": "2026-12-21T00:24:08.291885008+00:00"
+      "updated_at": "2026-12-21T00:27:35.185874984+00:00"
     },
     "5f2c11c6-7c2b-4ad4-b7a2-86244948a477": {
       "author": "Codex",
@@ -16311,6 +16355,19 @@
       "status": "completed",
       "title": "Port Plug.Conn session lifecycle and accessors to Temper",
       "updated_at": "2026-12-20T01:53:23.965803572+00:00"
+    },
+    "7f32a87d-0e65-4ebb-8abe-4335e7c6be0d": {
+      "author": "Codex",
+      "change_id": "7f32a87d-0e65-4ebb-8abe-4335e7c6be0d",
+      "created_at": "2026-12-21T00:27:35.523982747+00:00",
+      "description": "Move beyond action labels. Exercise creation, replacement, partial update, cancellation and follow-up reads with explicit Temper state transitions. Assert parser failures and rejected methods leave state unchanged across independent clients.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Verify persisted order effects across multiple requests",
+      "updated_at": "2026-12-21T00:27:35.523982747+00:00"
     },
     "7fa1894c-63a3-473b-a18b-6a287d8ce660": {
       "author": "Codex",
@@ -18125,6 +18182,19 @@
       "status": "completed",
       "title": "Exercise large binary streaming through upstream and generated Plug with real Cowboy",
       "updated_at": "2026-12-20T16:11:14.061120041+00:00"
+    },
+    "9e6ae8ba-6265-4915-8067-5d5a80a643a2": {
+      "author": "Codex",
+      "change_id": "9e6ae8ba-6265-4915-8067-5d5a80a643a2",
+      "created_at": "2026-12-21T00:24:37.536921726+00:00",
+      "description": "Compare a typed parser, method override and before-send callback against independent upstream middleware. Let both routers select the order action. Assert path identity, response, effective verb, raw parameters and callback behavior for competing override sources.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Prepare submissions in Temper and observe dispatch through actual Plug routers",
+      "updated_at": "2026-12-21T00:24:37.536921726+00:00"
     },
     "9ecd36e2-596d-480e-85a0-bbe127c62136": {
       "author": "Codex",
