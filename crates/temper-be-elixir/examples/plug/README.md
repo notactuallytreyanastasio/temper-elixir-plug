@@ -36,7 +36,7 @@ three [order search checks](order_search_cases.exs),
 four [order form checks](order_form_cases.exs),
 one [order submission check](order_submission_cases.exs),
 five [order state checks](order_book_cases.exs),
-one [attachment lifecycle check](order_attachment_cases.exs),
+three [attachment lifecycle checks](order_attachment_cases.exs),
 two [request pipeline checks](request_pipeline_cases.exs),
 six [custom parser checks](parser_chain_cases.exs),
 nine [multipart pipeline checks](upload_pipeline_cases.exs),
@@ -74,8 +74,8 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 173 tests include the same five order client checks,
-three order search checks, four order form checks, one order submission check, five order state checks, one attachment lifecycle check, two request pipeline checks,
+status overrides for 418 and 998. Its 175 tests include the same five order client checks,
+three order search checks, four order form checks, one order submission check, five order state checks, three attachment lifecycle checks, two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
 four route pipeline checks, five catalog checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, three session commit checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
@@ -2556,6 +2556,65 @@ spanning multiple HTTP/2 frames and a successful retry after rejection.
 Each connection ends the sequence with no new upload files left behind.
 Eight connections across each of three implementations give **360 live
 attachment responses**.
+
+#### Queued attachment collection
+
+The same [Temper validation](order_client/main.temper) supports immediate
+delivery and handing a file to a worker. The caller supplies the worker.
+The [connected function](order_client/http/_connected/transferUpload.ex)
+calls `give_away` and forwards the path only after ownership transfers.
+
+```temper
+export let queueAttachment<C, W>(conn: C, worker: W): C {
+  withAttachment<C>(conn, fn (named: C): C {
+    let request = new Connection<C>(named);
+    if (transferUpload<C, W>(named, "file", worker)) {
+      request.respond(202, "queued")
+    } else {
+      halt<C>(request.respond(409, "ownership lost"))
+    }
+  })
+}
+```
+
+The downstream compiler emits this Elixir function.
+
+```elixir
+def queue_attachment(conn, worker) do
+  with_attachment(conn, fn named ->
+    request = Temper.Orders.Http.Connection.new(named)
+    if Temper.Orders.Http.transfer_upload(named, "file", worker) do
+      Temper.Orders.Http.Connection.respond(request, 202, "queued")
+    else
+      Temper.Orders.Http.halt(Temper.Orders.Http.Connection.respond(request, 409, "ownership lost"))
+    end
+  end)
+end
+```
+
+The [test queue](order_queue.ex) uses a temporary worker and a
+listener-local ETS table. The worker monitors the request process.
+After that process exits, the test verifies that the worker still owns
+a readable file and that any overwritten file has disappeared. A GET
+takes the job from the table once. The worker reads the bytes and exits.
+Plug then removes its temporary file.
+
+| POST payload | POST result | First GET | Second GET |
+| --- | --- | --- | --- |
+| Two files with the same field name | 202 | 200 with the second file | 404 |
+| Binary file, worker killed after handoff | 202 | 410 | 404 |
+| File marked text/plain | 415 | 404 | 404 |
+| Text field in place of a file | 422 | 404 | 404 |
+| Named empty file | 202 | 200 with zero bytes | 404 |
+
+The [adapter checks](order_attachment_cases.exs) also try to queue an
+already transferred file. The previous owner gets 409. The new owner
+can still read the original bytes and the rejected recipient gets no
+path. The [five workflows](order_attachment_inputs.exs) each use three
+requests on eight connections per implementation, giving **360 live
+responses** across the three implementations. This harness tests process
+lifetime and single collection. It provides no durable queue or retry
+after collection.
 
 ## Compiling pipelines
 
