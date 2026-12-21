@@ -112,6 +112,7 @@ A host-only export needs no caller in Temper. For example, the declaration
 `&String.upcase/1` in `_connected/direct.ex` produces this public wrapper.
 
 ```elixir
+@spec direct(binary()) :: binary()
 def direct(input) do
   String.upcase(input)
 end
@@ -119,6 +120,24 @@ end
 
 The [alias regression](tests/connected_aliases.py) exercises a concrete
 signature by calling the generated API directly from Elixir.
+
+### Connected typespecs
+
+Public connected functions and immutable connected class members use
+the same types as Plug projections. Strings become `binary()`, Booleans
+become `boolean()` and both integer widths become `integer()`. Nullable
+values add `| nil`. Lists and pairs map recursively to lists and two-element
+tuples. A constructor returns `%__MODULE__{}` and an instance method
+takes that struct first.
+
+The compiler omits the entire spec when a type has no supported mapping,
+including a nested type parameter. It also skips optional or bubbling
+signatures and mutable wrappers with explicit state. These declarations
+describe the host contract without adding runtime checks. The
+[BEAM test](tests/connected_specs.py) reads the compiled specs with
+`Code.Typespec.fetch_specs/1` and calls the wrappers from Elixir.
+
+### Connected function bodies
 
 A host file can also contain an anonymous function. The
 [shared fixture](../temper-funtests/cases/functions/connected/connected.temper.md)
@@ -180,6 +199,7 @@ atom of up to 255 ASCII letters, digits or underscores, starting with a
 lowercase letter. The generated method keeps the key dynamic.
 
 ```elixir
+@spec body_text(%__MODULE__{}, binary()) :: binary() | nil
 def body_text(%__MODULE__{value: value}, input_key) do
   case value.body_params do
     %{^input_key => text} when is_binary(text) -> text

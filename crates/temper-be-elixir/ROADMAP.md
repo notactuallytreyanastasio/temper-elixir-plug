@@ -21,6 +21,10 @@ for each architectural decision.
 The frontend preserves concrete signatures on uncalled host-only exports.
 The [alias test](tests/connected_aliases.py) calls a generated
 `(String): String` function from Elixir without an internal Temper use.
+[Connected typespecs](README.md#connected-typespecs) cover concrete functions
+and immutable members, including eight order connection methods. The
+[BEAM check](tests/connected_specs.py) also verifies omission for mutable
+wrappers and unresolved generic types.
 
 [Connected aliases](README.md#connected-functions) select namespaced and
 canonical Plug modules without rewriting Elixir expressions. The Mix
