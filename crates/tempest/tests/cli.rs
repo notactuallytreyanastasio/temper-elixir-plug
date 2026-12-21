@@ -5385,6 +5385,61 @@ test("hard stop") { t =>
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_exunit_observes_library_setup_once_across_ordered_tests() {
+    let source = r#"
+export var requests = 0;
+export var unrelated = "not shared";
+export let submit(): Int { requests += 1; requests }
+let setup(): Int { console.log("initialize"); submit() }
+let first = setup();
+let read(): Int { requests }
+var local = 7;
+test("initial") { assert(first == 1); assert(read() == 1); assert(submit() == 2); local += 1; }
+test("update") { assert(local == 8); assert(read() == 2); requests = 10; }
+test("last") { assert(submit() == 11); assert(first == 1); }
+test("pure") { assert(3 + 4 == 7); }
+"#;
+    let Some(elixir) = temper_be_testkit::tool("ELIXIR", "elixir") else {
+        return;
+    };
+    with_library("elixir-library-setup", &[("main.temper", source)], |dir| {
+        for backend in ["interp", "elixir"] {
+            let (code, out, err) = tempest(&["test", "-w", dir, "-b", backend]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 4 of 4\n"), "{out}{err}");
+        }
+        let library = Path::new(dir).join("temper.out/elixir/a");
+        let tests = fs::read_to_string(library.join("test/main_test.exs")).unwrap();
+        assert!(tests.contains(r#"test "pure" do"#), "{tests}");
+        assert!(!tests.contains(":unrelated"), "{tests}");
+        for seed in [12, 93] {
+            let result = Command::new(&elixir)
+                .current_dir(&library)
+                .args([
+                    "-e",
+                    &format!(
+                        "ExUnit.start(seed: {seed}); Code.require_file(\"test/main_test.exs\")"
+                    ),
+                ])
+                .output()
+                .unwrap();
+            let out = String::from_utf8_lossy(&result.stdout);
+            assert!(
+                result.status.success() && result.stderr.is_empty(),
+                "{result:?}"
+            );
+            assert_eq!(
+                out.lines().filter(|line| *line == "initialize").count(),
+                1,
+                "{out}"
+            );
+            assert!(out.contains("4 tests, 0 failures"), "{out}");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_exunit_shares_only_test_module_slots_in_source_order() {
     let Some(elixir) = temper_be_testkit::tool("ELIXIR", "elixir") else {
         return;

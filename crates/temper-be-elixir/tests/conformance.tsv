@@ -91,4 +91,4 @@ errors	pass
 triple	pass
 content-tags	pass
 json-adapters	pass
-reach	non-literal or mutable module binding
+reach	pass

@@ -1,5 +1,5 @@
 setup_all do
-  initial = %{FIELDS}
+  initial = INITIAL
   keys = Elixir.Map.keys(initial)
   bodies = [
 BODIES

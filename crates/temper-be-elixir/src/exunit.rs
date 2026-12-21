@@ -60,6 +60,19 @@ impl Generator<'_> {
                 }
             }
         }
+        let mut library_keys = Vec::new();
+        for &stmt in self.p.nodes.kids(module.init) {
+            if let Node::InitLet { target, .. } = self.p.nodes.get(stmt)
+                && self.effects.slots.contains(&target)
+                && module.tests.iter().any(|&test| {
+                    matches!(self.p.nodes.get(test), Node::Test { decl, .. }
+                        if self.effects.access(decl).is_some_and(|a| a.reads.contains(&target) || a.writes.contains(&target)))
+                })
+            {
+                slots.insert(target);
+                library_keys.push(format!(":{}", self.names.get(target)));
+            }
+        }
         let mut shared = Vec::new();
         let mut names = HashSet::new();
         for &id in &module.tests {
@@ -128,18 +141,31 @@ impl Generator<'_> {
                 string(&title)
             ));
         }
+        let mut binding = "";
         if !shared.is_empty() {
             // ExUnit randomizes cases. Evaluate the dependent bodies in source
             // order once per suite and expose their individual results to ExUnit.
             let bodies = indent(&indent(&shared.join(",\n")));
-            let fields = initial.join(", ");
-            defs.insert(
-                1,
+            let mut fields = format!("%{{{}}}", initial.join(", "));
+            if !library_keys.is_empty() {
+                binding = "temper_initial = ";
+                let keys = library_keys.join(", ");
+                defs.push(format!(
+                    "@temper_initial Elixir.Map.take(temper_initial, [{keys}])"
+                ));
+                fields = if initial.is_empty() {
+                    "@temper_initial".into()
+                } else {
+                    format!("Elixir.Map.merge(@temper_initial, {fields})")
+                };
+            }
+            // Test-only nested modules must be defined before setup references them.
+            defs.push(
                 include_str!("exunit_shared.ex")
                     .trim_end()
                     .replace("CHECKS", &checks)
                     .replace("BODIES", &bodies)
-                    .replacen("FIELDS", &fields, 1),
+                    .replacen("INITIAL", &fields, 1),
             );
         }
         if needs_checks {
@@ -151,7 +177,7 @@ impl Generator<'_> {
             );
         }
         Ok(format!(
-            "unless Code.ensure_loaded?({0}), do: Code.require_file(\"../lib/main.ex\", __DIR__)\nExUnit.start()\n{0}.temper_main()\n\n{1}",
+            "unless Code.ensure_loaded?({0}), do: Code.require_file(\"../lib/main.ex\", __DIR__)\nExUnit.start()\n{binding}{0}.temper_main()\n\n{1}",
             self.root,
             suite.finish_scope(defs)?
         ))

@@ -29,23 +29,34 @@ fn plan(p: &Program, mutable: bool) -> Plan {
     };
     let n = &p.nodes;
     let mut initialized = HashMap::new();
+    let tests = mutable.then(|| temper_tmpl::analysis::test_parts(p, m));
     for (index, &stmt) in n.kids(m.init).iter().enumerate() {
-        if let InitLet { target, value } = n.get(stmt)
-            && if mutable {
-                matches!(
-                    n.get(value),
-                    Int32Lit { .. }
-                        | Int64Lit { .. }
-                        | Float64Lit { .. }
-                        | BoolLit { .. }
-                        | StringLit { .. }
-                )
+        if let InitLet { target, value } = n.get(stmt) {
+            let d = p.decls.get(target);
+            // An effectful scalar initializer used by tests must run once,
+            // in the library, even when the binding itself is immutable.
+            let snapshot = tests
+                .as_ref()
+                .is_some_and(|parts| parts.used.contains(&target))
+                && !d.facts.contains(Facts::EXPORTED)
+                && crate::imports::scalar(d.ty)
+                && matches!(n.get(value), CallFunction { .. });
+            let eligible = if mutable {
+                snapshot
+                    || matches!(
+                        n.get(value),
+                        Int32Lit { .. }
+                            | Int64Lit { .. }
+                            | Float64Lit { .. }
+                            | BoolLit { .. }
+                            | StringLit { .. }
+                    )
             } else {
                 matches!(n.get(value), New { .. })
-            }
-        {
-            let facts = p.decls.get(target).facts;
-            if facts.contains(Facts::VAR) == mutable
+            };
+            let facts = d.facts;
+            if eligible
+                && (snapshot || facts.contains(Facts::VAR) == mutable)
                 && (mutable || !facts.contains(Facts::EXPORTED))
                 && !facts.contains(Facts::CONNECTED)
                 && !facts.contains(Facts::KEEP)
@@ -59,7 +70,12 @@ fn plan(p: &Program, mutable: bool) -> Plan {
     }
 
     let mut helpers = BTreeMap::new();
-    for &item in &m.items {
+    for item in m
+        .items
+        .iter()
+        .copied()
+        .chain(m.test_items.iter().copied().filter(|_| mutable))
+    {
         if let Function { decl, .. } = n.get(item) {
             let d = p.decls.get(decl);
             if (mutable || !d.facts.contains(Facts::EXPORTED))
@@ -86,6 +102,7 @@ fn plan(p: &Program, mutable: bool) -> Plan {
     for root in p.modules.iter().flat_map(|module| module.roots()) {
         let caller = match n.get(root) {
             Function { decl, .. } if helpers.contains_key(&decl) => Some(decl),
+            Test { .. } if mutable && m.tests.contains(&root) => Some(DeclId::NONE),
             _ => None,
         };
         walk(p, root, &mut |id| match n.get(id) {
