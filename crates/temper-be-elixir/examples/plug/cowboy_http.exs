@@ -5,6 +5,8 @@ Code.require_file("catalog_cases.exs", __DIR__)
 Code.require_file("order_search_inputs.exs", __DIR__)
 Code.require_file("order_form_inputs.exs", __DIR__)
 Code.require_file("order_submission_inputs.exs", __DIR__)
+Code.require_file("order_book_inputs.exs", __DIR__)
+unless Code.ensure_loaded?(Consumer.OrderBook), do: Code.require_file("order_book.ex", __DIR__)
 unless Code.ensure_loaded?(Consumer.Cart), do: Code.require_file("cart.ex", __DIR__)
 unless Code.ensure_loaded?(Consumer.Catalog), do: Code.require_file("catalog.ex", __DIR__)
 
@@ -161,17 +163,27 @@ case System.argv() do
 
   _ ->
     defmodule EchoRouter do
-      use Temper.Plug.Router
+      use Temper.Plug.Router, copy_opts_to_assign: :listener
       # Search owns its query limit. A preceding parser would cache the query.
       plug(:search)
       plug(:preview_note)
       plug(:submit)
+      plug(:book)
       plug(Temper.Plug.Parsers, parsers: [:urlencoded])
       plug(:match)
       plug(:dispatch)
 
       defp services("upstream"), do: {Plug, Plug.Conn, Consumer.OrderReference}
       defp services("generated"), do: {Temper.Plug, Temper.Plug.Conn, Temper.Orders}
+
+      defp book(%{path_info: ["book", implementation, label, id]} = conn, _) do
+        {_, api, orders} = services(implementation)
+        pending = orders.audit_order(conn, label)
+        table = Keyword.fetch!(conn.assigns.listener, :book)
+        handle_form(pending, api, fn -> Consumer.OrderBook.call(pending, table, id, orders, api) end)
+      end
+
+      defp book(conn, _), do: conn
 
       defp submit(%{path_info: ["submit", implementation, label, _id]} = conn, _) do
         {_, api, orders} = services(implementation)
@@ -383,7 +395,12 @@ defmodule CowboyHTTPTest do
     for adapter <- @adapters do
       ref = make_ref()
       opts = [ref: ref, ip: @localhost, port: 0, transport_options: [num_acceptors: 2]]
-      router_opts = if @canonical, do: asset_options() ++ profile_options() ++ item_options(), else: []
+      router_opts =
+        if @canonical do
+          asset_options() ++ profile_options() ++ item_options()
+        else
+          [book: Consumer.OrderBook.new()]
+        end
       {:ok, _} = apply(adapter, scheme, [EchoRouter, router_opts, opts ++ server])
 
       try do
@@ -479,6 +496,16 @@ defmodule CowboyHTTPTest do
             end)
           end)
         else
+          order_requests(scheme, adapter, :book, fn implementation ->
+            client_http1(transport, client, port, fn one, first ->
+              http2_connection(scheme, transport, client, port, fn conn, base ->
+                client_http2(conn, base, fn two, second ->
+                  book_trace(implementation, {one, two}, {first, second})
+                end)
+              end)
+            end)
+          end)
+
           order_requests(scheme, adapter, :http1, fn implementation ->
             client_http1(transport, client, port, &order_trace(implementation, &1, &2))
           end)
@@ -726,6 +753,29 @@ defmodule CowboyHTTPTest do
     else
       if path, do: assert(actual == :erlang.binary_to_term(File.read!(path), [:safe]))
     end
+  end
+
+  # Keep both clients connected. Read committed revisions from
+  # the other protocol, including after parser and validation failures.
+  defp book_trace(implementation, states, clients) do
+    rows = Enum.with_index(Consumer.OrderBookInputs.steps())
+
+    {trace, _} =
+      Enum.map_reduce(rows, states, fn {{client, method, id, body, status, message}, i}, states ->
+        label = "book-#{i}"
+        path = "/book/#{implementation}/#{label}/#{id}"
+        headers = [
+          {"content-length", Integer.to_string(byte_size(body))},
+          {"content-type", "application/x-www-form-urlencoded"}
+        ]
+
+        send = elem(clients, client)
+        {fields, bytes, next} = send.(method, path, headers, body, status, elem(states, client))
+        response = order_response(fields, bytes, method, label, status, message, [])
+        {response, put_elem(states, client, next)}
+      end)
+
+    trace
   end
 
   defp order_trace(implementation, state, send) do
