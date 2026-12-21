@@ -38,7 +38,11 @@ defmodule Consumer.StaticRangeInputs do
 
   import ExUnit.Assertions
 
-  def validators do
+  def validators(transport) do
+    # Cowboy joins repeated If-None-Match fields before Plug.Static compares
+    # them. Plug.Test exposes the individual values to the exact matcher.
+    repeated = if transport == :test, do: 304, else: 200
+    repeated_slice = if transport == :test, do: 304, else: 206
     gzip = [{"accept-encoding", "gzip"}]
     slice = [{"range", "bytes=1-2"} | gzip]
     identity_tag = {"if-none-match", :identity}
@@ -50,6 +54,16 @@ defmodule Consumer.StaticRangeInputs do
           {"", [identity_tag | gzip], 200, :gzip},
           {"", [gzip_tag], 200, :identity},
           {"", [gzip_tag | gzip], 304, :gzip},
+          {"", [identity_tag, gzip_tag], repeated, :identity},
+          {"", [gzip_tag, identity_tag], repeated, :identity},
+          {"", [identity_tag, identity_tag], repeated, :identity},
+          {"", [identity_tag, gzip_tag | gzip], repeated, :gzip},
+          {"", [gzip_tag, identity_tag | gzip], repeated, :gzip},
+          {"", [gzip_tag, gzip_tag | gzip], repeated, :gzip},
+          {"", [gzip_tag, identity_tag | slice], repeated_slice, :identity},
+          {"", [{"if-none-match", [:identity, :gzip]}], 200, :identity},
+          {"", [{"if-none-match", [:identity, :gzip]} | gzip], 200, :gzip},
+          {"", [{"if-none-match", [:gzip, :identity]} | slice], 206, :identity},
           {"", [gzip_tag | slice], 206, :identity},
           {"", [identity_tag | slice], 304, :identity},
           {"", [{"if-range", :gzip} | slice], 206, :identity},
@@ -126,6 +140,9 @@ defmodule Consumer.StaticRangeInputs do
 
   def headers(headers, tags) do
     Enum.map(headers, fn
+      {key, variants} when is_list(variants) ->
+        {key, Enum.map_join(variants, ", ", &Map.fetch!(tags, &1))}
+
       {key, :weak} -> {key, "W/" <> tags.identity}
       {key, variant} when is_atom(variant) -> {key, Map.fetch!(tags, variant)}
       field -> field

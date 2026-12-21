@@ -73,7 +73,7 @@ defmodule Consumer.StaticRangeTest do
   end
 
   test "validators follow the selected representation before range delivery", %{tmp_dir: dir} do
-    replay(dir, StaticRangeInputs.validators())
+    replay(dir, StaticRangeInputs.validators(:test))
   end
 
   test "revalidation follows file replacement and sidecar removal and restoration", %{

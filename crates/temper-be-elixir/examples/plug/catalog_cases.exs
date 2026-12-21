@@ -14,6 +14,12 @@ defmodule Consumer.CatalogCases do
           {@json, :text, 200},
           {@json, :list, 304},
           {@text, :repeated, 304},
+          {@json, :repeated, 304},
+          {@json, :duplicate, 304},
+          {@text, :duplicate, 304},
+          {@json, :combined, 304},
+          {@text, :combined, 304},
+          {@text, :repeated_stale, 200},
           {@json, :wildcard, 304},
           {"image/png", :wildcard, 406},
           {@text, :stale, 200},
@@ -39,6 +45,9 @@ defmodule Consumer.CatalogCases do
         :weak -> ["W/" <> Map.fetch!(tags, accept)]
         :list -> [~s("other,one", W/#{Map.fetch!(tags, accept)})]
         :repeated -> [Map.fetch!(tags, @json), Map.fetch!(tags, @text)]
+        :duplicate -> List.duplicate(Map.fetch!(tags, accept), 2)
+        :combined -> [Enum.map_join([@json, @text], ", ", &Map.fetch!(tags, &1))]
+        :repeated_stale -> [Map.fetch!(tags, @json), ~s("stale")]
         :wildcard -> ["*"]
         :stale -> [~s("stale")]
       end

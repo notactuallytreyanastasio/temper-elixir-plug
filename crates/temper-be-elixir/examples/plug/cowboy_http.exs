@@ -634,7 +634,7 @@ defmodule CowboyHTTPTest do
           for cases <- [
                 proxy_cases(scheme),
                 asset_cases(),
-                Consumer.StaticRangeInputs.validators(),
+                Consumer.StaticRangeInputs.validators(:wire),
                 Consumer.StaticRangeInputs.deployments(dir),
                 byte_cases(),
                 catalog_cases(),
@@ -1952,7 +1952,11 @@ defmodule CowboyHTTPTest do
   defp check_download({method, _, {:catalog, _}, status, {type, bytes}}, fields, body, tags) do
     assert body == if(method == "HEAD" or status == 304, do: "", else: bytes)
 
-    if status != 304 do
+    refute List.keymember?(fields, "transfer-encoding", 0)
+
+    if status == 304 do
+      refute List.keymember?(fields, "content-length", 0)
+    else
       assert {"content-type", type <> "; charset=utf-8"} in fields
       assert {"content-length", Integer.to_string(byte_size(bytes))} in fields
     end
