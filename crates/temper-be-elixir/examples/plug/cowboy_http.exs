@@ -325,6 +325,30 @@ case System.argv() do
         path = Keyword.fetch!(conn.assigns.listener, :export_path)
 
         case failure do
+          sample when sample in ["source", "pause"] ->
+            observer = Keyword.fetch!(conn.assigns.listener, :observer)
+
+            File.open!(path, [:read, :binary], fn file ->
+              produce = fn index ->
+                if sample == "pause" and index == 1 do
+                  send(observer, {:export_paused, self(), file})
+
+                  receive do
+                    :resume_export -> :ok
+                  after
+                    10_000 -> raise "export cancellation timed out"
+                  end
+                end
+
+                if sample == "pause", do: send(observer, {:export_read, self(), index})
+                IO.binread(file, 2)
+              end
+
+              conn
+              |> orders.audit_order("corrected")
+              |> Consumer.OrderDeliveryInputs.stream(orders, api, mode, path, 3, produce)
+            end)
+
           sample when sample in ["empty", "mixed"] ->
             chunks =
               case sample do
@@ -636,6 +660,16 @@ defmodule CowboyHTTPTest do
                 client_http2(conn, base, fn two, second ->
                   book_trace(implementation, {one, two}, {first, second})
                 end)
+              end)
+            end)
+          end)
+
+          order_requests(scheme, adapter, :cancel_export, fn implementation ->
+            cancel_export_http1(transport, client, port, implementation)
+
+            http2_connection(scheme, transport, client, port, fn conn, base ->
+              client_http2(conn, base, fn initial, request ->
+                cancel_export_http2(conn, base, implementation, initial, request)
               end)
             end)
           end)
@@ -1004,6 +1038,60 @@ defmodule CowboyHTTPTest do
     trace ++ exports ++ submission_trace(implementation, next, send)
   end
 
+  # Pause before the second file read. Monitor both processes before
+  # cancelling so even a fast shutdown cannot escape the assertions.
+  defp paused_export do
+    assert_receive {:export_paused, worker, file}, 5000
+    assert_received {:export_read, ^worker, 0}
+    {monitor_worker(worker), monitor_worker(file)}
+  end
+
+  defp assert_export_stopped({{worker, monitor}, {file, reader}}) do
+    assert_receive {:DOWN, ^monitor, :process, ^worker, :shutdown}, 5000
+    assert_receive {:DOWN, ^reader, :process, ^file, _}, 5000
+    refute_received {:export_read, ^worker, _}
+  end
+
+  defp cancel_export_http1(transport, client, port, implementation) do
+    path = "/export/#{implementation}/chunks/pause"
+    {:ok, socket} = transport.connect(@localhost, port, [:binary, active: false] ++ client, 5000)
+
+    pending =
+      try do
+        :ok = transport.send(socket, "GET #{path} HTTP/1.1\r\nhost: localhost\r\n\r\n")
+        {headers, prefix} = read_headers(transport, socket, "")
+        ["HTTP/1.1 200 OK" | fields] = :binary.split(headers, "\r\n", [:global])
+        assert "x-order-audit: corrected" in fields
+        assert "transfer-encoding: chunked" in fields
+        assert read_prefix(transport, socket, prefix, 7) == <<"2\r\n", 0, 255, "\r\n">>
+        paused_export()
+      after
+        transport.close(socket)
+      end
+
+    assert_export_stopped(pending)
+  end
+
+  defp cancel_export_http2({transport, socket} = conn, base, implementation,
+                          {id, encoder, decoder}, request) do
+    path = "/export/#{implementation}/chunks/"
+    fields = List.keyreplace(base, ":method", 0, {":method", "GET"})
+    {block, encoder} = :cow_hpack.encode(fields ++ [{":path", path <> "pause"}], encoder)
+    :ok = transport.send(socket, :cow_http2.headers(id, :fin, block))
+    {headers, decoder} = response_headers(conn, id, decoder, 200)
+    assert {"x-order-audit", "corrected"} in headers
+    assert {:data, ^id, :nofin, <<0, 255>>} = next_frame(conn)
+    pending = paused_export()
+    :ok = transport.send(socket, :cow_http2.rst_stream(id, :cancel))
+    assert_export_stopped(pending)
+
+    # Reuse the socket and both HPACK tables for a complete file export.
+    {headers, body, _} = request.("GET", path <> "source", [], "", 200, {id + 2, encoder, decoder})
+    assert body == <<0, 255, 1, 128, 2, 3>>
+    assert {"x-order-audit", "corrected"} in headers
+    {Enum.sort(List.keydelete(headers, "date", 0)), body}
+  end
+
   defp export_trace(implementation, state, send) do
     rows =
       for mode <- ["response", "chunks", "file", "range"],
@@ -1018,7 +1106,7 @@ defmodule CowboyHTTPTest do
         do: {mode, "direct", method}
 
     streams =
-      for sample <- ["empty", "mixed"], method <- ["HEAD", "GET"],
+      for sample <- ["empty", "mixed", "source"], method <- ["HEAD", "GET"],
         do: {"chunks", sample, method}
 
     Enum.map_reduce(direct ++ streams ++ rows, state, fn {mode, failure, method}, state ->
@@ -1043,7 +1131,7 @@ defmodule CowboyHTTPTest do
 
       {source, repairs, cookies, retries} =
         case failure do
-          sample when sample in ["direct", "empty", "mixed"] -> {[], [], [], []}
+          sample when sample in ["direct", "empty", "mixed", "source"] -> {[], [], [], []}
           "swap" -> {["callback"], [], [], []}
           "repair" -> {[], [mode], ["export=ready; path=/; HttpOnly"], []}
           _ -> {[], [], [], [failure]}
