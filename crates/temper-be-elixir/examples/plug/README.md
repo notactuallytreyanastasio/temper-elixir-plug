@@ -202,7 +202,7 @@ compiler path supplied in `TEMPER`.
 It checks SHA-256 digests of nine Hex archives and the upstream source
 archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
-loads the compiled middleware application and runs its 189 generated tests
+loads the compiled middleware application and runs its 190 generated tests
 plus five [connected order client checks](order_client_cases.exs),
 eight [response delivery checks](order_delivery_cases.exs),
 one [idempotency key check](key_policy_cases.exs),
@@ -221,7 +221,7 @@ nine [multipart pipeline checks](upload_pipeline_cases.exs),
 four [route pipeline checks](route_pipeline_cases.exs),
 five [catalog checks](negotiation_cases.exs),
 two [saved search checks](search_pipeline_cases.exs),
-three [mounted application checks](mounted_pipeline_cases.exs),
+five [mounted application checks](mounted_pipeline_cases.exs),
 six [static file checks](static_pipeline_cases.exs),
 eight [range and validator checks](static_range_cases.exs),
 two [request correlation checks](correlation_pipeline_cases.exs),
@@ -253,11 +253,11 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 207 tests include the same five order client checks, eight response delivery checks, one idempotency key check,
+status overrides for 418 and 998. Its 209 tests include the same five order client checks, eight response delivery checks, one idempotency key check,
 three order search checks, four order form checks, one order submission check, eight order state checks, two generated conditional order tests, four generated chunk sequencing tests, one generated response counter test, three attachment lifecycle checks, four job actor checks, two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
-four route pipeline checks, five catalog checks, two saved search checks, three mounted application checks, fourteen static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, three session commit checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
+four route pipeline checks, five catalog checks, two saved search checks, five mounted application checks, fourteen static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, three session commit checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, twenty-two Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
@@ -3763,7 +3763,7 @@ default to `true` when Plug's configuration is absent.
 | Plug.forward/4 | forwardPath | Scope the path and script fields, dispatch to a module or named function, then restore both fields |
 | Plug.RequestId | requestId | Measure wire bytes, generate missing IDs, log metadata and update the connection |
 | Plug.BasicAuth | basicAccess, basicChallenge | Read options, encode and decode binaries, call Plug.Crypto and update the connection |
-| Plug.SSL | secureRequest, hstsHeader, redirectLocation, sslMissingOption, sslSessionDefaults, sslCiphers | Resolve options, invoke providers, log and send responses through the generated connection module |
+| Plug.SSL | sslExcluded, secureRequest, hstsHeader, redirectLocation, sslMissingOption, sslSessionDefaults, sslCiphers | Resolve options, invoke providers, log and send responses through the generated connection module |
 | Plug.RewriteOn | rewriteOn, rewriteHeader, rewriteScheme | Resolve rule options, read headers, parse addresses and ports, and update native fields |
 | Plug.Telemetry | instrument | Validate event names, read native clocks and execute telemetry events |
 | Plug.CSRFProtection.call/2 | csrfRequest, csrfResponse, csrfHost | Check tokens and allowed hosts, handle invalid requests and commit state before sending |
@@ -4454,6 +4454,26 @@ An excluded host bypasses both HSTS and redirection. A secure request
 can receive the configured HSTS header. Other requests redirect with
 301 for GET and HEAD or 307 for other methods. The redirect keeps the
 raw path and query, including repeated keys and percent escapes.
+
+The optional `excluded` export on `plug_ssl` takes a list, a host and
+a comparison function. The element type stays generic because the caller
+can supply mixed Elixir terms. The generated binding passes
+`&Kernel.===/2`. The [Temper loop](src/ssl.temper) produces this Elixir.
+
+```elixir
+def ssl_excluded(hosts, host, same) do
+  Enum.any?(hosts, fn candidate -> same.(candidate, host) end)
+end
+```
+
+The [adapter checks](mounted_pipeline_cases.exs) add 19 requests per
+profile. They verify that the default list excludes `"localhost"`, an
+empty list allows its redirect, and neither `:localhost` nor a change
+of case matches the string. A custom exclusion callback receives the
+rewritten host. A truthy result skips the redirect host callback, as
+does HTTPS. A nil redirect host falls back to the rewritten host.
+Nested callbacks can supply a new origin with a port. If either callback
+raises, the exception propagates before any response or before-send hook.
 
 The `plug_ssl` binding validates a common connection module for rewriting,
 header updates, delivery and halting. The [host code](../../src/plug_ssl.ex)
