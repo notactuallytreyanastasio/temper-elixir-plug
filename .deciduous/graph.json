@@ -910,6 +910,16 @@
       "to_change_id": "21b3d5cb-5d66-4593-b628-8fbf47336132",
       "weight": 1.0
     },
+    "165265316cedde6012b0": {
+      "author": "Codex",
+      "created_at": "2026-12-21T03:04:50.190472138+00:00",
+      "edge_id": "165265316cedde6012b0",
+      "edge_type": "leads_to",
+      "from_change_id": "585309b2-c0ad-4dae-bff9-f6a2e67893e3",
+      "rationale": "Remaining generic connection updates lack specs",
+      "to_change_id": "a8d9e97b-e493-45dd-b9df-53634b2dca2a",
+      "weight": 1.0
+    },
     "16ae0e10ef7e0a6ef7ef": {
       "author": "Codex",
       "created_at": "2026-12-20T20:30:34.973366795+00:00",
@@ -3558,6 +3568,16 @@
       "from_change_id": "fd03c893-de94-4e74-841d-b63705f0030a",
       "rationale": "Verified original fixture and negative CLI cases",
       "to_change_id": "9fcfd279-60e5-4455-a439-d683b73f55f3",
+      "weight": 1.0
+    },
+    "5423d4ce3bf0691ea182": {
+      "author": "Codex",
+      "created_at": "2026-12-21T03:04:49.330169131+00:00",
+      "edge_id": "5423d4ce3bf0691ea182",
+      "edge_type": "leads_to",
+      "from_change_id": "b0607e3b-2ba5-4c9c-a617-3332023c280a",
+      "rationale": "Checked metadata and runtime behavior",
+      "to_change_id": "585309b2-c0ad-4dae-bff9-f6a2e67893e3",
       "weight": 1.0
     },
     "54ece07caf21666c5ad2": {
@@ -7088,6 +7108,16 @@
       "from_change_id": "d11a7032-412c-417d-8ba9-c8dc61df0673",
       "rationale": "Verified coalesced headers, early responses, HEAD bodies, callback isolation and continued connection reuse.",
       "to_change_id": "c318438b-8c5b-4830-aacd-f3bb9b231b05",
+      "weight": 1.0
+    },
+    "a9ca93419ab2960ba721": {
+      "author": "Codex",
+      "created_at": "2026-12-21T03:04:48.981732689+00:00",
+      "edge_id": "a9ca93419ab2960ba721",
+      "edge_type": "leads_to",
+      "from_change_id": "22e0439a-c884-47ce-a964-7a8e1561ed70",
+      "rationale": "Use recovered types in externally visible contracts",
+      "to_change_id": "b0607e3b-2ba5-4c9c-a617-3332023c280a",
       "weight": 1.0
     },
     "a9d498f87d2fc6019182": {
@@ -12394,9 +12424,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Check type-aware public output for connected Elixir wrappers",
-      "updated_at": "2026-12-21T02:57:39.956399329+00:00"
+      "updated_at": "2026-12-21T03:04:49.519424398+00:00"
     },
     "22e708da-242e-472a-8bbb-cb325e3b72e2": {
       "author": "Codex",
@@ -15497,6 +15527,20 @@
       "status": "completed",
       "title": "Access callback behavior agrees with Plug and generated code still calls the portable formatter",
       "updated_at": "2026-12-20T16:08:23.912155826+00:00"
+    },
+    "585309b2-c0ad-4dae-bff9-f6a2e67893e3": {
+      "author": "Codex",
+      "change_id": "585309b2-c0ad-4dae-bff9-f6a2e67893e3",
+      "created_at": "2026-12-21T03:04:49.173162529+00:00",
+      "description": "Code.Typespec verified functions, immutable methods, constructors, nested nullable pairs and omissions. Three host probes passed. 17 namespaced Plug tests, 19 packaged client and eight downstream tests passed with local resolver configuration. Clippy and formatting clean. Full conformance not rerun.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "23d610f4469d518ca04c1b4f19fd1aa0d6719d29"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "BEAM specs verified on five wrappers and eight Plug getters now emit contracts",
+      "updated_at": "2026-12-21T03:04:49.683290620+00:00"
     },
     "58af64a6-0a6b-4250-bf87-283feec4c155": {
       "author": "Codex",
@@ -20166,6 +20210,19 @@
       "title": "Enforce five exact BEAM comparisons in the metadata-free profile",
       "updated_at": "2026-12-20T09:46:44.546590161+00:00"
     },
+    "a8d9e97b-e493-45dd-b9df-53634b2dca2a": {
+      "author": "Codex",
+      "change_id": "a8d9e97b-e493-45dd-b9df-53634b2dca2a",
+      "created_at": "2026-12-21T03:04:49.844148151+00:00",
+      "description": "Check concrete Plug consumer wrappers such as putHeader and halt whose input and output share a Temper type parameter. Use Elixir type variables only when the relationship survives host lowering and the spec is valid. Exercise compiled metadata and real connections.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Preserve safe generic relationships in connected Elixir specs",
+      "updated_at": "2026-12-21T03:04:49.844148151+00:00"
+    },
     "a95429e4-6234-4589-aa31-f107874cdb73": {
       "author": "Codex",
       "change_id": "a95429e4-6234-4589-aa31-f107874cdb73",
@@ -20617,6 +20674,19 @@
       "status": "completed",
       "title": "Compare debugger editor links and missing-source responses",
       "updated_at": "2026-12-20T18:32:56.657898832+00:00"
+    },
+    "b0607e3b-2ba5-4c9c-a617-3332023c280a": {
+      "author": "Codex",
+      "change_id": "b0607e3b-2ba5-4c9c-a617-3332023c280a",
+      "created_at": "2026-12-21T03:04:48.797730799+00:00",
+      "description": "Emit signatures only for representable parameter and return types. Immutable classes expose their struct in constructors and receiver position. Skip unresolved nested types, optional and bubbling signatures and state-threaded mutable wrappers.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Share Plug projection type mappings with connected public APIs",
+      "updated_at": "2026-12-21T03:04:48.797730799+00:00"
     },
     "b0a87dd9-1d2d-493c-8d13-617d04af4ae8": {
       "author": "Codex",
