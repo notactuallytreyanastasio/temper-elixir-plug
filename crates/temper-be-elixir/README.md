@@ -85,14 +85,27 @@ export let putHeader<C>(conn: C, key: String, value: String): C;
 ```
 
 Its [host file](examples/plug/order_client/http/_connected/putHeader.ex)
-contains only `&Temper.Plug.Conn.put_resp_header/3`. The compiler
+contains only `&OrderPlug.Conn.put_resp_header/3`. The compiler
 checks the arity of a plain module capture and generates a direct call.
 
 ```elixir
 def put_header(conn, key, value) do
-  Temper.Plug.Conn.put_resp_header(conn, key, value)
+  (
+    alias Elixir.Temper.Plug, as: OrderPlug, warn: false
+    OrderPlug.Conn.put_resp_header(conn, key, value)
+  )
 end
 ```
+
+The optional `_connected/elixir.aliases.json` beside the host functions
+maps a single alias to a module path. The [order HTTP module](examples/plug/order_client/http/_connected/elixir.aliases.json)
+uses `{"OrderPlug":"Temper.Plug"}`. The replacement package sets
+`{"OrderPlug":"Plug"}` in its temporary source tree. The same settings
+apply to connected class members in that directory's class subfolders.
+Each alias is local to the connected expression. Elixir resolves the
+names, so strings and comments remain intact. Use capitalized ASCII
+module segments without an `Elixir.` prefix. The compiler checks the
+names and emits fully qualified targets in sorted alias order.
 
 A host file can also contain an anonymous function. The
 [shared fixture](../temper-funtests/cases/functions/connected/connected.temper.md)

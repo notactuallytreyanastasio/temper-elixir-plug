@@ -128,8 +128,11 @@ The tests record the incoming method and the audit and effective-method
 headers before each response. The generated client sends PUT, PATCH and DELETE
 through POST with `_method`. The raw transport suite covers OPTIONS.
 Upstream Plug uses the Elixir reference handlers. The replacement runs
-generated Temper orders and middleware. The transport build selects
-canonical Plug names in the connected Elixir sources before compilation.
+generated Temper orders and middleware. The transport build maps `OrderPlug` to
+`Plug` through [connected aliases](../../README.md#connected-functions).
+The side-by-side build maps it to `Temper.Plug`. Both compile identical
+Elixir host expressions. The packaged Mix tests also exercise 24 search
+inputs and 15 multipart uploads through `Plug.Test` outside the HTTP counts.
 Both use the same Elixir ETS adapter for persistence. The generated
 `submissionChange` reads the effective method and asks the connected
 `bodyText` getter for a string in `body_params`. The preview endpoint

@@ -18,6 +18,11 @@ for each architectural decision.
 
 ## Next Plug work
 
+[Connected aliases](README.md#connected-functions) select namespaced and
+canonical Plug modules without rewriting Elixir expressions. The Mix
+consumer adds 24 search and 15 multipart inputs to the six Cowboy tests
+when built with the generated order client.
+
 The [binary entry binding](README.md#connected-classes) replaces three
 handwritten lookups for query, body and merged parameters. Its
 [standalone check](tests/binary_entry.py) covers dynamic keys and rejects
