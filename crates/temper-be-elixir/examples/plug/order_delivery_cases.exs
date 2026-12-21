@@ -10,7 +10,7 @@ defmodule Consumer.OrderDeliveryTest do
 
     for method <- [:get, :head],
         mode <- [:chunked, :file, :range],
-        failure <- [:header, :state] do
+        failure <- [:header, :state, :cookie] do
       compare(&retry(&1, method, mode, failure, path))
     end
   end
@@ -92,17 +92,22 @@ defmodule Consumer.OrderDeliveryTest do
 
     # An invalid header raises mid-chain. A state change is detected only
     # after the remaining callbacks have seen the replacement response.
+    oversized = api.put_resp_cookie(original, "overflow", String.duplicate("a", 4097))
+
     broken =
       case failure do
         :header -> audit.(original, "bad\nlabel")
-        :state -> api.register_before_send(original, &api.resp(&1, 409, "replacement"))
+        :cookie -> oversized
+        :state -> api.register_before_send(oversized, &api.resp(&1, 409, "replacement"))
       end
       |> api.register_before_send(observe.(:inner))
 
     exception =
-      if failure == :header,
-        do: Module.concat(original.__struct__, InvalidHeaderError),
-        else: ArgumentError
+      case failure do
+        :header -> Module.concat(original.__struct__, InvalidHeaderError)
+        :cookie -> Module.concat(original.__struct__, CookieOverflowError)
+        :state -> ArgumentError
+      end
 
     error = assert_raise exception, fn -> deliver(api, broken, mode, path <> ".missing") end
     assert_received {^trace, :inner, ^pending, ^status, []}
@@ -114,6 +119,7 @@ defmodule Consumer.OrderDeliveryTest do
       assert_received {^trace, :outer, :set, 409, []}
     end
 
+    if failure == :cookie, do: assert_received({^trace, :outer, ^pending, ^status, []})
     refute_received {^trace, _, _, _, _}
     refute_received {:plug_conn, :sent}
     assert_raise RuntimeError, ~r/no sent response/, fn -> client.sent_resp(original) end
@@ -128,6 +134,7 @@ defmodule Consumer.OrderDeliveryTest do
     refute_received {^trace, _, _, _, _}
     assert api.get_resp_header(original, "x-order-audit") == []
     assert api.get_resp_header(sent, "x-order-audit") == ["corrected"]
+    assert api.get_resp_header(sent, "set-cookie") == []
     assert sent.status == status
     assert sent.state == if(mode == :chunked, do: :chunked, else: :file)
     assert sent.resp_body == expected_bytes(method, mode)

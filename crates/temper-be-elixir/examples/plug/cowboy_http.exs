@@ -329,15 +329,22 @@ case System.argv() do
       # take the recovery path, so its marker must appear on the wire.
       defp export_retry(conn, api, orders, mode, failure, path) do
         invalid = Module.concat(conn.__struct__, InvalidHeaderError)
+        overflow = Module.concat(conn.__struct__, CookieOverflowError)
 
         try do
           case failure do
             "header" ->
               export_body(orders.audit_order(conn, "bad\nvalue"), api, mode, path)
 
-            "state" ->
-              changed = api.register_before_send(conn, &api.resp(&1, 409, "replacement"))
-              export_body(changed, api, mode, path)
+            reason when reason in ["state", "cookie"] ->
+              oversized = api.put_resp_cookie(conn, "overflow", String.duplicate("a", 4097))
+
+              pending =
+                if reason == "state",
+                  do: api.register_before_send(oversized, &api.resp(&1, 409, "replacement")),
+                  else: oversized
+
+              export_body(pending, api, mode, path)
 
             "missing" ->
               export_body(orders.audit_order(conn, "original"), api, mode, path <> ".missing")
@@ -346,6 +353,7 @@ case System.argv() do
           error ->
             case {failure, error} do
               {"header", %{__struct__: ^invalid}} -> :ok
+              {"cookie", %{__struct__: ^overflow}} -> :ok
               {"state", %ArgumentError{message: "cannot send/change response from run_before_send callback"}} -> :ok
               {"missing", %File.Error{reason: :enoent}} -> :ok
               _ -> reraise(error, __STACKTRACE__)
@@ -967,7 +975,7 @@ defmodule CowboyHTTPTest do
   defp export_trace(implementation, state, send) do
     rows =
       for mode <- ["chunks", "file", "range"],
-          failure <- ["header", "state", "missing"],
+          failure <- ["header", "state", "cookie", "missing"],
           mode != "chunks" or failure != "missing",
           method <- ["HEAD", "GET"],
           do: {mode, failure, method}
@@ -978,6 +986,7 @@ defmodule CowboyHTTPTest do
       expected = if mode == "range", do: <<255, 1, 128>>, else: <<0, 255, 1, 128, 2, 3>>
       {fields, body, next} = send.(method, path, [], "", status, state)
       assert body == if(method == "HEAD", do: "", else: expected)
+      refute List.keymember?(fields, "set-cookie", 0)
       assert (for {"x-recovered", reason} <- fields, do: reason) == [failure]
       assert (for {"x-order-audit", value} <- fields, do: value) == ["corrected"]
       assert [<<_::binary-size(29)>>] = for {"date", date} <- fields, do: date
