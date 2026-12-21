@@ -34,6 +34,7 @@ loads the compiled middleware application and runs its 186 generated tests
 plus five [connected order client checks](order_client_cases.exs),
 three [order search checks](order_search_cases.exs),
 four [order form checks](order_form_cases.exs),
+one [order submission check](order_submission_cases.exs),
 two [request pipeline checks](request_pipeline_cases.exs),
 six [custom parser checks](parser_chain_cases.exs),
 nine [multipart pipeline checks](upload_pipeline_cases.exs),
@@ -71,8 +72,8 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 166 tests include the same five order client checks,
-three order search checks, four order form checks, two request pipeline checks,
+status overrides for 418 and 998. Its 167 tests include the same five order client checks,
+three order search checks, four order form checks, one order submission check, two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
 four route pipeline checks, five catalog checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, three session commit checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
@@ -2122,6 +2123,8 @@ export class Connection<C>(private conn: C) {
   public headers(key: String): List<String>;
   public fetchQuery(limit: Int): C;
   public parseForm(bodyLimit: Int, queryLimit: Int): C;
+  public overrideMethod(): C;
+  public method(): String;
   public paramText(key: String): String?;
   public hasQueryParam(key: String): Boolean;
   public queryText(key: String): String?;
@@ -2364,6 +2367,60 @@ The fixture checks the audit header on all 70 responses. Each connection
 returns 45 successes, nine 400s, two 413s, three 414s, six 415s and five
 422s. Eight connections per implementation across upstream Plug and the two
 generated builds give **1,680 responses**.
+
+### Order submissions and method override
+
+A browser posts `_method=pAtCh&id=body` to the submission route for
+order 42 with query `_method=DELETE&id=query`. The response is 200
+with body `amended 42` and header `x-effective-method: PATCH`.
+Plug reads the override from the parsed POST body. The router supplies
+the order ID from the path.
+
+The [Temper client](order_client/main.temper) prepares the connection
+before routing and records its effective verb when the response is sent.
+
+```temper
+export let prepareSubmission<C>(conn: C): C {
+  let parsed = new Connection<C>(conn).parseForm(64, 64);
+  let routed = new Connection<C>(parsed).overrideMethod();
+  new Connection<C>(routed).beforeSend(fn (pending: C): C {
+    let method = new Connection<C>(pending).method();
+    putHeader<C>(pending, "x-effective-method", method)
+  })
+}
+```
+
+Generated Elixir from the downstream Mix consumer
+
+```elixir
+def prepare_submission(conn) do
+  parsed = Temper.Orders.Http.Connection.parse_form(Temper.Orders.Http.Connection.new(conn), 64, 64)
+  routed = Temper.Orders.Http.Connection.override_method(Temper.Orders.Http.Connection.new(parsed))
+  Temper.Orders.Http.Connection.before_send(Temper.Orders.Http.Connection.new(routed), fn pending ->
+    method = Temper.Orders.Http.Connection.method(Temper.Orders.Http.Connection.new(pending))
+    Temper.Orders.Http.put_header(pending, "x-effective-method", method)
+  end)
+end
+```
+
+The [same routes](order_submission_routes.ex) compile against both
+routers. They report the selected action without storing an order.
+
+| Request | Observable result |
+| --- | --- |
+| POST with query-only override, a list, or an unsupported verb | 201 and `Location: /orders/42` |
+| POST with `_method=PUT&_method=PATCH` | 200 and `amended 42` |
+| POST with `%5Fmethod=de%6Cete` | 200 and `cancelled 42` |
+| PUT with `_method=DELETE` | 200 and `replaced 42` |
+| GET, HEAD or OPTIONS | 405 and an Allow header listing the four accepted methods |
+| Invalid query, invalid form or unsupported media type | 400 or 415 before dispatch, no effective-method header |
+
+The [adapter test](order_submission_cases.exs) checks parameter maps,
+response bytes, exceptions and callback timing. Each live connection runs
+[28 submissions](order_submission_inputs.exs) with 13 creates, nine updates
+or cancellations, three method rejections and three parser failures.
+Eight connections per implementation across upstream, generated host
+and generated native builds give **672 responses**.
 
 ## Compiling pipelines
 
