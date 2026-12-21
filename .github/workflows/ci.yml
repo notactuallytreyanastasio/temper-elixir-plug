@@ -256,6 +256,7 @@ jobs:
           cargo build --locked -p tempest
           examples=crates/temper-be-elixir/examples
           TEMPER="$PWD/target/debug/temper" python3 crates/temper-be-elixir/tests/binary_entry.py
+          TEMPER="$PWD/target/debug/temper" python3 crates/temper-be-elixir/tests/connected_aliases.py
           TEMPER="$PWD/target/debug/temper" python3 crates/temper-be-elixir/tests/net_redirects.py
           TEMPER="$PWD/target/debug/temper" python3 crates/temper-be-elixir/tests/net_bodies.py
           TEMPER="$PWD/target/debug/temper" python3 crates/temper-be-elixir/tests/net_orders.py

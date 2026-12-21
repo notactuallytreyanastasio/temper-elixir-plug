@@ -51,10 +51,11 @@ pub fn call(
     } else {
         p.name(decl).to_owned()
     };
-    let path = match module.path.as_str() {
-        "" => format!("_connected/{name}.ex"),
-        dir => format!("{dir}/_connected/{name}.ex"),
+    let directory = match module.path.as_str() {
+        "" => "_connected".to_owned(),
+        dir => format!("{dir}/_connected"),
     };
+    let path = format!("{directory}/{name}.ex");
     let implementation = p
         .host
         .files
@@ -65,6 +66,54 @@ pub fn call(
         .ok_or_else(|| {
             format!("Elixir host implementation required for @connected {name}: expected {path}")
         })?;
+    let mut expression = host_expression(
+        p,
+        decl,
+        arguments,
+        immutable_method,
+        implementation,
+        &path,
+        &name,
+    )?;
+    let aliases = format!("{directory}/elixir.aliases.json");
+    if let Some(file) = p.host.files.iter().find(|file| file.path == aliases) {
+        let targets: std::collections::BTreeMap<String, String> =
+            serde_json::from_str(&file.text).map_err(|err| format!("{aliases}: {err}"))?;
+        let mut lines = Vec::new();
+        for (alias, target) in targets {
+            if alias.contains('.')
+                || alias == "Elixir"
+                || !crate::bindings::alias_name(&alias)
+                || !crate::bindings::alias_name(&target)
+                || target.split('.').next() == Some("Elixir")
+            {
+                return Err(format!(
+                    "{aliases}: invalid Elixir alias {alias:?} for {target:?}"
+                ));
+            }
+            // Only Elixir resolves identifiers. An occurrence in a string or
+            // comment may add an unused alias, but never changes the source.
+            if expression.contains(&alias) {
+                lines.push(format!("alias Elixir.{target}, as: {alias}, warn: false"));
+            }
+        }
+        if !lines.is_empty() {
+            lines.push(expression);
+            expression = format!("(\n{}\n)", crate::translate::indent(&lines.join("\n")));
+        }
+    }
+    Ok(expression)
+}
+
+fn host_expression(
+    p: &Program,
+    decl: DeclId,
+    arguments: &[String],
+    immutable_method: bool,
+    implementation: &str,
+    path: &str,
+    name: &str,
+) -> Result<String, String> {
     if let Some(spec) = implementation.strip_prefix("Temper.Interop.binary_entry(") {
         let field = spec
             .strip_prefix(':')
