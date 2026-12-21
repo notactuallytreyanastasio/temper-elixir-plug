@@ -790,6 +790,16 @@
       "to_change_id": "df2ae2c2-b9b7-4abf-98f1-311f6806c89d",
       "weight": 1.0
     },
+    "1132bf7db0e790b08809": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:52:58.373321598+00:00",
+      "edge_id": "1132bf7db0e790b08809",
+      "edge_type": "leads_to",
+      "from_change_id": "ec2e21ec-d2de-4b5b-ad60-2ba6264c8158",
+      "rationale": "Extend early responses to an authenticated request pipeline",
+      "to_change_id": "0fd5cc11-c75d-4fc0-b3e9-622e6192f7b4",
+      "weight": 1.0
+    },
     "113f23960f5d229ba701": {
       "author": "Codex",
       "created_at": "2026-12-21T00:52:54.189748516+00:00",
@@ -3398,6 +3408,16 @@
       "from_change_id": "13673664-6def-415a-83c3-482d23a22b46",
       "rationale": "Short matching POST remains more expensive than upstream",
       "to_change_id": "b21c4f49-7f61-4cc0-a4a7-27f69af0b4b0",
+      "weight": 1.0
+    },
+    "4c488082c8a105acec8e": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:52:57.351883480+00:00",
+      "edge_id": "4c488082c8a105acec8e",
+      "edge_type": "leads_to",
+      "from_change_id": "8a17e48f-f11c-4155-a18f-746a62f30e32",
+      "rationale": "Exercise both framing modes and observe read timing",
+      "to_change_id": "e2ebca33-67aa-4509-8891-295a2dba64bf",
       "weight": 1.0
     },
     "4c67865ee409d6d5db4c": {
@@ -9050,6 +9070,16 @@
       "to_change_id": "5e5375c7-1cc4-4ecc-b9af-af9e00dc6f4d",
       "weight": 1.0
     },
+    "cc87a9c64d5f8dd1d12b": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:52:57.674388964+00:00",
+      "edge_id": "cc87a9c64d5f8dd1d12b",
+      "edge_type": "leads_to",
+      "from_change_id": "e2ebca33-67aa-4509-8891-295a2dba64bf",
+      "rationale": "Confirm effects and transport reuse",
+      "to_change_id": "ec2e21ec-d2de-4b5b-ad60-2ba6264c8158",
+      "weight": 1.0
+    },
     "cc917d9f59e9999de72a": {
       "author": "Codex",
       "created_at": "2026-12-20T11:33:08.171830444+00:00",
@@ -12121,6 +12151,19 @@
       "status": "completed",
       "title": "Separate halt from response lifecycle guards and inline only complete literal bodies",
       "updated_at": "2026-12-19T23:46:06.395198514+00:00"
+    },
+    "0fd5cc11-c75d-4fc0-b3e9-622e6192f7b4": {
+      "author": "Codex",
+      "change_id": "0fd5cc11-c75d-4fc0-b3e9-622e6192f7b4",
+      "created_at": "2026-12-21T04:52:58.210820663+00:00",
+      "description": "Require Plug.BasicAuth on a separate controlled route after SSL. Compare absent, malformed, rejected and accepted authorization, challenge headers, redirect precedence, and application read and delivery effects with Expect across both protocols.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Exercise basic authentication before reading proxy upload bodies",
+      "updated_at": "2026-12-21T04:52:58.210820663+00:00"
     },
     "105005a7-d07b-4c27-9e9a-e2de62a66cb3": {
       "author": "Codex",
@@ -19692,9 +19735,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Compare Expect 100-continue at redirect and upload endpoints",
-      "updated_at": "2026-12-21T04:49:36.525205421+00:00"
+      "updated_at": "2026-12-21T04:52:57.865387993+00:00"
     },
     "8a431323-3f42-466b-9d3a-bb6ce42b158a": {
       "author": "Codex",
@@ -24898,6 +24941,19 @@
       "title": "Exercise host-backed connections in a downstream Temper Plug pipeline",
       "updated_at": "2026-12-20T23:58:24.440105678+00:00"
     },
+    "e2ebca33-67aa-4509-8891-295a2dba64bf": {
+      "author": "Codex",
+      "change_id": "e2ebca33-67aa-4509-8891-295a2dba64bf",
+      "created_at": "2026-12-21T04:52:57.177041418+00:00",
+      "description": "Check known and unknown lengths with POST and PATCH. Discard the outstanding HTTP/1.1 socket after 307. Require NO_ERROR on the HTTP/2 stream and reuse its connection. The test client replenishes connection credit after consuming echoes because the extended sequence exceeded 65535 bytes and timed out against upstream.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Hold back the entire upload until the secure handler requests it",
+      "updated_at": "2026-12-21T04:52:57.177041418+00:00"
+    },
     "e32b72b5-3c2e-4898-84a3-63a0a478108f": {
       "author": "Codex",
       "change_id": "e32b72b5-3c2e-4898-84a3-63a0a478108f",
@@ -25468,6 +25524,20 @@
       "status": "completed",
       "title": "Match two literal strings in function heads for lazy callback dispatch",
       "updated_at": "2026-12-20T02:34:15.173017027+00:00"
+    },
+    "ec2e21ec-d2de-4b5b-ad60-2ba6264c8158": {
+      "author": "Codex",
+      "change_id": "ec2e21ec-d2de-4b5b-ad60-2ba6264c8158",
+      "created_at": "2026-12-21T04:52:57.515794806+00:00",
+      "description": "4 upstream, 6 precompiled and 23 production Mix checks passed with pinned cached builds. The additional 144 final responses bring replay coverage to 288, plus 48 interim Continue responses. Delivery follows the interim reply and exact payloads and follow-up reads match. No full release suite run.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "53808089f320bbe49c0bbcfbfad5c34e3d97da3c"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "48 withheld uploads redirect directly and get Continue only during secure replay",
+      "updated_at": "2026-12-21T04:52:58.038311840+00:00"
     },
     "ec69249e-d8ca-4825-b118-a24559fba4d7": {
       "author": "Codex",
