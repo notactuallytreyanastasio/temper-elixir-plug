@@ -204,7 +204,7 @@ archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
 loads the compiled middleware application and runs its 188 generated tests
 plus five [connected order client checks](order_client_cases.exs),
-four [response delivery checks](order_delivery_cases.exs),
+six [response delivery checks](order_delivery_cases.exs),
 one [idempotency key check](key_policy_cases.exs),
 three [order search checks](order_search_cases.exs),
 four [order form checks](order_form_cases.exs),
@@ -251,7 +251,7 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 190 tests include the same five order client checks, four response delivery checks, one idempotency key check,
+status overrides for 418 and 998. Its 192 tests include the same five order client checks, six response delivery checks, one idempotency key check,
 three order search checks, four order form checks, one order submission check, eight order state checks, two generated conditional order tests, one generated response counter test, three attachment lifecycle checks, four job actor checks, two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
@@ -2434,9 +2434,40 @@ Upstream, host and native together handle **408 final responses and
 
 ### Recovering file and chunk responses
 
-The [adapter checks](order_delivery_cases.exs) run GET and HEAD with two
+The [Temper order client](order_client/main.temper) chooses the response
+and calls the [connected HTTP methods](order_client/http/main.temper).
+The listener supplies a trusted file path. The request selects only a
+mode. The generated client calls Plug through four additional typed method
+captures. [Contract tests](order_contracts.exs) check the resulting BEAM
+signatures in each profile.
+
+| Mode | Plug operation | GET result for the six-byte fixture |
+| --- | --- | --- |
+| `response` | `send_resp/3` | 200 and `initial` |
+| `file` | `send_file/3` | 200 and the entire file |
+| `tail` | `send_file/5` | 206 and `80 02 03` from offset three |
+| `range` | `send_file/5` | 206 and `ff 01 80` from offset one |
+| `chunks` | `send_chunked/2` then the supplied writer | 200 and two binary chunks |
+| Unknown mode | `send_resp/3` | 404 and `unknown export` |
+
+The [Elixir harness](order_delivery_inputs.exs) supplies the binary chunk
+writer. The [upstream comparison](order_reference.ex) selects the Plug
+operations independently. Six direct GET and HEAD cases cover ordinary
+responses, tails and unknown modes. Non-file cases receive a missing path
+and a writer that fails if invoked in the adapter tests.
+
+**Why specify a length for the last record?** Plug.Test reads to EOF
+with `send_file/4`. Six additional adapter checks compare offsets 0, 3 and
+5 on GET and HEAD using that connected method directly. Pinned
+plug_cowboy expands `:all` to the full file size even at a nonzero offset.
+At offset three the live HEAD check observed Content-Length 6 instead of
+3. The client therefore uses `send_file/5` with an explicit count for both
+slices of the fixed six-byte export. The low-level binding preserves
+Plug's behavior.
+
+The [adapter checks](order_delivery_cases.exs) also run GET and HEAD with two
 chunks, a complete six-byte binary file and a three-byte range beginning at
-offset one. The first 22 cases test failures. Each retry starts from an
+offset one. A further 22 cases test failures. Each retry starts from an
 immutable connection saved before the failed registration or delivery.
 
 | Failure | Callbacks observed | Result before retry |
@@ -2495,7 +2526,7 @@ notifications. This makes the ordering deterministic without sleeps.
 | Other request and sender | Neither receives a sent notification or response | Neither receives a sent notification or response |
 | Caller | Returned connection keeps the other owner and the callback's status and headers | Raises `ArgumentError` |
 
-All 46 adapter inputs run in both side-by-side consumers and the packaged
+All 58 adapter inputs run in both side-by-side consumers and the packaged
 replacement. The eight successful swaps also run over Cowboy. The hook
 supplies a test adapter, but the original socket still receives the
 response. GET receives `callback` for ordinary sends and the original
@@ -2503,8 +2534,8 @@ binary bytes for chunks, files and ranges. HEAD receives no body.
 Ranges retain status 206 and the other sends use 201.
 
 Each of the eight combinations of listener adapter, protocol and TLS
-setting receives 38 requests per implementation. Across upstream Plug,
-generated host and native builds this adds **912 live responses**,
+setting receives 44 requests per implementation. Across upstream Plug,
+generated host and native builds this adds **1,056 live responses**,
 separate from the order gate counts above.
 
 ### Order search over Cowboy
