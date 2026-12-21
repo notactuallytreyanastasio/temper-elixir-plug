@@ -72,6 +72,10 @@ defmodule Consumer.OrderBookTest do
     compare_conditions(Consumer.OrderBookInputs.retries())
   end
 
+  test "parser and validation errors take precedence over stale conditions" do
+    compare_conditions(Consumer.OrderBookInputs.precedence())
+  end
+
   defp compare_conditions(rows) do
     table = OrderBook.new()
 
@@ -82,9 +86,8 @@ defmodule Consumer.OrderBookTest do
       assert result === request(@reference, table, method, "C", body, headers)
       expected = if method == "HEAD", do: "", else: message
       assert {^status, fields, ^expected} = result
-      effective = Consumer.OrderBookInputs.effective_method(method, body)
-      assert Enum.filter(fields, &(elem(&1, 0) == "x-effective-method")) ==
-               [{"x-effective-method", effective}]
+      effective = for {"x-effective-method", value} <- fields, do: value
+      assert effective == Consumer.OrderBookInputs.effective_methods(method, body)
       Consumer.OrderBookInputs.remember(tags, name, fields)
     end)
   end

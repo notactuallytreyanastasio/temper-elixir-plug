@@ -508,6 +508,7 @@ defmodule NetOrderTest do
         %{
           "GET" => :get,
           "HEAD" => :head,
+          "OPTIONS" => :options,
           "PUT" => :put,
           "PATCH" => :patch,
           "POST" => :post,
@@ -544,18 +545,19 @@ defmodule NetOrderTest do
     for {id, rows} <- [
           {"edit", OrderBookInputs.conditional()},
           {"cache", OrderBookInputs.cache()},
-          {"retry", OrderBookInputs.retries()}
+          {"retry", OrderBookInputs.retries()},
+          {"precedence", OrderBookInputs.precedence()}
         ] do
       Enum.reduce(rows, %{}, fn {_, method, form, condition, status, message, name}, tags ->
         headers = OrderBookInputs.condition(condition, tags)
         expected = if method == "HEAD", do: "", else: message
         assert {^status, fields, ^expected} = exchange(base <> id, method, form, headers)
-        effective = OrderBookInputs.effective_method(method, form)
+        effective = OrderBookInputs.effective_methods(method, form)
         assert {"x-order-audit", id} in fields
-        assert {"x-effective-method", effective} in fields
+        assert (for {"x-effective-method", value} <- fields, do: value) == effective
         assert trace(observer) == [
                  {:request, id, method},
-                 {:reply, id, status, [id], [effective]}
+                 {:reply, id, status, [id], effective}
                ]
 
         OrderBookInputs.remember(tags, name, fields)

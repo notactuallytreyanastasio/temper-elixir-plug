@@ -814,10 +814,13 @@ defmodule CowboyHTTPTest do
     {retries, {next, _}} =
       conditional_trace(implementation, next, clients, "E", Consumer.OrderBookInputs.retries())
 
+    {errors, {next, _}} =
+      conditional_trace(implementation, next, clients, "F", Consumer.OrderBookInputs.precedence())
+
     {edits, {next, tags}} =
       conditional_trace(implementation, next, clients, "C", Consumer.OrderBookInputs.conditional())
 
-    trace ++ cache ++ retries ++ edits ++ competing_notes(implementation, next, clients, tags)
+    trace ++ cache ++ retries ++ errors ++ edits ++ competing_notes(implementation, next, clients, tags)
   end
 
   defp conditional_trace(implementation, states, clients, id, requests) do
@@ -831,9 +834,8 @@ defmodule CowboyHTTPTest do
       send = elem(clients, client)
       {fields, bytes, next} = send.(method, path, headers, body, status, elem(states, client))
       tags = Consumer.OrderBookInputs.remember(tags, name, fields)
-      effective = Consumer.OrderBookInputs.effective_method(method, body)
-      assert Enum.filter(fields, &(elem(&1, 0) == "x-effective-method")) ==
-               [{"x-effective-method", effective}]
+      effective = for {"x-effective-method", value} <- fields, do: value
+      assert effective == Consumer.OrderBookInputs.effective_methods(method, body)
       response = order_response(fields, bytes, method, label, status, message, [])
       {response, {put_elem(states, client, next), tags}}
     end)

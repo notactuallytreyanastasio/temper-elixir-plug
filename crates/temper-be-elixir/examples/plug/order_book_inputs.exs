@@ -106,10 +106,44 @@ defmodule Consumer.OrderBookInputs do
     ]
   end
 
-  # Expected routing for the fixed forms in the conditional workflows.
-  def effective_method("POST", "_method=DELETE"), do: "DELETE"
-  def effective_method("POST", "_method=PATCH&note=one"), do: "PATCH"
-  def effective_method(method, _), do: method
+  # Start with a real stale tag. Every rejected write is followed by a
+  # read on the other connection, then the current tag must still work.
+  def precedence do
+    conflict = {:both, :tea, :hot}
+    read = {0, "GET", "", nil, 200, "2: hot", :hot}
+
+    [
+      {0, "POST", "note=tea", nil, 201, "1: tea", :tea},
+      {1, "PUT", "note=hot", :tea, 200, "2: hot", nil},
+      read,
+      {1, "POST", "_method=DELETE&note=%FF", conflict, 400, "invalid form", nil},
+      read,
+      {1, "PATCH", "note=%FF", conflict, 400, "invalid form", nil},
+      read,
+      {1, "OPTIONS", "", conflict, 405, "unsupported", nil},
+      read,
+      {1, "POST", "note=duplicate", conflict, 409, "already exists", nil},
+      read,
+      {1, "PATCH", "note=", conflict, 422, "expected note", nil},
+      read,
+      {1, "PUT", "note[]=nested", conflict, 422, "expected note", nil},
+      read,
+      {1, "POST", "_method=PATCH", conflict, 422, "expected note", nil},
+      read,
+      {1, "POST", "_method=PATCH&note=one", conflict, 412, "stale", nil},
+      read,
+      {1, "POST", "_method=PATCH&note=one", :hot, 200, "3: hot\none", nil},
+      {0, "GET", "", nil, 200, "3: hot\none", :final}
+    ]
+  end
+
+  # Parser errors precede registration of the effective-method callback.
+  def effective_methods("POST", "_method=DELETE&note=%FF"), do: []
+  def effective_methods("PATCH", "note=%FF"), do: []
+  def effective_methods("POST", "_method=DELETE"), do: ["DELETE"]
+  def effective_methods("POST", "_method=PATCH"), do: ["PATCH"]
+  def effective_methods("POST", "_method=PATCH&note=one"), do: ["PATCH"]
+  def effective_methods(method, _), do: [method]
 
   def condition({:both, required, excluded}, tags),
     do: condition(required, tags) ++ condition({:none, excluded}, tags)
