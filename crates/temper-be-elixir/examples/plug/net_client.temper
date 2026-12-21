@@ -1,4 +1,4 @@
-let { NetRequest, NetResponse } = import("std/net");
+let { NetRequest, NetResponse, getIfNoneMatch } = import("std/net");
 
 export class Exchange(
   public getStatus: Int,
@@ -40,6 +40,18 @@ export let readOrder(url: String): Promise<OrderReply> {
   async { (): GeneratorResult<Empty> extends GeneratorFn =>
     do {
       let response: NetResponse = await new NetRequest(url).send();
+      let body = await response.bodyContent;
+      result.complete(new OrderReply(response.status, body));
+    } orelse result.breakPromise();
+  }
+  result.promise
+}
+
+export let revalidateOrder(url: String, validator: String): Promise<OrderReply> {
+  let result = new PromiseBuilder<OrderReply>();
+  async { (): GeneratorResult<Empty> extends GeneratorFn =>
+    do {
+      let response: NetResponse = await getIfNoneMatch(url, validator);
       let body = await response.bodyContent;
       result.complete(new OrderReply(response.status, body));
     } orelse result.breakPromise();

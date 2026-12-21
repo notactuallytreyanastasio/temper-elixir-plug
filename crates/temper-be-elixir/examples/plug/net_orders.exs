@@ -500,8 +500,8 @@ defmodule NetOrderTest do
            }
   end
 
-  # std/net cannot set conditional headers. Use an independent HTTP client
-  # to test the public wire contract against both packaged Plug builds.
+  # Keep an independent client for response validators, writes and HEAD.
+  # Replay supported conditional reads with the generated client below.
   defp request(url, verb, body, headers) do
     method =
       Map.fetch!(
@@ -559,6 +559,13 @@ defmodule NetOrderTest do
                  {:request, id, method},
                  {:reply, id, status, [id], effective}
                ]
+
+        if method == "GET" and match?([{"if-none-match", _}], headers) do
+          [{"if-none-match", validator}] = headers
+          assert {%OrderReply{status: ^status, body: ^expected}, _} =
+                   poll(Client.revalidate_order(%{}, base <> id, validator))
+          assert trace(observer) == read_events(id, status)
+        end
 
         OrderBookInputs.remember(tags, name, fields)
       end)
