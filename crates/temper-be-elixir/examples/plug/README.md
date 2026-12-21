@@ -32,6 +32,7 @@ archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
 loads the compiled middleware application and runs its 186 generated tests
 plus five [connected order client checks](order_client_cases.exs),
+one [idempotency key check](key_policy_cases.exs),
 three [order search checks](order_search_cases.exs),
 four [order form checks](order_form_cases.exs),
 one [order submission check](order_submission_cases.exs),
@@ -75,7 +76,7 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 179 tests include the same five order client checks,
+status overrides for 418 and 998. Its 180 tests include the same five order client checks, one idempotency key check,
 three order search checks, four order form checks, one order submission check, five order state checks, three attachment lifecycle checks, four job actor checks, two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
@@ -2091,6 +2092,28 @@ Each build covers three stores, two schemes and two starting protocols.
 Each 24-request run opens 12 connections across ten writes, one expiry and
 the final reads. The cart handler is Elixir consumer code. The generated
 package supplies the Plug session, connection and router APIs it calls.
+
+## Validating idempotency keys
+
+The [gate](key_policy/gate/main.temper) imports `check` and `Decision`
+from [its library root](key_policy/main.temper) with `import("..")`.
+It reads the method and header values through the order client's HTTP
+adapter. The root decides whether to accept the request. This example
+validates headers only. It does not store keys or replay responses.
+
+| Method | Idempotency-Key | Status | Body |
+| --- | --- | ---: | --- |
+| POST or PATCH | Missing | 400 | missing key |
+| POST or PATCH | One empty value | 400 | empty key |
+| POST or PATCH | Repeated, including identical values | 400 | duplicate key |
+| POST or PATCH | One nonempty value | 202 | saved |
+| PUT or GET | Any | 202 | saved |
+| HEAD | Any | 202 | Empty |
+
+The [consumer test](key_policy_cases.exs) compares 35 inputs per build
+with an Elixir policy running on upstream Plug. It checks the complete
+response and halt flag, observes the save step only on accepted requests
+and verifies one before-send callback per request in execution order.
 
 ## Calling Plug from Temper
 

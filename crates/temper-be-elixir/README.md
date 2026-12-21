@@ -167,9 +167,13 @@ result types and implement any required integer wrapping themselves.
 
 Directory modules can export functions, immutable scalar values and
 immutable classes.
-The compiler emits the dependencies before the root in `lib/main.ex`.
-The root calls each dependency with top-level expression statements once
-per `temper_main/0` run in frontend order. Loading the file is silent.
+The compiler emits modules in frontend order in `lib/main.ex`. A nested
+client can import its own library root with `import("..")`. In this case
+the root must satisfy the same export and initialization restrictions as
+other dependencies. The [Plug key gate](examples/plug/README.md#validating-idempotency-keys)
+calls a root function returning an immutable decision struct.
+Each `temper_main/0` run executes top-level expressions once per module.
+Dependencies run before the root and clients importing the root run after it. Loading the file is silent.
 For example, when two handlers import a shared formatter, its setup runs
 once before either handler starts, even across several requests in the run.
 Calling a handler directly from Elixir skips the program entry point.
