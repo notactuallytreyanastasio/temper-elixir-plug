@@ -6820,6 +6820,16 @@
       "to_change_id": "7bc7e180-2a1f-4e91-a2c2-e2352e8c2d34",
       "weight": 1.0
     },
+    "963058646972e0ac7448": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:55:51.716645095+00:00",
+      "edge_id": "963058646972e0ac7448",
+      "edge_type": "leads_to",
+      "from_change_id": "eb91b7d1-5ebf-4c44-a7d4-51562f445c05",
+      "rationale": "Confirm headers and delivery count",
+      "to_change_id": "b6a7a754-7a1b-4876-bd54-1830be409910",
+      "weight": 1.0
+    },
     "966ac0fd5e695d5c1cd2": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T23:27:53.871510672+00:00",
@@ -9570,6 +9580,16 @@
       "to_change_id": "fe7d1694-cd10-4f82-8c14-e29ecb37b38e",
       "weight": 1.0
     },
+    "d8cdbea9191c38827a40": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:55:51.428275111+00:00",
+      "edge_id": "d8cdbea9191c38827a40",
+      "edge_type": "leads_to",
+      "from_change_id": "0fd5cc11-c75d-4fc0-b3e9-622e6192f7b4",
+      "rationale": "Separate SSL, authentication and read effects",
+      "to_change_id": "eb91b7d1-5ebf-4c44-a7d4-51562f445c05",
+      "weight": 1.0
+    },
     "d92908186e683846a3b3": {
       "author": "Codex",
       "created_at": "2026-12-20T23:28:11.735819093+00:00",
@@ -10098,6 +10118,16 @@
       "from_change_id": "a95429e4-6234-4589-aa31-f107874cdb73",
       "rationale": "Make success ordering explicit in portable code",
       "to_change_id": "6a012755-3ab4-438c-8d53-91fda03c0090",
+      "weight": 1.0
+    },
+    "e3c1783b1f4bc34ebb7b": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:55:52.276068823+00:00",
+      "edge_id": "e3c1783b1f4bc34ebb7b",
+      "edge_type": "leads_to",
+      "from_change_id": "b6a7a754-7a1b-4876-bd54-1830be409910",
+      "rationale": "Use the expanded behavior suite to retire handwritten policy",
+      "to_change_id": "4dc2edd3-0293-413a-871f-59f9f77d58bb",
       "weight": 1.0
     },
     "e4316dd71daa9455847f": {
@@ -12161,9 +12191,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Exercise basic authentication before reading proxy upload bodies",
-      "updated_at": "2026-12-21T04:52:58.210820663+00:00"
+      "updated_at": "2026-12-21T04:55:51.861621700+00:00"
     },
     "105005a7-d07b-4c27-9e9a-e2de62a66cb3": {
       "author": "Codex",
@@ -15946,6 +15976,19 @@
       "status": "completed",
       "title": "Compare local generic class declarations after frontend type checks",
       "updated_at": "2026-12-20T15:51:08.504026277+00:00"
+    },
+    "4dc2edd3-0293-413a-871f-59f9f77d58bb": {
+      "author": "Codex",
+      "change_id": "4dc2edd3-0293-413a-871f-59f9f77d58bb",
+      "created_at": "2026-12-21T04:55:52.135278213+00:00",
+      "description": "Replace tag membership in static.ex with typed portable policy. Preserve Plug 1.18.1 behavior for repeated fields, comma lists, weak and wildcard inputs, and custom generated tags. Validate binding signatures and test the generated implementations against pinned Plug.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Move static If-None-Match selection into Temper with exact header behavior",
+      "updated_at": "2026-12-21T04:55:52.135278213+00:00"
     },
     "4df9dff1-6eed-4333-b770-03dd8d18ba69": {
       "author": "Codex",
@@ -22390,6 +22433,20 @@
       "title": "Cover generic class wrappers that return the wrapped host connection",
       "updated_at": "2026-12-21T03:14:10.423629386+00:00"
     },
+    "b6a7a754-7a1b-4876-bd54-1830be409910": {
+      "author": "Codex",
+      "change_id": "b6a7a754-7a1b-4876-bd54-1830be409910",
+      "created_at": "2026-12-21T04:55:51.572076222+00:00",
+      "description": "4 reference, 6 precompiled and 23 production Mix tests passed with cached dependencies and rebuilt consumer router. Added 216 final and 24 interim responses. The valid password includes a colon. No full suite run. Basic access and challenge are Temper, binary parsing and encoding remain in the Elixir adapter and secure comparison stays in Plug.Crypto.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "3fc9fe038bc34ca3ca207c1134f723ab220fdec5"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "120 rejected uploads avoided reads across all three Cowboy builds",
+      "updated_at": "2026-12-21T04:55:51.992653654+00:00"
+    },
     "b6c376c3-bd94-48a4-9bdf-cd9b78c18de6": {
       "author": "Codex",
       "change_id": "b6c376c3-bd94-48a4-9bdf-cd9b78c18de6",
@@ -25483,6 +25540,19 @@
       "status": "completed",
       "title": "Early custom parser responses match Cowboy across three builds and two transports",
       "updated_at": "2026-12-20T19:28:09.664179899+00:00"
+    },
+    "eb91b7d1-5ebf-4c44-a7d4-51562f445c05": {
+      "author": "Codex",
+      "change_id": "eb91b7d1-5ebf-4c44-a7d4-51562f445c05",
+      "created_at": "2026-12-21T04:55:51.287565374+00:00",
+      "description": "A dedicated loopback mount uses fixture credentials. Withhold the payload through redirect and five classes of 401. Observe read timing at 100 and require one delivery plus a fresh challenge on a subsequent credential-free request.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Exercise Basic Auth between SSL forwarding and upload consumption",
+      "updated_at": "2026-12-21T04:55:51.287565374+00:00"
     },
     "eb99e03b-059d-413b-8603-ba2cd204a1ad": {
       "author": "Codex",
