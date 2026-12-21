@@ -38,3 +38,24 @@ test("producer reads stop at the failed write and the next export starts fresh")
   assert(writeExportChunks<Int, Int>(0, 1, produce, failed, write) == 1);
   assert(pulls.length == 4 && pulls[3] == 0);
 }
+
+test("inline producers observe earlier calls and stop before the next read") {
+  let pulls = [99].toListBuilder();
+  let failed(reply: Int): Boolean { reply < 0 }
+  let write(current: Int, part: Int): Int {
+    if (part == 1) { -7 } else { current + part }
+  }
+  let rejected = writeExportChunks<Int, Int>(0, 4, fn (index: Int): Int {
+    pulls.add(index);
+    index
+  }, failed, write);
+  assert(rejected == -7);
+  assert(pulls.length == 3 && pulls[1] == 0 && pulls[2] == 1);
+  let resumed = writeExportChunks<Int, Int>(0, 2, fn (index: Int): Int {
+    let part = pulls.length;
+    pulls.add(index);
+    part
+  }, failed, write);
+  assert(resumed == 7);
+  assert(pulls.length == 5 && pulls[3] == 0 && pulls[4] == 1);
+}
