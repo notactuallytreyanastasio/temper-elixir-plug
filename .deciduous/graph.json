@@ -950,6 +950,16 @@
       "to_change_id": "9d02131b-913d-4949-9e93-4bc54ea13e3a",
       "weight": 1.0
     },
+    "186ede68b426e67078c9": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:08:26.098011014+00:00",
+      "edge_id": "186ede68b426e67078c9",
+      "edge_type": "leads_to",
+      "from_change_id": "6a26cd97-ddec-4cdd-9095-ae5090cef846",
+      "rationale": "Reuse the module with another real caller while broadening input and error coverage.",
+      "to_change_id": "bf5d4608-e159-40e8-9a58-38852804f6b9",
+      "weight": 1.0
+    },
     "1883ce7dfac977755f15": {
       "author": "Codex",
       "created_at": "2026-12-20T02:07:41.316662840+00:00",
@@ -4290,6 +4300,16 @@
       "to_change_id": "ba6e33b7-9a28-47f0-b43a-764c947cea30",
       "weight": 1.0
     },
+    "73a05cad454df31b9b0a": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:08:08.777106636+00:00",
+      "edge_id": "73a05cad454df31b9b0a",
+      "edge_type": "leads_to",
+      "from_change_id": "8aceab28-82ec-4444-9c97-499bc2a60dfc",
+      "rationale": "The order policy can import the typed HTTP operations from a separate directory.",
+      "to_change_id": "54372810-3114-4f31-b6f0-e37d3a3082df",
+      "weight": 1.0
+    },
     "73db16878aadd3282045": {
       "author": "Codex",
       "created_at": "2026-12-20T04:08:20.916575350+00:00",
@@ -6668,6 +6688,16 @@
       "from_change_id": "b41ca08b-c2f8-4417-893c-865ffc4852de",
       "rationale": "Cover failures within the delivery process",
       "to_change_id": "426d541d-46db-45e7-a925-3e2e91cb5c40",
+      "weight": 1.0
+    },
+    "b1087713606c461c3afb": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:08:25.439373597+00:00",
+      "edge_id": "b1087713606c461c3afb",
+      "edge_type": "leads_to",
+      "from_change_id": "54372810-3114-4f31-b6f0-e37d3a3082df",
+      "rationale": "Checked the extracted module against the same adapter and transport expectations.",
+      "to_change_id": "6a26cd97-ddec-4cdd-9095-ae5090cef846",
       "weight": 1.0
     },
     "b1295892577a8d8525fc": {
@@ -13789,6 +13819,20 @@
       "title": "Compare upload cleanup after multipart parsing fails partway through a request",
       "updated_at": "2026-12-20T19:08:24.914653557+00:00"
     },
+    "54372810-3114-4f31-b6f0-e37d3a3082df": {
+      "author": "Codex",
+      "change_id": "54372810-3114-4f31-b6f0-e37d3a3082df",
+      "created_at": "2026-12-21T00:08:08.609947602+00:00",
+      "description": "The compiler resolves captures relative to their declaring directory even for a dot work root. For connected classes accept private immutable fields, unbounded class type parameters, simple list values and required non-bubbling callbacks. Keep ordinary imported classes under the existing layout checks. Reject mutable wrappers, incompatible types and escaping callbacks needing a heap.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "a1a607401ee02ea39c39ac3b41ff2dc9304ecfd8"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Import immutable host classes without sharing mutable state between modules",
+      "updated_at": "2026-12-21T00:08:08.609947602+00:00"
+    },
     "543c4de4-f8a9-468c-afd6-431167a9bfca": {
       "author": "Codex",
       "change_id": "543c4de4-f8a9-468c-afd6-431167a9bfca",
@@ -14921,6 +14965,20 @@
       "status": "completed",
       "title": "Separate portable send ordering from native adapter and owner operations",
       "updated_at": "2026-12-19T23:57:44.736675073+00:00"
+    },
+    "6a26cd97-ddec-4cdd-9095-ae5090cef846": {
+      "author": "Codex",
+      "change_id": "6a26cd97-ddec-4cdd-9095-ae5090cef846",
+      "created_at": "2026-12-21T00:08:25.284193285+00:00",
+      "description": "The imported class and two functions ran 352 host Mix and 159 native Mix checks. Both Cowboy suites passed all 408 order responses and 12 Early Hints. The two-caller CLI fixture exercises lists of Int and a String callback, and tests reject wrong signatures, mutable state and missing local files. All 22 targeted CLI and 17 frontend IR tests passed, as did Clippy and formatting. The shared inventory retained 80 dual passes, two host-specific, one IR-only and 11 gaps.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "e4eef7afb9a1b63d6c22deeffe09be127affd5f0"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "A separate HTTP module passes the real order pipeline checks",
+      "updated_at": "2026-12-21T00:08:25.772787690+00:00"
     },
     "6a5311a2-bae7-4364-bde5-fdbf78a10a08": {
       "author": "Codex",
@@ -16743,9 +16801,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Share typed Plug connection methods across Temper directory modules",
-      "updated_at": "2026-12-21T00:03:16.629317944+00:00"
+      "updated_at": "2026-12-21T00:08:25.597953200+00:00"
     },
     "8af692d9-4dba-4da5-b305-5ec9f4ec0f71": {
       "author": "Codex",
@@ -19301,6 +19359,19 @@
       "status": "completed",
       "title": "Substitute scalar arguments through private one-return factories using the verified layout",
       "updated_at": "2026-12-20T15:30:21.214924968+00:00"
+    },
+    "bf5d4608-e159-40e8-9a58-38852804f6b9": {
+      "author": "Codex",
+      "change_id": "bf5d4608-e159-40e8-9a58-38852804f6b9",
+      "created_at": "2026-12-21T00:08:25.948051641+00:00",
+      "description": "Add an independent downstream Temper handler using the extracted HTTP module. Expand observable coverage to query parsing, repeated and nested values, malformed input, query length limits and state after a rejected request. Compare upstream with both generated consumers. Preserve the existing order contract.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Exercise the shared connection API from a second Temper request policy",
+      "updated_at": "2026-12-21T00:08:25.948051641+00:00"
     },
     "c0079cc6-f386-4189-ba74-01ec399e524d": {
       "author": "Codex",
