@@ -27,6 +27,7 @@ cp orders/temper.out/elixir/orders/lib/main.ex lib/orders.ex
 cp orders/temper.out/elixir/orders/test/main_test.exs test/orders_generated_test.exs
 # The gate imports its own library root and shares the order HTTP adapter.
 cp -R "$fixture/key_policy" policy
+echo '    export let name = "key-validation";' >policy/validation/config.temper.md
 cp -R "$fixture/order_client/http" policy/http
 echo '    export let name = "policy";' >policy/config.temper.md
 "${TEMPER:-temper}" build -w "$work/policy" -b elixir
@@ -125,7 +126,10 @@ defmodule Consumer.MixProject do
   use Mix.Project
 
   def project do
-    deps = [{:temper_middleware, path: System.fetch_env!("TEMPER_MIDDLEWARE")}]
+    deps = [
+      {:temper_middleware, path: System.fetch_env!("TEMPER_MIDDLEWARE")},
+      {:temper_key_validation, path: "policy/temper.out/elixir/key-validation"}
+    ]
     [app: :consumer, version: "0.1.0", deps: deps ++ sources(System.get_env("PLUG_SOURCES"))]
   end
 

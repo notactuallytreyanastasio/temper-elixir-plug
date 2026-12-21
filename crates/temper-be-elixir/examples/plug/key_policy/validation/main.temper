@@ -1,0 +1,13 @@
+export class Decision(public allowed: Boolean, public reason: String) {}
+
+export let validate(count: Int, key: String): Decision {
+  if (count == 0) {
+    new Decision(false, "missing key")
+  } else if (count > 1) {
+    new Decision(false, "duplicate key")
+  } else if (key == "") {
+    new Decision(false, "empty key")
+  } else {
+    new Decision(true, "")
+  }
+}

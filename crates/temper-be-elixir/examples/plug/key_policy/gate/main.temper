@@ -1,4 +1,5 @@
-let { check, Decision } = import("..");
+let { check } = import("..");
+let { Decision } = import("key-validation");
 let { Connection, halt } = import("../http");
 
 export let requireKey<C>(conn: C): C {
