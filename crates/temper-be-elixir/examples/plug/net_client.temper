@@ -30,3 +30,35 @@ export let exchange(url: String): Promise<Exchange> {
   }
   result.promise
 }
+
+// Each write finishes before the independent read of its committed result.
+export class OrderReply(public status: Int, public body: String?) {}
+export class Submission(public write: OrderReply, public read: OrderReply) {}
+
+export let readOrder(url: String): Promise<OrderReply> {
+  let result = new PromiseBuilder<OrderReply>();
+  async { (): GeneratorResult<Empty> extends GeneratorFn =>
+    do {
+      let response: NetResponse = await new NetRequest(url).send();
+      let body = await response.bodyContent;
+      result.complete(new OrderReply(response.status, body));
+    } orelse result.breakPromise();
+  }
+  result.promise
+}
+
+export let submitOrder(url: String, form: String): Promise<Submission> {
+  let result = new PromiseBuilder<Submission>();
+  async { (): GeneratorResult<Empty> extends GeneratorFn =>
+    do {
+      let request = new NetRequest(url);
+      request.post(form, "application/x-www-form-urlencoded");
+      let response: NetResponse = await request.send();
+      let body = await response.bodyContent;
+      let write = new OrderReply(response.status, body);
+      let read = await readOrder(url);
+      result.complete(new Submission(write, read));
+    } orelse result.breakPromise();
+  }
+  result.promise
+}
