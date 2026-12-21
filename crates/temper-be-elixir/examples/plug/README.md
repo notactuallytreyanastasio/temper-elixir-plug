@@ -1189,6 +1189,32 @@ Both clients verify the full replacement and its new tag after 204.
 | HTTP/1.1 | 6 | 6 | 48 |
 | HTTP/2 | 6 | 6 | 54 |
 
+### Proxy redirects over Cowboy
+
+The [loopback router](cowboy_router.ex) models two listeners with separate
+mounts. Only `/edge` enables forwarded host, scheme, port and client IP
+rewrites. The test client plays the trusted proxy. Production deployments
+must restrict access to trusted proxies and strip untrusted forwarded
+headers before adding their own.
+
+The [client](cowboy_http.exs) sends 20 requests on each connection.
+For GET, HEAD, POST and PATCH it sends a forwarded HTTP request, checks
+the redirect, then sends the HTTPS version on the same connection.
+Both paths retain their trailing slash or encoded slash and repeated
+query keys. POST and PATCH have empty request bodies.
+
+| Input | Observed result |
+| --- | --- |
+| Forwarded HTTP with port 8080 | GET and HEAD get 301, POST and PATCH get 307. Location uses the public host without port 8080. No HSTS or mount headers. |
+| Forwarded HTTPS | The mounted handler sees the public URL and first client IP. HSTS includes subdomains. HEAD reports the length of the suppressed response and sends no body. |
+| Forwarded port 8443 or invalid port | The URL includes 8443 or falls back to the default HTTPS port. |
+| Direct request with misleading forwarded values | HTTP redirects to localhost. TLS reports the loopback peer and localhost URL with the direct HSTS policy. |
+
+A final secure request checks that the direct request did not affect
+the next response. Plug 1.18.1 and the two replacement builds run over
+HTTP/1.1 and HTTP/2, cleartext and TLS. The **240 exchanges on 12
+connections** include 102 redirects and 138 mounted responses.
+
 ### Static files over Cowboy
 
 Each connection requests a full 18,432-byte binary, then HEAD, then a
