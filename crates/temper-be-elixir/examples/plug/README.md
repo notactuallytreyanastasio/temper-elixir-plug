@@ -202,7 +202,7 @@ compiler path supplied in `TEMPER`.
 It checks SHA-256 digests of nine Hex archives and the upstream source
 archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
-loads the compiled middleware application and runs its 188 generated tests
+loads the compiled middleware application and runs its 189 generated tests
 plus five [connected order client checks](order_client_cases.exs),
 eight [response delivery checks](order_delivery_cases.exs),
 one [idempotency key check](key_policy_cases.exs),
@@ -223,7 +223,7 @@ five [catalog checks](negotiation_cases.exs),
 two [saved search checks](search_pipeline_cases.exs),
 two [mounted application checks](mounted_pipeline_cases.exs),
 six [static file checks](static_pipeline_cases.exs),
-seven [range and validator checks](static_range_cases.exs),
+eight [range and validator checks](static_range_cases.exs),
 two [request correlation checks](correlation_pipeline_cases.exs),
 three [form workflows](form_pipeline_cases.exs),
 nine [error pipeline checks](error_pipeline_cases.exs),
@@ -253,11 +253,11 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 205 tests include the same five order client checks, eight response delivery checks, one idempotency key check,
+status overrides for 418 and 998. Its 206 tests include the same five order client checks, eight response delivery checks, one idempotency key check,
 three order search checks, four order form checks, one order submission check, eight order state checks, two generated conditional order tests, four generated chunk sequencing tests, one generated response counter test, three attachment lifecycle checks, four job actor checks, two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
-four route pipeline checks, five catalog checks, two saved search checks, two mounted application checks, thirteen static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, three session commit checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
+four route pipeline checks, five catalog checks, two saved search checks, two mounted application checks, fourteen static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, three session commit checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, twenty-two Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
@@ -1348,7 +1348,7 @@ for a timestamp change. These 336 exchanges bring static delivery to **1,152 exc
 on 36 connections**.
 
 The [adapter tests](static_range_cases.exs) exercise the same 86 requests
-plus eight EOF and 28 cache policy inputs per profile (122 total). A 304 skips
+plus eight EOF and 37 cache policy inputs per profile (131 total). A 304 skips
 the configured file headers callback and runs before-send once in
 `:set`. File responses run both callbacks and reach before-send in
 `:set_file`.
@@ -1358,6 +1358,20 @@ the before-send hook still observes 206. GET then raises `MatchError`
 with `{:error, :badarg}` and sends no notification. HEAD skips the read
 and sends one notification. These inverted ranges describe pinned
 Plug.Test behavior. They are excluded from live socket tests.
+
+#### Matching static validators
+
+The `plug_static` binding accepts an optional `match_etag` export with
+signature `(List<String>, String): Boolean`. The [Temper policy](src/static.temper)
+shares `staticExact` with the path filter. The generated code calls
+`Temper.Middleware.static_exact(validators, tag)` on the values returned
+by `get_req_header`. Older manifests retain the inline membership check.
+
+Plug 1.18.1 compares each complete field. In Plug.Test an exact tag in
+either of two If-None-Match fields triggers 304. A single comma-separated
+field containing that tag returns 200. Weak tags, a wildcard and a change
+in case also return 200 for the fixture's strong tag. These rules apply
+to Plug.Static. The catalog has its own conditional request policy.
 
 #### When an edit preserves size and modification time
 
@@ -1685,7 +1699,7 @@ pinned Cowboy 2.12 build.
 ### Downstream Mix dependency
 
 [The production Mix consumer](cowboy_mix.sh) runs the same six tests
-with a freshly compiled adapter and router. It also runs the seven range
+with a freshly compiled adapter and router. It also runs the eight range
 and validator checks against the packaged test adapter. It copies only the unmodified
 `mix.exs` and `lib` from plug_cowboy 2.7.4. Its dependency on Plug is
 still `{:plug, "~> 1.14"}`. The consumer selects the local implementation
@@ -3706,7 +3720,7 @@ default to `true` when Plug's configuration is absent.
 | --- | --- | --- |
 | Plug.Adapters.Cowboy | missingCowboy | Delegate eight legacy exports to an optional transport and warn on a missing package |
 | Plug.MIME | validMime | Call MIME directly and preserve the legacy warnings and deprecation metadata |
-| Plug.Static | staticPath, invalidStaticSegment, staticDelimiter, staticVariant, staticCache, staticRange | Probe file variants, invoke callbacks, read metadata and deliver via generated connection functions |
+| Plug.Static | staticPath, invalidStaticSegment, staticDelimiter, staticVariant, staticCache, staticExact, staticRange | Probe file variants, invoke callbacks, read metadata and deliver via generated connection functions |
 | Plug.Builder | compilePipeline | Register declarations, quote calls and guards, validate results and log halts |
 | Plug.Router | routeMethods, nestedRoute | Compile route clauses and callbacks, merge parameters, dispatch and emit telemetry |
 | Plug.Router.Utils | splitPath, routeSegment, routeHost | Build hygienic patterns, suffix guards and bindings, decode URI components and normalize methods |
