@@ -1,0 +1,18 @@
+let { Connection, halt } = import("../http");
+
+export let search<C>(conn: C): C {
+  let fetched = new Connection<C>(conn).fetchQuery(64);
+  let request = new Connection<C>(fetched);
+  let term = request.queryText("q");
+  if (term == null) {
+    if (request.hasQueryParam("q")) {
+      halt<C>(request.respond(422, "expected text"))
+    } else {
+      halt<C>(request.respond(400, "missing query"))
+    }
+  } else if (term == "") {
+    halt<C>(request.respond(400, "empty query"))
+  } else {
+    request.respond(200, term)
+  }
+}

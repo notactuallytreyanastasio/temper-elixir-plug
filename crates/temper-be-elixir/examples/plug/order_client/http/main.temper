@@ -2,6 +2,9 @@
 @connected
 export class Connection<C>(private conn: C) {
   public headers(key: String): List<String>;
+  public fetchQuery(limit: Int): C;
+  public hasQueryParam(key: String): Boolean;
+  public queryText(key: String): String?;
   public respond(status: Int, body: String): C;
   public beforeSend(callback: fn (C): C): C;
 }
