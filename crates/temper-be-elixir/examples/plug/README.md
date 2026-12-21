@@ -35,7 +35,7 @@ plus five [connected order client checks](order_client_cases.exs),
 three [order search checks](order_search_cases.exs),
 four [order form checks](order_form_cases.exs),
 one [order submission check](order_submission_cases.exs),
-four [order state checks](order_book_cases.exs),
+five [order state checks](order_book_cases.exs),
 two [request pipeline checks](request_pipeline_cases.exs),
 six [custom parser checks](parser_chain_cases.exs),
 nine [multipart pipeline checks](upload_pipeline_cases.exs),
@@ -73,8 +73,8 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 171 tests include the same five order client checks,
-three order search checks, four order form checks, one order submission check, four order state checks, two request pipeline checks,
+status overrides for 418 and 998. Its 172 tests include the same five order client checks,
+three order search checks, four order form checks, one order submission check, five order state checks, two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
 four route pipeline checks, five catalog checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, three session commit checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
@@ -2460,7 +2460,7 @@ appends, check revisions 2 through 17 and read back every note exactly once.
 
 #### Conditional order edits
 
-GET and successful creation return a strong ETag. Clients can use it
+GET, HEAD and successful creation return a strong ETag. Clients can use it
 in `If-Match` to protect edits. The fixture uses the existing
 [Temper matcher](src/negotiate.temper) in generated builds and an
 [independent Elixir matcher](reference_offers.exs) with upstream Plug.
@@ -2490,7 +2490,32 @@ and reads back only the winning edit.
 Each client pair runs 20 conditional requests and three exchanges for
 the overlapping edits, producing 276 additional final responses across
 four pairs and three implementations. Together with the original workflow
-that gives **588 live order state responses**.
+that gives 588 responses before the cache checks.
+
+#### Revalidating cached orders
+
+The [Temper transition](order_client/main.temper) uses GET to select
+the representation for HEAD. The connection still carries HEAD when
+the before-send callback runs. Plug suppresses the body and Cowboy
+reports the length the GET representation would have had, including
+the byte length of multibyte text.
+
+The [cache workflow](order_book_inputs.exs) captures real response tags
+and reuses them across requests from the two clients.
+
+| Input | Response |
+| --- | --- |
+| GET or HEAD with a matching weak or strong If-None-Match | 304 with the current ETag, no body, Content-Length or Transfer-Encoding |
+| Both conditions match on GET | 304 |
+| If-Match fails and If-None-Match matches | 412 because the strong precondition takes precedence |
+| PATCH or overridden DELETE excluded by If-None-Match | 412 with no change to the order |
+| HEAD with a stale tag after replacing tea with ☕ | 200 with the new ETag and a six-byte Content-Length |
+| GET with the old tag after deletion | 404 |
+| GET after recreating the same note with the same displayed revision | 200 with a fresh ETag |
+
+Each pair adds 26 requests, including eight 304 responses. Across four
+pairs and three implementations, the additional 312 responses bring the
+order state total to **900 live responses**.
 
 ## Compiling pipelines
 
