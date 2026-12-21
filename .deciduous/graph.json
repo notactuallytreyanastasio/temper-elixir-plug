@@ -7260,6 +7260,16 @@
       "to_change_id": "65374218-c0e1-49db-a87b-b72f47160720",
       "weight": 1.0
     },
+    "a0e1566daaf7818cb66f": {
+      "author": "Codex",
+      "created_at": "2026-12-21T05:12:47.313084486+00:00",
+      "edge_id": "a0e1566daaf7818cb66f",
+      "edge_type": "leads_to",
+      "from_change_id": "233f6690-34cd-4a4a-a17d-f27642bba089",
+      "rationale": "Exercise portable exclusion decisions on live sockets",
+      "to_change_id": "7aaf2c0e-70c1-44b8-93ed-9ac2eb36c22e",
+      "weight": 1.0
+    },
     "a0fe42023280dc1297ee": {
       "author": "Codex",
       "created_at": "2026-12-20T01:32:09.699095342+00:00",
@@ -7918,6 +7928,16 @@
       "from_change_id": "b4b443a2-414d-4402-8494-772e14fb4805",
       "rationale": "Check success, unsupported protocols, malformed responses and state gating",
       "to_change_id": "fe63c45d-6d86-4d36-acef-7d7d337152bb",
+      "weight": 1.0
+    },
+    "af64dffc6af3c5678482": {
+      "author": "Codex",
+      "created_at": "2026-12-21T05:12:46.680861966+00:00",
+      "edge_id": "af64dffc6af3c5678482",
+      "edge_type": "leads_to",
+      "from_change_id": "6f7d3104-bc28-4362-8149-b6002ae70947",
+      "rationale": "Check mixed terms and short-circuit effects",
+      "to_change_id": "233f6690-34cd-4a4a-a17d-f27642bba089",
       "weight": 1.0
     },
     "af67f3efb48fa0c0fc5f": {
@@ -9028,6 +9048,16 @@
       "from_change_id": "bbb582ba-90bd-4971-9640-71c3b23bd342",
       "rationale": "Seven affected declarations identified by BEAM inspection.",
       "to_change_id": "9729f740-2cdc-4b09-95f8-61fb0dd4b740",
+      "weight": 1.0
+    },
+    "c9d72146f9c9daa52d2f": {
+      "author": "Codex",
+      "created_at": "2026-12-21T05:12:46.343272810+00:00",
+      "edge_id": "c9d72146f9c9daa52d2f",
+      "edge_type": "leads_to",
+      "from_change_id": "37de3232-9113-465a-8b7e-28f17ba46528",
+      "rationale": "Upstream observations define host equality and callback order",
+      "to_change_id": "6f7d3104-bc28-4362-8149-b6002ae70947",
       "weight": 1.0
     },
     "c9d87ff6f1ab7c933a56": {
@@ -13513,6 +13543,20 @@
       "title": "Exercise 400, 408 and 413 through generated pipelines under both exception profiles",
       "updated_at": "2026-12-20T09:53:14.333165810+00:00"
     },
+    "233f6690-34cd-4a4a-a17d-f27642bba089": {
+      "author": "Codex",
+      "change_id": "233f6690-34cd-4a4a-a17d-f27642bba089",
+      "created_at": "2026-12-21T05:12:46.508055350+00:00",
+      "description": "190 interpreter, 190 host and 190 native generated tests passed. Each namespaced build passed 13 targeted adapter tests and the rebuilt Mix replacement passed 24 tests. Verified incorrect and legacy manifests through CLI, inspected Enum.any? output and confirmed callback error and delivery traces for 19 requests per profile. Full Rust integration and release suites outstanding.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "987585505842e615bb5c9a1624ff2a3a742e0c83"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "SSL policy and generic search pass interpreter, generated tests and Cowboy",
+      "updated_at": "2026-12-21T05:12:47.001124432+00:00"
+    },
     "2349cf97-b1f7-4988-8b87-81a61dd08d03": {
       "author": "Codex",
       "change_id": "2349cf97-b1f7-4988-8b87-81a61dd08d03",
@@ -14728,9 +14772,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Verify dynamic SSL exclusions and host resolution before porting list selection",
-      "updated_at": "2026-12-21T05:07:43.257227304+00:00"
+      "updated_at": "2026-12-21T05:12:46.850536128+00:00"
     },
     "381aa9d0-d18d-4124-ba87-9dc80730a30a": {
       "author": "Codex",
@@ -18239,6 +18283,19 @@
       "title": "Ask BEAM to inline private two-argument list constructors",
       "updated_at": "2026-12-20T08:58:45.024742635+00:00"
     },
+    "6f7d3104-bc28-4362-8149-b6002ae70947": {
+      "author": "Codex",
+      "change_id": "6f7d3104-bc28-4362-8149-b6002ae70947",
+      "created_at": "2026-12-21T05:12:46.167324311+00:00",
+      "description": "Mixed lists must not coerce atoms to strings. Plug.SSL compares the rewritten host before HSTS and redirect. Keep the arbitrary MFA provider at the boundary and preserve membership for older binding manifests. Direct non-bubbling predicates on local arguments lower to Enum.any? to preserve ordered short-circuit evaluation.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Keep host terms opaque and pass strict equality to the Temper SSL scan",
+      "updated_at": "2026-12-21T05:12:46.167324311+00:00"
+    },
     "6f81a274-c490-4aa3-872d-f0491f6a99ba": {
       "author": "Codex",
       "change_id": "6f81a274-c490-4aa3-872d-f0491f6a99ba",
@@ -18927,6 +18984,19 @@
       "status": "completed",
       "title": "Require typed generated connection operations for optional test client helpers",
       "updated_at": "2026-12-20T04:49:14.368026686+00:00"
+    },
+    "7aaf2c0e-70c1-44b8-93ed-9ac2eb36c22e": {
+      "author": "Codex",
+      "change_id": "7aaf2c0e-70c1-44b8-93ed-9ac2eb36c22e",
+      "created_at": "2026-12-21T05:12:47.146915404+00:00",
+      "description": "Use a controlled listener policy to compare explicit redirect origin, forwarded host changes, localhost versus an empty exclusion list, excluded HTTP and TLS responses, disabled HSTS and subsequent requests on both transports. Check mounted path and response headers across profiles.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Verify application-level SSL policy with a fixed redirect host and bypass list on Cowboy",
+      "updated_at": "2026-12-21T05:12:47.146915404+00:00"
     },
     "7ab36dfd-5306-4b39-a89d-c9a2f73294e8": {
       "author": "Codex",
