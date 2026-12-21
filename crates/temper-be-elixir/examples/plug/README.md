@@ -33,7 +33,7 @@ then runs local comparisons and four upstream variants. The default consumer
 loads the compiled middleware application and runs its 186 generated tests
 plus five [connected order client checks](order_client_cases.exs),
 three [order search checks](order_search_cases.exs),
-three [order form checks](order_form_cases.exs),
+four [order form checks](order_form_cases.exs),
 two [request pipeline checks](request_pipeline_cases.exs),
 six [custom parser checks](parser_chain_cases.exs),
 nine [multipart pipeline checks](upload_pipeline_cases.exs),
@@ -71,8 +71,8 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 165 tests include the same five order client checks,
-three order search checks, three order form checks, two request pipeline checks,
+status overrides for 418 and 998. Its 166 tests include the same five order client checks,
+three order search checks, four order form checks, two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
 four route pipeline checks, five catalog checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, three session commit checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
@@ -2291,7 +2291,7 @@ that field.
 | Send `note=%FF` | 400 for invalid form encoding |
 | Send a 65-byte query and invalid form | 414 before form decoding |
 
-The [adapter tests](order_form_cases.exs) compare 53 cases with upstream
+The [adapter tests](order_form_cases.exs) compare 71 cases with upstream
 Plug, including the separate parameter maps, merged values, halt flag,
 response headers and body. The before-send callback runs once on each
 reply. Parser exceptions leave the adapter unsent and the callback
@@ -2302,6 +2302,47 @@ PROPFIND use the query value even with a malformed form or unsupported
 media type. A second read of the test connection verifies that skipped
 bytes remain available. HEAD suppresses the response body on the wire
 while retaining the length of the corresponding response.
+
+#### Earlier middleware and cached parameters
+
+The [Temper client](order_client/main.temper) runs an outer parser with
+a 256-byte limit before the same preview handler with a 64-byte limit.
+
+```temper
+export let previewAfterForm<C>(conn: C): C {
+  let parsed = new Connection<C>(conn).parseForm(256, 256);
+  preview<C>(parsed)
+}
+```
+
+The generated Elixir passes the updated connection into the second stage.
+
+```elixir
+def preview_after_form(conn) do
+  parsed = Temper.Orders.Http.Connection.parse_form(Temper.Orders.Http.Connection.new(conn), 256, 256)
+  Temper.Orders.Notes.preview(parsed)
+end
+```
+
+A later parser reuses fetched fields. Choose the effective limit at the
+first stage that parses each input. The 18 [cached cases](order_form_inputs.exs)
+include both real parsing stages and maps supplied by the fixture.
+
+| Earlier middleware | Request | Preview result |
+| --- | --- | --- |
+| Fetch query | 256-byte query, form omits note | 200 with the full query note |
+| Fetch query | 257-byte query, valid form | 414 from the first stage |
+| Parse form | 256-byte form | 200 with the full form note, zero bytes left |
+| Supply body map | Invalid form bytes | 200 with supplied note, all bytes left |
+| Supply empty body map | Query and form disagree | 200 with query note, all bytes left |
+| Supply body map | Invalid query | 400 before preview sends |
+| Supply query and body maps | Invalid query and form | 200 with supplied note, path ID still wins |
+
+The test adapters compare the exact remaining bytes. The live fixture
+counts them in a before-send callback and reports only the count in
+`x-unread-bytes`. Nine requests consume the body and five leave it
+untouched. Four parser errors skip the callback and the error handler
+sends the response without attempting another read.
 
 #### Delivery at the form limit
 
@@ -2317,12 +2358,12 @@ sends the same 65 bytes (`note=` followed by 60 letters) three ways.
 | Declare 66 bytes, hold the last byte | 413 before the last byte | HTTP/1.1 skips the released tail. HTTP/2 resets the stream with NO_ERROR. A valid follow-up returns 200 on the same socket. |
 | Omit the length and withhold the end marker | 413 | Cowboy closes the unfinished chunked HTTP/1.1 connection or resets the open HTTP/2 stream with NO_ERROR. |
 
-The [shared matrix](order_form_inputs.exs) runs 48 requests per connection.
-The four delivery and recovery checks bring that to 52. The fixture handles
-parser errors and checks the audit header on every response. Each connection
-returns 33 successes, six 400s, two 413s, one 414, six 415s and four 422s.
-Eight connections per implementation across upstream Plug and the two
-generated builds give **1,248 responses**.
+The [shared matrix](order_form_inputs.exs) runs 48 method and media checks,
+18 cached cases and four delivery and recovery checks per connection.
+The fixture checks the audit header on all 70 responses. Each connection
+returns 45 successes, nine 400s, two 413s, three 414s, six 415s and five
+422s. Eight connections per implementation across upstream Plug and the two
+generated builds give **1,680 responses**.
 
 ## Compiling pipelines
 
