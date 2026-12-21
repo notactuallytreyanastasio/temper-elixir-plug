@@ -1,18 +1,20 @@
+Code.require_file("reference_offers.exs", __DIR__)
 Code.require_file("order_book_inputs.exs", __DIR__)
 
 defmodule Consumer.OrderBookTest do
   use ExUnit.Case, async: true
   alias Consumer.OrderBook
 
-  @reference {Plug.Test, Plug.Conn, Consumer.OrderReference}
-  @generated {Temper.Plug.Test, Temper.Plug.Conn, Temper.Orders}
+  @reference {Plug.Test, Plug.Conn, Consumer.OrderReference, Consumer.ReferenceOffers}
+  @generated {Temper.Plug.Test, Temper.Plug.Conn, Temper.Orders, Temper.Middleware}
 
-  defp request({client, api, orders}, table, method, id, body) do
+  defp request({client, api, orders, matcher}, table, method, id, body, headers \\ []) do
     conn =
       client.conn(method, "/book/" <> id, body)
       |> api.put_req_header("content-type", "application/x-www-form-urlencoded")
 
-    sent = OrderBook.call(conn, table, id, orders, api)
+    conn = Enum.reduce(headers, conn, fn {k, v}, c -> api.put_req_header(c, k, v) end)
+    sent = OrderBook.call(conn, table, id, orders, api, matcher)
     client.sent_resp(sent)
   rescue
     error in [Plug.Parsers.BadEncodingError, Temper.Plug.Parsers.BadEncodingError] ->
@@ -26,6 +28,41 @@ defmodule Consumer.OrderBookTest do
       result = request(@generated, table, method, id, body)
       assert result === request(@reference, table, method, id, body)
       assert {^status, _, ^message} = result
+    end
+  end
+
+  test "conditional requests cannot overwrite edits or replay a deleted order's tag" do
+    table = OrderBook.new()
+
+    Enum.reduce(Consumer.OrderBookInputs.conditional(), %{}, fn row, tags ->
+      {_, method, body, condition, status, message, name} = row
+      headers = Consumer.OrderBookInputs.condition(condition, tags)
+      result = request(@generated, table, method, "C", body, headers)
+      assert result === request(@reference, table, method, "C", body, headers)
+      assert {^status, fields, ^message} = result
+      Consumer.OrderBookInputs.remember(tags, name, fields)
+    end)
+  end
+
+  test "a single validator permits only one competing edit" do
+    for service <- [@reference, @generated] do
+      table = OrderBook.new()
+      {201, fields, _} = request(service, table, "POST", "A", "note=start")
+      tag = List.keyfind(fields, "etag", 0) |> elem(1)
+
+      results =
+        1..16
+        |> Task.async_stream(
+          fn n ->
+            request(service, table, "PATCH", "A", "note=#{n}", [{"if-match", tag}])
+          end,
+          max_concurrency: 8
+        )
+        |> Enum.map(fn {:ok, result} -> result end)
+
+      assert Enum.frequencies_by(results, &elem(&1, 0)) == %{200 => 1, 412 => 15}
+      assert [{200, _, winner}] = Enum.filter(results, &(elem(&1, 0) == 200))
+      assert {200, _, ^winner} = request(service, table, "GET", "A", "")
     end
   end
 

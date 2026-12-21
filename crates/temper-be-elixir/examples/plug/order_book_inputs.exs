@@ -30,4 +30,56 @@ defmodule Consumer.OrderBookInputs do
       {0, "GET", "A", "", 200, "1: again"}
     ]
   end
+
+  # Collect actual response validators by name so a client never constructs a tag.
+  def conditional do
+    [
+      {0, "POST", "note=start", :any, 412, "stale", nil},
+      {1, "POST", "note=start", nil, 201, "1: start", :original},
+      {0, "GET", "", nil, 200, "1: start", :original},
+      {1, "PATCH", "note=weak", {:weak, :original}, 412, "stale", nil},
+      {0, "POST", "_method=PATCH&note=one", {:list, :original}, 200, "2: start\none", nil},
+      {1, "PUT", "note=lost", :original, 412, "stale", nil},
+      {0, "GET", "", nil, 200, "2: start\none", :edited},
+      {1, "DELETE", "", :original, 412, "stale", nil},
+      {0, "GET", "", :edited, 200, "2: start\none", :edited},
+      {1, "PUT", "note=two", :edited, 200, "3: two", nil},
+      {0, "GET", "", nil, 200, "3: two", :replaced},
+      {1, "PATCH", "note=", :replaced, 422, "expected note", nil},
+      {0, "GET", "", nil, 200, "3: two", :replaced},
+      {1, "POST", "_method=DELETE", :any, 200, "cancelled", nil},
+      {0, "GET", "", nil, 404, "missing", nil},
+      {0, "POST", "note=start", nil, 201, "1: start", :reborn},
+      {1, "PATCH", "note=replay", :original, 412, "stale", nil},
+      {0, "GET", "", nil, 200, "1: start", :reborn},
+      {1, "PATCH", "note=fresh", :reborn, 200, "2: start\nfresh", nil},
+      {0, "GET", "", nil, 200, "2: start\nfresh", :final}
+    ]
+  end
+
+  def condition(nil, _), do: []
+  def condition(:any, _), do: [{"if-match", "*"}]
+  def condition({:weak, key}, tags), do: [{"if-match", "W/" <> Map.fetch!(tags, key)}]
+  def condition({:list, key}, tags), do: [{"if-match", ~s("other,tag", #{Map.fetch!(tags, key)})}]
+  def condition(key, tags), do: [{"if-match", Map.fetch!(tags, key)}]
+
+  def remember(tags, name, fields) do
+    values = for {"etag", tag} <- fields, do: tag
+
+    case {name, values} do
+      {nil, []} ->
+        tags
+
+      {key, [<<"\"", _::binary>> = tag]} when is_atom(key) and not is_nil(key) ->
+        true = String.ends_with?(tag, "\"")
+
+        if Map.has_key?(tags, key) do
+          ^tag = Map.fetch!(tags, key)
+        else
+          false = tag in Map.values(tags)
+        end
+
+        Map.put(tags, key, tag)
+    end
+  end
 end

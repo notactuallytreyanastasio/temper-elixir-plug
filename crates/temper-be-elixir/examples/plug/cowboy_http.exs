@@ -162,6 +162,8 @@ case System.argv() do
     Code.require_file("cowboy_router.ex", __DIR__)
 
   _ ->
+    Code.require_file("reference_offers.exs", __DIR__)
+
     defmodule EchoRouter do
       use Temper.Plug.Router, copy_opts_to_assign: :listener
       # Search owns its query limit. A preceding parser would cache the query.
@@ -180,7 +182,10 @@ case System.argv() do
         {_, api, orders} = services(implementation)
         pending = orders.audit_order(conn, label)
         table = Keyword.fetch!(conn.assigns.listener, :book)
-        handle_form(pending, api, fn -> Consumer.OrderBook.call(pending, table, id, orders, api) end)
+        matcher = if implementation == "upstream", do: Consumer.ReferenceOffers, else: Temper.Middleware
+        handle_form(pending, api, fn ->
+          Consumer.OrderBook.call(pending, table, id, orders, api, matcher)
+        end)
       end
 
       defp book(conn, _), do: conn
