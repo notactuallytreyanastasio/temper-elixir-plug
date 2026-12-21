@@ -82,7 +82,7 @@ operators	pass
 string-order	pass
 jumps	pass (IR only)
 modules	pass
-imports-library	modules.sum()
+imports-library	pass
 testing	pass
 renamed	pass
 async-turns	New

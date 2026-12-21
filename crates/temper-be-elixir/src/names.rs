@@ -41,6 +41,7 @@ pub(super) const RESERVED: &[&str] = &[
     "is_nil",
     "to_string",
     "temper_main",
+    "temper_body",
     "temper_next_safe",
     "new",
     "Elixir",

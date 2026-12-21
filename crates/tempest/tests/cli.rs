@@ -2923,6 +2923,77 @@ route("/orders");
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_libraries_initialize_shared_dependencies_once_per_run() {
+    let files = [
+        (
+            "main.temper",
+            r#"console.log("setup"); export let price(n: Int): Int { n * 3 }"#,
+        ),
+        ("left/config.temper.md", "    export let name = \"left\";\n"),
+        (
+            "left/main.temper",
+            r#"let { price } = import("a");
+console.log("left");
+export let subtotal(n: Int): Int { price(n) }"#,
+        ),
+        (
+            "right/config.temper.md",
+            "    export let name = \"right\";\n",
+        ),
+        (
+            "right/main.temper",
+            r#"let { price } = import("a");
+console.log("right");
+export let shipping(): Int { price(1) }"#,
+        ),
+        ("shop/config.temper.md", "    export let name = \"shop\";\n"),
+        (
+            "shop/main.temper",
+            r#"let { shipping } = import("right");
+let { subtotal } = import("left");
+export let total(n: Int): Int { subtotal(n) + shipping() }
+console.log("total ${total(4)}");
+test("one item") { assert(total(1) == 6); }"#,
+        ),
+    ];
+    with_library("elixir-import-libraries", &files, |dir| {
+        let run = |backend| tempest(&["run", "-w", dir, "-b", backend, "--library", "shop"]);
+        let (code, expected, err) = run("interp");
+        assert_eq!(code, 0, "{err}");
+        assert_eq!(expected.matches("setup\n").count(), 1, "{expected}");
+        assert!(expected.ends_with("total 15\n"), "{expected}");
+        let Some(elixir) = temper_be_testkit::tool("ELIXIR", "elixir") else {
+            return;
+        };
+        let (code, out, err) = run("elixir");
+        assert_eq!(code, 0, "{out}{err}");
+        assert_eq!(out, expected, "{err}");
+        let (code, out, err) = tempest(&["test", "-w", dir, "-b", "elixir", "--library", "shop"]);
+        assert_eq!(code, 0, "{out}{err}");
+        assert!(out.ends_with("Tests passed: 1 of 1\n"), "{out}{err}");
+        let result = Command::new(elixir)
+            .current_dir(dir)
+            .args([
+                "-r",
+                "temper.out/elixir/shop/lib/main.ex",
+                "-e",
+                "IO.puts(:loaded); Temper.Shop.temper_main(); Temper.Shop.temper_main()",
+            ])
+            .output()
+            .unwrap();
+        assert!(
+            result.status.success() && result.stderr.is_empty(),
+            "{result:?}"
+        );
+        assert_eq!(
+            String::from_utf8(result.stdout).unwrap(),
+            format!("loaded\n{expected}{expected}")
+        );
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_imports_share_updates_across_root_functions_and_tests() {
     let files = [
         (

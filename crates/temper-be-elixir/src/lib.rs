@@ -7,6 +7,7 @@ mod cse;
 mod immediate;
 mod imports;
 mod init;
+mod libraries;
 mod mix;
 mod module_inputs;
 mod names;
@@ -108,8 +109,12 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
     let root = format!("Temper.{alias}");
     let names = naming::assign_qualified(&p, &names::RULES)?;
     let mut imports = imports::Imports::default();
+    imports.libraries = libraries::link(&p, &names, &mut imports, &root)?;
     let identity = state::Identity::analyze(&p);
     let mut text = String::new();
+    for lib in &imports.libraries {
+        text.push_str(&format!("unless Code.ensure_loaded?({}), do: Code.require_file(\"../../{}/lib/main.ex\", __DIR__)\n", lib.root, lib.name));
+    }
     let mut startup = Vec::new();
     let mut files = Vec::new();
     // A client importing ".." runs after the root. Keep definitions in
@@ -255,6 +260,7 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
                     &p.library.version,
                     host.as_ref(),
                     generator.extends_protocol_in_tests(),
+                    &imports.libraries,
                 ),
             },
             OutFile {

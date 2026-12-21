@@ -40,6 +40,14 @@ fn evaluate(case: &Case, elixir: &str) -> String {
         }
     };
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(&case.key);
+    for dependency in kit::libraries(case, "elixir") {
+        let library = kit::program_for(&dependency, temper_be_elixir::BACKEND.rules);
+        let sibling = temper_be_elixir::translate(&library).unwrap();
+        kit::write_files(
+            &dir,
+            sibling.iter().map(|f| (f.path.as_str(), f.text.as_str())),
+        );
+    }
     kit::write_files(
         &dir,
         files.iter().map(|f| (f.path.as_str(), f.text.as_str())),

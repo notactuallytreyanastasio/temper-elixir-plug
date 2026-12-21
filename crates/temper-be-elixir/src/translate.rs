@@ -611,7 +611,23 @@ end"#
         calls.push(main);
         calls.extend(clients.iter().map(|name| format!("  {name}.temper_main()")));
         let main = calls.join("\n");
-        defs.push(format!("def temper_main() do\n{main}\nend"));
+        if !self.imports.libraries.is_empty() && (m.path.is_empty() || self.p.modules.len() == 1) {
+            let roots = self
+                .imports
+                .libraries
+                .iter()
+                .map(|lib| lib.root.as_str())
+                .collect::<Vec<_>>()
+                .join(", ");
+            defs.push(
+                include_str!("library_start.ex")
+                    .trim_end()
+                    .replace("DEPENDENCIES", &roots),
+            );
+            defs.push(format!("defp temper_body() do\n{main}\nend"));
+        } else {
+            defs.push(format!("def temper_main() do\n{main}\nend"));
+        }
         self.finish_scope(defs)
     }
 

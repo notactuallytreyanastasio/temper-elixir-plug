@@ -10,6 +10,7 @@ pub fn project(
     version: &str,
     host: Option<&crate::bindings::HostModule>,
     late_protocols: bool,
+    libraries: &[crate::libraries::Library],
 ) -> String {
     // The validated module alias is ASCII. Prefix applications to avoid
     // shadowing host applications such as :plug, :mix or :logger.
@@ -43,6 +44,14 @@ pub fn project(
             packages.push(r#"{:mime, "~> 2.0"}"#);
         }
     }
+    let paths: Vec<_> = libraries
+        .iter()
+        .map(|lib| {
+            let app = naming::snake_case(lib.root.strip_prefix("Temper.").unwrap());
+            format!("{{:temper_{app}, path: \"../{}\"}}", lib.name)
+        })
+        .collect();
+    packages.extend(paths.iter().map(String::as_str));
     let deps = format!("[{}]", packages.join(", "));
     let mut applications = vec![":logger"];
     if host.is_some_and(|h| h.needs_crypto) {

@@ -6,6 +6,7 @@ use temper_tmpl::{DeclId, DeclKind, Facts, Kids, Module, Node, Program, TypeData
 
 #[derive(Default)]
 pub(super) struct Imports {
+    pub libraries: Vec<crate::libraries::Library>,
     pub state_modules: HashSet<String>,
     pub state_functions: HashMap<DeclId, crate::state::Access>,
     pub state_keys: std::collections::BTreeMap<DeclId, String>,
@@ -21,19 +22,23 @@ impl Imports {
         self.modules.contains(name)
     }
 
+    pub fn segment(part: &str) -> Result<String, String> {
+        let segment = naming::pascal_case(&part.replace('-', "_"));
+        if !segment.starts_with(|c: char| c.is_ascii_uppercase())
+            || !segment
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '_')
+        {
+            return Err(format!("invalid Elixir dependency path: {part}"));
+        }
+        Ok(segment)
+    }
+
     pub fn module_name(module: &Module, root: &str) -> Result<String, String> {
         let mut name = root.to_owned();
         for part in module.path.split('/') {
-            let segment = naming::pascal_case(&part.replace('-', "_"));
-            if !segment.starts_with(|c: char| c.is_ascii_uppercase())
-                || !segment
-                    .chars()
-                    .all(|c| c.is_ascii_alphanumeric() || c == '_')
-            {
-                return Err(format!("invalid Elixir dependency path: {}", module.path));
-            }
             name.push('.');
-            name.push_str(&segment);
+            name.push_str(&Self::segment(part)?);
         }
         Ok(name)
     }
