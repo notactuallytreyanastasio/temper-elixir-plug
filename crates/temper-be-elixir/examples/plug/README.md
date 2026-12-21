@@ -33,6 +33,7 @@ then runs local comparisons and four upstream variants. The default consumer
 loads the compiled middleware application and runs its 186 generated tests
 plus five [connected order client checks](order_client_cases.exs),
 three [order search checks](order_search_cases.exs),
+three [order form checks](order_form_cases.exs),
 two [request pipeline checks](request_pipeline_cases.exs),
 six [custom parser checks](parser_chain_cases.exs),
 nine [multipart pipeline checks](upload_pipeline_cases.exs),
@@ -70,8 +71,8 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 162 tests include the same five order client checks,
-three order search checks, two request pipeline checks,
+status overrides for 418 and 998. Its 165 tests include the same five order client checks,
+three order search checks, three order form checks, two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
 four route pipeline checks, five catalog checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, three session commit checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
@@ -2120,6 +2121,8 @@ the wrapped connection to Plug. The two remaining operations,
 export class Connection<C>(private conn: C) {
   public headers(key: String): List<String>;
   public fetchQuery(limit: Int): C;
+  public parseForm(bodyLimit: Int, queryLimit: Int): C;
+  public paramText(key: String): String?;
   public hasQueryParam(key: String): Boolean;
   public queryText(key: String): String?;
   public respond(status: Int, body: String): C;
@@ -2268,6 +2271,40 @@ Per connection the [input matrix](order_search_inputs.exs) produces
 Two adapters, HTTP/1.1 and HTTP/2, and cleartext and verified TLS
 give eight connections per implementation. The three implementations
 produce **1,152 search responses** in addition to the order gate checks.
+
+### Order note previews
+
+The [Temper handler](order_client/notes/main.temper) parses a URL-encoded
+POST and reads two nullable strings from the merged parameters. For
+`/notes/42?id=query&note=old` with body `id=body&note=tea+time`, the path
+wins for the ID and the body wins for the note. The response is
+`200` with body `42: tea time`. The fixture supplies the path ID.
+Existing parameters take precedence over the query when the body omits
+that field.
+
+| Input change | Observable result |
+| --- | --- |
+| Omit Content-Type | Body ignored, response `42: old` |
+| Send `text/plain` | 415 even with a valid query note |
+| Send `note[]=tea` | 422 because the merged value is a list |
+| Send `note=` | 400 for an empty string |
+| Send `note=%FF` | 400 for invalid form encoding |
+| Send a 65-byte query and invalid form | 414 before form decoding |
+
+The [adapter tests](order_form_cases.exs) compare 32 cases with upstream
+Plug, including the separate parameter maps, merged values, halt flag,
+response headers and body. The before-send callback runs once on each
+reply. Parser exceptions leave the adapter unsent and the callback
+untouched. A 65-byte form raises a 413 on the test adapter. Live body
+limits still need a separate test with a partial read.
+
+The [shared matrix](order_form_inputs.exs) runs 27 POSTs per connection.
+The Cowboy fixture handles parser errors and checks the audit header on
+each response. Successful requests follow decoding, length and media type
+errors on the same socket. Each connection returns 16 successes, three
+400s, one 414, three 415s and four 422s. Eight connections per
+implementation across upstream Plug and the two generated builds give
+**648 responses**.
 
 ## Compiling pipelines
 
