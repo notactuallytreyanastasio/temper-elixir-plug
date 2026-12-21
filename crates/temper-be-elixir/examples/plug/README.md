@@ -2377,8 +2377,14 @@ Twelve failure cases use a carriage return or newline in the audit label
 with POST and HEAD requests headed for 202, 400 or 422. The newest
 observer sees the pending status. The audit callback then raises
 `InvalidHeaderError`. The older observer never runs and the adapter
-has no response. Two more cases prepare a POST and a HEAD request in
-one process, finish them in reverse order and compare both responses.
+has no response. Each case retries from the connection saved before
+registration, keeping its adapter reference. With a corrected label both
+observers run once in reverse registration order. The adapter records
+the expected status and one corrected audit header, and the original
+connection still has no audit header. HEAD responses have empty bodies.
+
+Two more cases prepare a POST and a HEAD request in one process, finish
+them in reverse order and compare both responses.
 Each retains its own order ID, audit label and body behavior.
 
 The host functions and class have no interpreter implementation. Both Mix consumers

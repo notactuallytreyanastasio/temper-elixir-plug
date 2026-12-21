@@ -125,30 +125,47 @@ defmodule Consumer.OrderClientTest do
       end
     end
 
-    conn =
+    original =
       client.conn(method, "/orders")
       |> api.prepend_req_headers(Enum.map(ids, &{"x-order-id", &1}))
       |> api.register_before_send(observe.(:outer))
-      |> audit.(label)
-      |> api.register_before_send(observe.(:inner))
+
+    attempt = fn value ->
+      pending =
+        original
+        |> audit.(value)
+        |> api.register_before_send(observe.(:inner))
+
+      plug.run(pending, [gate, &api.send_resp(&1, 202, "accepted")])
+    end
 
     error =
-      assert_raise Module.concat(conn.__struct__, InvalidHeaderError), fn ->
-        plug.run(conn, [gate, &api.send_resp(&1, 202, "accepted")])
-      end
+      assert_raise Module.concat(original.__struct__, InvalidHeaderError), fn -> attempt.(label) end
 
     assert_received {^trace, :inner, status}
     refute_received {^trace, _, _}
-    unsent = assert_raise RuntimeError, ~r/no sent response/, fn -> client.sent_resp(conn) end
-    {status, Exception.message(error), Exception.message(unsent)}
+    unsent = assert_raise RuntimeError, ~r/no sent response/, fn -> client.sent_resp(original) end
+
+    # Retry from the same pre-registration snapshot, preserving the adapter reference.
+    sent = attempt.("corrected")
+    assert_received {^trace, first, ^status}
+    assert first == :inner
+    assert_received {^trace, :outer, ^status}
+    refute_received {^trace, _, _}
+    assert {^status, headers, body} = response = client.sent_resp(original)
+    assert (for {"x-order-audit", value} <- headers, do: value) == ["corrected"]
+    assert api.get_resp_header(original, "x-order-audit") == []
+    assert sent.halted == (status != 202)
+    if method == :head, do: assert(body == "")
+    {status, Exception.message(error), Exception.message(unsent), response}
   end
 
-  test "a bad audit value stops remaining callbacks before adapter delivery" do
+  test "a failed audit stops delivery and a corrected retry runs the remaining callbacks" do
     for method <- [:post, :head],
         {ids, status} <- [{[], 400}, {["A", "B"], 422}, {["A-42"], 202}],
         label <- ["bad\rvalue", "bad\nvalue"] do
       expected = failed_audit(upstream(), method, ids, label)
-      assert {^status, _, _} = expected
+      assert {^status, _, _, _} = expected
       assert failed_audit(generated(), method, ids, label) === expected
     end
   end
