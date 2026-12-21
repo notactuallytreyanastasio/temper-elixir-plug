@@ -45,7 +45,7 @@ defmodule EchoRouter do
           )
   @identify Plug.RequestId.init(assign_as: :request_id)
   @measure Plug.Telemetry.init(event_prefix: [:echo_router, :parser])
-  # Only this loopback fixture's /edge mount models a trusted proxy.
+  # The loopback fixture models trusted forwarding on selected mounts only.
   @edge Plug.SSL.init(
           rewrite_on: [:x_forwarded_host, :x_forwarded_proto, :x_forwarded_port, :x_forwarded_for],
           expires: 600,
@@ -53,6 +53,15 @@ defmodule EchoRouter do
           log: false
         )
   @direct Plug.SSL.init(exclude: [], expires: 600, log: false)
+  @policy [rewrite_on: [:x_forwarded_host, :x_forwarded_proto, :x_forwarded_port],
+           host: "login.example.org:9443", log: false]
+  @proxies %{
+    "edge" => @edge,
+    "direct" => @direct,
+    "fixed" => Plug.SSL.init(@policy ++ [exclude: [:localhost, "health.example.org"],
+                                       expires: 120, preload: true, subdomains: true]),
+    "quiet" => Plug.SSL.init(@policy ++ [exclude: [], hsts: false])
+  }
   plug(:proxy)
   plug(:trace_parser)
   plug(:serve_asset)
@@ -62,10 +71,10 @@ defmodule EchoRouter do
   plug(:match)
   plug(:dispatch)
 
-  defp proxy(%{path_info: [mount | rest]} = conn, _) when mount in ["edge", "direct"] do
-    case Plug.SSL.call(conn, if(mount == "edge", do: @edge, else: @direct)) do
+  defp proxy(%{path_info: [mount | rest]} = conn, _) when is_map_key(@proxies, mount) do
+    case Plug.SSL.call(conn, Map.fetch!(@proxies, mount)) do
       %{halted: true} = redirect -> redirect
-      secure -> Plug.forward(secure, rest, {__MODULE__, :report_origin}, [])
+      forwarded -> Plug.forward(forwarded, rest, {__MODULE__, :report_origin}, [])
     end
   end
 

@@ -633,7 +633,7 @@ defmodule CowboyHTTPTest do
           end)
 
           for cases <- [
-                proxy_cases(scheme),
+                proxy_cases(scheme) ++ ssl_policy_cases(scheme),
                 asset_cases(),
                 Consumer.StaticRangeInputs.validators(:wire),
                 Consumer.StaticRangeInputs.deployments(dir),
@@ -1862,6 +1862,39 @@ defmodule CowboyHTTPTest do
     ]
   end
 
+  defp ssl_policy_cases(scheme) do
+    login = "https://login.example.org:9443"
+    policy = ["max-age=120; preload; includeSubDomains"]
+    local = "#{scheme}://localhost"
+    fixed_local = if scheme == :http, do: :redirect, else: policy
+
+    # The configured host applies only to redirects. Exclusion compares
+    # the rewritten request host before HSTS or redirect selection.
+    for {mount, host, proto, port, origin, action} <- [
+          {"edge", nil, nil, nil, local, []},
+          {"fixed", nil, nil, nil, if(scheme == :http, do: login, else: local), fixed_local},
+          {"fixed", "health.example.org", "http", "8080", "http://health.example.org:8080", []},
+          {"fixed", "HEALTH.example.org", "http", "8080", login, :redirect},
+          {"fixed", "health.example.org", "https", nil, "https://health.example.org", []},
+          {"fixed", "shop.example.org", "https", "8443", "https://shop.example.org:8443", policy},
+          {"fixed", "shop.example.org", "http", "8080", login, :redirect},
+          {"quiet", "health.example.org", "http", nil, login, :redirect},
+          {"quiet", "shop.example.org", "https", nil, "https://shop.example.org", []},
+          {"quiet", "localhost", "http", nil, login, :redirect},
+          {"edge", "localhost", "http", nil, "http://localhost", []},
+          {"fixed", "shop.example.org", "https", nil, "https://shop.example.org", policy}
+        ],
+        method <- ["HEAD", "POST", "GET"] do
+      headers =
+        for {key, value} <- [{"host", host}, {"proto", proto}, {"port", port}], value != nil,
+          do: {"x-forwarded-" <> key, value}
+
+      status = if action == :redirect, do: if(method == "POST", do: 307, else: 301), else: 200
+      path = "/#{mount}/a%2Fb?name=a+b&name=a%20b"
+      {method, path, headers, status, {:proxy, origin, "127.0.0.1", action}}
+    end
+  end
+
   defp asset_cases do
     range = [{"range", "bytes=253-258"}]
     gzip = [{"accept-encoding", "gzip"}]
@@ -1922,18 +1955,22 @@ defmodule CowboyHTTPTest do
     check_download({method, path, opts, status, {:proxy, origin, ip}}, fields, body, tag)
   end
 
-  defp check_download({method, path, _, status, {:proxy, origin, ip}}, fields, body, tag) do
+  defp check_download({method, path, opts, status, {:proxy, origin, ip}}, fields, body, tag) do
+    hsts = if String.starts_with?(path, "/direct/"), do: ["max-age=600"], else: ["max-age=600; includeSubDomains"]
+    check_download({method, path, opts, status, {:proxy, origin, ip, hsts}}, fields, body, tag)
+  end
+
+  defp check_download({method, path, _, status, {:proxy, origin, ip, hsts}}, fields, body, tag) do
     headers = fn name -> for {^name, value} <- fields, do: value end
     url = origin <> path
 
     if status == 200 do
-      direct = String.starts_with?(path, "/direct/")
+      [mount | _] = String.split(path, "/", trim: true)
       expected = method <> " " <> url
       assert headers.("location") == []
-      assert headers.("x-mount") == if(direct, do: ["direct"], else: ["edge"])
+      assert headers.("x-mount") == [mount]
       assert headers.("x-client-ip") == [ip]
-      assert headers.("strict-transport-security") ==
-               if(direct, do: ["max-age=600"], else: ["max-age=600; includeSubDomains"])
+      assert headers.("strict-transport-security") == hsts
       assert headers.("content-length") == [Integer.to_string(byte_size(expected))]
       assert body == if(method == "HEAD", do: "", else: expected)
     else
