@@ -17,6 +17,10 @@ export let entries(items: List<Pair<String, Int?>>): List<Pair<String, Int?>>;
 @connected
 export let identity<T>(input: T): T;
 @connected
+export let append<C>(data: C, text: String): C;
+@connected
+export let choose<T>(left: T, right: T, first: Boolean): T;
+@connected
 export let unknown<T>(items: List<T>): Boolean;
 @connected
 export class Label(private value: String) {
@@ -32,6 +36,8 @@ export class Counter(private var value: Int) {
         "count": "fn -> 42 end",
         "entries": "&Function.identity/1",
         "identity": "&Function.identity/1",
+        "append": "fn data, text -> %{data | text: data.text <> text} end",
+        "choose": "fn left, right, first -> if first, do: left, else: right end",
         "unknown": "fn items -> items == [] end",
         "Label/constructor": "&Function.identity/1",
         "Label/text": "fn value, enabled -> if enabled, do: value end",
@@ -42,11 +48,29 @@ export class Counter(private var value: Int) {
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(expression + "\n")
 
-    subprocess.run([os.environ.get("TEMPER", "temper"), "build", "-w", str(root), "-b", "elixir"],
-                   check=True, timeout=30)
+    command = [os.environ.get("TEMPER", "temper"), "build", "-w", str(root), "-b", "elixir"]
+    for name, binding in [
+        ("upper", '{"C":"Example"}'),
+        ("unknown", '{"T":"Example"}'),
+        ("append", '{"T":"Example"}'),
+        ("append", '{"C":"Example","D":"Other"}'),
+        ("append", '{"C":"Example.t()"}'),
+    ]:
+        path = root / "_connected" / f"{name}.types.json"
+        path.write_text(binding)
+        run = subprocess.run(command, capture_output=True, text=True, timeout=30)
+        assert run.returncode and path.name in run.stderr, run
+        path.unlink()
+    (root / "_connected/append.types.json").write_text('{"C":"Example.Data"}')
+    subprocess.run(command, check=True, timeout=30)
     module = root / "temper.out/elixir/contracts/lib/main.ex"
     script = root / "check.exs"
     script.write_text("""
+defmodule Example.Data do
+  defstruct text: ""
+  @type t :: %__MODULE__{text: binary()}
+end
+
 alias Temper.Contracts
 alias Temper.Contracts.{Counter, Label}
 
@@ -60,8 +84,11 @@ specs =
   end
 
 [
+  "append(Example.Data.t(), binary()) :: Example.Data.t()",
+  "choose(t, t, boolean()) :: t when t: var",
   "count() :: integer()",
   "entries([{binary(), integer() | nil}]) :: [{binary(), integer() | nil}]",
+  "identity(t) :: t when t: var",
   "upper(binary()) :: binary()"
 ] = Map.fetch!(specs, Contracts)
 [
@@ -73,6 +100,10 @@ specs =
 "CAFÉ" = Contracts.upper("café")
 42 = Contracts.count()
 [{"a", nil}, {"b", 3}] = Contracts.entries([{"a", nil}, {"b", 3}])
+data = struct!(Example.Data)
+%{text: "ok"} = Contracts.append(data, "ok")
+%{text: ""} = data
+:second = Contracts.choose(:first, :second, false)
 :ok = Contracts.identity(:ok)
 true = Contracts.unknown([])
 label = Label.new("visible")

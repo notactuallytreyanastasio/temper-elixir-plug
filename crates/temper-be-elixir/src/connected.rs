@@ -38,7 +38,83 @@ pub fn lower(p: &Program) -> Option<Program> {
     Some(b.finish())
 }
 
+fn directory(module: &Module) -> String {
+    match module.path.as_str() {
+        "" => "_connected".to_owned(),
+        dir => format!("{dir}/_connected"),
+    }
+}
+
 impl crate::translate::Generator<'_> {
+    // Preserve an unconstrained parameter passed through as the result.
+    // A concrete host implementation may restrict it to a named module's t().
+    pub(super) fn connected_function_spec(
+        &self,
+        decl: DeclId,
+        name: &str,
+    ) -> Result<String, String> {
+        let path = format!(
+            "{}/{}.types.json",
+            directory(self.current),
+            self.p.name(decl)
+        );
+        let file = self.p.host.files.iter().find(|file| file.path == path);
+        let pass_through = || {
+            let sig = self.p.signature(decl)?;
+            let [param] = self.p.decls.type_params(decl) else {
+                return None;
+            };
+            if sig.bubbles
+                || sig.optional.contains(&true)
+                || !self.p.decls.supers(*param).is_empty()
+                || !matches!(self.p.types.get(sig.result), temper_tmpl::TypeData::TypeParam { decl } if decl == *param)
+                || !sig.params.contains(&sig.result)
+            {
+                return None;
+            }
+            Some((sig, self.p.name(*param)))
+        };
+        let Some((sig, parameter)) = pass_through() else {
+            if file.is_some() {
+                return Err(format!(
+                    "{path}: expected one unbounded type parameter shared by input and result"
+                ));
+            }
+            return Ok(self.connected_spec(decl, name).unwrap_or_default());
+        };
+        let (ty, constraint) = if let Some(file) = file {
+            let types: std::collections::BTreeMap<String, String> =
+                serde_json::from_str(&file.text).map_err(|err| format!("{path}: {err}"))?;
+            let target = types
+                .get(parameter)
+                .filter(|target| {
+                    types.len() == 1
+                        && crate::bindings::alias_name(target)
+                        && target.split('.').next() != Some("Elixir")
+                })
+                .ok_or_else(|| format!("{path}: expected a module name for {parameter}"))?;
+            (format!("Elixir.{target}.t()"), "")
+        } else {
+            ("t".to_owned(), " when t: var")
+        };
+        let mut args = Vec::new();
+        for &arg in sig.params {
+            if arg == sig.result {
+                args.push(ty.clone());
+            } else if let Some(concrete) = self.host_type(arg) {
+                args.push(concrete);
+            } else if file.is_some() {
+                return Err(format!("{path}: unsupported parameter in connected spec"));
+            } else {
+                return Ok(String::new());
+            }
+        }
+        Ok(format!(
+            "@spec {name}({}) :: {ty}{constraint}\n",
+            args.join(", ")
+        ))
+    }
+
     // Only use for plain host calls. Mutable class wrappers also receive
     // and return a state map that the Temper signature doesn't describe.
     pub(super) fn connected_spec(&self, decl: DeclId, name: &str) -> Option<String> {
@@ -76,10 +152,7 @@ pub fn call(
     } else {
         p.name(decl).to_owned()
     };
-    let directory = match module.path.as_str() {
-        "" => "_connected".to_owned(),
-        dir => format!("{dir}/_connected"),
-    };
+    let directory = directory(module);
     let path = format!("{directory}/{name}.ex");
     let implementation = p
         .host

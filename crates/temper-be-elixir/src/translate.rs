@@ -448,7 +448,7 @@ impl Generator<'_> {
                     let name = self.names.get(decl);
                     let call = crate::connected::call(self.p, self.current, decl, &values, false)?;
                     let spec = if visibility == "def" {
-                        self.connected_spec(decl, name).unwrap_or_default()
+                        self.connected_function_spec(decl, name)?
                     } else {
                         String::new()
                     };
