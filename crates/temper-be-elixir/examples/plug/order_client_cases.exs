@@ -1,14 +1,6 @@
 defmodule Consumer.OrderClientTest do
   use ExUnit.Case, async: true
-
-  defp reference(conn) do
-    case Plug.Conn.get_req_header(conn, "x-order-id") do
-      [] -> conn |> Plug.Conn.send_resp(400, "missing order") |> Plug.Conn.halt()
-      [""] -> conn |> Plug.Conn.send_resp(400, "empty order") |> Plug.Conn.halt()
-      [id] -> Plug.Conn.put_resp_header(conn, "x-order-id", id)
-      _ -> conn |> Plug.Conn.send_resp(422, "ambiguous order") |> Plug.Conn.halt()
-    end
-  end
+  alias Consumer.OrderReference
 
   defp run({client, api, plug, gate}, method, ids) do
     headers = [{"x-other", "ignore"} | Enum.map(ids, &{"x-order-id", &1})]
@@ -33,7 +25,7 @@ defmodule Consumer.OrderClientTest do
           {["A-42"], 202, "accepted"},
           {["0"], 202, "accepted"}
         ] do
-      expected = run({Plug.Test, Plug.Conn, Plug, &reference/1}, method, ids)
+      expected = run({Plug.Test, Plug.Conn, Plug, &OrderReference.require_order/1}, method, ids)
 
       actual =
         run(
@@ -50,10 +42,6 @@ defmodule Consumer.OrderClientTest do
       echoed = for {"x-order-id", id} <- headers, do: id
       assert echoed == if(status == 202, do: ids, else: [])
     end
-  end
-
-  defp reference_audit(conn, label) do
-    Plug.Conn.register_before_send(conn, &Plug.Conn.put_resp_header(&1, "x-order-audit", label))
   end
 
   defp audited({client, api, plug, gate, audit}, method, ids, label) do
@@ -93,7 +81,9 @@ defmodule Consumer.OrderClientTest do
     {sent.halted, response}
   end
 
-  defp upstream, do: {Plug.Test, Plug.Conn, Plug, &reference/1, &reference_audit/2}
+  defp upstream,
+    do:
+      {Plug.Test, Plug.Conn, Plug, &OrderReference.require_order/1, &OrderReference.audit_order/2}
 
   defp generated do
     {Temper.Plug.Test, Temper.Plug.Conn, Temper.Plug, &Temper.Orders.require_order/1,
@@ -120,7 +110,7 @@ defmodule Consumer.OrderClientTest do
 
   test "late callback registration preserves the sent response and raises Plug's error" do
     assert late_audit(Temper.Plug.Test, Temper.Plug.Conn, &Temper.Orders.audit_order/2) ===
-             late_audit(Plug.Test, Plug.Conn, &reference_audit/2)
+             late_audit(Plug.Test, Plug.Conn, &OrderReference.audit_order/2)
   end
 
   defp failed_audit({client, api, plug, gate, audit}, method, ids, label) do

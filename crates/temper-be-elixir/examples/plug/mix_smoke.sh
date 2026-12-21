@@ -24,6 +24,7 @@ cp -R "$fixture/order_client" orders
 echo '    export let name = "orders";' >orders/config.temper.md
 "${TEMPER:-temper}" build -w "$work/orders" -b elixir
 cp orders/temper.out/elixir/orders/lib/main.ex lib/orders.ex
+cp "$fixture/order_reference.ex" lib/
 cp "$fixture/order_client_cases.exs" test/order_client_test.exs
 cp "$fixture/router_cases.exs" test/router_test.exs
 cp "$fixture/request_pipeline_cases.exs" test/request_pipeline_test.exs
