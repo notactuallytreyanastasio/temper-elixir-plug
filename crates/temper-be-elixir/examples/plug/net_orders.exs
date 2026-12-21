@@ -123,6 +123,44 @@ defmodule NetOrderTest do
     end)
   end
 
+  test "query fields cannot supply a note or override the form method", %{
+    base: base,
+    trace: observer
+  } do
+    id = "fields"
+    url = base <> id <> "?note=query&_method=DELETE"
+    missing = %OrderReply{status: 404, body: "missing"}
+    created = %OrderReply{status: 200, body: "1: body"}
+    edited = %OrderReply{status: 200, body: "2: body\nlast"}
+
+    cases = [
+      {"other=value", "POST", 422, "expected note", missing},
+      {"note=body", "POST", 201, created.body, created},
+      {"note=duplicate", "POST", 409, "already exists", created},
+      {"_method=PATCH", "PATCH", 422, "expected note", created},
+      {"_method=PUT&note=", "PUT", 422, "expected note", created},
+      {"_method=PATCH&note[]=item", "PATCH", 422, "expected note", created},
+      {"_method=PUT&note[key]=value", "PUT", 422, "expected note", created},
+      {"_method=DELETE&note=%FF", nil, 400, "invalid form", created},
+      {"_method=PATCH&note=first&note=last", "PATCH", 200, edited.body, edited},
+      {"_method=DELETE&_method=PUT&note=final", "PUT", 200, "3: final",
+       %OrderReply{status: 200, body: "3: final"}}
+    ]
+
+    Enum.reduce(cases, %{}, fn {form, verb, status, body, read}, state ->
+      write = %OrderReply{status: status, body: body}
+
+      assert {%Submission{write: ^write, read: ^read}, next} =
+               poll(Client.submit_order(state, url, form))
+
+      assert trace(observer) ==
+               [{:request, id, "POST"}, {:reply, id, status, [id], List.wrap(verb)}] ++
+                 read_events(id, read.status)
+
+      next
+    end)
+  end
+
   test "Cowboy accepts a complete 65-byte form and rejects a 65-byte query before mutation", %{
     base: base,
     trace: observer
