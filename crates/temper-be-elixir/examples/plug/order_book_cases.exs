@@ -31,6 +31,33 @@ defmodule Consumer.OrderBookTest do
     end
   end
 
+  test "clients share order revisions but keep independent response counters" do
+    alias Temper.Orders
+    table = OrderBook.new()
+    initial = Orders.temper_main()
+    clients = %{0 => {initial, []}, 1 => {initial, []}}
+
+    final =
+      Enum.reduce(Consumer.OrderBookInputs.steps(), clients, fn row, clients ->
+        {client, method, id, body, expected, _} = row
+        {status, _, _} = request(@generated, table, method, id, body)
+        assert status == expected
+        {previous, history} = Map.fetch!(clients, client)
+        {streak, current} = Orders.record_response(previous, status)
+        newest = [status | history]
+        assert streak == length(Enum.take_while(newest, &(&1 >= 400)))
+        assert Orders.responses(current) == length(newest)
+        assert Orders.errors(current) == Enum.count(newest, &(&1 >= 400))
+        assert Orders.responses(previous) == length(history)
+        Map.put(clients, client, {current, newest})
+      end)
+
+    assert Orders.responses(initial) == 0
+    assert Orders.errors(initial) == 0
+    assert Orders.temper_main() == initial
+    assert Enum.sum(for {_, {state, _}} <- final, do: Orders.responses(state)) == 26
+  end
+
   test "conditional requests cannot overwrite edits or replay a deleted order's tag" do
     compare_conditions(Consumer.OrderBookInputs.conditional())
   end

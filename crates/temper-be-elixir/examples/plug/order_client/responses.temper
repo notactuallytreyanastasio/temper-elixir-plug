@@ -1,0 +1,15 @@
+// Each caller keeps its own response history across requests.
+export var responses = 0;
+export var errors = 0;
+var streak = 0;
+
+export let recordResponse(status: Int): Int {
+  responses += 1;
+  if (status >= 400) {
+    errors += 1;
+    streak += 1;
+  } else {
+    streak = 0;
+  }
+  streak
+}
