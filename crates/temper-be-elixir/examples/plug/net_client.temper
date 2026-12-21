@@ -48,11 +48,15 @@ export let readOrder(url: String): Promise<OrderReply> {
 }
 
 export let submitOrder(url: String, form: String): Promise<Submission> {
+  submitWithType(url, form, "application/x-www-form-urlencoded")
+}
+
+export let submitWithType(url: String, data: String, contentType: String): Promise<Submission> {
   let result = new PromiseBuilder<Submission>();
   async { (): GeneratorResult<Empty> extends GeneratorFn =>
     do {
       let request = new NetRequest(url);
-      request.post(form, "application/x-www-form-urlencoded");
+      request.post(data, contentType);
       let response: NetResponse = await request.send();
       let body = await response.bodyContent;
       let write = new OrderReply(response.status, body);
