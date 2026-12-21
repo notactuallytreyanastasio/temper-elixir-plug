@@ -1,0 +1,22 @@
+// Only this explicit status tracker opts into a local OTP process.
+export interface ElixirActor {}
+export sealed interface JobEvent {}
+export class Ready(public key: String, public filename: String) extends JobEvent {}
+export class Finish(public key: String, public success: Boolean) extends JobEvent {}
+export class Snapshot() extends JobEvent {}
+
+export class JobStatus(public key: String, public filename: String, public phase: String)
+    extends ElixirActor {
+  public handle(event: JobEvent): JobStatus {
+    if (event is Ready) {
+      if (event.key == key && phase == "queued") {
+        new JobStatus(key, event.filename, "ready")
+      } else { this }
+    } else if (event is Finish) {
+      if (event.key == key && phase == "ready") {
+        let result = if (event.success) { "collected" } else { "failed" };
+        new JobStatus(key, filename, result)
+      } else { this }
+    } else { this }
+  }
+}

@@ -5104,6 +5104,71 @@ console.log("${kind(a)} ${kind(b)} ${kind(c)} ${yes(a)} ${yes(c)} ${openTest(a)}
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_actor_text_is_validated_before_registration_and_dispatch() {
+    let files = [
+        ("config.temper.md", "    export let name = \"orders\";\n"),
+        (
+            "jobs.temper",
+            include_str!("../../temper-be-elixir/examples/plug/order_client/jobs.temper"),
+        ),
+        (
+            "events.temper",
+            r#"
+let queued = new JobStatus("orders/☕", "", "queued");
+let ignored = queued.handle(new Ready("other", "wrong"));
+let ready = ignored.handle(new Ready("orders/☕", "π.bin"));
+let done = ready.handle(new Finish("orders/☕", true));
+let replay = done.handle(new Finish("orders/☕", false));
+console.log("${queued.phase} ${ignored.phase} ${ready.phase} ${done.phase} ${replay.phase}");
+console.log("${replay.key} ${replay.filename}");
+"#,
+        ),
+        (
+            "jobs.exs",
+            include_str!("../../temper-be-elixir/examples/plug/order_actor_cases.exs"),
+        ),
+    ];
+    with_library("elixir-text-actors", &files, |dir| {
+        let (code, _, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+        assert_eq!(code, 0, "{err}");
+        let path = Path::new(dir).join("temper.out/elixir/orders/lib/main.ex");
+        let text = fs::read_to_string(&path).unwrap();
+        assert_eq!(text.matches("use GenServer").count(), 1);
+        assert_eq!(text.matches("def handle(").count(), 3);
+        assert!(text.contains("is_binary(filename)"));
+        assert!(text.contains("String.valid?(filename)"));
+        assert!(!text.contains(":temper_return"));
+        let run = |backend| tempest(&["run", "-b", backend, "-w", dir, "--library", "orders"]);
+        let (code, expected, err) = run("interp");
+        assert_eq!(code, 0, "{err}");
+        assert_eq!(
+            expected,
+            "queued queued ready collected collected\norders/☕ π.bin\n"
+        );
+        let Some(elixir) = temper_be_testkit::tool("ELIXIR", "elixir") else {
+            return;
+        };
+        let (code, output, err) = run("elixir");
+        assert_eq!(code, 0, "{err}");
+        assert_eq!(output, expected);
+        let result = Command::new(elixir)
+            .current_dir(dir)
+            .arg("-r")
+            .arg(path)
+            .args(["-e", r#"ExUnit.start(); Code.require_file("jobs.exs")"#])
+            .output()
+            .unwrap();
+        assert!(
+            result.status.success(),
+            "{}{}",
+            String::from_utf8_lossy(&result.stdout),
+            String::from_utf8_lossy(&result.stderr)
+        );
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_registry_names_are_scoped_by_actor_type() {
     let source = r#"
 export interface ElixirActor {}
