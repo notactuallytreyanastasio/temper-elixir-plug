@@ -2923,6 +2923,65 @@ route("/orders");
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_imports_run_clients_after_the_library_root() {
+    let files = [
+        (
+            "shared/main.temper",
+            r#"
+export let prefix = "/orders";
+console.log("shared");
+"#,
+        ),
+        (
+            "main.temper",
+            r#"
+let { prefix } = import("./shared");
+export class Reply(public status: Int, public path: String) {}
+export let route(id: Int): Reply {
+  new Reply(if (id > 0) { 200 } else { 404 }, "${prefix}/${id}")
+}
+console.log("root");
+"#,
+        ),
+        (
+            "client/main.temper",
+            r#"
+let { route, Reply } = import("..");
+let { prefix } = import("../shared");
+export let request(id: Int): String {
+  let reply: Reply = route(id);
+  "${reply.status} ${reply.path}"
+}
+console.log(prefix);
+console.log(request(42));
+"#,
+        ),
+        (
+            "client/retry/main.temper",
+            r#"
+let { request } = import("..");
+console.log(request(0));
+"#,
+        ),
+    ];
+    with_library("elixir-import-root", &files, |dir| {
+        let run = |backend| tempest(&["run", "-w", dir, "-b", backend, "--library", "a"]);
+        let (code, expected, err) = run("interp");
+        assert_eq!(code, 0, "{err}");
+        assert_eq!(
+            expected,
+            "shared\nroot\n/orders\n200 /orders/42\n404 /orders/0\n"
+        );
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, actual, err) = run("elixir");
+            assert_eq!(code, 0, "{err}");
+            assert_eq!(actual, expected, "{err}");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_imports_run_shared_setup_once_before_requests() {
     let files = [
         (

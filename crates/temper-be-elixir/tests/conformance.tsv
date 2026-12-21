@@ -81,7 +81,7 @@ module-state	non-literal or mutable module binding
 operators	pass
 string-order	pass
 jumps	pass (IR only)
-modules	Elixir requires a root module after its dependencies
+modules	Elixir imports require functions, scalar constants, interfaces or immutable classes without runtime initialization of stored values or dependency tests
 imports-library	modules.sum()
 testing	pass
 renamed	pass

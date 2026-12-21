@@ -17,7 +17,7 @@ impl Imports {
         self.modules.contains(name)
     }
 
-    pub fn dependency(&mut self, module: &Module, root: &str) -> Result<String, String> {
+    pub fn module_name(module: &Module, root: &str) -> Result<String, String> {
         let mut name = root.to_owned();
         for part in module.path.split('/') {
             let segment = naming::pascal_case(&part.replace('-', "_"));
@@ -31,6 +31,11 @@ impl Imports {
             name.push('.');
             name.push_str(&segment);
         }
+        Ok(name)
+    }
+
+    pub fn dependency(&mut self, module: &Module, root: &str) -> Result<String, String> {
+        let name = Self::module_name(module, root)?;
         if !self.modules.insert(name.clone()) {
             return Err(format!("duplicate Elixir dependency module {name}"));
         }
@@ -63,14 +68,19 @@ impl Imports {
         Ok(())
     }
 
-    pub fn exports(generator: &Generator<'_>) -> Result<(Vec<DeclId>, bool), String> {
+    pub fn has_startup(p: &Program, module: &Module) -> bool {
+        p.nodes
+            .kids(module.init)
+            .iter()
+            .any(|&id| matches!(p.nodes.get(id), Node::ExprStatement { .. }))
+    }
+
+    pub fn exports(generator: &Generator<'_>) -> Result<Vec<DeclId>, String> {
         let p = generator.p;
         let module = generator.current;
         let mut initialized = HashSet::new();
-        let mut startup = false;
         let supported = p.nodes.kids(module.init).iter().all(|&id| {
             if matches!(p.nodes.get(id), Node::ExprStatement { .. }) {
-                startup = true;
                 return true;
             }
             let Node::InitLet { target, value } = p.nodes.get(id) else {
@@ -176,7 +186,7 @@ impl Imports {
             }
             exports.push(decl);
         }
-        Ok((exports, startup))
+        Ok(exports)
     }
 
     pub fn check_nested(&self, generator: &Generator<'_>) -> Result<(), String> {

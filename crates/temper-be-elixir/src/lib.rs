@@ -90,9 +90,14 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
     let (p, mut joins) = sequence::lower(scalar::lower(init::lower(module_inputs::lower(p))));
     let qnames = QNames::derive(&p);
     let p = copies::lower(p, &qnames);
-    if p.modules.len() != 1 && !p.modules.last().is_some_and(|m| m.path.is_empty()) {
-        return Err("Elixir requires a root module after its dependencies".into());
-    }
+    let entry_index = if p.modules.len() == 1 {
+        0
+    } else {
+        p.modules
+            .iter()
+            .position(|m| m.path.is_empty())
+            .ok_or("Elixir requires a root module")?
+    };
     let name = &p.library.name;
     let alias = naming::pascal_case(&name.replace('-', "_"));
     if !alias.starts_with(|c: char| c.is_ascii_uppercase())
@@ -106,8 +111,16 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
     let identity = state::Identity::analyze(&p);
     let mut text = String::new();
     let mut startup = Vec::new();
+    let mut files = Vec::new();
+    // A client importing ".." runs after the root. Keep definitions in
+    // dependency order and schedule its effects after the root initializer.
+    let clients = p.modules[entry_index + 1..]
+        .iter()
+        .filter(|m| imports::Imports::has_startup(&p, m))
+        .map(|m| imports::Imports::module_name(m, &root))
+        .collect::<Result<Vec<_>, _>>()?;
     for (index, module) in p.modules.iter().enumerate() {
-        let entry = index + 1 == p.modules.len();
+        let entry = index == entry_index;
         let alias = if entry {
             root.clone()
         } else {
@@ -196,11 +209,13 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
             ..analysis
         };
         if !entry {
-            let (exports, has_effects) = imports::Imports::exports(&generator)?;
-            if has_effects {
+            let exports = imports::Imports::exports(&generator)?;
+            if imports::Imports::has_startup(&p, module) {
                 // The frontend orders modules once, including shared dependencies.
-                startup.push(alias.clone());
-                text.push_str(&generator.module(module, &[])?);
+                if index < entry_index {
+                    startup.push(alias.clone());
+                }
+                text.push_str(&generator.module(module, &[], &[])?);
             } else {
                 text.push_str(&generator.dependency(module)?);
             }
@@ -212,9 +227,9 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
             continue;
         }
         imports.check_nested(&generator)?;
-        text.push_str(&generator.module(module, &startup)?);
+        text.push_str(&generator.module(module, &startup, &clients)?);
         let host = generator.bindings(module)?;
-        let mut files = vec![
+        files = vec![
             OutFile {
                 path: format!("{name}/mix.exs"),
                 text: mix::project(
@@ -227,10 +242,6 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
             OutFile {
                 path: format!("{name}/test/test_helper.exs"),
                 text: "ExUnit.start()\n".into(),
-            },
-            OutFile {
-                path: format!("{name}/lib/main.ex"),
-                text,
             },
             OutFile {
                 path: format!("{name}/run.exs"),
@@ -263,7 +274,18 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
                 text: generator.tests(module, &parts)?,
             });
         }
-        return Ok(files);
+        if index + 1 < p.modules.len() {
+            let exports = imports::Imports::exports(&generator)?;
+            imports.register_types(&p, module, &alias, &names)?;
+            for decl in exports {
+                imports.symbols.insert(decl, alias.clone());
+            }
+            text.push('\n');
+        }
     }
-    unreachable!("the library has an entry module")
+    files.push(OutFile {
+        path: format!("{name}/lib/main.ex"),
+        text,
+    });
+    Ok(files)
 }

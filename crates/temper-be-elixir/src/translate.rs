@@ -568,7 +568,7 @@ end"#
         self.finish_scope(self.declarations(&m.items)?)
     }
 
-    pub fn module(&self, m: &Module, startup: &[String]) -> Code {
+    pub fn module(&self, m: &Module, startup: &[String], clients: &[String]) -> Code {
         let mut defs = self.declarations(&m.items)?;
         // Struct patterns require all local message modules to be defined.
         defs.extend(self.actors(m)?);
@@ -580,6 +580,7 @@ end"#
             .map(|name| format!("  {name}.temper_main()"))
             .collect::<Vec<_>>();
         calls.push(main);
+        calls.extend(clients.iter().map(|name| format!("  {name}.temper_main()")));
         let main = calls.join("\n");
         defs.push(format!("def temper_main() do\n{main}\nend"));
         self.finish_scope(defs)
