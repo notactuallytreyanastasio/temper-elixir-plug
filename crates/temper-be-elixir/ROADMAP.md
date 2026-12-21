@@ -210,14 +210,19 @@ inside branch expressions, nullable callbacks, extensions and
 promises, multiple waiters, repeated awaits and host polling. Both shared
 `std/net` cases match, covering HTTP POST, 404 bodies and connection failure.
 The [typed client](examples/plug/README.md#generated-http-client) passes
-22 ExUnit tests on each Plug build, including redirect side effects,
+22 verified ExUnit tests on each Plug build, including redirect side effects,
 empty bodies and HTTPS trust checks. The [order scenarios](examples/plug/README.md#persistent-order-submissions)
-check 249 live requests per build for media types, form precedence, persistence, rejected writes,
-cache validation, lost delete replies and concurrent edits. The generated client sends 140,
+previously verified 249 live requests per build for media types, form precedence, persistence, rejected writes,
+cache validation, lost delete replies and concurrent edits. The generated client sent 140,
 including eight conditional reads, a 12-request cache lifecycle and nine
 requests around a lost guarded PATCH response. The [conditional edit
 transcript](tests/net_edits.py) compares 11 outcomes and 12 wire requests
 per backend, including rejected validators and redirects.
+Two additional generated-client tests await a live rerun. They add 20
+requests for competing edits and 12 for deletion and identical recreation,
+bringing the expected total to 281 per build. The ten-request recreation
+transcript passed the interpreter and compiled to Elixir. Its Elixir execution
+is pending alongside the live cases because the workspace ran out of threads.
 The [cache transcript](tests/net_cache.py) compares 13 transitions on both
 backends, including absent, duplicate and malformed response ETags. OTP sends 108 for independent header checks,
 conditional writes and HEAD. One raw POST omits Content-Type.
