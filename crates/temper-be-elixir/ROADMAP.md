@@ -194,7 +194,10 @@ cache validation and concurrent edits. Of these, 56 use OTP's HTTP client
 to send conditional headers. The [loopback test](tests/net_redirects.py)
 verifies the same 24 requests and eight outcomes for each backend,
 including fresh GET headers after POST and invalid UTF-8 labeled as text.
-A second [14-case comparison](tests/net_bodies.py) covers the exclusive
+The [order transcript](tests/net_orders.py) compares ten typed submissions
+and 20 requests per backend, including media types, UTF-8 lengths and
+recovery after rejected edits.
+A [14-case comparison](tests/net_bodies.py) covers the exclusive
 10 MiB limit, incomplete bodies and recovery after disconnects. Both
 Plug builds also split a UTF-8 character across HTTP and HTTPS chunks.
 Timeout parity, connection reuse and the cost of retaining completed

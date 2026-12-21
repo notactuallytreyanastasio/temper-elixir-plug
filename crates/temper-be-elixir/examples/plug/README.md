@@ -129,6 +129,25 @@ GET and HEAD responses, including 304, and successful creation carry
 the validator. Transformed PUT and PATCH responses omit it. Clients
 read the order again to get its new validator.
 
+### Interpreter comparison for order submissions
+
+The [order transcript](../../tests/net_orders.py) runs the same
+`submitWithType` client through the interpreter and generated Elixir.
+For each backend, a scripted loopback server checks ten POSTs and ten
+follow-up GETs against expected method, path, query, Content-Type,
+byte length and body. Both clients must report the expected write and
+read status and text, including a multiline note and a 404 after deletion.
+A raw `café` form checks that Content-Length counts UTF-8 bytes.
+
+These requests are separate from the live Plug counts above. The scripted
+responses isolate client behavior. Cowboy verifies persistence and parser
+behavior. The three loopback comparisons use the interpreter via
+`temper run` and execute the Elixir build's `run.exs` directly.
+
+```sh
+TEMPER="$PWD/target/debug/temper" python3 crates/temper-be-elixir/tests/net_orders.py
+```
+
 ## Mix and pinned integration checks
 
 Run `./verify.sh` after building to reproduce the Linux CI checks.
