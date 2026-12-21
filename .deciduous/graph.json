@@ -410,6 +410,16 @@
       "to_change_id": "3a34bd33-5eef-487a-a705-190e0cbd8fda",
       "weight": 1.0
     },
+    "0906a1bc80d99ed01b30": {
+      "author": "Codex",
+      "created_at": "2026-12-21T02:05:24.173538815+00:00",
+      "edge_id": "0906a1bc80d99ed01b30",
+      "edge_type": "leads_to",
+      "from_change_id": "298ee8ef-2abf-4d78-8a9b-f25249582fa6",
+      "rationale": "Return to application behavior after validating client response handling",
+      "to_change_id": "028102ff-b934-401b-b437-965735d04485",
+      "weight": 1.0
+    },
     "0911c788bfe3bc44a163": {
       "author": "Codex",
       "created_at": "2026-12-20T06:46:17.220336116+00:00",
@@ -1258,6 +1268,16 @@
       "from_change_id": "b2c28c7c-4240-4fdc-aedb-d52e1f436757",
       "rationale": "Reuse the checked callback fold for the next Plug lifecycle",
       "to_change_id": "b798c957-5f00-4e52-9a0e-27267a936527",
+      "weight": 1.0
+    },
+    "1fd5eee5b4658ad76e10": {
+      "author": "Codex",
+      "created_at": "2026-12-21T02:03:09.476399396+00:00",
+      "edge_id": "1fd5eee5b4658ad76e10",
+      "edge_type": "leads_to",
+      "from_change_id": "39002512-acb0-4faa-967c-832fee979324",
+      "rationale": "Both clients must preserve the status after header delivery",
+      "to_change_id": "b0d201b0-fdc8-459a-8ee1-3b4f6912c355",
       "weight": 1.0
     },
     "2059a07832935c582670": {
@@ -3578,6 +3598,16 @@
       "from_change_id": "3fa7c1b6-52ab-4697-a52a-c8888a2b00b6",
       "rationale": "Connect both policies to the real runtime",
       "to_change_id": "58af64a6-0a6b-4250-bf87-283feec4c155",
+      "weight": 1.0
+    },
+    "5809564c6cbc321a4e8c": {
+      "author": "Codex",
+      "created_at": "2026-12-21T02:05:23.549303091+00:00",
+      "edge_id": "5809564c6cbc321a4e8c",
+      "edge_type": "leads_to",
+      "from_change_id": "b0d201b0-fdc8-459a-8ee1-3b4f6912c355",
+      "rationale": "Confirm repeated reads, transport failures, follow-up recovery and threshold behavior",
+      "to_change_id": "298ee8ef-2abf-4d78-8a9b-f25249582fa6",
       "weight": 1.0
     },
     "584df1e844aecfffd1f4": {
@@ -10420,6 +10450,19 @@
       "title": "Expand black-box Plug coverage through routing, redirects and response cookies",
       "updated_at": "2026-12-20T18:01:00.158329789+00:00"
     },
+    "028102ff-b934-401b-b437-965735d04485": {
+      "author": "Codex",
+      "change_id": "028102ff-b934-401b-b437-965735d04485",
+      "created_at": "2026-12-21T02:05:24.028993624+00:00",
+      "description": "Use the generated Temper client for a real mutation and subsequent read on the order or form pipeline across upstream and replacement Plug. Check parsed input, committed state, rejection and single delivery. Identify a handwritten adapter boundary to replace with reusable compiler support. Keep transport timeout, connection reuse and retained body lifetime as open HTTP concerns.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Exercise generated clients against application routes with persisted Plug side effects",
+      "updated_at": "2026-12-21T02:05:24.028993624+00:00"
+    },
     "0282bc5e-f988-408c-999b-526fbd342fe0": {
       "author": "Codex",
       "change_id": "0282bc5e-f988-408c-999b-526fbd342fe0",
@@ -12379,6 +12422,20 @@
       "title": "Verify public UTF-8 validation and private fallback against malformed binary inputs",
       "updated_at": "2026-12-20T02:49:02.074428088+00:00"
     },
+    "298ee8ef-2abf-4d78-8a9b-f25249582fa6": {
+      "author": "Codex",
+      "change_id": "298ee8ef-2abf-4d78-8a9b-f25249582fa6",
+      "created_at": "2026-12-21T02:05:23.355119755+00:00",
+      "description": "e188972 caps fixed and chunked reads before 10 MiB and retains 200, 206 and 404 response metadata across early closure. 1174ce2 adds the CI probe, disconnect recovery and split UTF-8 over HTTP and verified TLS. Eight client tests passed per Plug build, all six downstream Cowboy tests passed, 24 redirect requests per backend matched, Clippy passed and all 94 shared expectations passed with Mix and loopback. Connections are per request and completed bodies remain in explicit state.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "1174ce2dfd9bd59f537973dbe313ce49101362c4"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Both clients match 14 body probes and both Plug builds pass eight generated client tests",
+      "updated_at": "2026-12-21T02:05:23.842998843+00:00"
+    },
     "29d68d91-73b7-4b24-98ad-60b7a4e69e41": {
       "author": "Codex",
       "change_id": "29d68d91-73b7-4b24-98ad-60b7a4e69e41",
@@ -13148,9 +13205,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Measure large and interrupted HTTP response behavior with Plug and both clients",
-      "updated_at": "2026-12-21T01:56:24.418838009+00:00"
+      "updated_at": "2026-12-21T02:05:23.691102150+00:00"
     },
     "394187d3-702f-4184-a4fe-07582f7e6471": {
       "author": "Codex",
@@ -20009,6 +20066,19 @@
       "status": "completed",
       "title": "Signed branch offset proof preserves Plug and boundary behaviour",
       "updated_at": "2026-12-20T04:24:03.556525762+00:00"
+    },
+    "b0d201b0-fdc8-459a-8ee1-3b4f6912c355": {
+      "author": "Codex",
+      "change_id": "b0d201b0-fdc8-459a-8ee1-3b4f6912c355",
+      "created_at": "2026-12-21T02:03:09.341241986+00:00",
+      "description": "The interpreter retains status and content type on body failure. Buffered httpc lost them on a premature close and retained arbitrarily large responses. OTP 27 httpc streaming only handles 200 and 206 and omits the status in stream_start. Use OTP HTTP packet mode for headers, read fixed, chunked or close-delimited bytes under a single response deadline and close the connection after each response. Keep TLS verification. Trade pooling for visible semantics and a bounded body.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Read HTTP headers before consuming a bounded body on passive OTP sockets",
+      "updated_at": "2026-12-21T02:03:09.341241986+00:00"
     },
     "b1076209-daf4-46b6-8e1c-238ee1e186dc": {
       "author": "Codex",
