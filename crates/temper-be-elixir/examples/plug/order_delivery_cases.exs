@@ -1,3 +1,5 @@
+Code.require_file("order_delivery_inputs.exs", __DIR__)
+
 defmodule Consumer.OrderDeliveryTest do
   use ExUnit.Case, async: true
 
@@ -12,6 +14,54 @@ defmodule Consumer.OrderDeliveryTest do
         mode <- [:chunked, :file, :range],
         failure <- [:header, :state, :cookie] do
       compare(&retry(&1, method, mode, failure, path))
+    end
+  end
+
+  @tag :tmp_dir
+  test "the outer callback can repair the state and cookie in a single send", %{tmp_dir: dir} do
+    path = Path.join(dir, "order.bin")
+    File.write!(path, @bytes)
+
+    for method <- [:get, :head],
+        {mode, state} <- [
+          {"response", :sent},
+          {"chunks", :chunked},
+          {"file", :file},
+          {"range", :file}
+        ] do
+      compare(fn {client, api, audit} ->
+        original = client.conn(method, "/orders/export")
+
+        pending =
+          original
+          |> audit.("corrected")
+          |> Consumer.OrderDeliveryInputs.repair(api, mode)
+
+        sent =
+          case mode do
+            "response" -> api.send_resp(pending, 200, "initial")
+            "chunks" -> deliver(api, pending, :chunked, path)
+            "file" -> deliver(api, pending, :file, path)
+            "range" -> deliver(api, pending, :range, path)
+          end
+
+        assert_received {:plug_conn, :sent}
+        refute_received {:plug_conn, :sent}
+        assert sent.state == state
+        assert sent.status == if(mode == "range", do: 206, else: 202)
+        assert sent.resp_body == expected_bytes(method, mode)
+        assert api.get_resp_header(sent, "x-order-audit") == ["corrected"]
+        assert api.get_resp_header(sent, "x-repaired") == [mode]
+        assert api.get_resp_header(sent, "set-cookie") == ["export=ready; path=/; HttpOnly"]
+
+        if state == :chunked do
+          assert_raise RuntimeError, ~r/no sent response/, fn -> client.sent_resp(original) end
+        else
+          assert client.sent_resp(original) == {sent.status, sent.resp_headers, sent.resp_body}
+        end
+
+        {sent.state, sent.status, sent.resp_headers, sent.resp_body}
+      end)
     end
   end
 
@@ -70,7 +120,8 @@ defmodule Consumer.OrderDeliveryTest do
   end
 
   defp expected_bytes(:head, _), do: ""
-  defp expected_bytes(:get, :range), do: <<255, 1, 128>>
+  defp expected_bytes(:get, "response"), do: "repaired"
+  defp expected_bytes(:get, mode) when mode in [:range, "range"], do: <<255, 1, 128>>
   defp expected_bytes(:get, _), do: @bytes
 
   defp retry({client, api, audit}, method, mode, failure, path) do

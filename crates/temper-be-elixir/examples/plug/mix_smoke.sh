@@ -54,6 +54,7 @@ cp "$fixture/order_book_cases.exs" test/order_book_test.exs
 cp "$fixture/order_submission_inputs.exs" test/
 cp "$fixture/order_submission_cases.exs" test/order_submission_test.exs
 cp "$fixture/order_contracts.exs" test/
+cp "$fixture/order_delivery_inputs.exs" test/
 cp "$fixture/order_delivery_cases.exs" test/
 cp "$fixture/order_client_cases.exs" test/order_client_test.exs
 cp "$fixture/order_search_cases.exs" test/order_search_test.exs
