@@ -3,6 +3,7 @@
 ExUnit.start()
 Code.require_file("catalog_cases.exs", __DIR__)
 Code.require_file("static_range_inputs.exs", __DIR__)
+Code.require_file("proxy_inputs.exs", __DIR__)
 Code.require_file("order_delivery_inputs.exs", __DIR__)
 Code.require_file("order_search_inputs.exs", __DIR__)
 Code.require_file("order_form_inputs.exs", __DIR__)
@@ -1847,7 +1848,13 @@ defmodule CowboyHTTPTest do
     direct = if scheme == :https, do: 200, else: 301
     spoof = [{"x-forwarded-port", "8443"}, {"x-forwarded-proto", if(scheme == :https, do: "http", else: "https")} | edge]
 
-    pairs ++ [
+    chains =
+      for {mount, headers, status, origin, ip} <- Consumer.ProxyInputs.chains(scheme, :wire),
+          method <- ["HEAD", "GET"] do
+        {method, "/#{mount}/v2/a%2Fb?x=a+b", headers, status, {:proxy, origin, ip}}
+      end
+
+    pairs ++ chains ++ [
       {"GET", path, [{"x-forwarded-port", "8443"} | secure], 200, {:proxy, public <> ":8443"}},
       {"GET", path, [{"x-forwarded-port", "invalid"} | secure], 200, {:proxy, public}},
       {"GET", "/direct/v2", spoof, direct, {:proxy, "https://localhost"}},
@@ -1910,7 +1917,12 @@ defmodule CowboyHTTPTest do
     end ++ [{"GET", "/catalog/%CF%80", {:catalog, {"text/plain", :json}}, 200, {"text/plain", "π"}}]
   end
 
-  defp check_download({method, path, _, status, {:proxy, origin}}, fields, body, tag) do
+  defp check_download({method, path, opts, status, {:proxy, origin}}, fields, body, tag) do
+    ip = if String.starts_with?(path, "/direct/"), do: "127.0.0.1", else: "192.0.2.17"
+    check_download({method, path, opts, status, {:proxy, origin, ip}}, fields, body, tag)
+  end
+
+  defp check_download({method, path, _, status, {:proxy, origin, ip}}, fields, body, tag) do
     headers = fn name -> for {^name, value} <- fields, do: value end
     url = origin <> path
 
@@ -1919,7 +1931,7 @@ defmodule CowboyHTTPTest do
       expected = method <> " " <> url
       assert headers.("location") == []
       assert headers.("x-mount") == if(direct, do: ["direct"], else: ["edge"])
-      assert headers.("x-client-ip") == if(direct, do: ["127.0.0.1"], else: ["192.0.2.17"])
+      assert headers.("x-client-ip") == [ip]
       assert headers.("strict-transport-security") ==
                if(direct, do: ["max-age=600"], else: ["max-age=600; includeSubDomains"])
       assert headers.("content-length") == [Integer.to_string(byte_size(expected))]
