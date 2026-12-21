@@ -2840,6 +2840,16 @@
       "to_change_id": "a75af787-cf6e-40c4-b837-1d2cf2242922",
       "weight": 1.0
     },
+    "417e93c29f5cf75a1bca": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:30:08.651728149+00:00",
+      "edge_id": "417e93c29f5cf75a1bca",
+      "edge_type": "leads_to",
+      "from_change_id": "fdf0a917-5495-43b7-b6a0-cb2a59acba2e",
+      "rationale": "Named and inline producers use one private helper per slot. Public callback arities and unproven escape diagnostics remain intact.",
+      "to_change_id": "27c49097-fcd7-42f8-a5d9-b6b03a812f03",
+      "weight": 1.0
+    },
     "4199752138512e3e3be3": {
       "author": "Codex",
       "created_at": "2026-12-20T01:32:09.457125662+00:00",
@@ -3920,6 +3930,16 @@
       "to_change_id": "298ee8ef-2abf-4d78-8a9b-f25249582fa6",
       "weight": 1.0
     },
+    "58122de9c9ab8f3a1d9f": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:30:08.310499670+00:00",
+      "edge_id": "58122de9c9ab8f3a1d9f",
+      "edge_type": "leads_to",
+      "from_change_id": "f1f169a8-ef6f-4893-9fbb-9f679005edcf",
+      "rationale": "The interpreter accepted the inline captured builder and Elixir initially refused the same expression.",
+      "to_change_id": "fdf0a917-5495-43b7-b6a0-cb2a59acba2e",
+      "weight": 1.0
+    },
     "584df1e844aecfffd1f4": {
       "author": "Codex",
       "created_at": "2026-12-20T14:03:04.874716213+00:00",
@@ -4228,6 +4248,16 @@
       "from_change_id": "c2312b10-78be-47d6-aab9-65462aa56650",
       "rationale": "Verify service identity and file lifetime independently of struct identity",
       "to_change_id": "0979e6bd-76cf-48cc-8122-8f7d76371752",
+      "weight": 1.0
+    },
+    "60c6a9f549ce2a6201d8": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:30:09.160822781+00:00",
+      "edge_id": "60c6a9f549ce2a6201d8",
+      "edge_type": "leads_to",
+      "from_change_id": "27c49097-fcd7-42f8-a5d9-b6b03a812f03",
+      "rationale": "Broaden observable Plug behavior beyond fixed order export ranges.",
+      "to_change_id": "6d05621d-1ca6-4dde-a202-7752eb773dcf",
       "weight": 1.0
     },
     "6143c26b9137e004e036": {
@@ -13323,6 +13353,20 @@
       "title": "Lower immutable list operations to native Elixir callbacks",
       "updated_at": "2026-12-19T23:27:53.737783159+00:00"
     },
+    "27c49097-fcd7-42f8-a5d9-b6b03a812f03": {
+      "author": "Codex",
+      "change_id": "27c49097-fcd7-42f8-a5d9-b6b03a812f03",
+      "created_at": "2026-12-21T04:30:08.491085284+00:00",
+      "description": "Seven portable order tests passed in the interpreter and 26 targeted ExUnit tests passed for each of the host and native profiles. Compared generated production client sources unchanged across host, native and replacement. Fourteen compiler checks ran with nested Elixir probes disabled due to scheduler capacity. The new isolated inline example passed directly in ExUnit and interpreter. Formatting and strict backend Clippy passed. Full release rerun pending.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "236c6dbf5e7eacc0833af1910a1699a6ac699864"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verified inline builder effects through failed writes and retry without production output changes",
+      "updated_at": "2026-12-21T04:30:08.898248561+00:00"
+    },
     "27cc6e23-cd80-46a9-8bf6-31f5da9d61fc": {
       "author": "Codex",
       "change_id": "27cc6e23-cd80-46a9-8bf6-31f5da9d61fc",
@@ -17523,6 +17567,19 @@
       "status": "completed",
       "title": "Fold a complete private append suffix after copy propagation",
       "updated_at": "2026-12-20T05:03:20.343331081+00:00"
+    },
+    "6d05621d-1ca6-4dde-a202-7752eb773dcf": {
+      "author": "Codex",
+      "change_id": "6d05621d-1ca6-4dde-a202-7752eb773dcf",
+      "created_at": "2026-12-21T04:30:09.029316362+00:00",
+      "description": "Use real Range headers in GET and HEAD requests. Compare suffixes, open ends, clamped and inverted ranges, duplicate fields, empty files and starts at or beyond EOF. Check response headers, bytes and failures with Plug.Test first, then exercise valid framing over Cowboy. Keep any pinned behavior differences explicit.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Verify Plug.Static range requests at file boundaries against pinned upstream Plug",
+      "updated_at": "2026-12-21T04:30:09.029316362+00:00"
     },
     "6d18dffe-1251-4789-8e9f-f84e32af4497": {
       "author": "Codex",
@@ -25339,9 +25396,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Cover inline stateful callback literals on proven synchronous Plug-style producers",
-      "updated_at": "2026-12-21T04:26:53.105224920+00:00"
+      "updated_at": "2026-12-21T04:30:08.772732333+00:00"
     },
     "f1fcceaf-098f-4169-819f-87b26d39577f": {
       "author": "Codex",
@@ -26049,6 +26106,19 @@
       "status": "completed",
       "title": "Compare uploaded bytes through the application response on persistent Cowboy connections",
       "updated_at": "2026-12-20T18:13:39.926456465+00:00"
+    },
+    "fdf0a917-5495-43b7-b6a0-cb2a59acba2e": {
+      "author": "Codex",
+      "change_id": "fdf0a917-5495-43b7-b6a0-cb2a59acba2e",
+      "created_at": "2026-12-21T04:30:08.116786267+00:00",
+      "description": "An inline literal has a single call site. A local binding must be used only in the same parameter position. Reuse the proof for synchronous invocation and recursive forwarding. Keep state in private helpers and reject escaping or multiple stateful callback inputs.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Resolve inline and named producers at the receiving call",
+      "updated_at": "2026-12-21T04:30:08.116786267+00:00"
     },
     "fe2aaf94-a8bb-44fb-b235-b58c51243d4c": {
       "author": "Codex",
