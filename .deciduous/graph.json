@@ -5040,6 +5040,16 @@
       "to_change_id": "105f12f0-5d35-4d97-86cf-878a56d20f90",
       "weight": 1.0
     },
+    "746c54508ccf878e0123": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:18:36.807913061+00:00",
+      "edge_id": "746c54508ccf878e0123",
+      "edge_type": "leads_to",
+      "from_change_id": "68c79174-462a-4c50-98ea-54001a35cef9",
+      "rationale": "Independent Plug reductions and generated Temper exports agreed for every tested input.",
+      "to_change_id": "0adbb2e4-6c38-4cfb-94a0-ff14eff20966",
+      "weight": 1.0
+    },
     "74b1e9ea8d364ba08983": {
       "author": "Codex",
       "created_at": "2026-12-20T22:47:35.128745996+00:00",
@@ -6208,6 +6218,16 @@
       "from_change_id": "60843525-886b-49e1-aa0b-c865c2473ca3",
       "rationale": "Use the expanded delivery matrix to verify more application behavior authored in Temper",
       "to_change_id": "e2d1b326-f903-4390-a0bb-cd85308b3c7e",
+      "weight": 1.0
+    },
+    "8c22835532b56f25ba34": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:18:36.532138961+00:00",
+      "edge_id": "8c22835532b56f25ba34",
+      "edge_type": "leads_to",
+      "from_change_id": "13513f21-af3a-46d9-b3ae-a375591a09d2",
+      "rationale": "Observe data production and cleanup, including disconnects and an HTTP/2 reset.",
+      "to_change_id": "68c79174-462a-4c50-98ea-54001a35cef9",
       "weight": 1.0
     },
     "8ccb5ccbf66f6fa821ee": {
@@ -8028,6 +8048,16 @@
       "from_change_id": "a888c851-ffb1-44ad-9d17-1b2219226fab",
       "rationale": "Exercise upfront and deferred verification, invalid tokens and repeated fetches",
       "to_change_id": "2d49009e-0e48-476b-bbfe-78f789c4d37e",
+      "weight": 1.0
+    },
+    "b7d430bdc9a75bfd4144": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:18:37.346759773+00:00",
+      "edge_id": "b7d430bdc9a75bfd4144",
+      "edge_type": "leads_to",
+      "from_change_id": "0adbb2e4-6c38-4cfb-94a0-ff14eff20966",
+      "rationale": "Move pull-count coverage into portable Temper tests while retaining ExUnit for real I/O.",
+      "to_change_id": "09245be0-9a68-488d-8bac-35ff4d98f5bc",
       "weight": 1.0
     },
     "b8a68b42bcc70782291c": {
@@ -11616,6 +11646,19 @@
       "title": "Replace handled casts on local immutable fields with direct patterns",
       "updated_at": "2026-12-20T15:51:44.939112569+00:00"
     },
+    "09245be0-9a68-488d-8bac-35ff4d98f5bc": {
+      "author": "Codex",
+      "change_id": "09245be0-9a68-488d-8bac-35ff4d98f5bc",
+      "created_at": "2026-12-21T04:18:37.230409355+00:00",
+      "description": "Interpreter passed a producer defined inside the order test with let pulls = [0].toListBuilder(), pulls.add(index) inside produce, then checks of pulls.length after writeExportChunks. Elixir rejected the function literal requiring mutable state in collections.rs. Reproduce and safely thread state for synchronous callbacks without changing native Plug callback contracts or breaking escaping closure diagnostics. Current transport tests observe effects in ExUnit.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Support a nonescaping Temper producer recording pulls in a captured ListBuilder",
+      "updated_at": "2026-12-21T04:18:37.230409355+00:00"
+    },
     "0979e6bd-76cf-48cc-8122-8f7d76371752": {
       "author": "Codex",
       "change_id": "0979e6bd-76cf-48cc-8122-8f7d76371752",
@@ -11712,6 +11755,20 @@
       "status": "pending",
       "title": "Compare explicit retries with and without the original validator",
       "updated_at": "2026-12-21T02:36:41.832163945+00:00"
+    },
+    "0adbb2e4-6c38-4cfb-94a0-ff14eff20966": {
+      "author": "Codex",
+      "change_id": "0adbb2e4-6c38-4cfb-94a0-ff14eff20966",
+      "created_at": "2026-12-21T04:18:36.669841397+00:00",
+      "description": "Five interpreter checks passed. Generated host and native clients each passed 24 targeted ExUnit and three Cowboy checks. Replacement Mix passed 16 checks. Observed no second read after cancellation and confirmed termination of worker and file processes. Used cached pinned dependencies. Full release suite pending.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "5c972585ad599292c2f765ced49531e5015db7dc"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verified 84 export inputs, 1200 complete responses, 24 cancellations and 12 same-socket follow-ups",
+      "updated_at": "2026-12-21T04:18:37.089980822+00:00"
     },
     "0bc81789-02d5-4e55-a62b-76cb90cb3725": {
       "author": "Codex",
@@ -11999,9 +12056,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Exercise a demand-driven order export that stops producing data after a failed write",
-      "updated_at": "2026-12-21T04:14:57.409914857+00:00"
+      "updated_at": "2026-12-21T04:18:36.954142625+00:00"
     },
     "13673664-6def-415a-83c3-482d23a22b46": {
       "author": "Codex",
@@ -17130,6 +17187,19 @@
       "status": "completed",
       "title": "Generated ETS passes upstream, Mix, contention and bounded-retry checks",
       "updated_at": "2026-12-20T04:20:42.309904965+00:00"
+    },
+    "68c79174-462a-4c50-98ea-54001a35cef9": {
+      "author": "Codex",
+      "change_id": "68c79174-462a-4c50-98ea-54001a35cef9",
+      "created_at": "2026-12-21T04:18:36.406071555+00:00",
+      "description": "The example export_order/8 takes a count and indexed producer instead of an eager list. Temper tail recursion stops on adapter errors. ExUnit compares read and write order, monitors the file process and pauses before read two to cancel a real transport without sleeps.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Check write replies before pulling the next file part and monitor reader lifetimes",
+      "updated_at": "2026-12-21T04:18:36.406071555+00:00"
     },
     "693aa1c1-deab-4854-8007-d9d4e4bc11c4": {
       "author": "Codex",
