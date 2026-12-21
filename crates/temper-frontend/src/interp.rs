@@ -1573,6 +1573,22 @@ impl Interp<'_> {
                 };
                 Ok(response.etag.clone().map_or(Val::Null, Val::Str))
             }
+            Some("postIfMatch") if in_std(s, decl, "net") => {
+                let [url, body, mime, Val::Str(tag)] = args.as_slice() else {
+                    return Err(fail(
+                        "postIfMatch needs a URL, body, MIME type and validator",
+                    ));
+                };
+                self.send_request(
+                    vec![
+                        url.clone(),
+                        Val::Str("POST".into()),
+                        body.clone(),
+                        mime.clone(),
+                    ],
+                    Some(tag.to_string()),
+                )
+            }
             Some("getIfNoneMatch") if in_std(s, decl, "net") => {
                 let [url, Val::Str(tag)] = args.as_slice() else {
                     return Err(fail("getIfNoneMatch needs a URL and validator"));

@@ -30,9 +30,14 @@ pub fn send(
     }
     if let Some(value) = validator {
         if value.is_empty() || !value.bytes().all(|b| (32..=126).contains(&b)) {
-            return Err("invalid If-None-Match value".into());
+            return Err("invalid HTTP validator".into());
         }
-        request = request.header(http::header::IF_NONE_MATCH, value);
+        let field = match method {
+            "GET" => http::header::IF_NONE_MATCH,
+            "POST" => http::header::IF_MATCH,
+            _ => return Err("unsupported conditional method".into()),
+        };
+        request = request.header(field, value);
     }
     // ureq would make a 4xx or 5xx status an error, as no backend does.
     let agent: ureq::Agent = ureq::Agent::config_builder()

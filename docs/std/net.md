@@ -1,7 +1,7 @@
 # `std/net`: HTTP requests
 
 ```temper inert
-let { NetRequest, NetResponse, getIfNoneMatch, responseEtag } = import("std/net");
+let { NetRequest, NetResponse, getIfNoneMatch, postIfMatch, responseEtag } = import("std/net");
 ```
 
 A small, best-effort HTTP client. `NetRequest` builds a request, and
@@ -46,5 +46,16 @@ the same URL. The interpreter and Elixir return the final response's
 single ASCII entity tag, preserving quotes and the optional `W/` prefix.
 Missing, duplicate or malformed fields and unsupported backends yield
 `null`. Cache the body separately because a 304 carries no body text.
+
+### Conditional writes
+
+`postIfMatch(url, content, mimeType, validator)` sends a POST with the
+supplied If-Match field and returns a `Promise<NetResponse>`. The same
+backend and input restrictions as conditional reads apply. Pass a strong
+ETag from a previous read to guard an edit. A 412 is a normal HTTP
+response. If the connection fails before a reply, the server may
+already have applied the write. The client never automatically repeats
+the POST. Redirects to GET drop the body and validator. A 307 or 308
+breaks the promise.
 
 Source: [net.temper.md](../../lib/std/net/net.temper.md).

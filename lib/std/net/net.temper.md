@@ -88,3 +88,16 @@ unsupported tags yield null.
     export let responseEtag(response: NetResponse): String? {
       null
     }
+
+*postIfMatch* sends a POST with one If-Match field. Only the initial
+request receives the validator. Unsupported targets break the promise
+without sending an unguarded write.
+
+    @connected(["interp", "elixir"])
+    export let postIfMatch(
+      url: String, content: String, mimeType: String, validator: String,
+    ): Promise<NetResponse> {
+      let result = new PromiseBuilder<NetResponse>();
+      result.breakPromise();
+      result.promise
+    }
