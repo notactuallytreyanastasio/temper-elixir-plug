@@ -3363,7 +3363,7 @@ end"#
 
     // Only describe values with a known, stable host representation. Propagate
     // an unsupported nested type to the whole spec instead of guessing a shape.
-    fn projection_type(&self, ty: TypeId) -> Option<String> {
+    pub(super) fn host_type(&self, ty: TypeId) -> Option<String> {
         match ty {
             TypeId::STRING => return Some("binary()".into()),
             TypeId::BOOLEAN => return Some("boolean()".into()),
@@ -3371,16 +3371,16 @@ end"#
             _ => {}
         }
         if let temper_tmpl::TypeData::Nullable(inner) = self.p.types.get(ty) {
-            return Some(format!("{} | nil", self.projection_type(inner)?));
+            return Some(format!("{} | nil", self.host_type(inner)?));
         }
         match self.p.types.args(ty) {
             [item] if self.core_type(ty, "core.type List") => {
-                Some(format!("[{}]", self.projection_type(*item)?))
+                Some(format!("[{}]", self.host_type(*item)?))
             }
             [left, right] if self.core_type(ty, "core.type Pair") => Some(format!(
                 "{{{}, {}}}",
-                self.projection_type(*left)?,
-                self.projection_type(*right)?
+                self.host_type(*left)?,
+                self.host_type(*right)?
             )),
             _ => None,
         }
@@ -6230,7 +6230,7 @@ end"#
             let return_type = if update.is_some() {
                 Some(format!("{conn_type}.t()"))
             } else {
-                self.projection_type(sig.result)
+                self.host_type(sig.result)
             };
             let spec = return_type.map_or_else(String::new, |ty| {
                 let arguments = ", binary()".repeat(extra.len());

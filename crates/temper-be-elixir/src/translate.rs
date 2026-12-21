@@ -447,8 +447,13 @@ impl Generator<'_> {
                     let values = self.parameters(params, false)?;
                     let name = self.names.get(decl);
                     let call = crate::connected::call(self.p, self.current, decl, &values, false)?;
+                    let spec = if visibility == "def" {
+                        self.connected_spec(decl, name).unwrap_or_default()
+                    } else {
+                        String::new()
+                    };
                     defs.push(format!(
-                        "{visibility} {name}({args}) do\n{}\nend",
+                        "{spec}{visibility} {name}({args}) do\n{}\nend",
                         indent(&call)
                     ));
                 }

@@ -38,6 +38,31 @@ pub fn lower(p: &Program) -> Option<Program> {
     Some(b.finish())
 }
 
+impl crate::translate::Generator<'_> {
+    // Only use for plain host calls. Mutable class wrappers also receive
+    // and return a state map that the Temper signature doesn't describe.
+    pub(super) fn connected_spec(&self, decl: DeclId, name: &str) -> Option<String> {
+        let sig = self.p.signature(decl)?;
+        if sig.bubbles || sig.optional.contains(&true) {
+            return None;
+        }
+        let kind = self.p.decls.get(decl).kind;
+        let mut args = Vec::new();
+        if kind == DeclKind::Method {
+            args.push("%__MODULE__{}".to_owned());
+        }
+        for &ty in sig.params {
+            args.push(self.host_type(ty)?);
+        }
+        let result = if kind == DeclKind::Constructor {
+            "%__MODULE__{}".to_owned()
+        } else {
+            self.host_type(sig.result)?
+        };
+        Some(format!("@spec {name}({}) :: {result}\n", args.join(", ")))
+    }
+}
+
 pub fn call(
     p: &Program,
     module: &Module,

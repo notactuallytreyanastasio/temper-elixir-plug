@@ -495,10 +495,15 @@ impl Generator<'_> {
                 ),
                 (false, false) => call,
             };
+            let visibility = self.member_visibility(decl);
+            let name = self.member_name(decl);
+            let spec = if !mutable && visibility == "def" {
+                self.connected_spec(decl, &name).unwrap_or_default()
+            } else {
+                String::new()
+            };
             defs.push(format!(
-                "{} {}({}) do\n{}\nend",
-                self.member_visibility(decl),
-                self.member_name(decl),
+                "{spec}{visibility} {name}({}) do\n{}\nend",
                 args.join(", "),
                 indent(&body)
             ));
