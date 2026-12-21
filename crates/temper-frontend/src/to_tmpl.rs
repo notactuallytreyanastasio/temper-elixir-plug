@@ -159,13 +159,20 @@ fn homes(s: &Settled, library: &str) -> Vec<Home> {
         if dir == root {
             return Some(String::new());
         }
+        // Normalization drops the leading "./" from a directory below
+        // the current work root. It is still a child of that library.
+        if root == "." {
+            return (!dir.starts_with('/') && dir != ".." && !dir.starts_with("../"))
+                .then(|| dir.to_string());
+        }
         let rest = dir.strip_prefix(root)?.strip_prefix('/')?;
         Some(rest.trim_end_matches('/').to_string())
     };
+    let specificity = |root: &str| if root == "." { 0 } else { root.len() };
     let own_root = (lib.libraries.iter())
         .map(|(_, root)| root.as_str())
         .filter(|root| under(main, root).is_some())
-        .max_by_key(|root| root.len())
+        .max_by_key(|root| specificity(root))
         .unwrap_or(main)
         .to_string();
     (lib.modules.iter())
@@ -182,9 +189,9 @@ fn homes(s: &Settled, library: &str) -> Vec<Home> {
             let other = (lib.libraries.iter())
                 .filter(|(_, root)| *root != own_root)
                 .filter_map(|(name, root)| Some((name, root, under(&m.dir, root)?)))
-                .max_by_key(|(_, root, _)| root.len());
+                .max_by_key(|(_, root, _)| specificity(root));
             match (other, under(&m.dir, &own_root)) {
-                (Some((_, root, _)), Some(_)) if root.len() <= own_root.len() => {
+                (Some((_, root, _)), Some(_)) if specificity(root) <= specificity(&own_root) => {
                     Home::Own(under(&m.dir, &own_root).unwrap_or_default())
                 }
                 (Some((name, _, path)), _) => Home::Other {

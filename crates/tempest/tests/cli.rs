@@ -871,6 +871,39 @@ end
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_connected_relative_root_keeps_child_host_paths() {
+    // The dependency sorts before main.temper and is discovered first.
+    let files = [
+        (
+            "http/main.temper",
+            "@connected export let echo(value: String): String;",
+        ),
+        ("http/_connected/echo.ex", "&String.upcase/1"),
+        ("_connected/echo.ex", "&String.downcase/1"),
+        (
+            "main.temper",
+            r#"let { echo } = import("./http"); console.log(echo("Ok"));"#,
+        ),
+    ];
+    with_library("elixir-relative-host", &files, |dir| {
+        let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_eq!(code, 0, "{out}{err}");
+        let generated = Path::new(dir).join("temper.out/elixir/a/lib/main.ex");
+        let absolute = fs::read_to_string(&generated).unwrap();
+        assert!(absolute.contains("String.upcase(value)"), "{absolute}");
+        fs::remove_file(&generated).unwrap();
+        let output = Command::new(env!("CARGO_BIN_EXE_temper"))
+            .current_dir(dir)
+            .args(["build", "-w", ".", "-b", "elixir"])
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        assert_eq!(fs::read_to_string(generated).unwrap(), absolute);
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_connected_imports_preserve_types_and_host_effects() {
     let files = [
         (
