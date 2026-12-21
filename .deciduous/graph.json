@@ -920,6 +920,16 @@
       "to_change_id": "73b39bf3-d79b-4985-b4b6-8b1b71f41ac0",
       "weight": 1.0
     },
+    "154bd857478cdc49225b": {
+      "author": "Codex",
+      "created_at": "2026-12-21T03:18:49.170935019+00:00",
+      "edge_id": "154bd857478cdc49225b",
+      "edge_type": "leads_to",
+      "from_change_id": "8d09d6ce-848f-4548-a4fe-7078b2c85df6",
+      "rationale": "Extend the observed retry guarantees to ambiguous delete outcomes",
+      "to_change_id": "87a9dc11-ed89-4c4b-93ee-bdb935c38d7d",
+      "weight": 1.0
+    },
     "15bab3dea73edf2e24d9": {
       "author": "Codex",
       "created_at": "2026-12-20T16:07:32.366650218+00:00",
@@ -5208,6 +5218,16 @@
       "from_change_id": "22e708da-242e-472a-8bbb-cb325e3b72e2",
       "rationale": "Exercise the checked binding in an actual downstream dependency tree",
       "to_change_id": "736b20b8-d863-4c83-bbed-097f161134f5",
+      "weight": 1.0
+    },
+    "7b02bcd461e0189ce3d2": {
+      "author": "Codex",
+      "created_at": "2026-12-21T03:18:44.267916173+00:00",
+      "edge_id": "7b02bcd461e0189ce3d2",
+      "edge_type": "leads_to",
+      "from_change_id": "5d98e13d-f400-41c0-a96c-e40f492aabbb",
+      "rationale": "Check callback effects and wire headers together",
+      "to_change_id": "8d09d6ce-848f-4548-a4fe-7078b2c85df6",
       "weight": 1.0
     },
     "7b4e56481559feb568c6": {
@@ -15917,9 +15937,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Check effective method and callback delivery for rejected conditional requests",
-      "updated_at": "2026-12-21T03:17:35.876762768+00:00"
+      "updated_at": "2026-12-21T03:18:44.399123589+00:00"
     },
     "5d993daf-f076-4fb3-af5f-ec50c00a652d": {
       "author": "Robert  Grayson",
@@ -18482,6 +18502,19 @@
       "title": "Move proven identity guards on body-based Plug policies into connection patterns",
       "updated_at": "2026-12-20T06:55:56.241259434+00:00"
     },
+    "87a9dc11-ed89-4c4b-93ee-bdb935c38d7d": {
+      "author": "Codex",
+      "change_id": "87a9dc11-ed89-4c4b-93ee-bdb935c38d7d",
+      "created_at": "2026-12-21T03:18:44.667414280+00:00",
+      "description": "Simulate loss after a successful delete, retry against absent and recreated state, verify callbacks and retained replacement content using the OTP client.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Cover lost replies for conditional DELETE and recreation with stale validators",
+      "updated_at": "2026-12-21T03:18:44.667414280+00:00"
+    },
     "87e30e2c-4ae5-4030-88c4-d3c1a849f341": {
       "author": "Codex",
       "change_id": "87e30e2c-4ae5-4030-88c4-d3c1a849f341",
@@ -18780,6 +18813,20 @@
       "status": "completed",
       "title": "180 static file requests per consumer match Plug including custom sidecars",
       "updated_at": "2026-12-20T18:22:47.426164757+00:00"
+    },
+    "8d09d6ce-848f-4548-a4fe-7078b2c85df6": {
+      "author": "Codex",
+      "change_id": "8d09d6ce-848f-4548-a4fe-7078b2c85df6",
+      "created_at": "2026-12-21T03:18:44.094895538+00:00",
+      "description": "Incoming POST and effective PATCH or DELETE verified independently including rejected requests. Both 19-test HTTP suites, seven adapter tests and both three-test paired Cowboy suites passed with cached dependencies.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "40183118941b156215f2fba9916cf95953fd4481"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "One request and one before-send event for each of 59 conditional requests per build",
+      "updated_at": "2026-12-21T03:18:44.546265711+00:00"
     },
     "8d0ddd8d-f016-4c06-aae2-a56b87c35588": {
       "author": "Codex",
