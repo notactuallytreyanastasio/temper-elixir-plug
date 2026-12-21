@@ -1,10 +1,20 @@
 defmodule Consumer.OrderDeliveryInputs do
-  def deliver(conn, orders, api, mode, path) do
-    orders.export_order(conn, mode, path, fn started ->
-      {:ok, first} = api.chunk(started, [<<0>>, [255, 1]])
-      {:ok, last} = api.chunk(first, <<128, 2, 3>>)
-      last
-    end)
+  @chunks [[<<0>>, [255, 1]], <<128, 2, 3>>]
+
+  def deliver(conn, orders, api, mode, path, chunks \\ @chunks) do
+    orders.export_order(
+      conn,
+      mode,
+      path,
+      chunks,
+      &{:ok, &1},
+      &match?({:error, _}, &1),
+      fn {:ok, current}, data -> api.chunk(current, data) end
+    )
+    |> case do
+      {:ok, sent} -> sent
+      {:error, _} = error -> error
+    end
   end
 
   def swap(prepared, replacement, api, status) do

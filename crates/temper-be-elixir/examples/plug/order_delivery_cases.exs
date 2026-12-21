@@ -1,9 +1,55 @@
+Code.require_file("chunk_transport.exs", __DIR__)
 Code.require_file("order_delivery_inputs.exs", __DIR__)
 
 defmodule Consumer.OrderDeliveryTest do
   use ExUnit.Case, async: true
 
   @bytes <<0, 255, 1, 128, 2, 3>>
+
+  test "the export stops at the first failed write and preserves binary iodata" do
+    parts = [[<<0>>, [255, 1]], [128 | <<2>>], <<3>>]
+    chunks = [[], hd(parts), [[], ""], Enum.at(parts, 1), "", List.last(parts)]
+    reason = {:closed, <<255, 0>>}
+
+    for method <- [:get, :head],
+        {input, transport, writes, expected} <- [
+          {[], {0, reason}, [], ""},
+          {[[], [[], ""]], {0, reason}, [], ""},
+          {chunks, :ack, parts, ""},
+          {chunks, {3, reason}, parts, @bytes},
+          {chunks, {0, reason}, Enum.take(parts, 1), :error},
+          {chunks, {1, reason}, Enum.take(parts, 2), :error},
+          {chunks, {2, reason}, parts, :error}
+        ] do
+      compare(fn {client, api, orders} ->
+        request = client.conn(method, "/orders/export")
+        conn = %{request | adapter: {Consumer.ChunkTransport, {request.adapter, transport}}}
+        pending = orders.audit_order(conn, "streaming")
+        result = Consumer.OrderDeliveryInputs.deliver(pending, orders, api, "chunks", "", input)
+        assert_received {:stream, {:start, 200, headers}}
+        assert {"x-order-audit", "streaming"} in headers
+        assert_received {:plug_conn, :sent}
+        refute_received {:plug_conn, :sent}
+
+        for data <- writes do
+          assert_received {:stream, {:write, actual}}
+          assert actual === data
+        end
+
+        refute_received {:stream, _}
+
+        if expected == :error do
+          assert result === {:error, reason}
+          result
+        else
+          sent = result
+          assert sent.state == :chunked
+          assert sent.resp_body == if(method == :head, do: "", else: expected)
+          {sent.status, sent.resp_headers, sent.resp_body}
+        end
+      end)
+    end
+  end
 
   # Plug.Test reads to EOF. Cowboy treats :all as the entire file size,
   # so the live endpoint always supplies an explicit count for offsets.
@@ -54,7 +100,18 @@ defmodule Consumer.OrderDeliveryTest do
       compare(fn {client, _api, orders} ->
         conn = client.conn(method, "/orders/export")
         file = if mode == "tail", do: path, else: path <> ".missing"
-        sent = orders.export_order(conn, mode, file, fn _ -> flunk("unexpected stream") end)
+
+        assert {:ok, sent} =
+                 orders.export_order(
+                   conn,
+                   mode,
+                   file,
+                   [<<0>>],
+                   &{:ok, &1},
+                   fn _ -> flunk("unexpected stream") end,
+                   fn _, _ -> flunk("unexpected write") end
+                 )
+
         assert_received {:plug_conn, :sent}
         refute_received {:plug_conn, :sent}
         assert sent.state == if(mode == "tail", do: :file, else: :sent)

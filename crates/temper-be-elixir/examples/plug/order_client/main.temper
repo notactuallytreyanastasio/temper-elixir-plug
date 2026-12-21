@@ -25,10 +25,33 @@ export let auditOrder<C>(conn: C, label: String): C {
   })
 }
 
+// The reply and the binary iodata stay opaque. A failed reply must be
+// returned unchanged, without calling the adapter for any later chunks.
+export let writeExportChunks<R, D>(
+  initial: R, chunks: List<D>, failed: fn (R): Boolean, write: fn (R, D): R,
+): R {
+  var current = initial;
+  for (let chunk of chunks) {
+    if (failed(current)) { break; }
+    current = write(current, chunk);
+  }
+  current
+}
+
 // The listener owns the file path. Only the export mode comes from the URL.
-export let exportOrder<C>(
-  conn: C, mode: String, path: String, writeChunks: fn (C): C,
-): C {
+export let exportOrder<C, D, R>(
+  conn: C, mode: String, path: String, chunks: List<D>,
+  ok: fn (C): R, failed: fn (R): Boolean, write: fn (R, D): R,
+): R {
+  if (mode == "chunks") {
+    let started = new Connection<C>(conn).sendChunked(200);
+    writeExportChunks<R, D>(ok(started), chunks, failed, write)
+  } else {
+    ok(sendExport<C>(conn, mode, path))
+  }
+}
+
+let sendExport<C>(conn: C, mode: String, path: String): C {
   let response = new Connection<C>(conn);
   if (mode == "response") {
     response.respond(200, "initial")
@@ -40,8 +63,6 @@ export let exportOrder<C>(
     response.sendFileRange(206, path, 3, 3)
   } else if (mode == "range") {
     response.sendFileRange(206, path, 1, 3)
-  } else if (mode == "chunks") {
-    writeChunks(response.sendChunked(200))
   } else {
     response.respond(404, "unknown export")
   }
