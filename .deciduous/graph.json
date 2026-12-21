@@ -1590,6 +1590,16 @@
       "to_change_id": "d753e975-0ecb-4e25-83fa-aa63e50a90f3",
       "weight": 1.0
     },
+    "27a9643c7239d1e76985": {
+      "author": "Codex",
+      "created_at": "2026-12-21T02:36:42.885900666+00:00",
+      "edge_id": "27a9643c7239d1e76985",
+      "edge_type": "leads_to",
+      "from_change_id": "5919a227-73a1-4bcd-bbae-90362b398e82",
+      "rationale": "Use the expanded application matrix to reduce handwritten interop",
+      "to_change_id": "f8d692b3-bc88-4a9d-87da-dbab07513d90",
+      "weight": 1.0
+    },
     "27b9453f1a52f6e33454": {
       "author": "Codex",
       "created_at": "2026-12-20T13:17:21.147342431+00:00",
@@ -2388,6 +2398,16 @@
       "from_change_id": "1719be4e-98a6-40cf-9ea7-d0edb23e698b",
       "rationale": "Connect portable merge semantics to generated native test clients",
       "to_change_id": "10e02da3-2a98-4ed6-bf8e-79f1696c2ae5",
+      "weight": 1.0
+    },
+    "3a4cf085f93b4c7e65b8": {
+      "author": "Codex",
+      "created_at": "2026-12-21T02:36:42.008044792+00:00",
+      "edge_id": "3a4cf085f93b4c7e65b8",
+      "edge_type": "leads_to",
+      "from_change_id": "28e529df-348e-4691-8353-698bc46b7403",
+      "rationale": "Make each retry and its persisted outcome observable",
+      "to_change_id": "0a8ba2c5-b54a-43cf-96ee-6c695f7ccbea",
       "weight": 1.0
     },
     "3a70bb2cb6f8958d7745": {
@@ -5918,6 +5938,16 @@
       "from_change_id": "112e2956-6185-4e9b-bcf7-1d6d94fb101e",
       "rationale": "Rect.unit now compiles and exposes the next unsupported constructor.",
       "to_change_id": "caca495e-7f34-4e7f-b3d1-69dbc3679e1e",
+      "weight": 1.0
+    },
+    "8e4748cad215a9494b8f": {
+      "author": "Codex",
+      "created_at": "2026-12-21T02:36:42.307460550+00:00",
+      "edge_id": "8e4748cad215a9494b8f",
+      "edge_type": "leads_to",
+      "from_change_id": "0a8ba2c5-b54a-43cf-96ee-6c695f7ccbea",
+      "rationale": "Verified live status codes, effective methods, ETags and readbacks",
+      "to_change_id": "5919a227-73a1-4bcd-bbae-90362b398e82",
       "weight": 1.0
     },
     "8e7f9f743fbb204853f0": {
@@ -11059,6 +11089,19 @@
       "title": "Use worker event order and a monitor to bound cancellation traces",
       "updated_at": "2026-12-20T20:37:02.262863597+00:00"
     },
+    "0a8ba2c5-b54a-43cf-96ee-6c695f7ccbea": {
+      "author": "Codex",
+      "change_id": "0a8ba2c5-b54a-43cf-96ee-6c695f7ccbea",
+      "created_at": "2026-12-21T02:36:41.832163945+00:00",
+      "description": "Drop the first response after commit and retry the identical form. Keep generated-client polling separate from new submissions. Use OTP for conditional requests because std/net only exposes GET and POST with body and MIME type.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Compare explicit retries with and without the original validator",
+      "updated_at": "2026-12-21T02:36:41.832163945+00:00"
+    },
     "0bc81789-02d5-4e55-a62b-76cb90cb3725": {
       "author": "Codex",
       "change_id": "0bc81789-02d5-4e55-a62b-76cb90cb3725",
@@ -12612,9 +12655,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Verify order pipeline behavior after ambiguous acknowledgement and explicit client retry",
-      "updated_at": "2026-12-21T02:33:31.008422330+00:00"
+      "updated_at": "2026-12-21T02:36:42.441431671+00:00"
     },
     "2956eb96-13cd-4dbc-82a8-f748f43fe986": {
       "author": "Codex",
@@ -15364,6 +15407,20 @@
       "status": "pending",
       "title": "Count buffered item chunks in Temper and commit only complete in-budget bodies",
       "updated_at": "2026-12-20T22:59:26.186977041+00:00"
+    },
+    "5919a227-73a1-4bcd-bbae-90362b398e82": {
+      "author": "Codex",
+      "change_id": "5919a227-73a1-4bcd-bbae-90362b398e82",
+      "created_at": "2026-12-21T02:36:42.150499144+00:00",
+      "description": "19 tests per build covered 172 order requests. The duplicate POST returned 409. Unguarded PATCH appended twice and reached revision three. Replaying If-Match returned 412 and preserved revision two. Six downstream Cowboy tests passed.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "4f61eb9714f3f287c80525f7e1c410bdfaecc164"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Both Plug builds matched duplicate creation, repeated append and stale conditional retry behavior",
+      "updated_at": "2026-12-21T02:36:42.589164822+00:00"
     },
     "59513279-5fc8-484c-96d6-b6e31a5a8ebf": {
       "author": "Codex",
@@ -24321,6 +24378,19 @@
       "status": "completed",
       "title": "Four more shared cases agree with the interpreter and Mix loads protocol test doubles",
       "updated_at": "2026-12-20T03:13:27.270181824+00:00"
+    },
+    "f8d692b3-bc88-4a9d-87da-dbab07513d90": {
+      "author": "Codex",
+      "change_id": "f8d692b3-bc88-4a9d-87da-dbab07513d90",
+      "created_at": "2026-12-21T02:36:42.732733663+00:00",
+      "description": "Body, query and merged parameter text access still use three handwritten case expressions. Inspect existing typed interop options and preserve dynamic key, missing key, nested value and binary behavior. Verify with live order and preview inputs and backend regressions.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Replace duplicated connected text lookups with reusable Elixir backend support",
+      "updated_at": "2026-12-21T02:36:42.732733663+00:00"
     },
     "f8fbfa9d-680b-45a5-b550-d5239d1b6212": {
       "author": "Codex",
