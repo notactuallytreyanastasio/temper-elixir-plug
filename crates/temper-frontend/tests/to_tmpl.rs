@@ -659,6 +659,32 @@ fn post_tested_continue_targets_the_guarded_loop() {
 }
 
 #[test]
+fn uncalled_connected_functions_keep_concrete_signatures() {
+    use temper_tmpl::TypeId;
+
+    let p = translate_source(
+        "hostapi",
+        r#"
+    @connected export let label(input: String): String;
+    @connected export let count(): Int;
+    @connected export let record(id: Int, name: String): Void;
+"#,
+    );
+    let signature = |name| {
+        let decl = p.decls.ids().find(|&d| p.name(d) == name).unwrap();
+        assert!(p.decls.get(decl).facts.contains(Facts::CONNECTED));
+        p.signature(decl).unwrap()
+    };
+    assert_eq!(signature("label").params, &[TypeId::STRING]);
+    assert_eq!(signature("label").result, TypeId::STRING);
+    assert!(signature("count").params.is_empty());
+    assert_eq!(signature("count").result, TypeId::INT32);
+    assert_eq!(signature("record").params, &[TypeId::INT32, TypeId::STRING]);
+    assert_eq!(signature("record").result, TypeId::VOID);
+    check_partition("hostapi", &p);
+}
+
+#[test]
 fn unused_exported_callback_keeps_its_generic_parameters() {
     let p = translate_source(
         "callbacks",

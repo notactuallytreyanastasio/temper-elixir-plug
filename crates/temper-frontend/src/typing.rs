@@ -1333,6 +1333,13 @@ impl Settle {
             if is_void && is_fn && core::fn_parts(&self.lib.tree, init).1.is_none() {
                 self.check_bubbles(init);
             }
+        } else if kind == SymbolKind::TopLevel
+            && ty.is_some()
+            && self.lib.tree.data(node) & core::MEMBER_CONNECTED != 0
+        {
+            // A concrete bodiless function has only a type annotation.
+            // Lowering needs its signature even without a local call.
+            self.known_decl_type(node);
         }
     }
 
