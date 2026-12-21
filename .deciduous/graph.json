@@ -3850,6 +3850,16 @@
       "to_change_id": "86dc1258-8c0f-46b7-a7c3-b5675b471103",
       "weight": 1.0
     },
+    "56f49091287bf752a078": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:04:07.023375432+00:00",
+      "edge_id": "56f49091287bf752a078",
+      "edge_type": "leads_to",
+      "from_change_id": "11ac1e1c-cdf0-4d6a-9645-90965e66e521",
+      "rationale": "Make the distinction externally visible in four delivery modes on GET and HEAD",
+      "to_change_id": "78830082-50fb-42d9-ad99-886122df9b58",
+      "weight": 1.0
+    },
     "5760e68099cee1daab41": {
       "author": "Codex",
       "created_at": "2026-12-20T06:19:03.068138760+00:00",
@@ -5328,6 +5338,16 @@
       "from_change_id": "22e708da-242e-472a-8bbb-cb325e3b72e2",
       "rationale": "Exercise the checked binding in an actual downstream dependency tree",
       "to_change_id": "736b20b8-d863-4c83-bbed-097f161134f5",
+      "weight": 1.0
+    },
+    "7add70a212778c233db2": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:04:07.873108502+00:00",
+      "edge_id": "7add70a212778c233db2",
+      "edge_type": "leads_to",
+      "from_change_id": "cd801288-2e81-42d7-a347-13b80c43f3ee",
+      "rationale": "A single owner cannot detect misdirected response notifications.",
+      "to_change_id": "73756da8-eb89-40ba-9cd0-3907a54df13a",
       "weight": 1.0
     },
     "7b02bcd461e0189ce3d2": {
@@ -8890,6 +8910,16 @@
       "to_change_id": "8d0ddd8d-f016-4c06-aae2-a56b87c35588",
       "weight": 1.0
     },
+    "d05289077737a501e1f2": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:04:07.349936064+00:00",
+      "edge_id": "d05289077737a501e1f2",
+      "edge_type": "leads_to",
+      "from_change_id": "78830082-50fb-42d9-ad99-886122df9b58",
+      "rationale": "All eight new inputs matched Plug across the adapter and live transports.",
+      "to_change_id": "cd801288-2e81-42d7-a347-13b80c43f3ee",
+      "weight": 1.0
+    },
     "d09c8c903263d8a9b53d": {
       "author": "Codex",
       "created_at": "2026-12-20T17:50:13.377884368+00:00",
@@ -11785,9 +11815,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Check successful callback recovery within a single send",
-      "updated_at": "2026-12-21T04:01:29.972978121+00:00"
+      "updated_at": "2026-12-21T04:04:07.488310680+00:00"
     },
     "11c452f0-188f-480f-83f2-d11029c8ab46": {
       "author": "Codex",
@@ -17572,6 +17602,19 @@
       "title": "Verify transitive Mix resolution with unmodified plug_cowboy and the generated plug application",
       "updated_at": "2026-12-20T15:10:29.246531688+00:00"
     },
+    "73756da8-eb89-40ba-9cd0-3907a54df13a": {
+      "author": "Codex",
+      "change_id": "73756da8-eb89-40ba-9cd0-3907a54df13a",
+      "created_at": "2026-12-21T04:04:07.743876333+00:00",
+      "description": "Check which process receives sent notifications and which adapter receives bytes if a before-send callback substitutes a connection. Exercise ordinary, file and chunk sends with explicit mailbox assertions and compare against pinned Plug.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Compare response delivery with distinct request and callback owners",
+      "updated_at": "2026-12-21T04:04:07.743876333+00:00"
+    },
     "73781628-3c8c-4960-b279-1a161880be89": {
       "author": "Codex",
       "change_id": "73781628-3c8c-4960-b279-1a161880be89",
@@ -17855,6 +17898,19 @@
       "status": "active",
       "title": "Compile Temper libraries to readable Elixir",
       "updated_at": "2026-12-19T17:57:52.111743489+00:00"
+    },
+    "78830082-50fb-42d9-ad99-886122df9b58": {
+      "author": "Codex",
+      "change_id": "78830082-50fb-42d9-ad99-886122df9b58",
+      "created_at": "2026-12-21T04:04:06.875844651+00:00",
+      "description": "Use one shared callback fixture across Plug.Test and Cowboy. Assert the intermediate 409, restore the delivery mode, replace an oversized cookie and check the final status, headers and bytes. A repair must send once without the retry marker.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Distinguish a repaired callback chain from retrying the original request",
+      "updated_at": "2026-12-21T04:04:06.875844651+00:00"
     },
     "78b442a7-61a7-46bf-8c51-512e2aea619e": {
       "author": "Codex",
@@ -23023,6 +23079,20 @@
       "status": "completed",
       "title": "Use Plug.Session.Store when older manifests omit resolver selection",
       "updated_at": "2026-12-20T04:29:06.608802937+00:00"
+    },
+    "cd801288-2e81-42d7-a347-13b80c43f3ee": {
+      "author": "Codex",
+      "change_id": "cd801288-2e81-42d7-a347-13b80c43f3ee",
+      "created_at": "2026-12-21T04:04:07.187214902+00:00",
+      "description": "Using offline dependencies and the generated builds from c7efe27, each side-by-side consumer passed 8 checks and 3 Cowboy checks. The replacement Mix app passed 11 checks. Verified one sent notification and no stale cookie. Full release suite remains pending.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "3ee3413780ac69754f4bb0a03cf2fbf2615644c0"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Matched 30 delivery inputs and 720 responses including 192 single-send repairs",
+      "updated_at": "2026-12-21T04:04:07.612832801+00:00"
     },
     "ce01b60f-9b87-4628-9c26-2c6ba2cccdc2": {
       "author": "Codex",
