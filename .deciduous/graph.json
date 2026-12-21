@@ -5420,6 +5420,16 @@
       "to_change_id": "65f9baa0-1c83-4506-a367-f72f1f9dabeb",
       "weight": 1.0
     },
+    "8479db903a95142adb77": {
+      "author": "Codex",
+      "created_at": "2026-12-21T02:20:23.826945867+00:00",
+      "edge_id": "8479db903a95142adb77",
+      "edge_type": "leads_to",
+      "from_change_id": "96f4179b-b029-4e7c-9aec-adbc6eaa6764",
+      "rationale": "Verify read, write and cache behavior on the wire",
+      "to_change_id": "e4970303-39c2-43e7-9624-0657309f3c29",
+      "weight": 1.0
+    },
     "847bb298d65437006dea": {
       "author": "Codex",
       "created_at": "2026-12-21T00:41:11.654204547+00:00",
@@ -6948,6 +6958,16 @@
       "from_change_id": "9c65e5d5-e38c-4668-b9d7-33fd63bc6c33",
       "rationale": "Cross-check ordering with a settled third waiter and two pending waiters",
       "to_change_id": "c25aafa0-e00c-4977-8b1b-3970b4cf6e2c",
+      "weight": 1.0
+    },
+    "aa6640f9c227e39cf6c3": {
+      "author": "Codex",
+      "created_at": "2026-12-21T02:20:13.237812286+00:00",
+      "edge_id": "aa6640f9c227e39cf6c3",
+      "edge_type": "leads_to",
+      "from_change_id": "5aa9efcd-bf5c-4ec2-807a-3eec6dd4a557",
+      "rationale": "Move public response policy into the order application",
+      "to_change_id": "96f4179b-b029-4e7c-9aec-adbc6eaa6764",
       "weight": 1.0
     },
     "aaaa25a6b7d52db3acb2": {
@@ -9278,6 +9298,16 @@
       "from_change_id": "e063451c-af06-46db-a497-e7eebf6f0158",
       "rationale": "Keep rotation policy in a portable function without redundant work",
       "to_change_id": "4acb55bb-1296-4825-844d-3cecdd8ebac4",
+      "weight": 1.0
+    },
+    "e69c702debf253d1e127": {
+      "author": "Codex",
+      "created_at": "2026-12-21T02:20:24.723224059+00:00",
+      "edge_id": "e69c702debf253d1e127",
+      "edge_type": "leads_to",
+      "from_change_id": "e4970303-39c2-43e7-9624-0657309f3c29",
+      "rationale": "Protect the next input boundary before shrinking the adapter",
+      "to_change_id": "9122b36e-b33f-4d8a-b3bd-632bd7bfc09d",
       "weight": 1.0
     },
     "e6be9dd2315ffde8ad58": {
@@ -15265,9 +15295,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Move order validator response policy into Temper and verify conditional HTTP behavior",
-      "updated_at": "2026-12-21T02:13:39.675194120+00:00"
+      "updated_at": "2026-12-21T02:20:24.080843596+00:00"
     },
     "5ab73564-9f28-427f-ac80-1588c0ee1f74": {
       "author": "Codex",
@@ -18344,6 +18374,19 @@
       "title": "List operations match all 68 lines and Plug RewriteOn uses a direct reducer",
       "updated_at": "2026-12-20T06:05:30.241349410+00:00"
     },
+    "9122b36e-b33f-4d8a-b3bd-632bd7bfc09d": {
+      "author": "Codex",
+      "change_id": "9122b36e-b33f-4d8a-b3bd-632bd7bfc09d",
+      "created_at": "2026-12-21T02:20:24.498119657+00:00",
+      "description": "Move note extraction from the ETS wrapper into the application. Preserve body-only semantics for absent, empty, nested, repeated and malformed forms on live requests. Custom headers are still unavailable in std/net.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Check order body parameter precedence against conflicting query parameters and method overrides",
+      "updated_at": "2026-12-21T02:20:24.498119657+00:00"
+    },
     "913e9163-dbf0-40a3-9c89-4c8977bd05fd": {
       "author": "Codex",
       "change_id": "913e9163-dbf0-40a3-9c89-4c8977bd05fd",
@@ -18702,6 +18745,19 @@
       "status": "completed",
       "title": "Drive typed HTTP workflows through both Plug implementations",
       "updated_at": "2026-12-21T01:49:10.379485219+00:00"
+    },
+    "96f4179b-b029-4e7c-9aec-adbc6eaa6764": {
+      "author": "Codex",
+      "change_id": "96f4179b-b029-4e7c-9aec-adbc6eaa6764",
+      "created_at": "2026-12-21T02:20:13.093238593+00:00",
+      "description": "Keep optimistic ETS retries in the host. The generated handler receives the committed validator and chooses whether the effective method exposes it. Exercise If-Match and If-None-Match with OTP until std/net supports custom headers.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Select order response ETags after the successful persistence operation in Temper",
+      "updated_at": "2026-12-21T02:20:13.093238593+00:00"
     },
     "9729f740-2cdc-4b09-95f8-61fb0dd4b740": {
       "author": "Codex",
@@ -22838,6 +22894,20 @@
       "status": "completed",
       "title": "Both CSRF exceptions match Plug defaults and metadata-free BEAM bytes",
       "updated_at": "2026-12-20T12:09:18.009821008+00:00"
+    },
+    "e4970303-39c2-43e7-9624-0657309f3c29": {
+      "author": "Codex",
+      "change_id": "e4970303-39c2-43e7-9624-0657309f3c29",
+      "created_at": "2026-12-21T02:20:23.609618353+00:00",
+      "description": "13 tests per server, six downstream Cowboy tests, six namespaced order cases passed. One of eight edits succeeded with a shared ETag and seven returned 412. The winning body and changed ETag were visible on subsequent GET. Upstream uses an independent Elixir response function.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "48e7945b92ac68db006d813d3b34467b0e4f8956"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Both Plug builds passed 119 order requests each including 56 conditional probes",
+      "updated_at": "2026-12-21T02:20:24.309360219+00:00"
     },
     "e5571764-d7b5-4bf9-a1de-193a326dd12c": {
       "author": "Codex",
