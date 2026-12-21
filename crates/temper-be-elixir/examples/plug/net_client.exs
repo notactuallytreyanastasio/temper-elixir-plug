@@ -26,6 +26,10 @@ defmodule NetEndpoint do
     |> send_resp(String.to_integer(code), "redirect")
   end
 
+  defp respond(%{path_info: ["empty", code]} = conn, _) do
+    send_resp(conn, String.to_integer(code), "")
+  end
+
   defp respond(%{request_path: "/result"} = conn, _), do: send_resp(conn, 200, "none")
   defp respond(%{request_path: "/missing"} = conn, _), do: send_resp(conn, 302, "missing")
   defp respond(%{request_path: "/binary"} = conn, _), do: send_resp(conn, 200, <<255>>)
@@ -101,6 +105,23 @@ defmodule NetClientTest do
 
     assert requests() == [get("/form"), post("/form"), get("/binary"), post("/binary")]
     assert_received :unrelated
+  end
+
+  test "204 and 304 return empty text without a redirect", %{base: base} do
+    for status <- [204, 304] do
+      path = "/empty/#{status}"
+
+      assert {:ok,
+              %Exchange{
+                get_status: ^status,
+                post_status: ^status,
+                get_body: "",
+                post_body: "",
+                repeated_body: ""
+              }} = poll(base <> path)
+
+      assert requests() == [get(path), post(path)]
+    end
   end
 
   test "301, 302 and 303 follow with GET without forwarding the form", %{base: base} do
