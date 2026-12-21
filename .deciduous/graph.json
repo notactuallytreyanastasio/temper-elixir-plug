@@ -6060,6 +6060,16 @@
       "to_change_id": "ad2585e0-8eb9-42d0-977a-d52bda429713",
       "weight": 1.0
     },
+    "95c6a200dac8867f0a00": {
+      "author": "Codex",
+      "created_at": "2026-12-21T01:38:49.933433012+00:00",
+      "edge_id": "95c6a200dac8867f0a00",
+      "edge_type": "leads_to",
+      "from_change_id": "00a5ca2b-802b-49e1-8c28-fbf7221745c8",
+      "rationale": "Follow observable interpreter scheduling and response semantics",
+      "to_change_id": "ba1354c6-2dab-440f-99fa-a375090488ab",
+      "weight": 1.0
+    },
     "95d01911ef0316f57fd0": {
       "author": "Codex",
       "created_at": "2026-12-20T11:51:46.411742602+00:00",
@@ -7920,6 +7930,16 @@
       "to_change_id": "1cb6a427-6ceb-40ca-9679-de535b6e69b9",
       "weight": 1.0
     },
+    "c82eeec9148080ccc808": {
+      "author": "Codex",
+      "created_at": "2026-12-21T01:42:19.899107822+00:00",
+      "edge_id": "c82eeec9148080ccc808",
+      "edge_type": "leads_to",
+      "from_change_id": "ba1354c6-2dab-440f-99fa-a375090488ab",
+      "rationale": "Check alias snapshots, 404, form POST, response MIME, repeated reads, invalid UTF-8, malformed URL and connection refusal",
+      "to_change_id": "bf7c6f43-313f-4920-be29-d47d5bcaed58",
+      "weight": 1.0
+    },
     "c851e731018f7d32da62": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T23:34:57.402020571+00:00",
@@ -8838,6 +8858,16 @@
       "from_change_id": "4d86a05f-fb04-4e09-8b9a-3588df776629",
       "rationale": "Optimize the common recovered cast shape after establishing nominal checks",
       "to_change_id": "09222e2c-77fb-4625-a1ed-a5e7a90ed993",
+      "weight": 1.0
+    },
+    "e042dd24a859c70d92f0": {
+      "author": "Codex",
+      "created_at": "2026-12-21T01:42:20.498431643+00:00",
+      "edge_id": "e042dd24a859c70d92f0",
+      "edge_type": "leads_to",
+      "from_change_id": "bf7c6f43-313f-4920-be29-d47d5bcaed58",
+      "rationale": "Expand beyond two shared HTTP fixtures and the basic Plug exchange",
+      "to_change_id": "96a35e85-73f3-4c3a-aad4-be0afa215ae8",
       "weight": 1.0
     },
     "e07e0ef8829d8b93fe01": {
@@ -10258,9 +10288,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Connect std/net to Elixir HTTP I/O and test against loopback and Plug",
-      "updated_at": "2026-12-21T01:33:40.851638380+00:00"
+      "updated_at": "2026-12-21T01:42:20.080936995+00:00"
     },
     "01a2f3c7-6e68-4ef4-b8e8-b01d21c8b096": {
       "author": "Codex",
@@ -18459,6 +18489,19 @@
       "title": "Return Plug media tuples via a typed Temper success callback",
       "updated_at": "2026-12-20T02:44:54.058096716+00:00"
     },
+    "96a35e85-73f3-4c3a-aad4-be0afa215ae8": {
+      "author": "Codex",
+      "change_id": "96a35e85-73f3-4c3a-aad4-be0afa215ae8",
+      "created_at": "2026-12-21T01:42:20.361363288+00:00",
+      "description": "Return a Temper result struct from the generated client so ExUnit can assert individual response fields, including actual null versus a literal sentinel. Exercise redirect method and body handling, validate follow-up side effects on the server, compare failure behavior and investigate TLS with local certificates. Keep scope grounded in observable Plug workflows.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Drive typed HTTP workflows through both Plug implementations",
+      "updated_at": "2026-12-21T01:42:20.361363288+00:00"
+    },
     "9729f740-2cdc-4b09-95f8-61fb0dd4b740": {
       "author": "Codex",
       "change_id": "9729f740-2cdc-4b09-95f8-61fb0dd4b740",
@@ -20228,6 +20271,19 @@
       "title": "Permit optional private helpers only for existing scalar state slots",
       "updated_at": "2026-12-20T16:24:38.479582794+00:00"
     },
+    "ba1354c6-2dab-440f-99fa-a375090488ab": {
+      "author": "Codex",
+      "change_id": "ba1354c6-2dab-440f-99fa-a375090488ab",
+      "created_at": "2026-12-21T01:38:49.783650774+00:00",
+      "description": "The interpreter queues each request and waits for the reply when that turn executes. Preserve builder aliases in explicit state, capture each send separately, expose error statuses as normal responses, map invalid UTF-8 to null and break the promise for transport failures. Start inets and ssl for standalone clients and declare them for Mix. Use the real interpreter net feature in conformance tests.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Snapshot std/net requests into scheduled turns and use OTP httpc",
+      "updated_at": "2026-12-21T01:38:49.783650774+00:00"
+    },
     "ba644462-7d2f-4686-a379-23e5739be460": {
       "author": "Codex",
       "change_id": "ba644462-7d2f-4686-a379-23e5739be460",
@@ -20518,6 +20574,20 @@
       "status": "completed",
       "title": "Exercise the shared connection API from a second Temper request policy",
       "updated_at": "2026-12-21T00:13:00.670582174+00:00"
+    },
+    "bf7c6f43-313f-4920-be29-d47d5bcaed58": {
+      "author": "Codex",
+      "change_id": "bf7c6f43-313f-4920-be29-d47d5bcaed58",
+      "created_at": "2026-12-21T01:42:19.683498869+00:00",
+      "description": "4ab9ebb added std/net. Full functional run with Mix, real interpreter net and direct loopback passed 91 interpreter comparisons plus two host-specific and one IR-only case. ureq ignores NO_PROXY. CLI invalid input test and Clippy passed. The new client ran against upstream Plug and the generated replacement. Loading its Mix path dependency retained inets at runtime. All six downstream Cowboy tests passed. No live HTTPS or complete Plug verify.sh rerun in this milestone.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "82cbc1dd35fefb83c0646a6d5feb77907a7d30d9"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "All 94 shared cases pass their checks and the same HTTP client drives both Plug builds",
+      "updated_at": "2026-12-21T01:42:20.197422390+00:00"
     },
     "c0079cc6-f386-4189-ba74-01ec399e524d": {
       "author": "Codex",
