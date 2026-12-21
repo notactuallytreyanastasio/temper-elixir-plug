@@ -400,6 +400,54 @@ defmodule NetOrderTest do
              [{:request, id, "POST"}, {:reply, id, 200, [id], ["PATCH"]}] ++ read_events(id, 200)
   end
 
+  test "a generated retry cannot delete an identical replacement", %{base: base, trace: observer} do
+    id = "generated-delete"
+    url = base <> id
+    form = "_method=DELETE"
+    create = fn ->
+      assert {%Submission{write: %{status: 201}, read: %{status: 200, body: "1: tea"}}, _} =
+               poll(Client.submit_order(%{}, url, "note=tea"))
+    end
+
+    create.()
+    {original, _} = poll(Client.refresh_order(%{}, url, nil))
+    assert is_binary(original.validator)
+
+    {proxied, proxy} = drop_response(url, 1)
+    {promise, pending} = Client.edit_order(%{}, proxied, form, original.validator)
+    assert {:broken, failed} = Client.temper_poll(pending, promise)
+    assert :ok = Task.await(proxy, 10000)
+    assert {:broken, ^failed} = Client.temper_poll(failed, promise)
+
+    missing = %OrderReply{status: 404, body: "missing"}
+    assert {%Submission{write: ^missing, read: ^missing}, _} =
+             poll(Client.edit_order(failed, url, form, original.validator))
+
+    create.()
+    assert {%Submission{
+              write: %OrderReply{status: 412, body: "stale"},
+              read: %OrderReply{status: 200, body: "1: tea"}
+            }, _} = poll(Client.edit_order(%{}, url, form, original.validator))
+
+    {replacement, _} = poll(Client.refresh_order(%{}, url, original))
+    assert replacement.status == 200
+    assert replacement.body == original.body
+    assert is_binary(replacement.validator) and replacement.validator != original.validator
+    {hit, _} = poll(Client.refresh_order(%{}, url, replacement))
+    assert hit == %{replacement | status: 304}
+
+    post = fn status, method ->
+      [{:request, id, "POST"}, {:reply, id, status, [id], [method]}]
+    end
+
+    creation = post.(201, "POST") ++ read_events(id, 200)
+    assert trace(observer) ==
+             creation ++ read_events(id, 200) ++ post.(200, "DELETE") ++
+               post.(404, "DELETE") ++ read_events(id, 404) ++ creation ++
+               post.(412, "DELETE") ++ read_events(id, 200) ++ read_events(id, 200) ++
+               read_events(id, 304)
+  end
+
   test "a lost conditional delete cannot remove an identical replacement", %{
     base: base,
     trace: observer
@@ -654,6 +702,37 @@ defmodule NetOrderTest do
         OrderBookInputs.remember(tags, name, fields)
       end)
     end
+  end
+
+  test "eight generated clients see the same winner after racing guarded appends", %{base: base} do
+    url = base <> "generated-race"
+    assert {%Submission{write: %{status: 201}}, _} = poll(Client.submit_order(%{}, url, "note=seed"))
+    {seed, _} = poll(Client.refresh_order(%{}, url, nil))
+    assert is_binary(seed.validator)
+
+    edits =
+      1..8
+      |> Task.async_stream(
+        fn i ->
+          form = "_method=PATCH&note=edit-#{i}"
+          {submission, _} = poll(Client.edit_order(%{}, url, form, seed.validator))
+          assert submission.write.body ==
+                   if(submission.write.status == 200, do: "2: seed\nedit-#{i}", else: "stale")
+
+          submission
+        end,
+        max_concurrency: 8,
+        timeout: 10000
+      )
+      |> Enum.map(fn {:ok, result} -> result end)
+
+    assert Enum.frequencies_by(edits, & &1.write.status) == %{200 => 1, 412 => 7}
+    winner = Enum.find(edits, &(&1.write.status == 200)).write
+    for edit <- edits, do: assert(edit.read == winner)
+    {current, _} = poll(Client.refresh_order(%{}, url, seed))
+    assert current.status == 200
+    assert current.body == winner.body
+    assert is_binary(current.validator) and current.validator != seed.validator
   end
 
   test "only one of eight conditional edits can consume a validator", %{base: base} do
