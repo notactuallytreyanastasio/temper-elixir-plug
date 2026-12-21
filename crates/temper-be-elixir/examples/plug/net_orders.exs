@@ -37,6 +37,9 @@ defmodule NetOrders do
           400 -> Plug.Conn.send_resp(pending, 400, "invalid query")
         end
 
+      error in Plug.Parsers.UnsupportedMediaTypeError ->
+        Plug.Conn.send_resp(pending, error.plug_status, "unsupported media")
+
       Plug.Parsers.BadEncodingError ->
         Plug.Conn.send_resp(pending, 400, "invalid form")
 
@@ -159,6 +162,74 @@ defmodule NetOrderTest do
 
       next
     end)
+  end
+
+  test "media type controls whether form edits reach the order", %{base: base, trace: observer} do
+    id = "media"
+    url = base <> id
+    type = "application/x-www-form-urlencoded"
+    first = %OrderReply{status: 200, body: "1: tea"}
+    last = %OrderReply{status: 200, body: "2: tea\n☕"}
+
+    cases = [
+      {type <> "; charset=UTF-8", "note=tea", 201, first.body, ["POST"], first},
+      {"text/plain", "_method=DELETE", 415, "unsupported media", [], first},
+      {"application/json", "_method=DELETE", 415, "unsupported media", [], first},
+      {"multipart/form-data; boundary=x", "_method=DELETE", 415, "unsupported media", [], first},
+      {"broken", "_method=DELETE", 415, "unsupported media", [], first},
+      {"", "_method=DELETE", 415, "unsupported media", [], first},
+      {type <> "; charset=iso-8859-1", "_method=PUT&note=%FF", 400, "invalid form", [], first},
+      {"Application/X-Www-Form-Urlencoded; charset=\"utf-8\"", "_method=PATCH&note=%E2%98%95",
+       200, last.body, ["PATCH"], last}
+    ]
+
+    Enum.reduce(cases, %{}, fn {mime, form, status, body, effective, read}, state ->
+      write = %OrderReply{status: status, body: body}
+
+      assert {%Submission{write: ^write, read: ^read}, next} =
+               poll(Client.submit_with_type(state, url, form, mime))
+
+      assert trace(observer) ==
+               [{:request, id, "POST"}, {:reply, id, status, [id], effective}] ++
+                 read_events(id, 200)
+
+      next
+    end)
+  end
+
+  test "a missing Content-Type leaves a form body unparsed", %{base: base, trace: observer} do
+    # std/net emits the header even when its value is empty.
+    id = "absent"
+    url = base <> id
+    %{port: port, path: path} = URI.parse(url)
+    {:ok, socket} = :gen_tcp.connect({127, 0, 0, 1}, port, [:binary, active: false], 5000)
+
+    try do
+      :ok =
+        :gen_tcp.send(socket, [
+          "POST ",
+          path,
+          " HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n",
+          "Content-Length: 8\r\n\r\nnote=tea"
+        ])
+
+      response =
+        Stream.repeatedly(fn -> :gen_tcp.recv(socket, 0, 5000) end)
+        |> Enum.reduce_while("", fn
+          {:ok, chunk}, acc -> {:cont, acc <> chunk}
+          {:error, :closed}, acc -> {:halt, acc}
+        end)
+
+      assert ["HTTP/1.1 422 " <> _, "expected note"] = :binary.split(response, "\r\n\r\n")
+    after
+      :gen_tcp.close(socket)
+    end
+
+    assert {%OrderReply{status: 404, body: "missing"}, _} = poll(Client.read_order(%{}, url))
+
+    assert trace(observer) ==
+             [{:request, id, "POST"}, {:reply, id, 422, [id], ["POST"]}] ++
+               read_events(id, 404)
   end
 
   test "Cowboy accepts a complete 65-byte form and rejects a 65-byte query before mutation", %{
