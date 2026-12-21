@@ -5140,6 +5140,16 @@
       "to_change_id": "a667fed7-6552-415b-aeec-fc71ac71bf83",
       "weight": 1.0
     },
+    "7314c1711964dc8ef28a": {
+      "author": "Codex",
+      "created_at": "2026-12-21T05:27:02.019318082+00:00",
+      "edge_id": "7314c1711964dc8ef28a",
+      "edge_type": "leads_to",
+      "from_change_id": "96aa8e0e-f69e-4543-b1b2-d18c3de17f28",
+      "rationale": "The current client needs a separately supplied validator",
+      "to_change_id": "2645b768-ae4f-4605-8d4c-15f701b3587d",
+      "weight": 1.0
+    },
     "7327037f353ed79d1bbc": {
       "author": "Codex",
       "created_at": "2026-12-20T06:40:33.134263637+00:00",
@@ -7268,6 +7278,16 @@
       "from_change_id": "4889d13a-f6e3-4675-a305-a6778c6ceb7b",
       "rationale": "Compare halting a source on error return with unwinding its exception",
       "to_change_id": "168d4cdb-c245-4fb4-80a6-dde39dd75091",
+      "weight": 1.0
+    },
+    "a0647ed2d0417991da1d": {
+      "author": "Codex",
+      "created_at": "2026-12-21T05:27:01.063009005+00:00",
+      "edge_id": "a0647ed2d0417991da1d",
+      "edge_type": "leads_to",
+      "from_change_id": "8293bd10-966e-4191-b5ba-19b9cff710ec",
+      "rationale": "Add conditional reads without changing every HTTP backend",
+      "to_change_id": "e6555dd5-ea82-40c2-bd2c-820f5bad6b72",
       "weight": 1.0
     },
     "a0990366405618ff82df": {
@@ -9498,6 +9518,16 @@
       "from_change_id": "df2dabee-644d-4f9a-9a21-18ba1ed49964",
       "rationale": "Measure the same behavior and exports in isolated downstream consumers",
       "to_change_id": "53200ca2-f86a-4eac-8aab-494e177aefe6",
+      "weight": 1.0
+    },
+    "d345a02c735624c54590": {
+      "author": "Codex",
+      "created_at": "2026-12-21T05:27:01.391736714+00:00",
+      "edge_id": "d345a02c735624c54590",
+      "edge_type": "leads_to",
+      "from_change_id": "e6555dd5-ea82-40c2-bd2c-820f5bad6b72",
+      "rationale": "Verify status, body, validator, redirect and request counts",
+      "to_change_id": "96aa8e0e-f69e-4543-b1b2-d18c3de17f28",
       "weight": 1.0
     },
     "d3feb93fa15b5c6e09ad": {
@@ -13806,6 +13836,19 @@
       "status": "pending",
       "title": "Keep the root entry point while emitting clients in frontend order",
       "updated_at": "2026-12-21T00:58:02.369781204+00:00"
+    },
+    "2645b768-ae4f-4605-8d4c-15f701b3587d": {
+      "author": "Codex",
+      "change_id": "2645b768-ae4f-4605-8d4c-15f701b3587d",
+      "created_at": "2026-12-21T05:27:01.835715320+00:00",
+      "description": "Expose a response validator while preserving other std/net implementations. Test initial reads, 304, changed resources and absent validators through a generated client. Retain an independent wire oracle for headers and writes.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Read response ETags in the generated client and revalidate without OTP handoff",
+      "updated_at": "2026-12-21T05:27:01.835715320+00:00"
     },
     "2691928d-e2fb-4870-885d-eb40534be8c6": {
       "author": "Codex",
@@ -19461,9 +19504,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Enable conditional HTTP requests from the generated Temper client",
-      "updated_at": "2026-12-21T05:15:52.801856713+00:00"
+      "updated_at": "2026-12-21T05:27:01.535071216+00:00"
     },
     "82bc926c-3e1c-40fd-bd2d-24eca2f70048": {
       "author": "Codex",
@@ -20933,6 +20976,20 @@
       "status": "completed",
       "title": "Drive typed HTTP workflows through both Plug implementations",
       "updated_at": "2026-12-21T01:49:10.379485219+00:00"
+    },
+    "96aa8e0e-f69e-4543-b1b2-d18c3de17f28": {
+      "author": "Codex",
+      "change_id": "96aa8e0e-f69e-4543-b1b2-d18c3de17f28",
+      "created_at": "2026-12-21T05:27:01.250095305+00:00",
+      "description": "Nine outcomes and six wire requests on each loopback run. Existing orders, body and redirect comparisons pass. Upstream Plug 1.18.1 and the Mix replacement each pass 20 client tests with 228 order requests including 119 generated, 108 OTP and one raw. Eight generated conditional reads return four 304s, two 404s and two 200s. Frontend std_library and subset_a_goldens and Python std_goldens pass.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "5b2a49c8710a7183272ab9d459c80cabcb1b1765"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Generated conditional reads match the interpreter and both live Plug builds",
+      "updated_at": "2026-12-21T05:27:01.675783413+00:00"
     },
     "96f4179b-b029-4e7c-9aec-adbc6eaa6764": {
       "author": "Codex",
@@ -25545,6 +25602,19 @@
       "status": "completed",
       "title": "63 live order requests per build cover two callers, limits and eight concurrent appends",
       "updated_at": "2026-12-21T02:13:32.167102037+00:00"
+    },
+    "e6555dd5-ea82-40c2-bd2c-820f5bad6b72": {
+      "author": "Codex",
+      "change_id": "e6555dd5-ea82-40c2-bd2c-820f5bad6b72",
+      "created_at": "2026-12-21T05:26:50.147853936+00:00",
+      "description": "Keep the existing sendRequest ABI and NetRequest state intact. Only the interpreter and Elixir opt in. Reject empty and non-printable or non-ASCII validators before transmission, drop validators on redirects and preserve 304 as a successful empty response. Unsupported targets must not silently send unconditional requests.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Expose If-None-Match as a typed conditional GET with a broken promise fallback",
+      "updated_at": "2026-12-21T05:26:50.147853936+00:00"
     },
     "e686e424-0a67-4882-b9fa-464e45b12628": {
       "author": "Codex",
