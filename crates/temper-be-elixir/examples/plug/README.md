@@ -32,6 +32,7 @@ archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
 loads the compiled middleware application and runs its 186 generated tests
 plus five [connected order client checks](order_client_cases.exs),
+three [order search checks](order_search_cases.exs),
 two [request pipeline checks](request_pipeline_cases.exs),
 six [custom parser checks](parser_chain_cases.exs),
 nine [multipart pipeline checks](upload_pipeline_cases.exs),
@@ -69,7 +70,8 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 159 tests include the same five order client checks and two request pipeline checks,
+status overrides for 418 and 998. Its 162 tests include the same five order client checks,
+three order search checks, two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
 four route pipeline checks, five catalog checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, three session commit checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
@@ -2089,7 +2091,7 @@ package supplies the Plug session, connection and router APIs it calls.
 
 The [order client](order_client/main.temper) is a separate Temper library.
 Its policy imports the [HTTP module](order_client/http/main.temper) with
-`let { Connection, putHeader, halt } = import("./http");`. That module
+`let { Connection, putHeader, halt } = import("./http");`. The order gate
 calls five existing connection functions through
 [Elixir captures](order_client/http/_connected/). The client needs no custom
 binding manifest. The [Mix check](mix_smoke.sh) builds the client and
@@ -2109,7 +2111,7 @@ HEAD keeps the status and headers with an empty body.
 | One value of `A-42` or `0` | 202 | accepted | Echoes the ID set by the client in the response |
 
 The client keeps the same opaque type `C` from request to response.
-Three [method captures](order_client/http/_connected/Connection/) pass
+For the order gate, three [method captures](order_client/http/_connected/Connection/) pass
 the wrapped connection to Plug. The two remaining operations,
 `putHeader` and `halt`, are ordinary connected functions.
 
@@ -2117,6 +2119,9 @@ the wrapped connection to Plug. The two remaining operations,
 @connected
 export class Connection<C>(private conn: C) {
   public headers(key: String): List<String>;
+  public fetchQuery(limit: Int): C;
+  public hasQueryParam(key: String): Boolean;
+  public queryText(key: String): String?;
   public respond(status: Int, body: String): C;
   public beforeSend(callback: fn (C): C): C;
 }
@@ -2186,7 +2191,7 @@ application cannot tell this input apart from two original lines by
 calling `get_req_header/2`. Applications that require a single order
 identifier should validate its syntax after header normalization.
 
-Each connection carries 16 requests, alternating HEAD and POST. HEAD
+Each connection carries 16 order requests, alternating HEAD and POST. HEAD
 keeps the corresponding POST content length and sends an empty body.
 On HTTP/2, two additional requests run first. Stream 1 registers the
 audit callback and sends 103 Early Hints before waiting for its body.
@@ -2202,6 +2207,67 @@ same temporary workspace. Two listener adapters over TCP and verified
 TLS yield 64 HTTP/1.1 and 72 HTTP/2 final responses per implementation.
 Upstream, host and native together handle **408 final responses and
 12 informational responses**.
+
+### Order search over Cowboy
+
+The [search policy](order_client/search/main.temper) is a second Temper
+module that imports the same [HTTP API](order_client/http/main.temper).
+The sample endpoint accepts a nonempty text parameter named `q`. It
+echoes the decoded value on GET. HEAD sends the corresponding length
+with an empty body. The 64-byte limit and the choice of 422 for nested
+values belong to this sample application.
+
+```temper
+let fetched = new Connection<C>(conn).fetchQuery(64);
+let request = new Connection<C>(fetched);
+let term = request.queryText("q");
+```
+
+The generated Elixir uses the connection returned by Plug. It contains
+both the query parameters and the merged parameters.
+
+```elixir
+fetched = Temper.Orders.Http.Connection.fetch_query(Temper.Orders.Http.Connection.new(conn), 64)
+request = Temper.Orders.Http.Connection.new(fetched)
+term = Temper.Orders.Http.Connection.query_text(request, "q")
+```
+
+The [host methods](order_client/http/_connected/Connection/) supply
+Plug’s `length` option, project a binary value to `String?` and check
+key presence. Temper uses that last check when the projection returns
+null, distinguishing a missing key from a list or map.
+
+| Query | HTTP status | GET body |
+| --- | ---: | --- |
+| No `q` | 400 | missing query |
+| `q` or `q=` | 400 | empty query |
+| `q=old&q=new` | 200 | new |
+| `q=a+b%2Bc` | 200 | a b+c |
+| `q[]=a&q=b` | 200 | b |
+| `q=first&q[]=last` or `q[name]=a` | 422 | expected text |
+| `q=%GG` | 200 | %GG |
+| `q=%FF` or `%FF=x` | 400 | invalid query |
+| `q=` followed by 21 copies of `%41` | 414 | query too long |
+
+The [adapter checks](order_search_cases.exs) compare all 24 inputs
+on GET and HEAD, plus one merged parameter case and two cached queries.
+A prior body value wins in `params`, while the policy reads `query_params`.
+Once fetched, the original query stays cached even if the raw query
+changes. Invalid UTF-8 and oversized queries raise `InvalidQueryError`
+before callbacks run or a response reaches the adapter. The tests
+compare the exact exception message and status.
+
+The [Cowboy fixture](cowboy_http.exs) dispatches search before the
+general parser can cache the query. Its Elixir error handler sends
+the 400 or 414 response on the connection carrying the audit callback.
+Each order connection then checks 48 search responses, including a
+valid request immediately after each decoding or length failure.
+Per connection the [input matrix](order_search_inputs.exs) produces
+26 successes, 14 bad requests, two length errors and six 422 responses.
+
+Two adapters, HTTP/1.1 and HTTP/2, and cleartext and verified TLS
+give eight connections per implementation. The three implementations
+produce **1,152 search responses** in addition to the order gate checks.
 
 ## Compiling pipelines
 
