@@ -4310,6 +4310,16 @@
       "to_change_id": "cac0751e-475f-4ef5-96ba-b487b95b588c",
       "weight": 1.0
     },
+    "5fc58ad85bc84dcc4e02": {
+      "author": "Codex",
+      "created_at": "2026-12-21T05:40:38.927416915+00:00",
+      "edge_id": "5fc58ad85bc84dcc4e02",
+      "edge_type": "leads_to",
+      "from_change_id": "d4837817-804a-45ad-ac2d-1b88f4189a29",
+      "rationale": "Apply the previously learned validator to Plug.MethodOverride edits",
+      "to_change_id": "05343149-0807-4086-9b22-39bd6f60dd25",
+      "weight": 1.0
+    },
     "5fef6b529636d48b34df": {
       "author": "Codex",
       "created_at": "2026-12-20T20:37:51.368464038+00:00",
@@ -8990,6 +9000,16 @@
       "to_change_id": "9de6e39d-45a6-436d-98b4-c25181d954ee",
       "weight": 1.0
     },
+    "c6f63602b953ef886fc9": {
+      "author": "Codex",
+      "created_at": "2026-12-21T05:40:39.946894528+00:00",
+      "edge_id": "c6f63602b953ef886fc9",
+      "edge_type": "leads_to",
+      "from_change_id": "44e2f049-139e-4da1-8da0-5e446c5883c2",
+      "rationale": "Guard the remaining conflicting writes",
+      "to_change_id": "062c74a6-b402-4375-a7ac-a008eca2949c",
+      "weight": 1.0
+    },
     "c76109b9c90537705aae": {
       "author": "Codex",
       "created_at": "2026-12-20T20:01:23.991427142+00:00",
@@ -11050,6 +11070,16 @@
       "to_change_id": "3c78ead2-604c-4c8e-ad6b-fc67f5f80366",
       "weight": 1.0
     },
+    "f2bc29ee09c7d31a202f": {
+      "author": "Codex",
+      "created_at": "2026-12-21T05:40:39.259107843+00:00",
+      "edge_id": "f2bc29ee09c7d31a202f",
+      "edge_type": "leads_to",
+      "from_change_id": "05343149-0807-4086-9b22-39bd6f60dd25",
+      "rationale": "Observe the applied edit, 412 and a successful fresh edit",
+      "to_change_id": "44e2f049-139e-4da1-8da0-5e446c5883c2",
+      "weight": 1.0
+    },
     "f3577f792e5dd2e05976": {
       "author": "Codex",
       "created_at": "2026-12-20T01:15:51.266184120+00:00",
@@ -11932,6 +11962,19 @@
       "title": "Declare Plug behaviours at validated binding sites and compare compiled callback signatures",
       "updated_at": "2026-12-20T13:43:59.374747450+00:00"
     },
+    "05343149-0807-4086-9b22-39bd6f60dd25": {
+      "author": "Codex",
+      "change_id": "05343149-0807-4086-9b22-39bd6f60dd25",
+      "created_at": "2026-12-21T05:40:38.743004100+00:00",
+      "description": "Add a typed postIfMatch with a broken promise fallback. The initial form POST carries the validator. Only a fresh GET can follow redirects. A broken write promise leaves the server outcome unknown. A received 412 still permits a readback.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Send If-Match on a guarded POST once and leave retries to the caller",
+      "updated_at": "2026-12-21T05:40:38.743004100+00:00"
+    },
     "0539bf70-2248-4271-b225-5fee01ccb7c4": {
       "author": "Codex",
       "change_id": "0539bf70-2248-4271-b225-5fee01ccb7c4",
@@ -11998,6 +12041,19 @@
       "status": "completed",
       "title": "Native Plug uses six generated exceptions and one remaining host protocol import",
       "updated_at": "2026-12-20T14:19:57.787369403+00:00"
+    },
+    "062c74a6-b402-4375-a7ac-a008eca2949c": {
+      "author": "Codex",
+      "change_id": "062c74a6-b402-4375-a7ac-a008eca2949c",
+      "created_at": "2026-12-21T05:40:39.761331249+00:00",
+      "description": "Extend the independent OTP conditional race and delete oracles to generated clients using learned tags. Rerun the complete HTTP client comparisons when sufficient BEAM threads are available.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Verify competing generated edits and deletion across identical recreation",
+      "updated_at": "2026-12-21T05:40:39.761331249+00:00"
     },
     "06cdd01a-4c04-4b63-94ef-aba9a64e3692": {
       "author": "Codex",
@@ -15597,6 +15653,20 @@
       "status": "completed",
       "title": "Use opaque entries and iodata for recursive query encoding",
       "updated_at": "2026-12-20T02:29:18.170450478+00:00"
+    },
+    "44e2f049-139e-4da1-8da0-5e446c5883c2": {
+      "author": "Codex",
+      "change_id": "44e2f049-139e-4da1-8da0-5e446c5883c2",
+      "created_at": "2026-12-21T05:40:39.100824240+00:00",
+      "description": "Upstream Plug and the Mix replacement each passed 22 ExUnit tests covering 249 order requests, 140 generated. The interpreter and Elixir agree on 11 guarded outcomes and 12 wire requests. Both snapshots and all six interpreter transcripts passed. After the primary tests the workspace reached its thread limit, preventing the five older Elixir transcripts from rerunning. Recheck those when BEAM can start.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "7c2ee709587a01106ec7cf175874b3fa14a5d955"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "A stale generated retry cannot append twice after a lost reply",
+      "updated_at": "2026-12-21T05:40:39.602846894+00:00"
     },
     "44faf8fe-9924-4df4-848c-18dda10036b3": {
       "author": "Codex",
@@ -24688,9 +24758,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Protect generated order edits with If-Match",
-      "updated_at": "2026-12-21T05:31:56.016425270+00:00"
+      "updated_at": "2026-12-21T05:40:39.423710713+00:00"
     },
     "d497e2ea-737c-4231-b8bb-d57eee43abe1": {
       "author": "Codex",
