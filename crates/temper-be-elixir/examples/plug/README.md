@@ -202,7 +202,7 @@ compiler path supplied in `TEMPER`.
 It checks SHA-256 digests of nine Hex archives and the upstream source
 archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
-loads the compiled middleware application and runs its 187 generated tests
+loads the compiled middleware application and runs its 188 generated tests
 plus five [connected order client checks](order_client_cases.exs),
 two [file and chunk delivery checks](order_delivery_cases.exs),
 one [idempotency key check](key_policy_cases.exs),
@@ -2436,14 +2436,15 @@ Upstream, host and native together handle **408 final responses and
 
 The [adapter checks](order_delivery_cases.exs) run GET and HEAD with two
 chunks, a complete six-byte binary file and a three-byte range beginning at
-offset one. The same 16 cases run in both side-by-side consumers and the
+offset one. The same 22 cases run in both side-by-side consumers and the
 packaged replacement. Each retry starts from an immutable connection saved
 before the failed registration or delivery.
 
 | Failure | Callbacks observed | Result before retry |
 | --- | --- | --- |
 | Invalid audit header | The inner observer sees `:set_file` or `:set_chunked`. The audit raises before the outer observer runs. | No delivery or sent notification |
-| A hook replaces the response | The outer observer sees `:set` and 409. Plug rejects the state change after the chain completes. | No delivery or sent notification |
+| A hook replaces the response with an oversized cookie pending | The outer observer sees `:set` and 409. | The final state check raises `ArgumentError` before cookie encoding. |
+| A 4,097-byte cookie value with the original state | Both observers see the prepared state and status. | `CookieOverflowError` precedes any file read or sent notification. |
 | Missing file on GET | The audit completes before the adapter tries to open the file. | The adapter raises `File.Error`. Creating the file allows a retry on the same connection. |
 | Missing file on HEAD | The audit completes. | The test adapter skips the file read and sends an empty body immediately. |
 
@@ -2455,7 +2456,7 @@ The [Cowboy tests](cowboy_http.exs) exercise the same failure inputs on
 persistent connections. Cowboy checks file metadata even for HEAD.
 The handler recovers from a missing path by selecting the existing file.
 Each response must have one `x-recovered` header naming the failure and
-one corrected audit value. The next request uses the same connection.
+one corrected audit value. No cookie from the failed attempt may reach the client. The next request uses the same connection.
 
 | Delivery | GET body in hexadecimal | Framing on GET and HEAD |
 | --- | --- | --- |
@@ -2464,8 +2465,8 @@ one corrected audit value. The next request uses the same connection.
 | File range | `ff 01 80` | 206 with Content-Length 3 |
 
 Each of the eight combinations of listener adapter, protocol and TLS
-setting receives 16 requests per implementation. Across upstream Plug,
-generated host and native builds this adds **384 live responses**,
+setting receives 22 requests per implementation. Across upstream Plug,
+generated host and native builds this adds **528 live responses**,
 separate from the order gate counts above.
 
 ### Order search over Cowboy
@@ -3431,7 +3432,7 @@ default to `true` when Plug's configuration is absent.
 | Plug.Head | head | Preserve every connection field except method |
 | Plug.MethodOverride | methodOverride | Extract a binary _method from fetched body parameters |
 | Plug.Conn.register_before_send | registerBeforeSend | Prepend a unary callback to the private list |
-| Plug.Conn callback phase | sendResponse, runCallbacks | Reduce over the connection and check the final state before delivery |
+| Plug.Conn callback phase | sendResponse, runCallbacks, responseStateError | Reduce over the connection and check the final state before delivery |
 | Plug.Conn.put_resp_cookie/3,4 and delete_resp_cookie/2,3 | cookieOptions | Check state, sign or encrypt via Plug.Crypto and update the connection |
 | Plug.Conn session operations | setEntry, removeEntry, storeSession, sessionAction | Normalize keys, fetch once, check connection state and retain opaque values |
 | Plug.Session.Store.get/1 | resolveStore | Convert configuration atoms to names and expand shorthand under Plug.Session |
@@ -5049,8 +5050,23 @@ before passing opaque host values into generated code.
   def send_resp(%Plug.Conn{}), do: raise(Plug.Conn.AlreadySentError)
   ```
 
-  After callbacks run, the optional `delivery` field selects a second
-  policy. It chooses the transport from the original prepared state.
+  Both `send_resp` and `run_before_send` accept an optional `state_error`
+  policy with signature `<T>(T, T, fn (T, T): Boolean): String?`.
+  [Temper](src/callbacks.temper) compares the prepared state with the
+  final callback result once. Elixir supplies strict equality so the
+  states stay atoms. The generated sender checks the result before
+  encoding cookies, opening a file or starting a stream.
+
+  ```elixir
+  case Temper.Middleware.response_state_error(expected, ready.state, &Kernel.===/2) do
+    nil -> :ok
+    message -> raise ArgumentError, message
+  end
+  ```
+
+  Older manifests omit `state_error` and keep the inline state check.
+
+  The optional `delivery` policy chooses the transport from the original prepared state.
   The example exports this function in [callbacks.temper](src/callbacks.temper).
 
   ```temper
