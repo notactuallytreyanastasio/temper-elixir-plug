@@ -903,6 +903,126 @@ fn elixir_connected_relative_root_keeps_child_host_paths() {
 }
 
 #[cfg(feature = "elixir")]
+const HOST_BOX: &str = r#"
+@connected
+export class Box<C>(private item: C) {
+  public values(): List<C>;
+  public applyTo(callback: fn (C): C): C;
+}
+"#;
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_imports_share_host_class_across_typed_callers() {
+    let files = [
+        ("http/main.temper", HOST_BOX),
+        ("http/_connected/Box/constructor.ex", "&Function.identity/1"),
+        ("http/_connected/Box/values.ex", "fn value -> [value] end"),
+        (
+            "http/_connected/Box/applyTo.ex",
+            "fn value, callback -> callback.(value) end",
+        ),
+        ("_connected/Box/constructor.ex", "wrong module"),
+        (
+            "audit/main.temper",
+            r#"
+let { Box } = import("../http");
+export let audit(text: String): String {
+  let suffix = "!";
+  new Box<String>(text).applyTo(fn (s: String): String { "${s}${suffix}" })
+}
+"#,
+        ),
+        (
+            "main.temper",
+            r#"
+let { Box } = import("./http");
+let { audit } = import("./audit");
+let first = new Box<Int>(42);
+console.log(first.values()[0].toString());
+console.log(audit("accepted"));
+"#,
+        ),
+    ];
+    with_library("elixir-host-class-import", &files, |dir| {
+        let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_eq!(code, 0, "{out}{err}");
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = tempest(&["run", "-w", dir, "-b", "elixir", "--library", "a"]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert_eq!(out, "42\naccepted!\n");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_imports_check_host_class_types_files_and_state() {
+    let mutable = HOST_BOX.replace("private item", "private var item");
+    for (class, source, host, expected) in [
+        (
+            HOST_BOX,
+            r#"new Box<Int>("bad");"#,
+            true,
+            "expected [Int32], but got [String]",
+        ),
+        (
+            HOST_BOX,
+            "new Box<Int>(1).applyTo(fn (v: String): String { v });",
+            true,
+            "Expected subtype of fn (Int32): Int32",
+        ),
+        (
+            HOST_BOX,
+            "export let read(): String { new Box<Int>(1).values()[0] }",
+            true,
+            "Cannot assign to String from Int32",
+        ),
+        (
+            HOST_BOX,
+            "export let read(): Int { let xs = new ListBuilder<Int>(); new Box<Int>(1).applyTo(fn (v: Int): Int { xs.add(v); v }) }",
+            true,
+            "function literal requiring mutable state",
+        ),
+        (
+            &mutable,
+            "new Box<Int>(1);",
+            true,
+            "unsupported Elixir import class Box",
+        ),
+        (
+            HOST_BOX,
+            "new Box<Int>(1);",
+            false,
+            "http/_connected/Box/constructor.ex",
+        ),
+    ] {
+        let main = format!(r#"let {{ Box }} = import("./http"); {source}"#);
+        let mut files = vec![
+            ("main.temper", main.as_str()),
+            ("http/main.temper", class),
+            ("_connected/Box/constructor.ex", "&Function.identity/1"),
+            ("http/_connected/Box/values.ex", "fn value -> [value] end"),
+            (
+                "http/_connected/Box/applyTo.ex",
+                "fn value, callback -> callback.(value) end",
+            ),
+        ];
+        if host {
+            files.push(("http/_connected/Box/constructor.ex", "&Function.identity/1"));
+        }
+        with_library("elixir-host-class-rejected", &files, |dir| {
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_ne!(code, 0, "{main}");
+            assert!(
+                format!("{out}{err}").contains(expected),
+                "{main}: {out}{err}"
+            );
+        });
+    }
+}
+
+#[cfg(feature = "elixir")]
 #[test]
 fn elixir_connected_imports_preserve_types_and_host_effects() {
     let files = [

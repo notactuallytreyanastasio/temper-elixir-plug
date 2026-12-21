@@ -2,7 +2,7 @@
 //! entry module's state. Check exported signatures and type layouts before publishing names.
 use crate::translate::Generator;
 use std::collections::{HashMap, HashSet};
-use temper_tmpl::{DeclId, Facts, Module, Node, Program, TypeId, naming};
+use temper_tmpl::{DeclId, DeclKind, Facts, Kids, Module, Node, Program, TypeData, TypeId, naming};
 
 #[derive(Default)]
 pub(super) struct Imports {
@@ -130,6 +130,12 @@ impl Imports {
                 continue;
             }
             if let Node::Class { decl, members } = p.nodes.get(item) {
+                if temper_tmpl::host::uses_host(p, decl, &[crate::BACKEND.name]) {
+                    if !immutable_host(generator, decl, members) {
+                        return Err(format!("unsupported Elixir import class {}", p.name(decl)));
+                    }
+                    continue;
+                }
                 if !p.decls.type_params(decl).is_empty()
                     || !p
                         .nodes
@@ -195,13 +201,71 @@ pub(super) fn scalar(ty: TypeId) -> bool {
     )
 }
 
+// A connected class wraps a private host value. Callers only use its
+// methods, so no layout or heap is shared between directory modules.
+fn immutable_host(generator: &Generator<'_>, class: DeclId, members: Kids) -> bool {
+    let p = generator.p;
+    let params = p.decls.type_params(class);
+    if !p.decls.supers(class).is_empty()
+        || params
+            .iter()
+            .any(|&param| !p.decls.supers(param).is_empty())
+    {
+        return false;
+    }
+    let simple = |ty| {
+        let ty = p.types.non_null(ty);
+        scalar(ty)
+            || matches!(p.types.get(ty), TypeData::TypeParam { decl } if params.contains(&decl))
+    };
+    let value = |ty| {
+        let ty = p.types.non_null(ty);
+        simple(ty)
+            || generator.core_type(ty, "core.type List")
+                && matches!(p.types.args(ty), [element] if simple(*element))
+    };
+    let argument = |ty| {
+        value(ty)
+            || p.types.signature(ty).is_some_and(|callback| {
+                !callback.bubbles
+                    && !callback.optional.contains(&true)
+                    && callback.params.iter().copied().all(value)
+                    && (value(callback.result) || callback.result == TypeId::VOID)
+            })
+    };
+    p.nodes
+        .list(members)
+        .iter()
+        .all(|&id| match p.nodes.get(id) {
+            Node::Field { decl } => {
+                let field = p.decls.get(decl);
+                field.facts.contains(Facts::PRIVATE)
+                    && !field.facts.contains(Facts::VAR)
+                    && value(field.ty)
+            }
+            Node::Method { decl, .. } | Node::AbstractMethod { decl, .. } => {
+                !generator.effects.needs(decl)
+                    && p.decls.type_params(decl).is_empty()
+                    && p.signature(decl).is_some_and(|s| {
+                        !s.bubbles
+                            && !s.optional.contains(&true)
+                            && s.params.iter().copied().all(argument)
+                            && (p.decls.get(decl).kind == DeclKind::Constructor
+                                || s.result == TypeId::VOID
+                                || value(s.result))
+                    })
+            }
+            _ => false,
+        })
+}
+
 fn signature(generator: &Generator<'_>, decl: DeclId) -> bool {
     let p = generator.p;
     // All types in this dependency pass the same layout checks before
     // publication. Preserve declaration identity for re-used imported types.
     let params = p.decls.type_params(decl);
     if !params.is_empty()
-        && (p.decls.get(decl).kind != temper_tmpl::DeclKind::Function
+        && (p.decls.get(decl).kind != DeclKind::Function
             || params
                 .iter()
                 .any(|&param| !p.decls.supers(param).is_empty()))
@@ -211,7 +275,7 @@ fn signature(generator: &Generator<'_>, decl: DeclId) -> bool {
     let supported = |ty| {
         let ty = p.types.non_null(ty);
         scalar(ty)
-            || matches!(p.types.get(ty), temper_tmpl::TypeData::TypeParam { decl } if params.contains(&decl))
+            || matches!(p.types.get(ty), TypeData::TypeParam { decl } if params.contains(&decl))
             || temper_tmpl::analysis::nominal_decl(p, ty).is_some_and(|owner| {
                 generator.imports.types.contains_key(&owner)
                     || p.decls.get(owner).facts.contains(Facts::EXPORTED)
@@ -229,6 +293,6 @@ fn signature(generator: &Generator<'_>, decl: DeclId) -> bool {
                 && s.params.iter().copied().all(supported)
                 && (supported(s.result)
                     || s.result == TypeId::VOID
-                    || p.decls.get(decl).kind == temper_tmpl::DeclKind::Constructor)
+                    || p.decls.get(decl).kind == DeclKind::Constructor)
         })
 }
