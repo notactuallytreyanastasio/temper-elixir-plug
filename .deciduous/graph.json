@@ -2130,6 +2130,16 @@
       "to_change_id": "d070ee1b-23be-42fc-8a5b-762d5c9b6ee0",
       "weight": 1.0
     },
+    "33b1070cb28c3ac5d05c": {
+      "author": "Codex",
+      "created_at": "2026-12-21T03:17:36.059297780+00:00",
+      "edge_id": "33b1070cb28c3ac5d05c",
+      "edge_type": "leads_to",
+      "from_change_id": "b751f458-9e65-45d7-bbbc-951b53cbf8fc",
+      "rationale": "Strengthen side effect assertions beyond response equality",
+      "to_change_id": "5d98e13d-f400-41c0-a96c-e40f492aabbb",
+      "weight": 1.0
+    },
     "33c74e2a6a6509cae6c2": {
       "author": "Codex",
       "created_at": "2026-12-20T17:07:05.728193629+00:00",
@@ -4138,6 +4148,16 @@
       "from_change_id": "be76811d-cecc-49a0-9c8b-0fb2a1afc948",
       "rationale": "Verified exceptional values and checked all matrix diagnostics",
       "to_change_id": "9eda695b-efe7-47e9-af0e-e2939e37ea5b",
+      "weight": 1.0
+    },
+    "62e948806c56169d457e": {
+      "author": "Codex",
+      "created_at": "2026-12-21T03:17:35.368657138+00:00",
+      "edge_id": "62e948806c56169d457e",
+      "edge_type": "leads_to",
+      "from_change_id": "ec88b292-dc01-4f01-ae25-9631120bff40",
+      "rationale": "Compared headers, bodies and status across HTTP and HTTPS",
+      "to_change_id": "b751f458-9e65-45d7-bbbc-951b53cbf8fc",
       "weight": 1.0
     },
     "63129016c8b3acb16a3f": {
@@ -7128,6 +7148,16 @@
       "from_change_id": "1b385ce6-6bea-4303-8e1a-0347962758d1",
       "rationale": "All upstream exports are present but one extra helper remains. Real transport was HTTP only.",
       "to_change_id": "ccc76b6d-4b41-4f44-a5b8-7cff6e944688",
+      "weight": 1.0
+    },
+    "a90ead466492752aa0a6": {
+      "author": "Codex",
+      "created_at": "2026-12-21T03:17:35.004360296+00:00",
+      "edge_id": "a90ead466492752aa0a6",
+      "edge_type": "leads_to",
+      "from_change_id": "05412b00-6f62-4bb1-bac4-5ac71c2c64d6",
+      "rationale": "Test the same sequence over different transports",
+      "to_change_id": "ec88b292-dc01-4f01-ae25-9631120bff40",
       "weight": 1.0
     },
     "a9209e76a346b9c03dd7": {
@@ -11017,9 +11047,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Exercise combined write retries across live HTTP client pairs",
-      "updated_at": "2026-12-21T03:15:03.611748931+00:00"
+      "updated_at": "2026-12-21T03:17:35.507642246+00:00"
     },
     "059d348d-ebfa-4a77-9ed5-2f66d84b19cb": {
       "author": "Codex",
@@ -15877,6 +15907,19 @@
       "status": "completed",
       "title": "Bring native JSON response workflows closer to the shared Temper JSON API",
       "updated_at": "2026-12-20T21:05:47.083692048+00:00"
+    },
+    "5d98e13d-f400-41c0-a96c-e40f492aabbb": {
+      "author": "Codex",
+      "change_id": "5d98e13d-f400-41c0-a96c-e40f492aabbb",
+      "created_at": "2026-12-21T03:17:35.876762768+00:00",
+      "description": "Check exactly one before-send header on overridden writes including 412 and compare the request and reply event sequence with independent expectations.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Check effective method and callback delivery for rejected conditional requests",
+      "updated_at": "2026-12-21T03:17:35.876762768+00:00"
     },
     "5d993daf-f076-4fb3-af5f-ec50c00a652d": {
       "author": "Robert  Grayson",
@@ -21161,6 +21204,20 @@
       "title": "Determine Listed effects per receiver and store shared list builders in explicit state",
       "updated_at": "2026-12-20T05:10:54.525823165+00:00"
     },
+    "b751f458-9e65-45d7-bbbc-951b53cbf8fc": {
+      "author": "Codex",
+      "change_id": "b751f458-9e65-45d7-bbbc-951b53cbf8fc",
+      "created_at": "2026-12-21T03:17:35.197351384+00:00",
+      "description": "Added 156 paired responses and 13 OTP requests per build. Passed 3 host and 3 native Cowboy tests, 19 upstream and 19 packaged client tests and 7 adapter checks. Used cached dependencies and packaged Mix --no-compile after process pressure. Full release suite not rerun.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "8eb857cee43938e0136b9f43cac2dce3839968e1"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Four 88-response traces agreed across upstream, generated host and native Plug",
+      "updated_at": "2026-12-21T03:17:35.692764242+00:00"
+    },
     "b7956b74-cb7e-4632-9400-707df9f4c469": {
       "author": "Codex",
       "change_id": "b7956b74-cb7e-4632-9400-707df9f4c469",
@@ -24105,6 +24162,19 @@
       "status": "pending",
       "title": "Create a new interpreter GET for each permitted redirect",
       "updated_at": "2026-12-21T01:52:35.350534930+00:00"
+    },
+    "ec88b292-dc01-4f01-ae25-9631120bff40": {
+      "author": "Codex",
+      "change_id": "ec88b292-dc01-4f01-ae25-9631120bff40",
+      "created_at": "2026-12-21T03:17:34.844155957+00:00",
+      "description": "Replay real ETags from earlier replies. Alternate clients across HTTP versions to make duplicate writes, failed deletes and accidental resurrection observable through subsequent reads.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Share the mixed precondition workflow across adapters, OTP and paired clients",
+      "updated_at": "2026-12-21T03:17:34.844155957+00:00"
     },
     "ed3a1d7f-9847-479a-af37-0dc1b2070b7e": {
       "author": "Codex",
