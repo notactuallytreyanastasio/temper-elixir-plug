@@ -5490,6 +5490,16 @@
       "to_change_id": "11c4e9b4-ffd0-474a-9fcd-84ec569f7305",
       "weight": 1.0
     },
+    "79a329cebe0cf7c12e87": {
+      "author": "Codex",
+      "created_at": "2026-12-21T05:07:43.405048399+00:00",
+      "edge_id": "79a329cebe0cf7c12e87",
+      "edge_type": "leads_to",
+      "from_change_id": "b0181efc-170e-4dfd-bad2-062a9b8a8985",
+      "rationale": "Check how rewritten host values affect SSL exclusions",
+      "to_change_id": "37de3232-9113-465a-8b7e-28f17ba46528",
+      "weight": 1.0
+    },
     "79d5c26fee020c95d142": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:10.155193122+00:00",
@@ -9580,6 +9590,16 @@
       "to_change_id": "bceee111-17a6-42b7-bf9f-a2595f83b0eb",
       "weight": 1.0
     },
+    "d77eb264429d6e894a81": {
+      "author": "Codex",
+      "created_at": "2026-12-21T05:07:42.399984951+00:00",
+      "edge_id": "d77eb264429d6e894a81",
+      "edge_type": "leads_to",
+      "from_change_id": "f20713d7-ac9c-4d0b-920e-4864a492ff7a",
+      "rationale": "Separate adapter normalization from rewrite policy",
+      "to_change_id": "c06d2620-3684-4648-950a-986eccb587b4",
+      "weight": 1.0
+    },
     "d781934da45481483649": {
       "author": "Codex",
       "created_at": "2026-12-20T04:42:49.153365710+00:00",
@@ -11148,6 +11168,16 @@
       "from_change_id": "5f73032f-eb3c-43e8-9ffe-fbab9a760ac9",
       "rationale": "Verify boundary conditions in both consumer builds",
       "to_change_id": "4cbf9e06-685d-4ace-aeff-9442d77a0613",
+      "weight": 1.0
+    },
+    "f8b7de056c738c650b91": {
+      "author": "Codex",
+      "created_at": "2026-12-21T05:07:42.765030945+00:00",
+      "edge_id": "f8b7de056c738c650b91",
+      "edge_type": "leads_to",
+      "from_change_id": "c06d2620-3684-4648-950a-986eccb587b4",
+      "rationale": "Compare pinned Plug against both generated packages",
+      "to_change_id": "b0181efc-170e-4dfd-bad2-062a9b8a8985",
       "weight": 1.0
     },
     "f8c2fb349e628c884a02": {
@@ -14688,6 +14718,19 @@
       "status": "completed",
       "title": "Verified the complete 60-module Plug matrix and behavior suites",
       "updated_at": "2026-12-20T14:53:53.118790884+00:00"
+    },
+    "37de3232-9113-465a-8b7e-28f17ba46528": {
+      "author": "Codex",
+      "change_id": "37de3232-9113-465a-8b7e-28f17ba46528",
+      "created_at": "2026-12-21T05:07:43.257227304+00:00",
+      "description": "Pin host list membership, case sensitivity, defaults, explicit empty lists, HSTS options and MFA callback order on forwarded host changes. Check failure paths and whether non-string entries can pass through the typed boundary. Use the evidence to move safe selection logic into Temper.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Verify dynamic SSL exclusions and host resolution before porting list selection",
+      "updated_at": "2026-12-21T05:07:43.257227304+00:00"
     },
     "381aa9d0-d18d-4124-ba87-9dc80730a30a": {
       "author": "Codex",
@@ -22223,6 +22266,20 @@
       "title": "Compare explicit HTTP media types and order readbacks in the interpreter and generated Elixir",
       "updated_at": "2026-12-21T02:29:55.275116409+00:00"
     },
+    "b0181efc-170e-4dfd-bad2-062a9b8a8985": {
+      "author": "Codex",
+      "change_id": "b0181efc-170e-4dfd-bad2-062a9b8a8985",
+      "created_at": "2026-12-21T05:07:42.575388726+00:00",
+      "description": "11 host, 11 native, 4 upstream, 6 precompiled and 24 packaged Mix checks passed using cached builds. Repeated forwarded host names reached the live URL joined by a comma and space. Documented the need to validate forwarded hosts at the trusted proxy. No full suite rerun.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "383326d74a905c288179ccc8161e30b855b201cf"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "288 additional proxy exchanges and 48 adapter comparisons per profile match",
+      "updated_at": "2026-12-21T05:07:43.092771954+00:00"
+    },
     "b01f4c99-0ae7-49b7-8a6b-7196e3300286": {
       "author": "Codex",
       "change_id": "b01f4c99-0ae7-49b7-8a6b-7196e3300286",
@@ -23104,6 +23161,19 @@
       "status": "completed",
       "title": "Keep integer radix fallbacks when invalid input can bubble",
       "updated_at": "2026-12-20T02:04:54.571774134+00:00"
+    },
+    "c06d2620-3684-4648-950a-986eccb587b4": {
+      "author": "Codex",
+      "change_id": "c06d2620-3684-4648-950a-986eccb587b4",
+      "created_at": "2026-12-21T05:07:42.197914381+00:00",
+      "description": "Use GET and HEAD over cleartext and TLS with a direct control. Repeated fields stay distinct in Plug.Test and Cowboy joins them. Check the returned URL, HSTS, mount, peer, redirect location and body.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Share proxy chain inputs while checking transport-specific origins and peers",
+      "updated_at": "2026-12-21T05:07:42.197914381+00:00"
     },
     "c0ad38d5-7c7e-4dda-99d9-1b199a2f1d98": {
       "author": "Codex",
@@ -26110,9 +26180,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Exercise forwarded header chains across native and live transports",
-      "updated_at": "2026-12-21T05:04:06.181341805+00:00"
+      "updated_at": "2026-12-21T05:07:42.952421633+00:00"
     },
     "f28ea0b7-23e1-4bf7-a8f0-bf8346a226aa": {
       "author": "Codex",
