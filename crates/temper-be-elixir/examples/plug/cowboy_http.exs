@@ -7,6 +7,7 @@ Code.require_file("order_form_inputs.exs", __DIR__)
 Code.require_file("order_submission_inputs.exs", __DIR__)
 Code.require_file("order_book_inputs.exs", __DIR__)
 Code.require_file("order_attachment_inputs.exs", __DIR__)
+unless Code.ensure_loaded?(Consumer.OrderQueue), do: Code.require_file("order_queue.ex", __DIR__)
 unless Code.ensure_loaded?(Consumer.OrderBook), do: Code.require_file("order_book.ex", __DIR__)
 unless Code.ensure_loaded?(Consumer.Cart), do: Code.require_file("cart.ex", __DIR__)
 unless Code.ensure_loaded?(Consumer.Catalog), do: Code.require_file("catalog.ex", __DIR__)
@@ -174,12 +175,31 @@ case System.argv() do
       plug(:submit)
       plug(:book)
       plug(:attachment)
+      plug(:job)
       plug(Temper.Plug.Parsers, parsers: [:urlencoded])
       plug(:match)
       plug(:dispatch)
 
       defp services("upstream"), do: {Plug, Plug.Conn, Consumer.OrderReference}
       defp services("generated"), do: {Temper.Plug, Temper.Plug.Conn, Temper.Orders}
+
+      defp job(%{path_info: ["jobs", implementation, label], method: method} = conn, _)
+           when method in ["GET", "POST"] do
+        {_, api, orders} = services(implementation)
+        pending = orders.audit_order(conn, label)
+        opts = conn.assigns.listener
+        key = {implementation, label}
+
+        handle_form(pending, api, fn ->
+          if method == "POST" do
+            Consumer.OrderQueue.submit(pending, opts[:jobs], key, orders, api, opts[:observer])
+          else
+            Consumer.OrderQueue.collect(pending, opts[:jobs], key, api)
+          end
+        end)
+      end
+
+      defp job(conn, _), do: conn
 
       defp attachment(%{path_info: ["attachment", implementation, label]} = conn, _) do
         {_, api, orders} = services(implementation)
@@ -415,7 +435,7 @@ defmodule CowboyHTTPTest do
         if @canonical do
           asset_options() ++ profile_options() ++ item_options()
         else
-          [book: Consumer.OrderBook.new()]
+          [book: Consumer.OrderBook.new(), jobs: Consumer.OrderQueue.new(), observer: self()]
         end
       {:ok, _} = apply(adapter, scheme, [EchoRouter, router_opts, opts ++ server])
 
@@ -920,7 +940,57 @@ defmodule CowboyHTTPTest do
       end)
 
     await_files(fn -> if upload_files() -- previous == [], do: :ok, else: :wait end)
-    trace ++ search_trace(implementation, next, send)
+    trace ++ job_trace(implementation, next, send)
+  end
+
+  defp job_trace(implementation, state, send) do
+    rows = Enum.with_index(Consumer.OrderAttachments.jobs())
+
+    {trace, next} =
+      Enum.map_reduce(rows, state, fn {row, index}, state ->
+        {media, body, status, expected, outcome} = row
+        label = "job-#{index}"
+        path = "/jobs/#{implementation}/#{label}"
+        headers = [{"content-type", media}, {"content-length", Integer.to_string(byte_size(body))}]
+        previous = upload_files()
+        {fields, bytes, state} = send.("POST", path, headers, body, status, state)
+        posted = order_response(fields, bytes, "POST", label, status, expected, [])
+        key = {implementation, label}
+
+        {code, payload} =
+          case outcome do
+            :reject ->
+              refute_received {:ready, ^key, _, _}
+              {404, "missing"}
+
+            _ ->
+              assert_receive {:ready, ^key, worker, file}, 5000
+              assert File.regular?(file)
+              await_files(fn -> if (upload_files() -- previous) == [file], do: :ok, else: :wait end)
+
+              case outcome do
+                :kill ->
+                  ref = Process.monitor(worker)
+                  Process.exit(worker, :kill)
+                  assert_receive {:DOWN, ^ref, :process, ^worker, :killed}, 5000
+                  {410, "gone"}
+
+                {:read, data} ->
+                  {200, data}
+              end
+          end
+
+        {fields, bytes, state} = send.("GET", path, [], "", code, state)
+        if code == 200, do: assert({"content-type", "application/octet-stream"} in fields)
+        fetched = order_response(fields, bytes, "GET", label, code, payload, [])
+        await_files(fn -> if upload_files() -- previous == [], do: :ok, else: :wait end)
+
+        {fields, bytes, state} = send.("GET", path, [], "", 404, state)
+        missing = order_response(fields, bytes, "GET", label, 404, "missing", [])
+        {[posted, fetched, missing], state}
+      end)
+
+    List.flatten(trace) ++ search_trace(implementation, next, send)
   end
 
   defp search_trace(implementation, state, send) do
@@ -1053,7 +1123,7 @@ defmodule CowboyHTTPTest do
 
     assert values.("x-order-id") == echo
     assert values.("x-order-audit") == [label]
-    assert values.("x-finished") == if(status == 202, do: ["yes"], else: [])
+    assert values.("x-finished") == if(status == 202 and message == "accepted", do: ["yes"], else: [])
     assert values.("x-order-pending") == []
     assert [<<_::binary-size(29)>>] = values.("date")
     stable = List.keydelete(fields, "date", 0)
