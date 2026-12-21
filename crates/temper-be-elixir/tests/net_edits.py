@@ -92,9 +92,84 @@ def check(root, backend):
         print(f"{backend}: {len(lines)} edit outcomes, {len(expected)} requests")
 
 
+class Recreation(Endpoint):
+    # Drop the first DELETE acknowledgement, then recreate the same order.
+
+    def do_POST(self):
+        self.record()
+        _, _, tags, _, _, data = self.server.trace[-1]
+        if data == b"note=tea":
+            self.server.tag = '"replacement"'
+            self.reply(201, b"1: tea")
+        elif self.server.tag is None:
+            self.reply(404, b"missing")
+        elif tags != [self.server.tag]:
+            self.reply(412, b"stale")
+        else:
+            self.server.tag = None
+            self.close_connection = True
+
+    def do_GET(self):
+        self.record()
+        if self.server.tag is None:
+            return self.reply(404, b"missing")
+        hit = self.headers.get("If-None-Match") == self.server.tag
+        data = b"" if hit else b"1: tea"
+        self.send_response(304 if hit else 200)
+        self.send_header("ETag", self.server.tag)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+
+def check_recreation(root, backend):
+    with HTTPServer(("127.0.0.1", 0), Recreation) as server:
+        server.trace = []
+        server.tag = TAG
+        url = f"http://127.0.0.1:{server.server_port}/order"
+        source = CLIENT.read_text() + f'\nlet target = "{url}";\n' + '''
+async { (): GeneratorResult<Empty> extends GeneratorFn =>
+  do {
+    let original = await refreshOrder(target, null);
+    let tag = original.validator ?? "missing";
+    let pending = editOrder(target, "_method=DELETE", tag);
+    do { let unexpected = await pending; console.log("unexpected"); } orelse console.log("lost");
+    do { let unexpected = await pending; console.log("unexpected"); } orelse console.log("lost again");
+    let absent = await editOrder(target, "_method=DELETE", tag);
+    console.log("absent ${absent.write.status} ${absent.read.status}");
+    let created = await submitOrder(target, "note=tea");
+    console.log("created ${created.write.status} ${created.read.status}");
+    let stale = await editOrder(target, "_method=DELETE", tag);
+    let saved = stale.read.body ?? "null";
+    console.log("retry ${stale.write.status} ${stale.read.status} [${saved}]");
+    let replacement = await refreshOrder(target, original);
+    let hit = await refreshOrder(target, replacement);
+    let body = hit.body ?? "null";
+    console.log("refresh ${replacement.status} ${hit.status} [${body}]");
+  } orelse console.log("broken");
+}
+'''
+        (root / "main.temper").write_text(source)
+        output = run_client(root, backend, server, "client")
+        read = ("GET", "/order", [], [], None, b"")
+        delete = ("POST", "/order", [TAG], [], MIME, b"_method=DELETE")
+        create = ("POST", "/order", [], [], MIME, b"note=tea")
+        assert server.trace == [
+            read, delete, delete, read, create, read, delete, read,
+            ("GET", "/order", [], [TAG], None, b""),
+            ("GET", "/order", [], ['"replacement"'], None, b""),
+        ], (backend, server.trace, output)
+        assert output.splitlines() == [
+            "lost", "lost again", "absent 404 404", "created 201 200",
+            "retry 412 200 [1: tea]", "refresh 200 304 [1: tea]",
+        ], (backend, output)
+        print(f"{backend}: identical recreation, {len(server.trace)} requests")
+
+
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         (root / "config.temper.md").write_text('    export let name = "client";\n')
         for backend in ("interp", "elixir"):
             check(root, backend)
+            check_recreation(root, backend)
