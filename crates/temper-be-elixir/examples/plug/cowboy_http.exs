@@ -777,26 +777,30 @@ defmodule CowboyHTTPTest do
         {response, put_elem(states, client, next)}
       end)
 
-    trace ++ conditional_trace(implementation, next, clients)
+    {cache, {next, _}} =
+      conditional_trace(implementation, next, clients, "D", Consumer.OrderBookInputs.cache())
+
+    {edits, {next, tags}} =
+      conditional_trace(implementation, next, clients, "C", Consumer.OrderBookInputs.conditional())
+
+    trace ++ cache ++ edits ++ competing_notes(implementation, next, clients, tags)
   end
 
-  defp conditional_trace(implementation, states, clients) do
-    rows = Enum.with_index(Consumer.OrderBookInputs.conditional())
+  defp conditional_trace(implementation, states, clients, id, requests) do
+    rows = Enum.with_index(requests)
 
-    {trace, {states, tags}} =
-      Enum.map_reduce(rows, {states, %{}}, fn {row, i}, {states, tags} ->
-        {client, method, body, condition, status, message, name} = row
-        label = "conditional-#{i}"
-        path = "/book/#{implementation}/#{label}/C"
-        headers = book_headers(body) ++ Consumer.OrderBookInputs.condition(condition, tags)
-        send = elem(clients, client)
-        {fields, bytes, next} = send.(method, path, headers, body, status, elem(states, client))
-        tags = Consumer.OrderBookInputs.remember(tags, name, fields)
-        response = order_response(fields, bytes, method, label, status, message, [])
-        {response, {put_elem(states, client, next), tags}}
-      end)
-
-    trace ++ competing_notes(implementation, states, clients, tags)
+    Enum.map_reduce(rows, {states, %{}}, fn {row, i}, {states, tags} ->
+      {client, method, body, condition, status, message, name} = row
+      label = "conditional-#{id}-#{i}"
+      path = "/book/#{implementation}/#{label}/#{id}"
+      headers = book_headers(body) ++ Consumer.OrderBookInputs.condition(condition, tags)
+      send = elem(clients, client)
+      {fields, bytes, next} = send.(method, path, headers, body, status, elem(states, client))
+      tags = Consumer.OrderBookInputs.remember(tags, name, fields)
+      if method in ["GET", "HEAD"], do: assert({"x-effective-method", method} in fields)
+      response = order_response(fields, bytes, method, label, status, message, [])
+      {response, {put_elem(states, client, next), tags}}
+    end)
   end
 
   defp book_headers(body) do
@@ -1005,7 +1009,14 @@ defmodule CowboyHTTPTest do
   defp order_response(fields, body, method, label, status, message, echo) do
     assert body == if(method == "HEAD", do: "", else: message)
     values = fn key -> for {^key, value} <- fields, do: value end
-    assert values.("content-length") == [Integer.to_string(byte_size(message))]
+    if status == 304 do
+      assert body == ""
+      assert values.("content-length") == []
+      assert values.("transfer-encoding") == []
+    else
+      assert values.("content-length") == [Integer.to_string(byte_size(message))]
+    end
+
     assert values.("x-order-id") == echo
     assert values.("x-order-audit") == [label]
     assert values.("x-finished") == if(status == 202, do: ["yes"], else: [])
