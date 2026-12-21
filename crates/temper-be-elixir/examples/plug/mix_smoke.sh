@@ -70,6 +70,7 @@ cp "$fixture/route_pipeline_cases.exs" test/route_pipeline_test.exs
 cp "$fixture/catalog.ex" "$fixture/cart.ex" lib/
 cp "$fixture/reference_offers.exs" "$fixture/catalog_cases.exs" test/
 cp "$fixture/negotiation_cases.exs" test/negotiation_test.exs
+cp "$fixture/proxy_inputs.exs" test/
 cp "$fixture/mounted_pipeline_cases.exs" test/mounted_pipeline_test.exs
 cp "$fixture/search_pipeline_cases.exs" test/search_pipeline_test.exs
 cp "$fixture/static_pipeline_cases.exs" test/static_pipeline_test.exs

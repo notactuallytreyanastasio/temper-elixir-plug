@@ -1,3 +1,5 @@
+Code.require_file("proxy_inputs.exs", __DIR__)
+
 defmodule Consumer.MountedPipelineTest do
   use ExUnit.Case, async: true
 
@@ -61,6 +63,32 @@ defmodule Consumer.MountedPipelineTest do
 
     assert {"strict-transport-security", "max-age=600"} in fields == hsts
     refute List.keymember?(fields, "location", 0)
+  end
+
+  test "proxy chains and malformed values preserve the expected request origin" do
+    for scheme <- [:http, :https],
+        {mount, headers, status, origin, client} <- Consumer.ProxyInputs.chains(scheme, :test),
+        method <- [:get, :head] do
+      path = "/#{mount}/v2/a%2Fb?x=a+b"
+      rules = if mount == "edge", do: @rules, else: []
+
+      {{^status, fields, body}, assigns, url, ip} =
+        compare(method, "#{scheme}://internal.example" <> path, headers, rules)
+
+      assert List.to_string(:inet.ntoa(ip)) == client
+
+      if status == 301 do
+        assert {"location", origin <> path} in fields
+        refute List.keymember?(fields, "strict-transport-security", 0)
+        assert assigns == %{}
+        assert body == ""
+      else
+        assert url == origin <> path
+        assert assigns.delivery == {[mount, "v2"], ["a%2Fb"], url}
+        assert {"strict-transport-security", "max-age=600"} in fields
+        assert body == if(method == :get, do: "GET " <> url, else: "")
+      end
+    end
   end
 
   @paths [
