@@ -2840,6 +2840,16 @@
       "to_change_id": "78d39d04-81d4-4fd4-b5ec-64b9f55b4bf1",
       "weight": 1.0
     },
+    "411111c3f1d596c6280b": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:43:40.211873969+00:00",
+      "edge_id": "411111c3f1d596c6280b",
+      "edge_type": "leads_to",
+      "from_change_id": "6586a111-7612-47a7-b7f6-642163303f81",
+      "rationale": "Expand observable coverage beyond static delivery",
+      "to_change_id": "655f25c1-c33f-44f7-ba60-3d17036c87f2",
+      "weight": 1.0
+    },
     "411e26dc8f0ec8229cd5": {
       "author": "Codex",
       "created_at": "2026-12-20T22:37:51.523758096+00:00",
@@ -4018,6 +4028,16 @@
       "from_change_id": "b798c957-5f00-4e52-9a0e-27267a936527",
       "rationale": "Verify owner messages, empty and improper iodata, HEAD, errors and adapter payloads",
       "to_change_id": "51007122-285a-4067-bba5-7973c29e9467",
+      "weight": 1.0
+    },
+    "58fa40a2657f8b452c40": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:43:39.669923665+00:00",
+      "edge_id": "58fa40a2657f8b452c40",
+      "edge_type": "leads_to",
+      "from_change_id": "d74b9e0b-84a1-416c-837d-1af1f6fb54ec",
+      "rationale": "Check bytes, status, selected paths and skipped callbacks",
+      "to_change_id": "6586a111-7612-47a7-b7f6-642163303f81",
       "weight": 1.0
     },
     "58fba0f3c435a48cf633": {
@@ -9630,6 +9650,16 @@
       "to_change_id": "cad6bd0a-b30e-42a9-890f-3f25dfd691c9",
       "weight": 1.0
     },
+    "dc059b44afe520e3db45": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:43:39.382048610+00:00",
+      "edge_id": "dc059b44afe520e3db45",
+      "edge_type": "leads_to",
+      "from_change_id": "1263f8db-0f21-4ccf-baca-d8eded2bb6f9",
+      "rationale": "Isolate content changes from metadata changes",
+      "to_change_id": "d74b9e0b-84a1-416c-837d-1af1f6fb54ec",
+      "weight": 1.0
+    },
     "dc464b7010fe673070ca": {
       "author": "Codex",
       "created_at": "2026-12-20T00:05:12.983536906+00:00",
@@ -12178,9 +12208,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Compare same-size same-timestamp edits under default and custom ETags",
-      "updated_at": "2026-12-21T04:41:33.002508110+00:00"
+      "updated_at": "2026-12-21T04:43:39.785858166+00:00"
     },
     "12d5155b-c457-4870-947c-3c85dfc97fea": {
       "author": "Codex",
@@ -17243,6 +17273,33 @@
       "status": "completed",
       "title": "Shared list sorting and duplicate Plug headers match the interpreter",
       "updated_at": "2026-12-20T05:16:23.843332040+00:00"
+    },
+    "655f25c1-c33f-44f7-ba60-3d17036c87f2": {
+      "author": "Codex",
+      "change_id": "655f25c1-c33f-44f7-ba60-3d17036c87f2",
+      "created_at": "2026-12-21T04:43:40.050019859+00:00",
+      "description": "Extend mounted pipeline tests through HTTP/1.1 and HTTP/2 using a controlled proxy fixture. Compare redirect locations, paths and queries, forwarded host and port, methods, HEAD, HSTS, and the next response on the same connection. Keep proxy trust opt-in.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Verify trusted proxy redirects and HSTS through live Cowboy pipelines",
+      "updated_at": "2026-12-21T04:43:40.050019859+00:00"
+    },
+    "6586a111-7612-47a7-b7f6-642163303f81": {
+      "author": "Codex",
+      "change_id": "6586a111-7612-47a7-b7f6-642163303f81",
+      "created_at": "2026-12-21T04:43:39.529131989+00:00",
+      "description": "13 host and 13 native static checks plus 23 production Mix consumer checks passed on cached builds. Added 28 adapter inputs per profile. Default tag yields 304 despite edits. Content-based tag delivers new bytes or slice and failures propagate before callbacks or response delivery. No full suite rerun.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "ef841e5678d5928d3b7db53397c55b78ff9b0194"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Fixed-time edits and custom tag failures agree across all three generated profiles",
+      "updated_at": "2026-12-21T04:43:39.922018278+00:00"
     },
     "65f9baa0-1c83-4506-a367-f72f1f9dabeb": {
       "author": "Codex",
@@ -24110,6 +24167,19 @@
       "status": "completed",
       "title": "144 cart exchanges match Plug per consumer across three stores and two schemes",
       "updated_at": "2026-12-20T18:08:34.906437392+00:00"
+    },
+    "d74b9e0b-84a1-416c-837d-1af1f6fb54ec": {
+      "author": "Codex",
+      "change_id": "d74b9e0b-84a1-416c-837d-1af1f6fb54ec",
+      "created_at": "2026-12-21T04:43:26.252145017+00:00",
+      "description": "Rewrite six bytes with unchanged length. Restore a fixed timestamp, send each observed validator with GET, HEAD and ranges, and observe generator paths, skipped calls and error effects through Plug.Test.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Fix the modification time and compare metadata, content and disabled ETag policies",
+      "updated_at": "2026-12-21T04:43:26.252145017+00:00"
     },
     "d753e975-0ecb-4e25-83fa-aa63e50a90f3": {
       "author": "Codex",
