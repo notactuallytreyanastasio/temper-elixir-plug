@@ -1410,6 +1410,16 @@
       "to_change_id": "d6b1cfae-66ac-44de-a9f1-0d121875ed83",
       "weight": 1.0
     },
+    "23d31c009dc685c2f94d": {
+      "author": "Codex",
+      "created_at": "2026-12-21T01:15:13.783607270+00:00",
+      "edge_id": "23d31c009dc685c2f94d",
+      "edge_type": "leads_to",
+      "from_change_id": "973e5ee3-a5da-4ff6-be3d-092d83b89cd7",
+      "rationale": "Observe independent updates and imported values in real consumer requests",
+      "to_change_id": "105005a7-d07b-4c27-9e9a-e2de62a66cb3",
+      "weight": 1.0
+    },
     "24305da79c2027e4e512": {
       "author": "Codex",
       "created_at": "2026-12-20T15:39:08.734649117+00:00",
@@ -2028,6 +2038,16 @@
       "from_change_id": "c85c7cf3-d38b-487f-b8dd-d94d6ca8fa15",
       "rationale": "Extend the compiler support for repeated conditions needed by portable traversals",
       "to_change_id": "0e7f23df-63d2-4c9f-8ead-23f7136b3633",
+      "weight": 1.0
+    },
+    "3437150e8b1b20a59e3a": {
+      "author": "Codex",
+      "created_at": "2026-12-21T01:09:48.081244532+00:00",
+      "edge_id": "3437150e8b1b20a59e3a",
+      "edge_type": "leads_to",
+      "from_change_id": "d3d438ce-89d0-456b-8fef-a39d237383a7",
+      "rationale": "Compare reads on both sides of owner updates",
+      "to_change_id": "973e5ee3-a5da-4ff6-be3d-092d83b89cd7",
       "weight": 1.0
     },
     "34444e6ab1d6cc4233fc": {
@@ -6440,6 +6460,16 @@
       "to_change_id": "9087168d-c65d-496e-8547-83fc48868bdb",
       "weight": 1.0
     },
+    "a1ada148f068fc7f2fc3": {
+      "author": "Codex",
+      "created_at": "2026-12-21T01:15:14.305859466+00:00",
+      "edge_id": "a1ada148f068fc7f2fc3",
+      "edge_type": "leads_to",
+      "from_change_id": "105005a7-d07b-4c27-9e9a-e2de62a66cb3",
+      "rationale": "The modules dependency now matches its independent trace",
+      "to_change_id": "b91fa511-d928-4bb9-a713-38e29d17bc40",
+      "weight": 1.0
+    },
     "a1cf80887cb9baf85cb2": {
       "author": "Codex",
       "created_at": "2026-12-20T12:46:08.260589323+00:00",
@@ -10741,6 +10771,20 @@
       "status": "completed",
       "title": "Separate halt from response lifecycle guards and inline only complete literal bodies",
       "updated_at": "2026-12-19T23:46:06.395198514+00:00"
+    },
+    "105005a7-d07b-4c27-9e9a-e2de62a66cb3": {
+      "author": "Codex",
+      "change_id": "105005a7-d07b-4c27-9e9a-e2de62a66cb3",
+      "created_at": "2026-12-21T01:15:13.639945295+00:00",
+      "description": "7c10a67 passed the shared inventory with 83 interpreter matches and eight gaps. e54215e adds root callers and tests. All 16 import CLI cases pass, including three equally named counters, repeated runs and ordered writes. Final modules trace matches interp. Host and native Mix passed 375 and 182 tests. Clippy and formatting clean.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "f4c706894d93d3da43365ab24d2f19e28a901370"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Match eight module outputs and keep imported streaks frozen across 26 Plug requests",
+      "updated_at": "2026-12-21T01:15:14.041208412+00:00"
     },
     "105f12f0-5d35-4d97-86cf-878a56d20f90": {
       "author": "Codex",
@@ -18342,6 +18386,19 @@
       "title": "Resolve native Plug remote types and audit BEAM declarations in isolated Mix",
       "updated_at": "2026-12-20T14:34:13.937069408+00:00"
     },
+    "973e5ee3-a5da-4ff6-be3d-092d83b89cd7": {
+      "author": "Codex",
+      "change_id": "973e5ee3-a5da-4ff6-be3d-092d83b89cd7",
+      "created_at": "2026-12-21T01:09:47.913292264+00:00",
+      "description": "Initialize each dependency once per entry run. Use module-qualified keys for scalar owner slots in the explicit state map and preserve frontend import bindings as snapshots. Avoid process-local caches.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Keep imported variable snapshots separate from the dependency state used by later calls",
+      "updated_at": "2026-12-21T01:09:47.913292264+00:00"
+    },
     "9740790c-66bb-4ded-8a67-313b85f2d5bb": {
       "author": "Codex",
       "change_id": "9740790c-66bb-4ded-8a67-313b85f2d5bb",
@@ -20018,6 +20075,19 @@
       "title": "Register Elixir build and run targets",
       "updated_at": "2026-12-19T17:59:01.735040902+00:00"
     },
+    "b91fa511-d928-4bb9-a713-38e29d17bc40": {
+      "author": "Codex",
+      "change_id": "b91fa511-d928-4bb9-a713-38e29d17bc40",
+      "created_at": "2026-12-21T01:15:14.164912854+00:00",
+      "description": "Test external modules and renamed exports through Mix and the CLI. Preserve setup order, operator dispatch and distinct names for library and host members. Intermediate stateful dependency calls remain open.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Link separately compiled Elixir libraries in the imports-library case",
+      "updated_at": "2026-12-21T01:15:14.164912854+00:00"
+    },
     "b92a6b77-a8e6-4ad8-ad3b-582601388d1e": {
       "author": "Codex",
       "change_id": "b92a6b77-a8e6-4ad8-ad3b-582601388d1e",
@@ -21528,9 +21598,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Preserve imported scalar snapshots when a dependency mutates its own state",
-      "updated_at": "2026-12-21T01:08:45.795829998+00:00"
+      "updated_at": "2026-12-21T01:15:13.916706060+00:00"
     },
     "d497e2ea-737c-4231-b8bb-d57eee43abe1": {
       "author": "Codex",
