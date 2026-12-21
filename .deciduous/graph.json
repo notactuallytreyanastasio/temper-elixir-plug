@@ -6020,6 +6020,16 @@
       "to_change_id": "b9ee4859-14b3-4497-91e1-71e1b650e6d8",
       "weight": 1.0
     },
+    "81600ef5d07c76ad2297": {
+      "author": "Codex",
+      "created_at": "2026-12-21T08:22:06.453363372+00:00",
+      "edge_id": "81600ef5d07c76ad2297",
+      "edge_type": "leads_to",
+      "from_change_id": "3e8c3f10-831f-49e6-bcbe-6f4957f0311e",
+      "rationale": "Finish the two pending reruns",
+      "to_change_id": "0b221516-05c9-4c18-9474-4cb65d4953fe",
+      "weight": 1.0
+    },
     "8255cce852f19f4c75c8": {
       "author": "Codex",
       "created_at": "2026-12-20T04:33:36.165111832+00:00",
@@ -6668,6 +6678,16 @@
       "from_change_id": "28a6b49f-87e3-4aac-b440-bb2f4414a0b6",
       "rationale": "Configuration, exceptions, request state and both token forms are available.",
       "to_change_id": "34c9626f-f7dd-4f76-9d44-9ddfa9814469",
+      "weight": 1.0
+    },
+    "90177834bc3fc1c16aeb": {
+      "author": "Codex",
+      "created_at": "2026-12-21T08:22:06.163331602+00:00",
+      "edge_id": "90177834bc3fc1c16aeb",
+      "edge_type": "leads_to",
+      "from_change_id": "dbaee793-4de8-41f7-b315-98016bf6c48c",
+      "rationale": "Confirm equivalent behavior on the production Mix dependency",
+      "to_change_id": "0b221516-05c9-4c18-9474-4cb65d4953fe",
       "weight": 1.0
     },
     "90404bce5a7b7b73db99": {
@@ -12101,9 +12121,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Verify competing generated edits and deletion across identical recreation",
-      "updated_at": "2026-12-21T05:40:39.761331249+00:00"
+      "updated_at": "2026-12-21T08:22:07.264538387+00:00"
     },
     "06cdd01a-4c04-4b63-94ef-aba9a64e3692": {
       "author": "Codex",
@@ -12398,6 +12418,20 @@
       "status": "completed",
       "title": "Verified 84 export inputs, 1200 complete responses, 24 cancellations and 12 same-socket follow-ups",
       "updated_at": "2026-12-21T04:18:37.089980822+00:00"
+    },
+    "0b221516-05c9-4c18-9474-4cb65d4953fe": {
+      "author": "Codex",
+      "change_id": "0b221516-05c9-4c18-9474-4cb65d4953fe",
+      "created_at": "2026-12-21T08:22:05.943159837+00:00",
+      "description": "The production Mix consumer passed 24 tests with zero failures, seed 597749, matching the upstream 24. Each build covers 281 order requests, 172 generated. The six HTTP suites executed all eight fixtures on Elixir, including the 10-request recreation and 12-request guarded edits. A brief window of 12 free threads allowed single-scheduler BEAM runs launched serially under a subreaper. Recheck capacity before future BEAM runs. Existing orphaned processes persist.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "f97cdcc174c85678ae3e5f88da0b98f69756f5bf"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Replacement passes 24 tests and all eight network fixtures pass on Elixir",
+      "updated_at": "2026-12-21T08:22:06.748402741+00:00"
     },
     "0bc81789-02d5-4e55-a62b-76cb90cb3725": {
       "author": "Codex",
@@ -15386,9 +15420,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Rerun the 24-test client suites and all six network transcripts with BEAM thread capacity",
-      "updated_at": "2026-12-21T05:45:36.340212379+00:00"
+      "updated_at": "2026-12-21T08:22:07.071618681+00:00"
     },
     "3efa764d-1d29-4fc5-8935-f566f6acbcb8": {
       "author": "Codex",
