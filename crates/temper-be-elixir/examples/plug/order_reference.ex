@@ -81,4 +81,29 @@ defmodule Consumer.OrderReference do
         parsed |> Plug.Conn.send_resp(400, "missing order") |> Plug.Conn.halt()
     end
   end
+
+  def transition(nil, "POST", note) when is_binary(note) and note != "",
+    do: saved(%{note: note, revision: 1}, 201)
+
+  def transition(nil, "POST", _), do: reply(nil, 422, "expected note")
+  def transition(current, "POST", _), do: reply(current, 409, "already exists")
+
+  def transition(nil, method, _) when method in ["GET", "PUT", "PATCH", "DELETE"],
+    do: reply(nil, 404, "missing")
+
+  def transition(current, "GET", _), do: saved(current, 200)
+  def transition(_, "DELETE", _), do: reply(nil, 200, "cancelled")
+
+  def transition(current, method, note) when method in ["PATCH", "PUT"] do
+    if is_binary(note) and note != "" do
+      text = if method == "PUT", do: note, else: current.note <> "\n" <> note
+      saved(%{current | note: text, revision: current.revision + 1}, 200)
+    else
+      reply(current, 422, "expected note")
+    end
+  end
+
+  def transition(current, _, _), do: reply(current, 405, "unsupported")
+  defp saved(order, status), do: reply(order, status, "#{order.revision}: #{order.note}")
+  defp reply(order, status, text), do: %{next: order, status: status, body: text}
 end

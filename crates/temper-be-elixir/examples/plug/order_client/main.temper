@@ -48,3 +48,33 @@ export let prepareSubmission<C>(conn: C): C {
     putHeader<C>(pending, "x-effective-method", method)
   })
 }
+
+export class Order(public note: String, public revision: Int) {}
+export class Change(public next: Order?, public status: Int, public body: String) {}
+
+let accepted(order: Order, status: Int): Change {
+  new Change(order, status, "${order.revision}: ${order.note}")
+}
+
+// PATCH appends a line to the note. PUT replaces the complete note.
+export let transition(current: Order?, method: String, note: String?): Change {
+  if (method != "POST" && method != "GET" && method != "PUT" &&
+      method != "PATCH" && method != "DELETE") {
+    return new Change(current, 405, "unsupported");
+  }
+  if (method == "POST" && current != null) {
+    return new Change(current, 409, "already exists");
+  }
+  if (method != "POST" && current == null) {
+    return new Change(null, 404, "missing");
+  }
+  if (method == "DELETE") { return new Change(null, 200, "cancelled"); }
+  if (method == "GET" && current != null) { return accepted(current, 200); }
+  if (note == null || note == "") { return new Change(current, 422, "expected note"); }
+  if (current == null) {
+    accepted(new Order(note, 1), 201)
+  } else {
+    let text = if (method == "PATCH") { "${current.note}\n${note}" } else { note };
+    accepted(new Order(text, current.revision + 1), 200)
+  }
+}
