@@ -1170,6 +1170,16 @@
       "to_change_id": "a21e5728-6677-4c8e-82c9-ece7c7b8fd68",
       "weight": 1.0
     },
+    "1a9b2f6893ce42922b8c": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:01:29.248491343+00:00",
+      "edge_id": "1a9b2f6893ce42922b8c",
+      "edge_type": "leads_to",
+      "from_change_id": "b92ba239-f1ae-4429-b638-4dd4bd4beeee",
+      "rationale": "Replace the embedded error policy while preserving the host representation",
+      "to_change_id": "a3d48476-0737-41f4-befc-0c03e39b793e",
+      "weight": 1.0
+    },
     "1ad4c7a4e597bf519362": {
       "author": "Codex",
       "created_at": "2026-12-19T23:46:06.457720873+00:00",
@@ -8090,6 +8100,16 @@
       "to_change_id": "3f18fddd-b58a-4fd2-b9a8-a649d8d63c42",
       "weight": 1.0
     },
+    "bdc155860d7977634ca7": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:01:30.174984096+00:00",
+      "edge_id": "bdc155860d7977634ca7",
+      "edge_type": "leads_to",
+      "from_change_id": "476304ea-b942-43c9-bb8e-df73d60fffae",
+      "rationale": "Distinguish checking each intermediate state from checking the result after every callback has run.",
+      "to_change_id": "11ac1e1c-cdf0-4d6a-9645-90965e66e521",
+      "weight": 1.0
+    },
     "be07ea50f79e021e9544": {
       "author": "Codex",
       "created_at": "2026-12-19T23:57:45.048275961+00:00",
@@ -8828,6 +8848,16 @@
       "from_change_id": "1455ad7d-1e16-4c6e-8273-26e515428426",
       "rationale": "Check full HTML beyond the embedded Markdown copy",
       "to_change_id": "7c5e6ac1-72b6-412e-b747-aef879d8e2e9",
+      "weight": 1.0
+    },
+    "cf79efb20d7dfc6ba30e": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:01:29.540280668+00:00",
+      "edge_id": "cf79efb20d7dfc6ba30e",
+      "edge_type": "leads_to",
+      "from_change_id": "a3d48476-0737-41f4-befc-0c03e39b793e",
+      "rationale": "State failure outranks cookie overflow. Retrying sends neither a leaked cookie nor a duplicate notification.",
+      "to_change_id": "476304ea-b942-43c9-bb8e-df73d60fffae",
       "weight": 1.0
     },
     "cfbca8da59670a48f950": {
@@ -11745,6 +11775,19 @@
       "status": "completed",
       "title": "216 typed subscription requests pass across upstream and both Plug replacements",
       "updated_at": "2026-12-20T21:48:44.546274852+00:00"
+    },
+    "11ac1e1c-cdf0-4d6a-9645-90965e66e521": {
+      "author": "Codex",
+      "change_id": "11ac1e1c-cdf0-4d6a-9645-90965e66e521",
+      "created_at": "2026-12-21T04:01:29.972978121+00:00",
+      "description": "Compare a transient state change repaired by an outer callback with an unrepaired change. Verify final status, headers, cookies, body and exactly one notification across the delivery paths.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Check successful callback recovery within a single send",
+      "updated_at": "2026-12-21T04:01:29.972978121+00:00"
     },
     "11c452f0-188f-480f-83f2-d11029c8ab46": {
       "author": "Codex",
@@ -14811,6 +14854,20 @@
       "status": "completed",
       "title": "Correlate server start and stop events with each parser wire response",
       "updated_at": "2026-12-20T18:43:14.646159037+00:00"
+    },
+    "476304ea-b942-43c9-bb8e-df73d60fffae": {
+      "author": "Codex",
+      "change_id": "476304ea-b942-43c9-bb8e-df73d60fffae",
+      "created_at": "2026-12-21T04:01:29.387228787+00:00",
+      "description": "188 tests each in the interpreter and generated host and native builds. Three CLI tests cover delivery bindings and invalid policy shapes. Host/native consumers passed seven checks each and three Cowboy tests each. Replacement passed ten Mix checks. Offline paths used cached dependencies. Formatting and strict backend Clippy passed. Full release suite still pending.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "408abdedfd6dce132eea3ca59ac76f8acc4ee701"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Matched callback and cookie precedence across 22 delivery cases and 528 live responses",
+      "updated_at": "2026-12-21T04:01:29.823681917+00:00"
     },
     "482dd554-82b2-423c-8a09-3290857aced5": {
       "author": "Codex",
@@ -20559,6 +20616,19 @@
       "title": "Use readable receiver names and lexical Elixir aliases",
       "updated_at": "2026-12-19T21:00:03.357054952+00:00"
     },
+    "a3d48476-0737-41f4-befc-0c03e39b793e": {
+      "author": "Codex",
+      "change_id": "a3d48476-0737-41f4-befc-0c03e39b793e",
+      "created_at": "2026-12-21T04:01:19.256764661+00:00",
+      "description": "Preserve opaque native state atoms. The generated sender raises the returned error before encoding cookies or calling the adapter. Check both delivery bindings and keep inline checks for older manifests.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Compare the final state in Temper with native equality supplied by Elixir",
+      "updated_at": "2026-12-21T04:01:19.256764661+00:00"
+    },
     "a4303bb2-874a-4bdc-8b16-65b3b9ae5f1b": {
       "author": "Codex",
       "change_id": "a4303bb2-874a-4bdc-8b16-65b3b9ae5f1b",
@@ -21667,9 +21737,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Move the response state check from the Elixir sender into a portable Temper policy",
-      "updated_at": "2026-12-21T03:53:26.349859062+00:00"
+      "updated_at": "2026-12-21T04:01:29.695531156+00:00"
     },
     "b9ee4859-14b3-4497-91e1-71e1b650e6d8": {
       "author": "Codex",
