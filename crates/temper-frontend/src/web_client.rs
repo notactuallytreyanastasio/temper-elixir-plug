@@ -7,6 +7,7 @@
 #[derive(Debug)]
 pub struct Response {
     pub status: i32,
+    pub etag: Option<String>,
     pub content_type: Option<String>,
     /// The body, if it's text (UTF-8).
     pub body: Option<String>,
@@ -74,7 +75,16 @@ pub fn send(
         .get(http::header::CONTENT_TYPE)
         .and_then(|v| v.to_str().ok())
         .map(String::from);
+    let mut tags = response.headers().get_all(http::header::ETAG).iter();
+    let etag = tags.next().and_then(|value| {
+        let tag = value.to_str().ok()?.trim_matches([' ', '\t']);
+        let opaque = tag.strip_prefix("W/").unwrap_or(tag);
+        let inner = opaque.strip_prefix('"')?.strip_suffix('"')?;
+        (tags.next().is_none() && inner.bytes().all(|b| b == b'!' || (35..=126).contains(&b)))
+            .then(|| tag.to_owned())
+    });
     Ok(Response {
+        etag,
         status: response.status().as_u16().into(),
         content_type,
         // read_to_string replaces invalid bytes with '?' for text MIME

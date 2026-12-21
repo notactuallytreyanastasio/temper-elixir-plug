@@ -79,3 +79,12 @@ without conditional GET support break the promise without sending.
       result.breakPromise();
       result.promise
     }
+
+*responseEtag* returns the final response's single ASCII entity tag,
+including quotes and any weak prefix. Missing, ambiguous, malformed or
+unsupported tags yield null.
+
+    @connected(["interp", "elixir"])
+    export let responseEtag(response: NetResponse): String? {
+      null
+    }

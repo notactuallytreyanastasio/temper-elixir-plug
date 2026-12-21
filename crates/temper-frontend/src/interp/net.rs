@@ -11,6 +11,7 @@ use std::rc::Rc;
 #[derive(Debug)]
 pub struct NetResponse {
     status: i32,
+    pub(super) etag: Option<Rc<str>>,
     content_type: Option<Rc<str>>,
     body: Rc<Promise>,
 }
@@ -44,6 +45,7 @@ impl Interp<'_> {
             let body = response.body.map_or(Val::Null, |b| Val::Str(b.into()));
             Ok(Val::NetResponse(Rc::new(NetResponse {
                 status: response.status,
+                etag: response.etag.map(Rc::from),
                 content_type: response.content_type.map(Rc::from),
                 body: Rc::new(Promise::completed(body)),
             })))

@@ -90,10 +90,10 @@ uses `temper-core`#66 0.7.0-alpha.0.0 {
     connected method set#760(key: K#745, newValue: V#746): Void;
   }
   class NoStringIndex#803 extends StringIndexOption#147 {}
-  class PromiseBuilder#992<R#993> {
-    connected constructor constructor#995(): PromiseBuilder#992<R#993>;
-    connected method breakPromise#996(): Void;
-    connected get promise#997(): Promise#372<R#993>;
+  class PromiseBuilder#993<R#994> {
+    connected constructor constructor#996(): PromiseBuilder#993<R#994>;
+    connected method breakPromise#997(): Void;
+    connected get promise#998(): Promise#372<R#994>;
   }
 }
 
@@ -1946,33 +1946,37 @@ module net#4 in "net" {
     connected abstract get bodyContent#374(): Promise#372<String?>;
   }
 
-  connected fn sendRequest#981(url#983: String, method#984: String, bodyContent#985: String?, bodyMimeType#986: String?): Promise#372<NetResponse#59>;
+  connected fn sendRequest#981(url#984: String, method#985: String, bodyContent#986: String?, bodyMimeType#987: String?): Promise#372<NetResponse#59>;
 
   export class NetRequest#60 {
     private let url#375: String;
     private var method#376: String;
     private var bodyContent#377: String?;
     private var bodyMimeType#378: String?;
-    constructor constructor#381(url#989: String): NetRequest#60 {
-      this.url#375 = url#989;
+    constructor constructor#381(url#990: String): NetRequest#60 {
+      this.url#375 = url#990;
       this.method#376 = "GET";
       this.bodyContent#377 = (null): String?;
       this.bodyMimeType#378 = (null): String?;
     }
-    method post#379(content#987: String, mimeType#988: String): Void {
+    method post#379(content#988: String, mimeType#989: String): Void {
       this.method#376 = "POST";
-      this.bodyContent#377 = (asNullable(content#987)): String?;
-      this.bodyMimeType#378 = (asNullable(mimeType#988)): String?;
+      this.bodyContent#377 = (asNullable(content#988)): String?;
+      this.bodyMimeType#378 = (asNullable(mimeType#989)): String?;
     }
     method send#380(): Promise#372<NetResponse#59> {
       return sendRequest#981(this.url#375, this.method#376, this.bodyContent#377, this.bodyMimeType#378);
     }
   }
 
-  export fn getIfNoneMatch#982(url#990: String, validator#991: String): Promise#372<NetResponse#59> {
-    let result#994: PromiseBuilder#992<NetResponse#59> = new constructor#995<NetResponse#59>();
-    result#994.breakPromise#996();
-    return result#994.promise#997();
+  export fn getIfNoneMatch#982(url#991: String, validator#992: String): Promise#372<NetResponse#59> {
+    let result#995: PromiseBuilder#993<NetResponse#59> = new constructor#996<NetResponse#59>();
+    result#995.breakPromise#997();
+    return result#995.promise#998();
+  }
+
+  export fn responseEtag#983(response#999: NetResponse#59): String? {
+    return (null): String?;
   }
 
   init {}

@@ -6,7 +6,7 @@ from temper_core import (
     std_net_send as _std_net_send,
 )
 
-__all__ = ('NetRequest', 'get_if_none_match')
+__all__ = ('NetRequest', 'get_if_none_match', 'response_etag')
 
 
 class NetRequest:
@@ -35,3 +35,7 @@ def get_if_none_match(url: str, validator: str, /) -> _TemperFuture[_NetResponse
     result: _TemperFuture[_NetResponse] = _new_unbound_promise()
     _break_promise(result)
     return result
+
+
+def response_etag(response: _NetResponse, /) -> str | None:
+    return None

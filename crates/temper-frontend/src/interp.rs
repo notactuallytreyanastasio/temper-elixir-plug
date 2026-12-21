@@ -1567,6 +1567,12 @@ impl Interp<'_> {
         let name = core::let_parts(&s.library.tree, decl).0;
         match s.library.name(name).map(|n| s.library.names.get(n)) {
             Some("sendRequest") if in_std(s, decl, "net") => self.send_request(args, None),
+            Some("responseEtag") if in_std(s, decl, "net") => {
+                let [Val::NetResponse(response)] = args.as_slice() else {
+                    return Err(fail("responseEtag needs a NetResponse"));
+                };
+                Ok(response.etag.clone().map_or(Val::Null, Val::Str))
+            }
             Some("getIfNoneMatch") if in_std(s, decl, "net") => {
                 let [url, Val::Str(tag)] = args.as_slice() else {
                     return Err(fail("getIfNoneMatch needs a URL and validator"));

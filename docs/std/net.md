@@ -1,7 +1,7 @@
 # `std/net`: HTTP requests
 
 ```temper inert
-let { NetRequest, NetResponse, getIfNoneMatch } = import("std/net");
+let { NetRequest, NetResponse, getIfNoneMatch, responseEtag } = import("std/net");
 ```
 
 A small, best-effort HTTP client. `NetRequest` builds a request, and
@@ -39,7 +39,12 @@ On the interpreter and Elixir, `getIfNoneMatch(url, validator)` returns a
 quotes around an entity tag. The initial GET carries the field. Redirects
 drop it. A 304 resolves with an empty body. The validator must be nonempty
 printable ASCII. Invalid input and unsupported backends break the promise
-without sending a request. The caller supplies the validator externally
-because `NetResponse` does not expose response ETags.
+without sending a request.
+
+Use `responseEtag(response)` to read a validator for a later request to
+the same URL. The interpreter and Elixir return the final response's
+single ASCII entity tag, preserving quotes and the optional `W/` prefix.
+Missing, duplicate or malformed fields and unsupported backends yield
+`null`. Cache the body separately because a 304 carries no body text.
 
 Source: [net.temper.md](../../lib/std/net/net.temper.md).
