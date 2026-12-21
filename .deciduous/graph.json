@@ -720,6 +720,16 @@
       "to_change_id": "df2ae2c2-b9b7-4abf-98f1-311f6806c89d",
       "weight": 1.0
     },
+    "113f23960f5d229ba701": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:52:54.189748516+00:00",
+      "edge_id": "113f23960f5d229ba701",
+      "edge_type": "leads_to",
+      "from_change_id": "7a37c4b0-2ce5-4eea-b4bf-15db4cfab580",
+      "rationale": "Cover supervision failures beyond worker exit",
+      "to_change_id": "9373d0de-f26c-476c-8170-fb33317ec6ee",
+      "weight": 1.0
+    },
     "1181594b65f1f4df9e19": {
       "author": "Codex",
       "created_at": "2026-12-20T00:02:00.516844402+00:00",
@@ -2870,6 +2880,16 @@
       "to_change_id": "a277bcae-e0f9-41fb-850a-101516a46e33",
       "weight": 1.0
     },
+    "49f87fe4e9a628678734": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:52:53.726982900+00:00",
+      "edge_id": "49f87fe4e9a628678734",
+      "edge_type": "leads_to",
+      "from_change_id": "7a37c4b0-2ce5-4eea-b4bf-15db4cfab580",
+      "rationale": "Address the CLI suite failures found during validation",
+      "to_change_id": "598e0856-71a7-47c6-ab53-33e8daf7bc16",
+      "weight": 1.0
+    },
     "4a1da2982087d5a67801": {
       "author": "Codex",
       "created_at": "2026-12-20T20:00:56.597666148+00:00",
@@ -4530,6 +4550,16 @@
       "to_change_id": "98703636-f5a3-41c0-b3c6-bee72748ee16",
       "weight": 1.0
     },
+    "74d8046074b005fbfa89": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:52:53.098771518+00:00",
+      "edge_id": "74d8046074b005fbfa89",
+      "edge_type": "leads_to",
+      "from_change_id": "047eb9a1-77cd-45dc-99e6-acdbba351651",
+      "rationale": "Verify transitions, invalid inputs and actual queued uploads",
+      "to_change_id": "7a37c4b0-2ce5-4eea-b4bf-15db4cfab580",
+      "weight": 1.0
+    },
     "7563596b7f02b47abe2d": {
       "author": "Codex",
       "created_at": "2026-12-20T14:53:54.069837169+00:00",
@@ -5068,6 +5098,16 @@
       "from_change_id": "a4a86200-a9c8-4db8-bac6-b3fbd641350b",
       "rationale": "The complete fixture now stops at the first mutually recursive mapper",
       "to_change_id": "ba9f31c9-cac3-45fa-94d6-99628dd361e3",
+      "weight": 1.0
+    },
+    "7f9d180796b1069ad3f2": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:45:06.038243763+00:00",
+      "edge_id": "7f9d180796b1069ad3f2",
+      "edge_type": "leads_to",
+      "from_change_id": "c3c9210a-e7a6-409c-8c42-cac1ccdc4258",
+      "rationale": "Make textual job identifiers safe to pass through the public and OTP APIs",
+      "to_change_id": "047eb9a1-77cd-45dc-99e6-acdbba351651",
       "weight": 1.0
     },
     "7fd1f7470e75b1c1faaa": {
@@ -10159,6 +10199,19 @@
       "title": "Move multipart parameter ordering and unnamed part handling into Temper",
       "updated_at": "2026-12-20T19:14:22.435977341+00:00"
     },
+    "047eb9a1-77cd-45dc-99e6-acdbba351651": {
+      "author": "Codex",
+      "change_id": "047eb9a1-77cd-45dc-99e6-acdbba351651",
+      "created_at": "2026-12-21T00:45:05.900478112+00:00",
+      "description": "Generate binary guards for type inference and UTF-8 checks in clause bodies, since String.valid? is not guard-safe. Reject malformed input before registration or state changes. Keep the ElixirActor opt-in and leave registry keys as existing opaque binaries.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Validate actor text at both public and raw OTP boundaries",
+      "updated_at": "2026-12-21T00:45:05.900478112+00:00"
+    },
     "04bd7a76-1454-4620-b047-be26b24ea172": {
       "author": "Codex",
       "change_id": "04bd7a76-1454-4620-b047-be26b24ea172",
@@ -14622,6 +14675,20 @@
       "title": "Keep Temper regex names as data and use OTP for matching",
       "updated_at": "2026-12-20T22:04:31.084268628+00:00"
     },
+    "598e0856-71a7-47c6-ab53-33e8daf7bc16": {
+      "author": "Codex",
+      "change_id": "598e0856-71a7-47c6-ab53-33e8daf7bc16",
+      "created_at": "2026-12-21T00:52:53.586462278+00:00",
+      "description": "The interpreter and Elixir agree on both callback rounds for a shared loop cell. d57ed2d fixes incidental Int64 corruption in negative query tests. Both focused reruns passed.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "59f47a91b2c859668ec7fe70766c7c5d863b8bcc"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Test shared loop cells and isolate query encoder mutations",
+      "updated_at": "2026-12-21T00:52:53.880073540+00:00"
+    },
     "59a26b67-c532-443c-aaab-e29339b56bb2": {
       "author": "Codex",
       "change_id": "59a26b67-c532-443c-aaab-e29339b56bb2",
@@ -16374,6 +16441,20 @@
       "title": "24 synchronized binary exchanges pass across upstream and both replacement builds",
       "updated_at": "2026-12-20T16:11:13.910783193+00:00"
     },
+    "7a37c4b0-2ce5-4eea-b4bf-15db4cfab580": {
+      "author": "Codex",
+      "change_id": "7a37c4b0-2ce5-4eea-b4bf-15db4cfab580",
+      "created_at": "2026-12-21T00:52:52.932119487+00:00",
+      "description": "38e29e2 checks UTF-8 at public and raw OTP entry points. 8fe1d1a compares job transitions with the interpreter. The generated job tracker observes actual collection and worker failure while the worker retains file ownership. Host and native Mix passed 370 and 177 checks, plus three Cowboy tests each.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "c2c892bcd1444fa5b1902e81ae836de3096502f7"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Track queued uploads with immutable text messages and validate actor boundaries",
+      "updated_at": "2026-12-21T00:52:53.425144470+00:00"
+    },
     "7a983d3a-66f0-4743-98d3-94d52d924f35": {
       "author": "Codex",
       "change_id": "7a983d3a-66f0-4743-98d3-94d52d924f35",
@@ -17849,6 +17930,19 @@
       "status": "pending",
       "title": "Compare typed note previews before and after parameter merging",
       "updated_at": "2026-12-21T00:16:36.605968250+00:00"
+    },
+    "9373d0de-f26c-476c-8170-fb33317ec6ee": {
+      "author": "Codex",
+      "change_id": "9373d0de-f26c-476c-8170-fb33317ec6ee",
+      "created_at": "2026-12-21T00:52:54.041416554+00:00",
+      "description": "Observe failures, key reuse, and isolation for unnamed jobs.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Check pending job replies and stale handles across registry restarts",
+      "updated_at": "2026-12-21T00:52:54.041416554+00:00"
     },
     "942deca1-00d3-495c-8650-f2895421e9d9": {
       "author": "Codex",
@@ -20311,9 +20405,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Exercise typed actor messages with textual Plug job identifiers",
-      "updated_at": "2026-12-21T00:44:25.833769451+00:00"
+      "updated_at": "2026-12-21T00:52:53.281290963+00:00"
     },
     "c3e727c2-f8b0-4948-9408-bdd623eee58a": {
       "author": "Codex",
