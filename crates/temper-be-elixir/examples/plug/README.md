@@ -198,7 +198,7 @@ compiler path supplied in `TEMPER`.
 It checks SHA-256 digests of nine Hex archives and the upstream source
 archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
-loads the compiled middleware application and runs its 186 generated tests
+loads the compiled middleware application and runs its 187 generated tests
 plus five [connected order client checks](order_client_cases.exs),
 one [idempotency key check](key_policy_cases.exs),
 three [order search checks](order_search_cases.exs),
@@ -2681,10 +2681,28 @@ with two errors across four responses.
 #### Conditional order edits
 
 GET, HEAD and successful creation return a strong ETag. Clients can use it
-in `If-Match` to protect edits. The fixture uses the existing
-[Temper matcher](src/negotiate.temper) in generated builds and an
-[independent Elixir matcher](reference_offers.exs) with upstream Plug.
-Requests without a precondition retain the original update behavior.
+in `If-Match` to protect edits. [Temper](src/negotiate.temper) now evaluates
+both headers against the current ETag in one call. The first result says
+whether the strong precondition passed. The second says whether weak
+comparison excluded the representation. With no current order, neither
+wildcard matches. With no required tag, the strong check passes.
+
+The generated Elixir accepts a nullable tag and returns a pair.
+
+```elixir
+def order_preconditions(required, excluded, tag) do
+  if is_nil(tag) do
+    {(required === []), false}
+  else
+    allowed = ((required === []) or catalog_matches(required, tag, false))
+    {allowed, catalog_matches(excluded, tag, true)}
+  end
+end
+```
+
+The [Elixir adapter](order_book.ex) reads the headers once and calls
+the matcher inside the retry loop. Upstream Plug uses an
+[independent Elixir matcher](reference_offers.exs).
 
 The store compares a generation number on each write. A conflict retries
 the transition and validator check against the latest state. A deletion
