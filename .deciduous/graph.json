@@ -230,6 +230,16 @@
       "to_change_id": "56e45f69-3005-4721-acf4-29ac3bc93883",
       "weight": 1.0
     },
+    "052d8081c9209e1e0df8": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:38:14.682913141+00:00",
+      "edge_id": "052d8081c9209e1e0df8",
+      "edge_type": "leads_to",
+      "from_change_id": "01183898-670a-479b-9766-9eb667f4b3bc",
+      "rationale": "Observe exact response fields and side effects",
+      "to_change_id": "d3a0be66-0551-419a-bb0d-a29f132d6b8c",
+      "weight": 1.0
+    },
     "054a02ea5a858f17101b": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:01.476783370+00:00",
@@ -6600,6 +6610,16 @@
       "to_change_id": "025092df-6ff4-4b2d-bbe3-11db92597f9c",
       "weight": 1.0
     },
+    "93760353fcf888f9955b": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:38:15.299685389+00:00",
+      "edge_id": "93760353fcf888f9955b",
+      "edge_type": "leads_to",
+      "from_change_id": "d3a0be66-0551-419a-bb0d-a29f132d6b8c",
+      "rationale": "Extend stable file checks to changes between reads",
+      "to_change_id": "7b9f6600-417b-456e-aead-0cbed88e4e75",
+      "weight": 1.0
+    },
     "937e903b52e4b1e00ccb": {
       "author": "Codex",
       "created_at": "2026-12-20T20:51:37.844710842+00:00",
@@ -8960,6 +8980,16 @@
       "to_change_id": "d961ff27-6f2e-462c-997b-b32c801d1eee",
       "weight": 1.0
     },
+    "cd1604ac38aae74b4e4d": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:38:14.395113456+00:00",
+      "edge_id": "cd1604ac38aae74b4e4d",
+      "edge_type": "leads_to",
+      "from_change_id": "8f676c89-0f03-4d10-90bb-2dcc6fcc3bf1",
+      "rationale": "Reuse live tags across representations and protocols",
+      "to_change_id": "01183898-670a-479b-9766-9eb667f4b3bc",
+      "weight": 1.0
+    },
     "cd96e13ded7fd5cbbb60": {
       "author": "Codex",
       "created_at": "2026-12-20T13:33:58.936225847+00:00",
@@ -11295,6 +11325,19 @@
       "status": "completed",
       "title": "Connect std/net to Elixir HTTP I/O and test against loopback and Plug",
       "updated_at": "2026-12-21T01:42:20.080936995+00:00"
+    },
+    "01183898-670a-479b-9766-9eb667f4b3bc": {
+      "author": "Codex",
+      "change_id": "01183898-670a-479b-9766-9eb667f4b3bc",
+      "created_at": "2026-12-21T04:38:04.829249949+00:00",
+      "description": "Compare against Plug 1.18.1 using actual ETags for the identity and gzip files. Observe exact matching, cache policy, callback effects and next-request framing independently of how tags are computed.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Replay observed representation tags in one shared adapter and wire sequence",
+      "updated_at": "2026-12-21T04:38:04.829249949+00:00"
     },
     "01a2f3c7-6e68-4ef4-b8e8-b01d21c8b096": {
       "author": "Codex",
@@ -18535,6 +18578,19 @@
       "title": "Use Enum.map_reduce for one captured local at an immediate map binding",
       "updated_at": "2026-12-20T07:57:16.149842850+00:00"
     },
+    "7b9f6600-417b-456e-aead-0cbed88e4e75": {
+      "author": "Codex",
+      "change_id": "7b9f6600-417b-456e-aead-0cbed88e4e75",
+      "created_at": "2026-12-21T04:38:15.142026257+00:00",
+      "description": "Exercise a client revalidating after a deployment. Replace identity bytes with a different size, keep gzip unchanged, then remove and restore the gzip file. Verify selected representation, cache invalidation, and ranges using prior tags.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Check validators after replacing files and removing sidecars",
+      "updated_at": "2026-12-21T04:38:15.142026257+00:00"
+    },
     "7ba584ac-dcbc-4c84-9cd8-c2ef478263af": {
       "author": "Codex",
       "change_id": "7ba584ac-dcbc-4c84-9cd8-c2ef478263af",
@@ -19782,9 +19838,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Check conditional range requests across representation changes",
-      "updated_at": "2026-12-21T04:34:15.427633348+00:00"
+      "updated_at": "2026-12-21T04:38:14.819404684+00:00"
     },
     "8fd7ead5-307f-4410-bf3a-e07580b1d907": {
       "author": "Codex",
@@ -23816,6 +23872,20 @@
       "status": "completed",
       "title": "Verify request and response prepend operations across adapters and states",
       "updated_at": "2026-12-20T00:59:39.179535956+00:00"
+    },
+    "d3a0be66-0551-419a-bb0d-a29f132d6b8c": {
+      "author": "Codex",
+      "change_id": "d3a0be66-0551-419a-bb0d-a29f132d6b8c",
+      "created_at": "2026-12-21T04:38:14.547451872+00:00",
+      "description": "Targeted offline runs against cached builds passed 9 host and 9 native static tests, 4 reference, 6 precompiled and 19 production Mix checks. Retried Mix alone after a process limit. Added 32 adapter inputs per profile and 384 wire requests, including stale If-Range yielding 206, matching If-None-Match skipping file callbacks, and successful reads after 304. No full release run.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "2a36140f3a8d987da7dc5d8c1c08abc02407663f"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Conditional ranges pass on two adapters and three Cowboy builds",
+      "updated_at": "2026-12-21T04:38:14.949777866+00:00"
     },
     "d3d438ce-89d0-456b-8fef-a39d237383a7": {
       "author": "Codex",
