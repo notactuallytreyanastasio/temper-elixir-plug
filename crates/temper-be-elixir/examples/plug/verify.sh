@@ -75,6 +75,9 @@ tar -xzf "$work/plug-1.18.1.tar.gz" -C "$work"
 HEX_OFFLINE=1 MIX_BUILD_PATH="$work/build" ./mix_smoke.sh "$work"
 ERL_LIBS="$work/build/lib" elixir api_coverage.exs
 ERL_LIBS="$work/build/lib" elixir callback_contracts.exs host
+# Compare the native consumer with the upstream order responses from the host VM.
+export ORDER_WIRE_TRACES="$work/order-traces"
+mkdir "$ORDER_WIRE_TRACES"
 # Isolate the optional transport from all missing-package and upstream checks.
 (
     fixture=$PWD

@@ -167,6 +167,20 @@ case System.argv() do
         Temper.Plug.Conn.send_resp(conn, 201, id <> ":" <> conn.params["message"])
       end
 
+      match "/orders/:implementation/:label" do
+        {plug, api, orders} =
+          case implementation do
+            "upstream" -> {Plug, Plug.Conn, Consumer.OrderReference}
+            "generated" -> {Temper.Plug, Temper.Plug.Conn, Temper.Orders}
+          end
+
+        finish = fn current ->
+          current |> api.put_resp_header("x-finished", "yes") |> api.send_resp(202, "accepted")
+        end
+
+        conn |> orders.audit_order(label) |> plug.run([&orders.require_order/1, finish])
+      end
+
       match _ do
         Temper.Plug.Conn.send_resp(conn, 404, "missing")
       end
@@ -354,6 +368,14 @@ defmodule CowboyHTTPTest do
             end)
           end)
         else
+          order_requests(scheme, adapter, :http1, fn run ->
+            client_http1(transport, client, port, run)
+          end)
+
+          order_requests(scheme, adapter, :http2, fn run ->
+            http2_connection(scheme, transport, client, port, &client_http2(&1, &2, run))
+          end)
+
           assert :ok = apply(adapter, :shutdown, [ref])
         end
       catch
@@ -574,6 +596,60 @@ defmodule CowboyHTTPTest do
       end)
 
     [sessions: sessions, carts: carts, secret: :crypto.strong_rand_bytes(64)]
+  end
+
+  # Exercise the same generated order client as the downstream Mix tests.
+  # Run a second pass against upstream Plug when its connection type is
+  # available, then replay that comparison in the native connection VM.
+  defp order_requests(scheme, adapter, version, connect) do
+    actual = connect.(fn state, send -> order_trace("generated", state, send) end)
+    directory = System.get_env("ORDER_WIRE_TRACES")
+    path = directory && Path.join(directory, "#{scheme}-#{adapter}-#{version}")
+
+    if System.argv() == [] do
+      expected = connect.(fn state, send -> order_trace("upstream", state, send) end)
+      assert actual == expected
+      if path, do: File.write!(path, :erlang.term_to_binary(expected))
+    else
+      if path, do: assert(actual == :erlang.binary_to_term(File.read!(path), [:safe]))
+    end
+  end
+
+  defp order_trace(implementation, state, send) do
+    # Cowboy combines repeated field lines into a single value before Plug.
+    cases = [
+      {[], 400, "missing order", []},
+      {["A-42"], 202, "accepted", ["A-42"]},
+      {[""], 400, "empty order", []},
+      {["A", "B"], 202, "accepted", ["A, B"]},
+      {["A, B"], 202, "accepted", ["A, B"]},
+      {["A", "A"], 202, "accepted", ["A, A"]},
+      {["", "B"], 202, "accepted", [", B"]},
+      {["0"], 202, "accepted", ["0"]}
+    ]
+
+    requests =
+      for {row, index} <- Enum.with_index(cases), method <- ["HEAD", "POST"],
+          do: {method, index, row}
+
+    {trace, _} =
+      Enum.map_reduce(requests, state, fn {method, index, {ids, status, message, echo}}, state ->
+        label = "#{method}-#{index}"
+        headers = [{"content-length", "0"} | Enum.map(ids, &{"x-order-id", &1})]
+        path = "/orders/#{implementation}/#{label}"
+        {fields, body, next} = send.(method, path, headers, "", status, state)
+        assert body == if(method == "HEAD", do: "", else: message)
+        values = fn key -> for {^key, value} <- fields, do: value end
+        assert values.("content-length") == [Integer.to_string(byte_size(message))]
+        assert values.("x-order-id") == echo
+        assert values.("x-order-audit") == [label]
+        assert values.("x-finished") == if(status == 202, do: ["yes"], else: [])
+        assert [<<_::binary-size(29)>>] = values.("date")
+        stable = List.keydelete(fields, "date", 0)
+        {{status, Enum.sort(stable), body}, next}
+      end)
+
+    trace
   end
 
   defp client_http1(transport, client, port, run) do
