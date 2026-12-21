@@ -1,5 +1,5 @@
-//! Turn private module objects into explicit inputs of private functions.
-//! Only the initializer can supply the original handle. All other callers
+//! Plan explicit scalar state and private module object inputs.
+//! Only the initializer can supply an object handle. All other callers
 //! must be known helpers that can forward it without changing a public ABI.
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use temper_tmpl::{
@@ -46,7 +46,7 @@ fn plan(p: &Program, mutable: bool) -> Plan {
         {
             let facts = p.decls.get(target).facts;
             if facts.contains(Facts::VAR) == mutable
-                && !facts.contains(Facts::EXPORTED)
+                && (mutable || !facts.contains(Facts::EXPORTED))
                 && !facts.contains(Facts::CONNECTED)
                 && !facts.contains(Facts::KEEP)
             {
@@ -62,7 +62,7 @@ fn plan(p: &Program, mutable: bool) -> Plan {
     for &item in &m.items {
         if let Function { decl, .. } = n.get(item) {
             let d = p.decls.get(decl);
-            if !d.facts.contains(Facts::EXPORTED)
+            if (mutable || !d.facts.contains(Facts::EXPORTED))
                 && !d.facts.contains(Facts::CONNECTED)
                 && !d.facts.contains(Facts::KEEP)
                 && p.decls.type_params(decl).is_empty()
@@ -117,6 +117,15 @@ fn plan(p: &Program, mutable: bool) -> Plan {
             _ => {}
         });
     }
+    // The initializer (DeclId::NONE) publishes exported slots even when
+    // no function in this library reads them.
+    if mutable {
+        for &target in initialized.keys() {
+            if p.decls.get(target).facts.contains(Facts::EXPORTED) {
+                pending.push((DeclId::NONE, target));
+            }
+        }
+    }
     if pending.is_empty() {
         return Plan::default();
     }
@@ -153,8 +162,12 @@ fn plan(p: &Program, mutable: bool) -> Plan {
     }
 }
 
-pub fn slots(p: &Program) -> HashSet<DeclId> {
-    plan(p, true).needs.into_values().flatten().collect()
+pub fn slots(p: &Program) -> (HashSet<DeclId>, bool) {
+    let needs = plan(p, true).needs;
+    let public = needs
+        .keys()
+        .any(|&d| d == DeclId::NONE || p.decls.get(d).facts.contains(Facts::EXPORTED));
+    (needs.into_values().flatten().collect(), public)
 }
 
 pub fn lower(p: Program) -> Program {

@@ -390,6 +390,13 @@ impl Generator<'_> {
                 }
                 Node::ModuleLet { decl }
                     if self.effects.slots.contains(&decl)
+                        && self.p.decls.get(decl).facts.contains(Facts::EXPORTED) =>
+                {
+                    let name = self.names.get(decl);
+                    defs.push(format!("def {name}(state), do: state.{name}"));
+                }
+                Node::ModuleLet { decl }
+                    if self.effects.slots.contains(&decl)
                         || self.console(decl)
                         || self.main_local(decl) =>
                 {
@@ -782,7 +789,9 @@ end"#
                 lines.push(line);
             }
         }
-        if main && self.threaded {
+        if main && self.threaded && self.effects.public_state {
+            tail = self.heap.into();
+        } else if main && self.threaded {
             lines.push(format!("_ = {}", self.heap));
             tail = "nil".into();
         }

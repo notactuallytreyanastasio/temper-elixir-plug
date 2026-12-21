@@ -77,7 +77,7 @@ nullables	pass
 generics	pass
 functions	pass
 defaults	pass
-module-state	non-literal or mutable module binding
+module-state	pass
 operators	pass
 string-order	pass
 jumps	pass (IR only)

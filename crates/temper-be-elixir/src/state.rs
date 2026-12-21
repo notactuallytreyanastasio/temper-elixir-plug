@@ -27,6 +27,7 @@ pub struct Effects {
     pub factories: HashSet<DeclId>,
     pub cells: HashSet<DeclId>,
     pub slots: HashSet<DeclId>,
+    pub public_state: bool,
     pub immutable_params: HashSet<DeclId>,
     pub map_calls: HashSet<temper_tmpl::NodeId>,
     pub list_calls: HashSet<temper_tmpl::NodeId>,
@@ -153,10 +154,10 @@ impl Effects {
             effects: &proof,
             ..*generator
         };
-        let mut slots = if p.modules.len() == 1 || module.path.is_empty() {
+        let (mut slots, public_state) = if p.modules.len() == 1 || module.path.is_empty() {
             crate::module_inputs::slots(p)
         } else {
-            HashSet::new()
+            Default::default()
         };
         // Reach partitioning puts test-only bindings in a separate initializer.
         // Only scalar literals can start a suite without replaying effects or
@@ -400,6 +401,7 @@ impl Effects {
         // through any ancestor also observes the concrete instance.
         let mut effects = Self {
             slots,
+            public_state,
             identity: owners,
             map_calls,
             list_calls,

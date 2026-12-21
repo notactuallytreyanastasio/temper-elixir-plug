@@ -11408,9 +11408,10 @@ console.log("${changeMessage()} ${changeRepeat()} ${changeMessage()}");
             );
         }
         for invalid in [
-            source.replace("let relay", "export let relay"),
-            source.replace("let choose", "export let choose"),
-            source.replace("var ticks", "export var ticks"),
+            source.replace(
+                "var ticks = 0;",
+                "export var ticks = initial(); let initial(): Int { console.log(\"once\"); 0 }",
+            ),
             format!("{source}\nexport let leak(): fn (): Int {{ tick }}"),
         ] {
             fs::write(Path::new(dir).join("main.temper"), &invalid).unwrap();
@@ -11421,6 +11422,70 @@ console.log("${changeMessage()} ${changeRepeat()} ${changeMessage()}");
                 "{invalid}\n{out}{err}"
             );
         }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_public_module_slots_return_independent_snapshots() {
+    let source = r#"
+export var total = 10;
+export var label = "orders";
+var count = 0;
+let bump(): Int { count += 1; total += count; count }
+export let report(): Int { bump(); total }
+export let choose(n: Int = bump()): Int { n }
+export let relay(n: Int): Int { if (n == 0) { bump() } else { relay(n - 1) } }
+export let tick(): Void { total += 1; }
+export let pure(n: Int): Int { n + 1 }
+console.log("${report()} ${report()}");
+"#;
+    with_library("elixir-public-slots", &[("main.temper", source)], |dir| {
+        let (code, out, err) = tempest(&["run", "-w", dir, "--library", "a", "-b", "interp"]);
+        assert_eq!(code, 0, "{out}{err}");
+        assert_eq!(out, "11 13\n");
+        let (code, _, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_eq!(code, 0, "{err}");
+        let Some(elixir) = temper_be_testkit::tool("ELIXIR", "elixir") else {
+            return;
+        };
+        let result = Command::new(elixir)
+            .current_dir(dir)
+            .args([
+                "-r",
+                "temper.out/elixir/a/lib/main.ex",
+                "-e",
+                r#"
+alias Temper.A
+initial = A.temper_main()
+"orders" = A.label(initial)
+13 = A.total(initial)
+{16, next} = A.report(initial)
+{3, ^next} = A.choose(initial)
+{3, ^next} = A.relay(initial, 5)
+{42, ^initial} = A.choose(initial, 42)
+42 = A.pure(41)
+{nil, ticked} = A.tick(next)
+17 = A.total(ticked)
+16 = A.total(next)
+13 = A.total(initial)
+tasks = for n <- 1..8, do: Task.async(fn ->
+  Enum.reduce(1..n, initial, fn _, state ->
+    {nil, updated} = A.tick(state)
+    updated
+  end) |> A.total()
+end)
+[14, 15, 16, 17, 18, 19, 20, 21] = Task.await_many(tasks)
+^initial = A.temper_main()
+"#,
+            ])
+            .output()
+            .unwrap();
+        assert!(
+            result.status.success() && result.stderr.is_empty(),
+            "{result:?}"
+        );
+        assert_eq!(String::from_utf8(result.stdout).unwrap(), out.repeat(2));
     });
 }
 
