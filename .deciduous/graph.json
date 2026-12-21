@@ -7160,6 +7160,16 @@
       "to_change_id": "b13d1913-c67e-4c42-9258-0ce7c03a48b5",
       "weight": 1.0
     },
+    "b555888feca00950d18e": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:54:39.350016044+00:00",
+      "edge_id": "b555888feca00950d18e",
+      "edge_type": "leads_to",
+      "from_change_id": "3f6bcd45-e951-4633-acb3-acdeb32a8bf3",
+      "rationale": "Extend client coverage across module boundaries",
+      "to_change_id": "c553e8b9-a9db-47b6-8238-7accd3a920b5",
+      "weight": 1.0
+    },
     "b580301e665df484e74a": {
       "author": "Codex",
       "created_at": "2026-12-20T17:57:45.905739857+00:00",
@@ -7868,6 +7878,16 @@
       "from_change_id": "46e0f934-c763-4486-8c1a-48faffefe833",
       "rationale": "Preserve all repeated values in both header fields",
       "to_change_id": "ff8535e0-6393-4529-93f4-b620d9e5e812",
+      "weight": 1.0
+    },
+    "cc2e3a54f1e6a756c9fa": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:54:38.797286187+00:00",
+      "edge_id": "cc2e3a54f1e6a756c9fa",
+      "edge_type": "leads_to",
+      "from_change_id": "9373d0de-f26c-476c-8170-fb33317ec6ee",
+      "rationale": "Observe successful and failed requests across rest_for_one restart",
+      "to_change_id": "3f6bcd45-e951-4633-acb3-acdeb32a8bf3",
       "weight": 1.0
     },
     "cc53430b0b6e87ba2939": {
@@ -13107,6 +13127,20 @@
       "title": "Support connected class behavior with explicit state and interpreter fallback",
       "updated_at": "2026-12-20T23:52:59.387043038+00:00"
     },
+    "3f6bcd45-e951-4633-acb3-acdeb32a8bf3": {
+      "author": "Codex",
+      "change_id": "3f6bcd45-e951-4633-acb3-acdeb32a8bf3",
+      "created_at": "2026-12-21T00:54:38.569797930+00:00",
+      "description": "51 runs of four actor cases passed. Suspended named actor requests return shutdown. Reusing the key leaves stale handles dead, while local state remains usable. Host Mix 372 and native Mix 179 passed with warnings as errors. Focused CLI interpreter comparison passed.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "60b075ce916783745b3b62f9bde3ca7368446673"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verify single-winner job claims and isolate replacement jobs after registry teardown",
+      "updated_at": "2026-12-21T00:54:39.074471413+00:00"
+    },
     "3fa7c1b6-52ab-4697-a52a-c8888a2b00b6": {
       "author": "Codex",
       "change_id": "3fa7c1b6-52ab-4697-a52a-c8888a2b00b6",
@@ -17940,9 +17974,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Check pending job replies and stale handles across registry restarts",
-      "updated_at": "2026-12-21T00:52:54.041416554+00:00"
+      "updated_at": "2026-12-21T00:54:38.929437640+00:00"
     },
     "942deca1-00d3-495c-8650-f2895421e9d9": {
       "author": "Codex",
@@ -20478,6 +20512,19 @@
       "status": "completed",
       "title": "Search matched upstream on both Mix profiles and 1,152 Cowboy responses",
       "updated_at": "2026-12-21T00:13:00.810843697+00:00"
+    },
+    "c553e8b9-a9db-47b6-8238-7accd3a920b5": {
+      "author": "Codex",
+      "change_id": "c553e8b9-a9db-47b6-8238-7accd3a920b5",
+      "created_at": "2026-12-21T00:54:39.209437163+00:00",
+      "description": "Investigate modules.sum() in shared conformance and check public import behavior for split Plug clients.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Compare imports-library output for client code spanning modules",
+      "updated_at": "2026-12-21T00:54:39.209437163+00:00"
     },
     "c5769a0e-6dea-40c7-a2a2-91aa422b687e": {
       "author": "Codex",
