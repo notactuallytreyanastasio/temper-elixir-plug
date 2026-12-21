@@ -548,7 +548,7 @@ defmodule CowboyHTTPTest do
       dir = if @canonical, do: asset_dir()
       router_opts =
         if @canonical do
-          asset_options(dir) ++ profile_options() ++ item_options()
+          [upload_observer: self()] ++ asset_options(dir) ++ profile_options() ++ item_options()
         else
           name = "order-" <> Base.url_encode64(:crypto.strong_rand_bytes(12))
           file = Path.join(System.tmp_dir!(), name)
@@ -614,6 +614,7 @@ defmodule CowboyHTTPTest do
           end
 
           for {key, connect} <- [{"one", http1}, {"two", http2}] do
+            connect.(&replay_uploads/2)
             connect.(&profiles(scheme, &1, &2))
             competing_writes(connect, "/items/" <> key)
           end
@@ -1447,7 +1448,13 @@ defmodule CowboyHTTPTest do
                                                        headers,
                                                        body,
                                                        status,
-                                                       {id, encoder, decoder} ->
+                                                       state ->
+      {id, encoder, decoder, redirected} =
+        case state do
+          {id, encoder, decoder} when is_integer(id) -> {id, encoder, decoder, nil}
+          {:redirect, previous, {id, encoder, decoder}} when is_integer(previous) -> {id, encoder, decoder, previous}
+        end
+
       fields =
         List.keyreplace(base, ":method", 0, {":method", method}) ++ [{":path", path} | headers]
 
@@ -1473,7 +1480,15 @@ defmodule CowboyHTTPTest do
           decoder
         end
 
-      assert {:headers, ^id, fin, :head_fin, reply} = next_frame(conn)
+      # A complete upload can still be in flight when Cowboy issues the 307.
+      # Only that stream may finish with a late NO_ERROR before the replay.
+      frame =
+        case next_frame(conn) do
+          {:rst_stream, ^redirected, :no_error} when is_integer(redirected) -> next_frame(conn)
+          other -> other
+        end
+
+      assert {:headers, ^id, fin, :head_fin, reply} = frame
       {fields, decoder} = :cow_hpack.decode(reply, decoder)
       assert {":status", Integer.to_string(status)} in fields
       bytes = if fin == :fin, do: "", else: response_data(conn, id, "")
@@ -1483,7 +1498,12 @@ defmodule CowboyHTTPTest do
         assert {:data, ^id, :fin, ""} = next_frame(conn)
       end
       if match?({:partial, _, _}, body), do: assert({:rst_stream, ^id, :no_error} = next_frame(conn))
-      {fields, bytes, {id + 2, encoder, decoder}}
+      next = {id + 2, encoder, decoder}
+      if status == 307 and is_binary(body) and body != "" do
+        {fields, bytes, {:redirect, id, next}}
+      else
+        {fields, bytes, next}
+      end
     end)
   end
 
@@ -1667,6 +1687,46 @@ defmodule CowboyHTTPTest do
     File.write!(Path.join(dir, "sample.bin"), @asset)
     File.write!(Path.join(dir, "sample.bin.gz"), @compressed)
     [assets: Plug.Static.init(at: "/assets", from: dir, gzip: true)]
+  end
+
+  # A 307 leaves replay to the client. For partial requests the HTTP/1.1
+  # client finishes the declared body and the HTTP/2 client checks the reset.
+  defp replay_uploads(initial, exchange) do
+    origin = "https://shop.example.org"
+    edge = [{"x-forwarded-host", "shop.example.org"}]
+    secure = [{"x-forwarded-proto", "https"} | edge]
+    plain = [{"x-forwarded-proto", "http"} | edge]
+
+    for method <- ["POST", "PATCH"], mode <- [:complete, :partial], reduce: initial do
+      state ->
+        id = "#{method}-#{mode}"
+        path = "/edge/upload/#{id}?name=a%2Fb&name=a+b"
+        url = origin <> path
+        bytes = id <> :binary.copy(:erlang.list_to_binary(Enum.to_list(0..255)), 32)
+        headers = [
+          {"content-type", "application/octet-stream"},
+          {"content-length", Integer.to_string(byte_size(bytes))}
+        ]
+        <<prefix::binary-size(13), tail::binary>> = bytes
+        first = if mode == :partial, do: {:partial, prefix, tail}, else: bytes
+        {redirect, "", state} = exchange.(method, path, plain ++ headers, first, 307, state)
+        assert (for {"location", value} <- redirect, do: value) == [url]
+        refute List.keymember?(redirect, "strict-transport-security", 0)
+        refute_received {:upload_read, _}
+        refute_received {:upload_delivered, _, _, _, _}
+
+        {sent, ^bytes, state} = exchange.(method, path, secure ++ headers, bytes, 201, state)
+        assert {"strict-transport-security", "max-age=600; includeSubDomains"} in sent
+        refute List.keymember?(sent, "location", 0)
+        assert_received {:upload_read, ^id}
+        assert_received {:upload_delivered, ^id, ^method, ^url, ^bytes}
+
+        {_, "GET https://shop.example.org/edge/done", state} =
+          exchange.("GET", "/edge/done", secure, "", 200, state)
+        refute_received {:upload_read, _}
+        refute_received {:upload_delivered, _, _, _, _}
+        state
+    end
   end
 
   defp proxy_cases(scheme) do

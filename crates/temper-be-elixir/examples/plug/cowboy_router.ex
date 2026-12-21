@@ -71,6 +71,14 @@ defmodule EchoRouter do
 
   defp proxy(conn, _), do: conn
 
+  def report_origin(%{script_name: ["edge"], path_info: ["upload", id]} = conn, _) do
+    observer = Keyword.fetch!(conn.assigns.router_opts, :upload_observer)
+    send(observer, {:upload_read, id})
+    {:ok, bytes, conn} = read_body(conn)
+    send(observer, {:upload_delivered, id, conn.method, Plug.Conn.request_url(conn), bytes})
+    conn |> send_resp(201, bytes) |> halt()
+  end
+
   def report_origin(conn, _) do
     conn
     |> put_resp_header("x-client-ip", List.to_string(:inet.ntoa(conn.remote_ip)))
