@@ -27,7 +27,7 @@ parser. The GET returns 404. The form POST returns 201 and the decoded name
 José, even though the client changes the builder again before polling.
 Additional checks cover repeated reads, missing content type, invalid
 UTF-8, a malformed URL, a closed listener and an unrelated caller message.
-The pinned verification script runs the same twenty ExUnit tests against
+The pinned verification script runs the same 21 ExUnit tests against
 upstream Plug and the generated replacement. The client returns an
 `Exchange` struct. The harness checks fields directly, so a null body
 remains distinguishable from the literal response `"none"`.
@@ -87,8 +87,8 @@ TEMPER="$PWD/target/debug/temper" python3 crates/temper-be-elixir/tests/net_bodi
 
 ### Persistent order submissions
 
-The [order tests](net_orders.exs) send 228 HTTP requests per Plug build.
-The generated client sends 119 of them. An independent OTP HTTP client
+The [order tests](net_orders.exs) send 240 HTTP requests per Plug build.
+The generated client sends 131 of them. An independent OTP HTTP client
 sends 108 to inspect response headers and exercise conditional writes and HEAD. One raw
 POST omits Content-Type entirely, which std/net cannot express.
 The generated client returns a `Submission` with two `OrderReply` values.
@@ -109,6 +109,7 @@ request count unchanged.
 | Eight concurrent appends | 19 | Each write returns its own revision. Each reader sees that revision or a later one. Revision nine contains every note exactly once. |
 | Conditional edits and cache checks | 46 | Read and compare ETags across GET, HEAD, creation, cancellation and recreation. Reject stale edits even when the recreated note is identical. |
 | Generated conditional reads | 8 | Replay GET with wildcard, matching, weak, list and stale validators. Check four empty 304s, two 404s and two 200s, including an identical recreation. |
+| Generated cache lifecycle | 12 | Six refreshes and three submissions with readback cover a missing order, creation, two cache hits, an edit and deletion. Each refresh uses the previous response directly. |
 | Combined write preconditions | 13 | Correct an excluded append, replay it, and verify that a failed DELETE leaves both the body and ETag unchanged. |
 | Conflicting conditions and invalid input | 21 | Reject eight requests, verify each saved revision and ETag, then append with the current tag. |
 | Eight edits using one ETag | 10 | One append succeeds. Seven return 412. A GET with the old validator returns the winning body and a fresh validator. |
@@ -127,8 +128,7 @@ test, an unguarded PATCH appends `more` twice, advancing the order from
 revision one to three. With the original `If-Match` header, the first PATCH
 advances to revision two and the second fails. A GET with the old
 `If-None-Match` returns revision two and its new ETag. The guarded test
-uses OTP's HTTP client because std/net cannot send If-Match on a write
-or read a response ETag.
+uses OTP's HTTP client because std/net cannot send If-Match on a write.
 
 On this form-only route, a missing Content-Type leaves the body unparsed.
 The application returns 422 for the missing note. An empty or unsupported
@@ -189,14 +189,23 @@ outcomes per backend. Six requests reach the server, including a redirect
 that drops the validator. Empty values, CRLF, NUL and non-ASCII input
 break the promise before transmission. A final valid request still works.
 
+The [cache transcript](../../tests/net_cache.py) passes a Temper
+`CachedOrder` from one `refreshOrder` call to the next. Thirteen transitions
+check the outgoing If-None-Match field, status, cached text and validator.
+A 304 keeps the previous text and falls back to the previous tag when
+the server omits it. Changing the URL forces a fresh read. A 404 or
+unreadable body clears the validator. Duplicate and malformed tags never
+trigger conditional reads.
+
 These requests are separate from the live Plug counts above. The scripted
 responses isolate client behavior. Cowboy verifies persistence and parser
-behavior. The four loopback comparisons use the interpreter via
+behavior. The five loopback comparisons use the interpreter via
 `temper run` and execute the Elixir build's `run.exs` directly.
 
 ```sh
 TEMPER="$PWD/target/debug/temper" python3 crates/temper-be-elixir/tests/net_orders.py
 TEMPER="$PWD/target/debug/temper" python3 crates/temper-be-elixir/tests/net_conditional.py
+TEMPER="$PWD/target/debug/temper" python3 crates/temper-be-elixir/tests/net_cache.py
 ```
 
 ## Mix and pinned integration checks
