@@ -145,4 +145,44 @@ defmodule NetClientTest do
     assert :broken = poll(base)
     assert requests() == []
   end
+
+  @tag :tmp_dir
+  @tag capture_log: true
+  test "HTTPS checks the issuer and the requested hostname", %{tmp_dir: dir} do
+    names = {:Extension, {2, 5, 29, 17}, false, [dNSName: ~c"localhost"]}
+
+    certs =
+      :public_key.pkix_test_data(%{
+        root: [key: {:rsa, 2048, 65537}, digest: :sha256],
+        intermediates: [],
+        peer: [key: {:rsa, 2048, 65537}, digest: :sha256, extensions: [names]]
+      })
+
+    ref = make_ref()
+    opts = [ref: ref, ip: {127, 0, 0, 1}, port: 0] ++ Keyword.take(certs, [:cert, :key])
+    {:ok, _} = Plug.Cowboy.https(NetEndpoint, [], opts)
+
+    on_exit(fn ->
+      Plug.Cowboy.shutdown(ref)
+      :public_key.cacerts_clear()
+    end)
+
+    port = :ranch.get_port(ref)
+    url = "https://localhost:#{port}/form"
+    assert :broken = poll(url)
+    assert requests() == []
+
+    # Only this isolated test VM trusts the temporary CA.
+    pem =
+      :public_key.pem_encode(for der <- certs[:cacerts], do: {:Certificate, der, :not_encrypted})
+
+    file = Path.join(dir, "root.pem")
+    File.write!(file, pem)
+    :public_key.cacerts_clear()
+    :ok = :public_key.cacerts_load(String.to_charlist(file))
+    assert :broken = poll("https://127.0.0.1:#{port}/form")
+    assert requests() == []
+    assert {:ok, %Exchange{get_status: 404, post_status: 201, post_body: "José"}} = poll(url)
+    assert requests() == [get("/form"), post("/form")]
+  end
 end
