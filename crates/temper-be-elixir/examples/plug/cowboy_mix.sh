@@ -25,14 +25,10 @@ for app in cowboy cowboy_telemetry; do
 done
 mkdir plug_cowboy lib
 if [ -n "${TEMPER_NET_CLIENT:-}" ]; then
-    # Select canonical Plug modules in the connected sources before compilation.
+    # Bind the same connected sources to the packaged Plug modules.
     cp -R "$fixture/order_client" orders
     echo '    export let name = "orders";' >orders/config.temper.md
-    for source in orders/http/_connected/*.ex orders/http/_connected/Connection/*.ex; do
-        sed -e 's/Plug.Upload, Temper.Plug.Upload/Plug.Upload/g' \
-            -e 's/Temper\.Plug\./Plug./g' "$source" >"$source.tmp"
-        mv "$source.tmp" "$source"
-    done
+    echo '{"OrderPlug":"Plug"}' >orders/http/_connected/elixir.aliases.json
     "${TEMPER:-temper}" build -w "$work/orders" -b elixir
     cp orders/temper.out/elixir/orders/lib/main.ex lib/orders.ex
 fi
