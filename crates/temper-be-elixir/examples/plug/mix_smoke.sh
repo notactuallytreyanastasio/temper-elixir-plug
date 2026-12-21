@@ -27,6 +27,10 @@ if [ "$native" = true ]; then
     done
 fi
 echo '    export let name = "orders";' >orders/config.temper.md
+# Run the portable order tests once before both consumers run generated ExUnit.
+if [ "$native" = false ]; then
+    "${TEMPER:-temper}" test -w "$work/orders" -b interp
+fi
 "${TEMPER:-temper}" build -w "$work/orders" -b elixir
 cp orders/temper.out/elixir/orders/lib/main.ex lib/orders.ex
 cp orders/temper.out/elixir/orders/test/main_test.exs test/orders_generated_test.exs

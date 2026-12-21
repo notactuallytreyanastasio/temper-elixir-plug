@@ -1,0 +1,34 @@
+test("order validation errors survive every combination of validators") {
+  let order = new Order("tea", 1);
+  for (let allowed of [false, true]) {
+    for (let excluded of [false, true]) {
+      let missing = checkedTransition(null, "DELETE", null, allowed, excluded);
+      assert(missing.status == 404 && missing.next == null);
+      let duplicate = checkedTransition(order, "POST", "more", allowed, excluded);
+      assert(duplicate.status == 409 && duplicate.body == "already exists");
+      let unsupported = checkedTransition(order, "OPTIONS", null, allowed, excluded);
+      assert(unsupported.status == 405 && unsupported.body == "unsupported");
+      let empty = checkedTransition(order, "PATCH", "", allowed, excluded);
+      assert(empty.status == 422 && empty.body == "expected note");
+      let saved = transition(empty.next, "GET", null);
+      assert(saved.body == "1: tea");
+    }
+  }
+}
+
+test("strong preconditions precede cache hits and prevent rejected appends") {
+  let order = new Order("tea", 1);
+  for (let method of ["GET", "HEAD"]) {
+    let stale = checkedTransition(order, method, null, false, true);
+    assert(stale.status == 412 && stale.body == "stale");
+    let cached = checkedTransition(order, method, null, true, true);
+    assert(cached.status == 304 && cached.body == "");
+  }
+  let blocked = checkedTransition(order, "PATCH", "milk", true, true);
+  assert(blocked.status == 412 && blocked.body == "stale");
+  let retry = checkedTransition(blocked.next, "PATCH", "milk", true, false);
+  assert(retry.status == 200 && retry.body == "2: tea\nmilk");
+  let replay = checkedTransition(retry.next, "PATCH", "milk", false, false);
+  assert(replay.status == 412);
+  assert(transition(replay.next, "GET", null).body == "2: tea\nmilk");
+}
