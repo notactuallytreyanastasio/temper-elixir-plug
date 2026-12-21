@@ -2,10 +2,11 @@ Code.require_file("static_range_inputs.exs", __DIR__)
 
 defmodule Consumer.StaticRangeTest do
   use ExUnit.Case, async: true
+  alias Consumer.StaticRangeInputs
   @moduletag :tmp_dir
 
   setup %{tmp_dir: dir} do
-    Consumer.StaticRangeInputs.install(dir)
+    StaticRangeInputs.install(dir)
     :ok
   end
 
@@ -23,8 +24,15 @@ defmodule Consumer.StaticRangeTest do
     compare(fn client, api, static ->
       request = client.conn(method, path)
       request = %{request | req_headers: headers ++ request.req_headers}
-      opts = static.init(at: "/assets", from: dir, gzip: true)
       trace = make_ref()
+
+      opts =
+        static.init(
+          at: "/assets",
+          from: dir,
+          gzip: true,
+          headers: {__MODULE__, :observe, [trace]}
+        )
 
       pending =
         api.register_before_send(request, fn conn ->
@@ -40,7 +48,7 @@ defmodule Consumer.StaticRangeTest do
         try do
           sent = static.call(pending, opts)
           assert sent.halted
-          assert sent.state == :file
+          assert sent.state == if(sent.status == 304, do: :sent, else: :file)
           assert_received {:plug_conn, :sent}
           client.sent_resp(request)
         rescue
@@ -49,16 +57,33 @@ defmodule Consumer.StaticRangeTest do
             {:error, e.term}
         end
 
-      assert_received {^trace, :set_file, status, range}
+      assert_received {^trace, state, status, range}
+      assert state == if(status == 304, do: :set, else: :set_file)
+      if status != 304, do: assert_received({^trace, :headers})
+      refute_received {^trace, :headers}
       refute_received {^trace, _, _, _}
       refute_received {:plug_conn, :sent}
       {status, range, result}
     end)
   end
 
+  def observe(_conn, trace) do
+    send(self(), {trace, :headers})
+    []
+  end
+
+  test "validators follow the selected representation before range delivery", %{tmp_dir: dir} do
+    Enum.reduce(StaticRangeInputs.validators(), %{}, fn
+      {method, path, {:validator, spec}, status, _} = item, tags ->
+        headers = StaticRangeInputs.headers(spec, tags)
+        assert {^status, _, {^status, fields, body}} = fetch(dir, method, path, headers)
+        StaticRangeInputs.check(item, fields, body, tags, :test)
+    end)
+  end
+
   test "ranges on binary and empty files select the expected representation", %{tmp_dir: dir} do
     for {path, headers, status, range, encoding, bytes} <-
-          Consumer.StaticRangeInputs.cases(:test),
+          StaticRangeInputs.cases(:test),
         method <- [:get, :head] do
       assert {^status, ^range, {^status, fields, body}} = fetch(dir, method, path, headers)
       assert for({"content-range", value} <- fields, do: value) == range

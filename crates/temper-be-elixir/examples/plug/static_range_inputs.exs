@@ -35,4 +35,84 @@ defmodule Consumer.StaticRangeInputs do
       {"/assets/#{file}.bin", headers, if(span, do: 206, else: 200), range, encoding, bytes}
     end
   end
+
+  import ExUnit.Assertions
+
+  def validators do
+    gzip = [{"accept-encoding", "gzip"}]
+    slice = [{"range", "bytes=1-2"} | gzip]
+    identity_tag = {"if-none-match", :identity}
+    gzip_tag = {"if-none-match", :gzip}
+
+    for {suffix, headers, status, variant} <- [
+          {"", [], 200, :identity},
+          {"", gzip, 200, :gzip},
+          {"", [identity_tag | gzip], 200, :gzip},
+          {"", [gzip_tag], 200, :identity},
+          {"", [gzip_tag | gzip], 304, :gzip},
+          {"", [gzip_tag | slice], 206, :identity},
+          {"", [identity_tag | slice], 304, :identity},
+          {"", [{"if-range", :gzip} | slice], 206, :identity},
+          {"", [{"if-range", :identity} | slice], 206, :identity},
+          {"", [{"if-none-match", :weak} | slice], 206, :identity},
+          {"", [{"if-none-match", "*"} | slice], 206, :identity},
+          {"", [identity_tag, {"range", "invalid"} | gzip], 304, :identity},
+          {"?vsn=2", [identity_tag | slice], 206, :identity},
+          {"?vsn=2", [gzip_tag | gzip], 200, :gzip},
+          {"?x=1&vsn=2", [identity_tag | slice], 304, :identity},
+          {"", slice, 206, :identity}
+        ],
+        method <- ["HEAD", "GET"] do
+      {method, "/assets/edge.bin" <> suffix, {:validator, headers}, status, variant}
+    end
+  end
+
+  def headers(headers, tags) do
+    Enum.map(headers, fn
+      {key, :weak} -> {key, "W/" <> tags.identity}
+      {key, variant} when is_atom(variant) -> {key, Map.fetch!(tags, variant)}
+      field -> field
+    end)
+  end
+
+  def check({method, path, _, status, variant}, fields, body, tags, transport) do
+    values = fn key -> for {^key, value} <- fields, do: value end
+
+    bytes =
+      case {status, variant} do
+        {304, _} -> ""
+        {206, :identity} -> <<255, 1>>
+        {200, :gzip} -> @gzip
+        {200, :identity} -> @body
+      end
+
+    assert body == if(method == "HEAD", do: "", else: bytes)
+    assert values.("content-range") == if(status == 206, do: ["bytes 1-2/6"], else: [])
+
+    assert values.("content-encoding") ==
+             if(status == 200 and variant == :gzip, do: ["gzip"], else: [])
+
+    assert values.("accept-ranges") == if(status == 304, do: [], else: ["bytes"])
+    assert values.("vary") == if(status == 206, do: [], else: ["Accept-Encoding"])
+
+    if transport == :wire do
+      assert values.("transfer-encoding") == []
+
+      assert values.("content-length") ==
+               if(status == 304, do: [], else: [Integer.to_string(byte_size(bytes))])
+    end
+
+    if String.ends_with?(path, "?vsn=2") do
+      assert values.("cache-control") == ["public, max-age=31536000, immutable"]
+      assert values.("etag") == []
+      tags
+    else
+      assert values.("cache-control") == ["public"]
+      assert [tag] = values.("etag")
+      tags = Map.put_new(tags || %{}, variant, tag)
+      assert Map.fetch!(tags, variant) == tag
+      if map_size(tags) == 2, do: refute(tags.identity == tags.gzip)
+      tags
+    end
+  end
 end
