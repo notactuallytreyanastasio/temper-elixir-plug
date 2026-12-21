@@ -70,7 +70,13 @@ pub fn send(
     Ok(Response {
         status: response.status().as_u16().into(),
         content_type,
-        body: response.body_mut().read_to_string().ok(),
+        // read_to_string replaces invalid bytes with '?' for text MIME
+        // types. Preserve the same bounded read, but only expose valid UTF-8.
+        body: response
+            .body_mut()
+            .read_to_vec()
+            .ok()
+            .and_then(|bytes| String::from_utf8(bytes).ok()),
     })
 }
 

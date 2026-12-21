@@ -13,7 +13,7 @@ from pathlib import Path
 CLIENT = Path(__file__).resolve().parents[1] / "examples/plug/net_client.temper"
 FORM = b"name=Jos%C3%A9"
 MIME = "application/x-www-form-urlencoded"
-CODES = (301, 302, 303, 307, 308, 204, 304)
+CODES = (301, 302, 303, 307, 308, 204, 304, 200)
 
 
 class Endpoint(BaseHTTPRequestHandler):
@@ -32,7 +32,8 @@ class Endpoint(BaseHTTPRequestHandler):
         self.send_response(status)
         data = b""
         if status == 200:
-            data = b"done"
+            self.send_header("Content-Type", "text/plain; charset=utf-8")
+            data = b"\xff" if self.path == "/go/200" else b"done"
         elif status not in (204, 304):
             self.send_header("Location", f"../result?via={status}")
             data = b"redirect"
@@ -53,7 +54,7 @@ def check(root, backend):
             path = f"/go/{code}"
             follow = ("GET", f"/result?via={code}", None, 0, b"")
             expected.append(("GET", path, None, 0, b""))
-            if code not in (204, 304):
+            if code not in (200, 204, 304):
                 expected.append(follow)
             expected.append(("POST", path, MIME, len(FORM), FORM))
             if code in (301, 302, 303):
@@ -61,6 +62,8 @@ def check(root, backend):
                 lines.append(f"{code} 200 [done] 200 [done]")
             elif code in (307, 308):
                 lines.append(f"{code} broken")
+            elif code == 200:
+                lines.append("200 200 [null] 200 [null]")
             else:
                 lines.append(f"{code} {code} [] {code} []")
             source += f'''
