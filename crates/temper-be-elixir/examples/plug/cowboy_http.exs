@@ -325,6 +325,17 @@ case System.argv() do
         path = Keyword.fetch!(conn.assigns.listener, :export_path)
 
         case failure do
+          sample when sample in ["empty", "mixed"] ->
+            chunks =
+              case sample do
+                "empty" -> []
+                "mixed" -> [[], [<<0>>, [255, 1]], [[], ""], [128 | <<2>>], <<3>>]
+              end
+
+            conn
+            |> orders.audit_order("corrected")
+            |> Consumer.OrderDeliveryInputs.deliver(orders, api, mode, path, chunks)
+
           "direct" ->
             conn
             |> orders.audit_order("corrected")
@@ -1006,11 +1017,16 @@ defmodule CowboyHTTPTest do
       for mode <- ["response", "tail", "unknown"], method <- ["HEAD", "GET"],
         do: {mode, "direct", method}
 
-    Enum.map_reduce(direct ++ rows, state, fn {mode, failure, method}, state ->
+    streams =
+      for sample <- ["empty", "mixed"], method <- ["HEAD", "GET"],
+        do: {"chunks", sample, method}
+
+    Enum.map_reduce(direct ++ streams ++ rows, state, fn {mode, failure, method}, state ->
       path = "/export/#{implementation}/#{mode}/#{failure}"
 
       {status, expected} =
         case {mode, failure} do
+          {"chunks", "empty"} -> {200, ""}
           {"response", "direct"} -> {200, "initial"}
           {"tail", "direct"} -> {206, <<128, 2, 3>>}
           {"unknown", "direct"} -> {404, "unknown export"}
@@ -1027,7 +1043,7 @@ defmodule CowboyHTTPTest do
 
       {source, repairs, cookies, retries} =
         case failure do
-          "direct" -> {[], [], [], []}
+          sample when sample in ["direct", "empty", "mixed"] -> {[], [], [], []}
           "swap" -> {["callback"], [], [], []}
           "repair" -> {[], [mode], ["export=ready; path=/; HttpOnly"], []}
           _ -> {[], [], [], [failure]}
