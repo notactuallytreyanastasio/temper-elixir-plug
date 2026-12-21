@@ -21,6 +21,11 @@ cd "$work"
 mkdir test lib
 # Compile a separate Temper client into the downstream application.
 cp -R "$fixture/order_client" orders
+if [ "$native" = true ]; then
+    for name in putHeader halt; do
+        echo '{"C":"Temper.Plug.Conn"}' >"orders/http/_connected/$name.types.json"
+    done
+fi
 echo '    export let name = "orders";' >orders/config.temper.md
 "${TEMPER:-temper}" build -w "$work/orders" -b elixir
 cp orders/temper.out/elixir/orders/lib/main.ex lib/orders.ex
@@ -28,7 +33,7 @@ cp orders/temper.out/elixir/orders/test/main_test.exs test/orders_generated_test
 # The gate imports its own library root and shares the order HTTP adapter.
 cp -R "$fixture/key_policy" policy
 echo '    export let name = "key-validation";' >policy/validation/config.temper.md
-cp -R "$fixture/order_client/http" policy/http
+cp -R orders/http policy/http
 echo '    export let name = "policy";' >policy/config.temper.md
 "${TEMPER:-temper}" build -w "$work/policy" -b elixir
 cp policy/temper.out/elixir/policy/lib/main.ex lib/policy.ex
@@ -44,6 +49,7 @@ cp "$fixture/order_actor_cases.exs" test/order_actor_test.exs
 cp "$fixture/order_book_cases.exs" test/order_book_test.exs
 cp "$fixture/order_submission_inputs.exs" test/
 cp "$fixture/order_submission_cases.exs" test/order_submission_test.exs
+cp "$fixture/order_contracts.exs" test/
 cp "$fixture/order_client_cases.exs" test/order_client_test.exs
 cp "$fixture/order_search_cases.exs" test/order_search_test.exs
 cp "$fixture/order_search_inputs.exs" test/
