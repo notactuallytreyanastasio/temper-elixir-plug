@@ -204,7 +204,7 @@ archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
 loads the compiled middleware application and runs its 188 generated tests
 plus five [connected order client checks](order_client_cases.exs),
-three [response delivery checks](order_delivery_cases.exs),
+four [response delivery checks](order_delivery_cases.exs),
 one [idempotency key check](key_policy_cases.exs),
 three [order search checks](order_search_cases.exs),
 four [order form checks](order_form_cases.exs),
@@ -251,7 +251,7 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 189 tests include the same five order client checks, three response delivery checks, one idempotency key check,
+status overrides for 418 and 998. Its 190 tests include the same five order client checks, four response delivery checks, one idempotency key check,
 three order search checks, four order form checks, one order submission check, eight order state checks, two generated conditional order tests, one generated response counter test, three attachment lifecycle checks, four job actor checks, two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
@@ -2478,12 +2478,33 @@ final state after all hooks have finished.
 
 HEAD keeps the headers and suppresses the body. Each result has one
 `export=ready` cookie, one `x-repaired` header and no retry marker.
-The test adapter must notify the owner exactly once. All 30 inputs run in
-both side-by-side consumers and the packaged replacement.
+The test adapter must notify the owner exactly once.
+
+### Which request owns a response?
+
+Another 16 adapter inputs run the sender and two request owners in
+three separate processes. A before-send hook substitutes the other
+request's owner and adapter. The two requests use opposite HTTP methods
+so a redirected chunk would change the observed body. Each owner checks
+its mailbox after a message from the sender, which also sent the delivery
+notifications. This makes the ordering deterministic without sleeps.
+
+| Observable result | Valid final state | Hook leaves the state unset |
+| --- | --- | --- |
+| Original request | One sent notification and delivery through the original adapter | No notification or response |
+| Other request and sender | Neither receives a sent notification or response | Neither receives a sent notification or response |
+| Caller | Returned connection keeps the other owner and the callback's status and headers | Raises `ArgumentError` |
+
+All 46 adapter inputs run in both side-by-side consumers and the packaged
+replacement. The eight successful swaps also run over Cowboy. The hook
+supplies a test adapter, but the original socket still receives the
+response. GET receives `callback` for ordinary sends and the original
+binary bytes for chunks, files and ranges. HEAD receives no body.
+Ranges retain status 206 and the other sends use 201.
 
 Each of the eight combinations of listener adapter, protocol and TLS
-setting receives 30 requests per implementation. Across upstream Plug,
-generated host and native builds this adds **720 live responses**,
+setting receives 38 requests per implementation. Across upstream Plug,
+generated host and native builds this adds **912 live responses**,
 separate from the order gate counts above.
 
 ### Order search over Cowboy
