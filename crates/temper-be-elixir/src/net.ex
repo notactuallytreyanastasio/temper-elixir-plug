@@ -10,7 +10,7 @@ defp temper_send(state, request, validator) do
         body = make_ref()
         text = if is_binary(data) and Elixir.String.valid?(data), do: data
         current = Elixir.Map.put(current, body, {:ok, text})
-        temper_resolve(current, {:builder, promise}, {:ok, {status, mime, body}})
+        temper_resolve(current, {:builder, promise}, {:ok, {status, mime, body, headers["etag"]}})
 
       _ ->
         temper_resolve(current, {:builder, promise}, :broken)
@@ -153,6 +153,18 @@ defp temper_headers(conn, headers, left) do
       cond do
         key in ["content-length", "transfer-encoding"] and is_map_key(headers, key) ->
           :broken
+
+        key == "etag" ->
+          # Only a single ASCII entity-tag can be reused as a validator.
+          tag =
+            unless is_map_key(headers, key) do
+              case Elixir.Regex.run(~r/\A[ \t]*((?:W\/)?"[!#-~]*")[ \t]*\z/, value) do
+                [_, tag] -> tag
+                _ -> nil
+              end
+            end
+
+          temper_headers(conn, Elixir.Map.put(headers, key, tag), left - 1)
 
         key in ["content-length", "transfer-encoding", "content-type", "location"] ->
           temper_headers(conn, Elixir.Map.put_new(headers, key, value), left - 1)

@@ -2139,6 +2139,12 @@ end"#
                 self.lazy(fallback)?
             )),
             CallFunction { callee, args, .. }
+                if self.qname(callee) == "std/net.responseEtag()"
+                    && let [response] = self.p.nodes.list(args) =>
+            {
+                Ok(format!("elem({}, 3)", self.eval(*response, lines)?))
+            }
+            CallFunction { callee, args, .. }
                 if self.qname(callee) == "std/net.getIfNoneMatch()"
                     && let [url, validator] = self.p.nodes.list(args) =>
             {
