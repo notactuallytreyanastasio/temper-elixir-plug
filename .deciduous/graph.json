@@ -2250,6 +2250,16 @@
       "to_change_id": "05d59b63-e73b-49a1-8b54-44ca8f8a144b",
       "weight": 1.0
     },
+    "3885d805f3ea3a20a77d": {
+      "author": "Codex",
+      "created_at": "2026-12-21T01:17:44.771889964+00:00",
+      "edge_id": "3885d805f3ea3a20a77d",
+      "edge_type": "leads_to",
+      "from_change_id": "b91fa511-d928-4bb9-a713-38e29d17bc40",
+      "rationale": "Preserve externally defined names and observable startup output",
+      "to_change_id": "553b8624-1bd4-4027-b501-c116ec08e7fa",
+      "weight": 1.0
+    },
     "389649f6e015db462d0a": {
       "author": "Codex",
       "created_at": "2026-12-20T07:37:20.058057425+00:00",
@@ -7420,6 +7430,16 @@
       "to_change_id": "87373726-0873-48a8-91a1-73501796667d",
       "weight": 1.0
     },
+    "bbacab007bccce12a2b8": {
+      "author": "Codex",
+      "created_at": "2026-12-21T01:25:55.598769565+00:00",
+      "edge_id": "bbacab007bccce12a2b8",
+      "edge_type": "leads_to",
+      "from_change_id": "e102abce-559c-4c7d-a718-c8017b350d7b",
+      "rationale": "The inventory now isolates the remaining asynchronous behavior",
+      "to_change_id": "9c65e5d5-e38c-4668-b9d7-33fd63bc6c33",
+      "weight": 1.0
+    },
     "bc11d620ef0cd5df9140": {
       "author": "Codex",
       "created_at": "2026-12-20T17:20:30.219624320+00:00",
@@ -7978,6 +7998,16 @@
       "from_change_id": "2e9f7c16-9441-4e9f-899b-c4778dfd1c40",
       "rationale": "Interpreter and Mix checks cover distinct runtime paths.",
       "to_change_id": "f8c77aa8-d672-48a0-9083-c68b123ee210",
+      "weight": 1.0
+    },
+    "cba1e9f781cec5987d82": {
+      "author": "Codex",
+      "created_at": "2026-12-21T01:25:55.042150651+00:00",
+      "edge_id": "cba1e9f781cec5987d82",
+      "edge_type": "leads_to",
+      "from_change_id": "553b8624-1bd4-4027-b501-c116ec08e7fa",
+      "rationale": "Check output, side effects and failure timing",
+      "to_change_id": "e102abce-559c-4c7d-a718-c8017b350d7b",
       "weight": 1.0
     },
     "cbfcb88e8c64642425e9": {
@@ -14584,6 +14614,19 @@
       "title": "Verify telemetry through generated and upstream response delivery",
       "updated_at": "2026-12-20T03:50:37.629449658+00:00"
     },
+    "553b8624-1bd4-4027-b501-c116ec08e7fa": {
+      "author": "Codex",
+      "change_id": "553b8624-1bd4-4027-b501-c116ec08e7fa",
+      "created_at": "2026-12-21T01:17:44.648042950+00:00",
+      "description": "Keep source loading separate from initialization. Load direct dependencies by relative path for raw Elixir, use Mix path projects for compiled consumers and pass a fresh visited map through nested startup calls to avoid duplicate initialization.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Use producer naming interfaces and sibling Mix projects for cross-library imports",
+      "updated_at": "2026-12-21T01:17:44.648042950+00:00"
+    },
     "55e7d5cb-5782-4d26-abe4-5f6d07856604": {
       "author": "Codex",
       "change_id": "55e7d5cb-5782-4d26-abe4-5f6d07856604",
@@ -18652,6 +18695,19 @@
       "title": "Check halt idempotence and pipeline short circuit",
       "updated_at": "2026-12-19T23:46:06.285389547+00:00"
     },
+    "9c65e5d5-e38c-4668-b9d7-33fd63bc6c33": {
+      "author": "Codex",
+      "change_id": "9c65e5d5-e38c-4668-b9d7-33fd63bc6c33",
+      "created_at": "2026-12-21T01:25:55.470145753+00:00",
+      "description": "Remaining seven matrix gaps involve async or networking. Start with PromiseBuilder completion, broken promises, multiple waiters and completion order. Keep calls serialized between awaits and preserve the generator subset. Separately compiled stateful calls still require a future ABI. Workspace PID 1 does not reap orphaned Erlang children. Local verification succeeded serially with /workspace/scratch/g986/reap.py before commands and ERL_FLAGS=\"+S 1:1 +SDio 1 +SDcpu 1 +A 1\", RUST_TEST_THREADS=1 and CARGO_BUILD_JOBS=1.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Implement ordered promise completion and failure with explicit per-run scheduling",
+      "updated_at": "2026-12-21T01:25:55.470145753+00:00"
+    },
     "9cd360a8-c339-47bf-8f0e-f6db36571962": {
       "author": "Codex",
       "change_id": "9cd360a8-c339-47bf-8f0e-f6db36571962",
@@ -20084,9 +20140,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Link separately compiled Elixir libraries in the imports-library case",
-      "updated_at": "2026-12-21T01:15:14.164912854+00:00"
+      "updated_at": "2026-12-21T01:25:55.187246858+00:00"
     },
     "b92a6b77-a8e6-4ad8-ad3b-582601388d1e": {
       "author": "Codex",
@@ -22183,6 +22239,20 @@
       "status": "completed",
       "title": "Port the Plug.Session.COOKIE store and activate the upstream cookie store tests",
       "updated_at": "2026-12-20T07:52:03.363792869+00:00"
+    },
+    "e102abce-559c-4c7d-a718-c8017b350d7b": {
+      "author": "Codex",
+      "change_id": "e102abce-559c-4c7d-a718-c8017b350d7b",
+      "created_at": "2026-12-21T01:25:54.903603535+00:00",
+      "description": "5608ded preserves frontend order. da759a0 links siblings and verifies a shared dependency across repeated runs and ExUnit. 8ca5e57 rejects hidden state arities before startup. f6f68f3 tests separately compiled validation across 35 inputs per Plug profile. Both Mix suites passed 375 and 182 checks. CI-equivalent inventory passed with Mix enabled, 84 interpreter matches, two host-specific, one IR and seven remaining gaps. Frontend, round-trip, Clippy and formatting checks passed.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "972e50271bdf6c56a07285353ee2d7b362e3221d"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Match separate library startup, renamed exports and 13 output lines under Mix and the CLI",
+      "updated_at": "2026-12-21T01:25:55.318426558+00:00"
     },
     "e11ebe9e-53bb-441a-89e5-a8bc1dbdfafe": {
       "author": "Codex",
