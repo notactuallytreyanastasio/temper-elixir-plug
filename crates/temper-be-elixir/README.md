@@ -2258,6 +2258,45 @@ parameter use the same calling convention. Exported functions, indirect
 calls and escaping callbacks remain outside this analysis. Host callbacks
 such as Plug's before-send hook keep their native arity.
 
+### Recovering from a failed callback
+
+The [response hooks fixture](tests/response_hooks.temper) passes three
+callbacks to a private function. Each records a letter on the same object.
+The validator can bubble after recording its visit.
+
+```temper
+let deliver(
+    first: fn (Int): Int,
+    validate: fn (Int): Int throws Bubble,
+    last: fn (Int): Int,
+    status: Int,
+): Int throws Bubble {
+    let prepared = first(status);
+    let checked = validate(prepared);
+    last(checked)
+}
+```
+
+The generated function passes the updated state to the next callback.
+
+```elixir
+defp deliver(state, first, validate, last, status) do
+  {prepared, state} = first.(status, state)
+  {checked, state} = validate.(prepared, state)
+  last.(checked, state)
+end
+```
+
+At 499 the first hook increments the status to 500. The validator fails
+and the caller observes `failed 502: PV`. Retrying at 200 produces
+`retry 203: PVPVF`. The final hook ran only on the successful attempt.
+
+A callback without mutable state keeps its native arity. If it throws
+`:temper_bubble`, a caller with mutable state preserves its latest
+writes for recovery. Other Elixir throws propagate. The fixture also
+exports `apply/2` and `apply/3` through a default parameter. The module
+excludes those arities from the Kernel import to keep local calls unambiguous.
+
 ### Stored list handlers
 
 In the [local functions fixture](../temper-funtests/cases/functions/locals/locals.temper.md),
