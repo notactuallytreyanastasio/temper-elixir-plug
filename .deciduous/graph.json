@@ -5930,6 +5930,16 @@
       "to_change_id": "4b2167a8-61bc-4813-aa2a-a3acede717e4",
       "weight": 1.0
     },
+    "8ccb5ccbf66f6fa821ee": {
+      "author": "Codex",
+      "created_at": "2026-12-21T02:57:39.197429390+00:00",
+      "edge_id": "8ccb5ccbf66f6fa821ee",
+      "edge_type": "leads_to",
+      "from_change_id": "680f3842-75f2-4c5f-a561-8f475cba0b1b",
+      "rationale": "Both Python and Elixir reproduced missing signature before backend dispatch",
+      "to_change_id": "9b0d0cc7-f76d-4fac-a617-bae3a775a7a3",
+      "weight": 1.0
+    },
     "8cfe7a7dc6e2aa1814f1": {
       "author": "Codex",
       "created_at": "2026-12-20T09:24:17.401844641+00:00",
@@ -6598,6 +6608,16 @@
       "from_change_id": "c287b018-a3b2-475b-9f7e-192c7fb2214a",
       "rationale": "Request parsing still tests native unfetched sentinels before reading bodies",
       "to_change_id": "86bb780f-0731-4d95-8041-1f40e13dee64",
+      "weight": 1.0
+    },
+    "9e48a0877a06ba0d97be": {
+      "author": "Codex",
+      "created_at": "2026-12-21T02:57:39.484448615+00:00",
+      "edge_id": "9e48a0877a06ba0d97be",
+      "edge_type": "leads_to",
+      "from_change_id": "9b0d0cc7-f76d-4fac-a617-bae3a775a7a3",
+      "rationale": "Validate concrete String, Int, Void, zero and multiple arguments",
+      "to_change_id": "929c1b78-3a15-4f60-ba27-2f04933776a2",
       "weight": 1.0
     },
     "9e5ae22e6d4231b11f80": {
@@ -7708,6 +7728,16 @@
       "from_change_id": "cae21336-1667-4c90-9390-78d364e6487e",
       "rationale": "An isolated consumer exercises optional metadata, compile-time expansion, startup and real dispatch.",
       "to_change_id": "863bff34-e68e-4868-8034-70414f89060b",
+      "weight": 1.0
+    },
+    "ba3abcca5ade5e334a76": {
+      "author": "Codex",
+      "created_at": "2026-12-21T02:57:40.082211134+00:00",
+      "edge_id": "ba3abcca5ade5e334a76",
+      "edge_type": "leads_to",
+      "from_change_id": "929c1b78-3a15-4f60-ba27-2f04933776a2",
+      "rationale": "Use recovered concrete types in externally consumed APIs",
+      "to_change_id": "22e0439a-c884-47ce-a964-7a8e1561ed70",
       "weight": 1.0
     },
     "bae69d9bfee65e55579b": {
@@ -12355,6 +12385,19 @@
       "title": "Verify session persistence failures across the delivery boundary",
       "updated_at": "2026-12-20T20:46:26.551944107+00:00"
     },
+    "22e0439a-c884-47ce-a964-7a8e1561ed70": {
+      "author": "Codex",
+      "change_id": "22e0439a-c884-47ce-a964-7a8e1561ed70",
+      "created_at": "2026-12-21T02:57:39.956399329+00:00",
+      "description": "The concrete host wrapper preserves the frontend type but emits no spec. Investigate safe typespecs for representable connected functions using existing mappings. Verify with Code.Typespec and real consumers. Keep dynamic or unsupported types conservative.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Check type-aware public output for connected Elixir wrappers",
+      "updated_at": "2026-12-21T02:57:39.956399329+00:00"
+    },
     "22e708da-242e-472a-8bbb-cb325e3b72e2": {
       "author": "Codex",
       "change_id": "22e708da-242e-472a-8bbb-cb325e3b72e2",
@@ -16295,9 +16338,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Investigate lowering of concrete bodiless connected function signatures",
-      "updated_at": "2026-12-21T02:52:50.403647980+00:00"
+      "updated_at": "2026-12-21T02:57:39.630284624+00:00"
     },
     "68256259-0ac4-480b-97df-22878ea99cdf": {
       "author": "Codex",
@@ -18896,6 +18939,20 @@
       "title": "Compare the typed Temper order gate on real Cowboy HTTP connections",
       "updated_at": "2026-12-21T00:03:16.222501110+00:00"
     },
+    "929c1b78-3a15-4f60-ba27-2f04933776a2": {
+      "author": "Codex",
+      "change_id": "929c1b78-3a15-4f60-ba27-2f04933776a2",
+      "created_at": "2026-12-21T02:57:39.326790033+00:00",
+      "description": "18 translation, 15 library and all 18 settle checks passed including net_requests retried with direct loopback after HTTP proxy 403. External Elixir and Python calls both uppercased café to CAFÉ. Alias and binary entry probes passed and frontend Clippy was clean.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "d8711fcd4210d0671167cabc1af85bbab559f186"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Uncalled host-only signatures survive translation and external invocation",
+      "updated_at": "2026-12-21T02:57:39.816491743+00:00"
+    },
     "92c4dd98-1538-4dd4-aaa4-4d1a3f67b29f": {
       "author": "Codex",
       "change_id": "92c4dd98-1538-4dd4-aaa4-4d1a3f67b29f",
@@ -19359,6 +19416,19 @@
       "status": "completed",
       "title": "Check stack preservation in compiled callers",
       "updated_at": "2026-12-20T04:08:21.949423661+00:00"
+    },
+    "9b0d0cc7-f76d-4fac-a617-bae3a775a7a3": {
+      "author": "Codex",
+      "change_id": "9b0d0cc7-f76d-4fac-a617-bae3a775a7a3",
+      "created_at": "2026-12-21T02:57:39.059883946+00:00",
+      "description": "An unused concrete bodiless declaration had no initializer or reference to populate the type table. A local call masked the issue, and generic declarations used a separate path. Resolve only annotated top-level connected declarations without initializers.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Resolve annotated connected declarations during frontend type checking",
+      "updated_at": "2026-12-21T02:57:39.059883946+00:00"
     },
     "9b95b7e7-610e-4bae-91b5-548e224efe63": {
       "author": "Robert  Grayson",
