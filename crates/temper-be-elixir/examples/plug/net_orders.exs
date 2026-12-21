@@ -358,6 +358,46 @@ defmodule NetOrderTest do
              ] ++ read_events(id, 200)
   end
 
+  test "a lost conditional delete cannot remove an identical replacement", %{
+    base: base,
+    trace: observer
+  } do
+    {:ok, _} = Application.ensure_all_started(:inets)
+    alias Consumer.OrderBookInputs
+
+    for {id, method, body} <- [
+          {"direct", "DELETE", ""},
+          {"override", "POST", "_method=DELETE"}
+        ] do
+      url = base <> id
+      assert {201, initial, "1: tea"} = exchange(url, "POST", "note=tea", [])
+      %{original: tag} = tags = OrderBookInputs.remember(%{}, :original, initial)
+      headers = [{"if-match", tag}, {"connection", "close"}]
+
+      {proxied, proxy} = drop_response(url, 1)
+      assert {:error, :socket_closed_remotely} = request(proxied, method, body, headers)
+      assert :ok = Task.await(proxy, 10000)
+      assert {404, absent, "missing"} = exchange(url, method, body, headers)
+      refute List.keymember?(absent, "etag", 0)
+      assert {404, _, "missing"} = exchange(url, "GET", "", [])
+
+      # The replacement has the same visible revision and note but a fresh validator.
+      assert {201, created, "1: tea"} = exchange(url, "POST", "note=tea", [])
+      tags = OrderBookInputs.remember(tags, :replacement, created)
+      assert {412, stale, "stale"} = exchange(url, method, body, headers)
+      refute List.keymember?(stale, "etag", 0)
+      assert {200, current, "1: tea"} = exchange(url, "GET", "", [{"if-none-match", tag}])
+      assert ^tags = OrderBookInputs.remember(tags, :replacement, current)
+
+      create = [{:request, id, "POST"}, {:reply, id, 201, [id], ["POST"]}]
+      delete = fn status -> [{:request, id, method}, {:reply, id, status, [id], ["DELETE"]}] end
+
+      assert trace(observer) ==
+               create ++ delete.(200) ++ delete.(404) ++ read_events(id, 404) ++
+                 create ++ delete.(412) ++ read_events(id, 200)
+    end
+  end
+
   test "Cowboy accepts a complete 65-byte form and rejects a 65-byte query before mutation", %{
     base: base,
     trace: observer

@@ -27,7 +27,7 @@ parser. The GET returns 404. The form POST returns 201 and the decoded name
 José, even though the client changes the builder again before polling.
 Additional checks cover repeated reads, missing content type, invalid
 UTF-8, a malformed URL, a closed listener and an unrelated caller message.
-The pinned verification script runs the same nineteen ExUnit tests against
+The pinned verification script runs the same twenty ExUnit tests against
 upstream Plug and the generated replacement. The client returns an
 `Exchange` struct. The harness checks fields directly, so a null body
 remains distinguishable from the literal response `"none"`.
@@ -87,9 +87,9 @@ TEMPER="$PWD/target/debug/temper" python3 crates/temper-be-elixir/tests/net_bodi
 
 ### Persistent order submissions
 
-The [order tests](net_orders.exs) send 185 HTTP requests per Plug build.
+The [order tests](net_orders.exs) send 199 HTTP requests per Plug build.
 The generated client sends 111 of them. An independent OTP HTTP client
-sends 73 because std/net cannot yet set conditional headers. One raw
+sends 87 because std/net cannot yet set conditional headers. One raw
 POST omits Content-Type entirely, which std/net cannot express.
 The generated client returns a `Submission` with two `OrderReply` values.
 It waits for the form POST and its body before reading the order with GET.
@@ -104,6 +104,7 @@ request count unchanged.
 | Content-Type | 18 | Eight typed POSTs and one POST without a header, each with a readback. Check parser errors, method overrides and recovery on a valid UTF-8 edit. |
 | Dropped responses | 5 | A proxy discards either the POST reply or the following GET reply. Polling twice reports the same broken promise. A separate GET finds the committed order at revision one. |
 | Explicit retries | 10 | Lose the first response, submit an identical request again and read the committed revision. A duplicate creation returns 409. An unguarded append repeats. A stale conditional append returns 412. |
+| Lost conditional DELETE | 14 | Direct DELETE and POST with method override each lose the successful reply. Retrying returns 404 while absent and 412 after identical recreation. A final read confirms the replacement ETag. |
 | Read thresholds | 7 | Cowboy accepts a complete 65-byte form. A 65-byte query returns 414 on both requests. A clean GET confirms the rejected delete had no effect. |
 | Eight concurrent appends | 19 | Each write returns its own revision. Each reader sees that revision or a later one. Revision nine contains every note exactly once. |
 | Conditional edits and cache checks | 46 | Read and compare ETags across GET, HEAD, creation, cancellation and recreation. Reject stale edits even when the recreated note is identical. |
