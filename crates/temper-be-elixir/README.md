@@ -243,9 +243,31 @@ A local zero-argument helper must have a single return statement.
 Every list element must pass the same checks. Evaluation stops at 64
 nested expressions or 4096 expression visits per module.
 
-Dependencies that need runtime values stored across calls, shared mutable storage
-or tests of their own remain unsupported. Root tests can use imported
-symbols. Supported scalar types are Boolean, Int32, Int64, Float64 and String.
+Dependencies with tests of their own remain unsupported. Root tests can use imported symbols. Supported scalar types are Boolean, Int32, Int64, Float64 and String.
+
+### Imported snapshots
+
+The [modules fixture](../temper-be-testkit/programs/modules/modules.temper.md)
+imports a counter and a function that changes it. The root reads the value
+once at import time. The owner keeps accepting updates through its functions.
+
+```temper
+let { calls, bump } = import("./counter");
+console.log("${calls} ${bump()} ${calls} ${bump()}");
+```
+
+With an initial count of zero this prints `0 1 0 2`. Calling `temper_main/0`
+again produces the same output. Each dependency initializes in frontend
+order. A state key includes the owner module, so two dependencies and the
+root can all use the same variable name. Stateful calls receive and return
+the current map. Root functions and ordered ExUnit tests can read the
+snapshot after the owner changes.
+
+This supports direct imports into the library root from directory modules
+with scalar literal state. Intermediate modules calling stateful dependencies,
+arbitrary initializer assignments and imports from separately compiled
+libraries remain open. The [order response client](examples/plug/order_client/responses.temper)
+uses both the original error streak and its changing value.
 
 ### Imported classes
 
@@ -1698,7 +1720,7 @@ The compiler generates host-facing callback modules from an optional
   public field implementations of properties. See the protocol example below.
 - Static-only interfaces generate ordinary modules. Interfaces that mix
   static and instance members, optional interface arguments, nonconstant
-  static initializers, imports of mutable module state,
+  static initializers, stateful calls through intermediate dependencies,
   imported mutable classes and runtime-initialized module storage, most core and
   standard library APIs, async functions and host iteration over generators
   remain open. Unsupported reachable nodes produce translation errors. Check the source location when available.
@@ -1782,8 +1804,7 @@ Treat the map as opaque. It also carries private values. Two tasks given
 the same snapshot evolve independently. For a single history, pass each
 returned snapshot into the next call. The [order client](examples/plug/order_client/responses.temper)
 uses this convention for two separate response histories. Module variables
-must start with scalar literals. Cross-module imports of mutable variables
-remain unsupported.
+must start with scalar literals. See [imported snapshots](#imported-snapshots) for calls across directory modules.
 
 ## Static properties
 

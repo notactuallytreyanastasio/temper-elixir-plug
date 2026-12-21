@@ -2493,7 +2493,10 @@ Two clients share the order book and start from the same immutable snapshot.
 Each passes only its own most recent snapshot to `Orders.record_response/2`.
 After every response the test checks the request count, error count and
 current consecutive error count against that client's status history.
-A new run starts at zero even while earlier snapshots are still in use.
+The [outcomes module](order_client/outcomes/main.temper) owns the current
+streak. After each request the test compares its live value with the returned
+count and checks that the root's imported copy is still zero. A new run
+starts at zero even while earlier snapshots are still in use.
 
 Both Mix consumers also run the [Temper test](order_client/responses.test.temper)
 compiled alongside the client. It sends status codes 399, 400, 503 and 204
