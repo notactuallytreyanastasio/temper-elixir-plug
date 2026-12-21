@@ -4570,6 +4570,16 @@
       "to_change_id": "4ea74f75-189a-4a8b-962f-4308c8ca5ed4",
       "weight": 1.0
     },
+    "650a109c92a307fd3483": {
+      "author": "Codex",
+      "created_at": "2026-12-21T05:49:48.379451530+00:00",
+      "edge_id": "650a109c92a307fd3483",
+      "edge_type": "leads_to",
+      "from_change_id": "feaeccb3-08a7-4b53-a422-bb3ca6270d79",
+      "rationale": "Exercise helper lifetime, isolated client traffic and generation",
+      "to_change_id": "1891decf-0e69-4ecd-b6c8-d9861007058f",
+      "weight": 1.0
+    },
     "6536a3a3a7d98be2ad5d": {
       "author": "Codex",
       "created_at": "2026-12-20T01:38:18.332987431+00:00",
@@ -9450,6 +9460,16 @@
       "to_change_id": "cd801288-2e81-42d7-a347-13b80c43f3ee",
       "weight": 1.0
     },
+    "d06203f5f78badd77b9c": {
+      "author": "Codex",
+      "created_at": "2026-12-21T05:49:47.887481568+00:00",
+      "edge_id": "d06203f5f78badd77b9c",
+      "edge_type": "leads_to",
+      "from_change_id": "3e8c3f10-831f-49e6-bcbe-6f4957f0311e",
+      "rationale": "Prevent new leaks in containers where PID 1 does not collect helpers",
+      "to_change_id": "feaeccb3-08a7-4b53-a422-bb3ca6270d79",
+      "weight": 1.0
+    },
     "d09c8c903263d8a9b53d": {
       "author": "Codex",
       "created_at": "2026-12-20T17:50:13.377884368+00:00",
@@ -13035,6 +13055,20 @@
       "status": "completed",
       "title": "Specialize lazy chunk delivery to head-first Elixir list patterns",
       "updated_at": "2026-12-20T09:07:15.728008953+00:00"
+    },
+    "1891decf-0e69-4ecd-b6c8-d9861007058f": {
+      "author": "Codex",
+      "change_id": "1891decf-0e69-4ecd-b6c8-d9861007058f",
+      "created_at": "2026-12-21T05:49:48.144840007+00:00",
+      "description": "Verified six suites, eight interpreter transcripts and eight generated run.exs files. The Linux regression preserved the direct client exit code and collected an adopted helper. Existing orphan processes cannot be adopted retroactively. BEAM still failed starting its dirty I/O scheduler, leaving #1141 open.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "9dcf774ca516b73cd3038b3e30020a32d3ed64f3"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "All eight HTTP programs compile and pass interpreter checks with the new runner",
+      "updated_at": "2026-12-21T05:49:48.614216455+00:00"
     },
     "18b7b973-4b30-43ff-9ca3-c46f5716fbfb": {
       "author": "Codex",
@@ -27354,6 +27388,19 @@
       "status": "pending",
       "title": "Switch SSL policies across mounts on one connection",
       "updated_at": "2026-12-21T05:15:51.867630876+00:00"
+    },
+    "feaeccb3-08a7-4b53-a422-bb3ca6270d79": {
+      "author": "Codex",
+      "change_id": "feaeccb3-08a7-4b53-a422-bb3ca6270d79",
+      "created_at": "2026-12-21T05:49:47.630834681+00:00",
+      "description": "The six suites share one entry point with optional backend selection and isolated project directories. Adopt descendants only in the standalone runner and wait after the direct client exits. Limit cleanup to five seconds. Keep loopback client traffic independent of ambient proxy settings.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Reap orphaned BEAM helpers in the standalone Linux HTTP runner",
+      "updated_at": "2026-12-21T05:49:47.630834681+00:00"
     },
     "ff0ba7c5-92df-4840-ab11-d95bdf3aff13": {
       "author": "Codex",
