@@ -156,4 +156,38 @@ defmodule Consumer.OrderAttachmentTest do
                job({Plug.Test, Plug.Conn, Consumer.OrderReference}, row)
     end
   end
+
+  test "a previous owner cannot queue a file a second time or disclose its path" do
+    for {client, api, parser, upload, orders} <- [
+          {Plug.Test, Plug.Conn, Plug.Parsers, Plug.Upload, Consumer.OrderReference},
+          {Temper.Plug.Test, Temper.Plug.Conn, Temper.Plug.Parsers, Temper.Plug.Upload,
+           Temper.Orders}
+        ] do
+      {media, body, _, _, :kill} =
+        Enum.find(Consumer.OrderAttachments.jobs(), &(elem(&1, 4) == :kill))
+
+      parsed =
+        client.conn(:post, "/jobs", body)
+        |> api.put_req_header("content-type", media)
+        |> parser.call(parser.init(parsers: [:multipart]))
+
+      file = parsed.body_params["file"]
+
+      owner =
+        Task.async(fn ->
+          receive do
+            :release -> File.read!(file.path)
+          end
+        end)
+
+      assert :ok = upload.give_away(file, owner.pid)
+      sent = orders.queue_attachment(parsed, self())
+      assert sent.halted
+      assert {409, _, "ownership lost"} = client.sent_resp(sent)
+      refute_received {:upload, _, _}
+      send(owner.pid, :release)
+      assert Task.await(owner) == <<0, 255, 13, 10, 128>> <> "order"
+      removed([file.path])
+    end
+  end
 end
