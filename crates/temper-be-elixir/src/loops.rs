@@ -590,10 +590,15 @@ impl Generator<'_> {
             })());
         }
         // A Boolean existence test must stop on the first match.
-        // Restrict it to local reads, literals and primitive expressions.
+        // A direct predicate on locals runs once per visited element, in
+        // order. Keep argument evaluation and bubbling out of this rewrite.
+        let predicate = matches!(n.get(cond),
+            CallValue { callee, args, may_bubble: false }
+            if matches!(n.get(callee), Local { .. })
+                && n.list(args).iter().all(|&arg| matches!(n.get(arg), Local { .. })));
         if matches!(n.get(found), BoolLit { value: true })
             && matches!(n.get(fallback), BoolLit { value: false })
-            && self.simple_condition(cond)
+            && (self.simple_condition(cond) || predicate)
         {
             let mut used = false;
             temper_tmpl::analysis::walk(self.p, cond, &mut |id| {
