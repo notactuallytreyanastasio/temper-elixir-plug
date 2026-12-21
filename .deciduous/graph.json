@@ -3310,6 +3310,16 @@
       "to_change_id": "a277bcae-e0f9-41fb-850a-101516a46e33",
       "weight": 1.0
     },
+    "49f3e300cdce8d3e3610": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:49:36.652667875+00:00",
+      "edge_id": "49f3e300cdce8d3e3610",
+      "edge_type": "leads_to",
+      "from_change_id": "36e6232b-b053-49c1-b48f-7bc5a02f6cc7",
+      "rationale": "Cover clients that withhold all body bytes before redirect",
+      "to_change_id": "8a17e48f-f11c-4155-a18f-746a62f30e32",
+      "weight": 1.0
+    },
     "49f87fe4e9a628678734": {
       "author": "Codex",
       "created_at": "2026-12-21T00:52:53.726982900+00:00",
@@ -4408,6 +4418,16 @@
       "from_change_id": "6a94e970-dded-4948-8969-a3171f470cf1",
       "rationale": "Observe both workers and both wire responses",
       "to_change_id": "e686e424-0a67-4882-b9fa-464e45b12628",
+      "weight": 1.0
+    },
+    "63b0aea37936c4213447": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:49:35.786822269+00:00",
+      "edge_id": "63b0aea37936c4213447",
+      "edge_type": "leads_to",
+      "from_change_id": "ef30d31f-b6a2-40c2-8b17-a6a77cd7f0eb",
+      "rationale": "Separate transport cleanup from application delivery",
+      "to_change_id": "8e8ac4f5-973a-4fad-a541-86d84bc6d52f",
       "weight": 1.0
     },
     "63ce88e99573f6d76db8": {
@@ -6948,6 +6968,16 @@
       "from_change_id": "eb4ba7ef-c57f-4cee-b618-3fad7b487eaf",
       "rationale": "Exercise both response formats for each failure",
       "to_change_id": "8ece1b34-9b34-47bb-9886-772e60db8f78",
+      "weight": 1.0
+    },
+    "9aa988d9292f48c2b948": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:49:36.098040663+00:00",
+      "edge_id": "9aa988d9292f48c2b948",
+      "edge_type": "leads_to",
+      "from_change_id": "8e8ac4f5-973a-4fad-a541-86d84bc6d52f",
+      "rationale": "Verify status, bytes, effects and connection reuse",
+      "to_change_id": "36e6232b-b053-49c1-b48f-7bc5a02f6cc7",
       "weight": 1.0
     },
     "9b02f6ffa498db6aa492": {
@@ -14457,6 +14487,20 @@
       "title": "Generic class angle calls match interpreter output and return native type tokens",
       "updated_at": "2026-12-20T18:36:41.646638193+00:00"
     },
+    "36e6232b-b053-49c1-b48f-7bc5a02f6cc7": {
+      "author": "Codex",
+      "change_id": "36e6232b-b053-49c1-b48f-7bc5a02f6cc7",
+      "created_at": "2026-12-21T04:49:35.964991539+00:00",
+      "description": "4 reference, 6 precompiled and 23 Mix consumer tests passed with cached dependencies and a recompiled Mix router. One read and one application delivery per tested replay. No automatic retry deduplication claim or full release run.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "8e829f426c0486551fd9632ff22a14304dd5ea91"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "48 redirects, 48 binary replays and 48 same-connection follow-ups agree",
+      "updated_at": "2026-12-21T04:49:36.395623375+00:00"
+    },
     "3749ec85-255f-4c09-9063-e49d61852a05": {
       "author": "Codex",
       "change_id": "3749ec85-255f-4c09-9063-e49d61852a05",
@@ -19639,6 +19683,19 @@
       "title": "Select connected host modules with checked lexical aliases",
       "updated_at": "2026-12-21T02:52:49.331507296+00:00"
     },
+    "8a17e48f-f11c-4155-a18f-746a62f30e32": {
+      "author": "Codex",
+      "change_id": "8a17e48f-f11c-4155-a18f-746a62f30e32",
+      "created_at": "2026-12-21T04:49:36.525205421+00:00",
+      "description": "Hold the request body until the server replies. Check whether a 307 avoids 100 and how each protocol resolves the outstanding body. Then exercise a secure replay with 100, delivery and a subsequent independent read.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Compare Expect 100-continue at redirect and upload endpoints",
+      "updated_at": "2026-12-21T04:49:36.525205421+00:00"
+    },
     "8a431323-3f42-466b-9d3a-bb6ce42b158a": {
       "author": "Codex",
       "change_id": "8a431323-3f42-466b-9d3a-bb6ce42b158a",
@@ -19913,6 +19970,19 @@
       "status": "completed",
       "title": "All sixteen debugger endpoint cases agree with Plug in each consumer",
       "updated_at": "2026-12-20T19:01:34.938441003+00:00"
+    },
+    "8e8ac4f5-973a-4fad-a541-86d84bc6d52f": {
+      "author": "Codex",
+      "change_id": "8e8ac4f5-973a-4fad-a541-86d84bc6d52f",
+      "created_at": "2026-12-21T04:49:35.639070031+00:00",
+      "description": "Send fixed-length POST and PATCH requests with complete and partial binary bodies. Check Location before replay, observe application read and delivery, then reuse the connection. Pinned Cowboy can reset an already redirected HTTP/2 stream when DATA is still in flight. Allow only NO_ERROR on the recorded stream before the replay response.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Observe upload reads and deliveries across explicit 307 client replays",
+      "updated_at": "2026-12-21T04:49:35.639070031+00:00"
     },
     "8ece1b34-9b34-47bb-9886-772e60db8f78": {
       "author": "Codex",
@@ -25532,9 +25602,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Verify 307 replay of nonempty upload bodies through trusted proxy mounts",
-      "updated_at": "2026-12-21T04:46:04.998855757+00:00"
+      "updated_at": "2026-12-21T04:49:36.275913775+00:00"
     },
     "ef5d8702-fe72-4c87-8577-9be223bfb49a": {
       "author": "Codex",
