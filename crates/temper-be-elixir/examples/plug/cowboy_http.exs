@@ -178,7 +178,18 @@ case System.argv() do
           current |> api.put_resp_header("x-finished", "yes") |> api.send_resp(202, "accepted")
         end
 
-        conn |> orders.audit_order(label) |> plug.run([&orders.require_order/1, finish])
+        pending = orders.audit_order(conn, label)
+
+        current =
+          if label == "held" do
+            waiting = api.inform!(pending, 103, [{"x-order-pending", label}])
+            {:ok, "ready", next} = api.read_body(waiting)
+            next
+          else
+            pending
+          end
+
+        plug.run(current, [&orders.require_order/1, finish])
       end
 
       match _ do
@@ -368,12 +379,14 @@ defmodule CowboyHTTPTest do
             end)
           end)
         else
-          order_requests(scheme, adapter, :http1, fn run ->
-            client_http1(transport, client, port, run)
+          order_requests(scheme, adapter, :http1, fn implementation ->
+            client_http1(transport, client, port, &order_trace(implementation, &1, &2))
           end)
 
-          order_requests(scheme, adapter, :http2, fn run ->
-            http2_connection(scheme, transport, client, port, &client_http2(&1, &2, run))
+          order_requests(scheme, adapter, :http2, fn implementation ->
+            http2_connection(scheme, transport, client, port, fn conn, base ->
+              client_http2(conn, base, &overlapping_orders(conn, base, implementation, &1, &2))
+            end)
           end)
 
           assert :ok = apply(adapter, :shutdown, [ref])
@@ -602,12 +615,12 @@ defmodule CowboyHTTPTest do
   # Run a second pass against upstream Plug when its connection type is
   # available, then replay that comparison in the native connection VM.
   defp order_requests(scheme, adapter, version, connect) do
-    actual = connect.(fn state, send -> order_trace("generated", state, send) end)
+    actual = connect.("generated")
     directory = System.get_env("ORDER_WIRE_TRACES")
     path = directory && Path.join(directory, "#{scheme}-#{adapter}-#{version}")
 
     if System.argv() == [] do
-      expected = connect.(fn state, send -> order_trace("upstream", state, send) end)
+      expected = connect.("upstream")
       assert actual == expected
       if path, do: File.write!(path, :erlang.term_to_binary(expected))
     else
@@ -629,7 +642,8 @@ defmodule CowboyHTTPTest do
     ]
 
     requests =
-      for {row, index} <- Enum.with_index(cases), method <- ["HEAD", "POST"],
+      for {row, index} <- Enum.with_index(cases),
+          method <- ["HEAD", "POST"],
           do: {method, index, row}
 
     {trace, _} =
@@ -638,18 +652,51 @@ defmodule CowboyHTTPTest do
         headers = [{"content-length", "0"} | Enum.map(ids, &{"x-order-id", &1})]
         path = "/orders/#{implementation}/#{label}"
         {fields, body, next} = send.(method, path, headers, "", status, state)
-        assert body == if(method == "HEAD", do: "", else: message)
-        values = fn key -> for {^key, value} <- fields, do: value end
-        assert values.("content-length") == [Integer.to_string(byte_size(message))]
-        assert values.("x-order-id") == echo
-        assert values.("x-order-audit") == [label]
-        assert values.("x-finished") == if(status == 202, do: ["yes"], else: [])
-        assert [<<_::binary-size(29)>>] = values.("date")
-        stable = List.keydelete(fields, "date", 0)
-        {{status, Enum.sort(stable), body}, next}
+        {order_response(fields, body, method, label, status, message, echo), next}
       end)
 
     trace
+  end
+
+  # Start an order but withhold its body until the other stream has finished.
+  # The 103 proves the first callback was registered before stream 3 started.
+  defp overlapping_orders(
+         {transport, socket} = conn,
+         base,
+         implementation,
+         {id, encoder, decoder},
+         send
+       ) do
+    path = "/orders/#{implementation}"
+    headers = [{":path", path <> "/held"}, {"content-length", "5"}, {"x-order-id", "A-42"}]
+    {block, encoder} = :cow_hpack.encode(base ++ headers, encoder)
+    :ok = transport.send(socket, :cow_http2.headers(id, :nofin, block))
+    {early, decoder} = response_headers(conn, id, decoder, 103)
+    assert {"x-order-pending", "held"} in early
+
+    {rejected, error, {next, encoder, decoder}} =
+      send.("POST", path <> "/second", [], "", 400, {id + 2, encoder, decoder})
+
+    second = order_response(rejected, error, "POST", "second", 400, "missing order", [])
+    :ok = transport.send(socket, :cow_http2.data(id, :fin, "ready"))
+    {accepted, decoder} = response_headers(conn, id, decoder, 202)
+    body = response_data(conn, id, "")
+    first = order_response(accepted, body, "POST", "held", 202, "accepted", ["A-42"])
+    rest = order_trace(implementation, {next, encoder, decoder}, send)
+    [second, first | rest]
+  end
+
+  defp order_response(fields, body, method, label, status, message, echo) do
+    assert body == if(method == "HEAD", do: "", else: message)
+    values = fn key -> for {^key, value} <- fields, do: value end
+    assert values.("content-length") == [Integer.to_string(byte_size(message))]
+    assert values.("x-order-id") == echo
+    assert values.("x-order-audit") == [label]
+    assert values.("x-finished") == if(status == 202, do: ["yes"], else: [])
+    assert values.("x-order-pending") == []
+    assert [<<_::binary-size(29)>>] = values.("date")
+    stable = List.keydelete(fields, "date", 0)
+    {status, Enum.sort(stable), body}
   end
 
   defp client_http1(transport, client, port, run) do
