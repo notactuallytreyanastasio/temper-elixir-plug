@@ -1440,6 +1440,16 @@
       "to_change_id": "0e7d2384-ed39-4f15-b379-46a95a6aa674",
       "weight": 1.0
     },
+    "26d6d039815853418a20": {
+      "author": "Codex",
+      "created_at": "2026-12-21T01:04:18.195297366+00:00",
+      "edge_id": "26d6d039815853418a20",
+      "edge_type": "leads_to",
+      "from_change_id": "4d6b84a6-7a0b-490a-a585-fc3a251e139d",
+      "rationale": "Use the initialized map to bridge the entry point and ExUnit",
+      "to_change_id": "f99b4b14-50cb-4c34-96bf-0823a7fb267c",
+      "weight": 1.0
+    },
     "26e5a01fca4aad1f5ac9": {
       "author": "Codex",
       "created_at": "2026-12-20T14:10:11.345501852+00:00",
@@ -5040,6 +5050,16 @@
       "to_change_id": "ac1db0b1-1596-4eda-bd1c-800739e6e584",
       "weight": 1.0
     },
+    "7e1b6ce395edc51b0969": {
+      "author": "Codex",
+      "created_at": "2026-12-21T01:04:17.629500400+00:00",
+      "edge_id": "7e1b6ce395edc51b0969",
+      "edge_type": "leads_to",
+      "from_change_id": "b01f4c99-0ae7-49b7-8a6b-7196e3300286",
+      "rationale": "Observe the updated value and earlier snapshots from the same initializer",
+      "to_change_id": "4d6b84a6-7a0b-490a-a585-fc3a251e139d",
+      "weight": 1.0
+    },
     "7e2f93a03cb4ed291927": {
       "author": "Codex",
       "created_at": "2026-12-20T03:32:09.498319330+00:00",
@@ -5058,6 +5078,16 @@
       "from_change_id": "4acb55bb-1296-4825-844d-3cecdd8ebac4",
       "rationale": "Pass opaque profiles and authenticated results through checked callbacks",
       "to_change_id": "c608941a-75ab-4911-b508-7aa64ba3d441",
+      "weight": 1.0
+    },
+    "7e7c4beb53cb8142c7c0": {
+      "author": "Codex",
+      "created_at": "2026-12-21T01:01:24.363521850+00:00",
+      "edge_id": "7e7c4beb53cb8142c7c0",
+      "edge_type": "leads_to",
+      "from_change_id": "21913c78-ff70-440b-bfe2-26e81e11ad82",
+      "rationale": "Offer callers a snapshot after initialization and let them choose the next state",
+      "to_change_id": "b01f4c99-0ae7-49b7-8a6b-7196e3300286",
       "weight": 1.0
     },
     "7e8212b8514295658457": {
@@ -11620,9 +11650,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Check exported module state through explicit per-run values",
-      "updated_at": "2026-12-21T01:00:18.394217450+00:00"
+      "updated_at": "2026-12-21T01:04:17.770005063+00:00"
     },
     "21946df8-80f4-4fe2-832d-7c4891921221": {
       "author": "Codex",
@@ -14044,6 +14074,20 @@
       "status": "pending",
       "title": "Compare overlapping snapshots with deterministic response ordering",
       "updated_at": "2026-12-20T20:48:31.516504687+00:00"
+    },
+    "4d6b84a6-7a0b-490a-a585-fc3a251e139d": {
+      "author": "Codex",
+      "change_id": "4d6b84a6-7a0b-490a-a585-fc3a251e139d",
+      "created_at": "2026-12-21T01:04:17.493302671+00:00",
+      "description": "d4bf055 returns caller-owned snapshots and tests recursive calls, defaults, eight tasks, void updates, branch isolation and fresh runs. 94-case matrix now has 81 interpreter matches, two host-specific, one IR and ten gaps. All three module_slots CLI cases passed. 374 host and 181 native Mix tests passed with the 26-step per-client response history. Documentation example run against generated Elixir.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "bd0a4f75e2d0e3a230d5377e5913bbf02187d5e0"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Match module-state and keep per-client Plug response histories isolated",
+      "updated_at": "2026-12-21T01:04:17.903133017+00:00"
     },
     "4d776e98-fe87-4dc3-a212-44ee35718075": {
       "author": "Codex",
@@ -19541,6 +19585,19 @@
       "title": "Pause the second conditional PUT on the 100 Continue response",
       "updated_at": "2026-12-20T22:55:28.971316263+00:00"
     },
+    "b01f4c99-0ae7-49b7-8a6b-7196e3300286": {
+      "author": "Codex",
+      "change_id": "b01f4c99-0ae7-49b7-8a6b-7196e3300286",
+      "created_at": "2026-12-21T01:01:24.127913705+00:00",
+      "description": "Reuse the existing explicit state argument and {value, state} result for stateful exported functions. Read exported variables through accessors on the caller snapshot. Keep private runs and pure calls unchanged. No process state, implicit shared updates or initializer replay.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Return the initialized state map for modules with public scalar state",
+      "updated_at": "2026-12-21T01:01:24.127913705+00:00"
+    },
     "b0431ff5-e441-40be-9b49-960c97f60a51": {
       "author": "Codex",
       "change_id": "b0431ff5-e441-40be-9b49-960c97f60a51",
@@ -23364,6 +23421,19 @@
       "status": "completed",
       "title": "Generated Builder passes all seven pinned cases and the router, logging and telemetry pipelines",
       "updated_at": "2026-12-20T05:42:20.470100552+00:00"
+    },
+    "f99b4b14-50cb-4c34-96bf-0823a7fb267c": {
+      "author": "Codex",
+      "change_id": "f99b4b14-50cb-4c34-96bf-0823a7fb267c",
+      "created_at": "2026-12-21T01:04:18.058688627+00:00",
+      "description": "Investigate the reach fixture and mixed library and test-only variables. Keep initialization effects single-shot and preserve ordered test updates while retaining independent tests where possible. Imported state and cross-library calls remain open.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Share initialized library state with native ExUnit where tests observe it",
+      "updated_at": "2026-12-21T01:04:18.058688627+00:00"
     },
     "fa34d787-775f-4230-9f15-829cbf9cc04e": {
       "author": "Codex",
