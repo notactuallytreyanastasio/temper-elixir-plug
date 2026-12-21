@@ -31,6 +31,7 @@ cp "$fixture/order_queue.ex" lib/
 cp "$fixture/order_book_inputs.exs" test/
 cp "$fixture/order_attachment_inputs.exs" test/
 cp "$fixture/order_attachment_cases.exs" test/order_attachment_test.exs
+cp "$fixture/order_actor_cases.exs" test/order_actor_test.exs
 cp "$fixture/order_book_cases.exs" test/order_book_test.exs
 cp "$fixture/order_submission_inputs.exs" test/
 cp "$fixture/order_submission_cases.exs" test/order_submission_test.exs

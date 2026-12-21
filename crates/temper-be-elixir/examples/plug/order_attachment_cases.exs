@@ -2,6 +2,8 @@ Code.require_file("order_attachment_inputs.exs", __DIR__)
 
 defmodule Consumer.OrderAttachmentTest do
   use ExUnit.Case, async: false
+  alias Temper.Orders.{Finish, JobStatus, Ready}
+  alias JobStatus.Actor
 
   defp uploads do
     Path.wildcard(Path.join(System.fetch_env!("PLUG_TMPDIR"), "*/multipart-*"))
@@ -98,7 +100,7 @@ defmodule Consumer.OrderAttachmentTest do
   defp job({client, api, orders}, {media, body, status, reply, outcome}) do
     table = Consumer.OrderQueue.new()
     observer = self()
-    key = make_ref()
+    key = "orders/☕/#{System.unique_integer([:positive])}"
     previous = uploads()
 
     result =
@@ -109,7 +111,7 @@ defmodule Consumer.OrderAttachmentTest do
       end)
       |> Task.await()
 
-    assert {^status, _, ^reply} = result
+    assert {^status, fields, ^reply} = result
 
     collect = fn ->
       client.conn(:get, "/jobs")
@@ -126,6 +128,19 @@ defmodule Consumer.OrderAttachmentTest do
         _ ->
           assert_receive {:ready, ^key, worker, path}, 5000
           assert File.regular?(path)
+
+          tracker =
+            if orders == Temper.Orders do
+              {"x-upload-name", encoded} = List.keyfind(fields, "x-upload-name", 0)
+              name = Base.url_decode64!(encoded, padding: false)
+              actor = Actor.start(JobStatus.new(key, "", "queued"))
+
+              assert %JobStatus{phase: "ready", filename: ^name} =
+                       Actor.await(Actor.request(actor, Ready.new(key, name)))
+
+              actor
+            end
+
           monitor = Process.monitor(worker)
 
           {code, expected, reason} =
@@ -141,6 +156,16 @@ defmodule Consumer.OrderAttachmentTest do
           response = collect.()
           assert {^code, _, ^expected} = response
           assert_receive {:DOWN, ^monitor, :process, ^worker, ^reason}, 5000
+
+          if tracker do
+            phase = if reason == :normal, do: "collected", else: "failed"
+
+            assert %JobStatus{key: ^key, phase: ^phase} =
+                     Actor.await(Actor.request(tracker, Finish.new(key, code == 200)))
+
+            assert :closed = Actor.await(Actor.close(tracker))
+          end
+
           removed([path])
           response
       end
