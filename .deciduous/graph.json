@@ -2900,6 +2900,16 @@
       "to_change_id": "6b66d7f5-60ea-4603-ba10-b249340336ad",
       "weight": 1.0
     },
+    "44dfadea4d4326f67506": {
+      "author": "Codex",
+      "created_at": "2026-12-21T03:22:58.427520129+00:00",
+      "edge_id": "44dfadea4d4326f67506",
+      "edge_type": "leads_to",
+      "from_change_id": "a2345322-dc50-494a-a86b-1a25d7990746",
+      "rationale": "Preserve stale deletion semantics while removing host policy",
+      "to_change_id": "f536fbdc-75ad-4f01-a44c-274bffdff7fa",
+      "weight": 1.0
+    },
     "4548a45b99cfb681764c": {
       "author": "Codex",
       "created_at": "2026-12-20T01:15:51.434745775+00:00",
@@ -3528,6 +3538,16 @@
       "from_change_id": "97cce158-bbdd-4f6f-88dc-b3b3bde4677a",
       "rationale": "Class declaration matches interpreter after validation",
       "to_change_id": "4d86a05f-fb04-4e09-8b9a-3588df776629",
+      "weight": 1.0
+    },
+    "529524b48beaef61e8eb": {
+      "author": "Codex",
+      "created_at": "2026-12-21T03:22:59.293274780+00:00",
+      "edge_id": "529524b48beaef61e8eb",
+      "edge_type": "leads_to",
+      "from_change_id": "24e2d7f8-9866-4693-960c-c77802c28246",
+      "rationale": "Cover input errors competing with failed preconditions",
+      "to_change_id": "f9271ceb-2ece-4395-9cf3-ed1cdf4fa1e9",
       "weight": 1.0
     },
     "529719e72077d7d3ff3e": {
@@ -7780,6 +7800,16 @@
       "to_change_id": "4a6203d3-8237-4b88-9025-48ba630034f6",
       "weight": 1.0
     },
+    "b612627353a5f57c6279": {
+      "author": "Codex",
+      "created_at": "2026-12-21T03:22:57.900087626+00:00",
+      "edge_id": "b612627353a5f57c6279",
+      "edge_type": "leads_to",
+      "from_change_id": "87a9dc11-ed89-4c4b-93ee-bdb935c38d7d",
+      "rationale": "Prove lost reply behavior with callback and readback evidence",
+      "to_change_id": "a2345322-dc50-494a-a86b-1a25d7990746",
+      "weight": 1.0
+    },
     "b62c1582e2e3a0ddbafd": {
       "author": "Codex",
       "created_at": "2026-12-20T22:09:32.307194105+00:00",
@@ -7968,6 +7998,16 @@
       "from_change_id": "6a012755-3ab4-438c-8d53-91fda03c0090",
       "rationale": "The host owns dispatch and message delivery",
       "to_change_id": "1e506739-457e-4f9f-85df-5b332cc9b2a4",
+      "weight": 1.0
+    },
+    "be139b1a2f3edb9a236e": {
+      "author": "Codex",
+      "created_at": "2026-12-21T03:22:58.908732354+00:00",
+      "edge_id": "be139b1a2f3edb9a236e",
+      "edge_type": "leads_to",
+      "from_change_id": "f536fbdc-75ad-4f01-a44c-274bffdff7fa",
+      "rationale": "Compare observable behavior before and after extracting the matcher",
+      "to_change_id": "24e2d7f8-9866-4693-960c-c77802c28246",
       "weight": 1.0
     },
     "be6f25b65550508c894a": {
@@ -12778,6 +12818,20 @@
       "status": "completed",
       "title": "Lift direct self-recursive locals with stable captures",
       "updated_at": "2026-12-20T08:09:27.365841558+00:00"
+    },
+    "24e2d7f8-9866-4693-960c-c77802c28246": {
+      "author": "Codex",
+      "change_id": "24e2d7f8-9866-4693-960c-c77802c28246",
+      "created_at": "2026-12-21T03:22:58.571911745+00:00",
+      "description": "Both HTTP suites passed 20 tests with 199 order requests per build. Seven adapter tests and six Cowboy tests passed including 1056 paired responses. Used cached dependencies, explicitly loaded current upstream reference after detecting a stale BEAM, and rebuilt the replacement Plug dependency. No full release rerun.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "2cb74b4e35fcef7c31cc651fd22afa1c172a9a9b"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Interpreter and generated tests agree on 187 cases and live order tests pass",
+      "updated_at": "2026-12-21T03:22:59.033692008+00:00"
     },
     "257b584e-cd75-4cb2-9f45-f9044685fbd6": {
       "author": "Codex",
@@ -18511,9 +18565,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Cover lost replies for conditional DELETE and recreation with stale validators",
-      "updated_at": "2026-12-21T03:18:44.667414280+00:00"
+      "updated_at": "2026-12-21T03:22:58.045375940+00:00"
     },
     "87e30e2c-4ae5-4030-88c4-d3c1a849f341": {
       "author": "Codex",
@@ -20142,6 +20196,20 @@
       "status": "pending",
       "title": "Check strong If-Match inside every order compare-and-swap attempt",
       "updated_at": "2026-12-21T00:31:44.694074273+00:00"
+    },
+    "a2345322-dc50-494a-a86b-1a25d7990746": {
+      "author": "Codex",
+      "change_id": "a2345322-dc50-494a-a86b-1a25d7990746",
+      "created_at": "2026-12-21T03:22:57.748953156+00:00",
+      "description": "Fourteen extra OTP requests per Plug build. The callback reported success before the proxy dropped the reply. Replay returned 404 while absent, 412 after identical recreation, then a read preserved the replacement validator.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "c8f64fddd2a549219fed2fe9cb922cae5899b76b"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Lost DELETE acknowledgements survived both direct and overridden replays",
+      "updated_at": "2026-12-21T03:22:58.183798553+00:00"
     },
     "a26e87dd-284f-4aa5-984a-b57290e33d76": {
       "author": "Codex",
@@ -24728,6 +24796,19 @@
       "title": "Exercise JSON and parser recovery with a persistent Cowboy client",
       "updated_at": "2026-12-20T18:10:48.819218058+00:00"
     },
+    "f536fbdc-75ad-4f01-a44c-274bffdff7fa": {
+      "author": "Codex",
+      "change_id": "f536fbdc-75ad-4f01-a44c-274bffdff7fa",
+      "created_at": "2026-12-21T03:22:58.305299996+00:00",
+      "description": "Evaluate If-Match and If-None-Match against the same nullable ETag on each attempt. Keep ETS compare-and-swap in the store and a separate reference implementation for differential tests.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Move the two order validator decisions into the Temper middleware",
+      "updated_at": "2026-12-21T03:22:58.305299996+00:00"
+    },
     "f5ba2640-04d5-4fcb-bea6-5d501705d37e": {
       "author": "Codex",
       "change_id": "f5ba2640-04d5-4fcb-bea6-5d501705d37e",
@@ -24989,6 +25070,19 @@
       "status": "completed",
       "title": "Keep Debugger format, dispatch order and Markdown layout in Temper",
       "updated_at": "2026-12-20T12:46:08.150898049+00:00"
+    },
+    "f9271ceb-2ece-4395-9cf3-ed1cdf4fa1e9": {
+      "author": "Codex",
+      "change_id": "f9271ceb-2ece-4395-9cf3-ed1cdf4fa1e9",
+      "created_at": "2026-12-21T03:22:59.159676708+00:00",
+      "description": "Compare malformed forms, missing notes, stale tags and unsupported methods with follow-up reads. Verify callback execution at the parser boundary.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Check conditional write precedence when validation and matching both fail",
+      "updated_at": "2026-12-21T03:22:59.159676708+00:00"
     },
     "f9321a0e-f2e9-42fe-879c-8235d8935849": {
       "author": "Codex",
