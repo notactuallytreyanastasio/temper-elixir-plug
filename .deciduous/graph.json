@@ -70,6 +70,16 @@
       "to_change_id": "2494257c-0289-4a5d-90a0-a1add4e7b430",
       "weight": 1.0
     },
+    "026a424ddf62e9f8b114": {
+      "author": "Codex",
+      "created_at": "2026-12-21T08:20:00.883727998+00:00",
+      "edge_id": "026a424ddf62e9f8b114",
+      "edge_type": "leads_to",
+      "from_change_id": "3e8c3f10-831f-49e6-bcbe-6f4957f0311e",
+      "rationale": "Verify upstream independently while the replacement is still pending",
+      "to_change_id": "dbaee793-4de8-41f7-b315-98016bf6c48c",
+      "weight": 1.0
+    },
     "029c1dee64a0e79154ec": {
       "author": "Codex",
       "created_at": "2026-12-20T10:48:57.116729979+00:00",
@@ -25164,6 +25174,20 @@
       "status": "completed",
       "title": "Formatter uses about 20 percent fewer reductions for hinted 1 KiB keys",
       "updated_at": "2026-12-20T16:36:50.757304232+00:00"
+    },
+    "dbaee793-4de8-41f7-b315-98016bf6c48c": {
+      "author": "Codex",
+      "change_id": "dbaee793-4de8-41f7-b315-98016bf6c48c",
+      "created_at": "2026-12-21T08:20:00.504941298+00:00",
+      "description": "Upstream Plug 1.18.1 ran 24 tests with zero failures, seed 599593. The 281 order requests include 172 generated calls. Competing edits converged on one winner and retrying a lost deletion preserved the identical replacement. Thread availability briefly recovered with a single scheduler and a subreaper. The replacement and network reruns remain pending, with only seven spare threads during two subsequent capacity checks.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "7703821e6d002da5ab8ecc397a004bf19922dd85"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "All 24 upstream Plug client tests pass on Cowboy",
+      "updated_at": "2026-12-21T08:20:01.166099927+00:00"
     },
     "dc270e78-8bc9-4b93-ad5a-87550d032d37": {
       "author": "Codex",
