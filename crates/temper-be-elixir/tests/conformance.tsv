@@ -70,8 +70,8 @@ regex-match	pass
 regex-zero-advance	pass
 types-date	pass
 types-json-syntax-tree	pass
-types-netresponse	New
-types-netresponse-not-found	std/net.type NetRequest.send()
+types-netresponse	pass
+types-netresponse-not-found	pass
 classes	pass
 nullables	pass
 generics	pass

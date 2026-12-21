@@ -112,6 +112,7 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
     imports.libraries = libraries::link(&p, &names, &mut imports, &root)?;
     let identity = state::Identity::analyze(&p);
     let mut text = String::new();
+    let mut network = false;
     for lib in &imports.libraries {
         text.push_str(&format!("unless Code.ensure_loaded?({}), do: Code.require_file(\"../../{}/lib/main.ex\", __DIR__)\n", lib.root, lib.name));
     }
@@ -229,6 +230,10 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
                 text.push_str(&generator.dependency(module)?);
             }
             text.push('\n');
+            network |= generator
+                .helpers
+                .borrow()
+                .contains(include_str!("net.ex").trim_end());
             imports.register_types(&p, module, &alias, &names)?;
             if effects.public_state {
                 imports.state_modules.insert(alias.clone());
@@ -261,6 +266,11 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
                     &p.library.version,
                     host.as_ref(),
                     generator.extends_protocol_in_tests(),
+                    network
+                        || generator
+                            .helpers
+                            .borrow()
+                            .contains(include_str!("net.ex").trim_end()),
                     &imports.libraries,
                 ),
             },

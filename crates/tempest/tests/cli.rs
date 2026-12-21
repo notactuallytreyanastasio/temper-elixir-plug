@@ -3886,6 +3886,40 @@ console.log(/(?z=b)(?m=c)(?z=a)?/.find("bc").groups["z"].value);
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_net_invalid_requests_break_without_a_std_package() {
+    if temper_be_testkit::tool("ELIXIR", "elixir").is_none() {
+        return temper_be_testkit::missing("elixir");
+    }
+    let source = r#"
+let { NetRequest } = import("std/net");
+async { (): GeneratorResult<Empty> extends GeneratorFn =>
+  do {
+    await new NetRequest("not a URL").send();
+    console.log("unexpected response");
+  } orelse console.log("invalid URL");
+  let request = new NetRequest("http://127.0.0.1/");
+  request.post("a", "text/plain\r\ninvalid");
+  do {
+    await request.send();
+    console.log("unexpected response");
+  } orelse console.log("invalid content type");
+}
+"#;
+    with_library("elixir-net", &[("main.temper", source)], |dir| {
+        let (code, _, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_eq!(code, 0, "{err}");
+        let root = Path::new(dir).join("temper.out/elixir");
+        assert!(!root.join("std").exists());
+        let project = fs::read_to_string(root.join("a/mix.exs")).unwrap();
+        assert!(project.contains(":inets") && project.contains(":ssl"));
+        let (code, out, err) = tempest(&["run", "-w", dir, "-b", "elixir", "--library", "a"]);
+        assert_eq!(code, 0, "{err}");
+        assert_eq!(out, "invalid URL\ninvalid content type\n");
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_dates_match_temper_at_calendar_and_integer_boundaries() {
     if temper_be_testkit::tool("ELIXIR", "elixir").is_none() {
         return temper_be_testkit::missing("elixir");

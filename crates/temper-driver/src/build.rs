@@ -132,7 +132,7 @@ fn needs_elixir_std_package(p: &Program) -> bool {
         p.name(library.decl) == "std"
             && p.decls.ids().any(|d| {
                 p.decls.get(d).owner == library.decl
-                    && !matches!(p.name(d), "testing" | "json" | "temporal" | "regex")
+                    && !matches!(p.name(d), "testing" | "json" | "temporal" | "regex" | "net")
             })
     })
 }
@@ -200,7 +200,7 @@ pub fn build(
         }
         // std's output beside the libraries, which their tests and
         // imports of std's modules need, as `temper.out/BACKEND/std`, as
-        // Kotlin's. Elixir emits ExUnit, JSON, date and regex helpers directly, so a
+        // Kotlin's. Elixir emits ExUnit, JSON, date, HTTP and regex helpers directly, so a
         // consumer of those modules only needs the naming interface.
         if let Some(std) = &std
             && (backend.name != "elixir"

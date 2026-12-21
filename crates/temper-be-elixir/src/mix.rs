@@ -10,6 +10,7 @@ pub fn project(
     version: &str,
     host: Option<&crate::bindings::HostModule>,
     late_protocols: bool,
+    network: bool,
     libraries: &[crate::libraries::Library],
 ) -> String {
     // The validated module alias is ASCII. Prefix applications to avoid
@@ -57,7 +58,10 @@ pub fn project(
     if host.is_some_and(|h| h.needs_crypto) {
         applications.push(":crypto");
     }
-    if host.is_some_and(|h| h.needs_ssl) {
+    if network {
+        applications.push(":inets");
+    }
+    if network || host.is_some_and(|h| h.needs_ssl) {
         applications.push(":ssl");
     }
     if host.is_some_and(|h| h.debugger) {

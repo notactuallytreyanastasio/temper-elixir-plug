@@ -326,6 +326,9 @@ impl Effects {
                 generator.qname(target).as_str(),
                 "core.type SafeGenerator.nextSafe()"
                     | "core.async()"
+                    | "std/net.type NetRequest.constructor()"
+                    | "std/net.type NetRequest.post()"
+                    | "std/net.type NetRequest.send()"
                     | "core.awakeUpon()"
                     | "core.getPromiseResultSync()"
                     | "core.type PromiseBuilder.constructor()"

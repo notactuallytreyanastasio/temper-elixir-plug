@@ -1512,13 +1512,25 @@ end"#
     // declarations and discarded expressions are safe without a local join.
     fn expression_prefix(&self, stmts: Kids) -> bool {
         let nodes = &self.p.nodes;
-        nodes.list(stmts).iter().all(|&stmt| match nodes.get(stmt) {
+        nodes
+            .list(stmts)
+            .iter()
+            .all(|&stmt| self.prefix_statement(stmt))
+    }
+
+    fn prefix_statement(&self, stmt: NodeId) -> bool {
+        match self.p.nodes.get(stmt) {
             Node::Let { .. } | Node::ExprStatement { .. } => true,
             Node::Assign { local, .. } => self.threaded && self.effects.cells.contains(&local),
             Node::Return { .. } => self.threaded,
             Node::Block { stmts } => self.expression_prefix(stmts),
+            // An await in a protected conditional moves its dispatch into
+            // the recovery expression. Only heap writes can cross this join.
+            Node::If { then, els, .. } if self.threaded => {
+                self.prefix_statement(then) && els.is_none_or(|arm| self.prefix_statement(arm))
+            }
             _ => false,
-        })
+        }
     }
 
     fn render(&self, id: NodeId, lines: &mut Vec<String>) -> Code {
@@ -1799,6 +1811,17 @@ end"#
             }
             New { ctor, .. } if self.qname(ctor).starts_with("std/json.") => {
                 Err(self.unsupported(id, self.qname(ctor)))
+            }
+            New { ctor, args, .. }
+                if self.qname(ctor) == "std/net.type NetRequest.constructor()"
+                    && let [url] = self.p.nodes.list(args) =>
+            {
+                self.helpers.borrow_mut().insert("defp temper_request(state, url) do\n  key = make_ref()\n  {key, Elixir.Map.put(state, key, {url, nil})}\nend");
+                Ok(format!(
+                    "temper_request({}, {})",
+                    self.heap,
+                    self.eval(*url, lines)?
+                ))
             }
             New { ctor, .. } if self.qname(ctor) == "core.type PromiseBuilder.constructor()" => {
                 self.helpers.borrow_mut().insert("defp temper_builder(state) do\n  key = make_ref()\n  {{:builder, key}, Elixir.Map.put(state, key, {:pending, :queue.new()})}\nend");
@@ -2270,6 +2293,37 @@ end"#
                             ":broken".into()
                         };
                         Ok(format!("temper_resolve({}, {builder}, {value})", self.heap))
+                    }
+                    ("std/net.type NetRequest.post()", [body, mime]) => {
+                        self.helpers.borrow_mut().insert("defp temper_post(state, key, body, mime) do\n  {url, _} = Elixir.Map.fetch!(state, key)\n  {nil, %{state | key => {url, {body, mime}}}}\nend");
+                        let request = self.eval(receiver, lines)?;
+                        let body = self.eval(*body, lines)?;
+                        let mime = self.eval(*mime, lines)?;
+                        Ok(format!(
+                            "temper_post({}, {request}, {body}, {mime})",
+                            self.heap
+                        ))
+                    }
+                    ("std/net.type NetRequest.send()", []) => {
+                        self.helpers.borrow_mut().extend([
+                            include_str!("net.ex").trim_end(),
+                            include_str!("async.ex").trim_end(),
+                            include_str!("resolve.ex").trim_end(),
+                        ]);
+                        Ok(format!(
+                            "temper_send({}, {})",
+                            self.heap,
+                            self.eval(receiver, lines)?
+                        ))
+                    }
+                    ("std/net.type NetResponse.get status()", []) => {
+                        Ok(format!("elem({}, 0)", self.eval(receiver, lines)?))
+                    }
+                    ("std/net.type NetResponse.get contentType()", []) => {
+                        Ok(format!("elem({}, 1)", self.eval(receiver, lines)?))
+                    }
+                    ("std/net.type NetResponse.get bodyContent()", []) => {
+                        Ok(format!("elem({}, 2)", self.eval(receiver, lines)?))
                     }
                     ("core.type SafeGenerator.nextSafe()", []) => {
                         self.helpers.borrow_mut().insert("defp temper_next_safe(state, {step, initial} = generator) do\n  step.(generator, Elixir.Map.merge(initial, state))\nend");
