@@ -204,13 +204,14 @@ archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
 loads the compiled middleware application and runs its 188 generated tests
 plus five [connected order client checks](order_client_cases.exs),
-six [response delivery checks](order_delivery_cases.exs),
+seven [response delivery checks](order_delivery_cases.exs),
 one [idempotency key check](key_policy_cases.exs),
 three [order search checks](order_search_cases.exs),
 four [order form checks](order_form_cases.exs),
 one [order submission check](order_submission_cases.exs),
 eight [order state checks](order_book_cases.exs),
 two [generated conditional order tests](order_client/conditions.test.temper),
+two [generated chunk sequencing tests](order_client/exports.test.temper),
 one [generated response counter test](order_client/responses.test.temper),
 three [attachment lifecycle checks](order_attachment_cases.exs),
 four [job actor checks](order_actor_cases.exs),
@@ -251,8 +252,8 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 192 tests include the same five order client checks, six response delivery checks, one idempotency key check,
-three order search checks, four order form checks, one order submission check, eight order state checks, two generated conditional order tests, one generated response counter test, three attachment lifecycle checks, four job actor checks, two request pipeline checks,
+status overrides for 418 and 998. Its 195 tests include the same five order client checks, seven response delivery checks, one idempotency key check,
+three order search checks, four order form checks, one order submission check, eight order state checks, two generated conditional order tests, two generated chunk sequencing tests, one generated response counter test, three attachment lifecycle checks, four job actor checks, two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
 four route pipeline checks, five catalog checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, three session commit checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
@@ -2447,14 +2448,43 @@ signatures in each profile.
 | `file` | `send_file/3` | 200 and the entire file |
 | `tail` | `send_file/5` | 206 and `80 02 03` from offset three |
 | `range` | `send_file/5` | 206 and `ff 01 80` from offset one |
-| `chunks` | `send_chunked/2` then the supplied writer | 200 and two binary chunks |
+| `chunks` | `send_chunked/2` then `chunk/2` for each part | 200 and two binary chunks |
 | Unknown mode | `send_resp/3` | 404 and `unknown export` |
 
-The [Elixir harness](order_delivery_inputs.exs) supplies the binary chunk
-writer. The [upstream comparison](order_reference.ex) selects the Plug
-operations independently. Six direct GET and HEAD cases cover ordinary
+The [Elixir harness](order_delivery_inputs.exs) supplies binary iodata,
+the native reply constructors and predicates, and a single `chunk/2`
+operation. Temper sequences the writes and stops at the first error.
+The [upstream comparison](order_reference.ex) uses `Enum.reduce_while/3`
+and calls Plug directly. Six direct GET and HEAD cases cover ordinary
 responses, tails and unknown modes. Non-file cases receive a missing path
 and a writer that fails if invoked in the adapter tests.
+
+The [chunk adapter](chunk_transport.exs) records the exact iodata for
+each write. Fourteen GET and HEAD inputs cover no chunks, nested empty
+chunks, acknowledgements without a new connection, successful writes and
+rejections on writes one through three. Empty iodata reaches no adapter.
+On rejection the caller gets the original `{:error, reason}` including
+binary details. No later write occurs. The owner receives exactly one
+notification when the stream starts.
+
+The generated loop passes each reply to the next iteration.
+
+```elixir
+  def write_export_chunks(current, [], _, _), do: current
+
+  def write_export_chunks(current, [step | steps], halted, invoke) do
+    if halted.(current) do
+      current
+    else
+      write_export_chunks(invoke.(current, step), steps, halted, invoke)
+    end
+  end
+```
+
+Four additional requests per listener and implementation exercise empty
+and mixed streams over GET and HEAD. The mixed stream includes non-UTF-8
+bytes and a list with a binary tail. GET returns all six bytes in order.
+HEAD and the empty stream return no bytes.
 
 **Why specify a length for the last record?** Plug.Test reads to EOF
 with `send_file/4`. Six additional adapter checks compare offsets 0, 3 and
@@ -2526,7 +2556,7 @@ notifications. This makes the ordering deterministic without sleeps.
 | Other request and sender | Neither receives a sent notification or response | Neither receives a sent notification or response |
 | Caller | Returned connection keeps the other owner and the callback's status and headers | Raises `ArgumentError` |
 
-All 58 adapter inputs run in both side-by-side consumers and the packaged
+All 72 adapter inputs run in both side-by-side consumers and the packaged
 replacement. The eight successful swaps also run over Cowboy. The hook
 supplies a test adapter, but the original socket still receives the
 response. GET receives `callback` for ordinary sends and the original
@@ -2534,8 +2564,8 @@ binary bytes for chunks, files and ranges. HEAD receives no body.
 Ranges retain status 206 and the other sends use 201.
 
 Each of the eight combinations of listener adapter, protocol and TLS
-setting receives 44 requests per implementation. Across upstream Plug,
-generated host and native builds this adds **1,056 live responses**,
+setting receives 48 requests per implementation. Across upstream Plug,
+generated host and native builds this adds **1,152 live responses**,
 separate from the order gate counts above.
 
 ### Order search over Cowboy
