@@ -5,6 +5,10 @@ fixture=$(cd "$(dirname "$0")" && pwd)
 export TEMPER_MIDDLEWARE="$(cd "$1/temper.out/elixir/middleware" && pwd)"
 export SOURCES="$(cd "$2" && pwd)"
 transport=$(cd "$3" && pwd)
+unset TEMPER_NET_CLIENT
+if [ "$#" -ge 4 ]; then
+    export TEMPER_NET_CLIENT="$(cd "$4" && pwd)"
+fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 cd "$work"
@@ -43,7 +47,13 @@ defmodule Transport.MixProject do
       end
 
     deps = [{:plug_cowboy, path: "plug_cowboy"}, {:plug, path: middleware, override: true}]
-    [app: :transport, version: "0.1.0", deps: deps ++ apps ++ erlang]
+    client =
+      case System.get_env("TEMPER_NET_CLIENT") do
+        nil -> []
+        path -> [{:temper_client, path: path}]
+      end
+
+    [app: :transport, version: "0.1.0", deps: deps ++ apps ++ erlang ++ client]
   end
 end
 MIX
@@ -53,4 +63,7 @@ mix compile --warnings-as-errors
 export PLUG_TMPDIR="$work/uploads"
 mkdir "$PLUG_TMPDIR"
 export COWBOY_TRANSPORT="$work/_build/prod/lib"
+if [ -n "${TEMPER_NET_CLIENT:-}" ]; then
+    mix run --no-compile "$fixture/net_client.exs"
+fi
 mix run --no-compile "$fixture/cowboy_mix.exs" replacement

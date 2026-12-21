@@ -1,0 +1,23 @@
+let { NetRequest, NetResponse } = import("std/net");
+
+export let exchange(url: String): Promise<String> {
+  let result = new PromiseBuilder<String>();
+  let req = new NetRequest(url);
+  let alias = req;
+  let get = req.send();
+  alias.post("name=Jos%C3%A9", "application/x-www-form-urlencoded");
+  let post = req.send();
+  req.post("too late", "text/plain");
+  async { (): GeneratorResult<Empty> extends GeneratorFn =>
+    do {
+      let first: NetResponse = await get;
+      let one = (await first.bodyContent) ?? "none";
+      let second: NetResponse = await post;
+      let two = (await second.bodyContent) ?? "none";
+      let again = (await second.bodyContent) ?? "none";
+      let mime = second.contentType ?? "none";
+      result.complete("${first.status} ${one} / ${second.status} ${mime} ${two} ${again}");
+    } orelse result.breakPromise();
+  }
+  result.promise
+}

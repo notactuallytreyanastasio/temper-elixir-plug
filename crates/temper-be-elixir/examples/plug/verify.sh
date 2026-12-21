@@ -101,6 +101,16 @@ mkdir "$ORDER_WIRE_TRACES"
         erlc -I "$app/include" -pa "$app/ebin" -o "$app/ebin" "$app"/src/*.erl
     done
     elixirc -o plug_cowboy/ebin plug_cowboy/lib/plug/cowboy.ex plug_cowboy/lib/plug/cowboy/*.ex
+    # Build the Temper client independently of the Plug server.
+    mkdir -p client/src
+    cp "$fixture/net_client.temper" client/src/
+    echo '    export let name = "client";' > client/src/config.temper.md
+    "${TEMPER:-temper}" build -w "$work/client" -b elixir
+    (
+        cd client/temper.out/elixir/client
+        HEX_OFFLINE=1 mix compile --warnings-as-errors
+        elixir -r lib/main.ex "$fixture/net_client.exs"
+    )
     elixir "$fixture/cowboy_http.exs"
     elixir "$fixture/cowboy_http.exs" reference
 )
@@ -164,7 +174,7 @@ elixir native_parser_profile.exs "$work/connection" connection
 elixir native_parser_profile.exs "$work/replacement" replacement
 "${TEMPER:-temper}" build -w "$work/replacement" -b elixir
 ./isolated_mix.sh "$work/replacement" "$work" "$work/transport" "$work/plug-1.18.1"
-./cowboy_mix.sh "$work/replacement" "$work" "$work/transport"
+./cowboy_mix.sh "$work/replacement" "$work" "$work/transport" "$work/transport/client/temper.out/elixir/client"
 # Keep host dependencies out of the native Mix build and its export report.
 (
     unset ERL_LIBS

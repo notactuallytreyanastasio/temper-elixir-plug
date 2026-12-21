@@ -19,6 +19,17 @@ portable library in `lib/main.ex` runs independently. The default `lib/bindings.
 requires Plug. The native fixture also supports an isolated Mix consumer. The script also works in a project
 that has already loaded and configured Plug 1.18.1.
 
+## Generated HTTP client
+
+The [Temper client](net_client.temper) sends two requests from a shared
+builder. [Cowboy](net_client.exs) runs a Plug pipeline with the URL-encoded
+parser. The GET returns 404. The form POST returns 201 and the decoded name
+José, even though the client changes the builder again before polling.
+Additional checks cover repeated reads, missing content type, invalid
+UTF-8, a malformed URL, a closed listener and an unrelated caller message.
+The pinned verification script runs the same client against upstream Plug
+and the generated replacement.
+
 ## Mix and pinned integration checks
 
 Run `./verify.sh` after building to reproduce the Linux CI checks.
