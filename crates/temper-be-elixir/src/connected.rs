@@ -1,6 +1,6 @@
 //! Remove selected reference bodies before analysis. A host callback can
 //! have completely different dependencies and effects from its fallback.
-use temper_tmpl::{Builder, DeclId, DeclKind, Module, Node, Program, host};
+use temper_tmpl::{Builder, DeclId, DeclKind, Module, Node, Program, TypeId, host};
 
 pub fn lower(p: &Program) -> Option<Program> {
     let mut replacements = vec![];
@@ -43,6 +43,7 @@ pub fn call(
     module: &Module,
     decl: DeclId,
     arguments: &[String],
+    immutable_method: bool,
 ) -> Result<String, String> {
     let owner = p.decls.get(decl).owner;
     let name = if p.decls.get(owner).kind == DeclKind::Class {
@@ -64,6 +65,36 @@ pub fn call(
         .ok_or_else(|| {
             format!("Elixir host implementation required for @connected {name}: expected {path}")
         })?;
+    if let Some(spec) = implementation.strip_prefix("Temper.Interop.binary_entry(") {
+        let field = spec
+            .strip_prefix(':')
+            .and_then(|s| s.strip_suffix(')'))
+            .filter(|s| {
+                s.len() <= 255
+                    && s.starts_with(|c: char| c.is_ascii_lowercase())
+                    && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+            })
+            .ok_or_else(|| {
+                format!("{path}: expected binary_entry(:field) with a literal field name")
+            })?;
+        let [receiver, key] = arguments else {
+            return Err(format!("{path}: expected receiver and one key"));
+        };
+        if !immutable_method
+            || !p.signature(decl).is_some_and(|sig| {
+                sig.params == [TypeId::STRING]
+                    && p.types.nullable_of(TypeId::STRING) == Some(sig.result)
+            })
+        {
+            return Err(format!(
+                "{path}: binary_entry requires an immutable (String): String? method"
+            ));
+        }
+        // Pin the dynamic key. Unfetched fields and nested form values are not text.
+        return Ok(format!(
+            "case {receiver}.{field} do\n  %{{^{key} => text}} when is_binary(text) -> text\n  _ -> nil\nend"
+        ));
+    }
     let values = arguments.join(", ");
     // Only a plain remote capture can become a direct call. Leave other
     // expressions, including captures with placeholders, to Elixir.

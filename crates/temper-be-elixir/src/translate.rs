@@ -446,7 +446,7 @@ impl Generator<'_> {
                     let args = self.parameters(params, visibility != "defp")?.join(", ");
                     let values = self.parameters(params, false)?;
                     let name = self.names.get(decl);
-                    let call = crate::connected::call(self.p, self.current, decl, &values)?;
+                    let call = crate::connected::call(self.p, self.current, decl, &values, false)?;
                     defs.push(format!(
                         "{visibility} {name}({args}) do\n{}\nend",
                         indent(&call)

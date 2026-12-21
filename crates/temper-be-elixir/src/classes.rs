@@ -477,7 +477,7 @@ impl Generator<'_> {
             if mutable {
                 args.insert(0, "state".into());
             }
-            let call = crate::connected::call(p, self.current, decl, &inputs)?;
+            let call = crate::connected::call(p, self.current, decl, &inputs, !ctor && !mutable)?;
             let body = match (ctor, mutable) {
                 (true, true) => format!(
                     "value = {call}\nid = make_ref()\n{{%__MODULE__{{temper_id: id}}, {map}Map.put(state, id, value)}}"
