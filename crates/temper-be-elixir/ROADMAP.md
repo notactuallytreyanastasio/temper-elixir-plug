@@ -18,6 +18,10 @@ for each architectural decision.
 
 ## Next Plug work
 
+The frontend preserves concrete signatures on uncalled host-only exports.
+The [alias test](tests/connected_aliases.py) calls a generated
+`(String): String` function from Elixir without an internal Temper use.
+
 [Connected aliases](README.md#connected-functions) select namespaced and
 canonical Plug modules without rewriting Elixir expressions. The Mix
 consumer adds 24 search and 15 multipart inputs to the six Cowboy tests

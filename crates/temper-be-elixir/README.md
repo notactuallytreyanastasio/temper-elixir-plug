@@ -107,6 +107,19 @@ names, so strings and comments remain intact. Use capitalized ASCII
 module segments without an `Elixir.` prefix. The compiler checks the
 names and emits fully qualified targets in sorted alias order.
 
+A host-only export needs no caller in Temper. For example, the declaration
+`@connected export let direct(input: String): String;` paired with
+`&String.upcase/1` in `_connected/direct.ex` produces this public wrapper.
+
+```elixir
+def direct(input) do
+  String.upcase(input)
+end
+```
+
+The [alias regression](tests/connected_aliases.py) exercises a concrete
+signature by calling the generated API directly from Elixir.
+
 A host file can also contain an anonymous function. The
 [shared fixture](../temper-funtests/cases/functions/connected/connected.temper.md)
 uses `fn i, j, bonus -> sum_of3(i, j, bonus || 0) end` to call a
