@@ -2040,6 +2040,16 @@
       "to_change_id": "ac30db05-0d48-4e17-943b-ee4a039fc33f",
       "weight": 1.0
     },
+    "3274eb2ee638a4f8d104": {
+      "author": "Codex",
+      "created_at": "2026-12-21T02:52:49.830162286+00:00",
+      "edge_id": "3274eb2ee638a4f8d104",
+      "edge_type": "leads_to",
+      "from_change_id": "89c19ba6-f1c9-43ff-998c-934178e70c33",
+      "rationale": "Verified captures, anonymous functions and canonical uploads",
+      "to_change_id": "1a29f182-7670-4bab-803a-10c3c52fa9fd",
+      "weight": 1.0
+    },
     "32ddcf25c4086a59c00e": {
       "author": "Codex",
       "created_at": "2026-12-20T06:30:02.474074650+00:00",
@@ -3568,6 +3578,16 @@
       "from_change_id": "e7c4175e-3de9-480a-9ee5-a3065ab4c619",
       "rationale": "General host interop is a way to replace specialized adapter glue while reducing conformance gaps.",
       "to_change_id": "1ece80b9-4c03-481b-83af-a8cf9de3c217",
+      "weight": 1.0
+    },
+    "551f8efc6ea9da62781e": {
+      "author": "Codex",
+      "created_at": "2026-12-21T02:52:49.486017882+00:00",
+      "edge_id": "551f8efc6ea9da62781e",
+      "edge_type": "leads_to",
+      "from_change_id": "7ab36dfd-5306-4b39-a89d-c9a2f73294e8",
+      "rationale": "Let Elixir resolve the selected module and its children",
+      "to_change_id": "89c19ba6-f1c9-43ff-998c-934178e70c33",
       "weight": 1.0
     },
     "552345b6262d0f7d6097": {
@@ -8490,6 +8510,16 @@
       "to_change_id": "e1d3f0c7-597a-4029-a9c5-9b8634a8f478",
       "weight": 1.0
     },
+    "cf597218a4a366ef7c58": {
+      "author": "Codex",
+      "created_at": "2026-12-21T02:52:50.574108877+00:00",
+      "edge_id": "cf597218a4a366ef7c58",
+      "edge_type": "leads_to",
+      "from_change_id": "1a29f182-7670-4bab-803a-10c3c52fa9fd",
+      "rationale": "Concrete host declarations should be checked independently of aliases",
+      "to_change_id": "680f3842-75f2-4c5f-a561-8f475cba0b1b",
+      "weight": 1.0
+    },
     "cf708257e4b91908c25a": {
       "author": "Codex",
       "created_at": "2026-12-20T17:34:37.602420145+00:00",
@@ -11818,6 +11848,20 @@
       "status": "completed",
       "title": "Verify legacy imports and complete the Plug.Test export surface",
       "updated_at": "2026-12-20T09:35:30.520420368+00:00"
+    },
+    "1a29f182-7670-4bab-803a-10c3c52fa9fd": {
+      "author": "Codex",
+      "change_id": "1a29f182-7670-4bab-803a-10c3c52fa9fd",
+      "created_at": "2026-12-21T02:52:49.657953724+00:00",
+      "description": "17 namespaced tests, 19 packaged HTTP tests and eight downstream tests passed, including 24 canonical search and 15 multipart inputs. Alias and binary entry probes plus backend Clippy passed. Local process pressure required a low-process launcher for the Mix steps. Full conformance not rerun.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "7a5a948de716229ef45f825c664c9d0fc60fff77"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Both Plug namespaces compiled the same order sources and passed search and multipart cases",
+      "updated_at": "2026-12-21T02:52:50.220773552+00:00"
     },
     "1b0d483f-5f1c-4581-ba1e-994607738fa4": {
       "author": "Codex",
@@ -16242,6 +16286,19 @@
       "title": "Port Plug.Conn assignment and private data operations with native map support",
       "updated_at": "2026-12-20T00:54:41.292935303+00:00"
     },
+    "680f3842-75f2-4c5f-a561-8f475cba0b1b": {
+      "author": "Codex",
+      "change_id": "680f3842-75f2-4c5f-a561-8f475cba0b1b",
+      "created_at": "2026-12-21T02:52:50.403647980+00:00",
+      "description": "In tests/connected_aliases.py replacing direct<C>(input: C): String with direct(input: String): String failed before alias validation with an expression of unknown type at line one. Isolate the frontend case, verify other backends, and add a regression for concrete host calls.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Investigate lowering of concrete bodiless connected function signatures",
+      "updated_at": "2026-12-21T02:52:50.403647980+00:00"
+    },
     "68256259-0ac4-480b-97df-22878ea99cdf": {
       "author": "Codex",
       "change_id": "68256259-0ac4-480b-97df-22878ea99cdf",
@@ -17376,9 +17433,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Remove handwritten connection module rewrites from packaged order client compilation",
-      "updated_at": "2026-12-21T02:46:18.333417171+00:00"
+      "updated_at": "2026-12-21T02:52:50.021296593+00:00"
     },
     "7b0825ff-621b-4ffd-bffe-1a0cf0c8e03b": {
       "author": "Codex",
@@ -18258,6 +18315,19 @@
       "status": "completed",
       "title": "Run 116 selected connection tests with generated adapter queries",
       "updated_at": "2026-12-20T02:07:41.115028353+00:00"
+    },
+    "89c19ba6-f1c9-43ff-998c-934178e70c33": {
+      "author": "Codex",
+      "change_id": "89c19ba6-f1c9-43ff-998c-934178e70c33",
+      "created_at": "2026-12-21T02:52:49.331507296+00:00",
+      "description": "Read _connected/elixir.aliases.json per Temper directory. Emit scoped Elixir aliases with absolute targets. Both Plug profiles use identical connected expressions. String literals and comments retain their text and the shell no longer edits source files.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Select connected host modules with checked lexical aliases",
+      "updated_at": "2026-12-21T02:52:49.331507296+00:00"
     },
     "8a431323-3f42-466b-9d3a-bb6ce42b158a": {
       "author": "Codex",
