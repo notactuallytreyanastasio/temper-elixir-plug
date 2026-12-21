@@ -541,6 +541,7 @@ enum Binding {
         function: String,
         action: Option<String>,
         delivery: Option<String>,
+        state_error: Option<String>,
         cookie_headers: Option<String>,
         chunk: Option<ChunkPolicy>,
         unsent: Option<String>,
@@ -554,6 +555,7 @@ enum Binding {
     },
     RunBeforeSend {
         module: String,
+        state_error: Option<String>,
         states: Option<String>,
         function: String,
     },
@@ -3619,6 +3621,34 @@ end"#
             self.p.decls.supers(param).is_empty()
                 && matches!(self.p.types.get(ty), temper_tmpl::TypeData::TypeParam { decl } if decl == param)
         };
+        let check_state = |policy: &Option<String>,
+                           expected: &str,
+                           actual: &str|
+         -> Result<String, String> {
+            let Some(name) = policy else {
+                // Older manifests checked the state directly in the host.
+                return Ok(format!(
+                    r#"if {actual} != {expected} do
+  raise ArgumentError, "cannot send/change response from run_before_send callback"
+end"#
+                ));
+            };
+            let (func, _, _, sig) = exported(name)?;
+            if !matches!((self.p.decls.type_params(func), sig.params),
+                ([t], [before, after, same]) if opaque(*before, *t) && before == after
+                && self.matches_callback(*same, &[*before, *before], TypeId::BOOLEAN)
+                && self.p.types.nullable_of(TypeId::STRING) == Some(sig.result))
+            {
+                return Err(
+                    "expected state_error policy <T>(T, T, fn (T, T): Boolean): String?".into(),
+                );
+            }
+            Ok(format!(
+                "case {}.{}({expected}, {actual}, &Kernel.===/2) do\n  nil -> :ok\n  message -> raise ArgumentError, message\nend",
+                self.root,
+                self.names.get(func)
+            ))
+        };
         let parser_errors = |template: String,
                              errors: Option<&ReadErrors>,
                              policy: Option<&str>|
@@ -5834,6 +5864,7 @@ end"#
             Binding::SendResp {
                 action,
                 delivery,
+                state_error,
                 cookie_headers,
                 chunk,
                 cookie_overflow,
@@ -5946,8 +5977,10 @@ end"#
                 let traversal = self.chunk_traversal(m, chunk.as_ref())?;
                 let replies =
                     self.chunk_replies(m, chunk.as_ref().and_then(|c| c.reply.as_ref()))?;
+                let check = check_state(state_error, "expected", "ready.state")?;
                 let body = profile
                     .template(include_str!("send_resp.ex"))
+                    .replace("    CHECK_RESPONSE_STATE", &indent(&indent(&check)))
                     .replace("CHUNK_REPLIES", &replies)
                     .replace("IODATA_CLAUSES", &traversal)
                     .replace("COOKIE_HEADERS", &headers)
@@ -5965,7 +5998,11 @@ end"#
                     );
                 return Ok(("send_resp".to_owned(), 1, format!("{clauses}\n\n{body}")));
             }
-            Binding::RunBeforeSend { states, .. } => {
+            Binding::RunBeforeSend {
+                states,
+                state_error,
+                ..
+            } => {
                 if !self.callback_list(self.p.decls.type_params(decl), &sig, binding) {
                     return Err("expected <T>(List<fn (T): T>, T): T".into());
                 }
@@ -5975,13 +6012,12 @@ end"#
                     )?,
                     None => ":set, :set_file, :set_chunked".into(),
                 };
+                let check = indent(&check_state(state_error, "state", "result.state")?);
                 let body = format!(
                     r#"def {name}(%{conn_type}{{private: private}} = conn, state) when state in [{allowed}] do
   result = {target}(private[:before_send] || [], %{{conn | state: state}})
 
-  if result.state != state do
-    raise ArgumentError, "cannot send/change response from run_before_send callback"
-  end
+{check}
 
   result
 end"#

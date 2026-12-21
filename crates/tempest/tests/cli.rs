@@ -13272,6 +13272,56 @@ fn elixir_cookie_headers_require_an_enumerable_only_fold() {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_response_state_policy_checks_opaque_inputs_and_callback_shape() {
+    let source = include_str!("../../temper-be-elixir/examples/plug/src/callbacks.temper");
+    with_library("elixir-state-error", &[], |dir| {
+        let root = Path::new(dir);
+        let build = |source: &str, binding: &str| {
+            fs::write(root.join("callbacks.temper"), source).unwrap();
+            fs::write(root.join("elixir.bindings.json"), binding).unwrap();
+            tempest(&["build", "-w", dir, "-b", "elixir"])
+        };
+        let emitted =
+            || fs::read_to_string(root.join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
+        for (kind, function, args) in [
+            ("send_resp", "sendResponse", "expected, ready.state"),
+            ("run_before_send", "runCallbacks", "state, result.state"),
+        ] {
+            let binding = format!(
+                r#"[{{"kind":"{kind}","module":"Temper.Example","function":"{function}","state_error":"responseStateError"}}]"#
+            );
+            let (code, out, err) = build(source, &binding);
+            assert_eq!(code, 0, "{out}{err}");
+            let generated = emitted();
+            assert!(generated.contains(&format!(
+                "Temper.A.response_state_error({args}, &Kernel.===/2)"
+            )));
+            assert!(!generated.contains("cannot send/change response"));
+            let legacy = binding.replace(r#","state_error":"responseStateError""#, "");
+            let (code, out, err) = build(source, &legacy);
+            assert_eq!(code, 0, "{out}{err}");
+            assert!(emitted().contains("cannot send/change response"));
+
+            for signature in [
+                "(expected: T, actual: T, same: fn (T): Boolean): String? { null }",
+                "(expected: T, actual: String, same: fn (T, T): Boolean): String? { null }",
+                r#"(expected: T, actual: T, same: fn (T, T): Boolean): String { "error" }"#,
+            ] {
+                let invalid = format!("{source}\nexport let bad<T>{signature}\n");
+                let (code, out, err) =
+                    build(&invalid, &binding.replace("responseStateError", "bad"));
+                assert_ne!(code, 0);
+                assert!(
+                    format!("{out}{err}").contains("expected state_error policy"),
+                    "{out}{err}"
+                );
+            }
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_compiles_delivery_modes_only_for_matching_adapter_contracts() {
     let source = include_str!("../../temper-be-elixir/examples/plug/src/callbacks.temper");
     let binding = r#"[{"kind":"send_resp","module":"Temper.Example","function":"sendResponse","delivery":"deliveryMode"}]"#;

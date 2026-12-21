@@ -30,9 +30,7 @@ defp deliver_response(
        file_range \\ nil
      ) do
   deliver = fn ready ->
-    if ready.state != expected do
-      raise ArgumentError, "cannot send/change response from run_before_send callback"
-    end
+    CHECK_RESPONSE_STATE
 
     headers =
       COOKIE_HEADERS
