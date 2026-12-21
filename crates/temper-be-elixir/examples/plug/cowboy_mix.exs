@@ -22,3 +22,45 @@ for {app, module} <- [
 end
 
 Code.require_file("cowboy_http.exs", __DIR__)
+
+if System.get_env("TEMPER_NET_CLIENT") do
+  defmodule PackagedOrdersTest do
+    use ExUnit.Case
+
+    test "canonical query parsing preserves decoded text and failures" do
+      for {query, status, body} <- Consumer.OrderSearchInputs.cases() do
+        conn = Plug.Test.conn(:get, "/search?" <> query)
+
+        try do
+          sent = Temper.Orders.search_orders(conn)
+          assert {^status, _, ^body} = Plug.Test.sent_resp(sent)
+          assert sent.halted == (status != 200)
+        rescue
+          error in Plug.Conn.InvalidQueryError ->
+            assert status in [400, 414]
+            assert error.plug_status == status
+            assert body in ["invalid query", "query too long"]
+        end
+      end
+    end
+
+    test "canonical uploads preserve binary responses and filename headers" do
+      for {media, data, status, body, name, _} <- Consumer.OrderAttachments.cases() do
+        conn =
+          Plug.Test.conn(:post, "/attachment?file=query", data)
+          |> Plug.Conn.put_req_header("content-type", media)
+
+        try do
+          sent = Temper.Orders.attachment(conn)
+          assert {^status, _, ^body} = Plug.Test.sent_resp(sent)
+          expected = if name, do: [Base.url_encode64(name, padding: false)], else: []
+          assert Plug.Conn.get_resp_header(sent, "x-upload-name") == expected
+        rescue
+          error in [Plug.Parsers.BadEncodingError, Plug.Parsers.RequestTooLargeError] ->
+            assert status in [400, 413]
+            assert error.plug_status == status
+        end
+      end
+    end
+  end
+end
