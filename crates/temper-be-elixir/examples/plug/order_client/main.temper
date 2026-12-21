@@ -28,3 +28,14 @@ export let auditOrder<C>(conn: C, label: String): C {
 export let searchOrders<C>(conn: C): C { search<C>(conn) }
 
 export let previewNote<C>(conn: C): C { preview<C>(conn) }
+
+// An outer plug may already have fetched the query or parsed the form.
+export let previewAfterQuery<C>(conn: C): C {
+  let fetched = new Connection<C>(conn).fetchQuery(256);
+  preview<C>(fetched)
+}
+
+export let previewAfterForm<C>(conn: C): C {
+  let parsed = new Connection<C>(conn).parseForm(256, 256);
+  preview<C>(parsed)
+}

@@ -3,7 +3,9 @@ Code.require_file("order_form_inputs.exs", __DIR__)
 defmodule Consumer.OrderFormTest do
   use ExUnit.Case, async: true
 
-  defp run({client, api, orders}, {method, media, query, body}, path, existing) do
+  alias Consumer.OrderFormInputs, as: Inputs
+
+  defp run({client, api, orders}, {method, media, query, body}, path, existing, stage, read) do
     request = client.conn(method, "/notes?" <> query, body)
 
     input =
@@ -23,7 +25,7 @@ defmodule Consumer.OrderFormTest do
       )
 
     try do
-      orders.preview_note(conn)
+      Inputs.preview(orders, conn, stage)
     rescue
       error ->
         refute_received {^ref, _, _}
@@ -37,7 +39,11 @@ defmodule Consumer.OrderFormTest do
         assert {status, params} === {sent.status, sent.params}
         assert sent.path_params === path
         {:ok, remaining, _} = api.read_body(sent)
-        consumed = method in ~w(POST PUT PATCH DELETE) and media != nil
+
+        consumed =
+          read == :consumed or
+            (read == :auto and method in ~w(POST PUT PATCH DELETE) and media != nil)
+
         assert remaining == if(consumed, do: "", else: body)
         {client.sent_resp(sent), sent.halted, params, sent.body_params, sent.query_params}
     end
@@ -47,11 +53,26 @@ defmodule Consumer.OrderFormTest do
     compare({"POST", "application/x-www-form-urlencoded", query, body}, path, existing)
   end
 
-  defp compare(request, path, existing) do
-    actual = run({Temper.Plug.Test, Temper.Plug.Conn, Temper.Orders}, request, path, existing)
+  defp compare(request, path, existing, stage \\ nil, read \\ :auto) do
+    actual =
+      run(
+        {Temper.Plug.Test, Temper.Plug.Conn, Temper.Orders},
+        request,
+        path,
+        existing,
+        stage,
+        read
+      )
 
     assert actual ===
-             run({Plug.Test, Plug.Conn, Consumer.OrderReference}, request, path, existing)
+             run(
+               {Plug.Test, Plug.Conn, Consumer.OrderReference},
+               request,
+               path,
+               existing,
+               stage,
+               read
+             )
 
     actual
   end
@@ -73,6 +94,22 @@ defmodule Consumer.OrderFormTest do
         _ ->
           expected = if method == "HEAD", do: "", else: message
           assert {{^status, _, ^expected}, halted, %{"id" => "42"}, _, _} = result
+          assert halted == (status != 200)
+      end
+    end
+  end
+
+  test "outer parsers and supplied maps preserve precedence and unread bytes" do
+    for {stage, media, query, body, status, message, read} <- Inputs.cached_cases() do
+      result = compare({"POST", media, query, body}, %{"id" => "42"}, nil, stage, read)
+
+      case read do
+        :error ->
+          type = if message == "invalid form", do: "BadEncodingError", else: "InvalidQueryError"
+          assert {:error, ^type, ^status, _} = result
+
+        _ ->
+          assert {{^status, _, ^message}, halted, %{"id" => "42"}, _, _} = result
           assert halted == (status != 200)
       end
     end

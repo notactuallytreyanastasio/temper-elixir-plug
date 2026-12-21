@@ -23,6 +23,52 @@ defmodule Consumer.OrderFormInputs do
     posts ++ methods
   end
 
+  def cached_cases do
+    long = String.duplicate("x", 60)
+    large = "note=" <> long
+    limit = String.duplicate("y", 251)
+
+    [
+      {"query", @form, large, "other=1", 200, "42: " <> long, :consumed},
+      {"query", @form, large, "note=body", 200, "42: body", :consumed},
+      {"query", @form, large, "note=%FF", 400, "invalid form", :error},
+      {"query", @form, "note=" <> limit, "other=1", 200, "42: " <> limit, :consumed},
+      {"query", @form, "note=" <> limit <> "z", "note=body", 414, "query too long", :error},
+      {"form", @form, large, large, 200, "42: " <> long, :consumed},
+      {"form", @form, "note=q", "note=" <> limit, 200, "42: " <> limit, :consumed},
+      {"form", @form, "note=q", "note[]=a&note[]=b", 422, "expected text", :consumed},
+      {"form", @form, "note=q", "note=", 400, "empty note", :consumed},
+      {"form", nil, "note=q", "note=%FF", 200, "42: q", :unread},
+      {"body-map", @form, "note=q", "note=%FF", 200, "42: supplied", :unread},
+      {"body-map", "text/plain", "note=q", large, 200, "42: supplied", :unread},
+      {"body-map", @form, "note=%FF", "note=body", 400, "invalid query", :error},
+      {"body-map", @form, large, "note=body", 414, "query too long", :error},
+      {"empty-map", @form, "note=q", "note=ignored", 200, "42: q", :unread},
+      {"query-map", @form, "note=%FF", "other=1", 200, "42: cached", :consumed},
+      {"query-map", @form, large, "note=body", 200, "42: body", :consumed},
+      {"both-maps", @form, "note=%FF", "note=%FF", 200, "42: supplied", :unread}
+    ]
+  end
+
+  def preview(orders, conn, nil), do: orders.preview_note(conn)
+  def preview(orders, conn, "query"), do: orders.preview_after_query(conn)
+  def preview(orders, conn, "form"), do: orders.preview_after_form(conn)
+
+  def preview(orders, conn, stage) do
+    query = %{"note" => "cached"}
+    body = %{"id" => "supplied-id", "note" => "supplied"}
+
+    prepared =
+      case stage do
+        "body-map" -> %{conn | body_params: body}
+        "empty-map" -> %{conn | body_params: %{}}
+        "query-map" -> %{conn | query_params: query}
+        "both-maps" -> %{conn | query_params: query, body_params: body}
+      end
+
+    orders.preview_note(prepared)
+  end
+
   defp posts do
     forms = for {q, body, status, message} <- forms(), do: {@form, q, body, status, message}
 

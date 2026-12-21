@@ -23,6 +23,22 @@ defmodule Consumer.OrderReference do
     end
   end
 
+  def preview_after_query(conn) do
+    conn |> Plug.Conn.fetch_query_params(length: 256) |> preview_note()
+  end
+
+  def preview_after_form(conn) do
+    opts =
+      Plug.Parsers.init(
+        parsers: [:urlencoded],
+        length: 256,
+        read_length: 257,
+        query_string_length: 256
+      )
+
+    conn |> Plug.Parsers.call(opts) |> preview_note()
+  end
+
   def preview_note(conn) do
     opts =
       Plug.Parsers.init(
