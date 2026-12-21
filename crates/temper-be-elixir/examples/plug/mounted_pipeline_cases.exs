@@ -91,6 +91,120 @@ defmodule Consumer.MountedPipelineTest do
     end
   end
 
+  def exclude_host(host, decision) do
+    send(self(), {:ssl_event, {:exclude, host}})
+    if decision == :fail, do: raise("exclusion failed"), else: decision
+  end
+
+  def resolve_host(value) do
+    send(self(), {:ssl_event, :resolve})
+    if value == :fail, do: raise("resolution failed"), else: value
+  end
+
+  defp events(acc \\ []) do
+    receive do
+      {:ssl_event, event} -> events([event | acc])
+    after
+      0 -> Enum.reverse(acc)
+    end
+  end
+
+  defp ssl_run({_, test, api, ssl}, host, scheme, options) do
+    input = test.conn(:post, "http://internal.example/upload/a%2Fb?x=a+b&x=%20")
+    request = %{input | req_headers: [{"x-forwarded-host", host}, {"x-forwarded-proto", scheme}]}
+
+    pending =
+      api.register_before_send(request, fn conn ->
+        send(self(), {:ssl_event, {:send, conn.status}})
+        conn
+      end)
+
+    opts = ssl.init([rewrite_on: @rules, log: false, expires: 60] ++ options)
+
+    result =
+      try do
+        ssl.call(pending, opts)
+      rescue
+        e in RuntimeError -> {:error, e.message}
+      end
+
+    case result do
+      %{halted: true} ->
+        assert_received {:plug_conn, :sent}
+        assert {307, fields, ""} = test.sent_resp(request)
+        refute List.keymember?(fields, "strict-transport-security", 0)
+        {"location", url} = List.keyfind(fields, "location", 0)
+        {:redirect, url, events()}
+
+      other ->
+        refute_received {:plug_conn, :sent}
+        assert_raise RuntimeError, ~r/no sent response/, fn -> test.sent_resp(request) end
+
+        case other do
+          {:error, message} ->
+            {:error, message, events()}
+
+          %{host: ^host, halted: false} ->
+            {:continue, api.get_resp_header(other, "strict-transport-security"), events()}
+        end
+    end
+  end
+
+  defp ssl_compare(host, scheme, options) do
+    expected = ssl_run(@reference, host, scheme, options)
+    assert ssl_run(@generated, host, scheme, options) === expected
+    expected
+  end
+
+  test "SSL exclusions compare the rewritten host exactly before HSTS or redirection" do
+    for {host, options, excluded} <- [
+          {"localhost", [], true},
+          {"localhost", [exclude: []], false},
+          {"localhost", [exclude: [:localhost, nil, 0]], false},
+          {"localhost", [exclude: [nil, :other, "localhost", 1]], true},
+          {"shop.example", [exclude: ["internal.example", "SHOP.example"]], false},
+          {"SHOP.example", [exclude: ["SHOP.example"]], true}
+        ] do
+      http = ssl_compare(host, "http", options)
+      https = ssl_compare(host, "https", options ++ [preload: true, subdomains: true])
+
+      if excluded do
+        assert http == {:continue, [], []}
+        assert https == {:continue, [], []}
+      else
+        assert http == {:redirect, "https://#{host}/upload/a%2Fb?x=a+b&x=%20", [{:send, 307}]}
+        assert https == {:continue, ["max-age=60; preload; includeSubDomains"], []}
+      end
+    end
+  end
+
+  test "exclusion and redirect callbacks stay lazy and fail before sending" do
+    host = "shop.example"
+    checked = {:exclude, host}
+
+    for {scheme, decision, resolver, outcome} <- [
+          {"http", :skip, :fail, {:continue, [], [checked]}},
+          {"https", nil, :fail, {:continue, ["max-age=60"], [checked]}},
+          {"http", :fail, :fail, {:error, "exclusion failed", [checked]}},
+          {"http", false, :fail, {:error, "resolution failed", [checked, :resolve]}},
+          {"http", false, nil,
+           {:redirect, "https://shop.example/upload/a%2Fb?x=a+b&x=%20",
+            [checked, :resolve, {:send, 307}]}},
+          {"http", false, {__MODULE__, :resolve_host, ["cdn.example:8443"]},
+           {:redirect, "https://cdn.example:8443/upload/a%2Fb?x=a+b&x=%20",
+            [checked, :resolve, :resolve, {:send, 307}]}}
+        ] do
+      opts = [
+        exclude: {__MODULE__, :exclude_host, [decision]},
+        host: {__MODULE__, :resolve_host, [resolver]}
+      ]
+
+      assert ssl_compare(host, scheme, opts) == outcome
+    end
+
+    assert ssl_compare(host, "https", hsts: false) == {:continue, [], []}
+  end
+
   @paths [
     {"/shop/v2/", []},
     {"/shop/v2/orders/a%2Fb?q=a+b&q=a%20b", ["orders", "a%2Fb"]},
