@@ -9,7 +9,31 @@ use temper_tmpl::{
 struct Shape {
     pattern: String,
     guard: String,
+    text: Vec<String>,
 }
+
+impl Shape {
+    // is_binary/1 narrows the type in guards. String.valid?/1 is only
+    // available in the body and must run before any mailbox side effects.
+    fn validated(&self, body: String, failure: &str) -> String {
+        if self.text.is_empty() {
+            return indent(&body);
+        }
+        let valid = self
+            .text
+            .iter()
+            .map(|var| format!("Elixir.String.valid?({var})"))
+            .collect::<Vec<_>>()
+            .join(" and ");
+        indent(&format!(
+            "if {valid} do\n{}\nelse\n{}\nend",
+            indent(&body),
+            indent(failure)
+        ))
+    }
+}
+
+const INVALID_TEXT: &str = r#"raise Elixir.ArgumentError, "invalid UTF-8 in actor payload""#;
 
 impl Generator<'_> {
     pub(super) fn actors(&self, m: &Module) -> Result<Vec<String>, String> {
@@ -53,6 +77,7 @@ impl Generator<'_> {
         }
         let mut fields = vec![];
         let mut guards = vec![];
+        let mut text = vec![];
         for &item in self.p.nodes.list(members) {
             let Node::Field { decl } = self.p.nodes.get(item) else {
                 continue;
@@ -82,12 +107,19 @@ impl Generator<'_> {
                     "is_integer({var}) and {var} in -9223372036854775808..9223372036854775807"
                 ),
                 TypeId::BOOLEAN => format!("is_boolean({var})"),
+                TypeId::STRING => {
+                    text.push(var.clone());
+                    format!("is_binary({var})")
+                }
                 _ => {
-                    return Err(self.unsupported(item, "actor field outside Int, Int64 or Boolean"));
+                    return Err(
+                        self.unsupported(item, "actor field outside Int, Int64, Boolean or String")
+                    );
                 }
             });
         }
         Ok(Shape {
+            text,
             pattern: format!("%{}{{{}}}", self.names.get(class), fields.join(", ")),
             guard: if guards.is_empty() {
                 String::new()
@@ -131,7 +163,8 @@ impl Generator<'_> {
         {
             return Err(invalid());
         }
-        let Shape { pattern, guard } = self.shape(id, state, members)?;
+        let initial = self.shape(id, state, members)?;
+        let Shape { pattern, guard, .. } = &initial;
         let name = self.names.get(state);
         let handle = self.names.get(method);
         let server = format!("{}GenServer", self.module_prefix("GenServer"));
@@ -145,19 +178,25 @@ impl Generator<'_> {
             if !self.implements(decl, tag) {
                 continue;
             }
-            let Shape { pattern, guard } = self.shape(item, decl, members)?;
+            let message = self.shape(item, decl, members)?;
+            let Shape { pattern, guard, .. } = &message;
             let checks = guard.replacen(" when ", " and ", 1);
             requests.push(format!(
                 r#"def request({{pid, token}}, {pattern} = message)
-    when is_pid(pid) and is_reference(token){checks},
-    do: enqueue(pid, {{token, message}})"#
+    when is_pid(pid) and is_reference(token){checks} do
+{enqueue}
+end"#,
+                enqueue = message.validated("enqueue(pid, {token, message})".into(), INVALID_TEXT),
             ));
             handlers.push(format!(
                 r#"defp dispatch({{{{owner, sender, _}} = controls, %{name}{{}} = state}}, {{token, {pattern} = message}})
     when (token == owner or token == sender){checks} do
-  next = {name}.{handle}(state, message)
-  {{:reply, next, {{controls, next}}}}
-end"#
+{dispatch}
+end"#,
+                dispatch = message.validated(
+                    format!("next = {name}.{handle}(state, message)\n{{:reply, next, {{controls, next}}}}"),
+                    "{:reply, {:error, :rejected}, {controls, state}}",
+                ),
             ));
         }
         if requests.is_empty() {
@@ -165,17 +204,40 @@ end"#
         }
         let requests = requests.join("\n\n");
         let handlers = handlers.join("\n\n");
+        let start = initial.validated(
+            format!(
+                r#"token = make_ref()
+{{:ok, pid}} = {server}.start(__MODULE__, {{nil, token, initial}})
+{{pid, token}}"#
+            ),
+            INVALID_TEXT,
+        );
+        let named = initial.validated(
+            format!("{system}.start_child(__MODULE__, key, initial)"),
+            INVALID_TEXT,
+        );
+        let init = initial.validated(
+            format!(
+                r#"sender = make_ref()
+registration = if is_nil(key), do: :ok, else: {system}.register(__MODULE__, key, sender)
+
+case registration do
+  :ok -> {{:ok, {{{{owner, sender, key}}, initial}}}}
+  {{:stop, reason}} -> {{:stop, reason}}
+end"#
+            ),
+            "{:stop, :invalid_utf8}",
+        );
         let body = format!(
             r#"use {server}, restart: :temporary
 
 def start({pattern} = initial){guard} do
-  token = make_ref()
-  {{:ok, pid}} = {server}.start(__MODULE__, {{nil, token, initial}})
-  {{pid, token}}
+{start}
 end
 
-def start_named(key, {pattern} = initial) when is_binary(key){extra},
-  do: {system}.start_child(__MODULE__, key, initial)
+def start_named(key, {pattern} = initial) when is_binary(key){extra} do
+{named}
+end
 
 @doc false
 def start_link({{key, owner, initial}}) when is_binary(key) and is_reference(owner),
@@ -215,13 +277,7 @@ end
 
 @impl true
 def init({{key, owner, {pattern} = initial}}) when is_reference(owner){extra} do
-  sender = make_ref()
-  registration = if is_nil(key), do: :ok, else: {system}.register(__MODULE__, key, sender)
-
-  case registration do
-    :ok -> {{:ok, {{{{owner, sender, key}}, initial}}}}
-    {{:stop, reason}} -> {{:stop, reason}}
-  end
+{init}
 end
 
 @impl true
