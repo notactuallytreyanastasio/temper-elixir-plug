@@ -3160,6 +3160,16 @@
       "to_change_id": "0059a874-9ae8-4798-a3da-0ccff148e9fb",
       "weight": 1.0
     },
+    "474567cae1c10809448f": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:14:56.985381402+00:00",
+      "edge_id": "474567cae1c10809448f",
+      "edge_type": "leads_to",
+      "from_change_id": "46d82bfb-ee13-4d9e-a649-6247547a21cf",
+      "rationale": "Recorded adapter effects and independently compared HTTP bodies and headers",
+      "to_change_id": "7fdf58ff-85f7-4231-b73b-ef75a60175b9",
+      "weight": 1.0
+    },
     "4747a21eb035aa71955c": {
       "author": "Codex",
       "created_at": "2026-12-20T06:30:02.202722230+00:00",
@@ -6800,6 +6810,16 @@
       "to_change_id": "3ce58f90-433c-485b-a33e-c59389a7165a",
       "weight": 1.0
     },
+    "9b1332defbbae3ca867c": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:14:57.544385254+00:00",
+      "edge_id": "9b1332defbbae3ca867c",
+      "edge_type": "leads_to",
+      "from_change_id": "7fdf58ff-85f7-4231-b73b-ef75a60175b9",
+      "rationale": "No further writes does not prove no further production when all inputs are prepared up front.",
+      "to_change_id": "13513f21-af3a-46d9-b3ae-a375591a09d2",
+      "weight": 1.0
+    },
     "9b4e839a2c660fc2db03": {
       "author": "Codex",
       "created_at": "2026-12-21T02:29:55.048613641+00:00",
@@ -8128,6 +8148,16 @@
       "from_change_id": "eb99e03b-059d-413b-8603-ba2cd204a1ad",
       "rationale": "Extend the explicit-state and private-value distinction to collection builders",
       "to_change_id": "34413da2-4a14-41bb-bbe2-4d9591aa96e9",
+      "weight": 1.0
+    },
+    "bca882a3c189342a8012": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:14:56.684948148+00:00",
+      "edge_id": "bca882a3c189342a8012",
+      "edge_type": "leads_to",
+      "from_change_id": "bc4b7f23-56d0-440c-a2fa-947a696c2e17",
+      "rationale": "Move sequencing out of the two-write Elixir closure without coercing bytes into text",
+      "to_change_id": "46d82bfb-ee13-4d9e-a649-6247547a21cf",
       "weight": 1.0
     },
     "bcd5d4ebf0a29bd7159e": {
@@ -11960,6 +11990,19 @@
       "title": "Match all 13 lines of object-literal output and verify consolidated dispatch",
       "updated_at": "2026-12-20T20:11:57.513541367+00:00"
     },
+    "13513f21-af3a-46d9-b3ae-a375591a09d2": {
+      "author": "Codex",
+      "change_id": "13513f21-af3a-46d9-b3ae-a375591a09d2",
+      "created_at": "2026-12-21T04:14:57.409914857+00:00",
+      "description": "The order exporter currently receives a materialized list. Connect the existing lazy Temper stream policy or a reusable equivalent to an order producer. Compare producer pulls, errors and cleanup against an independent Plug implementation, including a mid-stream client cancellation.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Exercise a demand-driven order export that stops producing data after a failed write",
+      "updated_at": "2026-12-21T04:14:57.409914857+00:00"
+    },
     "13673664-6def-415a-83c3-482d23a22b46": {
       "author": "Codex",
       "change_id": "13673664-6def-415a-83c3-482d23a22b46",
@@ -14905,6 +14948,19 @@
       "status": "completed",
       "title": "Check live request size limits across partial reads",
       "updated_at": "2026-12-21T00:20:15.851662747+00:00"
+    },
+    "46d82bfb-ee13-4d9e-a649-6247547a21cf": {
+      "author": "Codex",
+      "change_id": "46d82bfb-ee13-4d9e-a649-6247547a21cf",
+      "created_at": "2026-12-21T04:14:56.545088859+00:00",
+      "description": "Temper owns the order of writes and returns the first failed reply unchanged. Keep native binary iodata and error terms opaque. Supply one chunk operation, an ok constructor and an error predicate. Check the generated loop against a separate Plug reduce_while reference.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Thread opaque Plug chunk replies through a portable Temper loop",
+      "updated_at": "2026-12-21T04:14:56.545088859+00:00"
     },
     "46e0f934-c763-4486-8c1a-48faffefe833": {
       "author": "Robert  Grayson",
@@ -18457,6 +18513,20 @@
       "status": "completed",
       "title": "Match 324 profile requests over Cowboy across three builds",
       "updated_at": "2026-12-20T20:59:53.753832413+00:00"
+    },
+    "7fdf58ff-85f7-4231-b73b-ef75a60175b9": {
+      "author": "Codex",
+      "change_id": "7fdf58ff-85f7-4231-b73b-ef75a60175b9",
+      "created_at": "2026-12-21T04:14:56.847914349+00:00",
+      "description": "Five interpreter tests passed. Host and native each passed 23 connected, generated and streaming tests plus three Cowboy checks. Replacement Mix passed 15 checks. Rejections at every nonempty write preserved binary error detail, issued no later writes and notified once. Live GET and HEAD verified successful empty and mixed bodies over HTTP/1.1 and HTTP/2 with and without TLS. Used cached pinned dependencies. Full release suite pending.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "5a79dabea8ab8fbc756f88cd7a224b0004982587"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verified 72 adapter inputs and 1152 live delivery responses including empty and mixed streams",
+      "updated_at": "2026-12-21T04:14:57.270474943+00:00"
     },
     "8009e227-8a20-471e-bbba-fba3eb6b32b3": {
       "author": "Codex",
@@ -22074,9 +22144,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Thread binary chunks and adapter errors through the Temper order exporter",
-      "updated_at": "2026-12-21T04:11:16.998999218+00:00"
+      "updated_at": "2026-12-21T04:14:57.116912920+00:00"
     },
     "bceee111-17a6-42b7-bf9f-a2595f83b0eb": {
       "author": "Codex",
