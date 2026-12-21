@@ -45,6 +45,20 @@ fn directory(module: &Module) -> String {
     }
 }
 
+fn mapped_type(path: &str, text: &str, parameter: &str) -> Result<String, String> {
+    let types: std::collections::BTreeMap<String, String> =
+        serde_json::from_str(text).map_err(|err| format!("{path}: {err}"))?;
+    let target = types
+        .get(parameter)
+        .filter(|target| {
+            types.len() == 1
+                && crate::bindings::alias_name(target)
+                && target.split('.').next() != Some("Elixir")
+        })
+        .ok_or_else(|| format!("{path}: expected a module name for {parameter}"))?;
+    Ok(format!("Elixir.{target}.t()"))
+}
+
 impl crate::translate::Generator<'_> {
     // Preserve an unconstrained parameter passed through as the result.
     // A concrete host implementation may restrict it to a named module's t().
@@ -80,20 +94,10 @@ impl crate::translate::Generator<'_> {
                     "{path}: expected one unbounded type parameter shared by input and result"
                 ));
             }
-            return Ok(self.connected_spec(decl, name).unwrap_or_default());
+            return Ok(self.connected_spec(decl, name, None).unwrap_or_default());
         };
         let (ty, constraint) = if let Some(file) = file {
-            let types: std::collections::BTreeMap<String, String> =
-                serde_json::from_str(&file.text).map_err(|err| format!("{path}: {err}"))?;
-            let target = types
-                .get(parameter)
-                .filter(|target| {
-                    types.len() == 1
-                        && crate::bindings::alias_name(target)
-                        && target.split('.').next() != Some("Elixir")
-                })
-                .ok_or_else(|| format!("{path}: expected a module name for {parameter}"))?;
-            (format!("Elixir.{target}.t()"), "")
+            (mapped_type(&path, &file.text, parameter)?, "")
         } else {
             ("t".to_owned(), " when t: var")
         };
@@ -115,25 +119,89 @@ impl crate::translate::Generator<'_> {
         ))
     }
 
+    // A connected constructor normally has an opaque host result. Only
+    // identity captures let us tie the stored value to its input type.
+    pub(super) fn connected_wrapper(
+        &self,
+        class: DeclId,
+        mutable: bool,
+        members: &[temper_tmpl::NodeId],
+    ) -> Result<Option<(TypeId, String)>, String> {
+        let base = format!("{}/{}", directory(self.current), self.p.name(class));
+        let path = format!("{base}.types.json");
+        let files = &self.p.host.files;
+        let Some(file) = files.iter().find(|file| file.path == path) else {
+            return Ok(None);
+        };
+        let [param] = self.p.decls.type_params(class) else {
+            return Err(format!("{path}: expected one class type parameter"));
+        };
+        let ty = self.p.decls.get(*param).ty;
+        let ctor = members.iter().find_map(|&id| match self.p.nodes.get(id) {
+            Node::Method { decl, .. } | Node::AbstractMethod { decl, .. }
+                if self.p.decls.get(decl).kind == DeclKind::Constructor =>
+            {
+                self.p.signature(decl)
+            }
+            _ => None,
+        });
+        let implementation = format!("{base}/constructor.ex");
+        if mutable
+            || !self.p.decls.supers(*param).is_empty()
+            || !ctor.is_some_and(|s| s.params == [ty])
+            || !files
+                .iter()
+                .any(|f| f.path == implementation && f.text.trim() == "&Elixir.Function.identity/1")
+        {
+            return Err(format!(
+                "{path}: expected an immutable unbounded wrapper with a single type parameter input and &Elixir.Function.identity/1"
+            ));
+        }
+        Ok(Some((
+            ty,
+            mapped_type(&path, &file.text, self.p.name(*param))?,
+        )))
+    }
+
     // Only use for plain host calls. Mutable class wrappers also receive
     // and return a state map that the Temper signature doesn't describe.
-    pub(super) fn connected_spec(&self, decl: DeclId, name: &str) -> Option<String> {
+    pub(super) fn connected_spec(
+        &self,
+        decl: DeclId,
+        name: &str,
+        wrapper: Option<&(TypeId, String)>,
+    ) -> Option<String> {
         let sig = self.p.signature(decl)?;
         if sig.bubbles || sig.optional.contains(&true) {
             return None;
         }
         let kind = self.p.decls.get(decl).kind;
+        let receiver = if wrapper.is_some() {
+            "t()"
+        } else {
+            "%__MODULE__{}"
+        };
+        let value = |ty| match wrapper {
+            Some((param, target)) if ty == *param => Some(target.clone()),
+            _ => self.host_type(ty),
+        };
         let mut args = Vec::new();
         if kind == DeclKind::Method {
-            args.push("%__MODULE__{}".to_owned());
+            args.push(receiver.to_owned());
         }
         for &ty in sig.params {
-            args.push(self.host_type(ty)?);
+            if let Some((param, target)) = wrapper
+                && self.matches_callback(ty, &[*param], *param)
+            {
+                args.push(format!("({target} -> {target})"));
+            } else {
+                args.push(value(ty)?);
+            }
         }
         let result = if kind == DeclKind::Constructor {
-            "%__MODULE__{}".to_owned()
+            receiver.to_owned()
         } else {
-            self.host_type(sig.result)?
+            value(sig.result)?
         };
         Some(format!("@spec {name}({}) :: {result}\n", args.join(", ")))
     }

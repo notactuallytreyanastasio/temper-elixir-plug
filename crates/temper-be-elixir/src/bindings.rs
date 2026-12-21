@@ -3110,7 +3110,7 @@ end"#
         (!sig.bubbles && !sig.optional.contains(&true)).then_some(sig)
     }
 
-    fn matches_callback(&self, ty: TypeId, args: &[TypeId], result: TypeId) -> bool {
+    pub(super) fn matches_callback(&self, ty: TypeId, args: &[TypeId], result: TypeId) -> bool {
         self.host_callback(ty)
             .is_some_and(|f| f.params == args && f.result == result)
     }

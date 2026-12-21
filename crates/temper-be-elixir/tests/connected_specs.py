@@ -23,6 +23,15 @@ export let choose<T>(left: T, right: T, first: Boolean): T;
 @connected
 export let unknown<T>(items: List<T>): Boolean;
 @connected
+export class Box<T>(private value: T) {
+  public mapValue(cb: fn(T): T): T;
+  public testValue(cb: fn(T): Boolean): Boolean;
+}
+@connected
+export class Mutable<T>(private var value: T) {
+  public read(): T;
+}
+@connected
 export class Label(private value: String) {
   public text(enabled: Boolean): String?;
 }
@@ -39,6 +48,11 @@ export class Counter(private var value: Int) {
         "append": "fn data, text -> %{data | text: data.text <> text} end",
         "choose": "fn left, right, first -> if first, do: left, else: right end",
         "unknown": "fn items -> items == [] end",
+        "Box/constructor": "fn data -> data end",
+        "Box/mapValue": "fn value, cb -> cb.(value) end",
+        "Box/testValue": "fn value, cb -> cb.(value) end",
+        "Mutable/constructor": "&Elixir.Function.identity/1",
+        "Mutable/read": "fn value -> {value, value} end",
         "Label/constructor": "&Function.identity/1",
         "Label/text": "fn value, enabled -> if enabled, do: value end",
         "Counter/constructor": "&Function.identity/1",
@@ -50,6 +64,10 @@ export class Counter(private var value: Int) {
 
     command = [os.environ.get("TEMPER", "temper"), "build", "-w", str(root), "-b", "elixir"]
     for name, binding in [
+        ("Label", '{"C":"Example"}'),
+        ("Mutable", '{"T":"Example"}'),
+        ("Box", '{"T":"Example"}'),
+        ("Box", '{"X":"Example"}'),
         ("upper", '{"C":"Example"}'),
         ("unknown", '{"T":"Example"}'),
         ("append", '{"T":"Example"}'),
@@ -61,6 +79,9 @@ export class Counter(private var value: Int) {
         run = subprocess.run(command, capture_output=True, text=True, timeout=30)
         assert run.returncode and path.name in run.stderr, run
         path.unlink()
+        if name == "Box":
+            (root / "_connected/Box/constructor.ex").write_text("&Elixir.Function.identity/1\n")
+    (root / "_connected/Box.types.json").write_text('{"T":"Example.Data"}')
     (root / "_connected/append.types.json").write_text('{"C":"Example.Data"}')
     subprocess.run(command, check=True, timeout=30)
     module = root / "temper.out/elixir/contracts/lib/main.ex"
@@ -72,7 +93,7 @@ defmodule Example.Data do
 end
 
 alias Temper.Contracts
-alias Temper.Contracts.{Counter, Label}
+alias Temper.Contracts.{Box, Counter, Label}
 
 specs =
   for {module, beam} <- Code.compile_file(hd(System.argv())), into: %{} do
@@ -96,12 +117,19 @@ specs =
   "text(%Temper.Contracts.Label{value: term()}, boolean()) :: binary() | nil"
 ] = Map.fetch!(specs, Label)
 [] = Map.fetch!(specs, Counter)
+[
+  "map_value(t(), (Example.Data.t() -> Example.Data.t())) :: Example.Data.t()",
+  "new(Example.Data.t()) :: t()"
+] = Map.fetch!(specs, Box)
 
 "CAFÉ" = Contracts.upper("café")
 42 = Contracts.count()
 [{"a", nil}, {"b", 3}] = Contracts.entries([{"a", nil}, {"b", 3}])
 data = struct!(Example.Data)
 %{text: "ok"} = Contracts.append(data, "ok")
+box = Box.new(data)
+%{text: "mapped"} = Box.map_value(box, &Contracts.append(&1, "mapped"))
+true = Box.test_value(box, &(&1.text == ""))
 %{text: ""} = data
 :second = Contracts.choose(:first, :second, false)
 :ok = Contracts.identity(:ok)

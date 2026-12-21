@@ -423,6 +423,15 @@ impl Generator<'_> {
             (false, false) => ":value",
         };
         let mut defs = vec![format!("defstruct [{keys}]")];
+        let wrapper = self.connected_wrapper(class, mutable, members)?;
+        if let Some((_, target)) = &wrapper {
+            let id = if identity {
+                "temper_id: reference(), "
+            } else {
+                ""
+            };
+            defs.push(format!("@type t :: %__MODULE__{{{id}value: {target}}}"));
+        }
         let mut paths = HashSet::new();
         let map = self.module_prefix("Map");
         for &id in members {
@@ -498,7 +507,8 @@ impl Generator<'_> {
             let visibility = self.member_visibility(decl);
             let name = self.member_name(decl);
             let spec = if !mutable && visibility == "def" {
-                self.connected_spec(decl, &name).unwrap_or_default()
+                self.connected_spec(decl, &name, wrapper.as_ref())
+                    .unwrap_or_default()
             } else {
                 String::new()
             };
