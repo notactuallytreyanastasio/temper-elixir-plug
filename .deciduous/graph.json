@@ -20,6 +20,16 @@
       "to_change_id": "1719be4e-98a6-40cf-9ea7-d0edb23e698b",
       "weight": 1.0
     },
+    "006a40d01e74041da9b7": {
+      "author": "Codex",
+      "created_at": "2026-12-21T08:39:50.159886062+00:00",
+      "edge_id": "006a40d01e74041da9b7",
+      "edge_type": "leads_to",
+      "from_change_id": "0b221516-05c9-4c18-9474-4cb65d4953fe",
+      "rationale": "Extend observable failure tests from HTTP clients to job actors",
+      "to_change_id": "4222a3f0-ff02-44a0-a384-87dd64408296",
+      "weight": 1.0
+    },
     "0104d7ef7273a01536a4": {
       "author": "Codex",
       "created_at": "2026-12-20T06:03:06.843720475+00:00",
@@ -2498,6 +2508,16 @@
       "from_change_id": "e5571764-d7b5-4bf9-a1de-193a326dd12c",
       "rationale": "Observe callback order and configuration priority",
       "to_change_id": "37835876-c29b-4fa8-898c-4af2e7717313",
+      "weight": 1.0
+    },
+    "384786e22a67800ae1fc": {
+      "author": "Codex",
+      "created_at": "2026-12-21T08:39:50.929948686+00:00",
+      "edge_id": "384786e22a67800ae1fc",
+      "edge_type": "leads_to",
+      "from_change_id": "acadd398-a3a7-4a4e-95d3-fb0a9af93efc",
+      "rationale": "Exclude stale consumer modules from the test VM",
+      "to_change_id": "b02a5ebc-c451-42f1-985d-3d4e37d0fb76",
       "weight": 1.0
     },
     "3852a4dd55752659e761": {
@@ -6268,6 +6288,16 @@
       "from_change_id": "83ef492f-5208-4e9b-be55-8d222e355513",
       "rationale": "The default charset applies only to put_resp_content_type/2",
       "to_change_id": "b3507ad6-2524-4b44-b287-9cc828ad90eb",
+      "weight": 1.0
+    },
+    "881f9aeb6b8434a10ee9": {
+      "author": "Codex",
+      "created_at": "2026-12-21T08:39:50.530467547+00:00",
+      "edge_id": "881f9aeb6b8434a10ee9",
+      "edge_type": "leads_to",
+      "from_change_id": "4222a3f0-ff02-44a0-a384-87dd64408296",
+      "rationale": "Track runtime behavior separately from successful code generation",
+      "to_change_id": "acadd398-a3a7-4a4e-95d3-fb0a9af93efc",
       "weight": 1.0
     },
     "88296062557572d8fb0a": {
@@ -15602,6 +15632,19 @@
       "title": "Split CSRF request, host matching and response policy from connection and token operations",
       "updated_at": "2026-12-20T12:40:16.548960132+00:00"
     },
+    "4222a3f0-ff02-44a0-a384-87dd64408296": {
+      "author": "Codex",
+      "change_id": "4222a3f0-ff02-44a0-a384-87dd64408296",
+      "created_at": "2026-12-21T08:39:49.949190901+00:00",
+      "description": "Use a suspended worker and same-sender casts for close and timeout ordering. Have eight separate callers confirm they sent their requests before killing a worker. Check that another upload finishes, late replies disappear and stale controls cannot affect a replacement. Preserve pure state transitions separately in Temper.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Exercise opt-in job actors with queued requests and explicit ordering barriers",
+      "updated_at": "2026-12-21T08:39:49.949190901+00:00"
+    },
     "42323c26-9629-420e-93e8-065bdaebfd04": {
       "author": "Codex",
       "change_id": "42323c26-9629-420e-93e8-065bdaebfd04",
@@ -22509,6 +22552,20 @@
       "title": "Recover linear reductions only for private accumulator updates and discarded literal filters",
       "updated_at": "2026-12-20T01:15:33.794920833+00:00"
     },
+    "acadd398-a3a7-4a4e-95d3-fb0a9af93efc": {
+      "author": "Codex",
+      "change_id": "acadd398-a3a7-4a4e-95d3-fb0a9af93efc",
+      "created_at": "2026-12-21T08:39:50.360654037+00:00",
+      "description": "Interpreter passed 8/8. Host and native generation produced the same test source. Seven actor tests passed with the cached Orders module, but two generated chunk tests failed because that module did not have write_export_chunks/5. Fresh builds export it. An isolated BEAM rerun is pending thread capacity.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "adb9379f2d0612f65b732e182852ec72e043eefe"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Portable order tests pass and the prior job actor passes all seven OTP tests",
+      "updated_at": "2026-12-21T08:39:50.360654037+00:00"
+    },
     "acd43456-51dc-4e6b-bef7-77afb0ff7c7e": {
       "author": "Codex",
       "change_id": "acd43456-51dc-4e6b-bef7-77afb0ff7c7e",
@@ -22701,6 +22758,19 @@
       "status": "pending",
       "title": "Return the initialized state map for modules with public scalar state",
       "updated_at": "2026-12-21T01:01:24.127913705+00:00"
+    },
+    "b02a5ebc-c451-42f1-985d-3d4e37d0fb76": {
+      "author": "Codex",
+      "change_id": "b02a5ebc-c451-42f1-985d-3d4e37d0fb76",
+      "created_at": "2026-12-21T08:39:50.704945624+00:00",
+      "description": "Use only dependency ebin paths from the host and native Mix builds, excluding the cached consumer. Run both generated main_test.exs and order_actor_cases.exs for 15 tests per profile. Recheck full Mix totals separately.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Run fresh order tests with isolated host and native dependency paths",
+      "updated_at": "2026-12-21T08:39:50.704945624+00:00"
     },
     "b0431ff5-e441-40be-9b49-960c97f60a51": {
       "author": "Codex",
