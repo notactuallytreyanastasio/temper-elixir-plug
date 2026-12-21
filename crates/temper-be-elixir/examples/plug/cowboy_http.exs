@@ -484,7 +484,7 @@ defmodule CowboyHTTPTest do
     end
 
     test "an interrupted upload replies using the last successful adapter state" do
-      opts = asset_options()
+      opts = asset_options(asset_dir())
 
       for {reason, status} <- [timeout: 408, closed: 400] do
         conn =
@@ -545,9 +545,10 @@ defmodule CowboyHTTPTest do
     for adapter <- @adapters do
       ref = make_ref()
       opts = [ref: ref, ip: @localhost, port: 0, transport_options: [num_acceptors: 2]]
+      dir = if @canonical, do: asset_dir()
       router_opts =
         if @canonical do
-          asset_options() ++ profile_options() ++ item_options()
+          asset_options(dir) ++ profile_options() ++ item_options()
         else
           name = "order-" <> Base.url_encode64(:crypto.strong_rand_bytes(12))
           file = Path.join(System.tmp_dir!(), name)
@@ -630,6 +631,7 @@ defmodule CowboyHTTPTest do
           for cases <- [
                 asset_cases(),
                 Consumer.StaticRangeInputs.validators(),
+                Consumer.StaticRangeInputs.deployments(dir),
                 byte_cases(),
                 catalog_cases(),
                 conditional_cases()
@@ -1647,7 +1649,7 @@ defmodule CowboyHTTPTest do
   @asset :binary.copy(:erlang.list_to_binary(Enum.to_list(0..255)), 72)
   @compressed :zlib.gzip(@asset)
 
-  defp asset_options do
+  defp asset_dir do
     dir =
       Path.join(
         System.tmp_dir!(),
@@ -1656,6 +1658,10 @@ defmodule CowboyHTTPTest do
 
     File.mkdir!(dir)
     on_exit(fn -> File.rm_rf!(dir) end)
+    dir
+  end
+
+  defp asset_options(dir) do
     Consumer.StaticRangeInputs.install(dir)
     File.write!(Path.join(dir, "sample.bin"), @asset)
     File.write!(Path.join(dir, "sample.bin.gz"), @compressed)
