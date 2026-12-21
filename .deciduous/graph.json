@@ -850,6 +850,16 @@
       "to_change_id": "da1adc65-b354-4701-8d50-f92ed64e0352",
       "weight": 1.0
     },
+    "13f57703917219ae2519": {
+      "author": "Codex",
+      "created_at": "2026-12-21T02:27:05.327358193+00:00",
+      "edge_id": "13f57703917219ae2519",
+      "edge_type": "leads_to",
+      "from_change_id": "fd1fc798-f2f3-4dcd-8e6e-e3b35473eb12",
+      "rationale": "Exercise parser failures before method override and check committed state",
+      "to_change_id": "7282f274-e341-465c-b09f-5c3079914364",
+      "weight": 1.0
+    },
     "140150713e31b35c4617": {
       "author": "Codex",
       "created_at": "2026-12-20T00:48:32.933336391+00:00",
@@ -6360,6 +6370,16 @@
       "to_change_id": "e7c4175e-3de9-480a-9ee5-a3065ab4c619",
       "weight": 1.0
     },
+    "99e98bea6c1abedd0d13": {
+      "author": "Codex",
+      "created_at": "2026-12-21T02:27:06.656082339+00:00",
+      "edge_id": "99e98bea6c1abedd0d13",
+      "edge_type": "leads_to",
+      "from_change_id": "10d8e9be-d24b-4799-a137-25589f6a4421",
+      "rationale": "Close the interpreter gap for typed submissions",
+      "to_change_id": "afbaed3e-3210-4311-a120-b98b91edb252",
+      "weight": 1.0
+    },
     "9a9b05a063de5f4dd224": {
       "author": "Codex",
       "created_at": "2026-12-20T18:59:37.671099724+00:00",
@@ -7838,6 +7858,16 @@
       "from_change_id": "918b391b-35a6-4b63-8e2e-685c74e6d724",
       "rationale": "Rerun parity checks after flattening interpolations",
       "to_change_id": "fbe05716-0aee-4a38-adb7-ac92c0974001",
+      "weight": 1.0
+    },
+    "c15123a31abbd9484052": {
+      "author": "Codex",
+      "created_at": "2026-12-21T02:27:05.694264829+00:00",
+      "edge_id": "c15123a31abbd9484052",
+      "edge_type": "leads_to",
+      "from_change_id": "7282f274-e341-465c-b09f-5c3079914364",
+      "rationale": "Verified parser selection, headers and persisted results",
+      "to_change_id": "10d8e9be-d24b-4799-a137-25589f6a4421",
       "weight": 1.0
     },
     "c1c6794cfde7738a85c7": {
@@ -11109,6 +11139,20 @@
       "status": "completed",
       "title": "Verify all five Plug.Logger tests and generated response delivery",
       "updated_at": "2026-12-20T03:55:37.958755420+00:00"
+    },
+    "10d8e9be-d24b-4799-a137-25589f6a4421": {
+      "author": "Codex",
+      "change_id": "10d8e9be-d24b-4799-a137-25589f6a4421",
+      "created_at": "2026-12-21T02:27:05.511683376+00:00",
+      "description": "16 tests per server and six downstream tests passed. Missing type returned 422, unsupported or empty returned 415, invalid UTF-8 returned 400. Subsequent valid PATCH appended once. Redirect parity matched 24 requests per backend with a temporary serial harness and direct generated run.exs due to the process ceiling.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "401380ea0761c2945e61d0adc2e6807a19f77fe4"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Both Plug builds passed 157 order requests including 18 media type checks",
+      "updated_at": "2026-12-21T02:27:06.190585086+00:00"
     },
     "10e02da3-2a98-4ed6-bf8e-79f1696c2ae5": {
       "author": "Codex",
@@ -16625,6 +16669,19 @@
       "title": "Verify 312 additional cache exchanges and 900 total live order state responses",
       "updated_at": "2026-12-21T00:37:21.252010513+00:00"
     },
+    "7282f274-e341-465c-b09f-5c3079914364": {
+      "author": "Codex",
+      "change_id": "7282f274-e341-465c-b09f-5c3079914364",
+      "created_at": "2026-12-21T02:27:05.046830276+00:00",
+      "description": "Use the generated Temper client for explicit media types and readbacks. Send a raw POST only for absence because std/net always emits the header. Map the Plug unsupported media exception to its HTTP status at the test endpoint.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Separate omitted Content-Type from empty values in live Plug order tests",
+      "updated_at": "2026-12-21T02:27:05.046830276+00:00"
+    },
     "73470337-5d07-4f2e-acdc-c5fb32fe9f85": {
       "author": "Codex",
       "change_id": "73470337-5d07-4f2e-acdc-c5fb32fe9f85",
@@ -20154,6 +20211,19 @@
       "status": "pending",
       "title": "Pause the second conditional PUT on the 100 Continue response",
       "updated_at": "2026-12-20T22:55:28.971316263+00:00"
+    },
+    "afbaed3e-3210-4311-a120-b98b91edb252": {
+      "author": "Codex",
+      "change_id": "afbaed3e-3210-4311-a120-b98b91edb252",
+      "created_at": "2026-12-21T02:27:06.395343050+00:00",
+      "description": "The live order suite covers generated clients. Add paired std/net comparisons of submitWithType against a common service including empty and parameterized types and error recovery. Account for the workspace process ceiling.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Compare explicit HTTP media types and order readbacks in the interpreter and generated Elixir",
+      "updated_at": "2026-12-21T02:27:06.395343050+00:00"
     },
     "b01f4c99-0ae7-49b7-8a6b-7196e3300286": {
       "author": "Codex",
@@ -24269,9 +24339,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Exercise content type boundaries and parser failures on persisted order submissions",
-      "updated_at": "2026-12-21T02:22:52.527649024+00:00"
+      "updated_at": "2026-12-21T02:27:05.952023211+00:00"
     },
     "fd2826ad-efab-4061-8404-526169a10b06": {
       "author": "Codex",
