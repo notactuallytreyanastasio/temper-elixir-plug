@@ -15,6 +15,10 @@ export class Connection<C>(private conn: C) {
   public hasQueryParam(key: String): Boolean;
   public queryText(key: String): String?;
   public respond(status: Int, body: String): C;
+  public sendFile(status: Int, path: String): C;
+  public sendFileFrom(status: Int, path: String, offset: Int): C;
+  public sendFileRange(status: Int, path: String, offset: Int, length: Int): C;
+  public sendChunked(status: Int): C;
   public beforeSend(callback: fn (C): C): C;
 }
 

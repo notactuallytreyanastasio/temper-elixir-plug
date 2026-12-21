@@ -29,12 +29,16 @@ expected_wrapper = "t() :: %Temper.Orders.Http.Connection{value: #{type}}"
 ^expected_wrapper = Code.Typespec.type_to_quoted(wrapper) |> Macro.to_string()
 
 {:ok, methods} = Code.Typespec.fetch_specs(Connection)
-16 = length(methods)
+20 = length(methods)
 
 for {name, arity, expected} <- [
       {:new, 1, "new(#{type}) :: t()"},
       {:fetch_query, 2, "fetch_query(t(), integer()) :: #{type}"},
       {:respond, 3, "respond(t(), integer(), binary()) :: #{type}"},
+      {:send_file, 3, "send_file(t(), integer(), binary()) :: #{type}"},
+      {:send_file_from, 4, "send_file_from(t(), integer(), binary(), integer()) :: #{type}"},
+      {:send_file_range, 5, "send_file_range(t(), integer(), binary(), integer(), integer()) :: #{type}"},
+      {:send_chunked, 2, "send_chunked(t(), integer()) :: #{type}"},
       {:before_send, 2, "before_send(t(), (#{type} -> #{type})) :: #{type}"}
     ] do
   [spec] = Map.fetch!(Map.new(methods), {name, arity})

@@ -25,6 +25,28 @@ export let auditOrder<C>(conn: C, label: String): C {
   })
 }
 
+// The listener owns the file path. Only the export mode comes from the URL.
+export let exportOrder<C>(
+  conn: C, mode: String, path: String, writeChunks: fn (C): C,
+): C {
+  let response = new Connection<C>(conn);
+  if (mode == "response") {
+    response.respond(200, "initial")
+  } else if (mode == "file") {
+    response.sendFile(200, path)
+  } else if (mode == "tail") {
+    // The export has two three-byte records. Cowboy needs an explicit
+    // count at a nonzero offset to advertise the right Content-Length.
+    response.sendFileRange(206, path, 3, 3)
+  } else if (mode == "range") {
+    response.sendFileRange(206, path, 1, 3)
+  } else if (mode == "chunks") {
+    writeChunks(response.sendChunked(200))
+  } else {
+    response.respond(404, "unknown export")
+  }
+}
+
 export let searchOrders<C>(conn: C): C { search<C>(conn) }
 
 export let previewNote<C>(conn: C): C { preview<C>(conn) }
