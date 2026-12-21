@@ -18,6 +18,11 @@ for each architectural decision.
 
 ## Next Plug work
 
+The [binary entry binding](README.md#connected-classes) replaces three
+handwritten lookups for query, body and merged parameters. Its
+[standalone check](tests/binary_entry.py) covers dynamic keys and rejects
+invalid fields, mutable receivers and mismatched signatures.
+
 Prioritize observable behavior. The [request matrix](examples/plug/README.md#request-and-response-coverage)
 covers 101 parser inputs, [60 custom parser requests](examples/plug/README.md#custom-parser-chains),
 [45 partial body reader failures](examples/plug/README.md#partial-body-reader-failures),

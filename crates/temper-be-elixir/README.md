@@ -139,6 +139,35 @@ form to hold a real Plug connection. Its
 uses `&Function.identity/1`. The generated wrapper keeps the connection
 in an immutable struct and passes it as the first argument to Plug.
 
+An immutable connected method with one required `String` parameter and
+a `String?` result can read a binary from a map field. For example, the
+[order client binding](examples/plug/order_client/http/_connected/Connection/bodyText.ex)
+for `public bodyText(key: String): String?;` contains just this expression.
+
+```elixir
+Temper.Interop.binary_entry(:body_params)
+```
+
+The compiler recognizes this whole-file declaration at build time. No
+`Temper.Interop` runtime module is needed. The field must be a literal
+atom of up to 255 ASCII letters, digits or underscores, starting with a
+lowercase letter. The generated method keeps the key dynamic.
+
+```elixir
+def body_text(%__MODULE__{value: value}, input_key) do
+  case value.body_params do
+    %{^input_key => text} when is_binary(text) -> text
+    _ -> nil
+  end
+end
+```
+
+The receiver must supply the named field. Missing entries, non-map
+fields and non-binary values return `nil`. The guard accepts empty and
+arbitrary binaries. It does not validate UTF-8. The [standalone
+test](tests/binary_entry.py) covers dynamic keys, invalid declarations
+and runtime behavior without Plug.
+
 The [class fixture](../temper-funtests/cases/types/connected/connected.temper.md)
 includes a mutable counter and an immutable doubler. The host constructor
 returns an opaque value. Each method takes that value first, followed by

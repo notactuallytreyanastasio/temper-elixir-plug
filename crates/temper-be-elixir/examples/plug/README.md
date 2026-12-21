@@ -133,7 +133,8 @@ canonical Plug names in the connected Elixir sources before compilation.
 Both use the same Elixir ETS adapter for persistence. The generated
 `submissionChange` reads the effective method and asks the connected
 `bodyText` getter for a string in `body_params`. The preview endpoint
-still reads merged parameters through `paramText`. The adapter supplies the
+reads merged parameters through `paramText`, and search uses `queryText`.
+All three use the compiler's [binary entry binding](../../README.md#connected-classes). The adapter supplies the
 committed validator to `finishSubmission` in [Temper](order_client/main.temper).
 GET and HEAD responses, including 304, and successful creation carry
 the validator. Transformed PUT and PATCH responses omit it. Clients
