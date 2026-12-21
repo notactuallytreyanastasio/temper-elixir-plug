@@ -6,6 +6,7 @@ Code.require_file("order_search_inputs.exs", __DIR__)
 Code.require_file("order_form_inputs.exs", __DIR__)
 Code.require_file("order_submission_inputs.exs", __DIR__)
 Code.require_file("order_book_inputs.exs", __DIR__)
+Code.require_file("order_attachment_inputs.exs", __DIR__)
 unless Code.ensure_loaded?(Consumer.OrderBook), do: Code.require_file("order_book.ex", __DIR__)
 unless Code.ensure_loaded?(Consumer.Cart), do: Code.require_file("cart.ex", __DIR__)
 unless Code.ensure_loaded?(Consumer.Catalog), do: Code.require_file("catalog.ex", __DIR__)
@@ -162,6 +163,7 @@ case System.argv() do
     Code.require_file("cowboy_router.ex", __DIR__)
 
   _ ->
+    {:ok, _} = Application.ensure_all_started(:temper_middleware)
     Code.require_file("reference_offers.exs", __DIR__)
 
     defmodule EchoRouter do
@@ -171,12 +173,21 @@ case System.argv() do
       plug(:preview_note)
       plug(:submit)
       plug(:book)
+      plug(:attachment)
       plug(Temper.Plug.Parsers, parsers: [:urlencoded])
       plug(:match)
       plug(:dispatch)
 
       defp services("upstream"), do: {Plug, Plug.Conn, Consumer.OrderReference}
       defp services("generated"), do: {Temper.Plug, Temper.Plug.Conn, Temper.Orders}
+
+      defp attachment(%{path_info: ["attachment", implementation, label]} = conn, _) do
+        {_, api, orders} = services(implementation)
+        pending = orders.audit_order(conn, label)
+        handle_form(pending, api, fn -> orders.attachment(pending) end)
+      end
+
+      defp attachment(conn, _), do: conn
 
       defp book(%{path_info: ["book", implementation, label, id]} = conn, _) do
         {_, api, orders} = services(implementation)
@@ -886,6 +897,29 @@ defmodule CowboyHTTPTest do
         {order_response(fields, bytes, method, label, status, message, []), next}
       end)
 
+    trace ++ attachment_trace(implementation, next, send)
+  end
+
+  defp attachment_trace(implementation, state, send) do
+    rows = Enum.with_index(Consumer.OrderAttachments.cases())
+    previous = upload_files()
+
+    {trace, next} =
+      Enum.map_reduce(rows, state, fn {row, index}, state ->
+        {media, body, status, expected, name, _files} = row
+        label = "attachment-#{index}"
+        path = "/attachment/#{implementation}/#{label}?file=query"
+        headers = [{"content-type", media}, {"content-length", Integer.to_string(byte_size(body))}]
+        {fields, bytes, next} = send.("POST", path, headers, body, status, state)
+
+        names = for {"x-upload-name", v} <- fields, do: Base.url_decode64!(v, padding: false)
+        assert names == List.wrap(name)
+        if name, do: assert({"content-type", "application/octet-stream"} in fields)
+        response = order_response(fields, bytes, "POST", label, status, expected, [])
+        {response, next}
+      end)
+
+    await_files(fn -> if upload_files() -- previous == [], do: :ok, else: :wait end)
     trace ++ search_trace(implementation, next, send)
   end
 
