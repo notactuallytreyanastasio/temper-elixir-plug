@@ -1,7 +1,16 @@
 let { NetRequest, NetResponse } = import("std/net");
 
-export let exchange(url: String): Promise<String> {
-  let result = new PromiseBuilder<String>();
+export class Exchange(
+  public getStatus: Int,
+  public getBody: String?,
+  public postStatus: Int,
+  public postType: String?,
+  public postBody: String?,
+  public repeatedBody: String?,
+) {}
+
+export let exchange(url: String): Promise<Exchange> {
+  let result = new PromiseBuilder<Exchange>();
   let req = new NetRequest(url);
   let alias = req;
   let get = req.send();
@@ -11,12 +20,12 @@ export let exchange(url: String): Promise<String> {
   async { (): GeneratorResult<Empty> extends GeneratorFn =>
     do {
       let first: NetResponse = await get;
-      let one = (await first.bodyContent) ?? "none";
+      let one = await first.bodyContent;
       let second: NetResponse = await post;
-      let two = (await second.bodyContent) ?? "none";
-      let again = (await second.bodyContent) ?? "none";
-      let mime = second.contentType ?? "none";
-      result.complete("${first.status} ${one} / ${second.status} ${mime} ${two} ${again}");
+      let two = await second.bodyContent;
+      let again = await second.bodyContent;
+      let mime = second.contentType;
+      result.complete(new Exchange(first.status, one, second.status, mime, two, again));
     } orelse result.breakPromise();
   }
   result.promise
