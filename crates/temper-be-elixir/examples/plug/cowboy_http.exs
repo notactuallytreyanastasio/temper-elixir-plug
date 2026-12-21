@@ -2,6 +2,7 @@
 # Mix starts Plug before loading this script and sets its own private root.
 ExUnit.start()
 Code.require_file("catalog_cases.exs", __DIR__)
+Code.require_file("static_range_inputs.exs", __DIR__)
 Code.require_file("order_delivery_inputs.exs", __DIR__)
 Code.require_file("order_search_inputs.exs", __DIR__)
 Code.require_file("order_form_inputs.exs", __DIR__)
@@ -1649,6 +1650,7 @@ defmodule CowboyHTTPTest do
 
     File.mkdir!(dir)
     on_exit(fn -> File.rm_rf!(dir) end)
+    Consumer.StaticRangeInputs.install(dir)
     File.write!(Path.join(dir, "sample.bin"), @asset)
     File.write!(Path.join(dir, "sample.bin.gz"), @compressed)
     [assets: Plug.Static.init(at: "/assets", from: dir, gzip: true)]
@@ -1670,7 +1672,14 @@ defmodule CowboyHTTPTest do
       {"GET", @asset_path <> "?vsn=2", :conditional, 200, @asset},
       {"GET", "/assets/missing", [], 404, "missing"},
       {"GET", @asset_path, [{"range", "bytes=0-0"}], 206, <<0>>}
-    ]
+    ] ++ boundary_downloads()
+  end
+
+  defp boundary_downloads do
+    for {path, headers, status, range, encoding, bytes} <- Consumer.StaticRangeInputs.cases(:wire),
+        method <- ["HEAD", "GET"] do
+      {method, path, headers, status, {:boundary, range, encoding, bytes}}
+    end
   end
 
   defp asset_headers({:catalog, spec}, tags), do: Consumer.CatalogCases.headers(spec, tags || %{})
@@ -1699,6 +1708,16 @@ defmodule CowboyHTTPTest do
       verb = if method == :head, do: "HEAD", else: "GET"
       {verb, "/catalog/%CF%80", {:catalog, spec}, status, {type, bytes}}
     end ++ [{"GET", "/catalog/%CF%80", {:catalog, {"text/plain", :json}}, 200, {"text/plain", "π"}}]
+  end
+
+  defp check_download({method, _, _, _, {:boundary, range, encoding, bytes}}, fields, body, tag) do
+    assert body == if(method == "HEAD", do: "", else: bytes)
+    assert (for {"content-length", value} <- fields, do: value) == [Integer.to_string(byte_size(bytes))]
+    assert (for {"content-range", value} <- fields, do: value) == range
+    assert (for {"content-encoding", value} <- fields, do: value) == encoding
+    assert {"accept-ranges", "bytes"} in fields
+    refute List.keymember?(fields, "transfer-encoding", 0)
+    tag
   end
 
   defp check_download({method, _, {:catalog, _}, status, {type, bytes}}, fields, body, tags) do
