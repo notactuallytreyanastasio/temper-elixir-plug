@@ -3,6 +3,7 @@
 ExUnit.start()
 Code.require_file("catalog_cases.exs", __DIR__)
 Code.require_file("order_search_inputs.exs", __DIR__)
+Code.require_file("order_form_inputs.exs", __DIR__)
 unless Code.ensure_loaded?(Consumer.Cart), do: Code.require_file("cart.ex", __DIR__)
 unless Code.ensure_loaded?(Consumer.Catalog), do: Code.require_file("catalog.ex", __DIR__)
 
@@ -162,12 +163,39 @@ case System.argv() do
       use Temper.Plug.Router
       # Search owns its query limit. A preceding parser would cache the query.
       plug(:search)
+      plug(:preview_note)
       plug(Temper.Plug.Parsers, parsers: [:urlencoded])
       plug(:match)
       plug(:dispatch)
 
       defp services("upstream"), do: {Plug, Plug.Conn, Consumer.OrderReference}
       defp services("generated"), do: {Temper.Plug, Temper.Plug.Conn, Temper.Orders}
+
+      defp preview_note(%{path_info: ["notes", implementation, label, id]} = conn, _) do
+        {_, api, orders} = services(implementation)
+        pending = orders.audit_order(%{conn | path_params: %{"id" => id}}, label)
+
+        sent =
+          try do
+            orders.preview_note(pending)
+          rescue
+            error ->
+              query_error = Module.concat(conn.__struct__, InvalidQueryError)
+              root = conn.__struct__ |> Module.split() |> Enum.drop(-1)
+              encoding_error = Module.concat(root ++ [Parsers, BadEncodingError])
+
+              case {error.__struct__, Map.get(error, :plug_status)} do
+                {^query_error, 400} -> api.send_resp(pending, 400, "invalid query")
+                {^query_error, 414} -> api.send_resp(pending, 414, "query too long")
+                {^encoding_error, 400} -> api.send_resp(pending, 400, "invalid form")
+                _ -> reraise(error, __STACKTRACE__)
+              end
+          end
+
+        api.halt(sent)
+      end
+
+      defp preview_note(conn, _), do: conn
 
       defp search(%{path_info: ["search", implementation, label]} = conn, _) do
         {_, api, orders} = services(implementation)
@@ -690,12 +718,32 @@ defmodule CowboyHTTPTest do
           {row, index} <- Enum.with_index(Consumer.OrderSearchInputs.cases()),
           do: {method, index, row}
 
-    {trace, _} =
+    {trace, next} =
       Enum.map_reduce(requests, state, fn {method, index, {query, status, message}}, state ->
         label = "search-#{method}-#{index}"
         path = "/search/#{implementation}/#{label}?" <> query
         {fields, body, next} = send.(method, path, [], "", status, state)
         {order_response(fields, body, method, label, status, message, []), next}
+      end)
+
+    trace ++ form_trace(implementation, next, send)
+  end
+
+  defp form_trace(implementation, state, send) do
+    rows = Enum.with_index(Consumer.OrderFormInputs.cases())
+
+    {trace, _} =
+      Enum.map_reduce(rows, state, fn {{query, body, status, message}, index}, state ->
+        label = "form-#{index}"
+        path = "/notes/#{implementation}/#{label}/42?" <> query
+
+        headers = [
+          {"content-type", "application/x-www-form-urlencoded"},
+          {"content-length", Integer.to_string(byte_size(body))}
+        ]
+
+        {fields, bytes, next} = send.("POST", path, headers, body, status, state)
+        {order_response(fields, bytes, "POST", label, status, message, []), next}
       end)
 
     trace
