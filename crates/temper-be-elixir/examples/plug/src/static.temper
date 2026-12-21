@@ -17,9 +17,10 @@ export let staticPath(
   if (staticExact(only, first) || staticPrefix(prefixes, first)) { rest } else { skip }
 }
 
-let staticExact(only: List<String>, first: String): Boolean {
-  for (let name of only) {
-    if (first == name) { return true; }
+// Plug.Static compares whole If-None-Match fields, just like exact path names.
+export let staticExact(values: List<String>, target: String): Boolean {
+  for (let value of values) {
+    if (target == value) { return true; }
   }
   false
 }

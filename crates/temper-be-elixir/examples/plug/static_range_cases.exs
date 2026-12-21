@@ -130,6 +130,28 @@ defmodule Consumer.StaticRangeTest do
     end)
   end
 
+  test "If-None-Match uses whole header fields even for custom tags", %{tmp_dir: dir} do
+    file = "edge.bin"
+    bytes = File.read!(Path.join(dir, file))
+    assert {200, [tag], ^bytes} = cache_request(dir, :content, :get, "", [], file)
+    other = ~s("other")
+
+    for {fields, status} <- [
+          {[other, tag], 304},
+          {[tag, other], 304},
+          {[tag, tag], 304},
+          {[other <> ", " <> tag], 200},
+          {[tag <> ", " <> other], 200},
+          {["W/" <> tag], 200},
+          {["*"], 200},
+          {[String.downcase(tag)], 200}
+        ] do
+      headers = Enum.map(fields, &{"if-none-match", &1})
+      expected = if status == 304, do: "", else: bytes
+      assert {^status, [^tag], ^expected} = cache_request(dir, :content, :get, "", headers, file)
+    end
+  end
+
   test "same-size edits at a fixed mtime distinguish metadata and content tags", %{tmp_dir: dir} do
     file = Path.join(dir, "edge.bin")
     stamp = 1_700_000_000

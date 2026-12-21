@@ -6396,6 +6396,7 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(!adapters.contains("Plug.CSRFProtection.call("));
         assert!(adapters.contains("use Temper.Plug.Builder, unquote(options)"));
         assert!(adapters.contains("Temper.A.static_range("));
+        assert!(adapters.contains("Temper.A.static_exact(validators, tag)"));
         assert!(!adapters.contains("Plug.Static.call("));
         assert!(adapters.contains("Temper.A.compile_pipeline("));
         assert!(!adapters.contains("Plug.Builder.compile("));
@@ -6821,7 +6822,8 @@ fn elixir_plug_string_and_branch_semantics() {
             .filter(|line| !line.contains(r#""resolver":"#))
             .filter(|line| !line.contains(r#""multipart":"#) && !line.contains(r#""json":"#))
             .collect::<Vec<_>>()
-            .join("\n");
+            .join("\n")
+            .replace(r#", "match_etag": "staticExact""#, "");
         fs::write(&path, legacy).unwrap();
         let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
         assert_eq!(code, 0, "{out}{err}");
@@ -6830,6 +6832,7 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(legacy.contains(r#"path = Plug.Upload.random_file!("multipart")"#));
         assert_eq!(legacy.matches("keys: Plug.Keys").count(), 2);
         assert!(legacy.contains("cache: Plug.Keys"));
+        assert!(legacy.contains("{conn, tag in validators}"));
         assert!(legacy.contains("use Plug.Builder, unquote(options)"));
         assert!(!legacy.contains("def init_test_session("));
         assert!(legacy.contains("other -> Plug.Session.Store.get(other)"));
@@ -6898,6 +6901,11 @@ fn elixir_plug_string_and_branch_semantics() {
             ),
             ("staticVariant", "staticCache", "expected static variant"),
             ("staticRange", "staticCache", "expected static range"),
+            (
+                "staticExact",
+                "staticDelimiter",
+                "expected static ETag matcher",
+            ),
             ("staticCache", "staticRange", "expected static cache"),
             (
                 r#""router_utils": "Temper.Plug.Router.Utils""#,

@@ -25,6 +25,13 @@ test("only a leading version flag takes precedence over ETags") {
   assert(staticCache<Int>("", true, false, 1, 2, 3) == 3);
 }
 
+test("static validators match complete fields without parsing lists or weak tags") {
+  let tag = "\"abc\"";
+  assert(staticExact(["other", tag], tag));
+  assert(!staticExact(["other, \"abc\"", "W/\"abc\"", "*", "\"ABC\""], tag));
+  assert(staticExact(["\"a,b\""], "\"a,b\""));
+}
+
 test("byte ranges clamp ends and preserve wide offsets") {
   let pair: fn (Int64, Int64): String = fn (start: Int64, end: Int64): String { "${start}-${end}" };
   assert(staticRange<String>(5i64, 2i64, null, true, "", pair) == "3-4");
