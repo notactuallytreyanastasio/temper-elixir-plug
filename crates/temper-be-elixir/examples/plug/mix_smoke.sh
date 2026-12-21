@@ -24,6 +24,7 @@ cp -R "$fixture/order_client" orders
 echo '    export let name = "orders";' >orders/config.temper.md
 "${TEMPER:-temper}" build -w "$work/orders" -b elixir
 cp orders/temper.out/elixir/orders/lib/main.ex lib/orders.ex
+cp orders/temper.out/elixir/orders/test/main_test.exs test/orders_generated_test.exs
 # The gate imports its own library root and shares the order HTTP adapter.
 cp -R "$fixture/key_policy" policy
 cp -R "$fixture/order_client/http" policy/http
