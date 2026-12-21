@@ -8091,6 +8091,76 @@ export let record(): Int {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_inline_producers_share_private_helpers_and_reject_escapes() {
+    let source = r#"
+export let twice(f: fn (Int): Int): Int {
+  let a = f(1);
+  let b = f(2);
+  a + b
+}
+export let trace(): Int {
+  let parts = [0].toListBuilder();
+  let first = twice(fn (n: Int): Int { parts.add(n); parts.length });
+  let next = twice(fn (n: Int): Int { parts.add(n); parts.length });
+  first + next
+}
+test("two inline producers share a builder and keep pure calls native") {
+  assert(trace() == 14);
+  assert(twice(fn (n: Int): Int { n }) == 3);
+}
+"#;
+    with_library("elixir-inline-producer", &[], |dir| {
+        let root = Path::new(dir);
+        let build = |input: &str| {
+            fs::write(root.join("producer.temper"), input).unwrap();
+            tempest(&["build", "-b", "elixir", "-w", dir])
+        };
+        let (code, out, err) = build(source);
+        assert_eq!(code, 0, "{out}{err}");
+        let generated = fs::read_to_string(root.join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        assert!(
+            generated.contains("def twice(f)") && generated.contains("f.(1)"),
+            "{generated}"
+        );
+        assert_eq!(
+            generated.matches("defp temper_callback_0_twice(").count(),
+            1,
+            "{generated}"
+        );
+        assert!(generated.contains("f.(2, state)"), "{generated}");
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+        }
+        for invalid in [
+            r#"
+export let keep(f: fn (Int): Int): fn (Int): Int { f }
+export let escape(): fn (Int): Int {
+  let parts = [0].toListBuilder();
+  keep(fn (n: Int): Int { parts.add(n); n })
+}
+"#,
+            r#"
+export let both(f: fn (Int): Int, g: fn (Int): Int): Int { f(1) + g(2) }
+export let record(): Int {
+  let parts = [0].toListBuilder();
+  both(fn (n: Int): Int { parts.add(n); n }, fn (n: Int): Int { parts.add(n); n })
+}
+"#,
+        ] {
+            let (code, out, err) = build(invalid);
+            assert_ne!(code, 0, "{invalid}");
+            assert!(
+                format!("{out}{err}").contains("function literal requiring mutable state"),
+                "{invalid}\n{out}{err}"
+            );
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_callbacks_preserve_effects_and_reject_stateful_captures() {
     let source = r#"
 export let invoke(f: fn (Int): Int, x: Int): Int { f(x) }

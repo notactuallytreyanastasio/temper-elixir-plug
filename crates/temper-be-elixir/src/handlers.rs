@@ -432,7 +432,7 @@ pub(super) fn private_callbacks(
     // Unlike a private callback, an exported parameter must still accept
     // ordinary Elixir functions. Specialize only calls using this literal,
     // and only if every use can select the same convention.
-    if literals.is_empty() {
+    if seen.is_empty() {
         return users;
     }
     let functions: HashMap<_, _> = module
@@ -457,49 +457,61 @@ pub(super) fn private_callbacks(
                 continue;
             }
             walk(p, body, &mut |id| {
-                let Let {
-                    local,
-                    init: Some(literal),
-                } = n.get(id)
-                else {
+                let CallFunction { callee, args, .. } = n.get(id) else {
                     return;
                 };
-                let FunctionLiteral { decl, body, .. } = n.get(literal) else {
-                    return;
-                };
-                let Some(&(callee, slot)) = passed.get(&local) else {
-                    return;
-                };
-                let calls = &known[&local];
-                if blocked.contains(&local)
-                    || blocked.contains(&decl)
-                    || !p.decls.get(callee).facts.contains(Facts::EXPORTED)
-                    || p.decls.captures(decl).is_empty()
-                    || uses.get(&local) != Some(&calls.len())
-                    || calls
-                        .iter()
-                        .any(|call| effects.specialized.contains_key(call))
+                if !p.decls.get(callee).facts.contains(Facts::EXPORTED)
+                    || effects.specialized.contains_key(&id)
                 {
                     return;
                 }
-                let mut stateful = false;
-                walk(p, body, &mut |node| stateful |= effects.uses_state(p, node));
-                if !stateful {
-                    return;
+                for (slot, &arg) in n.list(args).iter().enumerate() {
+                    // Inline literals have one call site. A named literal
+                    // must use this same slot everywhere, including retries.
+                    let (literal, calls) = match n.get(arg) {
+                        FunctionLiteral { .. } => (arg, std::slice::from_ref(&id)),
+                        Local { local } if !blocked.contains(&local) => {
+                            let Some(&literal) = literals.get(&local) else {
+                                continue;
+                            };
+                            let calls = &known[&local];
+                            if uses.get(&local) != Some(&calls.len())
+                                || calls
+                                    .iter()
+                                    .any(|call| effects.specialized.contains_key(call))
+                            {
+                                continue;
+                            }
+                            (literal, calls.as_slice())
+                        }
+                        _ => continue,
+                    };
+                    let FunctionLiteral { decl, body, .. } = n.get(literal) else {
+                        continue;
+                    };
+                    if blocked.contains(&decl) || p.decls.captures(decl).is_empty() {
+                        continue;
+                    }
+                    let mut stateful = false;
+                    walk(p, body, &mut |node| stateful |= effects.uses_state(p, node));
+                    if !stateful {
+                        continue;
+                    }
+                    let Some(plan) = variants(p, &functions, effects, (callee, slot), test) else {
+                        continue;
+                    };
+                    effects.variants.extend(
+                        plan.into_iter()
+                            .filter(|v| emitted.insert((test, v.item, v.slot))),
+                    );
+                    effects
+                        .specialized
+                        .extend(calls.iter().map(|&call| (call, slot)));
+                    effects.handler_calls.extend(calls);
+                    effects.handlers.insert(decl);
+                    effects.threaded.insert(decl);
+                    break;
                 }
-                let Some(plan) = variants(p, &functions, effects, (callee, slot), test) else {
-                    return;
-                };
-                effects.variants.extend(
-                    plan.into_iter()
-                        .filter(|v| emitted.insert((test, v.item, v.slot))),
-                );
-                effects
-                    .specialized
-                    .extend(calls.iter().map(|&call| (call, slot)));
-                effects.handler_calls.extend(calls);
-                effects.handlers.insert(decl);
-                effects.threaded.insert(decl);
             });
         }
     }
