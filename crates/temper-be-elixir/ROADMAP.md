@@ -187,10 +187,10 @@ inside branch expressions, nullable callbacks, extensions and
 promises, multiple waiters, repeated awaits and host polling. Both shared
 `std/net` cases match, covering HTTP POST, 404 bodies and connection failure.
 The [typed client](examples/plug/README.md#generated-http-client) passes
-seventeen ExUnit tests on each Plug build, including redirect side effects,
+nineteen ExUnit tests on each Plug build, including redirect side effects,
 empty bodies and HTTPS trust checks. The [order scenarios](examples/plug/README.md#persistent-order-submissions)
-check 162 live requests per build for media types, form precedence, persistence, rejected writes,
-cache validation and concurrent edits. Of these, 56 use OTP's HTTP client
+check 172 live requests per build for media types, form precedence, persistence, rejected writes,
+cache validation and concurrent edits. Of these, 60 use OTP's HTTP client
 to send conditional headers. The [loopback test](tests/net_redirects.py)
 verifies the same 24 requests and eight outcomes for each backend,
 including fresh GET headers after POST and invalid UTF-8 labeled as text.
@@ -199,7 +199,8 @@ and 20 requests per backend, including media types, UTF-8 lengths and
 recovery after rejected edits. A further 20 requests per backend cover
 seven committed writes with lost, truncated and invalid replies, repeated
 awaits and recovery. The live Plug suite separately drops responses through
-a TCP proxy and checks the saved revision.
+a TCP proxy and checks the saved revision. Explicit retries cover duplicate
+creation, repeated unguarded appends and stale If-Match rejection.
 A [14-case comparison](tests/net_bodies.py) covers the exclusive
 10 MiB limit, incomplete bodies and recovery after disconnects. Both
 Plug builds also split a UTF-8 character across HTTP and HTTPS chunks.

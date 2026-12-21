@@ -27,7 +27,7 @@ parser. The GET returns 404. The form POST returns 201 and the decoded name
 José, even though the client changes the builder again before polling.
 Additional checks cover repeated reads, missing content type, invalid
 UTF-8, a malformed URL, a closed listener and an unrelated caller message.
-The pinned verification script runs the same seventeen ExUnit tests against
+The pinned verification script runs the same nineteen ExUnit tests against
 upstream Plug and the generated replacement. The client returns an
 `Exchange` struct. The harness checks fields directly, so a null body
 remains distinguishable from the literal response `"none"`.
@@ -87,9 +87,9 @@ TEMPER="$PWD/target/debug/temper" python3 crates/temper-be-elixir/tests/net_bodi
 
 ### Persistent order submissions
 
-The [order tests](net_orders.exs) send 162 HTTP requests per Plug build.
-The generated client sends 105 of them. An independent OTP HTTP client
-sends 56 because std/net cannot yet set conditional headers. One raw
+The [order tests](net_orders.exs) send 172 HTTP requests per Plug build.
+The generated client sends 111 of them. An independent OTP HTTP client
+sends 60 because std/net cannot yet set conditional headers. One raw
 POST omits Content-Type entirely, which std/net cannot express.
 The generated client returns a `Submission` with two `OrderReply` values.
 It waits for the form POST and its body before reading the order with GET.
@@ -103,10 +103,19 @@ request count unchanged.
 | Conflicting form and query fields | 20 | Ten submissions and reads verify that only the form supplies the note and method override. Repeated scalar fields use the last value. Missing, empty, nested and invalid UTF-8 notes leave state unchanged. |
 | Content-Type | 18 | Eight typed POSTs and one POST without a header, each with a readback. Check parser errors, method overrides and recovery on a valid UTF-8 edit. |
 | Dropped responses | 5 | A proxy discards either the POST reply or the following GET reply. Polling twice reports the same broken promise. A separate GET finds the committed order at revision one. |
+| Explicit retries | 10 | Lose the first response, submit an identical request again and read the committed revision. A duplicate creation returns 409. An unguarded append repeats. A stale conditional append returns 412. |
 | Read thresholds | 7 | Cowboy accepts a complete 65-byte form. A 65-byte query returns 414 on both requests. A clean GET confirms the rejected delete had no effect. |
 | Eight concurrent appends | 19 | Each write returns its own revision. Each reader sees that revision or a later one. Revision nine contains every note exactly once. |
 | Conditional edits and cache checks | 46 | Read and compare ETags across GET, HEAD, creation, cancellation and recreation. Reject stale edits even when the recreated note is identical. |
 | Eight edits using one ETag | 10 | One append succeeds. Seven return 412. A GET with the old validator returns the winning body and a fresh validator. |
+
+A broken promise leaves the write outcome uncertain. Polling again sends
+no traffic. Calling `submitOrder` again starts a new request. In the retry
+test, an unguarded PATCH appends `more` twice, advancing the order from
+revision one to three. With the original `If-Match` header, the first PATCH
+advances to revision two and the second fails. A GET with the old
+`If-None-Match` returns revision two and its new ETag. The guarded test
+uses OTP's HTTP client because std/net cannot send the validator.
 
 On this form-only route, a missing Content-Type leaves the body unparsed.
 The application returns 422 for the missing note. An empty or unsupported
