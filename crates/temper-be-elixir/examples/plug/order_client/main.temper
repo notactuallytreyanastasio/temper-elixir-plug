@@ -78,3 +78,16 @@ export let transition(current: Order?, method: String, note: String?): Change {
     accepted(new Order(text, current.revision + 1), 200)
   }
 }
+
+// HEAD selects the same representation as GET. The adapter suppresses its body.
+export let checkedTransition(
+  current: Order?, method: String, note: String?, matchAllowed: Boolean, excluded: Boolean,
+): Change {
+  let read = method == "GET" || method == "HEAD";
+  let action = if (read) { "GET" } else { method };
+  let proposed = transition(current, action, note);
+  if (proposed.status >= 400) { return proposed; }
+  if (!matchAllowed) { return new Change(current, 412, "stale"); }
+  if (excluded && read) { return new Change(current, 304, ""); }
+  if (excluded) { new Change(current, 412, "stale") } else { proposed }
+}

@@ -82,6 +82,18 @@ defmodule Consumer.OrderReference do
     end
   end
 
+  def checked_transition(current, method, note, allowed, excluded) do
+    action = if method == "HEAD", do: "GET", else: method
+    proposed = transition(current, action, note)
+
+    case {proposed.status, allowed, excluded, action} do
+      {status, _, _, _} when status >= 400 -> proposed
+      {_, true, false, _} -> proposed
+      {_, true, true, "GET"} -> reply(current, 304, "")
+      _ -> reply(current, 412, "stale")
+    end
+  end
+
   def transition(nil, "POST", note) when is_binary(note) and note != "",
     do: saved(%{note: note, revision: 1}, 201)
 

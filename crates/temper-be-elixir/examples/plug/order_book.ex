@@ -8,43 +8,48 @@ defmodule Consumer.OrderBook do
     note = Map.get(prepared.body_params, "note")
     text = if is_binary(note), do: note
     conditions = api.get_req_header(prepared, "if-match")
-    transition = &orders.transition(&1, prepared.method, text)
-    {status, body, tag} = update(table, {orders, id}, conditions, transition, matcher)
+    exclusions = api.get_req_header(prepared, "if-none-match")
+
+    transition = fn current, tag ->
+      allowed = matches?(matcher, conditions, tag)
+      excluded = tag != nil and matcher.catalog_not_modified(exclusions, tag)
+      orders.checked_transition(current, prepared.method, text, allowed, excluded)
+    end
+
+    {status, body, tag} = update(table, {orders, id}, transition)
 
     # PUT transforms the submitted form. Fetch its validator on a subsequent GET.
     reply =
-      if tag && prepared.method in ["GET", "POST"],
+      if tag && prepared.method in ["GET", "HEAD", "POST"],
         do: api.put_resp_header(prepared, "etag", tag),
         else: prepared
 
     api.send_resp(reply, status, body)
   end
 
-  defp update(table, {_, id} = key, conditions, transition, matcher) do
+  defp update(table, {_, id} = key, transition) do
     {generation, current} =
       case :ets.lookup(table, key) do
         [] -> {0, nil}
         [{_, version, value}] -> {version, value}
       end
 
-    change = transition.(current)
+    validator = tag(id, generation, current)
+    change = transition.(current, validator)
 
     cond do
       change.status >= 400 ->
         {change.status, change.body, nil}
 
-      not matches?(matcher, conditions, tag(id, generation, current)) ->
-        {412, "stale", nil}
-
       current === change.next ->
-        {change.status, change.body, tag(id, generation, current)}
+        {change.status, change.body, validator}
 
       commit(table, key, generation, change.next) ->
         {change.status, change.body, tag(id, generation + 1, change.next)}
 
       true ->
         # Retry both validation and the transition against the new generation.
-        update(table, key, conditions, transition, matcher)
+        update(table, key, transition)
     end
   end
 
