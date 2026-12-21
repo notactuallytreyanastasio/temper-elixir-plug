@@ -261,8 +261,21 @@ defp temper_string_operand(value), do: to_string(value)"#,
             )));
         }
         if let GetModuleLet { target } = nodes.get(id)
+            && self.imports.state_variables.contains(&target)
+        {
+            return Ok(Value::Ordered(format!(
+                "{}({state})",
+                self.root_name(target)
+            )));
+        }
+        if let GetModuleLet { target } = nodes.get(id)
             && self.effects.slots.contains(&target)
         {
+            if let Some(slot) = self.dependency_slot(target) {
+                return Ok(Value::Ordered(format!(
+                    "Elixir.Map.fetch!({state}, {slot})"
+                )));
+            }
             // Snapshot before the next operand can replace the state map.
             return Ok(Value::Ordered(format!(
                 "{state}.{}",

@@ -241,7 +241,7 @@ impl Generator<'_> {
 
     // Non-literal module bindings only needed during initialization are real locals.
     // In particular, reading a top-level object twice must not construct it twice.
-    fn main_local(&self, decl: DeclId) -> bool {
+    pub(crate) fn main_local(&self, decl: DeclId) -> bool {
         let facts = self.p.decls.get(decl).facts;
         !facts.contains(Facts::EXPORTED)
             && !self.assigned.contains(&decl)
@@ -250,6 +250,11 @@ impl Generator<'_> {
             && self
                 .initializer(decl)
                 .is_some_and(|value| !self.scalar_literal(value))
+    }
+
+    fn dependency_slot(&self, decl: DeclId) -> Option<String> {
+        (!self.current.path.is_empty() && self.p.modules.len() > 1)
+            .then(|| format!("{{{}, :{}}}", self.root, self.names.get(decl)))
     }
 
     // Nested modules can shadow the runtime modules used by the backend.
@@ -393,7 +398,11 @@ impl Generator<'_> {
                         && self.p.decls.get(decl).facts.contains(Facts::EXPORTED) =>
                 {
                     let name = self.names.get(decl);
-                    defs.push(format!("def {name}(state), do: state.{name}"));
+                    let read = self.dependency_slot(decl).map_or_else(
+                        || format!("state.{name}"),
+                        |key| format!("Elixir.Map.fetch!(state, {key})"),
+                    );
+                    defs.push(format!("def {name}(state), do: {read}"));
                 }
                 Node::ModuleLet { decl }
                     if self.effects.slots.contains(&decl)
@@ -584,13 +593,21 @@ end"#
         let mut defs = self.declarations(&m.items)?;
         // Struct patterns require all local message modules to be defined.
         defs.extend(self.actors(m)?);
-        let main = self
-            .function(DeclId::NONE, m.init, &RefCell::default())
-            .body(m.init)?;
-        let mut calls = startup
-            .iter()
-            .map(|name| format!("  {name}.temper_main()"))
-            .collect::<Vec<_>>();
+        let locals = RefCell::default();
+        let function = self.function(DeclId::NONE, m.init, &locals);
+        let mut calls = Vec::new();
+        let heap = function.heap;
+        if m.path.is_empty() && !self.imports.state_modules.is_empty() {
+            calls.push(format!("  {heap} = %{{}}"));
+        }
+        for name in startup {
+            calls.push(if self.imports.state_modules.contains(name) {
+                format!("  {heap} = Elixir.Map.merge({heap}, {name}.temper_main())")
+            } else {
+                format!("  {name}.temper_main()")
+            });
+        }
+        let main = function.body(m.init)?;
         calls.push(main);
         calls.extend(clients.iter().map(|name| format!("  {name}.temper_main()")));
         let main = calls.join("\n");
@@ -710,7 +727,10 @@ end"#
             return Ok(indent(&self.result(&value)));
         }
         let mut lines = vec![];
-        if main && self.threaded {
+        if main
+            && self.threaded
+            && (!self.current.path.is_empty() || self.imports.state_modules.is_empty())
+        {
             lines.push(format!("{} = %{{}}", self.heap));
         }
         // Keep effects of unused module initializers without introducing
@@ -1146,7 +1166,14 @@ end"#
                 let value = self.eval(value, &mut lines)?;
                 let heap = self.heap;
                 let key = self.names.get(target);
-                if matches!(self.p.nodes.get(id), InitLet { .. }) {
+                if let Some(slot) = self.dependency_slot(target) {
+                    let op = if matches!(self.p.nodes.get(id), InitLet { .. }) {
+                        "put"
+                    } else {
+                        "replace!"
+                    };
+                    Ok(format!("{heap} = Elixir.Map.{op}({heap}, {slot}, {value})"))
+                } else if matches!(self.p.nodes.get(id), InitLet { .. }) {
                     Ok(format!(
                         "{heap} = {}Map.put({heap}, :{key}, {value})",
                         self.module_prefix("Map")

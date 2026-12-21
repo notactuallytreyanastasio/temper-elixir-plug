@@ -6,6 +6,9 @@ use temper_tmpl::{DeclId, DeclKind, Facts, Kids, Module, Node, Program, TypeData
 
 #[derive(Default)]
 pub(super) struct Imports {
+    pub state_modules: HashSet<String>,
+    pub state_functions: HashSet<DeclId>,
+    pub state_variables: HashSet<DeclId>,
     pub symbols: HashMap<DeclId, String>,
     modules: HashSet<String>,
     pub types: HashMap<DeclId, String>,
@@ -89,7 +92,9 @@ impl Imports {
             // The private default console has no runtime binding. Its log
             // calls stay in the function or default expression that uses it.
             initialized.insert(target)
-                && (generator.scalar_literal(value) || generator.console(target))
+                && (generator.scalar_literal(value)
+                    || generator.console(target)
+                    || module.path.is_empty() && generator.main_local(target))
         });
         if !supported
             || module.test_init.is_some()
@@ -101,8 +106,12 @@ impl Imports {
                 | Node::Class { .. }
                 | Node::Interface { .. } => false,
                 Node::ModuleLet { decl } => {
+                    if module.path.is_empty() && generator.main_local(decl) {
+                        return false;
+                    }
                     !initialized.contains(&decl)
                         || p.decls.get(decl).facts.contains(Facts::VAR)
+                            && !generator.effects.slots.contains(&decl)
                         || !(scalar(p.decls.get(decl).ty)
                             || (!p.decls.get(decl).facts.contains(Facts::EXPORTED)
                                 && generator.console(decl)))
@@ -295,7 +304,12 @@ fn signature(generator: &Generator<'_>, decl: DeclId) -> bool {
                         })
             })
     };
-    !generator.effects.needs(decl)
+    let scalar_state = p.decls.get(decl).kind == DeclKind::Function
+        && generator.effects.access(decl).is_some_and(|access| {
+            !access.reads.is_disjoint(&generator.effects.slots)
+                || !access.writes.is_disjoint(&generator.effects.slots)
+        });
+    (!generator.effects.needs(decl) || scalar_state)
         && p.signature(decl).is_some_and(|s| {
             !s.bubbles
                 // Direct calls pass omitted arguments as nil. The callee

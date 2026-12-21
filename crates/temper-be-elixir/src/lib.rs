@@ -210,7 +210,10 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
         };
         if !entry {
             let exports = imports::Imports::exports(&generator)?;
-            if imports::Imports::has_startup(&p, module) {
+            if effects.public_state && index > entry_index {
+                return Err("Elixir stateful clients must precede the library root".into());
+            }
+            if effects.public_state || imports::Imports::has_startup(&p, module) {
                 // The frontend orders modules once, including shared dependencies.
                 if index < entry_index {
                     startup.push(alias.clone());
@@ -221,7 +224,15 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
             }
             text.push('\n');
             imports.register_types(&p, module, &alias, &names)?;
+            if effects.public_state {
+                imports.state_modules.insert(alias.clone());
+            }
             for decl in exports {
+                if effects.slots.contains(&decl) {
+                    imports.state_variables.insert(decl);
+                } else if effects.needs(decl) {
+                    imports.state_functions.insert(decl);
+                }
                 imports.symbols.insert(decl, alias.clone());
             }
             continue;

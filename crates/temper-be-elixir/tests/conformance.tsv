@@ -81,7 +81,7 @@ module-state	pass
 operators	pass
 string-order	pass
 jumps	pass (IR only)
-modules	Elixir imports require functions, scalar constants, interfaces or immutable classes without runtime initialization of stored values or dependency tests
+modules	pass
 imports-library	modules.sum()
 testing	pass
 renamed	pass

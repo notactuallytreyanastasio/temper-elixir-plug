@@ -19,14 +19,7 @@ struct Plan {
 
 // Mutable slots share the same closed-caller and initialization proof
 // as forwarded handles. Only their representation differs.
-fn plan(p: &Program, mutable: bool) -> Plan {
-    // Only the entry module runs an initializer. Use declaration IDs to
-    // check all callers even when stateless dependencies precede it.
-    let m = match p.modules.as_slice() {
-        [m] => m,
-        [.., m] if m.path.is_empty() => m,
-        _ => return Plan::default(),
-    };
+fn plan(p: &Program, m: &temper_tmpl::Module, mutable: bool) -> Plan {
     let n = &p.nodes;
     let mut initialized = HashMap::new();
     let tests = mutable.then(|| temper_tmpl::analysis::test_parts(p, m));
@@ -102,6 +95,16 @@ fn plan(p: &Program, mutable: bool) -> Plan {
     for root in p.modules.iter().flat_map(|module| module.roots()) {
         let caller = match n.get(root) {
             Function { decl, .. } if helpers.contains_key(&decl) => Some(decl),
+            // Imports copy scalar values in the root initializer. Direct
+            // calls there use the same state as the exporting module.
+            _ if mutable
+                && !m.path.is_empty()
+                && p.modules
+                    .iter()
+                    .any(|entry| entry.path.is_empty() && entry.init == root) =>
+            {
+                Some(DeclId::NONE)
+            }
             Test { .. } if mutable && m.tests.contains(&root) => Some(DeclId::NONE),
             _ => None,
         };
@@ -179,8 +182,8 @@ fn plan(p: &Program, mutable: bool) -> Plan {
     }
 }
 
-pub fn slots(p: &Program) -> (HashSet<DeclId>, bool) {
-    let needs = plan(p, true).needs;
+pub fn slots(p: &Program, m: &temper_tmpl::Module) -> (HashSet<DeclId>, bool) {
+    let needs = plan(p, m, true).needs;
     let public = needs
         .keys()
         .any(|&d| d == DeclId::NONE || p.decls.get(d).facts.contains(Facts::EXPORTED));
@@ -188,12 +191,20 @@ pub fn slots(p: &Program) -> (HashSet<DeclId>, bool) {
 }
 
 pub fn lower(p: Program) -> Program {
+    let Some(entry) = p
+        .modules
+        .iter()
+        .find(|m| m.path.is_empty())
+        .or_else(|| p.modules.first().filter(|_| p.modules.len() == 1))
+    else {
+        return p;
+    };
     let Plan {
         helpers,
         needs,
         reads,
         calls,
-    } = plan(&p, false);
+    } = plan(&p, entry, false);
     if needs.is_empty() {
         return p;
     }

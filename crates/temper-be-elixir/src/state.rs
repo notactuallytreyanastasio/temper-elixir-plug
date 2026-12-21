@@ -154,11 +154,7 @@ impl Effects {
             effects: &proof,
             ..*generator
         };
-        let (mut slots, public_state) = if p.modules.len() == 1 || module.path.is_empty() {
-            crate::module_inputs::slots(p)
-        } else {
-            Default::default()
-        };
+        let (mut slots, public_state) = crate::module_inputs::slots(p, module);
         // Reach partitioning puts test-only bindings in a separate initializer.
         // Only scalar literals can start a suite without replaying effects or
         // carrying a mutable object heap between tests.
@@ -396,6 +392,10 @@ impl Effects {
                     )
                 })
         }));
+        if module.path.is_empty() && !generator.imports.state_modules.is_empty() {
+            work.push(DeclId::NONE);
+            work.extend(generator.imports.state_functions.iter().copied());
+        }
         work.extend(collection_users);
         // Mutable handles always need a key. An identity check
         // through any ancestor also observes the concrete instance.

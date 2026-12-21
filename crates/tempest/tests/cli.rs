@@ -2923,6 +2923,70 @@ route("/orders");
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_imports_snapshot_owner_counters_and_isolate_runs() {
+    let counter = r#"
+export var calls = 0;
+export let bump(): Int { calls += 1; calls }
+console.log("setup");
+"#;
+    let files = [
+        ("left/main.temper", counter),
+        ("right/main.temper", counter),
+        (
+            "main.temper",
+            r#"
+let { calls as left, bump as nextLeft } = import("./left");
+let { calls as right, bump as nextRight } = import("./right");
+export var calls = 30;
+console.log("${left} ${nextLeft()} ${left} ${nextLeft()}");
+console.log("${right} ${nextRight()} ${right} ${nextLeft()} ${calls}");
+"#,
+        ),
+    ];
+    with_library("elixir-import-counter", &files, |dir| {
+        let run = |backend| tempest(&["run", "-w", dir, "-b", backend, "--library", "a"]);
+        let (code, expected, err) = run("interp");
+        assert_eq!(code, 0, "{err}");
+        assert_eq!(expected, "setup\nsetup\n0 1 0 2\n0 1 0 3 30\n");
+        let Some(elixir) = temper_be_testkit::tool("ELIXIR", "elixir") else {
+            return;
+        };
+        let (code, out, err) = run("elixir");
+        assert_eq!(code, 0, "{err}");
+        assert_eq!(out, expected);
+        let result = Command::new(elixir)
+            .current_dir(dir)
+            .args([
+                "-r",
+                "temper.out/elixir/a/lib/main.ex",
+                "-e",
+                r#"
+alias Temper.A
+snapshot = A.temper_main()
+30 = A.calls(snapshot)
+3 = A.Left.calls(snapshot)
+1 = A.Right.calls(snapshot)
+{4, next} = A.Left.bump(snapshot)
+1 = A.Right.calls(next)
+3 = A.Left.calls(snapshot)
+^snapshot = A.temper_main()
+"#,
+            ])
+            .output()
+            .unwrap();
+        assert!(
+            result.status.success() && result.stderr.is_empty(),
+            "{result:?}"
+        );
+        assert_eq!(
+            String::from_utf8(result.stdout).unwrap(),
+            expected.repeat(2)
+        );
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_imports_run_clients_after_the_library_root() {
     let files = [
         (
