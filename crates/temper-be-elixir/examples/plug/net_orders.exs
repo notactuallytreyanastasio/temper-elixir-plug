@@ -251,39 +251,111 @@ defmodule NetOrderTest do
     end
   end
 
+  defp drop_response(url, drop) do
+    host = {127, 0, 0, 1}
+    port = URI.parse(url).port
+
+    {:ok, listener} = :gen_tcp.listen(0, [:binary, ip: host, active: true])
+    {:ok, proxy_port} = :inet.port(listener)
+
+    proxy =
+      Task.async(fn ->
+        for index <- 1..drop do
+          {:ok, client} = :gen_tcp.accept(listener, 5000)
+          {:ok, server} = :gen_tcp.connect(host, port, [:binary, active: true], 5000)
+          relay(client, server, index == drop)
+        end
+
+        :gen_tcp.close(listener)
+      end)
+
+    {URI.to_string(%{URI.parse(url) | port: proxy_port}), proxy}
+  end
+
   test "lost acknowledgement or readback never replays a committed order", %{
     base: base,
     trace: observer
   } do
-    host = {127, 0, 0, 1}
-    port = URI.parse(base).port
-
     for {id, drop} <- [{"lost-write", 1}, {"lost-read", 2}] do
-      {:ok, listener} = :gen_tcp.listen(0, [:binary, ip: host, active: true])
-      {:ok, proxy_port} = :inet.port(listener)
-
-      proxy =
-        Task.async(fn ->
-          for index <- 1..drop do
-            {:ok, client} = :gen_tcp.accept(listener, 5000)
-            {:ok, server} = :gen_tcp.connect(host, port, [:binary, active: true], 5000)
-            relay(client, server, index == drop)
-          end
-
-          :gen_tcp.close(listener)
-        end)
-
-      url = "http://127.0.0.1:#{proxy_port}/book/#{id}"
+      {url, proxy} = drop_response(base <> id, drop)
       {promise, state} = Client.submit_order(%{}, url, "note=once")
       assert {:broken, next} = Client.temper_poll(state, promise)
       assert :ok = Task.await(proxy, 10000)
       assert {:broken, ^next} = Client.temper_poll(next, promise)
-      assert {%OrderReply{status: 200, body: "1: once"}, _} = poll(Client.read_order(next, base <> id))
+
+      assert {%OrderReply{status: 200, body: "1: once"}, _} =
+               poll(Client.read_order(next, base <> id))
 
       assert trace(observer) ==
                [{:request, id, "POST"}, {:reply, id, 201, [id], ["POST"]}] ++
                  List.flatten(List.duplicate(read_events(id, 200), drop))
     end
+  end
+
+  test "retrying a lost creation conflicts, but retrying an unguarded append repeats it", %{
+    base: base,
+    trace: observer
+  } do
+    id = "retry"
+    url = base <> id
+
+    cases = [
+      {"note=seed", "POST", 201, 409, "already exists", "1: seed"},
+      {"_method=PATCH&note=more", "PATCH", 200, 200, "3: seed\nmore\nmore", "3: seed\nmore\nmore"}
+    ]
+
+    Enum.reduce(cases, %{}, fn {form, method, original, retry, body, saved}, state ->
+      {proxied, proxy} = drop_response(url, 1)
+      {promise, pending} = Client.submit_order(state, proxied, form)
+      assert {:broken, failed} = Client.temper_poll(pending, promise)
+      assert :ok = Task.await(proxy, 10000)
+      assert {:broken, ^failed} = Client.temper_poll(failed, promise)
+      assert trace(observer) == [{:request, id, "POST"}, {:reply, id, original, [id], [method]}]
+
+      # This is a fresh submission. Only polling the original promise is side-effect free.
+      write = %OrderReply{status: retry, body: body}
+      read = %OrderReply{status: 200, body: saved}
+
+      assert {%Submission{write: ^write, read: ^read}, next} =
+               poll(Client.submit_order(failed, url, form))
+
+      assert trace(observer) ==
+               [{:request, id, "POST"}, {:reply, id, retry, [id], [method]}] ++
+                 read_events(id, 200)
+
+      next
+    end)
+  end
+
+  test "retrying with the original If-Match cannot append twice after a lost response", %{
+    base: base,
+    trace: observer
+  } do
+    {:ok, _} = Application.ensure_all_started(:inets)
+    id = "guarded"
+    url = base <> id
+    assert {201, fields, "1: seed"} = exchange(url, "POST", "note=seed", [])
+    %{seed: tag} = Consumer.OrderBookInputs.remember(%{}, :seed, fields)
+
+    form = "_method=PATCH&note=more"
+    headers = [{"if-match", tag}, {"connection", "close"}]
+    {proxied, proxy} = drop_response(url, 1)
+    assert {:error, :socket_closed_remotely} = request(proxied, "POST", form, headers)
+    assert :ok = Task.await(proxy, 10000)
+    assert {412, rejected, "stale"} = exchange(url, "POST", form, headers)
+    refute List.keymember?(rejected, "etag", 0)
+    assert {200, current, "2: seed\nmore"} = exchange(url, "GET", "", [{"if-none-match", tag}])
+    Consumer.OrderBookInputs.remember(%{seed: tag}, :edited, current)
+
+    assert trace(observer) ==
+             [
+               {:request, id, "POST"},
+               {:reply, id, 201, [id], ["POST"]},
+               {:request, id, "POST"},
+               {:reply, id, 200, [id], ["PATCH"]},
+               {:request, id, "POST"},
+               {:reply, id, 412, [id], ["PATCH"]}
+             ] ++ read_events(id, 200)
   end
 
   test "Cowboy accepts a complete 65-byte form and rejects a 65-byte query before mutation", %{
@@ -390,7 +462,7 @@ defmodule NetOrderTest do
 
   # std/net cannot set conditional headers. Use an independent HTTP client
   # to test the public wire contract against both packaged Plug builds.
-  defp exchange(url, verb, body, headers) do
+  defp request(url, verb, body, headers) do
     method =
       Map.fetch!(
         %{
@@ -413,10 +485,11 @@ defmodule NetOrderTest do
         {to_charlist(url), fields, ~c"application/x-www-form-urlencoded", body}
       end
 
-    assert {:ok, {{_, status, _}, response, text}} =
-             :httpc.request(method, request, [timeout: 5000, autoredirect: false],
-               body_format: :binary
-             )
+    :httpc.request(method, request, [timeout: 5000, autoredirect: false], body_format: :binary)
+  end
+
+  defp exchange(url, verb, body, headers) do
+    assert {:ok, {{_, status, _}, response, text}} = request(url, verb, body, headers)
 
     {status, for({k, v} <- response, do: {to_string(k), to_string(v)}), text}
   end
