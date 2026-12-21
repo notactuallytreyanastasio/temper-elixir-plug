@@ -232,6 +232,60 @@ defmodule NetOrderTest do
                read_events(id, 404)
   end
 
+  # The generated client opens one connection per request with Connection: close.
+  # Drain the selected Cowboy reply but close the client socket without delivering it.
+  defp relay(client, server, discard) do
+    receive do
+      {:tcp, ^client, bytes} ->
+        :ok = :gen_tcp.send(server, bytes)
+        relay(client, server, discard)
+
+      {:tcp, ^server, bytes} ->
+        unless discard, do: :ok = :gen_tcp.send(client, bytes)
+        relay(client, server, discard)
+
+      {:tcp_closed, ^server} ->
+        :gen_tcp.close(client)
+    after
+      5000 -> flunk("timed out waiting for Cowboy to finish the response")
+    end
+  end
+
+  test "lost acknowledgement or readback never replays a committed order", %{
+    base: base,
+    trace: observer
+  } do
+    host = {127, 0, 0, 1}
+    port = URI.parse(base).port
+
+    for {id, drop} <- [{"lost-write", 1}, {"lost-read", 2}] do
+      {:ok, listener} = :gen_tcp.listen(0, [:binary, ip: host, active: true])
+      {:ok, proxy_port} = :inet.port(listener)
+
+      proxy =
+        Task.async(fn ->
+          for index <- 1..drop do
+            {:ok, client} = :gen_tcp.accept(listener, 5000)
+            {:ok, server} = :gen_tcp.connect(host, port, [:binary, active: true], 5000)
+            relay(client, server, index == drop)
+          end
+
+          :gen_tcp.close(listener)
+        end)
+
+      url = "http://127.0.0.1:#{proxy_port}/book/#{id}"
+      {promise, state} = Client.submit_order(%{}, url, "note=once")
+      assert {:broken, next} = Client.temper_poll(state, promise)
+      assert :ok = Task.await(proxy, 10000)
+      assert {:broken, ^next} = Client.temper_poll(next, promise)
+      assert {%OrderReply{status: 200, body: "1: once"}, _} = poll(Client.read_order(next, base <> id))
+
+      assert trace(observer) ==
+               [{:request, id, "POST"}, {:reply, id, 201, [id], ["POST"]}] ++
+                 List.flatten(List.duplicate(read_events(id, 200), drop))
+    end
+  end
+
   test "Cowboy accepts a complete 65-byte form and rejects a 65-byte query before mutation", %{
     base: base,
     trace: observer
