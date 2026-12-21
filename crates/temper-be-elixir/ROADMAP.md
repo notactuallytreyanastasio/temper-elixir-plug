@@ -212,9 +212,12 @@ promises, multiple waiters, repeated awaits and host polling. Both shared
 The [typed client](examples/plug/README.md#generated-http-client) passes
 twenty ExUnit tests on each Plug build, including redirect side effects,
 empty bodies and HTTPS trust checks. The [order scenarios](examples/plug/README.md#persistent-order-submissions)
-check 220 live requests per build for media types, form precedence, persistence, rejected writes,
-cache validation, lost delete replies and concurrent edits. Of these, 108 use OTP's HTTP client
-to send conditional headers. The [loopback test](tests/net_redirects.py)
+check 228 live requests per build for media types, form precedence, persistence, rejected writes,
+cache validation, lost delete replies and concurrent edits. The generated client sends 119,
+including eight conditional reads. OTP sends 108 for independent header checks,
+conditional writes and HEAD. One raw POST omits Content-Type.
+The [conditional GET comparison](tests/net_conditional.py) checks nine outcomes
+per backend, including redirect stripping and four rejected inputs. The [loopback test](tests/net_redirects.py)
 verifies the same 24 requests and eight outcomes for each backend,
 including fresh GET headers after POST and invalid UTF-8 labeled as text.
 The [order transcript](tests/net_orders.py) compares ten typed submissions

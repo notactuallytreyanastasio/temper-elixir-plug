@@ -87,9 +87,9 @@ TEMPER="$PWD/target/debug/temper" python3 crates/temper-be-elixir/tests/net_bodi
 
 ### Persistent order submissions
 
-The [order tests](net_orders.exs) send 220 HTTP requests per Plug build.
-The generated client sends 111 of them. An independent OTP HTTP client
-sends 108 because std/net cannot yet set conditional headers. One raw
+The [order tests](net_orders.exs) send 228 HTTP requests per Plug build.
+The generated client sends 119 of them. An independent OTP HTTP client
+sends 108 to inspect response headers and exercise conditional writes and HEAD. One raw
 POST omits Content-Type entirely, which std/net cannot express.
 The generated client returns a `Submission` with two `OrderReply` values.
 It waits for the form POST and its body before reading the order with GET.
@@ -108,11 +108,12 @@ request count unchanged.
 | Read thresholds | 7 | Cowboy accepts a complete 65-byte form. A 65-byte query returns 414 on both requests. A clean GET confirms the rejected delete had no effect. |
 | Eight concurrent appends | 19 | Each write returns its own revision. Each reader sees that revision or a later one. Revision nine contains every note exactly once. |
 | Conditional edits and cache checks | 46 | Read and compare ETags across GET, HEAD, creation, cancellation and recreation. Reject stale edits even when the recreated note is identical. |
+| Generated conditional reads | 8 | Replay GET with wildcard, matching, weak, list and stale validators. Check four empty 304s, two 404s and two 200s, including an identical recreation. |
 | Combined write preconditions | 13 | Correct an excluded append, replay it, and verify that a failed DELETE leaves both the body and ETag unchanged. |
 | Conflicting conditions and invalid input | 21 | Reject eight requests, verify each saved revision and ETag, then append with the current tag. |
 | Eight edits using one ETag | 10 | One append succeeds. Seven return 412. A GET with the old validator returns the winning body and a fresh validator. |
 
-For each of the 80 conditional edit, cache, retry and validation
+For each of the 80 independent conditional edit, cache, retry and validation
 requests, the server records exactly one incoming request and one
 before-send event. A POST carrying `_method=DELETE` records POST on
 arrival and DELETE on the response, including when the status is 412.
@@ -126,7 +127,8 @@ test, an unguarded PATCH appends `more` twice, advancing the order from
 revision one to three. With the original `If-Match` header, the first PATCH
 advances to revision two and the second fails. A GET with the old
 `If-None-Match` returns revision two and its new ETag. The guarded test
-uses OTP's HTTP client because std/net cannot send the validator.
+uses OTP's HTTP client because std/net cannot send If-Match on a write
+or read a response ETag.
 
 On this form-only route, a missing Content-Type leaves the body unparsed.
 The application returns 422 for the missing note. An empty or unsupported
@@ -182,13 +184,19 @@ the submission. An unreadable body preserves the HTTP status and produces
 a null body. A clean read after each attempt confirms exactly one revision
 per write. The final submission succeeds without a fault.
 
+The [conditional transcript](../../tests/net_conditional.py) checks nine
+outcomes per backend. Six requests reach the server, including a redirect
+that drops the validator. Empty values, CRLF, NUL and non-ASCII input
+break the promise before transmission. A final valid request still works.
+
 These requests are separate from the live Plug counts above. The scripted
 responses isolate client behavior. Cowboy verifies persistence and parser
-behavior. The three loopback comparisons use the interpreter via
+behavior. The four loopback comparisons use the interpreter via
 `temper run` and execute the Elixir build's `run.exs` directly.
 
 ```sh
 TEMPER="$PWD/target/debug/temper" python3 crates/temper-be-elixir/tests/net_orders.py
+TEMPER="$PWD/target/debug/temper" python3 crates/temper-be-elixir/tests/net_conditional.py
 ```
 
 ## Mix and pinned integration checks
