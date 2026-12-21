@@ -1300,6 +1300,16 @@
       "to_change_id": "f7e52738-bde6-45f3-a22b-e37dfba8c9d4",
       "weight": 1.0
     },
+    "21be5675eae181b94211": {
+      "author": "Codex",
+      "created_at": "2026-12-21T01:56:24.557521368+00:00",
+      "edge_id": "21be5675eae181b94211",
+      "edge_type": "leads_to",
+      "from_change_id": "28986918-7dce-4e54-be44-7359c5be55f2",
+      "rationale": "Close remaining observable HTTP body discrepancies",
+      "to_change_id": "39002512-acb0-4faa-967c-832fee979324",
+      "weight": 1.0
+    },
     "21f584b153a146a4ab3b": {
       "author": "Codex",
       "created_at": "2026-12-20T07:59:52.261197582+00:00",
@@ -2330,6 +2340,16 @@
       "to_change_id": "8cfa6788-7cfb-46ba-aea6-1d09277f4694",
       "weight": 1.0
     },
+    "3a95955528b226c8b1de": {
+      "author": "Codex",
+      "created_at": "2026-12-21T01:56:23.990113621+00:00",
+      "edge_id": "3a95955528b226c8b1de",
+      "edge_type": "leads_to",
+      "from_change_id": "ec69249e-d8ca-4825-b118-a24559fba4d7",
+      "rationale": "Observe headers, bytes, statuses and exact request counts with a real server",
+      "to_change_id": "28986918-7dce-4e54-be44-7359c5be55f2",
+      "weight": 1.0
+    },
     "3a9ad67757eb3bd7cd04": {
       "author": "Codex",
       "created_at": "2026-12-20T19:19:39.110815672+00:00",
@@ -3268,6 +3288,16 @@
       "from_change_id": "c12a0dd0-2612-4e62-9ba0-cc78de2c44c7",
       "rationale": "Field writes need the same ordering as local writes plus explicit heap effects",
       "to_change_id": "41e275c3-b35b-4fd5-9c45-f2cbaca7742d",
+      "weight": 1.0
+    },
+    "517bea665cdd6400d3be": {
+      "author": "Codex",
+      "created_at": "2026-12-21T01:52:35.477086763+00:00",
+      "edge_id": "517bea665cdd6400d3be",
+      "edge_type": "leads_to",
+      "from_change_id": "eeb2b338-c051-45f5-bfe1-0b24805d6263",
+      "rationale": "Resolve the interpreter hang and compare headers independently",
+      "to_change_id": "ec69249e-d8ca-4825-b118-a24559fba4d7",
       "weight": 1.0
     },
     "51edb67d31f634404045": {
@@ -12262,6 +12292,20 @@
       "title": "Body scanner preserves results and public Int64 wrapping",
       "updated_at": "2026-12-20T17:57:45.419868203+00:00"
     },
+    "28986918-7dce-4e54-be44-7359c5be55f2": {
+      "author": "Codex",
+      "change_id": "28986918-7dce-4e54-be44-7359c5be55f2",
+      "created_at": "2026-12-21T01:56:23.851972256+00:00",
+      "description": "18f3a14 removes stale headers. b4ecae7 adds a bounded CLI comparison and verifies empty 204/304 on both Plug builds. 6769a43 preserves null for invalid UTF-8 even when labeled text, keeping the interpreter 10 MiB bound. All 44 frontend unit tests and Clippy passed. Six downstream Cowboy checks passed. An Erlang process allocation failure during Cargo tests cleared running the compiled suite alone. All 94 shared expectations passed with loopback and Mix enabled.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "6769a43fe173197b00e63fce5127a0a9915ee060"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Both clients pass 24 loopback requests across eight exchanges and two Plug builds pass seven tests each",
+      "updated_at": "2026-12-21T01:56:24.290395783+00:00"
+    },
     "289de32e-8881-4f42-8e5d-e15c0dfe9edf": {
       "author": "Robert  Grayson",
       "change_id": "289de32e-8881-4f42-8e5d-e15c0dfe9edf",
@@ -13094,6 +13138,19 @@
       "status": "completed",
       "title": "Resolve immutable class imports across directory modules",
       "updated_at": "2026-12-20T17:15:47.739859641+00:00"
+    },
+    "39002512-acb0-4faa-967c-832fee979324": {
+      "author": "Codex",
+      "change_id": "39002512-acb0-4faa-967c-832fee979324",
+      "created_at": "2026-12-21T01:56:24.418838009+00:00",
+      "description": "The interpreter has a bounded 10 MiB body read, while generated httpc buffers replies. Verify the exact boundary, truncated responses, status versus body failure and follow-up requests before selecting a bounded implementation. Keep repeated body reads and null versus empty semantics. Run heavy suites alone given process limits.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Measure large and interrupted HTTP response behavior with Plug and both clients",
+      "updated_at": "2026-12-21T01:56:24.418838009+00:00"
     },
     "394187d3-702f-4184-a4fe-07582f7e6471": {
       "author": "Codex",
@@ -23062,6 +23119,19 @@
       "title": "Match two literal strings in function heads for lazy callback dispatch",
       "updated_at": "2026-12-20T02:34:15.173017027+00:00"
     },
+    "ec69249e-d8ca-4825-b118-a24559fba4d7": {
+      "author": "Codex",
+      "change_id": "ec69249e-d8ca-4825-b118-a24559fba4d7",
+      "created_at": "2026-12-21T01:52:35.350534930+00:00",
+      "description": "Bounded probes reproduced ureq 3.1.2 advertising Content-Length 2 and text/plain on an empty GET after a POST. Build fresh requests from the resolved Location with the existing HTTP URI types, preserve ten-hop limits and exclude 304. Reject 307 and 308 POST replays. Run the unchanged typed Temper client with both backends against a server recording complete request sequences.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Create a new interpreter GET for each permitted redirect",
+      "updated_at": "2026-12-21T01:52:35.350534930+00:00"
+    },
     "ed3a1d7f-9847-479a-af37-0dc1b2070b7e": {
       "author": "Codex",
       "change_id": "ed3a1d7f-9847-479a-af37-0dc1b2070b7e",
@@ -23142,9 +23212,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Resolve stale POST length on interpreter redirects and lock parity with bounded loopback tests",
-      "updated_at": "2026-12-21T01:49:10.650076029+00:00"
+      "updated_at": "2026-12-21T01:56:24.119221083+00:00"
     },
     "eef56497-16e1-4a08-84a9-1961aeb9d461": {
       "author": "Codex",
