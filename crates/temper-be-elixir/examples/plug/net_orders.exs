@@ -1,0 +1,227 @@
+# Use the same endpoint and expectations with upstream and replacement Plug.
+unless Code.ensure_loaded?(Consumer.OrderBook), do: Code.require_file("order_book.ex", __DIR__)
+Code.require_file("order_book_inputs.exs", __DIR__)
+
+unless Application.spec(:plug, :vsn) == ~c"1.18.1-temper.0" do
+  unless Code.ensure_loaded?(Consumer.OrderReference),
+    do: Code.require_file("order_reference.ex", __DIR__)
+
+  Code.require_file("reference_offers.exs", __DIR__)
+end
+
+defmodule NetOrders do
+  @behaviour Plug
+
+  def init(opts), do: opts
+
+  def call(%{path_info: ["book", id]} = conn, opts) do
+    %{table: table, orders: orders, matcher: matcher, trace: trace} = opts
+    Agent.update(trace, &[{:request, id, conn.method} | &1])
+
+    pending =
+      conn
+      |> Plug.Conn.register_before_send(fn reply ->
+        audit = Plug.Conn.get_resp_header(reply, "x-order-audit")
+        effective = Plug.Conn.get_resp_header(reply, "x-effective-method")
+        Agent.update(trace, &[{:reply, id, reply.status, audit, effective} | &1])
+        reply
+      end)
+      |> orders.audit_order(id)
+
+    try do
+      Consumer.OrderBook.call(pending, table, id, orders, Plug.Conn, matcher)
+    rescue
+      error in Plug.Conn.InvalidQueryError ->
+        case error.plug_status do
+          414 -> Plug.Conn.send_resp(pending, 414, "query too long")
+          400 -> Plug.Conn.send_resp(pending, 400, "invalid query")
+        end
+
+      Plug.Parsers.BadEncodingError ->
+        Plug.Conn.send_resp(pending, 400, "invalid form")
+
+      Plug.Parsers.RequestTooLargeError ->
+        Plug.Conn.send_resp(pending, 413, "form too large")
+    end
+  end
+end
+
+defmodule NetOrderTest do
+  use ExUnit.Case
+  alias Temper.Client
+  alias Temper.Client.{OrderReply, Submission}
+
+  setup do
+    {orders, matcher} =
+      if Application.spec(:plug, :vsn) == ~c"1.18.1-temper.0" do
+        assert :application.get_application(Temper.Orders) == {:ok, :transport}
+        {Temper.Orders, Temper.Middleware}
+      else
+        {Consumer.OrderReference, Consumer.ReferenceOffers}
+      end
+
+    trace = start_supervised!({Agent, fn -> [] end})
+    opts = %{table: Consumer.OrderBook.new(), orders: orders, matcher: matcher, trace: trace}
+    {:ok, _} = Plug.Cowboy.http(NetOrders, opts, ip: {127, 0, 0, 1}, port: 0, ref: NetOrders)
+    on_exit(fn -> Plug.Cowboy.shutdown(NetOrders) end)
+    %{base: "http://127.0.0.1:#{:ranch.get_port(NetOrders)}/book/", trace: trace}
+  end
+
+  defp poll({promise, state}) do
+    assert {{:ok, value}, next} = Client.temper_poll(state, promise)
+    assert {{:ok, ^value}, ^next} = Client.temper_poll(next, promise)
+    {value, next}
+  end
+
+  defp trace(agent), do: Agent.get_and_update(agent, &{Enum.reverse(&1), []})
+
+  defp read_events(id, status) do
+    [{:request, id, "GET"}, {:reply, id, status, [id], ["GET"]}]
+  end
+
+  test "two generated callers observe committed revisions and rejected writes", %{
+    base: base,
+    trace: observer
+  } do
+    # std/net exposes GET and POST. Exercise the other write verbs through
+    # Plug.MethodOverride. The raw transport suite covers OPTIONS.
+    steps = Consumer.OrderBookInputs.steps() |> Enum.reject(&(elem(&1, 1) == "OPTIONS"))
+    missing = %OrderReply{status: 404, body: "missing"}
+
+    Enum.reduce(steps, {{%{}, %{}}, %{}}, fn {caller, method, id, form, status, text},
+                                             {clients, visible} ->
+      state = elem(clients, caller)
+      url = base <> id
+      expected = %OrderReply{status: status, body: text}
+
+      if method == "GET" do
+        assert {^expected, next} = poll(Client.read_order(state, url))
+        assert trace(observer) == read_events(id, status)
+        {put_elem(clients, caller, next), visible}
+      else
+        form = if method == "POST", do: form, else: "_method=#{method}&#{form}"
+        verb = Map.get(URI.decode_query(form), "_method", "POST") |> String.upcase()
+
+        committed =
+          cond do
+            status >= 400 -> Map.get(visible, id, missing)
+            verb == "DELETE" -> missing
+            true -> %OrderReply{status: 200, body: text}
+          end
+
+        assert {%Submission{write: ^expected, read: ^committed}, next} =
+                 poll(Client.submit_order(state, url, form))
+
+        headers = if status in [400, 413], do: [], else: [verb]
+
+        assert trace(observer) ==
+                 [{:request, id, "POST"}, {:reply, id, status, [id], headers}] ++
+                   read_events(id, committed.status)
+
+        {put_elem(clients, caller, next), Map.put(visible, id, committed)}
+      end
+    end)
+  end
+
+  test "Cowboy accepts a complete 65-byte form and rejects a 65-byte query before mutation", %{
+    base: base,
+    trace: observer
+  } do
+    note = String.duplicate("a", 59)
+    url = base <> "limit"
+    body = "1: " <> note
+    original = %OrderReply{status: 200, body: body}
+
+    assert {%Submission{write: %OrderReply{status: 201, body: ^body}, read: ^original}, _} =
+             poll(Client.submit_order(%{}, url, "note=" <> note))
+
+    # Cowboy returns a completed read at the read_length threshold.
+    replacement = String.duplicate("x", 48)
+    form = "_method=PUT&note=" <> replacement
+    assert byte_size(form) == 65
+    updated = %OrderReply{status: 200, body: "2: " <> replacement}
+
+    assert {%Submission{write: ^updated, read: ^updated}, _} =
+             poll(Client.submit_order(%{}, url, form))
+
+    query = "q=" <> String.duplicate("y", 63)
+    rejected = %OrderReply{status: 414, body: "query too long"}
+
+    assert {%Submission{write: ^rejected, read: ^rejected}, _} =
+             poll(Client.submit_order(%{}, url <> "?" <> query, "_method=DELETE"))
+
+    assert {^updated, _} = poll(Client.read_order(%{}, url))
+
+    assert trace(observer) ==
+             [{:request, "limit", "POST"}, {:reply, "limit", 201, ["limit"], ["POST"]}] ++
+               read_events("limit", 200) ++
+               [{:request, "limit", "POST"}, {:reply, "limit", 200, ["limit"], ["PUT"]}] ++
+               read_events("limit", 200) ++
+               [
+                 {:request, "limit", "POST"},
+                 {:reply, "limit", 414, ["limit"], []},
+                 {:request, "limit", "GET"},
+                 {:reply, "limit", 414, ["limit"], []}
+               ] ++
+               read_events("limit", 200)
+  end
+
+  test "eight clients append once each and observe their own or a later revision",
+       %{base: base, trace: observer} do
+    url = base <> "race"
+
+    assert {%Submission{write: %OrderReply{status: 201, body: "1: start"}, read: initial}, _} =
+             poll(Client.submit_order(%{}, url, "note=start"))
+
+    assert initial == %OrderReply{status: 200, body: "1: start"}
+
+    assert trace(observer) ==
+             [{:request, "race", "POST"}, {:reply, "race", 201, ["race"], ["POST"]}] ++
+               read_events("race", 200)
+
+    parent = self()
+
+    writers =
+      for i <- 1..8 do
+        Task.async(fn ->
+          send(parent, {:waiting, self()})
+
+          receive do
+            :start -> :ok
+          end
+
+          note = "line-#{i}"
+          {result, _} = poll(Client.submit_order(%{}, url, "_method=PATCH&note=" <> note))
+          {note, result}
+        end)
+      end
+
+    for %{pid: pid} <- writers, do: assert_receive({:waiting, ^pid}, 2000)
+    for writer <- writers, do: send(writer.pid, :start)
+    results = Task.await_many(writers, 10000)
+    assert {%OrderReply{status: 200, body: final}, _} = poll(Client.read_order(%{}, url))
+    ["9: start" | notes] = String.split(final, "\n")
+    assert Enum.sort(notes) == Enum.map(results, &elem(&1, 0))
+
+    # Derive every valid prefix from the actual commit order.
+    revisions =
+      for n <- 1..8 do
+        "#{n + 1}: start\n" <> Enum.join(Enum.take(notes, n), "\n")
+      end
+
+    for {note, result} <- results do
+      assert %Submission{write: write, read: read} = result
+      index = Enum.find_index(notes, &(&1 == note))
+      assert write == %OrderReply{status: 200, body: Enum.at(revisions, index)}
+      assert read.status == 200
+      assert read.body in Enum.drop(revisions, index)
+    end
+
+    assert Enum.frequencies(trace(observer)) == %{
+             {:request, "race", "POST"} => 8,
+             {:reply, "race", 200, ["race"], ["PATCH"]} => 8,
+             {:request, "race", "GET"} => 9,
+             {:reply, "race", 200, ["race"], ["GET"]} => 9
+           }
+  end
+end

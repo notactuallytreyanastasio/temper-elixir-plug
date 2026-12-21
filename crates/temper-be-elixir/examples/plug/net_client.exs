@@ -224,3 +224,4 @@ defmodule NetClientTest do
     check_chunks("https://localhost:#{port}")
   end
 end
+Code.require_file("net_orders.exs", __DIR__)
