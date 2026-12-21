@@ -22,6 +22,7 @@ for {app, module} <- [
 end
 
 Code.require_file("cowboy_http.exs", __DIR__)
+Code.require_file("static_range_cases.exs", __DIR__)
 
 if System.get_env("TEMPER_NET_CLIENT") do
   Code.require_file("order_contracts.exs", __DIR__)

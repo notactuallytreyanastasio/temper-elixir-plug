@@ -73,6 +73,8 @@ cp "$fixture/negotiation_cases.exs" test/negotiation_test.exs
 cp "$fixture/mounted_pipeline_cases.exs" test/mounted_pipeline_test.exs
 cp "$fixture/search_pipeline_cases.exs" test/search_pipeline_test.exs
 cp "$fixture/static_pipeline_cases.exs" test/static_pipeline_test.exs
+cp "$fixture/static_range_inputs.exs" test/
+cp "$fixture/static_range_cases.exs" test/static_range_test.exs
 cp "$fixture/cart_pipeline_cases.exs" test/cart_pipeline_test.exs
 cp "$fixture/session_load_cases.exs" test/session_load_test.exs
 cp "$fixture/session_commit_cases.exs" test/session_commit_test.exs
