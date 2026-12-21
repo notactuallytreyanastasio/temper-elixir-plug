@@ -110,6 +110,12 @@ request count unchanged.
 | Combined write preconditions | 13 | Correct an excluded append, replay it, and verify that a failed DELETE leaves both the body and ETag unchanged. |
 | Eight edits using one ETag | 10 | One append succeeds. Seven return 412. A GET with the old validator returns the winning body and a fresh validator. |
 
+For each of the 59 conditional edit, cache and combined precondition
+requests, the server records exactly one incoming request and one
+before-send event. A POST carrying `_method=DELETE` records POST on
+arrival and DELETE on the response, including when the status is 412.
+The client checks the audit and effective method headers on the wire.
+
 A broken promise leaves the write outcome uncertain. Polling again sends
 no traffic. Calling `submitOrder` again starts a new request. In the retry
 test, an unguarded PATCH appends `more` twice, advancing the order from

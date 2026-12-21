@@ -494,7 +494,10 @@ defmodule NetOrderTest do
     {status, for({k, v} <- response, do: {to_string(k), to_string(v)}), text}
   end
 
-  test "conditional reads and edits publish only current validators", %{base: base} do
+  test "conditional reads and edits publish only current validators", %{
+    base: base,
+    trace: observer
+  } do
     {:ok, _} = Application.ensure_all_started(:inets)
     alias Consumer.OrderBookInputs
 
@@ -507,7 +510,14 @@ defmodule NetOrderTest do
         headers = OrderBookInputs.condition(condition, tags)
         expected = if method == "HEAD", do: "", else: message
         assert {^status, fields, ^expected} = exchange(base <> id, method, form, headers)
+        effective = OrderBookInputs.effective_method(method, form)
         assert {"x-order-audit", id} in fields
+        assert {"x-effective-method", effective} in fields
+        assert trace(observer) == [
+                 {:request, id, method},
+                 {:reply, id, status, [id], [effective]}
+               ]
+
         OrderBookInputs.remember(tags, name, fields)
       end)
     end

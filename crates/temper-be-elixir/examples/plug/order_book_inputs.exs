@@ -106,6 +106,11 @@ defmodule Consumer.OrderBookInputs do
     ]
   end
 
+  # Expected routing for the fixed forms in the conditional workflows.
+  def effective_method("POST", "_method=DELETE"), do: "DELETE"
+  def effective_method("POST", "_method=PATCH&note=one"), do: "PATCH"
+  def effective_method(method, _), do: method
+
   def condition({:both, required, excluded}, tags),
     do: condition(required, tags) ++ condition({:none, excluded}, tags)
 

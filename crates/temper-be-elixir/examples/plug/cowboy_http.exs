@@ -831,7 +831,9 @@ defmodule CowboyHTTPTest do
       send = elem(clients, client)
       {fields, bytes, next} = send.(method, path, headers, body, status, elem(states, client))
       tags = Consumer.OrderBookInputs.remember(tags, name, fields)
-      if method in ["GET", "HEAD"], do: assert({"x-effective-method", method} in fields)
+      effective = Consumer.OrderBookInputs.effective_method(method, body)
+      assert Enum.filter(fields, &(elem(&1, 0) == "x-effective-method")) ==
+               [{"x-effective-method", effective}]
       response = order_response(fields, bytes, method, label, status, message, [])
       {response, {put_elem(states, client, next), tags}}
     end)

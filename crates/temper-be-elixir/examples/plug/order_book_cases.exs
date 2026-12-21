@@ -82,7 +82,9 @@ defmodule Consumer.OrderBookTest do
       assert result === request(@reference, table, method, "C", body, headers)
       expected = if method == "HEAD", do: "", else: message
       assert {^status, fields, ^expected} = result
-      if method in ["GET", "HEAD"], do: assert({"x-effective-method", method} in fields)
+      effective = Consumer.OrderBookInputs.effective_method(method, body)
+      assert Enum.filter(fields, &(elem(&1, 0) == "x-effective-method")) ==
+               [{"x-effective-method", effective}]
       Consumer.OrderBookInputs.remember(tags, name, fields)
     end)
   end
