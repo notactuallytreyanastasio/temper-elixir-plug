@@ -3,11 +3,10 @@
 # ///
 """Compare both clients' results and every request received by a loopback server."""
 
-import tempfile
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
-from net_loopback import run_client
+from net_loopback import run_client, run_suite
 
 CLIENT = Path(__file__).resolve().parents[1] / "examples/plug/net_client.temper"
 FORM = b"name=Jos%C3%A9"
@@ -82,9 +81,7 @@ async {{ (): GeneratorResult<Empty> extends GeneratorFn =>
         print(f"{backend}: {len(lines)} exchanges, {len(expected)} requests")
 
 
+SUITE = ("client", check)
+
 if __name__ == "__main__":
-    with tempfile.TemporaryDirectory() as tmp:
-        root = Path(tmp)
-        (root / "config.temper.md").write_text('    export let name = "client";\n')
-        for backend in ("interp", "elixir"):
-            check(root, backend)
+    run_suite(SUITE)

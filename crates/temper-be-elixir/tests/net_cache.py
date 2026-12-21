@@ -2,12 +2,10 @@
 # requires-python = ">=3.11"
 # ///
 """Reuse a generated cache entry across a scripted sequence of HTTP replies."""
-import tempfile
 from http.server import BaseHTTPRequestHandler, HTTPServer
-from pathlib import Path
 
 from net_conditional import CLIENT
-from net_loopback import run_client
+from net_loopback import run_client, run_suite
 
 A, B = 'W/"one,1"', '"two"'
 # path, expected If-None-Match, status, response tags, bytes, cached text, cached tag
@@ -71,9 +69,7 @@ def check(root, backend):
         print(f"{backend}: {len(lines)} cache transitions")
 
 
+SUITE = ("client", check)
+
 if __name__ == "__main__":
-    with tempfile.TemporaryDirectory() as tmp:
-        root = Path(tmp)
-        (root / "config.temper.md").write_text('    export let name = "client";\n')
-        for backend in ("interp", "elixir"):
-            check(root, backend)
+    run_suite(SUITE)

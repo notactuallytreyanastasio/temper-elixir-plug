@@ -3,12 +3,10 @@
 # ///
 """Check conditional POST fields, redirects, failed reads and rejected validators."""
 import json
-import tempfile
 from http.server import BaseHTTPRequestHandler, HTTPServer
-from pathlib import Path
 
 from net_conditional import CLIENT, TAG
-from net_loopback import run_client
+from net_loopback import run_client, run_suite
 
 FORM = "_method=PATCH&note=café"
 MIME = "application/x-www-form-urlencoded"
@@ -166,10 +164,7 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
         print(f"{backend}: identical recreation, {len(server.trace)} requests")
 
 
+SUITE = ("client", check, check_recreation)
+
 if __name__ == "__main__":
-    with tempfile.TemporaryDirectory() as tmp:
-        root = Path(tmp)
-        (root / "config.temper.md").write_text('    export let name = "client";\n')
-        for backend in ("interp", "elixir"):
-            check(root, backend)
-            check_recreation(root, backend)
+    run_suite(SUITE)

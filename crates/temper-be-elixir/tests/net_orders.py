@@ -4,11 +4,10 @@
 """Check the Plug example's typed client against a scripted HTTP transcript."""
 
 import json
-import tempfile
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
-from net_loopback import run_client
+from net_loopback import run_client, run_suite
 
 CLIENT = Path(__file__).resolve().parents[1] / "examples/plug/net_client.temper"
 FORM = "application/x-www-form-urlencoded"
@@ -170,10 +169,7 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
         print(f"{backend}: {len(FAULTS)} committed writes, {len(trace)} recovery requests")
 
 
+SUITE = ("client", check, check_interruptions)
+
 if __name__ == "__main__":
-    with tempfile.TemporaryDirectory() as tmp:
-        root = Path(tmp)
-        (root / "config.temper.md").write_text('    export let name = "client";\n')
-        for backend in ("interp", "elixir"):
-            check(root, backend)
-            check_interruptions(root, backend)
+    run_suite(SUITE)
