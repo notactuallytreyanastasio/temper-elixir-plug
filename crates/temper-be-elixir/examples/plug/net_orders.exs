@@ -500,7 +500,8 @@ defmodule NetOrderTest do
 
     for {id, rows} <- [
           {"edit", OrderBookInputs.conditional()},
-          {"cache", OrderBookInputs.cache()}
+          {"cache", OrderBookInputs.cache()},
+          {"retry", OrderBookInputs.retries()}
         ] do
       Enum.reduce(rows, %{}, fn {_, method, form, condition, status, message, name}, tags ->
         headers = OrderBookInputs.condition(condition, tags)

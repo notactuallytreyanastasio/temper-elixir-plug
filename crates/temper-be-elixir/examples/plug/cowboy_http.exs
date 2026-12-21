@@ -811,10 +811,13 @@ defmodule CowboyHTTPTest do
     {cache, {next, _}} =
       conditional_trace(implementation, next, clients, "D", Consumer.OrderBookInputs.cache())
 
+    {retries, {next, _}} =
+      conditional_trace(implementation, next, clients, "E", Consumer.OrderBookInputs.retries())
+
     {edits, {next, tags}} =
       conditional_trace(implementation, next, clients, "C", Consumer.OrderBookInputs.conditional())
 
-    trace ++ cache ++ edits ++ competing_notes(implementation, next, clients, tags)
+    trace ++ cache ++ retries ++ edits ++ competing_notes(implementation, next, clients, tags)
   end
 
   defp conditional_trace(implementation, states, clients, id, requests) do

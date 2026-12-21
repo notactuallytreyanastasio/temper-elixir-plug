@@ -57,6 +57,24 @@ defmodule Consumer.OrderBookInputs do
     ]
   end
 
+  def retries do
+    [
+      {0, "POST", "note=tea", nil, 201, "1: tea", :tea},
+      {1, "PUT", "note=hot", :tea, 200, "2: hot", nil},
+      {0, "GET", "", nil, 200, "2: hot", :hot},
+      {1, "PATCH", "note=milk", {:both, {:list, :hot}, {:weak, :hot}}, 412, "stale", nil},
+      {0, "GET", "", nil, 200, "2: hot", :hot},
+      {1, "PATCH", "note=milk", {:both, {:list, :hot}, {:weak, :tea}}, 200, "3: hot\nmilk", nil},
+      {0, "GET", "", nil, 200, "3: hot\nmilk", :milk},
+      {1, "PATCH", "note=milk", {:both, {:list, :hot}, {:weak, :tea}}, 412, "stale", nil},
+      {0, "POST", "_method=DELETE", {:both, :milk, :any}, 412, "stale", nil},
+      {1, "GET", "", nil, 200, "3: hot\nmilk", :milk},
+      {0, "POST", "_method=DELETE", {:both, :milk, :hot}, 200, "cancelled", nil},
+      {1, "POST", "note=tea", {:both, :any, :any}, 412, "stale", nil},
+      {0, "GET", "", nil, 404, "missing", nil}
+    ]
+  end
+
   def cache do
     [
       {0, "GET", "", {:none, :any}, 404, "missing", nil},
