@@ -226,12 +226,19 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
             imports.register_types(&p, module, &alias, &names)?;
             if effects.public_state {
                 imports.state_modules.insert(alias.clone());
+                for &slot in &effects.slots {
+                    imports
+                        .state_keys
+                        .insert(slot, format!("{{{alias}, :{}}}", names.get(slot)));
+                }
             }
             for decl in exports {
                 if effects.slots.contains(&decl) {
                     imports.state_variables.insert(decl);
-                } else if effects.needs(decl) {
-                    imports.state_functions.insert(decl);
+                } else if effects.needs(decl)
+                    && let Some(access) = effects.access(decl)
+                {
+                    imports.state_functions.insert(decl, access.clone());
                 }
                 imports.symbols.insert(decl, alias.clone());
             }

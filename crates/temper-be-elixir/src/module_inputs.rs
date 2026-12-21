@@ -28,12 +28,21 @@ fn plan(p: &Program, m: &temper_tmpl::Module, mutable: bool) -> Plan {
             let d = p.decls.get(target);
             // An effectful scalar initializer used by tests must run once,
             // in the library, even when the binding itself is immutable.
-            let snapshot = tests
+            let test_snapshot = tests
                 .as_ref()
                 .is_some_and(|parts| parts.used.contains(&target))
                 && !d.facts.contains(Facts::EXPORTED)
                 && crate::imports::scalar(d.ty)
                 && matches!(n.get(value), CallFunction { .. });
+            let snapshot = test_snapshot
+                || (mutable
+                    && m.path.is_empty()
+                    && !d.facts.contains(Facts::EXPORTED)
+                    && crate::imports::scalar(d.ty)
+                    && matches!(n.get(value), GetModuleLet { target: owner }
+                    if p.decls.get(owner).facts.contains(Facts::VAR)
+                    && p.decls.get(owner).facts.contains(Facts::EXPORTED)
+                    && p.decls.get(owner).owner != m.decl));
             let eligible = if mutable {
                 snapshot
                     || matches!(
@@ -92,19 +101,22 @@ fn plan(p: &Program, m: &temper_tmpl::Module, mutable: bool) -> Plan {
     let mut pending = Vec::new();
     let mut reads = vec![];
     let mut calls = vec![];
+    // Root functions and tests share the entry snapshot. Calls from
+    // intermediate dependencies still require their own startup plan.
+    let clients: HashSet<_> = p
+        .modules
+        .iter()
+        .filter(|entry| mutable && !m.path.is_empty() && entry.path.is_empty())
+        .flat_map(|entry| {
+            entry.roots().filter(|&id| {
+                id == entry.init || matches!(n.get(id), Function { .. } | Test { .. })
+            })
+        })
+        .collect();
     for root in p.modules.iter().flat_map(|module| module.roots()) {
         let caller = match n.get(root) {
             Function { decl, .. } if helpers.contains_key(&decl) => Some(decl),
-            // Imports copy scalar values in the root initializer. Direct
-            // calls there use the same state as the exporting module.
-            _ if mutable
-                && !m.path.is_empty()
-                && p.modules
-                    .iter()
-                    .any(|entry| entry.path.is_empty() && entry.init == root) =>
-            {
-                Some(DeclId::NONE)
-            }
+            _ if clients.contains(&root) => Some(DeclId::NONE),
             Test { .. } if mutable && m.tests.contains(&root) => Some(DeclId::NONE),
             _ => None,
         };

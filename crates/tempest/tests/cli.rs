@@ -2923,6 +2923,38 @@ route("/orders");
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_imports_share_updates_across_root_functions_and_tests() {
+    let files = [
+        (
+            "counter/main.temper",
+            r#"
+export var calls = 0;
+export let bump(): Int { calls += 1; calls }
+"#,
+        ),
+        (
+            "main.temper",
+            r#"
+let { calls, bump } = import("./counter");
+export let request(): Int { bump() }
+export let original(): Int { calls }
+request();
+test("first") { assert(request() == 2); assert(original() == 0); }
+test("next") { assert(request() == 3); assert(calls == 0); }
+"#,
+        ),
+    ];
+    with_library("elixir-import-update", &files, |dir| {
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 4 of 4\n"), "{out}{err}");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_imports_snapshot_owner_counters_and_isolate_runs() {
     let counter = r#"
 export var calls = 0;

@@ -9,7 +9,7 @@ use temper_tmpl::{
     analysis::{ancestors, nominal_decl, walk},
 };
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Access {
     pub reads: HashSet<DeclId>,
     pub writes: HashSet<DeclId>,
@@ -216,6 +216,10 @@ impl Effects {
                     _ => {}
                 }
                 if let Some(target) = called(p.nodes.get(id)) {
+                    if let Some(imported) = generator.imports.state_functions.get(&target) {
+                        summary.reads.extend(&imported.reads);
+                        summary.writes.extend(&imported.writes);
+                    }
                     if !private_map && generator.map_state_call(id, target) {
                         map_calls.insert(id);
                         collection_users.insert(decl);
@@ -394,14 +398,15 @@ impl Effects {
         }));
         if module.path.is_empty() && !generator.imports.state_modules.is_empty() {
             work.push(DeclId::NONE);
-            work.extend(generator.imports.state_functions.iter().copied());
+            work.extend(generator.imports.state_functions.keys().copied());
         }
         work.extend(collection_users);
         // Mutable handles always need a key. An identity check
         // through any ancestor also observes the concrete instance.
         let mut effects = Self {
             slots,
-            public_state,
+            public_state: public_state
+                || module.path.is_empty() && !generator.imports.state_modules.is_empty(),
             identity: owners,
             map_calls,
             list_calls,

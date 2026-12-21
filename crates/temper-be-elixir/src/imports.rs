@@ -7,7 +7,8 @@ use temper_tmpl::{DeclId, DeclKind, Facts, Kids, Module, Node, Program, TypeData
 #[derive(Default)]
 pub(super) struct Imports {
     pub state_modules: HashSet<String>,
-    pub state_functions: HashSet<DeclId>,
+    pub state_functions: HashMap<DeclId, crate::state::Access>,
+    pub state_keys: std::collections::BTreeMap<DeclId, String>,
     pub state_variables: HashSet<DeclId>,
     pub symbols: HashMap<DeclId, String>,
     modules: HashSet<String>,

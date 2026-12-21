@@ -61,16 +61,25 @@ impl Generator<'_> {
             }
         }
         let mut library_keys = Vec::new();
+        let used = |target| {
+            module.tests.iter().any(|&test| {
+            matches!(self.p.nodes.get(test), Node::Test { decl, .. }
+                if self.effects.access(decl).is_some_and(|a| a.reads.contains(&target) || a.writes.contains(&target)))
+        })
+        };
         for &stmt in self.p.nodes.kids(module.init) {
             if let Node::InitLet { target, .. } = self.p.nodes.get(stmt)
                 && self.effects.slots.contains(&target)
-                && module.tests.iter().any(|&test| {
-                    matches!(self.p.nodes.get(test), Node::Test { decl, .. }
-                        if self.effects.access(decl).is_some_and(|a| a.reads.contains(&target) || a.writes.contains(&target)))
-                })
+                && used(target)
             {
                 slots.insert(target);
                 library_keys.push(format!(":{}", self.names.get(target)));
+            }
+        }
+        for (&target, key) in &self.imports.state_keys {
+            if used(target) {
+                slots.insert(target);
+                library_keys.push(key.clone());
             }
         }
         let mut shared = Vec::new();
