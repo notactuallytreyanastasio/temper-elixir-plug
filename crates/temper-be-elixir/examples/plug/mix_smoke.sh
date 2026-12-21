@@ -26,6 +26,9 @@ echo '    export let name = "orders";' >orders/config.temper.md
 cp orders/temper.out/elixir/orders/lib/main.ex lib/orders.ex
 cp "$fixture/order_reference.ex" lib/
 cp "$fixture/order_submission_routes.ex" lib/
+cp "$fixture/order_book.ex" lib/
+cp "$fixture/order_book_inputs.exs" test/
+cp "$fixture/order_book_cases.exs" test/order_book_test.exs
 cp "$fixture/order_submission_inputs.exs" test/
 cp "$fixture/order_submission_cases.exs" test/order_submission_test.exs
 cp "$fixture/order_client_cases.exs" test/order_client_test.exs
