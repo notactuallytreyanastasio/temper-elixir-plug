@@ -27,7 +27,7 @@ parser. The GET returns 404. The form POST returns 201 and the decoded name
 José, even though the client changes the builder again before polling.
 Additional checks cover repeated reads, missing content type, invalid
 UTF-8, a malformed URL, a closed listener and an unrelated caller message.
-The pinned verification script runs the same eleven ExUnit tests against
+The pinned verification script runs the same thirteen ExUnit tests against
 upstream Plug and the generated replacement. The client returns an
 `Exchange` struct. The harness checks fields directly, so a null body
 remains distinguishable from the literal response `"none"`.
@@ -87,7 +87,9 @@ TEMPER="$PWD/target/debug/temper" python3 crates/temper-be-elixir/tests/net_bodi
 
 ### Persistent order submissions
 
-The [order tests](net_orders.exs) send 63 HTTP requests per Plug build.
+The [order tests](net_orders.exs) send 119 HTTP requests per Plug build.
+The generated client sends 63 of them. An independent OTP HTTP client
+sends the other 56 because std/net cannot yet set conditional headers.
 The generated client returns a `Submission` with two `OrderReply` values.
 It waits for the form POST and its body before reading the order with GET.
 A rejected write can therefore return an error alongside the last saved
@@ -99,14 +101,20 @@ request count unchanged.
 | Two callers sharing an order book | 37 | 13 reads and 12 writes with follow-up reads. Duplicate and malformed submissions preserve state. Cancellation and recreation affect only the selected order. |
 | Read thresholds | 7 | Cowboy accepts a complete 65-byte form. A 65-byte query returns 414 on both requests. A clean GET confirms the rejected delete had no effect. |
 | Eight concurrent appends | 19 | Each write returns its own revision. Each reader sees that revision or a later one. Revision nine contains every note exactly once. |
+| Conditional edits and cache checks | 46 | Read and compare ETags across GET, HEAD, creation, cancellation and recreation. Reject stale edits even when the recreated note is identical. |
+| Eight edits using one ETag | 10 | One append succeeds. Seven return 412. A GET with the old validator returns the winning body and a fresh validator. |
 
 The tests record the incoming method and the audit and effective-method
-headers before each response. The client sends PUT, PATCH and DELETE
+headers before each response. The generated client sends PUT, PATCH and DELETE
 through POST with `_method`. The raw transport suite covers OPTIONS.
 Upstream Plug uses the Elixir reference handlers. The replacement runs
 generated Temper orders and middleware. The transport build selects
 canonical Plug names in the connected Elixir sources before compilation.
-Both use the same Elixir ETS adapter for persistence.
+Both use the same Elixir ETS adapter for persistence. It supplies the
+committed validator to `finishSubmission` in [Temper](order_client/main.temper).
+GET and HEAD responses, including 304, and successful creation carry
+the validator. Transformed PUT and PATCH responses omit it. Clients
+read the order again to get its new validator.
 
 ## Mix and pinned integration checks
 
