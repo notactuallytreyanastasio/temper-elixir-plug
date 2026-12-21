@@ -1560,6 +1560,16 @@
       "to_change_id": "236a861d-822c-401f-8326-1a6f1ea25248",
       "weight": 1.0
     },
+    "29d3b1fd432c352ae63e": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:44:25.988644463+00:00",
+      "edge_id": "29d3b1fd432c352ae63e",
+      "edge_type": "leads_to",
+      "from_change_id": "453015f5-bbf2-4e61-970e-07d7c428cca2",
+      "rationale": "Cover OTP actor boundaries relevant to the typed worker workflow",
+      "to_change_id": "c3c9210a-e7a6-409c-8c42-cac1ccdc4258",
+      "weight": 1.0
+    },
     "29f8e5743c9d2417e784": {
       "author": "Codex",
       "created_at": "2026-12-20T14:53:52.797269766+00:00",
@@ -5170,6 +5180,16 @@
       "to_change_id": "65f9baa0-1c83-4506-a367-f72f1f9dabeb",
       "weight": 1.0
     },
+    "847bb298d65437006dea": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:41:11.654204547+00:00",
+      "edge_id": "847bb298d65437006dea",
+      "edge_type": "leads_to",
+      "from_change_id": "59f3bb9d-ec28-48c0-b844-5fb19e00c169",
+      "rationale": "Separate request lifetime from file processing",
+      "to_change_id": "bded74b4-7398-47f8-8e3a-04c50061239a",
+      "weight": 1.0
+    },
     "84c59381a0b9db7c9a1d": {
       "author": "Codex",
       "created_at": "2026-12-20T21:13:24.116647018+00:00",
@@ -6088,6 +6108,16 @@
       "from_change_id": "0214f84b-9e41-4524-af37-b8c11ed853a0",
       "rationale": "A single returned connection can hide differences visible on the wire or in storage.",
       "to_change_id": "6f2c15b6-5ff4-4dbf-924d-5d26bb47a824",
+      "weight": 1.0
+    },
+    "9c3454c744324641d2f7": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:44:25.391703808+00:00",
+      "edge_id": "9c3454c744324641d2f7",
+      "edge_type": "leads_to",
+      "from_change_id": "bded74b4-7398-47f8-8e3a-04c50061239a",
+      "rationale": "Observed the request and worker exits separately and verified file cleanup",
+      "to_change_id": "453015f5-bbf2-4e61-970e-07d7c428cca2",
       "weight": 1.0
     },
     "9caef3e0f9ec9cdd7a06": {
@@ -13310,6 +13340,20 @@
       "title": "Stream typed order attachments through Plug send_file",
       "updated_at": "2026-12-21T00:40:41.834152085+00:00"
     },
+    "453015f5-bbf2-4e61-970e-07d7c428cca2": {
+      "author": "Codex",
+      "change_id": "453015f5-bbf2-4e61-970e-07d7c428cca2",
+      "created_at": "2026-12-21T00:44:25.247341852+00:00",
+      "description": "368 host and 175 native Mix tests passed with warnings as errors. Cowboy passed 3/3 per build. Eight reference traces each show two successful collections, three accepted uploads, seven missing jobs, one failed worker and two rejected submissions. Generated profiles matched. A repeated transfer returned 409 without disclosing the file path. The queue is a transient test harness.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "fc7f267849604fe9f42ca923090f93da5fc8dcd8"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Compare 360 queued attachment exchanges and reject stale ownership",
+      "updated_at": "2026-12-21T00:44:25.691359376+00:00"
+    },
     "45887570-0d5c-45e5-8bb0-b33cd318a7ec": {
       "author": "Codex",
       "change_id": "45887570-0d5c-45e5-8bb0-b33cd318a7ec",
@@ -14601,9 +14645,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Exercise typed upload ownership handoff across request exit",
-      "updated_at": "2026-12-21T00:40:41.976718223+00:00"
+      "updated_at": "2026-12-21T00:44:25.522898335+00:00"
     },
     "5a6c57b2-b8f5-4413-821c-8bd11b20f993": {
       "author": "Codex",
@@ -19912,6 +19956,19 @@
       "title": "Check multipart errors through the handler and inspect files before owner exit",
       "updated_at": "2026-12-20T20:00:38.531327902+00:00"
     },
+    "bded74b4-7398-47f8-8e3a-04c50061239a": {
+      "author": "Codex",
+      "change_id": "bded74b4-7398-47f8-8e3a-04c50061239a",
+      "created_at": "2026-12-21T00:41:11.523043143+00:00",
+      "description": "Have the Temper client validate the selected upload and hand it to a supplied worker. A monitored fixture waits for request exit before consuming bytes and observes cleanup after normal completion and failure. Check status and one-time result retrieval over both protocols.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Transfer attachment ownership explicitly before accepting a queued request",
+      "updated_at": "2026-12-21T00:41:11.523043143+00:00"
+    },
     "be76811d-cecc-49a0-9c8b-0fb2a1afc948": {
       "author": "Codex",
       "change_id": "be76811d-cecc-49a0-9c8b-0fb2a1afc948",
@@ -20244,6 +20301,19 @@
       "status": "completed",
       "title": "Inspect only the outer list cell when a length bound tests emptiness",
       "updated_at": "2026-12-20T05:56:02.954359640+00:00"
+    },
+    "c3c9210a-e7a6-409c-8c42-cac1ccdc4258": {
+      "author": "Codex",
+      "change_id": "c3c9210a-e7a6-409c-8c42-cac1ccdc4258",
+      "created_at": "2026-12-21T00:44:25.833769451+00:00",
+      "description": "The opt-in actor boundary currently accepts only numeric and boolean fields. Check immutable String fields with real job labels, UTF-8 validation, rejected invalid messages, registry isolation and close behavior. Retain explicit state threading and keep ordinary classes process-free.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Exercise typed actor messages with textual Plug job identifiers",
+      "updated_at": "2026-12-21T00:44:25.833769451+00:00"
     },
     "c3e727c2-f8b0-4948-9408-bdd623eee58a": {
       "author": "Codex",
