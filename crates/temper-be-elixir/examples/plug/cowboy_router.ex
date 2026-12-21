@@ -45,6 +45,15 @@ defmodule EchoRouter do
           )
   @identify Plug.RequestId.init(assign_as: :request_id)
   @measure Plug.Telemetry.init(event_prefix: [:echo_router, :parser])
+  # Only this loopback fixture's /edge mount models a trusted proxy.
+  @edge Plug.SSL.init(
+          rewrite_on: [:x_forwarded_host, :x_forwarded_proto, :x_forwarded_port, :x_forwarded_for],
+          expires: 600,
+          subdomains: true,
+          log: false
+        )
+  @direct Plug.SSL.init(exclude: [], expires: 600, log: false)
+  plug(:proxy)
   plug(:trace_parser)
   plug(:serve_asset)
   plug(:parse_request)
@@ -52,6 +61,23 @@ defmodule EchoRouter do
   plug(:catalog_head)
   plug(:match)
   plug(:dispatch)
+
+  defp proxy(%{path_info: [mount | rest]} = conn, _) when mount in ["edge", "direct"] do
+    case Plug.SSL.call(conn, if(mount == "edge", do: @edge, else: @direct)) do
+      %{halted: true} = redirect -> redirect
+      secure -> Plug.forward(secure, rest, {__MODULE__, :report_origin}, [])
+    end
+  end
+
+  defp proxy(conn, _), do: conn
+
+  def report_origin(conn, _) do
+    conn
+    |> put_resp_header("x-client-ip", List.to_string(:inet.ntoa(conn.remote_ip)))
+    |> put_resp_header("x-mount", Enum.join(conn.script_name, "/"))
+    |> send_resp(200, [conn.method, " ", Plug.Conn.request_url(conn)])
+    |> halt()
+  end
 
   defp trace_parser(%{path_info: ["items", _], query_string: "pause=yes"} = conn, _) do
     conn |> Plug.RequestId.call(@identify) |> Plug.Telemetry.call(@measure)

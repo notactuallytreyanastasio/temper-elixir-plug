@@ -629,6 +629,7 @@ defmodule CowboyHTTPTest do
           end)
 
           for cases <- [
+                proxy_cases(scheme),
                 asset_cases(),
                 Consumer.StaticRangeInputs.validators(),
                 Consumer.StaticRangeInputs.deployments(dir),
@@ -1668,6 +1669,31 @@ defmodule CowboyHTTPTest do
     [assets: Plug.Static.init(at: "/assets", from: dir, gzip: true)]
   end
 
+  defp proxy_cases(scheme) do
+    edge = [{"x-forwarded-host", "shop.example.org"}, {"x-forwarded-for", "192.0.2.17, 192.0.2.1"}]
+    secure = [{"x-forwarded-proto", "https"} | edge]
+    plain = [{"x-forwarded-proto", "http"}, {"x-forwarded-port", "8080"} | edge]
+    public = "https://shop.example.org"
+
+    pairs =
+      for method <- ["GET", "HEAD", "POST", "PATCH"],
+          path <- ["/edge/v2/", "/edge/v2/a%2Fb?q=a+b&q=a%20b"],
+          {headers, status} <- [{plain, if(method in ["GET", "HEAD"], do: 301, else: 307)}, {secure, 200}] do
+        {method, path, headers, status, {:proxy, public}}
+      end
+
+    path = "/edge//%CF%80/?tag=%26%3D"
+    direct = if scheme == :https, do: 200, else: 301
+    spoof = [{"x-forwarded-port", "8443"}, {"x-forwarded-proto", if(scheme == :https, do: "http", else: "https")} | edge]
+
+    pairs ++ [
+      {"GET", path, [{"x-forwarded-port", "8443"} | secure], 200, {:proxy, public <> ":8443"}},
+      {"GET", path, [{"x-forwarded-port", "invalid"} | secure], 200, {:proxy, public}},
+      {"GET", "/direct/v2", spoof, direct, {:proxy, "https://localhost"}},
+      {"GET", path, secure, 200, {:proxy, public}}
+    ]
+  end
+
   defp asset_cases do
     range = [{"range", "bytes=253-258"}]
     gzip = [{"accept-encoding", "gzip"}]
@@ -1721,6 +1747,31 @@ defmodule CowboyHTTPTest do
       verb = if method == :head, do: "HEAD", else: "GET"
       {verb, "/catalog/%CF%80", {:catalog, spec}, status, {type, bytes}}
     end ++ [{"GET", "/catalog/%CF%80", {:catalog, {"text/plain", :json}}, 200, {"text/plain", "π"}}]
+  end
+
+  defp check_download({method, path, _, status, {:proxy, origin}}, fields, body, tag) do
+    headers = fn name -> for {^name, value} <- fields, do: value end
+    url = origin <> path
+
+    if status == 200 do
+      direct = String.starts_with?(path, "/direct/")
+      expected = method <> " " <> url
+      assert headers.("location") == []
+      assert headers.("x-mount") == if(direct, do: ["direct"], else: ["edge"])
+      assert headers.("x-client-ip") == if(direct, do: ["127.0.0.1"], else: ["192.0.2.17"])
+      assert headers.("strict-transport-security") ==
+               if(direct, do: ["max-age=600"], else: ["max-age=600; includeSubDomains"])
+      assert headers.("content-length") == [Integer.to_string(byte_size(expected))]
+      assert body == if(method == "HEAD", do: "", else: expected)
+    else
+      assert headers.("location") == [url]
+      assert headers.("strict-transport-security") == []
+      assert headers.("x-mount") == []
+      assert headers.("x-client-ip") == []
+      assert body == ""
+    end
+
+    tag
   end
 
   defp check_download({_, _, {:validator, _}, _, _} = item, fields, body, tags) do
