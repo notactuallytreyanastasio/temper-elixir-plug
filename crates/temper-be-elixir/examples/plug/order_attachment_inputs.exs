@@ -14,6 +14,20 @@ defmodule Consumer.OrderAttachments do
     "--order\r\nContent-Disposition: form-data; name=\"#{name}\"\r\n\r\n" <> value <> "\r\n"
   end
 
+  def jobs do
+    bytes = <<0, 255, 13, 10, 128>> <> "order"
+
+    for {parts, status, reply, outcome} <- [
+          {file("first", "discard") <> file("π.bin", bytes), 202, "queued", {:read, bytes}},
+          {file("fail", bytes), 202, "queued", :kill},
+          {file("wrong", "text", "text/plain"), 415, "expected binary", :reject},
+          {text("file", "ignored"), 422, "expected file", :reject},
+          {file("retry", ""), 202, "queued", {:read, ""}}
+        ] do
+      {@multipart, parts <> "--order--\r\n", status, reply, outcome}
+    end
+  end
+
   def cases do
     small = <<0, 255, 128, 13, 10>> <> "--ordeX"
     large = :binary.copy(:erlang.list_to_binary(Enum.to_list(0..255)), 96)

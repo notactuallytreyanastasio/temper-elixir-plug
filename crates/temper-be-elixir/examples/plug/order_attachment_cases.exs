@@ -94,4 +94,66 @@ defmodule Consumer.OrderAttachmentTest do
       end
     end
   end
+
+  defp job({client, api, orders}, {media, body, status, reply, outcome}) do
+    table = Consumer.OrderQueue.new()
+    observer = self()
+    key = make_ref()
+    previous = uploads()
+
+    result =
+      Task.async(fn ->
+        conn = client.conn(:post, "/jobs", body) |> api.put_req_header("content-type", media)
+        sent = Consumer.OrderQueue.submit(conn, table, key, orders, api, observer)
+        client.sent_resp(sent)
+      end)
+      |> Task.await()
+
+    assert {^status, _, ^reply} = result
+
+    collect = fn ->
+      client.conn(:get, "/jobs")
+      |> Consumer.OrderQueue.collect(table, key, api)
+      |> client.sent_resp()
+    end
+
+    fetched =
+      case outcome do
+        :reject ->
+          refute_received {:ready, ^key, _, _}
+          assert {404, _, "missing"} = collect.()
+
+        _ ->
+          assert_receive {:ready, ^key, worker, path}, 5000
+          assert File.regular?(path)
+          monitor = Process.monitor(worker)
+
+          {code, expected, reason} =
+            case outcome do
+              :kill ->
+                Process.exit(worker, :kill)
+                {410, "gone", :killed}
+
+              {:read, bytes} ->
+                {200, bytes, :normal}
+            end
+
+          response = collect.()
+          assert {^code, _, ^expected} = response
+          assert_receive {:DOWN, ^monitor, :process, ^worker, ^reason}, 5000
+          removed([path])
+          response
+      end
+
+    assert {404, _, "missing"} = collect.()
+    removed(uploads() -- previous)
+    {result, fetched}
+  end
+
+  test "queued attachments outlive the request and disappear after collection or worker failure" do
+    for row <- Consumer.OrderAttachments.jobs() do
+      assert job({Temper.Plug.Test, Temper.Plug.Conn, Temper.Orders}, row) ===
+               job({Plug.Test, Plug.Conn, Consumer.OrderReference}, row)
+    end
+  end
 end

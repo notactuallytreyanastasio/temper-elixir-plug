@@ -27,6 +27,7 @@ cp orders/temper.out/elixir/orders/lib/main.ex lib/orders.ex
 cp "$fixture/order_reference.ex" lib/
 cp "$fixture/order_submission_routes.ex" lib/
 cp "$fixture/order_book.ex" lib/
+cp "$fixture/order_queue.ex" lib/
 cp "$fixture/order_book_inputs.exs" test/
 cp "$fixture/order_attachment_inputs.exs" test/
 cp "$fixture/order_attachment_cases.exs" test/order_attachment_test.exs
