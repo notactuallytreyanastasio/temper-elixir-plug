@@ -765,14 +765,11 @@ defmodule CowboyHTTPTest do
   defp book_trace(implementation, states, clients) do
     rows = Enum.with_index(Consumer.OrderBookInputs.steps())
 
-    {trace, _} =
+    {trace, next} =
       Enum.map_reduce(rows, states, fn {{client, method, id, body, status, message}, i}, states ->
         label = "book-#{i}"
         path = "/book/#{implementation}/#{label}/#{id}"
-        headers = [
-          {"content-length", Integer.to_string(byte_size(body))},
-          {"content-type", "application/x-www-form-urlencoded"}
-        ]
+        headers = book_headers(body)
 
         send = elem(clients, client)
         {fields, bytes, next} = send.(method, path, headers, body, status, elem(states, client))
@@ -780,7 +777,60 @@ defmodule CowboyHTTPTest do
         {response, put_elem(states, client, next)}
       end)
 
-    trace
+    trace ++ conditional_trace(implementation, next, clients)
+  end
+
+  defp conditional_trace(implementation, states, clients) do
+    rows = Enum.with_index(Consumer.OrderBookInputs.conditional())
+
+    {trace, {states, tags}} =
+      Enum.map_reduce(rows, {states, %{}}, fn {row, i}, {states, tags} ->
+        {client, method, body, condition, status, message, name} = row
+        label = "conditional-#{i}"
+        path = "/book/#{implementation}/#{label}/C"
+        headers = book_headers(body) ++ Consumer.OrderBookInputs.condition(condition, tags)
+        send = elem(clients, client)
+        {fields, bytes, next} = send.(method, path, headers, body, status, elem(states, client))
+        tags = Consumer.OrderBookInputs.remember(tags, name, fields)
+        response = order_response(fields, bytes, method, label, status, message, [])
+        {response, {put_elem(states, client, next), tags}}
+      end)
+
+    trace ++ competing_notes(implementation, states, clients, tags)
+  end
+
+  defp book_headers(body) do
+    [
+      {"content-length", Integer.to_string(byte_size(body))},
+      {"content-type", "application/x-www-form-urlencoded"}
+    ]
+  end
+
+  # Wait for HTTP/2 100 Continue before writing over HTTP/1.1. Both requests
+  # use the same strong tag, but the first body arrives after the other commit.
+  defp competing_notes(implementation, {one, two}, {http1, http2}, tags) do
+    path = "/book/#{implementation}/"
+    condition = Consumer.OrderBookInputs.condition(:final, tags)
+    ref = make_ref()
+    late = "note=late"
+    headers = [{"expect", "100-continue"} | book_headers(late)] ++ condition
+
+    release = fn ->
+      body = "note=winner"
+      fields = book_headers(body) ++ condition
+      {reply, bytes, _} = http1.("PATCH", path <> "winner/C", fields, body, 200, one)
+      result = order_response(reply, bytes, "PATCH", "winner", 200, "3: start\nfresh\nwinner", [])
+      send(self(), {ref, result})
+      late
+    end
+
+    {fields, bytes, next} = http2.("PATCH", path <> "late/C", headers, release, 412, two)
+    assert_received {^ref, winner}
+    stale = order_response(fields, bytes, "PATCH", "late", 412, "stale", [])
+    {fields, bytes, _} = http2.("GET", path <> "read/C", [], "", 200, next)
+    Consumer.OrderBookInputs.remember(tags, :winner, fields)
+    read = order_response(fields, bytes, "GET", "read", 200, "3: start\nfresh\nwinner", [])
+    [winner, stale, read]
   end
 
   defp order_trace(implementation, state, send) do
