@@ -1,5 +1,6 @@
 let { Connection, putHeader, halt } = import("./http");
 let { search } = import("./search");
+let { preview } = import("./notes");
 
 export let requireOrder<C>(conn: C): C {
   let request = new Connection<C>(conn);
@@ -25,3 +26,5 @@ export let auditOrder<C>(conn: C, label: String): C {
 }
 
 export let searchOrders<C>(conn: C): C { search<C>(conn) }
+
+export let previewNote<C>(conn: C): C { preview<C>(conn) }

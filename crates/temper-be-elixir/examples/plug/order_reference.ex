@@ -22,4 +22,23 @@ defmodule Consumer.OrderReference do
       {:ok, _} -> fetched |> Plug.Conn.send_resp(422, "expected text") |> Plug.Conn.halt()
     end
   end
+
+  def preview_note(conn) do
+    opts = Plug.Parsers.init(parsers: [:urlencoded], length: 64, query_string_length: 64)
+    parsed = Plug.Parsers.call(conn, opts)
+
+    case parsed.params do
+      %{"id" => id, "note" => ""} when is_binary(id) ->
+        parsed |> Plug.Conn.send_resp(400, "empty note") |> Plug.Conn.halt()
+
+      %{"id" => id, "note" => note} when is_binary(id) and is_binary(note) ->
+        Plug.Conn.send_resp(parsed, 200, id <> ": " <> note)
+
+      %{"id" => id} when is_binary(id) ->
+        parsed |> Plug.Conn.send_resp(422, "expected text") |> Plug.Conn.halt()
+
+      _ ->
+        parsed |> Plug.Conn.send_resp(400, "missing order") |> Plug.Conn.halt()
+    end
+  end
 end

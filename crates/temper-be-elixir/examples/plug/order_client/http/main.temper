@@ -3,6 +3,8 @@
 export class Connection<C>(private conn: C) {
   public headers(key: String): List<String>;
   public fetchQuery(limit: Int): C;
+  public parseForm(bodyLimit: Int, queryLimit: Int): C;
+  public paramText(key: String): String?;
   public hasQueryParam(key: String): Boolean;
   public queryText(key: String): String?;
   public respond(status: Int, body: String): C;

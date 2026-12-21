@@ -1,0 +1,17 @@
+let { Connection, halt } = import("../http");
+
+export let preview<C>(conn: C): C {
+  let parsed = new Connection<C>(conn).parseForm(64, 64);
+  let request = new Connection<C>(parsed);
+  let id = request.paramText("id");
+  let note = request.paramText("note");
+  if (id == null) {
+    halt<C>(request.respond(400, "missing order"))
+  } else if (note == null) {
+    halt<C>(request.respond(422, "expected text"))
+  } else if (note == "") {
+    halt<C>(request.respond(400, "empty note"))
+  } else {
+    request.respond(200, "${id}: ${note}")
+  }
+}
