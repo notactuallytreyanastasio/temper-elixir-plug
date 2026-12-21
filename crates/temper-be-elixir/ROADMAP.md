@@ -217,16 +217,14 @@ have these verified results.
 | Plug build | ExUnit tests passed | Order requests | Generated client requests |
 | --- | ---: | ---: | ---: |
 | Upstream 1.18.1 | 24 | 281 | 172 |
-| Temper Mix replacement, previous suite | 22 | 249 | 140 |
+| Temper Mix replacement | 24 | 281 | 172 |
 
-The upstream run includes 20 requests for competing edits and 12 for
-deletion and identical recreation. The replacement still needs those two
-tests. Both builds previously passed the 12-request cache lifecycle and
+Each run includes 20 requests for competing edits and 12 for
+deletion and identical recreation. Both builds passed the 12-request cache lifecycle and
 nine requests around a lost guarded PATCH response. The [conditional edit
 transcript](tests/net_edits.py) checks 11 outcomes and 12 wire requests,
 plus a ten-request recreation sequence. All eight programs in the
-[six HTTP suites](tests/net_suite.py) passed the interpreter and compiled
-to Elixir. The full Elixir rerun is pending due to worker thread limits.
+[six HTTP suites](tests/net_suite.py) passed on the interpreter and generated Elixir.
 
 The [cache transcript](tests/net_cache.py) compares 13 transitions on both
 backends, including absent, duplicate and malformed response ETags. OTP sends 108 for independent header checks,
