@@ -1670,6 +1670,16 @@
       "to_change_id": "eef56497-16e1-4a08-84a9-1961aeb9d461",
       "weight": 1.0
     },
+    "2756f2e938a372c4c8cb": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:41:33.447060010+00:00",
+      "edge_id": "2756f2e938a372c4c8cb",
+      "edge_type": "leads_to",
+      "from_change_id": "166229a7-fb15-460c-98e9-3d413194a600",
+      "rationale": "Cover edits where metadata is stable",
+      "to_change_id": "1263f8db-0f21-4ccf-baca-d8eded2bb6f9",
+      "weight": 1.0
+    },
     "277d6bc51f258757b31a": {
       "author": "Codex",
       "created_at": "2026-12-20T07:07:15.339086648+00:00",
@@ -7330,6 +7340,16 @@
       "to_change_id": "78ee74a9-3cce-4823-a570-a1f453aaf82d",
       "weight": 1.0
     },
+    "a5b7b6db4dc9c0984cbb": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:41:32.386336835+00:00",
+      "edge_id": "a5b7b6db4dc9c0984cbb",
+      "edge_type": "leads_to",
+      "from_change_id": "16c5cc61-4a8a-44a2-ac1a-5ef97cbe77fd",
+      "rationale": "Check deployment behavior on both transports",
+      "to_change_id": "166229a7-fb15-460c-98e9-3d413194a600",
+      "weight": 1.0
+    },
     "a5c372b217c709b3f4f2": {
       "author": "Codex",
       "created_at": "2026-12-20T08:15:22.904397276+00:00",
@@ -7568,6 +7588,16 @@
       "from_change_id": "1b7928e5-0c43-4e3c-9775-727218f16e5a",
       "rationale": "Preserve state-only builds and use the established masking and comparison functions.",
       "to_change_id": "6281c7c1-c89f-4381-9493-24d384948548",
+      "weight": 1.0
+    },
+    "aa6166c8962d5ea0d60c": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:41:32.036906180+00:00",
+      "edge_id": "aa6166c8962d5ea0d60c",
+      "edge_type": "leads_to",
+      "from_change_id": "7b9f6600-417b-456e-aead-0cbed88e4e75",
+      "rationale": "Keep checks deterministic across clients",
+      "to_change_id": "16c5cc61-4a8a-44a2-ac1a-5ef97cbe77fd",
       "weight": 1.0
     },
     "aa63354ef5a5eadf6ebb": {
@@ -12139,6 +12169,19 @@
       "title": "Generalize explicit sequencing for outer assignments in value blocks",
       "updated_at": "2026-12-20T10:35:20.434976632+00:00"
     },
+    "1263f8db-0f21-4ccf-baca-d8eded2bb6f9": {
+      "author": "Codex",
+      "change_id": "1263f8db-0f21-4ccf-baca-d8eded2bb6f9",
+      "created_at": "2026-12-21T04:41:33.002508110+00:00",
+      "description": "Freeze mtime and change bytes without a size change. Compare revalidation, unconditional reads, byte ranges and responses with cache disabled or a content-based generator. Check custom generator effects and failure propagation.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Compare same-size same-timestamp edits under default and custom ETags",
+      "updated_at": "2026-12-21T04:41:33.002508110+00:00"
+    },
     "12d5155b-c457-4870-947c-3c85dfc97fea": {
       "author": "Codex",
       "change_id": "12d5155b-c457-4870-947c-3c85dfc97fea",
@@ -12405,6 +12448,20 @@
       "title": "Represent multipart reads as an explicit cursor passed through Temper readWhile",
       "updated_at": "2026-12-20T02:52:44.956494232+00:00"
     },
+    "166229a7-fb15-460c-98e9-3d413194a600": {
+      "author": "Codex",
+      "change_id": "166229a7-fb15-460c-98e9-3d413194a600",
+      "created_at": "2026-12-21T04:41:32.231722007+00:00",
+      "description": "10 host, 10 native, 4 upstream Cowboy, 6 precompiled replacement, 20 Mix replacement checks passed using existing builds with reduced BEAM polling and no Mix recompilation. A stale gzip file gives 304 with its prior tag and serves original bytes unconditionally until removed. Range reads follow the current identity. Totals 1152 live and 94 adapter inputs per profile. No full release suite.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "8d3f27b80d0892dbd4beb38fde99f2a1cbfd8402"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Static deployment parity across 336 additional live exchanges",
+      "updated_at": "2026-12-21T04:41:32.758996865+00:00"
+    },
     "168d4cdb-c245-4fb4-80a6-dde39dd75091": {
       "author": "Codex",
       "change_id": "168d4cdb-c245-4fb4-80a6-dde39dd75091",
@@ -12417,6 +12474,19 @@
       "status": "pending",
       "title": "Distinguish adapter error returns from failing producers",
       "updated_at": "2026-12-20T19:45:28.817617112+00:00"
+    },
+    "16c5cc61-4a8a-44a2-ac1a-5ef97cbe77fd": {
+      "author": "Codex",
+      "change_id": "16c5cc61-4a8a-44a2-ac1a-5ef97cbe77fd",
+      "created_at": "2026-12-21T04:41:23.416199813+00:00",
+      "description": "Replay one lazy sequence on each socket and adapter. Vary file size to avoid timing dependencies, observe unchanged compressed data, remove and regenerate the sidecar and verify ranges against updated identity bytes.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Change files between completed requests with separate tags for each deployment",
+      "updated_at": "2026-12-21T04:41:23.416199813+00:00"
     },
     "1719be4e-98a6-40cf-9ea7-d0edb23e698b": {
       "author": "Codex",
@@ -18587,9 +18657,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Check validators after replacing files and removing sidecars",
-      "updated_at": "2026-12-21T04:38:15.142026257+00:00"
+      "updated_at": "2026-12-21T04:41:32.577217181+00:00"
     },
     "7ba584ac-dcbc-4c84-9cd8-c2ef478263af": {
       "author": "Codex",
