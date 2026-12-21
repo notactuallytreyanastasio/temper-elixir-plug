@@ -2800,6 +2800,16 @@
       "to_change_id": "97cce158-bbdd-4f6f-88dc-b3b3bde4677a",
       "weight": 1.0
     },
+    "429c7b15cfd2779aaf5e": {
+      "author": "Codex",
+      "created_at": "2026-12-21T03:15:03.771218816+00:00",
+      "edge_id": "429c7b15cfd2779aaf5e",
+      "edge_type": "leads_to",
+      "from_change_id": "f2c2d5a1-2751-48cb-9aa4-7560d8084cf1",
+      "rationale": "Check network behavior alongside adapter results",
+      "to_change_id": "05412b00-6f62-4bb1-bac4-5ac71c2c64d6",
+      "weight": 1.0
+    },
     "4346518308d1d42417d3": {
       "author": "Codex",
       "created_at": "2026-12-20T02:20:17.009920299+00:00",
@@ -8830,6 +8840,16 @@
       "to_change_id": "240694b9-66a0-4938-92e0-9ee21d2666d0",
       "weight": 1.0
     },
+    "d53fb6a1b5cb800381be": {
+      "author": "Codex",
+      "created_at": "2026-12-21T03:15:03.188259667+00:00",
+      "edge_id": "d53fb6a1b5cb800381be",
+      "edge_type": "leads_to",
+      "from_change_id": "33d2ba86-f82c-47d9-b011-8ca1c4f5d564",
+      "rationale": "Compared response status, headers, bodies and follow-up reads",
+      "to_change_id": "f2c2d5a1-2751-48cb-9aa4-7560d8084cf1",
+      "weight": 1.0
+    },
     "d544d548026ea4e31ee7": {
       "author": "Codex",
       "created_at": "2026-12-20T13:48:37.561137199+00:00",
@@ -10987,6 +11007,19 @@
       "status": "completed",
       "title": "Generate the four deprecated Plug.MIME exports using typed MIME calls",
       "updated_at": "2026-12-20T11:27:06.645755604+00:00"
+    },
+    "05412b00-6f62-4bb1-bac4-5ac71c2c64d6": {
+      "author": "Codex",
+      "change_id": "05412b00-6f62-4bb1-bac4-5ac71c2c64d6",
+      "created_at": "2026-12-21T03:15:03.611748931+00:00",
+      "description": "The 13-request adapter sequence still needs transport coverage. Reuse the shared order book workflow and keep live response counts separate from adapter assertions.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Exercise combined write retries across live HTTP client pairs",
+      "updated_at": "2026-12-21T03:15:03.611748931+00:00"
     },
     "059d348d-ebfa-4a77-9ed5-2f66d84b19cb": {
       "author": "Codex",
@@ -13459,9 +13492,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Expand observable order pipeline coverage for combined HTTP preconditions",
-      "updated_at": "2026-12-21T03:14:10.723321179+00:00"
+      "updated_at": "2026-12-21T03:15:03.315940657+00:00"
     },
     "33f3202e-5ebd-4abe-87a0-6eb66bbb0065": {
       "author": "Robert  Grayson",
@@ -24425,6 +24458,20 @@
       "status": "completed",
       "title": "Lift self-recursive locals with stable captures into private module functions",
       "updated_at": "2026-12-20T08:09:27.738043954+00:00"
+    },
+    "f2c2d5a1-2751-48cb-9aa4-7560d8084cf1": {
+      "author": "Codex",
+      "change_id": "f2c2d5a1-2751-48cb-9aa4-7560d8084cf1",
+      "created_at": "2026-12-21T03:15:03.045493899+00:00",
+      "description": "Seven order book tests passed with freshly compiled orders and cached native Mix dependencies. Rejected edits preserved revision and ETag. No duplicate append or resurrection after delete.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "0aae7c5c4b5ce75d5ffa5c6cbe5ccdff34b8c4ea"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Thirteen mixed-validator writes and reads matched on both adapters",
+      "updated_at": "2026-12-21T03:15:03.442728417+00:00"
     },
     "f2e47d9a-f558-4ee2-8634-5331dcb6130a": {
       "author": "Robert  Grayson",
