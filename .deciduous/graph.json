@@ -1040,6 +1040,16 @@
       "to_change_id": "67a9a9d8-833e-4548-a802-e6763ff21a56",
       "weight": 1.0
     },
+    "1a837e93a491f2b87082": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:31:44.931459524+00:00",
+      "edge_id": "1a837e93a491f2b87082",
+      "edge_type": "leads_to",
+      "from_change_id": "696720ce-1e7e-408e-bd6f-356a256d774d",
+      "rationale": "Recheck the client validator when a competing write changes the snapshot",
+      "to_change_id": "a21e5728-6677-4c8e-82c9-ece7c7b8fd68",
+      "weight": 1.0
+    },
     "1ad4c7a4e597bf519362": {
       "author": "Codex",
       "created_at": "2026-12-19T23:46:06.457720873+00:00",
@@ -8540,6 +8550,16 @@
       "to_change_id": "dc858020-39b6-4d11-ae83-ab8bf0d3d781",
       "weight": 1.0
     },
+    "e1d3e3aa6763f1103b36": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:34:21.241390980+00:00",
+      "edge_id": "e1d3e3aa6763f1103b36",
+      "edge_type": "leads_to",
+      "from_change_id": "a21e5728-6677-4c8e-82c9-ece7c7b8fd68",
+      "rationale": "Verified changes after client overlap, conflicts and deletion",
+      "to_change_id": "986bd69a-5896-452f-a983-8abc3f0ee363",
+      "weight": 1.0
+    },
     "e205a64ce4ce35529bc2": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:05.121881911+00:00",
@@ -9468,6 +9488,16 @@
       "from_change_id": "436666da-1376-450c-b7db-3070e244565c",
       "rationale": "Use the same client state machine for both protocols and all three builds.",
       "to_change_id": "e4358530-1e22-49b5-b178-d85945fb3c00",
+      "weight": 1.0
+    },
+    "f73616b556e500ff1a3c": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:34:22.296651682+00:00",
+      "edge_id": "f73616b556e500ff1a3c",
+      "edge_type": "leads_to",
+      "from_change_id": "986bd69a-5896-452f-a983-8abc3f0ee363",
+      "rationale": "Extend observable validator behavior to reads and cache refresh",
+      "to_change_id": "3a012367-539d-4a8c-b186-5454dd800c3f",
       "weight": 1.0
     },
     "f738f98be6a6d6f387ac": {
@@ -12631,6 +12661,19 @@
       "title": "Run the shared backend functional baseline in Elixir",
       "updated_at": "2026-12-19T23:34:57.730080927+00:00"
     },
+    "3a012367-539d-4a8c-b186-5454dd800c3f": {
+      "author": "Codex",
+      "change_id": "3a012367-539d-4a8c-b186-5454dd800c3f",
+      "created_at": "2026-12-21T00:34:22.137377451+00:00",
+      "description": "Check conditional GET and HEAD with If-None-Match, weak and strong validators, missing resources, precedence with If-Match and response framing on both protocols. Verify clients can reuse cached notes and refresh after edits.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Exercise browser cache validation on live order reads",
+      "updated_at": "2026-12-21T00:34:22.137377451+00:00"
+    },
     "3a34bd33-5eef-487a-a705-190e0cbd8fda": {
       "author": "Codex",
       "change_id": "3a34bd33-5eef-487a-a705-190e0cbd8fda",
@@ -15238,9 +15281,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Check competing order edits from live clients with conditional requests",
-      "updated_at": "2026-12-21T00:31:06.220053664+00:00"
+      "updated_at": "2026-12-21T00:34:21.786065137+00:00"
     },
     "697d9120-fcfc-458d-94f9-7fe6778b6a4d": {
       "author": "Codex",
@@ -17899,6 +17942,20 @@
       "title": "Mutual recursion matches the ninth shared output with explicit builder state",
       "updated_at": "2026-12-20T08:22:10.034653249+00:00"
     },
+    "986bd69a-5896-452f-a983-8abc3f0ee363": {
+      "author": "Codex",
+      "change_id": "986bd69a-5896-452f-a983-8abc3f0ee363",
+      "created_at": "2026-12-21T00:34:21.023876812+00:00",
+      "description": "Mix warnings-as-errors passed 364 host and 171 native tests, Cowboy 3/3 per VM. Four reference traces each added 13 OK, two creates, one missing, six failed preconditions and one invalid note. Both generated profiles matched. The delayed HTTP/2 edit saw 412 after the HTTP/1.1 commit. Of 16 competing adapter edits, one committed and 15 failed. Generations last only for the ETS fixture lifetime.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "f5e2e18481d0f2dfbd907ac80705a023b39fda58"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Reject delayed and replayed edits across 276 additional live responses",
+      "updated_at": "2026-12-21T00:34:21.980719183+00:00"
+    },
     "98703636-f5a3-41c0-b3c6-bee72748ee16": {
       "author": "Codex",
       "change_id": "98703636-f5a3-41c0-b3c6-bee72748ee16",
@@ -18401,6 +18458,19 @@
       "status": "completed",
       "title": "Codex discovers all four hooks",
       "updated_at": "2026-12-19T18:04:08.560989336+00:00"
+    },
+    "a21e5728-6677-4c8e-82c9-ece7c7b8fd68": {
+      "author": "Codex",
+      "change_id": "a21e5728-6677-4c8e-82c9-ece7c7b8fd68",
+      "created_at": "2026-12-21T00:31:44.694074273+00:00",
+      "description": "Reuse the generated Temper validator policy and an independent Elixir matcher. Keep the store generation separate from the displayed revision and preserve it through deletion. Race two live clients and verify reads after replay against a recreated order.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Check strong If-Match inside every order compare-and-swap attempt",
+      "updated_at": "2026-12-21T00:31:44.694074273+00:00"
     },
     "a26e87dd-284f-4aa5-984a-b57290e33d76": {
       "author": "Codex",
