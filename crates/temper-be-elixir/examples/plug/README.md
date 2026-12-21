@@ -35,7 +35,7 @@ plus five [connected order client checks](order_client_cases.exs),
 three [order search checks](order_search_cases.exs),
 four [order form checks](order_form_cases.exs),
 one [order submission check](order_submission_cases.exs),
-two [order state checks](order_book_cases.exs),
+four [order state checks](order_book_cases.exs),
 two [request pipeline checks](request_pipeline_cases.exs),
 six [custom parser checks](parser_chain_cases.exs),
 nine [multipart pipeline checks](upload_pipeline_cases.exs),
@@ -73,8 +73,8 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 169 tests include the same five order client checks,
-three order search checks, four order form checks, one order submission check, two order state checks, two request pipeline checks,
+status overrides for 418 and 998. Its 171 tests include the same five order client checks,
+three order search checks, four order form checks, one order submission check, four order state checks, two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
 four route pipeline checks, five catalog checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, three session commit checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
@@ -2455,12 +2455,42 @@ per implementation cover both adapters over cleartext and TLS. The upstream
 Elixir model and both generated builds yield **312 live responses**.
 
 The [fixture](order_book.ex) stores snapshots in a listener-local ETS
-table. Writes use conditional insert, replacement or deletion and retry
-the pure transition on conflict. The [adapter tests](order_book_cases.exs)
-also submit 16 concurrent appends, check revisions 2 through 17 and read
-back every note exactly once. The live workflow checks sequential
-visibility across sockets. Storage lasts only for the test process and
-provides no restart durability.
+table. The [adapter tests](order_book_cases.exs) submit 16 concurrent
+appends, check revisions 2 through 17 and read back every note exactly once.
+
+#### Conditional order edits
+
+GET and successful creation return a strong ETag. Clients can use it
+in `If-Match` to protect edits. The fixture uses the existing
+[Temper matcher](src/negotiate.temper) in generated builds and an
+[independent Elixir matcher](reference_offers.exs) with upstream Plug.
+Requests without a precondition retain the original update behavior.
+
+The store compares a generation number on each write. A conflict retries
+the transition and validator check against the latest state. A deletion
+keeps the generation with an empty snapshot. Recreating the same note at
+revision 1 therefore gives a different ETag. This guarantee lasts for
+the listener's lifetime. The test store has no restart durability.
+
+| Request sequence | Result |
+| --- | --- |
+| Create with `If-Match: *` while absent | 412 |
+| Append using only a weak tag | 412 with no change |
+| Append using a list containing the strong tag | 200 and a new revision |
+| Replace or delete with the previous tag | 412 and the edited note survives |
+| Submit invalid text with the current tag | 422 and the validator stays current |
+| Replay the first tag after deletion and recreation | 412 even with identical content |
+
+The adapter tests repeat the 16-writer workload with one shared validator.
+Exactly one append commits and the other 15 receive 412. The live test
+holds an HTTP/2 PATCH body after 100 Continue, commits an HTTP/1.1 PATCH
+using the same tag, then releases the delayed body. HTTP/2 receives 412
+and reads back only the winning edit.
+
+Each client pair runs 20 conditional requests and three exchanges for
+the overlapping edits, producing 276 additional final responses across
+four pairs and three implementations. Together with the original workflow
+that gives **588 live order state responses**.
 
 ## Compiling pipelines
 
