@@ -21,3 +21,35 @@ true = halted.halted
 true = halted.__struct__ == conn.__struct__
 nil = List.keyfind(conn.resp_headers, "x-order", 0)
 {"x-order", "test"} = List.keyfind(halted.resp_headers, "x-order", 0)
+
+alias Temper.Orders.Http.Connection
+{:ok, wrapper_types} = Code.Typespec.fetch_types(Connection)
+{:type, {:t, _, []} = wrapper} = List.keyfind(wrapper_types, :type, 0)
+expected_wrapper = "t() :: %Temper.Orders.Http.Connection{value: #{type}}"
+^expected_wrapper = Code.Typespec.type_to_quoted(wrapper) |> Macro.to_string()
+
+{:ok, methods} = Code.Typespec.fetch_specs(Connection)
+16 = length(methods)
+
+for {name, arity, expected} <- [
+      {:new, 1, "new(#{type}) :: t()"},
+      {:fetch_query, 2, "fetch_query(t(), integer()) :: #{type}"},
+      {:respond, 3, "respond(t(), integer(), binary()) :: #{type}"},
+      {:before_send, 2, "before_send(t(), (#{type} -> #{type})) :: #{type}"}
+    ] do
+  [spec] = Map.fetch!(Map.new(methods), {name, arity})
+  ^expected = Code.Typespec.spec_to_quoted(name, spec) |> Macro.to_string()
+end
+
+request = client.conn(:get, "/orders?name=tea")
+fetched = request |> Connection.new() |> Connection.fetch_query(64)
+%{"name" => "tea"} = fetched.query_params
+pending =
+  Connection.before_send(Connection.new(fetched), fn reply ->
+    Temper.Orders.Http.put_header(reply, "x-name", reply.query_params["name"])
+  end)
+
+nil = List.keyfind(pending.resp_headers, "x-name", 0)
+sent = Connection.respond(Connection.new(pending), 200, "saved")
+{200, headers, "saved"} = client.sent_resp(sent)
+{"x-name", "tea"} = List.keyfind(headers, "x-name", 0)

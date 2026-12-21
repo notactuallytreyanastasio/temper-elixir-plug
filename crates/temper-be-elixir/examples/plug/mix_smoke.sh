@@ -22,7 +22,7 @@ mkdir test lib
 # Compile a separate Temper client into the downstream application.
 cp -R "$fixture/order_client" orders
 if [ "$native" = true ]; then
-    for name in putHeader halt; do
+    for name in putHeader halt Connection; do
         echo '{"C":"Temper.Plug.Conn"}' >"orders/http/_connected/$name.types.json"
     done
 fi

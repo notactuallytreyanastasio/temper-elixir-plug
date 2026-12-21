@@ -1,1 +1,1 @@
-&Function.identity/1
+&Elixir.Function.identity/1
