@@ -535,6 +535,48 @@ defmodule NetOrderTest do
     {status, for({k, v} <- response, do: {to_string(k), to_string(v)}), text}
   end
 
+  test "a generated caller refreshes a cached order across edits and deletion", %{
+    base: base,
+    trace: observer
+  } do
+    id = "refresh"
+    url = base <> id
+
+    refresh = fn old, status, body ->
+      assert {entry, _} = poll(Client.refresh_order(%{}, url, old))
+      assert %Client.CachedOrder{url: ^url, status: ^status, body: ^body} = entry
+      assert trace(observer) == read_events(id, status)
+      entry
+    end
+
+    submit = fn form, method, status, read ->
+      assert {%Submission{write: %{status: ^status}, read: %{status: ^read}}, _} =
+               poll(Client.submit_order(%{}, url, form))
+
+      assert trace(observer) == [
+               {:request, id, "POST"},
+               {:reply, id, status, [id], [method]}
+               | read_events(id, read)
+             ]
+    end
+
+    assert refresh.(nil, 404, "missing").validator == nil
+    submit.("note=tea", "POST", 201, 200)
+    first = refresh.(nil, 200, "1: tea")
+    assert is_binary(first.validator)
+    hit = refresh.(first, 304, "1: tea")
+    assert hit.validator == first.validator
+
+    submit.("_method=PUT&note=ice", "PUT", 200, 200)
+    edited = refresh.(hit, 200, "2: ice")
+    assert is_binary(edited.validator) and edited.validator != first.validator
+    current = refresh.(edited, 304, "2: ice")
+    assert current.validator == edited.validator
+
+    submit.("_method=DELETE", "DELETE", 200, 404)
+    assert refresh.(current, 404, "missing").validator == nil
+  end
+
   test "conditional reads and edits publish only current validators", %{
     base: base,
     trace: observer

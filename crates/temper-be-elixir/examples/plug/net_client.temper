@@ -1,4 +1,4 @@
-let { NetRequest, NetResponse, getIfNoneMatch } = import("std/net");
+let { NetRequest, NetResponse, getIfNoneMatch, responseEtag } = import("std/net");
 
 export class Exchange(
   public getStatus: Int,
@@ -74,6 +74,38 @@ export let submitWithType(url: String, data: String, contentType: String): Promi
       let write = new OrderReply(response.status, body);
       let read = await readOrder(url);
       result.complete(new Submission(write, read));
+    } orelse result.breakPromise();
+  }
+  result.promise
+}
+
+export class CachedOrder(
+  public url: String,
+  public status: Int,
+  public body: String?,
+  public validator: String?,
+) {}
+
+let matchingTag(url: String, old: CachedOrder?): String? {
+  if (old == null || old.url != url || old.body == null) { return null; }
+  old.validator
+}
+
+export let refreshOrder(url: String, old: CachedOrder?): Promise<CachedOrder> {
+  let result = new PromiseBuilder<CachedOrder>();
+  let tag = matchingTag(url, old);
+  let pending = if (tag == null) { new NetRequest(url).send() } else { getIfNoneMatch(url, tag) };
+  async { (): GeneratorResult<Empty> extends GeneratorFn =>
+    do {
+      let response: NetResponse = await pending;
+      let body = await response.bodyContent;
+      let validator = responseEtag(response);
+      if (response.status == 304 && tag != null && old != null) {
+        result.complete(new CachedOrder(url, 304, old.body, validator ?? tag));
+      } else {
+        let fresh = if (response.status == 200 && body != null) { validator } else { null };
+        result.complete(new CachedOrder(url, response.status, body, fresh));
+      }
     } orelse result.breakPromise();
   }
   result.promise
