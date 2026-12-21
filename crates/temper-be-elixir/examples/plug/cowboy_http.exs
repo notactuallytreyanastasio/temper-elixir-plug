@@ -172,12 +172,23 @@ case System.argv() do
       defp services("generated"), do: {Temper.Plug, Temper.Plug.Conn, Temper.Orders}
 
       defp preview_note(%{path_info: ["notes", implementation, label, id]} = conn, _) do
+        preview(conn, implementation, label, id, nil)
+      end
+
+      defp preview_note(%{path_info: ["notes", implementation, label, id, stage]} = conn, _) do
+        preview(conn, implementation, label, id, stage)
+      end
+
+      defp preview_note(conn, _), do: conn
+
+      defp preview(conn, implementation, label, id, stage) do
         {_, api, orders} = services(implementation)
         pending = orders.audit_order(%{conn | path_params: %{"id" => id}}, label)
 
         sent =
           try do
-            orders.preview_note(pending)
+            observed = if stage, do: observe_body(pending, api), else: pending
+            Consumer.OrderFormInputs.preview(orders, observed, stage)
           rescue
             error ->
               query_error = Module.concat(conn.__struct__, InvalidQueryError)
@@ -199,7 +210,14 @@ case System.argv() do
         api.halt(sent)
       end
 
-      defp preview_note(conn, _), do: conn
+      # Only measure bytes after parsing succeeds. The rescue path uses
+      # the original connection and must not try to read a failed body again.
+      defp observe_body(conn, api) do
+        api.register_before_send(conn, fn current ->
+          {:ok, remaining, updated} = api.read_body(current)
+          api.put_resp_header(updated, "x-unread-bytes", Integer.to_string(byte_size(remaining)))
+        end)
+      end
 
       defp search(%{path_info: ["search", implementation, label]} = conn, _) do
         {_, api, orders} = services(implementation)
@@ -748,6 +766,32 @@ defmodule CowboyHTTPTest do
 
         {fields, bytes, next} = send.(method, path, headers, body, status, state)
         {order_response(fields, bytes, method, label, status, message, []), next}
+      end)
+
+    trace ++ cached_form_trace(implementation, next, send)
+  end
+
+  defp cached_form_trace(implementation, state, send) do
+    rows = Enum.with_index(Consumer.OrderFormInputs.cached_cases())
+
+    {trace, next} =
+      Enum.map_reduce(rows, state, fn {row, index}, state ->
+        {stage, media, query, body, status, message, read} = row
+        label = "cached-#{index}"
+        path = "/notes/#{implementation}/#{label}/42/#{stage}?" <> query
+        length = Integer.to_string(byte_size(body))
+        headers = [{"content-length", length} | Consumer.OrderFormInputs.headers(media)]
+        {fields, bytes, next} = send.("POST", path, headers, body, status, state)
+
+        expected =
+          case read do
+            :unread -> [length]
+            :consumed -> ["0"]
+            :error -> []
+          end
+
+        assert (for {"x-unread-bytes", value} <- fields, do: value) == expected
+        {order_response(fields, bytes, "POST", label, status, message, []), next}
       end)
 
     trace ++ form_limit_trace(implementation, next, send)
