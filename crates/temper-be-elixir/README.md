@@ -89,6 +89,7 @@ contains only `&OrderPlug.Conn.put_resp_header/3`. The compiler
 checks the arity of a plain module capture and generates a direct call.
 
 ```elixir
+@spec put_header(Elixir.Plug.Conn.t(), binary(), binary()) :: Elixir.Plug.Conn.t()
 def put_header(conn, key, value) do
   (
     alias Elixir.Temper.Plug, as: OrderPlug, warn: false
@@ -129,6 +130,21 @@ become `boolean()` and both integer widths become `integer()`. Nullable
 values add `| nil`. Lists and pairs map recursively to lists and two-element
 tuples. A constructor returns `%__MODULE__{}` and an instance method
 takes that struct first.
+
+A connected function with one unbounded type parameter can use it
+directly in one or more arguments and as the result. For example,
+`identity<T>(input: T): T` generates `@spec identity(t) :: t when t: var`.
+All remaining arguments need concrete supported types.
+
+For a host implementation restricted to a particular struct, a sibling
+`_connected/<name>.types.json` can map the Temper parameter to the module
+that exports its `t/0` type. The file uses the original Temper names.
+For example, [putHeader.types.json](examples/plug/order_client/http/_connected/putHeader.types.json)
+contains `{"C":"Plug.Conn"}`. The native side-by-side build sets
+`{"C":"Temper.Plug.Conn"}`. The compiler uses the absolute module name
+for both the input and result, independently of aliases in the function
+body. It checks the signature, parameter name and module syntax. The
+consumer must provide the named type. This setting adds no runtime checks.
 
 The compiler omits the entire spec when a type has no supported mapping,
 including a nested type parameter. It also skips optional or bubbling

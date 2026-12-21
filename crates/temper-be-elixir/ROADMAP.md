@@ -24,7 +24,9 @@ The [alias test](tests/connected_aliases.py) calls a generated
 [Connected typespecs](README.md#connected-typespecs) cover concrete functions
 and immutable members, including eight order connection methods. The
 [BEAM check](tests/connected_specs.py) also verifies omission for mutable
-wrappers and unresolved generic types.
+wrappers and unresolved generic types. [Plug consumers](examples/plug/order_contracts.exs)
+check concrete connection types for header updates and halts. A single
+unbounded parameter shared by inputs and result can also remain generic.
 
 [Connected aliases](README.md#connected-functions) select namespaced and
 canonical Plug modules without rewriting Elixir expressions. The Mix

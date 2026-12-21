@@ -131,7 +131,10 @@ Upstream Plug uses the Elixir reference handlers. The replacement runs
 generated Temper orders and middleware. The transport build maps `OrderPlug` to
 `Plug` through [connected aliases](../../README.md#connected-functions).
 The side-by-side build maps it to `Temper.Plug`. Both compile identical
-Elixir host expressions. The packaged Mix tests also exercise 24 search
+Elixir host expressions. The [connection contract check](order_contracts.exs)
+compares the compiled `put_header/3` and `halt/1` specs with the connection
+struct created by the consumer. It also checks the original and updated
+headers and halt flags. The packaged Mix tests also exercise 24 search
 inputs and 15 multipart uploads through `Plug.Test` outside the HTTP counts.
 Both use the same Elixir ETS adapter for persistence. The generated
 `submissionChange` reads the effective method and asks the connected
