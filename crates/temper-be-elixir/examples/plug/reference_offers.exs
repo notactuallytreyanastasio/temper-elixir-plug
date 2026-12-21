@@ -1,6 +1,13 @@
 defmodule Consumer.ReferenceOffers do
   alias Plug.Conn.Utils
 
+  def order_preconditions(required, _, nil), do: {required == [], false}
+
+  def order_preconditions(required, excluded, tag) do
+    allowed = required == [] or catalog_replace(required, tag, false, true) == {204, true}
+    {allowed, catalog_not_modified(excluded, tag)}
+  end
+
   def catalog_not_modified(headers, tag) do
     Enum.map(headers, &String.trim/1) == ["*"] or
       Enum.any?(headers, fn field ->

@@ -9,8 +9,7 @@ defmodule Consumer.OrderBook do
     exclusions = api.get_req_header(prepared, "if-none-match")
 
     transition = fn current, tag ->
-      allowed = matches?(matcher, conditions, tag)
-      excluded = tag != nil and matcher.catalog_not_modified(exclusions, tag)
+      {allowed, excluded} = matcher.order_preconditions(conditions, exclusions, tag)
       orders.submission_change(prepared, current, allowed, excluded)
     end
 
@@ -49,13 +48,6 @@ defmodule Consumer.OrderBook do
 
   defp tag(id, generation, _),
     do: ~s("order-#{Base.url_encode64(id, padding: false)}-#{generation}")
-
-  defp matches?(_, [], _), do: true
-  defp matches?(_, _, nil), do: false
-
-  defp matches?(matcher, conditions, tag) do
-    matcher.catalog_replace(conditions, tag, false, true) == {204, true}
-  end
 
   defp commit(table, key, 0, next), do: :ets.insert_new(table, {key, 1, next})
 

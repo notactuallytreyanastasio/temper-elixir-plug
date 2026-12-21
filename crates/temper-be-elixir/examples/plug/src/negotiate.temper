@@ -89,3 +89,13 @@ export let catalogReplace<T>(
     new Pair(412, current)
   }
 }
+
+// Re-evaluate both conditions against the same snapshot on every write retry.
+// An absent representation cannot satisfy either wildcard.
+export let orderPreconditions(
+  required: List<String>, excluded: List<String>, tag: String?,
+): Pair<Boolean, Boolean> {
+  if (tag == null) { return new Pair(required.isEmpty, false); }
+  let allowed = required.isEmpty || catalogMatches(required, tag, false);
+  new Pair(allowed, catalogMatches(excluded, tag, true))
+}

@@ -39,3 +39,17 @@ test("conditional replacement preserves the existing item unless a strong tag ma
     assert(updated.key == 204 && updated.value == 8);
   }
 }
+
+test("order retries compare both conditions against the current representation") {
+  let tag = "\"tea,1\"";
+  let missing = orderPreconditions(["*"], ["*"], null);
+  assert(!missing.key && !missing.value);
+  let create = orderPreconditions([], ["*"], null);
+  assert(create.key && !create.value);
+  let weak = orderPreconditions(["W/${tag}"], ["W/${tag}"], tag);
+  assert(!weak.key && weak.value);
+  let retry = orderPreconditions(["\"old\"", tag], ["W/\"old\""], tag);
+  assert(retry.key && !retry.value);
+  let changed = orderPreconditions([tag], ["*"], "\"tea,2\"");
+  assert(!changed.key && changed.value);
+}
