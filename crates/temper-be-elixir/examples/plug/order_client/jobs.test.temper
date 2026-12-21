@@ -1,0 +1,24 @@
+test("only the first matching upload and collection outcome take effect") {
+  let key = "jobs/☕";
+  let queued = new JobStatus(key, "", "queued");
+  let early = queued.handle(new Finish(key, true));
+  let unrelated = early.handle(new Ready("jobs/other", "other.bin"));
+  assert(unrelated.phase == "queued");
+  assert(unrelated.filename == "");
+
+  let ready = unrelated.handle(new Ready(key, "original.bin"));
+  let retry = ready.handle(new Ready(key, "retry.bin"));
+  let wrongJob = retry.handle(new Finish("jobs/other", true));
+  assert(wrongJob.phase == "ready");
+  assert(wrongJob.filename == "original.bin");
+
+  let failed = wrongJob.handle(new Finish(key, false));
+  let replay = failed.handle(new Finish(key, true));
+  assert(replay.handle(new Snapshot()).phase == "failed");
+  assert(replay.handle(new Ready(key, "late.bin")).filename == "original.bin");
+
+  let collected = ready.handle(new Finish(key, true));
+  assert(collected.handle(new Finish(key, false)).phase == "collected");
+  assert(ready.phase == "ready");
+  assert(queued.phase == "queued");
+}
