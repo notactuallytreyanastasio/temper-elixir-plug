@@ -204,7 +204,7 @@ archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
 loads the compiled middleware application and runs its 188 generated tests
 plus five [connected order client checks](order_client_cases.exs),
-seven [response delivery checks](order_delivery_cases.exs),
+eight [response delivery checks](order_delivery_cases.exs),
 one [idempotency key check](key_policy_cases.exs),
 three [order search checks](order_search_cases.exs),
 four [order form checks](order_form_cases.exs),
@@ -252,7 +252,7 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 195 tests include the same five order client checks, seven response delivery checks, one idempotency key check,
+status overrides for 418 and 998. Its 196 tests include the same five order client checks, eight response delivery checks, one idempotency key check,
 three order search checks, four order form checks, one order submission check, eight order state checks, two generated conditional order tests, two generated chunk sequencing tests, one generated response counter test, three attachment lifecycle checks, four job actor checks, two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
@@ -2451,9 +2451,11 @@ signatures in each profile.
 | `chunks` | `send_chunked/2` then `chunk/2` for each part | 200 and two binary chunks |
 | Unknown mode | `send_resp/3` | 404 and `unknown export` |
 
-The [Elixir harness](order_delivery_inputs.exs) supplies binary iodata,
-the native reply constructors and predicates, and a single `chunk/2`
-operation. Temper sequences the writes and stops at the first error.
+The [Elixir harness](order_delivery_inputs.exs) supplies a count, an
+indexed producer of binary iodata, native reply operations and a single
+`chunk/2` operation. The example client's `export_order/8` replaces
+`export_order/7`, which accepted an already populated list. Temper asks
+for the next part only after the previous write succeeds.
 The [upstream comparison](order_reference.ex) uses `Enum.reduce_while/3`
 and calls Plug directly. Six direct GET and HEAD cases cover ordinary
 responses, tails and unknown modes. Non-file cases receive a missing path
@@ -2467,24 +2469,38 @@ On rejection the caller gets the original `{:error, reason}` including
 binary details. No later write occurs. The owner receives exactly one
 notification when the stream starts.
 
-The generated loop passes each reply to the next iteration.
+The generated Elixir checks the reply before calling the producer.
 
 ```elixir
-  def write_export_chunks(current, [], _, _), do: current
-
-  def write_export_chunks(current, [step | steps], halted, invoke) do
-    if halted.(current) do
+  defp write_next(current, index, count, produce, failed, write) do
+    if ((index >= count) or failed.(current)) do
       current
     else
-      write_export_chunks(invoke.(current, step), steps, halted, invoke)
+      next = write.(current, produce.(index))
+      write_next(next, temper_wrap((index + 1), 32), count, produce, failed, write)
     end
   end
 ```
 
-Four additional requests per listener and implementation exercise empty
-and mixed streams over GET and HEAD. The mixed stream includes non-UTF-8
-bytes and a list with a binary tail. GET returns all six bytes in order.
-HEAD and the empty stream return no bytes.
+Twelve further adapter inputs use a file reader on GET and HEAD.
+The checks compare each pull and write in sequence, including an empty
+source, complete reads, failed writes and exceptions on the first or
+second read. One source would raise on its third read but the second
+write fails first. The caller must see the adapter error and the reader
+must close. The harness monitors the file process in every case.
+
+Six additional requests per listener and implementation exercise empty,
+mixed and file-backed streams over GET and HEAD. The mixed stream includes
+non-UTF-8 bytes and a list with a binary tail. Both nonempty streams
+return all six bytes in order on GET. HEAD returns no body.
+
+The [Cowboy checks](cowboy_http.exs) also pause a file producer before
+its second read. After receiving `00 ff`, the client closes an HTTP/1.1
+socket or resets an HTTP/2 stream. Monitors confirm the worker and file
+process terminate without a second read. A subsequent HTTP/2 stream on
+the same socket must deliver the complete file using the existing HPACK
+tables. Across two listeners, TCP and TLS, and three implementations
+these are **24 cancellations and 12 complete follow-ups**.
 
 **Why specify a length for the last record?** Plug.Test reads to EOF
 with `send_file/4`. Six additional adapter checks compare offsets 0, 3 and
@@ -2556,7 +2572,7 @@ notifications. This makes the ordering deterministic without sleeps.
 | Other request and sender | Neither receives a sent notification or response | Neither receives a sent notification or response |
 | Caller | Returned connection keeps the other owner and the callback's status and headers | Raises `ArgumentError` |
 
-All 72 adapter inputs run in both side-by-side consumers and the packaged
+All 84 adapter inputs run in both side-by-side consumers and the packaged
 replacement. The eight successful swaps also run over Cowboy. The hook
 supplies a test adapter, but the original socket still receives the
 response. GET receives `callback` for ordinary sends and the original
@@ -2564,9 +2580,9 @@ binary bytes for chunks, files and ranges. HEAD receives no body.
 Ranges retain status 206 and the other sends use 201.
 
 Each of the eight combinations of listener adapter, protocol and TLS
-setting receives 48 requests per implementation. Across upstream Plug,
-generated host and native builds this adds **1,152 live responses**,
-separate from the order gate counts above.
+setting receives 50 requests per implementation. Across upstream Plug,
+generated host and native builds this adds **1,200 complete responses**,
+separate from the cancellation and follow-up checks and the order gate counts above.
 
 ### Order search over Cowboy
 
