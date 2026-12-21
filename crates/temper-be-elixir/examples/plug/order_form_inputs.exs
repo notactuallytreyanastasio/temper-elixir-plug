@@ -2,6 +2,28 @@ defmodule Consumer.OrderFormInputs do
   @form "application/x-www-form-urlencoded"
 
   def cases do
+    posts =
+      for {media, q, body, status, message} <- posts(),
+          do: {{"POST", media, q, body}, status, message}
+
+    methods =
+      for method <- ~w(PUT PATCH DELETE GET HEAD OPTIONS PROPFIND),
+          {media, body, status, message} <- [
+            {@form, "note=%FF", 400, "invalid form"},
+            {"text/plain", "note=ignored", 415, "unsupported media type"},
+            {@form, "note=body", 200, "42: body"}
+          ] do
+        request = {method, media, "note=query", body}
+
+        if method in ~w(PUT PATCH DELETE),
+          do: {request, status, message},
+          else: {request, 200, "42: query"}
+      end
+
+    posts ++ methods
+  end
+
+  defp posts do
     forms = for {q, body, status, message} <- forms(), do: {@form, q, body, status, message}
 
     forms ++

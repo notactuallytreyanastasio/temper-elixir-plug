@@ -737,7 +737,7 @@ defmodule CowboyHTTPTest do
     rows = Enum.with_index(Consumer.OrderFormInputs.cases())
 
     {trace, next} =
-      Enum.map_reduce(rows, state, fn {{media, query, body, status, message}, index}, state ->
+      Enum.map_reduce(rows, state, fn {{{method, media, query, body}, status, message}, index}, state ->
         label = "form-#{index}"
         path = "/notes/#{implementation}/#{label}/42?" <> query
 
@@ -746,8 +746,8 @@ defmodule CowboyHTTPTest do
           | Consumer.OrderFormInputs.headers(media)
         ]
 
-        {fields, bytes, next} = send.("POST", path, headers, body, status, state)
-        {order_response(fields, bytes, "POST", label, status, message, []), next}
+        {fields, bytes, next} = send.(method, path, headers, body, status, state)
+        {order_response(fields, bytes, method, label, status, message, []), next}
       end)
 
     trace ++ form_limit_trace(implementation, next, send)
