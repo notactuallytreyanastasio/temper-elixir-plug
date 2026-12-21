@@ -6230,6 +6230,16 @@
       "to_change_id": "73470337-5d07-4f2e-acdc-c5fb32fe9f85",
       "weight": 1.0
     },
+    "8d465d0186d474f320ea": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:11:17.130512793+00:00",
+      "edge_id": "8d465d0186d474f320ea",
+      "edge_type": "leads_to",
+      "from_change_id": "077a5a7a-b75f-4ec3-afda-9131a33416ea",
+      "rationale": "Replace the remaining multi-write harness with a single-operation interop boundary.",
+      "to_change_id": "bc4b7f23-56d0-440c-a2fa-947a696c2e17",
+      "weight": 1.0
+    },
     "8d5054bc8f07e63fe7bf": {
       "author": "Codex",
       "created_at": "2026-12-20T06:30:01.920623676+00:00",
@@ -8980,6 +8990,16 @@
       "to_change_id": "8a967e40-3a69-4c7c-ab98-75af44653bd6",
       "weight": 1.0
     },
+    "d15917973ed3d59f7086": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:11:16.228543840+00:00",
+      "edge_id": "d15917973ed3d59f7086",
+      "edge_type": "leads_to",
+      "from_change_id": "e2d1b326-f903-4390-a0bb-cd85308b3c7e",
+      "rationale": "The first HTTP HEAD test exposed an incorrect Content-Length for a nonzero offset",
+      "to_change_id": "fd7d71ed-9d73-422f-b704-970c25411a40",
+      "weight": 1.0
+    },
     "d1888c9e3a7eff390bb3": {
       "author": "Codex",
       "created_at": "2026-12-20T05:11:18.902090967+00:00",
@@ -10900,6 +10920,16 @@
       "to_change_id": "444631af-db59-4a95-a949-ceace864b323",
       "weight": 1.0
     },
+    "fba611e08c20de2c0771": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:11:16.564657695+00:00",
+      "edge_id": "fba611e08c20de2c0771",
+      "edge_type": "leads_to",
+      "from_change_id": "fd7d71ed-9d73-422f-b704-970c25411a40",
+      "rationale": "The corrected live slice and all earlier failure, recovery and owner cases matched upstream.",
+      "to_change_id": "077a5a7a-b75f-4ec3-afda-9131a33416ea",
+      "weight": 1.0
+    },
     "fc1f72c107868977dd88": {
       "author": "Codex",
       "created_at": "2026-12-20T02:45:20.864701265+00:00",
@@ -11442,6 +11472,20 @@
       "status": "completed",
       "title": "Close shared conformance gaps around invalid expressions and recovered type errors",
       "updated_at": "2026-12-20T19:42:12.258336429+00:00"
+    },
+    "077a5a7a-b75f-4ec3-afda-9131a33416ea": {
+      "author": "Codex",
+      "change_id": "077a5a7a-b75f-4ec3-afda-9131a33416ea",
+      "created_at": "2026-12-21T04:11:16.408518065+00:00",
+      "description": "Three interpreter tests passed. Host and native each passed 14 connected and generated ExUnit tests plus three Cowboy checks. Replacement Mix passed 14 checks with pinned offline dependencies. Verified connected BEAM specs and built both dependent key policies. Full release checks remain pending.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "f8c0a97b457701e52917fcda7d4ae0926082db0e"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verified compiled Temper export selection across 58 adapter cases and 1056 live responses",
+      "updated_at": "2026-12-21T04:11:16.869883054+00:00"
     },
     "0789227c-faa7-461f-8bf4-03dc82b308f1": {
       "author": "Codex",
@@ -22021,6 +22065,19 @@
       "title": "Preserve nullable exception messages for uploads and malformed request encoding",
       "updated_at": "2026-12-20T09:59:21.565085962+00:00"
     },
+    "bc4b7f23-56d0-440c-a2fa-947a696c2e17": {
+      "author": "Codex",
+      "change_id": "bc4b7f23-56d0-440c-a2fa-947a696c2e17",
+      "created_at": "2026-12-21T04:11:16.998999218+00:00",
+      "description": "The client starts the stream but delegates both writes to one Elixir closure. Move sequencing and stop-on-error into Temper, preserving arbitrary binary iodata and errors. Test empty, successful and failed writes with portable and live checks.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Thread binary chunks and adapter errors through the Temper order exporter",
+      "updated_at": "2026-12-21T04:11:16.998999218+00:00"
+    },
     "bceee111-17a6-42b7-bf9f-a2595f83b0eb": {
       "author": "Codex",
       "change_id": "bceee111-17a6-42b7-bf9f-a2595f83b0eb",
@@ -24163,9 +24220,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Port order export selection and file sends into the Temper client",
-      "updated_at": "2026-12-21T04:07:09.300647141+00:00"
+      "updated_at": "2026-12-21T04:11:16.713764941+00:00"
     },
     "e2eb4043-c8f3-4625-9080-5a98d8f76833": {
       "author": "Codex",
@@ -25756,6 +25813,19 @@
       "status": "completed",
       "title": "Check first-match header deletion and AlreadySentError precedence",
       "updated_at": "2026-12-19T23:43:22.917219527+00:00"
+    },
+    "fd7d71ed-9d73-422f-b704-970c25411a40": {
+      "author": "Codex",
+      "change_id": "fd7d71ed-9d73-422f-b704-970c25411a40",
+      "created_at": "2026-12-21T04:11:16.057721884+00:00",
+      "description": "The connected Temper client owns export selection. Keep the path under listener control. Plug.Test reads offset three through EOF, but pinned plug_cowboy expands :all to the entire file size and advertised six bytes for a three-byte record. Use send_file/5 on live slices and cover send_file/4 on the test adapter.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Supply explicit counts for fixed file records while preserving Plug send_file arities",
+      "updated_at": "2026-12-21T04:11:16.057721884+00:00"
     },
     "fdc3cdad-5302-4c74-be36-da1bf3ec7080": {
       "author": "Codex",
