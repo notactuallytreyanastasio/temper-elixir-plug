@@ -150,6 +150,16 @@
       "to_change_id": "a001f084-3a56-43db-b4db-b1e65c45e398",
       "weight": 1.0
     },
+    "03d6595173a907a45f4a": {
+      "author": "Codex",
+      "created_at": "2026-12-21T03:09:05.352467114+00:00",
+      "edge_id": "03d6595173a907a45f4a",
+      "edge_type": "leads_to",
+      "from_change_id": "8ffa5ff8-1a1b-4489-9b82-34c20c2db4e0",
+      "rationale": "Verified metadata, retained headers and halt flags",
+      "to_change_id": "5eaba96c-5562-4fc2-843c-e1fc0bd6d271",
+      "weight": 1.0
+    },
     "04178ac96cf80171f630": {
       "author": "Codex",
       "created_at": "2026-12-21T00:03:05.703637446+00:00",
@@ -608,6 +618,16 @@
       "from_change_id": "04214cb3-292f-4651-a303-eda441fb865e",
       "rationale": "Enable the original module binding without a separate state store",
       "to_change_id": "fd03c893-de94-4e74-841d-b63705f0030a",
+      "weight": 1.0
+    },
+    "0d8e899fa8da8dc37d16": {
+      "author": "Codex",
+      "created_at": "2026-12-21T03:09:05.051429870+00:00",
+      "edge_id": "0d8e899fa8da8dc37d16",
+      "edge_type": "leads_to",
+      "from_change_id": "a8d9e97b-e493-45dd-b9df-53634b2dca2a",
+      "rationale": "Represent generic functions and restricted host updates separately",
+      "to_change_id": "8ffa5ff8-1a1b-4489-9b82-34c20c2db4e0",
       "weight": 1.0
     },
     "0e35c4f9f811e335edd8": {
@@ -4758,6 +4778,16 @@
       "from_change_id": "18b7b973-4b30-43ff-9ca3-c46f5716fbfb",
       "rationale": "Only proven forwarding preserves opaque keys and stream semantics",
       "to_change_id": "5062317a-389d-41b3-9378-2605646e63db",
+      "weight": 1.0
+    },
+    "724a551045d17cb1090e": {
+      "author": "Codex",
+      "created_at": "2026-12-21T03:09:05.925142372+00:00",
+      "edge_id": "724a551045d17cb1090e",
+      "edge_type": "leads_to",
+      "from_change_id": "5eaba96c-5562-4fc2-843c-e1fc0bd6d271",
+      "rationale": "Extend the concrete connected method contracts to wrapped host values",
+      "to_change_id": "b659ea41-c0df-4035-9655-5292fa2ed99f",
       "weight": 1.0
     },
     "7293184f3f2001f02d05": {
@@ -15886,6 +15916,20 @@
       "title": "Verify RewriteOn against all 13 upstream cases and 480 ordered combinations",
       "updated_at": "2026-12-20T03:45:46.742614418+00:00"
     },
+    "5eaba96c-5562-4fc2-843c-e1fc0bd6d271": {
+      "author": "Codex",
+      "change_id": "5eaba96c-5562-4fc2-843c-e1fc0bd6d271",
+      "created_at": "2026-12-21T03:09:05.202874826+00:00",
+      "description": "Compiled specs for identity, choose, and a typed update passed, along with five invalid declaration cases. Host and native each passed five order client tests. Packaged replacement passed 19 HTTP tests and eight downstream tests. Three interop probes and backend Clippy passed. Used cached dependencies and a local resolver, not the full suite.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "63e59d7c9a97c93f236dc97debcfadf023774775"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Connected specs matched both connection structs and live header updates",
+      "updated_at": "2026-12-21T03:09:05.641141048+00:00"
+    },
     "5f0460f2-1d21-4732-9666-8060a686607d": {
       "author": "Codex",
       "change_id": "5f0460f2-1d21-4732-9666-8060a686607d",
@@ -18777,6 +18821,19 @@
       "title": "Verify file delivery with real reads, opaque byte paths and adapter probes",
       "updated_at": "2026-12-20T01:20:43.406974377+00:00"
     },
+    "8ffa5ff8-1a1b-4489-9b82-34c20c2db4e0": {
+      "author": "Codex",
+      "change_id": "8ffa5ff8-1a1b-4489-9b82-34c20c2db4e0",
+      "created_at": "2026-12-21T03:09:04.908271582+00:00",
+      "description": "Only plain connected functions with a single unbounded parameter shared directly by input and result qualify. Host-specific updates such as Plug halt and put_resp_header declare the actual connection type in a checked sibling types file. The variable alone would overstate which inputs they accept.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Preserve an unbounded input-result variable or specialize it to a host module type",
+      "updated_at": "2026-12-21T03:09:04.908271582+00:00"
+    },
     "900222fe-ab2a-41fb-978e-8f44351c60ee": {
       "author": "Codex",
       "change_id": "900222fe-ab2a-41fb-978e-8f44351c60ee",
@@ -20219,9 +20276,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Preserve safe generic relationships in connected Elixir specs",
-      "updated_at": "2026-12-21T03:04:49.844148151+00:00"
+      "updated_at": "2026-12-21T03:09:05.492890134+00:00"
     },
     "a95429e4-6234-4589-aa31-f107874cdb73": {
       "author": "Codex",
@@ -20945,6 +21002,19 @@
       "status": "completed",
       "title": "Share checked continuation forwarding between body reads and protocol upgrades",
       "updated_at": "2026-12-20T02:10:45.376613423+00:00"
+    },
+    "b659ea41-c0df-4035-9655-5292fa2ed99f": {
+      "author": "Codex",
+      "change_id": "b659ea41-c0df-4035-9655-5292fa2ed99f",
+      "created_at": "2026-12-21T03:09:05.778353510+00:00",
+      "description": "Inspect immutable Connection<C> constructor, fetchQuery, respond and beforeSend. Preserve receiver and wrapped value types when the representation permits it. Check type relationships against real Plug modules and reject unsupported callback or mutable cases.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Cover generic class wrappers that return the wrapped host connection",
+      "updated_at": "2026-12-21T03:09:05.778353510+00:00"
     },
     "b6c376c3-bd94-48a4-9bdf-cd9b78c18de6": {
       "author": "Codex",
