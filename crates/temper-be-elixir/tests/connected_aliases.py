@@ -12,7 +12,7 @@ def check(root):
     connected.mkdir()
     config = connected / "elixir.aliases.json"
     (root / "main.temper").write_text("""@connected
-export let direct<C>(input: C): String;
+export let direct(input: String): String;
 @connected
 export class Label(private input: String) {
   public render(): String;
