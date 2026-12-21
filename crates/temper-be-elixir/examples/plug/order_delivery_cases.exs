@@ -5,6 +5,66 @@ defmodule Consumer.OrderDeliveryTest do
 
   @bytes <<0, 255, 1, 128, 2, 3>>
 
+  # Plug.Test reads to EOF. Cowboy treats :all as the entire file size,
+  # so the live endpoint always supplies an explicit count for offsets.
+  @tag :tmp_dir
+  test "the connected four-argument send_file preserves Plug.Test offset semantics", %{
+    tmp_dir: dir
+  } do
+    path = Path.join(dir, "records.bin")
+    File.write!(path, @bytes)
+
+    for method <- [:get, :head], offset <- [0, 3, 5] do
+      compare(fn {client, _api, orders} ->
+        conn = client.conn(method, "/orders/export")
+
+        sent =
+          case orders do
+            Consumer.OrderReference ->
+              Plug.Conn.send_file(conn, 206, path, offset)
+
+            Temper.Orders ->
+              alias Temper.Orders.Http.Connection
+              conn |> Connection.new() |> Connection.send_file_from(206, path, offset)
+          end
+
+        assert_received {:plug_conn, :sent}
+        refute_received {:plug_conn, :sent}
+        assert sent.state == :file
+        expected = if method == :head, do: "", else: binary_part(@bytes, offset, 6 - offset)
+        assert {206, _, ^expected} = response = client.sent_resp(conn)
+        response
+      end)
+    end
+  end
+
+  @tag :tmp_dir
+  test "the export path is supplied by the listener and unknown modes never open it", %{
+    tmp_dir: dir
+  } do
+    path = Path.join(dir, "order.bin")
+    File.write!(path, @bytes)
+
+    for method <- [:get, :head],
+        {mode, status, body} <- [
+          {"response", 200, "initial"},
+          {"tail", 206, <<128, 2, 3>>},
+          {"unknown", 404, "unknown export"}
+        ] do
+      compare(fn {client, _api, orders} ->
+        conn = client.conn(method, "/orders/export")
+        file = if mode == "tail", do: path, else: path <> ".missing"
+        sent = orders.export_order(conn, mode, file, fn _ -> flunk("unexpected stream") end)
+        assert_received {:plug_conn, :sent}
+        refute_received {:plug_conn, :sent}
+        assert sent.state == if(mode == "tail", do: :file, else: :sent)
+        expected = if method == :head, do: "", else: body
+        assert {^status, _, ^expected} = response = client.sent_resp(conn)
+        response
+      end)
+    end
+  end
+
   @tag :tmp_dir
   test "file and chunk callbacks can retry before delivery", %{tmp_dir: dir} do
     path = Path.join(dir, "order.bin")
@@ -29,21 +89,15 @@ defmodule Consumer.OrderDeliveryTest do
           {"file", :file},
           {"range", :file}
         ] do
-      compare(fn {client, api, audit} ->
+      compare(fn {client, api, orders} ->
         original = client.conn(method, "/orders/export")
 
         pending =
           original
-          |> audit.("corrected")
+          |> orders.audit_order("corrected")
           |> Consumer.OrderDeliveryInputs.repair(api, mode)
 
-        sent =
-          case mode do
-            "response" -> api.send_resp(pending, 200, "initial")
-            "chunks" -> deliver(api, pending, :chunked, path)
-            "file" -> deliver(api, pending, :file, path)
-            "range" -> deliver(api, pending, :range, path)
-          end
+        sent = Consumer.OrderDeliveryInputs.deliver(pending, orders, api, mode, path)
 
         assert_received {:plug_conn, :sent}
         refute_received {:plug_conn, :sent}
@@ -109,14 +163,14 @@ defmodule Consumer.OrderDeliveryTest do
     {task, conn}
   end
 
-  defp swap_owner({client, api, audit}, method, mode, result, path) do
+  defp swap_owner({client, api, orders}, method, mode, result, path) do
     {owner, original} = request_owner(client, method)
     {other, replacement} = request_owner(client, if(method == :head, do: :get, else: :head))
     status = if mode == :range, do: 206, else: 201
 
     pending =
       original
-      |> audit.("corrected")
+      |> orders.audit_order("corrected")
       |> api.register_before_send(fn prepared ->
         changed = Consumer.OrderDeliveryInputs.swap(prepared, replacement, api, status)
         if result == :reject, do: %{changed | state: :unset}, else: changed
@@ -125,13 +179,13 @@ defmodule Consumer.OrderDeliveryTest do
     sent =
       case result do
         :send ->
-          deliver(api, pending, mode, path)
+          deliver(orders, api, pending, mode, path)
 
         :reject ->
           assert_raise ArgumentError,
                        "cannot send/change response from run_before_send callback",
                        fn ->
-                         deliver(api, pending, mode, path)
+                         deliver(orders, api, pending, mode, path)
                        end
 
           nil
@@ -169,12 +223,12 @@ defmodule Consumer.OrderDeliveryTest do
   # side-by-side builds also have an upstream adapter in the same VM.
   if Code.ensure_loaded?(Temper.Plug.Test) do
     defp compare(run) do
-      reference = {Plug.Test, Plug.Conn, &Consumer.OrderReference.audit_order/2}
-      generated = {Temper.Plug.Test, Temper.Plug.Conn, &Temper.Orders.audit_order/2}
+      reference = {Plug.Test, Plug.Conn, Consumer.OrderReference}
+      generated = {Temper.Plug.Test, Temper.Plug.Conn, Temper.Orders}
       assert run.(generated) === run.(reference)
     end
   else
-    defp compare(run), do: run.({Plug.Test, Plug.Conn, &Temper.Orders.audit_order/2})
+    defp compare(run), do: run.({Plug.Test, Plug.Conn, Temper.Orders})
   end
 
   @tag :tmp_dir
@@ -184,7 +238,7 @@ defmodule Consumer.OrderDeliveryTest do
     end
   end
 
-  defp missing_file({client, api, audit}, method, mode, dir) do
+  defp missing_file({client, api, orders}, method, mode, dir) do
     path = Path.join(dir, "#{client}-#{method}-#{mode}.bin")
     trace = make_ref()
     status = if mode == :range, do: 206, else: 200
@@ -195,10 +249,10 @@ defmodule Consumer.OrderDeliveryTest do
         send(self(), {trace, conn.state, api.get_resp_header(conn, "x-order-audit")})
         conn
       end)
-      |> audit.("checked")
+      |> orders.audit_order("checked")
 
     unless method == :head do
-      error = assert_raise File.Error, fn -> deliver(api, pending, mode, path) end
+      error = assert_raise File.Error, fn -> deliver(orders, api, pending, mode, path) end
       assert error.reason == :enoent
       assert_received {^trace, :set_file, ["checked"]}
       refute_received {^trace, _, _}
@@ -207,7 +261,7 @@ defmodule Consumer.OrderDeliveryTest do
       File.write!(path, @bytes)
     end
 
-    sent = deliver(api, pending, mode, path)
+    sent = deliver(orders, api, pending, mode, path)
     assert_received {^trace, :set_file, ["checked"]}
     refute_received {^trace, _, _}
     assert_received {:plug_conn, :sent}
@@ -225,7 +279,7 @@ defmodule Consumer.OrderDeliveryTest do
   defp expected_bytes(:get, mode) when mode in [:range, "range"], do: <<255, 1, 128>>
   defp expected_bytes(:get, _), do: @bytes
 
-  defp retry({client, api, audit}, method, mode, failure, path) do
+  defp retry({client, api, orders}, method, mode, failure, path) do
     trace = make_ref()
     status = if mode == :range, do: 206, else: 200
     pending = if mode == :chunked, do: :set_chunked, else: :set_file
@@ -248,7 +302,7 @@ defmodule Consumer.OrderDeliveryTest do
 
     broken =
       case failure do
-        :header -> audit.(original, "bad\nlabel")
+        :header -> orders.audit_order(original, "bad\nlabel")
         :cookie -> oversized
         :state -> api.register_before_send(oversized, &api.resp(&1, 409, "replacement"))
       end
@@ -261,7 +315,9 @@ defmodule Consumer.OrderDeliveryTest do
         :state -> ArgumentError
       end
 
-    error = assert_raise exception, fn -> deliver(api, broken, mode, path <> ".missing") end
+    error =
+      assert_raise exception, fn -> deliver(orders, api, broken, mode, path <> ".missing") end
+
     assert_received {^trace, :inner, ^pending, ^status, []}
 
     if failure == :state do
@@ -276,8 +332,10 @@ defmodule Consumer.OrderDeliveryTest do
     refute_received {:plug_conn, :sent}
     assert_raise RuntimeError, ~r/no sent response/, fn -> client.sent_resp(original) end
 
-    ready = original |> audit.("corrected") |> api.register_before_send(observe.(:inner))
-    sent = deliver(api, ready, mode, path)
+    ready =
+      original |> orders.audit_order("corrected") |> api.register_before_send(observe.(:inner))
+
+    sent = deliver(orders, api, ready, mode, path)
     assert_received {^trace, first, ^pending, ^status, []}
     assert first == :inner
     assert_received {^trace, :outer, ^pending, ^status, ["corrected"]}
@@ -300,15 +358,8 @@ defmodule Consumer.OrderDeliveryTest do
     {Exception.message(error), sent.state, sent.status, sent.resp_headers, sent.resp_body}
   end
 
-  defp deliver(api, conn, :response, _), do: api.send_resp(conn, 200, "initial")
-
-  defp deliver(api, conn, :chunked, _) do
-    started = api.send_chunked(conn, 200)
-    {:ok, first} = api.chunk(started, [<<0>>, [255, 1]])
-    {:ok, last} = api.chunk(first, <<128, 2, 3>>)
-    last
+  defp deliver(orders, api, conn, mode, path) do
+    name = if mode == :chunked, do: "chunks", else: Atom.to_string(mode)
+    Consumer.OrderDeliveryInputs.deliver(conn, orders, api, name, path)
   end
-
-  defp deliver(api, conn, :file, path), do: api.send_file(conn, 200, path)
-  defp deliver(api, conn, :range, path), do: api.send_file(conn, 206, path, 1, 3)
 end

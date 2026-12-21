@@ -1,4 +1,12 @@
 defmodule Consumer.OrderDeliveryInputs do
+  def deliver(conn, orders, api, mode, path) do
+    orders.export_order(conn, mode, path, fn started ->
+      {:ok, first} = api.chunk(started, [<<0>>, [255, 1]])
+      {:ok, last} = api.chunk(first, <<128, 2, 3>>)
+      last
+    end)
+  end
+
   def swap(prepared, replacement, api, status) do
     body = if prepared.state == :set, do: "callback", else: prepared.resp_body
 
