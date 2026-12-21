@@ -1754,7 +1754,7 @@ The compiler generates host-facing callback modules from an optional
   static and instance members, optional interface arguments, nonconstant
   static initializers, stateful calls through intermediate dependencies,
   imported mutable classes and runtime-initialized module storage, most core and
-  standard library APIs, async functions and host iteration over generators
+  standard library APIs, external async I/O and host iteration over generators
   remain open. Unsupported reachable nodes produce translation errors. Check the source location when available.
 
 ## Private module state
@@ -1995,8 +1995,38 @@ exercise a callback, infinite Fibonacci sequence and finite Collatz
 sequence. Taking five Fibonacci numbers and then three more yields
 `5 8 13` on the second read. The generator uses no process or mailbox.
 The caller must retain the updated state map. Entries for discarded
-generators can outlive the generator in that map. Promise scheduling,
-`await` and native `Enumerable` interop remain open.
+generators can outlive the generator in that map. Native `Enumerable`
+interop remains open.
+
+### Promise scheduling
+
+Temper `async` blocks in a module share an explicit state map. At the end
+of top-level execution, the runner drains ready turns. Awaiting an already
+settled promise continues the same turn. Awaiting a pending promise
+suspends the generator until completion. The first completion or break
+wins and queues all waiters in registration order. A broken promise
+enters the caller's `orelse` with the latest state.
+
+The [ordering test](tests/functional.rs) starts two waiters on an open
+gate and a third on an already completed promise. The third prints its
+value before the opener runs. The opener prints after calling `complete`
+and before either gate waiter resumes. The shared `async-turns` case also
+checks that four increments of 10,000 reach 40,000 without interleaving.
+
+Elixir callers can drive a generated module's ready queue explicitly.
+For example, the exported `later` function doubles its input.
+
+```elixir
+alias Temper.AsyncTurns
+{promise, state} = AsyncTurns.later(%{}, 21)
+{{:ok, 42}, state} = AsyncTurns.temper_poll(state, promise)
+```
+
+Polling drains all ready work and returns the updated state with
+`{:ok, value}`, `:broken` or `:pending`. Keep the returned state for
+subsequent calls. Polling does not wait for external events. Long-lived
+state retains promise entries. External I/O, cross-module scheduling
+and delivery of actor replies through promises remain unverified.
 
 ### Counter closures
 
