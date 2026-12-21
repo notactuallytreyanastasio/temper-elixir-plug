@@ -187,11 +187,13 @@ inside branch expressions, nullable callbacks, extensions and
 promises, multiple waiters, repeated awaits and host polling. Both shared
 `std/net` cases match, covering HTTP POST, 404 bodies and connection failure.
 The [typed client](examples/plug/README.md#generated-http-client) passes
-six ExUnit tests on each Plug build, including redirect side effects and
-HTTPS trust checks. Resolve the interpreter's stale content length on
-POST to GET redirects before claiming full parity.
-CLI tests interleave generator aliases with a second instance and caller writes, including repeated reads after
-exhaustion. Mutable captures across modules, general function conversions
+seven ExUnit tests on each Plug build, including redirect side effects,
+empty bodies and HTTPS trust checks. The [loopback test](tests/net_redirects.py)
+verifies the same 24 requests and eight outcomes for each backend,
+including fresh GET headers after POST and invalid UTF-8 labeled as text.
+Large responses and timeouts need further checks.
+CLI tests interleave generator aliases with a second instance and caller
+writes, including repeated reads after exhaustion. Mutable captures across modules, general function conversions
 and reclaiming unreachable cells in long-lived state remain open.
 
 ## Cookie sessions

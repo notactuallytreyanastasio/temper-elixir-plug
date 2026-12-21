@@ -27,7 +27,7 @@ parser. The GET returns 404. The form POST returns 201 and the decoded name
 José, even though the client changes the builder again before polling.
 Additional checks cover repeated reads, missing content type, invalid
 UTF-8, a malformed URL, a closed listener and an unrelated caller message.
-The pinned verification script runs the same six ExUnit tests against
+The pinned verification script runs the same seven ExUnit tests against
 upstream Plug and the generated replacement. The client returns an
 `Exchange` struct. The harness checks fields directly, so a null body
 remains distinguishable from the literal response `"none"`.
@@ -37,15 +37,27 @@ remains distinguishable from the literal response `"none"`.
 | 301, 302 or 303 | GET with resolved relative path and query, no form or content type | Final response |
 | 307 or 308 to GET | GET with the resolved path and query | Final response |
 | 307 or 308 to POST | None | Broken promise |
+| 204 or 304 | None | Empty string on each body read |
 | 302 without Location | None | Broken promise |
 | Redirect loop | Ten follow-ups per send | Broken promise |
 
 The POST replay check caught OTP's default behavior of sending the form a
 second time after 307 and 308. The interpreter refused those replays.
-Full interpreter parity on POST to GET remains open. In local 301 and 303
-probes the interpreter sent GET with the previous POST's content length
-and type, sent no body, and timed out in the test harness. The Elixir
-tests require the follow-up to finish without stale form headers.
+The interpreter also used to send a GET with the previous POST's length
+and content type after 301 and 303. The server could wait indefinitely for
+the missing bytes. Both clients now construct a fresh GET.
+
+The [loopback comparison](../../tests/net_redirects.py) runs this same
+Temper client through the interpreter and generated Elixir. Each makes
+24 requests in eight exchanges. The server records method, path, query,
+content type, content length and POST bytes. The test checks both traces
+against independent expectations and limits each run to 30 seconds.
+An invalid UTF-8 body labeled as text returns null in both clients.
+Run from the repository root with direct access to localhost.
+
+```sh
+TEMPER="$PWD/target/debug/temper" python3 crates/temper-be-elixir/tests/net_redirects.py
+```
 
 The HTTPS test uses a temporary CA in an isolated VM. It checks that
 the server receives no HTTP request before the issuer is trusted or

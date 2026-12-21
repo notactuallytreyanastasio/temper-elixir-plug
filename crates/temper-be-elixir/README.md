@@ -2053,9 +2053,10 @@ large bodies and parity on timeout remain unverified.
 The client follows at most ten redirects. A missing location breaks the
 promise. A POST receiving 307 or 308 breaks the promise to avoid replaying
 the body, as observed in the interpreter. For 301, 302 and 303 the client
-issues a fresh GET without the original body or its content type. See
-[redirect traces](examples/plug/README.md#generated-http-client) for a
-known interpreter discrepancy.
+issues a fresh GET without the original body or its content type. The
+[redirect traces](examples/plug/README.md#generated-http-client) check
+these follow-ups against both clients. Responses with status 204 or 304
+return empty text, distinct from null for an invalid UTF-8 body.
 
 ### Counter closures
 
