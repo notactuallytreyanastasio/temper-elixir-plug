@@ -32,14 +32,24 @@ defmodule Consumer.OrderBookTest do
   end
 
   test "conditional requests cannot overwrite edits or replay a deleted order's tag" do
+    compare_conditions(Consumer.OrderBookInputs.conditional())
+  end
+
+  test "cache validation selects GET and HEAD responses without committing rejected changes" do
+    compare_conditions(Consumer.OrderBookInputs.cache())
+  end
+
+  defp compare_conditions(rows) do
     table = OrderBook.new()
 
-    Enum.reduce(Consumer.OrderBookInputs.conditional(), %{}, fn row, tags ->
+    Enum.reduce(rows, %{}, fn row, tags ->
       {_, method, body, condition, status, message, name} = row
       headers = Consumer.OrderBookInputs.condition(condition, tags)
       result = request(@generated, table, method, "C", body, headers)
       assert result === request(@reference, table, method, "C", body, headers)
-      assert {^status, fields, ^message} = result
+      expected = if method == "HEAD", do: "", else: message
+      assert {^status, fields, ^expected} = result
+      if method in ["GET", "HEAD"], do: assert({"x-effective-method", method} in fields)
       Consumer.OrderBookInputs.remember(tags, name, fields)
     end)
   end

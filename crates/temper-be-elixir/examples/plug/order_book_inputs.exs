@@ -57,6 +57,44 @@ defmodule Consumer.OrderBookInputs do
     ]
   end
 
+  def cache do
+    [
+      {0, "GET", "", {:none, :any}, 404, "missing", nil},
+      {1, "HEAD", "", {:none, :any}, 404, "missing", nil},
+      {0, "POST", "note=tea", {:none, :any}, 201, "1: tea", :tea},
+      {1, "GET", "", nil, 200, "1: tea", :tea},
+      {0, "HEAD", "", nil, 200, "1: tea", :tea},
+      {1, "GET", "", {:none, :tea}, 304, "", :tea},
+      {0, "HEAD", "", {:none, {:weak, :tea}}, 304, "", :tea},
+      {1, "HEAD", "", {:none, :any}, 304, "", :tea},
+      {0, "GET", "", {:none, {:list, :tea}}, 304, "", :tea},
+      {1, "GET", "", {:both, {:weak, :tea}, :tea}, 412, "stale", nil},
+      {0, "GET", "", {:both, :tea, :tea}, 304, "", :tea},
+      {1, "PATCH", "note=blocked", {:none, {:weak, :tea}}, 412, "stale", nil},
+      {0, "GET", "", {:none, :tea}, 304, "", :tea},
+      {1, "POST", "_method=DELETE", {:none, :any}, 412, "stale", nil},
+      {0, "PUT", "note=%E2%98%95", :tea, 200, "2: ☕", nil},
+      {1, "HEAD", "", {:none, :tea}, 200, "2: ☕", :coffee},
+      {0, "GET", "", {:none, :tea}, 200, "2: ☕", :coffee},
+      {1, "HEAD", "", {:both, :tea, :coffee}, 412, "stale", nil},
+      {0, "GET", "", {:none, {:weak, :coffee}}, 304, "", :coffee},
+      {1, "GET", "", {:both, :coffee, :tea}, 200, "2: ☕", :coffee},
+      {0, "DELETE", "", {:none, :tea}, 200, "cancelled", nil},
+      {1, "GET", "", {:none, :coffee}, 404, "missing", nil},
+      {0, "POST", "note=tea", {:none, :any}, 201, "1: tea", :fresh},
+      {1, "GET", "", {:none, :tea}, 200, "1: tea", :fresh},
+      {0, "HEAD", "", {:none, :fresh}, 304, "", :fresh},
+      {1, "GET", "", nil, 200, "1: tea", :fresh}
+    ]
+  end
+
+  def condition({:both, required, excluded}, tags),
+    do: condition(required, tags) ++ condition({:none, excluded}, tags)
+
+  def condition({:none, value}, tags) do
+    for {"if-match", field} <- condition(value, tags), do: {"if-none-match", field}
+  end
+
   def condition(nil, _), do: []
   def condition(:any, _), do: [{"if-match", "*"}]
   def condition({:weak, key}, tags), do: [{"if-match", "W/" <> Map.fetch!(tags, key)}]
