@@ -209,20 +209,25 @@ inside branch expressions, nullable callbacks, extensions and
 [Promise scheduling](README.md#promise-scheduling) also covers broken
 promises, multiple waiters, repeated awaits and host polling. Both shared
 `std/net` cases match, covering HTTP POST, 404 bodies and connection failure.
-The [typed client](examples/plug/README.md#generated-http-client) passes
-22 verified ExUnit tests on each Plug build, including redirect side effects,
-empty bodies and HTTPS trust checks. The [order scenarios](examples/plug/README.md#persistent-order-submissions)
-previously verified 249 live requests per build for media types, form precedence, persistence, rejected writes,
-cache validation, lost delete replies and concurrent edits. The generated client sent 140,
-including eight conditional reads, a 12-request cache lifecycle and nine
-requests around a lost guarded PATCH response. The [conditional edit
-transcript](tests/net_edits.py) compares 11 outcomes and 12 wire requests
-per backend, including rejected validators and redirects.
-Two additional generated-client tests await a live rerun. They add 20
-requests for competing edits and 12 for deletion and identical recreation,
-bringing the expected total to 281 per build. All eight programs in the [six HTTP suites](tests/net_suite.py) passed
-the interpreter and compiled to Elixir. Their Elixir rerun is pending
-alongside the live cases because the workspace ran out of threads.
+The [typed client](examples/plug/README.md#generated-http-client) covers
+redirect side effects, empty bodies and HTTPS trust checks. The latest
+[order scenarios](examples/plug/README.md#persistent-order-submissions)
+have these verified results.
+
+| Plug build | ExUnit tests passed | Order requests | Generated client requests |
+| --- | ---: | ---: | ---: |
+| Upstream 1.18.1 | 24 | 281 | 172 |
+| Temper Mix replacement, previous suite | 22 | 249 | 140 |
+
+The upstream run includes 20 requests for competing edits and 12 for
+deletion and identical recreation. The replacement still needs those two
+tests. Both builds previously passed the 12-request cache lifecycle and
+nine requests around a lost guarded PATCH response. The [conditional edit
+transcript](tests/net_edits.py) checks 11 outcomes and 12 wire requests,
+plus a ten-request recreation sequence. All eight programs in the
+[six HTTP suites](tests/net_suite.py) passed the interpreter and compiled
+to Elixir. The full Elixir rerun is pending due to worker thread limits.
+
 The [cache transcript](tests/net_cache.py) compares 13 transitions on both
 backends, including absent, duplicate and malformed response ETags. OTP sends 108 for independent header checks,
 conditional writes and HEAD. One raw POST omits Content-Type.
