@@ -355,11 +355,7 @@ pub(super) fn private_callbacks(
             } if matches!(n.get(value), FunctionLiteral { .. }) => {
                 literals.insert(local, value);
             }
-            CallValue {
-                callee,
-                may_bubble: false,
-                ..
-            } => {
+            CallValue { callee, .. } => {
                 if let Local { local } = n.get(callee) {
                     invocations.entry(local).or_default().push(id);
                 }

@@ -370,6 +370,33 @@ impl Generator<'_> {
     fn declarations(&self, items: &[NodeId]) -> Result<Vec<String>, String> {
         let (reductions, elide) = self.reductions(items);
         let mut defs = vec![];
+        // Keep local apply calls unambiguous without changing the public name.
+        // A state parameter or default arguments can change the emitted arities.
+        let mut except = std::collections::BTreeSet::new();
+        for &id in items {
+            if let Node::Function { decl, .. } | Node::BodilessFunction { decl, .. } =
+                self.p.nodes.get(id)
+                && !elide.contains(&decl)
+                && self.names.get(decl) == "apply"
+                && let Some(sig) = self.p.signature(decl)
+            {
+                let max = sig.params.len() + usize::from(self.effects.needs(decl));
+                let defaults = if self.visibility(decl) == "defp" {
+                    0
+                } else {
+                    sig.optional.iter().filter(|&&opt| opt).count()
+                };
+                for arity in [2, 3] {
+                    if (max - defaults..=max).contains(&arity) {
+                        except.insert(format!("apply: {arity}"));
+                    }
+                }
+            }
+        }
+        if !except.is_empty() {
+            let entries = except.into_iter().collect::<Vec<_>>().join(", ");
+            defs.push(format!("import Elixir.Kernel, except: [{entries}]"));
+        }
         for &id in items {
             match self.p.nodes.get(id) {
                 Node::Interface { decl, members } => {
@@ -1935,8 +1962,8 @@ end"#
                     .types
                     .signature(self.p.decls.get(target).ty)
                     .ok_or_else(|| self.unsupported(id, "missing function signature"))?;
-                if self.effects.needs(target) || sig.bubbles {
-                    return Err(self.unsupported(id, "capture requiring state or bubbles"));
+                if self.effects.needs(target) {
+                    return Err(self.unsupported(id, "capture requiring state"));
                 }
                 // CallValue has one slot per parameter, including Omitted
                 // nodes. Capture full arity so nil reaches the callee's lazy
@@ -1949,11 +1976,9 @@ end"#
                 Ok(format!("&{name}/{}", sig.params.len()))
             }
             FunctionLiteral { decl, body, .. } => self.closure(id, decl, body),
-            CallValue {
-                callee,
-                args,
-                may_bubble: false,
-            } => {
+            // MAY_BUBBLE is handled by the same recovery path as direct calls.
+            // Only the state convention changes the arity of a callback.
+            CallValue { callee, args, .. } => {
                 let function = self.eval(callee, lines)?;
                 let mut values = self.args(args, lines)?;
                 let handler = self.effects.handler_calls.contains(&id);

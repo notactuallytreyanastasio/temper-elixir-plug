@@ -1,0 +1,55 @@
+class Audit {
+    public var log: String = "";
+    public record(label: String): Void { log = "${log}${label}"; }
+}
+let deliver(
+    first: fn (Int): Int,
+    validate: fn (Int): Int throws Bubble,
+    last: fn (Int): Int,
+    status: Int,
+): Int throws Bubble {
+    let prepared = first(status);
+    let checked = validate(prepared);
+    last(checked)
+}
+let run(): Void {
+    let audit = new Audit();
+    let observer = audit;
+    let prepare: fn (Int): Int = fn (n: Int): Int {
+        audit.record("P");
+        n + 1
+    };
+    let guard: fn (Int): Int throws Bubble = fn (n: Int): Int throws Bubble {
+        observer.record("V");
+        if (n >= 500) { bubble() }
+        n + 1
+    };
+    let finish: fn (Int): Int = fn (n: Int): Int {
+        audit.record("F");
+        n + 1
+    };
+    let failed = deliver(prepare, guard, finish, 499) orelse 502;
+    console.log("failed ${failed}: ${observer.log}");
+    let retry = deliver(prepare, guard, finish, 200) orelse 502;
+    console.log("retry ${retry}: ${audit.log}");
+}
+run();
+
+let reject(n: Int): Int throws Bubble {
+    if (n == 403) { bubble() }
+    n
+}
+export let apply(check: fn (Int): Int throws Bubble, status: Int, fallback: Int = 401): Int {
+    check(status) orelse fallback
+}
+let recordThenCheck(audit: Audit, check: fn (Int): Int throws Bubble): Int throws Bubble {
+    audit.record("R");
+    check(403)
+}
+let checkReply(): Void {
+    let audit = new Audit();
+    let status = recordThenCheck(audit, reject) orelse 401;
+    console.log("recovered ${status}: ${audit.log}");
+    console.log("pure ${apply(reject, 403)} ${apply(reject, 200)} ${apply(reject, 403, 429)}");
+}
+checkReply();

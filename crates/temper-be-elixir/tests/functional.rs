@@ -458,3 +458,53 @@ fn callbacks_must_have_a_closed_calling_convention() {
         }
     });
 }
+
+#[test]
+fn response_hook_failure_preserves_order_and_short_circuits() {
+    kit::with_stack(|| {
+        let Some(elixir) = kit::tool("ELIXIR", "elixir") else {
+            return kit::missing("elixir");
+        };
+        let case = Case::inline(
+            "hooks",
+            "hooks/main.temper",
+            include_str!("response_hooks.temper"),
+            [
+                "failed 502: PV",
+                "retry 203: PVPVF",
+                "recovered 401: R",
+                "pure 401 200 429",
+            ]
+            .map(String::from)
+            .into(),
+        );
+        assert_eq!(evaluate(&case, &elixir), "pass");
+
+        // The host can call either arity. Only a Temper bubble is recoverable.
+        let script = r#"
+          alias Temper.Hooks
+          201 = Hooks.apply(&(&1 + 1), 200)
+          401 = Hooks.apply(fn _ -> throw(:temper_bubble) end, 403)
+          429 = Hooks.apply(fn _ -> throw(:temper_bubble) end, 403, 429)
+          try do
+            Hooks.apply(fn _ -> throw(:host_failure) end, 403)
+            raise "unexpected recovery"
+          catch
+            :host_failure -> :ok
+          end
+        "#;
+        let output = Command::new(elixir)
+            .current_dir(
+                Path::new(env!("CARGO_TARGET_TMPDIR"))
+                    .join(&case.key)
+                    .join(&case.library),
+            )
+            .args(["-r", "lib/main.ex", "-e", script])
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success() && output.stderr.is_empty(),
+            "{output:?}"
+        );
+    });
+}
