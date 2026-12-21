@@ -2570,6 +2570,16 @@
       "to_change_id": "f83d73c4-f8b3-4bad-b4f4-08b2be17e4ec",
       "weight": 1.0
     },
+    "39ec9b9d0705c9578650": {
+      "author": "Codex",
+      "created_at": "2026-12-21T05:45:35.726646586+00:00",
+      "edge_id": "39ec9b9d0705c9578650",
+      "edge_type": "leads_to",
+      "from_change_id": "062c74a6-b402-4375-a7ac-a008eca2949c",
+      "rationale": "Check observed traffic and explicitly preserve unverified coverage",
+      "to_change_id": "744420ca-2ca1-4545-97c8-f5f75cfddcac",
+      "weight": 1.0
+    },
     "3a05e9ee94757fb77f29": {
       "author": "Codex",
       "created_at": "2026-12-20T04:42:50.612499523+00:00",
@@ -10990,6 +11000,16 @@
       "to_change_id": "3cd55f2f-1e75-46a0-b5c1-437704ddf041",
       "weight": 1.0
     },
+    "f119ebccf34c87baa8cb": {
+      "author": "Codex",
+      "created_at": "2026-12-21T05:45:36.742850329+00:00",
+      "edge_id": "f119ebccf34c87baa8cb",
+      "edge_type": "leads_to",
+      "from_change_id": "744420ca-2ca1-4545-97c8-f5f75cfddcac",
+      "rationale": "Generated Elixir runtime coverage pending",
+      "to_change_id": "3e8c3f10-831f-49e6-bcbe-6f4957f0311e",
+      "weight": 1.0
+    },
     "f12871a81ef0a1f637fa": {
       "author": "Codex",
       "created_at": "2026-12-20T12:54:18.538505539+00:00",
@@ -15313,6 +15333,19 @@
       "title": "Exercise RFC 665 in a handwritten GenServer",
       "updated_at": "2026-12-19T17:59:05.023959013+00:00"
     },
+    "3e8c3f10-831f-49e6-bcbe-6f4957f0311e": {
+      "author": "Codex",
+      "change_id": "3e8c3f10-831f-49e6-bcbe-6f4957f0311e",
+      "created_at": "2026-12-21T05:45:36.340212379+00:00",
+      "description": "The workspace accumulated over 21,000 unreaped processes. BEAM failed at dirty CPU scheduler startup despite a single scheduler. Recheck before resuming live tests. Confirm one winning writer and the replacement cache tag, then update the verified matrix. Use a child subreaper for the full run.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Rerun the 24-test client suites and all six network transcripts with BEAM thread capacity",
+      "updated_at": "2026-12-21T05:45:36.340212379+00:00"
+    },
     "3efa764d-1d29-4fc5-8935-f566f6acbcb8": {
       "author": "Codex",
       "change_id": "3efa764d-1d29-4fc5-8935-f566f6acbcb8",
@@ -18731,6 +18764,20 @@
       "status": "pending",
       "title": "Resolve imported protocols by their defining declaration",
       "updated_at": "2026-12-20T20:11:23.168958561+00:00"
+    },
+    "744420ca-2ca1-4545-97c8-f5f75cfddcac": {
+      "author": "Codex",
+      "change_id": "744420ca-2ca1-4545-97c8-f5f75cfddcac",
+      "created_at": "2026-12-21T05:45:35.340810925+00:00",
+      "description": "The interpreter passed the ten-request recreation transcript and the source compiled to Elixir. The earlier 303 script failed once during thread pressure, then passed four targeted runs with recreation. Commit 33c8092 adds two live cases, 32 requests per Plug build, still unverified. Keep 249 verified and 281 expected separate.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "2bbb15afe021a016baef36bf8dfaa8170d2b3c3e"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "A stale generated delete leaves identical replacement content intact on loopback",
+      "updated_at": "2026-12-21T05:45:36.069144007+00:00"
     },
     "74a8d4a5-9823-40f3-a1bd-9393ef14fd8e": {
       "author": "Codex",
