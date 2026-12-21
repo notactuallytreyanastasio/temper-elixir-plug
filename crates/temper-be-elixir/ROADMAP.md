@@ -187,8 +187,10 @@ inside branch expressions, nullable callbacks, extensions and
 promises, multiple waiters, repeated awaits and host polling. Both shared
 `std/net` cases match, covering HTTP POST, 404 bodies and connection failure.
 The [typed client](examples/plug/README.md#generated-http-client) passes
-eight ExUnit tests on each Plug build, including redirect side effects,
-empty bodies and HTTPS trust checks. The [loopback test](tests/net_redirects.py)
+eleven ExUnit tests on each Plug build, including redirect side effects,
+empty bodies and HTTPS trust checks. The [order scenarios](examples/plug/README.md#persistent-order-submissions)
+check 63 live requests per build for persistence, rejected writes and
+concurrent read-after-write behavior. The [loopback test](tests/net_redirects.py)
 verifies the same 24 requests and eight outcomes for each backend,
 including fresh GET headers after POST and invalid UTF-8 labeled as text.
 A second [14-case comparison](tests/net_bodies.py) covers the exclusive
