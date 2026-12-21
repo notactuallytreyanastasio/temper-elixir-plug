@@ -36,6 +36,7 @@ three [order search checks](order_search_cases.exs),
 four [order form checks](order_form_cases.exs),
 one [order submission check](order_submission_cases.exs),
 five [order state checks](order_book_cases.exs),
+one [attachment lifecycle check](order_attachment_cases.exs),
 two [request pipeline checks](request_pipeline_cases.exs),
 six [custom parser checks](parser_chain_cases.exs),
 nine [multipart pipeline checks](upload_pipeline_cases.exs),
@@ -73,8 +74,8 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 172 tests include the same five order client checks,
-three order search checks, four order form checks, one order submission check, five order state checks, two request pipeline checks,
+status overrides for 418 and 998. Its 173 tests include the same five order client checks,
+three order search checks, four order form checks, one order submission check, five order state checks, one attachment lifecycle check, two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
 four route pipeline checks, five catalog checks, two saved search checks, two mounted application checks, six static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, three session commit checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
@@ -2124,6 +2125,10 @@ export class Connection<C>(private conn: C) {
   public headers(key: String): List<String>;
   public fetchQuery(limit: Int): C;
   public parseForm(bodyLimit: Int, queryLimit: Int): C;
+  public parseMultipart(limit: Int): C;
+  public uploadName(key: String): String?;
+  public uploadType(key: String): String?;
+  public sendUpload(key: String): C;
   public overrideMethod(): C;
   public method(): String;
   public paramText(key: String): String?;
@@ -2516,6 +2521,41 @@ and reuses them across requests from the two clients.
 Each pair adds 26 requests, including eight 304 responses. Across four
 pairs and three implementations, the additional 312 responses bring the
 order state total to **900 live responses**.
+
+### Multipart order attachments
+
+The [Temper handler](order_client/main.temper) selects a single file
+from the parsed body. A query parameter named `file` cannot substitute
+for an upload. The [connected methods](order_client/http/_connected/Connection/)
+accept Plug upload structs from either build. Only the filename crosses
+into Temper as URL-safe Base64 text. The response carries that value in
+`x-upload-name` and the original file bytes in the body.
+
+| Input | Response |
+| --- | --- |
+| No file, a text field, an empty filename or a list of files | 422 |
+| A named zero-byte file | 200 with an empty body |
+| File with no media type or application/octet-stream | 200 with the original bytes |
+| File marked text/plain | 415 |
+| Two file parts with the same key | 200 with the second file |
+| File followed by invalid UTF-8 in a text field | 400 |
+| 32,767 file bytes, then a separate request with 32,768 | 200 then 413 |
+
+The example sets a 32,768-byte multipart budget. Plug requires a positive
+remaining budget at completion. The connected sender reads the bounded
+file before the request exits and passes an owned binary to `send_resp`.
+This avoids requiring a transport to open a temporary path after cleanup.
+Larger uploads need a separate streaming or ownership-transfer strategy.
+
+The [adapter check](order_attachment_cases.exs) holds each request process
+open, compares the contents of all 13 temporary files across 15 cases,
+then verifies their removal after exit. This includes overwritten and
+rejected files. The [live matrix](order_attachment_inputs.exs) checks
+all 256 byte values, a partial boundary, a UTF-8 filename, responses
+spanning multiple HTTP/2 frames and a successful retry after rejection.
+Each connection ends the sequence with no new upload files left behind.
+Eight connections across each of three implementations give **360 live
+attachment responses**.
 
 ## Compiling pipelines
 
