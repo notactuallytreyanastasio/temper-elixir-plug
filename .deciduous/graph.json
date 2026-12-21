@@ -5460,6 +5460,16 @@
       "to_change_id": "823720f0-8d65-41af-b724-8952732233bc",
       "weight": 1.0
     },
+    "7c54dd6b34d38885792c": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:26:53.244808901+00:00",
+      "edge_id": "7c54dd6b34d38885792c",
+      "edge_type": "leads_to",
+      "from_change_id": "b37ea0ac-cf0d-4950-932f-aaef570936cc",
+      "rationale": "The source spelling of a closed producer should not require a manual local binding.",
+      "to_change_id": "f1f169a8-ef6f-4893-9fbb-9f679005edcf",
+      "weight": 1.0
+    },
     "7c6ead6ef3e684861579": {
       "author": "Codex",
       "created_at": "2026-12-20T01:31:42.624636208+00:00",
@@ -5478,6 +5488,16 @@
       "from_change_id": "f88d76bd-50d4-47c5-9888-8a378a8e0e2f",
       "rationale": "Compare intermediate state as well as complete decoded values",
       "to_change_id": "eb3a6717-ed41-4d35-add3-dd2975544c62",
+      "weight": 1.0
+    },
+    "7ca755d100a10fe680bb": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:26:52.356636180+00:00",
+      "edge_id": "7ca755d100a10fe680bb",
+      "edge_type": "leads_to",
+      "from_change_id": "09245be0-9a68-488d-8bac-35ff4d98f5bc",
+      "rationale": "The original builder test passed in the interpreter but failed to compile in Elixir.",
+      "to_change_id": "3be2b303-d00e-41f7-a703-2b657b30e14e",
       "weight": 1.0
     },
     "7cb3f9dcc94cce97d105": {
@@ -6848,6 +6868,16 @@
       "from_change_id": "3b6c7f92-ee1a-4a2b-853c-8ceebe4ddc13",
       "rationale": "Verified headers, encoded forms, rejected edits, multiline readbacks and recovery",
       "to_change_id": "56bfa13b-6862-4e33-8e6b-c1bb2a0e962d",
+      "weight": 1.0
+    },
+    "9b65cff897cfabd0ce77": {
+      "author": "Codex",
+      "created_at": "2026-12-21T04:26:52.676807576+00:00",
+      "edge_id": "9b65cff897cfabd0ce77",
+      "edge_type": "leads_to",
+      "from_change_id": "3be2b303-d00e-41f7-a703-2b657b30e14e",
+      "rationale": "The stateful path exists privately in ExUnit and ordinary callers retain native arities.",
+      "to_change_id": "b37ea0ac-cf0d-4950-932f-aaef570936cc",
       "weight": 1.0
     },
     "9b74e7d41a9a2b8b9e01": {
@@ -11655,9 +11685,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Support a nonescaping Temper producer recording pulls in a captured ListBuilder",
-      "updated_at": "2026-12-21T04:18:37.230409355+00:00"
+      "updated_at": "2026-12-21T04:26:52.833271027+00:00"
     },
     "0979e6bd-76cf-48cc-8122-8f7d76371752": {
       "author": "Codex",
@@ -14343,6 +14373,19 @@
       "status": "pending",
       "title": "Compare typed client requests and results independently of Plug persistence",
       "updated_at": "2026-12-21T02:29:54.600173674+00:00"
+    },
+    "3be2b303-d00e-41f7-a703-2b657b30e14e": {
+      "author": "Codex",
+      "change_id": "3be2b303-d00e-41f7-a703-2b657b30e14e",
+      "created_at": "2026-12-21T04:26:52.199305815+00:00",
+      "description": "A single named stateful producer can pass repeatedly through the same exported parameter and recursive helpers. Prove that it never escapes, generate private functions with explicit state, and preserve the original ABI for ordinary Elixir and Plug. Keep mixed stateful inputs and unknown calls conservative.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Specialize proven synchronous callback paths in the calling module",
+      "updated_at": "2026-12-21T04:26:52.199305815+00:00"
     },
     "3bfd2358-4bec-40af-95be-7e67cd78a4cf": {
       "author": "Codex",
@@ -21799,6 +21842,20 @@
       "title": "Port Plug.Conn.upgrade_adapter with explicit payload replacement and state checks",
       "updated_at": "2026-12-20T02:10:45.273332867+00:00"
     },
+    "b37ea0ac-cf0d-4950-932f-aaef570936cc": {
+      "author": "Codex",
+      "change_id": "b37ea0ac-cf0d-4950-932f-aaef570936cc",
+      "created_at": "2026-12-21T04:26:52.523712113+00:00",
+      "description": "Six interpreter tests and 25 targeted ExUnit checks each in host and native passed. All three generated production order files compared unchanged. Eleven compiler checks ran with nested Elixir probes disabled after scheduler thread exhaustion. Ran the new producer and both mixed Listed examples directly with ExUnit and interpreter. Strict backend Clippy, Rust formatting and diff checks passed. Full release rerun pending.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "ffc4592386e640887c72395cd0d6bbb9c5f55818"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Verified producer log across rejection and retry with unchanged production output",
+      "updated_at": "2026-12-21T04:26:52.966343301+00:00"
+    },
     "b41ca08b-c2f8-4417-893c-865ffc4852de": {
       "author": "Codex",
       "change_id": "b41ca08b-c2f8-4417-893c-865ffc4852de",
@@ -25272,6 +25329,19 @@
       "status": "completed",
       "title": "Share sealed reply validation across adapter operations",
       "updated_at": "2026-12-20T09:32:48.847291240+00:00"
+    },
+    "f1f169a8-ef6f-4893-9fbb-9f679005edcf": {
+      "author": "Codex",
+      "change_id": "f1f169a8-ef6f-4893-9fbb-9f679005edcf",
+      "created_at": "2026-12-21T04:26:53.105224920+00:00",
+      "description": "The proof currently recognizes stable named producers. Compare an inline literal with the equivalent named producer using interpreter and generated tests. Preserve rejection for escaping, multiply supplied stateful or host callbacks and check application output remains stable.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Cover inline stateful callback literals on proven synchronous Plug-style producers",
+      "updated_at": "2026-12-21T04:26:53.105224920+00:00"
     },
     "f1fcceaf-098f-4169-819f-87b26d39577f": {
       "author": "Codex",
