@@ -2,11 +2,17 @@ defmodule Consumer.OrderDeliveryInputs do
   @chunks [[<<0>>, [255, 1]], <<128, 2, 3>>]
 
   def deliver(conn, orders, api, mode, path, chunks \\ @chunks) do
+    parts = List.to_tuple(chunks)
+    stream(conn, orders, api, mode, path, tuple_size(parts), &elem(parts, &1))
+  end
+
+  def stream(conn, orders, api, mode, path, count, produce) do
     orders.export_order(
       conn,
       mode,
       path,
-      chunks,
+      count,
+      produce,
       &{:ok, &1},
       &match?({:error, _}, &1),
       fn {:ok, current}, data -> api.chunk(current, data) end

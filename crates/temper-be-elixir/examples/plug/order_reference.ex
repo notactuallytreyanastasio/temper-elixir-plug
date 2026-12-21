@@ -12,18 +12,18 @@ defmodule Consumer.OrderReference do
     Plug.Conn.register_before_send(conn, &Plug.Conn.put_resp_header(&1, "x-order-audit", label))
   end
 
-  def export_order(conn, "chunks", _, chunks, _, _, _) do
+  def export_order(conn, "chunks", _, count, produce, _, _, _) do
     started = Plug.Conn.send_chunked(conn, 200)
 
-    Enum.reduce_while(chunks, {:ok, started}, fn data, {:ok, current} ->
-      case Plug.Conn.chunk(current, data) do
+    Enum.reduce_while(0..(count - 1)//1, {:ok, started}, fn index, {:ok, current} ->
+      case Plug.Conn.chunk(current, produce.(index)) do
         {:ok, _} = next -> {:cont, next}
         {:error, _} = error -> {:halt, error}
       end
     end)
   end
 
-  def export_order(conn, mode, path, _, _, _, _) do
+  def export_order(conn, mode, path, _, _, _, _, _) do
     case mode do
       "response" -> Plug.Conn.send_resp(conn, 200, "initial")
       "file" -> Plug.Conn.send_file(conn, 200, path)

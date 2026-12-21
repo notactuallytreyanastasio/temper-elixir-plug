@@ -25,27 +25,35 @@ export let auditOrder<C>(conn: C, label: String): C {
   })
 }
 
-// The reply and the binary iodata stay opaque. A failed reply must be
-// returned unchanged, without calling the adapter for any later chunks.
+// Check the reply before requesting another chunk. Neither binary iodata
+// nor the adapter's error term needs a conversion.
 export let writeExportChunks<R, D>(
-  initial: R, chunks: List<D>, failed: fn (R): Boolean, write: fn (R, D): R,
+  initial: R, count: Int, produce: fn (Int): D,
+  failed: fn (R): Boolean, write: fn (R, D): R,
 ): R {
-  var current = initial;
-  for (let chunk of chunks) {
-    if (failed(current)) { break; }
-    current = write(current, chunk);
+  writeNext<R, D>(initial, 0, count, produce, failed, write)
+}
+
+let writeNext<R, D>(
+  current: R, index: Int, count: Int, produce: fn (Int): D,
+  failed: fn (R): Boolean, write: fn (R, D): R,
+): R {
+  if (index >= count || failed(current)) {
+    current
+  } else {
+    let next = write(current, produce(index));
+    writeNext<R, D>(next, index + 1, count, produce, failed, write)
   }
-  current
 }
 
 // The listener owns the file path. Only the export mode comes from the URL.
 export let exportOrder<C, D, R>(
-  conn: C, mode: String, path: String, chunks: List<D>,
+  conn: C, mode: String, path: String, count: Int, produce: fn (Int): D,
   ok: fn (C): R, failed: fn (R): Boolean, write: fn (R, D): R,
 ): R {
   if (mode == "chunks") {
     let started = new Connection<C>(conn).sendChunked(200);
-    writeExportChunks<R, D>(ok(started), chunks, failed, write)
+    writeExportChunks<R, D>(ok(started), count, produce, failed, write)
   } else {
     ok(sendExport<C>(conn, mode, path))
   }

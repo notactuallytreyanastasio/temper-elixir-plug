@@ -51,6 +51,79 @@ defmodule Consumer.OrderDeliveryTest do
     end
   end
 
+  @tag :tmp_dir
+  test "file production stops on error and releases the reader", %{tmp_dir: dir} do
+    path = Path.join(dir, "source.bin")
+    File.write!(path, @bytes)
+
+    for method <- [:get, :head],
+        {count, fail_at, transport, expected} <- [
+          {0, nil, {0, :closed}, []},
+          {3, nil, {3, :closed}, [0, 1, 2]},
+          {3, nil, {0, :closed}, [0]},
+          {3, 2, {1, :closed}, [0, 1]},
+          {3, 0, {3, :closed}, [0]},
+          {3, 1, {3, :closed}, [0, 1]}
+        ] do
+      compare(fn {client, api, orders} ->
+        request = client.conn(method, "/orders/export")
+        conn = %{request | adapter: {Consumer.ChunkTransport, {request.adapter, transport}}}
+
+        run = fn ->
+          File.open!(path, [:read, :binary], fn file ->
+            send(self(), {:file, file, Process.monitor(file)})
+
+            produce = fn index ->
+              send(self(), {:stream, {:pull, index}})
+              if index == fail_at, do: raise("read failed")
+              IO.binread(file, 2)
+            end
+
+            Consumer.OrderDeliveryInputs.stream(conn, orders, api, "chunks", path, count, produce)
+          end)
+        end
+
+        result =
+          cond do
+            fail_at in expected ->
+              assert_raise RuntimeError, "read failed", run
+              :read_error
+
+            length(expected) < count ->
+              assert {:error, :closed} = run.()
+
+            true ->
+              sent = run.()
+              assert sent.resp_body == if(method == :head or count == 0, do: "", else: @bytes)
+              {sent.state, sent.resp_body}
+          end
+
+        assert_received {:file, file, monitor}
+        assert_receive {:DOWN, ^monitor, :process, ^file, _}, 1000
+        assert_received {:stream, {:start, 200, _}}
+        assert_received {:plug_conn, :sent}
+        refute_received {:plug_conn, :sent}
+
+        events =
+          Enum.flat_map(expected, fn i ->
+            if i == fail_at do
+              [{:pull, i}]
+            else
+              [{:pull, i}, {:write, binary_part(@bytes, i * 2, 2)}]
+            end
+          end)
+
+        for event <- events do
+          assert_received {:stream, actual}
+          assert actual === event
+        end
+
+        refute_received {:stream, _}
+        result
+      end)
+    end
+  end
+
   # Plug.Test reads to EOF. Cowboy treats :all as the entire file size,
   # so the live endpoint always supplies an explicit count for offsets.
   @tag :tmp_dir
@@ -106,7 +179,8 @@ defmodule Consumer.OrderDeliveryTest do
                    conn,
                    mode,
                    file,
-                   [<<0>>],
+                   1,
+                   fn _ -> flunk("unexpected read") end,
                    &{:ok, &1},
                    fn _ -> flunk("unexpected stream") end,
                    fn _, _ -> flunk("unexpected write") end

@@ -1,8 +1,9 @@
 test("an export threads every successful reply in order") {
   let failed(value: String): Boolean { value == "closed" }
   let append(value: String, part: String): String { "${value}[${part}]" }
-  assert(writeExportChunks<String, String>("open", [], failed, append) == "open");
-  assert(writeExportChunks<String, String>("open", ["a", "", "b"], failed, append) == "open[a][][b]");
+  let produce(index: Int): String { if (index == 1) { "" } else { "${index}" } }
+  assert(writeExportChunks<String, String>("open", 0, produce, failed, append) == "open");
+  assert(writeExportChunks<String, String>("open", 3, produce, failed, append) == "open[0][][2]");
 }
 
 test("an export never writes past a rejected chunk") {
@@ -10,8 +11,11 @@ test("an export never writes past a rejected chunk") {
   let write(current: Int, part: Int): Int {
     if (part < 0) { part } else { current + part }
   }
-  assert(writeExportChunks<Int, Int>(-1, [99], failed, write) == -1);
-  assert(writeExportChunks<Int, Int>(0, [-2, 99], failed, write) == -2);
-  assert(writeExportChunks<Int, Int>(0, [1, -3, 99], failed, write) == -3);
-  assert(writeExportChunks<Int, Int>(0, [1, 2, -4], failed, write) == -4);
+  let first(index: Int): Int { if (index == 0) { -2 } else { 99 } }
+  let second(index: Int): Int { if (index == 1) { -3 } else { 99 } }
+  let last(index: Int): Int { if (index == 2) { -4 } else { 99 } }
+  assert(writeExportChunks<Int, Int>(-1, 3, first, failed, write) == -1);
+  assert(writeExportChunks<Int, Int>(0, 3, first, failed, write) == -2);
+  assert(writeExportChunks<Int, Int>(0, 3, second, failed, write) == -3);
+  assert(writeExportChunks<Int, Int>(0, 3, last, failed, write) == -4);
 }
