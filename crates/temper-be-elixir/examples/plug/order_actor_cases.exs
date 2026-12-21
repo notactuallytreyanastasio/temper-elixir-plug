@@ -56,4 +56,44 @@ defmodule Consumer.JobActorTest do
     assert {:ok, _} = Actor.lookup(second)
     assert :closed = Actor.await(Actor.close(other))
   end
+
+  test "registry loss fails pending replies and fences old handles when a job ID is reused" do
+    key = "jobs/retry"
+    initial = JobStatus.new(key, "", "queued")
+    local = Actor.start(initial)
+    {:ok, {pid, _} = owner} = Actor.start_named(key, initial)
+    {:ok, sender} = Actor.lookup(key)
+    :ok = :sys.suspend(pid)
+    pending = Actor.request(sender, Ready.new(key, "stale.bin"))
+
+    :ok = Supervisor.stop(ActorSystem.Names, :shutdown)
+    assert {:error, :shutdown} = Actor.await(pending)
+    # Wait for the parent to finish replacing both supervised children.
+    assert length(Supervisor.which_children(ActorSystem)) == 2
+    assert :error = Actor.lookup(key)
+    {:ok, replacement} = Actor.start_named(key, initial)
+    assert {:error, :noproc} = Actor.await(Actor.close(owner))
+    assert {:error, :noproc} = Actor.await(Actor.request(sender, Finish.new(key, true)))
+    assert ^initial = Actor.await(Actor.request(replacement, Snapshot.new()))
+    assert ^initial = Actor.await(Actor.request(local, Snapshot.new()))
+    assert :closed = Actor.await(Actor.close(replacement))
+    assert :closed = Actor.await(Actor.close(local))
+  end
+
+  test "concurrent claims publish a single job and preserve its winning state" do
+    key = "jobs/shared"
+
+    claims =
+      for id <- 1..16 do
+        initial = JobStatus.new(key, "upload-#{id}.bin", "ready")
+        Task.async(fn -> {initial, Actor.start_named(key, initial)} end)
+      end
+      |> Task.await_many()
+
+    assert [{initial, owner}] = for({job, {:ok, handle}} <- claims, do: {job, handle})
+    assert Enum.count(claims, &match?({_, {:error, :already_registered}}, &1)) == 15
+    assert {:ok, sender} = Actor.lookup(key)
+    assert ^initial = Actor.await(Actor.request(sender, Snapshot.new()))
+    assert :closed = Actor.await(Actor.close(owner))
+  end
 end
