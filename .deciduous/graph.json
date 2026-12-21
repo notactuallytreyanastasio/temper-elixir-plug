@@ -1810,6 +1810,16 @@
       "to_change_id": "2f28590f-2f62-4d58-b6e9-283ab2f97cf1",
       "weight": 1.0
     },
+    "2fa0745ce5f0c85a0ff7": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:37:54.755928057+00:00",
+      "edge_id": "2fa0745ce5f0c85a0ff7",
+      "edge_type": "leads_to",
+      "from_change_id": "f7522ee3-7e01-45db-ae1e-66be04fedb4b",
+      "rationale": "Test file delivery and cleanup at the public HTTP boundary",
+      "to_change_id": "44faf8fe-9924-4df4-848c-18dda10036b3",
+      "weight": 1.0
+    },
     "2faf4f5dfabb8dee3a49": {
       "author": "Codex",
       "created_at": "2026-12-20T19:32:17.215883835+00:00",
@@ -2480,6 +2490,16 @@
       "to_change_id": "5684fedf-aecf-47fe-86c0-a04efd642166",
       "weight": 1.0
     },
+    "410433389921f4ad2126": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:40:41.389161076+00:00",
+      "edge_id": "410433389921f4ad2126",
+      "edge_type": "leads_to",
+      "from_change_id": "f0a22aff-8e79-4047-9eef-2f6a8bdff3fa",
+      "rationale": "Measured metadata, binary content and lifetime in both profiles",
+      "to_change_id": "78d39d04-81d4-4fd4-b5ec-64b9f55b4bf1",
+      "weight": 1.0
+    },
     "411e26dc8f0ec8229cd5": {
       "author": "Codex",
       "created_at": "2026-12-20T22:37:51.523758096+00:00",
@@ -3070,6 +3090,16 @@
       "to_change_id": "77bc0562-084d-4ea4-877d-903c037752bd",
       "weight": 1.0
     },
+    "509122c2133ffe357cd8": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:40:42.185785205+00:00",
+      "edge_id": "509122c2133ffe357cd8",
+      "edge_type": "leads_to",
+      "from_change_id": "78d39d04-81d4-4fd4-b5ec-64b9f55b4bf1",
+      "rationale": "Move beyond bounded in-request delivery",
+      "to_change_id": "59f3bb9d-ec28-48c0-b844-5fb19e00c169",
+      "weight": 1.0
+    },
     "50c0420466990859c781": {
       "author": "Codex",
       "created_at": "2026-12-20T02:52:44.710998238+00:00",
@@ -3468,6 +3498,16 @@
       "from_change_id": "8fd7ead5-307f-4410-bf3a-e07580b1d907",
       "rationale": "All three send modes still depend on the upstream cookie encoder",
       "to_change_id": "df7d314c-8450-4b6c-a2f2-003a9fc03308",
+      "weight": 1.0
+    },
+    "58fbed8875f49ad2888c": {
+      "author": "Codex",
+      "created_at": "2026-12-21T00:39:29.528264030+00:00",
+      "edge_id": "58fbed8875f49ad2888c",
+      "edge_type": "leads_to",
+      "from_change_id": "44faf8fe-9924-4df4-848c-18dda10036b3",
+      "rationale": "Choose an owned binary over deferred path access for temporary uploads",
+      "to_change_id": "f0a22aff-8e79-4047-9eef-2f6a8bdff3fa",
       "weight": 1.0
     },
     "590a7f8714f3744b9a2b": {
@@ -13257,6 +13297,19 @@
       "title": "Use opaque entries and iodata for recursive query encoding",
       "updated_at": "2026-12-20T02:29:18.170450478+00:00"
     },
+    "44faf8fe-9924-4df4-848c-18dda10036b3": {
+      "author": "Codex",
+      "change_id": "44faf8fe-9924-4df4-848c-18dda10036b3",
+      "created_at": "2026-12-21T00:37:54.455375529+00:00",
+      "description": "Keep opaque bytes in a Plug upload and make Temper decide file selection, accepted media and response policy. Compare exact bytes, encoded filename metadata and file lifetime against upstream without treating binary files as text.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "superseded",
+      "title": "Stream typed order attachments through Plug send_file",
+      "updated_at": "2026-12-21T00:40:41.834152085+00:00"
+    },
     "45887570-0d5c-45e5-8bb0-b33cd318a7ec": {
       "author": "Codex",
       "change_id": "45887570-0d5c-45e5-8bb0-b33cd318a7ec",
@@ -14538,6 +14591,19 @@
       "status": "completed",
       "title": "Combine tail searches of one local into a single binary match",
       "updated_at": "2026-12-20T01:45:13.284416064+00:00"
+    },
+    "59f3bb9d-ec28-48c0-b844-5fb19e00c169": {
+      "author": "Codex",
+      "change_id": "59f3bb9d-ec28-48c0-b844-5fb19e00c169",
+      "created_at": "2026-12-21T00:40:41.976718223+00:00",
+      "description": "Use Plug.Upload.give_away from the downstream client. Verify a worker can consume a file after request exit, including cleanup on worker completion or failure, rejected inputs and follow-up client results. Keep binary payloads out of String.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Exercise typed upload ownership handoff across request exit",
+      "updated_at": "2026-12-21T00:40:41.976718223+00:00"
     },
     "5a6c57b2-b8f5-4413-821c-8bd11b20f993": {
       "author": "Codex",
@@ -16147,6 +16213,20 @@
       "status": "completed",
       "title": "Exercise multi-read upload ranges and response recovery over Cowboy",
       "updated_at": "2026-12-20T22:25:38.614630086+00:00"
+    },
+    "78d39d04-81d4-4fd4-b5ec-64b9f55b4bf1": {
+      "author": "Codex",
+      "change_id": "78d39d04-81d4-4fd4-b5ec-64b9f55b4bf1",
+      "created_at": "2026-12-21T00:40:41.254349140+00:00",
+      "description": "Mix warnings-as-errors passed 366 host and 173 native checks. Cowboy passed 3/3 per build. Eight reference traces contain seven 200, five 422 and one each 400, 413 and 415. Both generated profiles matched exact body bytes, response metadata and follow-up requests. Adapter tests compared 13 files per run before removal and live checks found no new files remaining.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "8f9651c4cd62e4795561029efffd07389b210e5f"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Match 360 multipart attachment responses with cleanup after errors",
+      "updated_at": "2026-12-21T00:40:41.678915486+00:00"
     },
     "78ee74a9-3cce-4823-a570-a1f453aaf82d": {
       "author": "Codex",
@@ -22427,6 +22507,19 @@
       "title": "Compare wire behavior after server-side chunk producer failure",
       "updated_at": "2026-12-20T19:50:24.803074054+00:00"
     },
+    "f0a22aff-8e79-4047-9eef-2f6a8bdff3fa": {
+      "author": "Codex",
+      "change_id": "f0a22aff-8e79-4047-9eef-2f6a8bdff3fa",
+      "created_at": "2026-12-21T00:39:29.373806572+00:00",
+      "description": "Use File.read! and send_resp for this client. An asynchronous send_file may open the path after the upload owner exits. The bounded parser accepts at most 32767 payload bytes. Keep file bytes out of Temper text and encode filename metadata as URL-safe Base64.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Read the bounded upload while its request still owns the file",
+      "updated_at": "2026-12-21T00:39:29.373806572+00:00"
+    },
     "f0c76992-e938-48f1-9dad-22fd2ad753fa": {
       "author": "Codex",
       "change_id": "f0c76992-e938-48f1-9dad-22fd2ad753fa",
@@ -22812,9 +22905,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Drive a multipart order attachment through a typed Temper client",
-      "updated_at": "2026-12-21T00:37:21.390378154+00:00"
+      "updated_at": "2026-12-21T00:40:41.557472889+00:00"
     },
     "f75ee79b-752e-40f7-a3a8-6bacd3ca1c2a": {
       "author": "Codex",
