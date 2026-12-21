@@ -6620,6 +6620,16 @@
       "to_change_id": "a4a86200-a9c8-4db8-bac6-b3fbd641350b",
       "weight": 1.0
     },
+    "a5e710ebf07614a4edff": {
+      "author": "Codex",
+      "created_at": "2026-12-21T01:33:40.400436542+00:00",
+      "edge_id": "a5e710ebf07614a4edff",
+      "edge_type": "leads_to",
+      "from_change_id": "c25aafa0-e00c-4977-8b1b-3970b4cf6e2c",
+      "rationale": "Verified top-level, generator and host traces",
+      "to_change_id": "aeb701ae-9a55-471d-b4b4-0941c733ef88",
+      "weight": 1.0
+    },
     "a5fddfa158ea98887854": {
       "author": "Codex",
       "created_at": "2026-12-20T03:39:58.194404232+00:00",
@@ -6818,6 +6828,16 @@
       "from_change_id": "1b7928e5-0c43-4e3c-9775-727218f16e5a",
       "rationale": "Preserve state-only builds and use the established masking and comparison functions.",
       "to_change_id": "6281c7c1-c89f-4381-9493-24d384948548",
+      "weight": 1.0
+    },
+    "aa63354ef5a5eadf6ebb": {
+      "author": "Codex",
+      "created_at": "2026-12-21T01:32:16.664357802+00:00",
+      "edge_id": "aa63354ef5a5eadf6ebb",
+      "edge_type": "leads_to",
+      "from_change_id": "9c65e5d5-e38c-4668-b9d7-33fd63bc6c33",
+      "rationale": "Cross-check ordering with a settled third waiter and two pending waiters",
+      "to_change_id": "c25aafa0-e00c-4977-8b1b-3970b4cf6e2c",
       "weight": 1.0
     },
     "aaaa25a6b7d52db3acb2": {
@@ -7818,6 +7838,16 @@
       "from_change_id": "965bd0d8-e436-4877-bd6e-e626cd9e1c7f",
       "rationale": "Keep the native atom and tuple representation at the Elixir boundary.",
       "to_change_id": "966dbdc9-1469-4134-ab9b-5100a1fb2953",
+      "weight": 1.0
+    },
+    "c5f529d1535837268d64": {
+      "author": "Codex",
+      "created_at": "2026-12-21T01:33:40.974968647+00:00",
+      "edge_id": "c5f529d1535837268d64",
+      "edge_type": "leads_to",
+      "from_change_id": "aeb701ae-9a55-471d-b4b4-0941c733ef88",
+      "rationale": "Both remaining shared gaps depend on external promise completion",
+      "to_change_id": "00a5ca2b-802b-49e1-8c28-fbf7221745c8",
       "weight": 1.0
     },
     "c61aacf52e0be451c67f": {
@@ -10218,6 +10248,19 @@
       "status": "completed",
       "title": "Implement Plug.Conn multipart reads with explicit buffers and adapter state",
       "updated_at": "2026-12-20T02:52:44.111705007+00:00"
+    },
+    "00a5ca2b-802b-49e1-8c28-fbf7221745c8": {
+      "author": "Codex",
+      "change_id": "00a5ca2b-802b-49e1-8c28-fbf7221745c8",
+      "created_at": "2026-12-21T01:33:40.851638380+00:00",
+      "description": "Close types-netresponse and types-netresponse-not-found. Verify request builder aliasing, POST bytes and MIME type, response status and body promises, connection failure versus HTTP errors. Preserve async turn order and unrelated mailbox traffic. Check generated Mix dependencies and drive a real Plug pipeline.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "revisit",
+      "status": "pending",
+      "title": "Connect std/net to Elixir HTTP I/O and test against loopback and Plug",
+      "updated_at": "2026-12-21T01:33:40.851638380+00:00"
     },
     "01a2f3c7-6e68-4ef4-b8e8-b01d21c8b096": {
       "author": "Codex",
@@ -18704,9 +18747,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Implement ordered promise completion and failure with explicit per-run scheduling",
-      "updated_at": "2026-12-21T01:25:55.470145753+00:00"
+      "updated_at": "2026-12-21T01:33:40.536570570+00:00"
     },
     "9cd360a8-c339-47bf-8f0e-f6db36571962": {
       "author": "Codex",
@@ -19660,6 +19703,20 @@
       "status": "completed",
       "title": "Register typed before-send callbacks on real Plug connections",
       "updated_at": "2026-12-19T23:50:50.611682205+00:00"
+    },
+    "aeb701ae-9a55-471d-b4b4-0941c733ef88": {
+      "author": "Codex",
+      "change_id": "aeb701ae-9a55-471d-b4b4-0941c733ef88",
+      "created_at": "2026-12-21T01:33:40.271092932+00:00",
+      "description": "Strict functional suite with Mix and loopback enabled passed all five tests. 89 shared interpreter matches, two host-specific, one IR-only, two known std/net diagnostics. Additional mixed-order test detected a settled-await bug and now passes. Host tests cover two independent results, pending and broken. Clippy clean with warnings denied. Documentation ca29695.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "d7467ebc6ce4ef296195968aa7de15d0704783df"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Five async cases now match, including 40000 shared increments and both waiter outcomes",
+      "updated_at": "2026-12-21T01:33:40.715450941+00:00"
     },
     "aeb83e80-dbe8-4e0e-9598-fcbe501500c0": {
       "author": "Codex",
@@ -20655,6 +20712,19 @@
       "status": "completed",
       "title": "Emit shared native UTF-8 clauses and format only the first failure in Temper",
       "updated_at": "2026-12-20T02:48:08.955802298+00:00"
+    },
+    "c25aafa0-e00c-4977-8b1b-3970b4cf6e2c": {
+      "author": "Codex",
+      "change_id": "c25aafa0-e00c-4977-8b1b-3970b4cf6e2c",
+      "created_at": "2026-12-21T01:32:16.513824079+00:00",
+      "description": "The interpreter ran a settled await before an already queued opener, but completed waiters after complete returned. Reuse lowered generator steps with a ready queue and per-promise waiting queues in explicit state. First completion wins. Expose temper_poll for host code to drain ready work and inspect pending, broken and completed handles without spawning processes.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Schedule pending promise waiters in FIFO order and resume settled awaits in the current turn",
+      "updated_at": "2026-12-21T01:32:16.513824079+00:00"
     },
     "c282e962-2b61-48e8-af8d-1796807d5a60": {
       "author": "Codex",
