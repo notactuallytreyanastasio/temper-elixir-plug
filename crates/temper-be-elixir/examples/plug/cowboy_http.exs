@@ -627,7 +627,13 @@ defmodule CowboyHTTPTest do
             end)
           end)
 
-          for cases <- [asset_cases(), byte_cases(), catalog_cases(), conditional_cases()] do
+          for cases <- [
+                asset_cases(),
+                Consumer.StaticRangeInputs.validators(),
+                byte_cases(),
+                catalog_cases(),
+                conditional_cases()
+              ] do
             downloads_http1(transport, client, port, cases)
             http2_connection(scheme, transport, client, port, &downloads_http2(&1, &2, cases))
           end
@@ -1682,6 +1688,7 @@ defmodule CowboyHTTPTest do
     end
   end
 
+  defp asset_headers({:validator, spec}, tags), do: Consumer.StaticRangeInputs.headers(spec, tags)
   defp asset_headers({:catalog, spec}, tags), do: Consumer.CatalogCases.headers(spec, tags || %{})
   defp asset_headers(:conditional, tag) when is_binary(tag), do: [{"if-none-match", tag}]
   defp asset_headers(headers, _), do: headers
@@ -1708,6 +1715,10 @@ defmodule CowboyHTTPTest do
       verb = if method == :head, do: "HEAD", else: "GET"
       {verb, "/catalog/%CF%80", {:catalog, spec}, status, {type, bytes}}
     end ++ [{"GET", "/catalog/%CF%80", {:catalog, {"text/plain", :json}}, 200, {"text/plain", "π"}}]
+  end
+
+  defp check_download({_, _, {:validator, _}, _, _} = item, fields, body, tags) do
+    Consumer.StaticRangeInputs.check(item, fields, body, tags, :wire)
   end
 
   defp check_download({method, _, _, _, {:boundary, range, encoding, bytes}}, fields, body, tag) do
