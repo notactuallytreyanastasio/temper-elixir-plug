@@ -1690,6 +1690,16 @@
       "to_change_id": "eb52c2c4-ba5d-439e-8203-60be1343bd7b",
       "weight": 1.0
     },
+    "2520434a43702f6abee6": {
+      "author": "Codex",
+      "created_at": "2026-12-23T21:18:40.439848376+00:00",
+      "edge_id": "2520434a43702f6abee6",
+      "edge_type": "leads_to",
+      "from_change_id": "1adf25c7-8d61-4220-9f06-cfefb3815427",
+      "rationale": "Verify archive build, delivery and runtime startup",
+      "to_change_id": "1ddb5816-25e3-4990-9643-337434e6d702",
+      "weight": 1.0
+    },
     "2529fb5930e11db87881": {
       "author": "Codex",
       "created_at": "2026-12-20T22:52:15.561896982+00:00",
@@ -2498,6 +2508,16 @@
       "from_change_id": "33fb11a8-156c-44f0-a743-d21cf7fa7b7b",
       "rationale": "Use the same helper API at compile time and during matching",
       "to_change_id": "df2dabee-644d-4f9a-9a21-18ba1ed49964",
+      "weight": 1.0
+    },
+    "37690eb95c4d5e4134af": {
+      "author": "Codex",
+      "created_at": "2026-12-23T21:18:16.226438087+00:00",
+      "edge_id": "37690eb95c4d5e4134af",
+      "edge_type": "leads_to",
+      "from_change_id": "b2f9b86a-3b00-48b1-9b37-cf7467e4b7bd",
+      "rationale": "Exercise the package as a dependency in a clean downstream project",
+      "to_change_id": "1adf25c7-8d61-4220-9f06-cfefb3815427",
       "weight": 1.0
     },
     "3789249708a822230074": {
@@ -13434,6 +13454,19 @@
       "title": "Both Plug namespaces compiled the same order sources and passed search and multipart cases",
       "updated_at": "2026-12-21T02:52:50.220773552+00:00"
     },
+    "1adf25c7-8d61-4220-9f06-cfefb3815427": {
+      "author": "Codex",
+      "change_id": "1adf25c7-8d61-4220-9f06-cfefb3815427",
+      "created_at": "2026-12-23T21:18:16.051207781+00:00",
+      "description": "Never infer licensing or links from a library name. Emit a checked description, license list and sorted link map only when elixir.package.json is present. Exercise synthetic metadata exclusively on a temporary fixture. The consumer installs the generated Hex archive and resolves transitive dependencies.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Accept explicit Hex metadata beside the Temper library configuration",
+      "updated_at": "2026-12-23T21:18:16.051207781+00:00"
+    },
     "1b0d483f-5f1c-4581-ba1e-994607738fa4": {
       "author": "Codex",
       "change_id": "1b0d483f-5f1c-4581-ba1e-994607738fa4",
@@ -13542,6 +13575,20 @@
       "status": "completed",
       "title": "Plug and generated decoders resume all 4096 saved prefixes in both directions combined",
       "updated_at": "2026-12-20T22:37:32.063371132+00:00"
+    },
+    "1ddb5816-25e3-4990-9643-337434e6d702": {
+      "author": "Codex",
+      "change_id": "1ddb5816-25e3-4990-9643-337434e6d702",
+      "created_at": "2026-12-23T21:18:40.207640154+00:00",
+      "description": "The local signed registry delivered temper_middleware 0.0.0 and four transitive dependencies. After shutdown the checked lockfiles, 192 generated tests, LICENSE-PLUG check, upload service startup and HTTP response passed. All ten Rust unit tests passed. The CLI rejects empty metadata and leaves unconfigured projects unchanged. Path dependencies on sibling libraries remain a packaging gap.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "818093bac59c3fa8832f54a4a27005d35653756f"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Hex consumer started and served a decoded query with the registry offline",
+      "updated_at": "2026-12-23T21:18:40.628796142+00:00"
     },
     "1e506739-457e-4f9f-85df-5b332cc9b2a4": {
       "author": "Codex",
