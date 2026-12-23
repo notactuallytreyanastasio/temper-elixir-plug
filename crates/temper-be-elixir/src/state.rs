@@ -31,8 +31,23 @@ pub(super) struct Variant {
     pub test: bool,
     pub item: temper_tmpl::NodeId,
     pub slots: Vec<usize>,
+    pub supplied: Vec<(usize, temper_tmpl::analysis::ParamDefault)>,
     pub calls: Vec<temper_tmpl::NodeId>,
     pub forwards: Vec<(temper_tmpl::NodeId, Vec<usize>)>,
+}
+
+impl Variant {
+    pub fn statements<'a>(
+        &'a self,
+        p: &'a Program,
+        body: temper_tmpl::NodeId,
+    ) -> impl Iterator<Item = temper_tmpl::NodeId> + 'a {
+        p.nodes
+            .kids(body)
+            .iter()
+            .copied()
+            .filter(|id| !self.supplied.iter().any(|(_, default)| default.stmt == *id))
+    }
 }
 
 #[derive(Clone, Default)]

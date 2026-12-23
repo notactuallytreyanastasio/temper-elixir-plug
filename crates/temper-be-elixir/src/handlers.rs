@@ -200,6 +200,15 @@ fn registration(
     Some(decl)
 }
 
+// An explicitly supplied optional argument is widened to nullable.
+// This conversion neither creates a closure nor changes its arity.
+fn supplied_arg(p: &Program, id: NodeId) -> NodeId {
+    match p.nodes.get(id) {
+        AsNullable { value } => value,
+        _ => id,
+    }
+}
+
 // A private @fun interface gives every producer and consumer a common
 // calling convention. Do not change it if a plain function can cross the
 // boundary, or if a capture also belongs to an unrelated callback ABI.
@@ -253,7 +262,7 @@ pub(super) fn captures(p: &Program, module: &Module, g: &Generator) -> Effects {
                 if p.decls.get(callee).facts.contains(Facts::EXPORTED) =>
             {
                 for &arg in n.list(args) {
-                    if let Local { local } = n.get(arg) {
+                    if let Local { local } = n.get(supplied_arg(p, arg)) {
                         *passed.entry(local).or_default() += 1;
                     }
                 }
@@ -393,7 +402,7 @@ pub(super) fn private_callbacks(
             CallFunction { callee, args, .. } => {
                 inputs.entry(callee).or_default().push(args);
                 for (index, &arg) in n.list(args).iter().enumerate() {
-                    if let Local { local } = n.get(arg) {
+                    if let Local { local } = n.get(supplied_arg(p, arg)) {
                         known.entry(local).or_default().push(id);
                         let slot = (callee, index);
                         if passed.insert(local, slot).is_some_and(|old| old != slot) {
@@ -501,6 +510,7 @@ pub(super) fn private_callbacks(
                 let mut slots = Vec::new();
                 let mut producers = Vec::new();
                 for (slot, &arg) in n.list(args).iter().enumerate() {
+                    let arg = supplied_arg(p, arg);
                     let literal = match n.get(arg) {
                         FunctionLiteral { .. } => arg,
                         Local { local }
@@ -578,38 +588,46 @@ fn variants(
         let Function { params, body, .. } = n.get(item) else {
             return None;
         };
+        let d = p.decls.get(decl);
+        let sig = p.types.signature(d.ty)?;
+        if effects.needs(decl)
+            || d.facts.contains(Facts::GENERATOR)
+            || d.facts.contains(Facts::CONNECTED)
+        {
+            return None;
+        }
+        let defaults = temper_tmpl::analysis::defaults(p, body);
+        let mut supplied = vec![];
         let mut formals = HashMap::new();
         for &slot in &slots {
             let Param { decl } = n.get(*n.list(params).get(slot)?) else {
                 return None;
             };
-            formals.insert(decl, (0usize, 0usize));
-        }
-        let d = p.decls.get(decl);
-        let sig = p.types.signature(d.ty)?;
-        // Defaults are coalesces in the body, so the walk below checks
-        // their callback uses too. The specialized slots themselves must
-        // always receive the proven literal. Threaded calls already carry
-        // the latest state through a bubble.
-        if effects.needs(decl)
-            || d.facts.contains(Facts::GENERATOR)
-            || d.facts.contains(Facts::CONNECTED)
-            || slots
-                .iter()
-                .any(|&slot| sig.optional.get(slot) == Some(&true))
-        {
-            return None;
+            // Each selected slot originates at a non-null literal and is
+            // forwarded unchanged. Its private parameter can bind the
+            // resolved local directly. Other defaults must still be walked.
+            let local = if *sig.optional.get(slot)? {
+                let default = defaults.iter().find(|d| d.param == decl)?;
+                supplied.push((slot, *default));
+                default.local
+            } else {
+                decl
+            };
+            formals.insert(local, (0usize, 0usize));
         }
         let mut variant = super::Variant {
             test,
             item,
             slots,
+            supplied,
             calls: vec![],
             forwards: vec![],
         };
+        let statements = variant.statements(p, body).collect::<Vec<_>>();
         let mut safe = true;
-        walk(p, body, &mut |id| match n.get(id) {
+        let mut inspect = |id| match n.get(id) {
             Local { local } => {
+                safe &= !variant.supplied.iter().any(|(_, d)| d.param == local);
                 if let Some((reads, _)) = formals.get_mut(&local) {
                     *reads += 1;
                 }
@@ -625,7 +643,7 @@ fn variants(
             CallFunction { callee, args, .. } => {
                 let mut next = Vec::new();
                 for (index, &arg) in n.list(args).iter().enumerate() {
-                    if let Local { local } = n.get(arg)
+                    if let Local { local } = n.get(supplied_arg(p, arg))
                         && let Some((_, accepted)) = formals.get_mut(&local)
                     {
                         *accepted += 1;
@@ -664,7 +682,10 @@ fn variants(
             | GetField { .. }
             | Assign { .. } => safe = false,
             _ => {}
-        });
+        };
+        for stmt in statements {
+            walk(p, stmt, &mut inspect);
+        }
         if !safe
             || formals
                 .values()

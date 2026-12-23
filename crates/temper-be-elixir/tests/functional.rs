@@ -529,18 +529,25 @@ fn callback_aliased_by_a_default_argument_cannot_change_arity() {
             }
             let run(): Int {
                 let audit = new Audit();
-                invoke(fn (): Int { audit.mark() })
+                let callback: fn (): Int = fn (): Int { audit.mark() };
+                invoke(callback)
             }
             console.log(run().toString());
         "#;
-        let case = Case::inline("defaults", "defaults/main.temper", source, vec![]);
-        let p = kit::program_for(&case, temper_be_elixir::BACKEND.rules);
-        let err =
-            temper_be_elixir::translate(&p).expect_err("a default can alias the stateful callback");
-        assert!(
-            err.contains("function literal requiring mutable state"),
-            "{err}"
+        let optional = source.replace(
+            "export let invoke(mark: fn (): Int,",
+            "let zero(): Int { 0 }\nexport let invoke(mark: fn (): Int = zero,",
         );
+        for input in [source, &optional] {
+            let case = Case::inline("defaults", "defaults/main.temper", input, vec![]);
+            let p = kit::program_for(&case, temper_be_elixir::BACKEND.rules);
+            let err = temper_be_elixir::translate(&p)
+                .expect_err("a default can alias the stateful callback");
+            assert!(
+                err.contains("function literal requiring mutable state"),
+                "{err}"
+            );
+        }
     });
 }
 

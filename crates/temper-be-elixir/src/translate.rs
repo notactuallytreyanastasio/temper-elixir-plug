@@ -653,9 +653,21 @@ end"#
             let mut function = scope.function(decl, variant.item, &locals);
             function.threaded = true;
             let mut args = self.parameters(params, false)?;
+            for &(slot, default) in &variant.supplied {
+                args[slot] = self.names.get(default.local).to_owned();
+            }
             args.insert(0, function.heap.into());
             let head = format!("defp {}", self.variant_name(decl, &variant.slots));
-            defs.push(function.definition(&head, params, &args, body)?);
+            if variant.supplied.is_empty() {
+                defs.push(function.definition(&head, params, &args, body)?);
+            } else {
+                let stmts = variant.statements(self.p, body).collect::<Vec<_>>();
+                defs.push(format!(
+                    "{head}({}) do\n{}\nend",
+                    args.join(", "),
+                    function.statements(&stmts, false)?
+                ));
+            }
         }
         Ok(defs)
     }

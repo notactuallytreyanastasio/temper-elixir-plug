@@ -8425,6 +8425,68 @@ export let multiple(xs: List<Int>): Int {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_specializes_supplied_optional_callbacks_without_evaluating_the_default() {
+    let source = r#"
+let identity(n: Int): Int { n }
+export let deliver(n: Int, before: fn (Int): Int = identity): Int { before(n) }
+export let retry(n: Int, last: fn (Int): Int = identity, extra: Int = 2): Int {
+  deliver(n, last) + extra
+}
+export let observe(): Int {
+  var count = 0;
+  let log(n: Int): Int { count += 1; n + count }
+  let first = retry(200, log);
+  let second = retry(200, log, 10);
+  first + second + count
+}
+test("default, forwarded and inline callbacks") {
+  assert(deliver(204) == 204);
+  assert(retry(200) == 202);
+  assert(observe() == 417);
+  let calls = [0].toListBuilder();
+  let result = retry(201, fn (n: Int): Int { calls.add(n); n + 1 });
+  assert(result == 204 && calls.length == 2 && calls[1] == 201);
+}
+"#;
+    with_library(
+        "elixir-default-callback",
+        &[("main.temper", source)],
+        |dir| {
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            let project = Path::new(dir).join("temper.out/elixir/a");
+            let generated = fs::read_to_string(project.join("lib/main.ex")).unwrap();
+            let tests = fs::read_to_string(project.join("test/main_test.exs")).unwrap();
+            for text in [&generated, &tests] {
+                assert!(text.contains("defp temper_callback_1_retry("), "{text}");
+                assert!(
+                    text.contains(
+                        "defp temper_callback_1_deliver(state, n, before) do\n    before.(n, state)"
+                    ),
+                    "{text}"
+                );
+            }
+            assert!(!tests.contains("identity/1"), "{tests}");
+            if let Some(elixir) = temper_be_testkit::tool("ELIXIR", "elixir") {
+                let (code, out, err) =
+                    tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                assert_eq!(code, 0, "{out}{err}");
+                assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+                let result = Command::new(elixir).current_dir(project).args([
+                "-r", "lib/main.ex", "-e",
+                "202 = Temper.A.retry(200); 203 = Temper.A.retry(200, &(&1 + 1)); 211 = Temper.A.retry(200, &(&1 + 1), 10)",
+            ]).output().unwrap();
+                assert!(
+                    result.status.success() && result.stderr.is_empty(),
+                    "{result:?}"
+                );
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_specializes_callback_sets_across_reordered_recursive_calls() {
     let source = r#"
 export let run(n: Int, first: fn (Int): Int, last: fn (Int): Int): Int {
