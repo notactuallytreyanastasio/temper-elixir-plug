@@ -122,6 +122,11 @@ pub fn uses_std(p: &Program) -> bool {
 
 /// What other libraries use of a library, as a backend names it.
 pub fn interface(p: &Program, backend: &Backend) -> Interface {
+    if backend.name == "elixir"
+        && let Ok(names) = temper_tmpl::naming::assign_qualified(p, backend.rules)
+    {
+        return Interface::of(p, &names);
+    }
     Interface::of(p, &assign(p, backend.rules))
 }
 

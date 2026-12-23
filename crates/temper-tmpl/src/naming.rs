@@ -582,7 +582,8 @@ pub fn assign_checked(p: &Program, rules: &NamingRules) -> Result<NameMap, Strin
 
 /// Like [`assign_checked`] for backends that always qualify references
 /// to sibling modules. Their exports do not occupy local declaration names.
-/// External library names and clashes within a module are still checked.
+/// References to functions and values from other libraries are also
+/// qualified. Their names still come from the producer interface.
 pub fn assign_qualified(p: &Program, rules: &NamingRules) -> Result<NameMap, String> {
     checked(assign_impl(p, rules, true))
 }
@@ -872,6 +873,15 @@ fn name_module(
             continue;
         }
         for d in import.decls {
+            if qualified
+                && is_external(p, d)
+                && matches!(
+                    p.decls.get(d).kind,
+                    DeclKind::Function | DeclKind::ModuleLet
+                )
+            {
+                continue;
+            }
             taken.insert(map.names[d.index()].clone());
         }
     }
