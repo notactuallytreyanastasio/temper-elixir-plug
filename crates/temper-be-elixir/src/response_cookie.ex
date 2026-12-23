@@ -5,23 +5,7 @@ def put_resp_cookie(%Plug.Conn{} = conn, key, value, opts \\ [])
   {encrypt, opts} = Keyword.pop(opts, :encrypt, false)
 
   wire =
-    case {sign, encrypt} do
-      {false, false} when is_binary(value) ->
-        value
-
-      {false, false} ->
-        raise ArgumentError, "cookie value must be a binary unless the cookie is signed/encrypted"
-
-      {true, true} ->
-        raise ArgumentError,
-              ":encrypt automatically implies :sign. Please pass only one or the other"
-
-      {true, false} ->
-        Plug.Crypto.sign(conn.secret_key_base, key <> "_cookie", value, cookie_age(opts))
-
-      {false, true} ->
-        Plug.Crypto.encrypt(conn.secret_key_base, key <> "_cookie", value, cookie_age(opts))
-    end
+COOKIE_WIRE
 
   write_cookie(conn, key, [{:value, wire} | opts], %{}, &Map.put(&1, key, value))
 end

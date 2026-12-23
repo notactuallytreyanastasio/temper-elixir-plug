@@ -85,6 +85,24 @@ export let responseCookies(request: Map<String, String>, changes: List<Pair<Stri
   }
 }
 
+// Never evaluate a codec or inspect the host value on an unused branch.
+export let cookieWire<T>(
+  sign: Boolean, encrypt: Boolean, binary: Boolean,
+  plain: fn (): T, signed: fn (): T, encrypted: fn (): T, invalid: fn (String): T,
+): T {
+  if (sign && encrypt) {
+    invalid(":encrypt automatically implies :sign. Please pass only one or the other")
+  } else if (sign) {
+    signed()
+  } else if (encrypt) {
+    encrypted()
+  } else if (binary) {
+    plain()
+  } else {
+    invalid("cookie value must be a binary unless the cookie is signed/encrypted")
+  }
+}
+
 // Keep host keys and values opaque. HTTPS supplies a default, explicit
 // options win in list order, and mandatory expiry fields win last.
 export let cookieOptions<K extends MapKey<K>, V>(

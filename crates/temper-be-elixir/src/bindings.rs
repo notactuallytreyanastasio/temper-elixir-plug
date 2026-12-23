@@ -428,6 +428,7 @@ enum Binding {
     ResponseCookie {
         module: String,
         function: String,
+        wire: Option<String>,
     },
     Debugger {
         module: String,
@@ -1087,7 +1088,9 @@ impl Generator<'_> {
                     module, function, ..
                 }
                 | Binding::ExceptionWrapper { module, function }
-                | Binding::ResponseCookie { module, function }
+                | Binding::ResponseCookie {
+                    module, function, ..
+                }
                 | Binding::Logger {
                     module, function, ..
                 }
@@ -5106,12 +5109,35 @@ end"
                     .replace("Temper.Portable.invalid_file_path", &target);
                 return Ok(("send_file".into(), 5, body));
             }
-            Binding::ResponseCookie { .. } => {
+            Binding::ResponseCookie { wire, .. } => {
                 if !self.map_signature(binding, self.p.decls.type_params(decl), &sig) {
                     return Err("expected generic cookie options (Boolean, Map<K, V>, List<Pair<K, V>>, Map<K, V>): Map<K, V>".into());
                 }
+                let wire = if let Some(wire) = wire {
+                    let (policy, _, _, select) = exported(wire)?;
+                    if !matches!(self.p.decls.type_params(policy), [t] if opaque(select.result, *t))
+                        || select.params.len() != 7
+                        || select.params[..3] != [TypeId::BOOLEAN; 3]
+                        || !select.params[3..6]
+                            .iter()
+                            .all(|&f| self.matches_callback(f, &[], select.result))
+                        || !self.matches_callback(
+                            select.params[6],
+                            &[TypeId::STRING],
+                            select.result,
+                        )
+                    {
+                        return Err("expected generic cookie wire policy with three Boolean flags, three producers and a String error callback".into());
+                    }
+                    include_str!("cookie_wire.ex").trim_end().replace(
+                        "Temper.Portable.cookie_wire",
+                        &format!("{}.{}", self.root, self.names.get(policy)),
+                    )
+                } else {
+                    include_str!("legacy_cookie_wire.ex").trim_end().to_owned()
+                };
                 let code = profile
-                    .template(include_str!("response_cookie.ex"))
+                    .template(&include_str!("response_cookie.ex").replace("COOKIE_WIRE", &wire))
                     .trim_end()
                     .replace(":temper_cookie_cache", &cookie_cache("keys"))
                     .replace("Temper.Portable.cookie_options", &target)

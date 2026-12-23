@@ -16210,6 +16210,41 @@ fn elixir_cookie_binding_checks_both_formatters_and_sender_dependency() {
             ),
         ],
         |dir| {
+            let policy = write.replace(
+                r#""cookieOptions""#,
+                r#""cookieOptions","wire":"cookieWire""#,
+            );
+            let root = Path::new(dir);
+            for (manifest, expected) in [(write, false), (policy.as_str(), true)] {
+                fs::write(root.join("elixir.bindings.json"), format!("[{manifest}]")).unwrap();
+                let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+                assert_eq!(code, 0, "{out}{err}");
+                let code =
+                    fs::read_to_string(root.join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
+                assert_eq!(code.contains("Temper.A.cookie_wire("), expected, "{code}");
+                assert_eq!(
+                    code.contains("cookie value must be a binary"),
+                    !expected,
+                    "{code}"
+                );
+            }
+            for (needle, replacement) in [
+                ("encrypted: fn (): T", "encrypted: fn (): T throws Bubble"),
+                ("invalid: fn (String): T", "invalid: fn (AnyValue): T"),
+            ] {
+                fs::write(
+                    root.join("cookies.temper"),
+                    cookies.replace(needle, replacement),
+                )
+                .unwrap();
+                let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+                assert_ne!(code, 0, "{out}{err}");
+                assert!(
+                    format!("{out}{err}").contains("expected generic cookie wire policy"),
+                    "{out}{err}"
+                );
+            }
+            fs::write(root.join("cookies.temper"), cookies).unwrap();
             for (manifest, reason) in [
                 (
                     write.replace("cookieOptions", "mergeEntries"),
@@ -16218,6 +16253,10 @@ fn elixir_cookie_binding_checks_both_formatters_and_sender_dependency() {
                 (
                     write.replace("cookieOptions", "decodeCookies"),
                     "expected generic cookie options",
+                ),
+                (
+                    policy.replace("cookieWire", "cookieOptions"),
+                    "expected generic cookie wire policy",
                 ),
                 (format!("{write},{write}"), "duplicate definition"),
                 (

@@ -772,3 +772,19 @@ test("request ID generation skips assignment without a key") {
   };
   assert(traceRequest<Int, String>(4, [], null, size, fresh, log, assign, put) == 5);
 }
+
+test("cookie writes run exactly one operation and reject conflicting options first") {
+  var calls = "";
+  let plain(): String { calls = "${calls}P"; "plain" }
+  let signed(): String { calls = "${calls}S"; "signed" }
+  let encrypted(): String { calls = "${calls}E"; "encrypted" }
+  let invalid(message: String): String { calls = "${calls}X"; message }
+  assert(cookieWire<String>(false, false, true, plain, signed, encrypted, invalid) == "plain");
+  assert(cookieWire<String>(true, false, false, plain, signed, encrypted, invalid) == "signed");
+  assert(cookieWire<String>(false, true, false, plain, signed, encrypted, invalid) == "encrypted");
+  assert(cookieWire<String>(true, true, false, plain, signed, encrypted, invalid) ==
+    ":encrypt automatically implies :sign. Please pass only one or the other");
+  assert(cookieWire<String>(false, false, false, plain, signed, encrypted, invalid) ==
+    "cookie value must be a binary unless the cookie is signed/encrypted");
+  assert(calls == "PSEXX");
+}
