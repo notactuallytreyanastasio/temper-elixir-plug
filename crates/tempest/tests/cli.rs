@@ -13340,6 +13340,9 @@ test("only reached tests and selected continuations update the heap") {
 #[test]
 fn elixir_return_guards_select_lazily_without_throwing() {
     let source = r#"
+export let choose(a: Boolean, b: Boolean, pick: fn (Int): Int): Int {
+  if (a && b) { pick(1) } else if (a || b) { pick(2) } else { pick(3) }
+}
 export let select(first: Boolean, later: fn (): Boolean): Int {
   if (first) { return 1; }
   if (later()) { return 2; }
@@ -13353,6 +13356,13 @@ export let maybe(first: Boolean, later: fn (): Boolean, value: Boolean): Boolean
 "#;
     let checks = r#"
 test("later conditions run only on fallthrough") {
+  let one(n: Int): Int { if (n == 1) { n } else { panic() } }
+  let two(n: Int): Int { if (n == 2) { n } else { panic() } }
+  let three(n: Int): Int { if (n == 3) { n } else { panic() } }
+  assert(choose(true, true, one) == 1);
+  assert(choose(false, true, two) == 2);
+  assert(choose(true, false, two) == 2);
+  assert(choose(false, false, three) == 3);
   let skipped: fn (): Boolean = fn (): Boolean { console.log("should never run"); false };
   assert(maybe(true, skipped, false) == false);
   assert(maybe(true, skipped, true) == true);
@@ -13373,6 +13383,9 @@ test("later conditions run only on fallthrough") {
                 fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
             assert!(
                 generated.contains("cond do")
+                    && generated.contains("(a and b) -> pick.(1)")
+                    && generated.contains("(a or b) -> pick.(2)")
+                    && generated.contains("true -> pick.(3)")
                     && generated.contains("first -> value")
                     && generated.contains("later.() -> nil")
                     && generated.contains("true -> false")

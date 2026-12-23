@@ -673,9 +673,9 @@ impl Generator<'_> {
                     may_bubble: false,
                 } if matches!(n.get(callee), Local { .. })
                     && n.list(args).iter().all(|&id| simple(id)) => {}
-                // Keep the dedicated membership optimization for a single
-                // nested conditional. Only extend tests on early-return paths.
-                _ if guards && self.simple_condition(cond) => {}
+                // Nested tests on flags also preserve order under cond.
+                // Leave equality chains for the membership optimization.
+                _ if self.flag_condition(cond) || (guards && self.simple_condition(cond)) => {}
                 _ => return None,
             }
             let mut lines = vec![];
@@ -717,6 +717,16 @@ impl Generator<'_> {
         [text, needle]
             .iter()
             .all(|&value| matches!(n.get(value), Local { .. } | StringLit { .. }))
+    }
+
+    fn flag_condition(&self, id: NodeId) -> bool {
+        match self.p.nodes.get(id) {
+            Node::Local { .. } => self.p.nodes.ty(id) == temper_tmpl::TypeId::BOOLEAN,
+            Node::Or { left, right } | Node::And { left, right } => {
+                self.flag_condition(left) && self.flag_condition(right)
+            }
+            _ => false,
+        }
     }
 
     pub(super) fn simple_condition(&self, id: NodeId) -> bool {

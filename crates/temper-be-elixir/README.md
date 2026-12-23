@@ -1901,6 +1901,22 @@ The compiler generates host-facing callback modules from an optional
   when tests require no lifted bindings or threaded state. Each arm can
   return a local, a scalar literal or a call to a local callback that
   needs no extra bindings and cannot bubble. Only the selected arm runs.
+  Nested branches can use the same form for Boolean locals combined
+  with `&&` and `||`. For example, the [response cookie policy](examples/plug/src/cookies.temper)
+  checks for a conflict before allowing either codec to run.
+
+  ```elixir
+  def cookie_wire(sign, encrypt, binary, plain, signed, encrypted, invalid) do
+    cond do
+      (sign and encrypt) -> invalid.(":encrypt automatically implies :sign. Please pass only one or the other")
+      sign -> signed.()
+      encrypt -> encrypted.()
+      binary -> plain.()
+      true -> invalid.("cookie value must be a binary unless the cookie is signed/encrypted")
+    end
+  end
+  ```
+
   Indirect calls prevent common subexpression elimination of enclosing calls.
   Function literals with stable captures become native closures.
   [Direct local recursion](#direct-local-recursion) can use private
