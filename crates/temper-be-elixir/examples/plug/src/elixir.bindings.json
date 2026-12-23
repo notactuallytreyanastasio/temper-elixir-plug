@@ -96,7 +96,8 @@
   },
   {
     "kind": "basic_auth", "module": "Temper.Plug.BasicAuth",
-    "function": "basicAccess", "connection": "Temper.Plug.Conn", "challenge": "basicChallenge"
+    "function": "basicAccess", "connection": "Temper.Plug.Conn", "challenge": "basicChallenge",
+    "credentials": "basicCredentials", "header": "basicHeader"
   },
   {
     "kind": "debugger", "module": "Temper.Plug.Debugger", "function": "debuggerCatch",

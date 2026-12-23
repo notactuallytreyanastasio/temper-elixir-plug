@@ -909,6 +909,30 @@ defmodule PlugParityTest do
     refute_received {:compared, _, _}
   end
 
+  test "basic credentials preserve every byte and use only the first colon" do
+    for byte <- 0..255 do
+      user = <<byte, 0>>
+      password = <<?:, byte, ?:>>
+      header = Plug.BasicAuth.encode_basic_auth(user, password)
+      assert Temper.Plug.BasicAuth.encode_basic_auth(user, password) === header
+      input = %{conn(:get, "/") | req_headers: [{"authorization", header}]}
+      assert Temper.Plug.BasicAuth.parse_basic_auth(input) === Plug.BasicAuth.parse_basic_auth(input)
+    end
+  end
+
+  test "malformed basic headers preserve Plug's parse and challenge outcomes" do
+    valid = Plug.BasicAuth.encode_basic_auth("a", "b")
+    for header <- ["", "Basic", "Basic ", "basic YTpi", " Basic YTpi", "Basic  YTpi",
+                   "Basic YTpi ", "Basic YTpi=", "Basic !!!", "Basic YQ==", "Basic Og==",
+                   "Basic " <> <<255>>, "Basic\tYTpi", "Bearer YTpi", valid],
+        values <- [[header], [header, valid], [valid, header]] do
+      input = %{conn(:get, "/") | req_headers: Enum.map(values, &{"authorization", &1})}
+      opts = [username: "a", password: "b"]
+      assert Temper.Plug.BasicAuth.parse_basic_auth(input) === Plug.BasicAuth.parse_basic_auth(input)
+      assert Temper.Plug.BasicAuth.basic_auth(input, opts) === Plug.BasicAuth.basic_auth(input, opts)
+    end
+  end
+
   test "basic auth preserves binary fields and rejects duplicate headers in a pipeline" do
     for {user, password} <- [{"", ""}, {"abc", ":x:"}, {<<255>>, <<0, 254>>}] do
       token = Plug.BasicAuth.encode_basic_auth(user, password)

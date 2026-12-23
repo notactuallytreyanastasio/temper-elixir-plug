@@ -477,6 +477,8 @@ enum Binding {
         function: String,
         connection: String,
         challenge: String,
+        credentials: String,
+        header: String,
     },
     PlugSsl {
         excluded: Option<String>,
@@ -5377,6 +5379,8 @@ end"
             Binding::BasicAuth {
                 connection,
                 challenge,
+                credentials,
+                header,
                 ..
             } => {
                 if !module_name(connection) {
@@ -5397,9 +5401,40 @@ end"
                 {
                     return Err("expected basic challenge formatter (String): String".into());
                 }
+                let (parser, _, _, parse) = exported(credentials)?;
+                let types = &self.p.types;
+                let pair = types.non_null(parse.result);
+                if !self.p.decls.type_params(parser).is_empty()
+                    || pair == parse.result
+                    || !self.core_type(pair, "core.type Pair")
+                    || types.args(pair) != [TypeId::STRING; 2]
+                    || !matches!(parse.params, [headers, decode]
+                        if self.core_type(*headers, "core.type List")
+                        && types.args(*headers) == [TypeId::STRING]
+                        && types.nullable_of(TypeId::STRING).is_some_and(|text|
+                            self.matches_callback(*decode, &[TypeId::STRING], text)))
+                {
+                    return Err("expected basic credentials parser (List<String>, fn (String): String?): Pair<String, String>?".into());
+                }
+                let (encoder, _, _, encode) = exported(header)?;
+                if !self.p.decls.type_params(encoder).is_empty()
+                    || encode.result != TypeId::STRING
+                    || !matches!(encode.params, [TypeId::STRING, TypeId::STRING, codec]
+                        if self.matches_callback(*codec, &[TypeId::STRING], TypeId::STRING))
+                {
+                    return Err("expected basic header encoder (String, String, fn (String): String): String".into());
+                }
                 let code = connection_template(include_str!("basic_auth.ex"), conn_type)
                     .trim_end()
                     .replace(":auth_policy.basic_access", &target)
+                    .replace(
+                        ":auth_policy.basic_credentials",
+                        &format!("{}.{}", self.root, self.names.get(parser)),
+                    )
+                    .replace(
+                        ":auth_policy.basic_header",
+                        &format!("{}.{}", self.root, self.names.get(encoder)),
+                    )
                     .replace(
                         ":auth_policy.basic_challenge",
                         &format!("{}.{}", self.root, self.names.get(formatter)),

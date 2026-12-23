@@ -741,7 +741,7 @@ defmodule Upstream do
       {_, auth} = List.keyfind(modules, Temper.Plug.BasicAuth, 0)
       {:ok, {_, [imports: auth_calls]}} = :beam_lib.chunks(auth, [:imports])
       for {mod, functions} <- [
-            {Temper.Middleware, [basic_access: 7, basic_challenge: 1]},
+            {Temper.Middleware, [basic_access: 7, basic_challenge: 1, basic_credentials: 2, basic_header: 3]},
             {Plug.Crypto, [secure_compare: 2]},
             {Temper.Plug.Conn, [get_req_header: 2, put_resp_header: 3, resp: 3, halt: 1]}
           ], {fun, arity} <- functions do

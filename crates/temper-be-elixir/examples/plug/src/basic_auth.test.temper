@@ -10,3 +10,25 @@ test("basic access never challenges a matching pair") {
   assert(basicAccess<Int>(200, "", "a:b", "", "a:b", same, never) == 200);
   assert(basicChallenge("\"a\"b\"") == "Basic realm=\"ab\"");
 }
+
+test("basic credentials reject ambiguous headers before decoding") {
+  let never: fn (String): String? = fn (token: String): String? { panic() };
+  assert(basicCredentials([], never) == null);
+  assert(basicCredentials(["Basic abc", "Basic abc"], never) == null);
+  assert(basicCredentials(["basic abc"], never) == null);
+  assert(basicCredentials(["Basic"], never) == null);
+  assert(basicCredentials([" Basic abc"], never) == null);
+}
+
+test("basic credentials preserve empty fields and later colons") {
+  let decode: fn (String): String? = fn (token: String): String? {
+    if (token == "bad") { null } else { token }
+  };
+  assert(basicCredentials(["Basic bad"], decode) == null);
+  assert(basicCredentials(["Basic missing"], decode) == null);
+  let pair = basicCredentials(["Basic :a:b"], decode) as Pair<String, String> orelse panic();
+  assert(pair.key == "");
+  assert(pair.value == "a:b");
+  let encoded = basicHeader("é", "", fn (raw: String): String { "[${raw}]" });
+  assert(encoded == "Basic [é:]");
+}

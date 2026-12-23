@@ -7231,6 +7231,16 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(legacy.contains(r#""JSON" -> Plug.Parsers.JSON"#));
         for (name, wrong, error) in [
             (
+                "basicCredentials",
+                "basicHeader",
+                "expected basic credentials parser",
+            ),
+            (
+                "basicHeader",
+                "basicCredentials",
+                "expected basic header encoder",
+            ),
+            (
                 "basicAccess",
                 "secureRequest",
                 "expected basic access policy",
