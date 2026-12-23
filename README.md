@@ -1,3 +1,28 @@
+# Temper Elixir Plug
+
+This experimental fork of [Tempest](https://github.com/temperlang/tempest)
+compiles Temper to Elixir. It includes a port of Plug, generated ExUnit tests
+and opt-in OTP actors. The integration tests compare what clients observe
+across upstream Plug 1.18.1 and the generated library, including response
+bodies, headers, failed writes and concurrent requests.
+
+* [Elixir backend and examples](crates/temper-be-elixir/README.md)
+* [Plug integration tests](crates/temper-be-elixir/examples/plug/README.md)
+* [Verified coverage and remaining work](crates/temper-be-elixir/ROADMAP.md)
+
+With Rust, Elixir and Mix installed, try the counter from the repository root.
+
+```sh
+cargo build --locked -p tempest
+example=crates/temper-be-elixir/examples/counter
+target/debug/temper build -w "$example" -b elixir
+(cd "$example/temper.out/elixir/counter" && mix test)
+```
+
+The upstream project overview follows.
+
+---
+
 <p align="center">
   <img src="docs/images/temper-logo-text-auto.svg" alt="Temper" width="400">
 </p>
