@@ -266,6 +266,9 @@ def sender({{pid, owner}}) when is_pid(pid) and is_reference(owner),
 def close({{pid, token}}) when is_pid(pid) and is_reference(token),
   do: enqueue(pid, {{token, :close}})
 
+def cancel({{pid, token}}) when is_pid(pid) and is_reference(token),
+  do: enqueue(pid, {{token, :cancel}})
+
 defp enqueue(pid, request) do
   ref = {process}.monitor(pid, alias: :reply_demonitor)
   {server}.cast(pid, {{ref, request}})
@@ -318,9 +321,13 @@ defp dispatch({{{{owner, sender, _}}, _}} = state, {{owner, :sender}}),
 
 {handlers}
 
-defp dispatch({{{{owner, _, key}}, _}} = state, {{owner, :close}}) do
+defp dispatch({{{{owner, _, key}}, _}} = state, {{owner, control}})
+    when control in [:close, :cancel] do
   unless is_nil(key), do: {system}.unregister(__MODULE__, key)
-  {{:stop, :normal, :closed, state}}
+  case control do
+    :close -> {{:stop, :normal, :closed, state}}
+    :cancel -> {{:stop, {{:shutdown, :cancelled}}, :cancelled, state}}
+  end
 end
 
 defp dispatch(state, _), do: {{:reply, {{:error, :rejected}}, state}}"#,

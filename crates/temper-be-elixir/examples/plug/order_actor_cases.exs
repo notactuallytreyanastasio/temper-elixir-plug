@@ -141,6 +141,34 @@ defmodule Consumer.JobActorTest do
     assert :closed = Actor.await(Actor.close(replacement))
   end
 
+  test "only the owner can cancel and queued requests observe the cancellation" do
+    key = "jobs/cancel"
+    initial = JobStatus.new(key, nil, "queued")
+    {:ok, {pid, _} = owner} = Actor.start_named(key, initial)
+    {:ok, {^pid, sender_token} = sender} = Actor.lookup(key)
+    assert {:error, :rejected} = Actor.await(Actor.cancel(sender))
+    assert {:error, :rejected} = GenServer.call(pid, {sender_token, :cancel})
+
+    monitor = Process.monitor(pid)
+    :ok = :sys.suspend(pid)
+    ready = Actor.request(sender, Ready.new(key, "kept.bin"))
+    cancelling = Actor.cancel(owner)
+    late = Actor.request(sender, Finish.new(key, true))
+    duplicate = Actor.cancel(owner)
+    :ok = :sys.resume(pid)
+
+    assert :cancelled = Actor.await(cancelling)
+    assert :error = Actor.lookup(key)
+    assert {:ok, replacement} = Actor.start_named(key, initial)
+    assert_receive {:DOWN, ^monitor, :process, ^pid, {:shutdown, :cancelled}}, 1000
+    assert {:error, {:shutdown, :cancelled}} = Actor.await(duplicate)
+    assert {:error, {:shutdown, :cancelled}} = Actor.await(late)
+    assert %JobStatus{phase: "ready", filename: "kept.bin"} = Actor.await(ready)
+    assert {:error, :noproc} = Actor.await(Actor.cancel(owner))
+    assert ^initial = Actor.await(Actor.request(replacement, Snapshot.new()))
+    assert :closed = Actor.await(Actor.close(replacement))
+  end
+
   test "worker loss fails every waiting caller without interrupting another upload" do
     key = "jobs/crash"
     initial = JobStatus.new(key, nil, "queued")
