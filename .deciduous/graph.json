@@ -780,6 +780,16 @@
       "to_change_id": "6de3fb3b-16cf-49d5-b101-f6d1595deac6",
       "weight": 1.0
     },
+    "0f6773179925fb7579de": {
+      "author": "Codex",
+      "created_at": "2026-12-23T21:54:00.777981301+00:00",
+      "edge_id": "0f6773179925fb7579de",
+      "edge_type": "leads_to",
+      "from_change_id": "2301edde-4d08-4fc2-ac7e-a94189164611",
+      "rationale": "Distinguish established sockets from new handshakes across identity changes",
+      "to_change_id": "1635139b-ae9c-4ba1-9153-2f8238c44562",
+      "weight": 1.0
+    },
     "0fd5d9184ecc6edf57cc": {
       "author": "Codex",
       "created_at": "2026-12-20T17:27:57.538757844+00:00",
@@ -10450,6 +10460,16 @@
       "to_change_id": "37835876-c29b-4fa8-898c-4af2e7717313",
       "weight": 1.0
     },
+    "de9aed48e6b20b802005": {
+      "author": "Codex",
+      "created_at": "2026-12-23T21:54:01.350046783+00:00",
+      "edge_id": "de9aed48e6b20b802005",
+      "edge_type": "leads_to",
+      "from_change_id": "1635139b-ae9c-4ba1-9153-2f8238c44562",
+      "rationale": "Verify private temporary files, peer leaves, client alerts and connection reuse",
+      "to_change_id": "59cd523e-be84-4c5d-94ee-7fe4b537f977",
+      "weight": 1.0
+    },
     "deb440f2e51e9565af7c": {
       "author": "Codex",
       "created_at": "2026-12-20T09:53:14.847685996+00:00",
@@ -13329,6 +13349,20 @@
       "status": "completed",
       "title": "Generated store resolution passes both pinned doctests and legacy CLI coverage",
       "updated_at": "2026-12-20T04:29:48.261482443+00:00"
+    },
+    "1635139b-ae9c-4ba1-9153-2f8238c44562": {
+      "author": "Codex",
+      "change_id": "1635139b-ae9c-4ba1-9153-2f8238c44562",
+      "created_at": "2026-12-23T21:54:00.498794227+00:00",
+      "description": "OTP loads the encrypted server key at handshake time. Test corrected credentials with a new listener. For live rotation change the SNI callback identity on an existing listener, verify trust and leaf changes on new sockets and repeat an exchange on the original socket. This makes no claim about automatic file cache invalidation.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "4297fb120936b57865628afce52105c2ac1bc7dc"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Separate encrypted key loading from live SNI rotation in Plug tests",
+      "updated_at": "2026-12-23T21:54:00.498794227+00:00"
     },
     "163bc0ee-3746-4bcc-b831-0f6af01a6889": {
       "author": "Codex",
@@ -17756,6 +17790,20 @@
       "status": "completed",
       "title": "Combine tail searches of one local into a single binary match",
       "updated_at": "2026-12-20T01:45:13.284416064+00:00"
+    },
+    "59cd523e-be84-4c5d-94ee-7fe4b537f977": {
+      "author": "Codex",
+      "change_id": "59cd523e-be84-4c5d-94ee-7fe4b537f977",
+      "created_at": "2026-12-23T21:54:01.032520625+00:00",
+      "description": "All nine standalone checks, 426 host and 227 native Mix tests passed. Each consumer covered 30 binary exchanges and ten unsuccessful connection attempts across reference and generated listeners.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "4297fb120936b57865628afce52105c2ac1bc7dc"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Encrypted key failures and rotation pass on both generated SSL implementations",
+      "updated_at": "2026-12-23T21:54:01.632005350+00:00"
     },
     "59f3bb9d-ec28-48c0-b844-5fb19e00c169": {
       "author": "Codex",
