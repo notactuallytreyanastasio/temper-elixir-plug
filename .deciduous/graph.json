@@ -5060,6 +5060,16 @@
       "to_change_id": "d64ff8be-0932-4691-9856-2405e7906823",
       "weight": 1.0
     },
+    "70a9331e6ba86b1f3ecd": {
+      "author": "Codex",
+      "created_at": "2026-12-23T20:48:45.511806274+00:00",
+      "edge_id": "70a9331e6ba86b1f3ecd",
+      "edge_type": "leads_to",
+      "from_change_id": "0f85878c-f98c-42c1-894a-83df53b0e3b5",
+      "rationale": "Align backend regression coverage with the working Plug chunk producer",
+      "to_change_id": "0e8a2716-81be-4a42-af6d-e5fd05a4a55d",
+      "weight": 1.0
+    },
     "70f6e32257c874478b6f": {
       "author": "Codex",
       "created_at": "2026-12-20T23:57:27.413254859+00:00",
@@ -10040,6 +10050,16 @@
       "to_change_id": "cad6bd0a-b30e-42a9-890f-3f25dfd691c9",
       "weight": 1.0
     },
+    "db9bcc11c961b0b2355a": {
+      "author": "Codex",
+      "created_at": "2026-12-23T20:48:46.117025504+00:00",
+      "edge_id": "db9bcc11c961b0b2355a",
+      "edge_type": "leads_to",
+      "from_change_id": "0e8a2716-81be-4a42-af6d-e5fd05a4a55d",
+      "rationale": "Confirm successful retries and unsafe-use diagnostics",
+      "to_change_id": "9537aa6a-f767-486f-ad42-65fe742b4cf9",
+      "weight": 1.0
+    },
     "dc059b44afe520e3db45": {
       "author": "Codex",
       "created_at": "2026-12-21T04:43:39.382048610+00:00",
@@ -12536,6 +12556,19 @@
       "status": "completed",
       "title": "Keep postfix effects inside each repeated loop test",
       "updated_at": "2026-12-20T09:15:24.428984263+00:00"
+    },
+    "0e8a2716-81be-4a42-af6d-e5fd05a4a55d": {
+      "author": "Codex",
+      "change_id": "0e8a2716-81be-4a42-af6d-e5fd05a4a55d",
+      "created_at": "2026-12-23T20:48:45.237377225+00:00",
+      "description": "A pure exported wrapper can accept a captured producer at a proven call site. Check the alias count, a pure invocation between retries and independent repeated runs. Call the public wrapper directly from Elixir with a zero-argument producer. Keep rejection cases for an alias, a direct extra use and nested callback capture under both visibilities.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Test the supported exported callback convention separately from unsafe escapes",
+      "updated_at": "2026-12-23T20:48:45.237377225+00:00"
     },
     "0e8d9f7d-98bf-43b0-8dca-7971fbd98efb": {
       "author": "Codex",
@@ -21157,6 +21190,20 @@
       "status": "completed",
       "title": "One-pass pair lookups agree with Plug 1.18.1",
       "updated_at": "2026-12-19T23:40:04.538441583+00:00"
+    },
+    "9537aa6a-f767-486f-ad42-65fe742b4cf9": {
+      "author": "Codex",
+      "change_id": "9537aa6a-f767-486f-ad42-65fe742b4cf9",
+      "created_at": "2026-12-23T20:48:45.874490353+00:00",
+      "description": "The shared run passed 91 interpreter/Elixir cases, two host-specific and one IR-only case. The only failing Rust test wrongly rejected supported exported producers. After separating it, the remaining eight functional tests and eight unit tests passed. Both fresh package rebuilds also verified sixteen additional generated modules and all 362 Plug exports.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "087b3c55e203e6ee821f4c1cbf7cd48e0c4e1be9"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Strict shared matrix passes with network enabled and both callback boundaries verified",
+      "updated_at": "2026-12-23T20:48:46.363281812+00:00"
     },
     "956ddc26-fc8e-443e-a525-8f9126c52652": {
       "author": "Codex",
