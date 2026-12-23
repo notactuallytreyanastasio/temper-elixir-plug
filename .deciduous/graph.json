@@ -10940,6 +10940,16 @@
       "to_change_id": "a47754b3-e5bc-4b57-a696-0c0575c5a578",
       "weight": 1.0
     },
+    "ecf12e9d8c1269e2f0d3": {
+      "author": "Codex",
+      "created_at": "2026-12-23T20:35:39.467989664+00:00",
+      "edge_id": "ecf12e9d8c1269e2f0d3",
+      "edge_type": "leads_to",
+      "from_change_id": "b02a5ebc-c451-42f1-985d-3d4e37d0fb76",
+      "rationale": "Verify the source module before counting either profile",
+      "to_change_id": "f5ed921a-472c-4069-8cc1-af46b6a3530d",
+      "weight": 1.0
+    },
     "ed76bc9ac2df866ef4d7": {
       "author": "Codex",
       "created_at": "2026-12-20T19:20:02.521520283+00:00",
@@ -22768,9 +22778,9 @@
         "branch": "elixir-backend"
       },
       "node_type": "revisit",
-      "status": "pending",
+      "status": "completed",
       "title": "Run fresh order tests with isolated host and native dependency paths",
-      "updated_at": "2026-12-21T08:39:50.704945624+00:00"
+      "updated_at": "2026-12-23T20:35:39.736332883+00:00"
     },
     "b0431ff5-e441-40be-9b49-960c97f60a51": {
       "author": "Codex",
@@ -26975,6 +26985,20 @@
       "status": "completed",
       "title": "Keep Task ownership native and control optional push behavior in Temper",
       "updated_at": "2026-12-20T10:53:32.053759364+00:00"
+    },
+    "f5ed921a-472c-4069-8cc1-af46b6a3530d": {
+      "author": "Codex",
+      "change_id": "f5ed921a-472c-4069-8cc1-af46b6a3530d",
+      "created_at": "2026-12-23T20:35:39.097517901+00:00",
+      "description": "Excluded stale consumer BEAMs by selecting dependency paths individually. Each VM asserted the fresh main.ex compile path and write_export_chunks/5. Both ran 8 portable and 7 actor tests successfully. The complete host Mix build passed 410 checks and the refreshed import inventory passed independently. Host direct imports fell to 13 because exception modules are selected dynamically.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "346e97595f8770f5d3174f1bd357791c85f5d0ca"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Isolated host and native orders pass all 15 tests each with verified source paths",
+      "updated_at": "2026-12-23T20:35:39.920424989+00:00"
     },
     "f5f7b40b-f33f-493a-b31d-200926a6a60d": {
       "author": "Codex",
