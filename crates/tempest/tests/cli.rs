@@ -5415,7 +5415,7 @@ fn elixir_actor_text_is_validated_before_registration_and_dispatch() {
         (
             "events.temper",
             r#"
-let queued = new JobStatus("orders/☕", "", "queued");
+let queued = new JobStatus("orders/☕", null, "queued");
 let ignored = queued.handle(new Ready("other", "wrong"));
 let ready = ignored.handle(new Ready("orders/☕", "π.bin"));
 let done = ready.handle(new Finish("orders/☕", true));
@@ -5466,6 +5466,77 @@ console.log("${replay.key} ${replay.filename}");
             String::from_utf8_lossy(&result.stderr)
         );
     });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_actor_nullable_scalars_preserve_nil_and_validate_present_values() {
+    let source = r#"
+export interface ElixirActor {}
+export sealed interface Event {}
+export class Replace(public count: Int?, public size: Int64?, public ok: Boolean?, public label: String?) extends Event {}
+export class Read() extends Event {}
+export class Record(public count: Int?, public size: Int64?, public ok: Boolean?, public label: String?) extends ElixirActor {
+  public handle(event: Event): Record {
+    if (event is Replace) {
+      new Record(event.count, event.size, event.ok, event.label)
+    } else { this }
+  }
+}
+"#;
+    let check = r#"
+alias Temper.A.{Read, Record, Replace}
+alias Record.Actor
+empty = Record.new(nil, nil, nil, nil)
+{pid, token} = owner = Actor.start(empty)
+^empty = Actor.await(Actor.request(owner, Read.new()))
+for {count, size} <- [{-2147483648, 9223372036854775807}, {2147483647, -9223372036854775808}] do
+  expected = Record.new(count, size, false, "")
+  ^expected = Actor.await(Actor.request(owner, Replace.new(count, size, false, "")))
+end
+partial = Record.new(0, nil, true, "π")
+^partial = Actor.await(Actor.request(owner, Replace.new(0, nil, true, "π")))
+for invalid <- [Replace.new(2147483648, nil, nil, nil),
+                Replace.new(nil, -9223372036854775809, nil, nil),
+                Replace.new(nil, nil, 0, nil),
+                Replace.new(nil, nil, nil, :bad),
+                Replace.new(nil, nil, nil, <<255>>)] do
+  {:error, :rejected} = GenServer.call(pid, {token, invalid})
+  try do
+    Actor.request(owner, invalid)
+    raise "accepted invalid message"
+  rescue
+    e in [ArgumentError, FunctionClauseError] ->
+      true = e.__struct__ == if(is_binary(invalid.label), do: ArgumentError, else: FunctionClauseError)
+  end
+  ^partial = Actor.await(Actor.request(owner, Read.new()))
+end
+^empty = Actor.await(Actor.request(owner, Replace.new(nil, nil, nil, nil)))
+:closed = Actor.await(Actor.close(owner))
+"#;
+    with_library(
+        "elixir-nullable-actors",
+        &[("actors.temper", source)],
+        |dir| {
+            let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+            assert_eq!(code, 0, "{out}{err}");
+            let Some(elixir) = temper_be_testkit::tool("ELIXIR", "elixir") else {
+                return;
+            };
+            let result = Command::new(elixir)
+                .arg("-r")
+                .arg(Path::new(dir).join("temper.out/elixir/a/lib/main.ex"))
+                .arg("-e")
+                .arg(check)
+                .output()
+                .unwrap();
+            assert!(
+                result.status.success(),
+                "{}",
+                String::from_utf8_lossy(&result.stderr)
+            );
+        },
+    );
 }
 
 #[cfg(feature = "elixir")]

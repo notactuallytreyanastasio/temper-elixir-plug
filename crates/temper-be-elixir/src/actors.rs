@@ -9,22 +9,17 @@ use temper_tmpl::{
 struct Shape {
     pattern: String,
     guard: String,
-    text: Vec<String>,
+    text_checks: Vec<String>,
 }
 
 impl Shape {
     // is_binary/1 narrows the type in guards. String.valid?/1 is only
     // available in the body and must run before any mailbox side effects.
     fn validated(&self, body: String, failure: &str) -> String {
-        if self.text.is_empty() {
+        if self.text_checks.is_empty() {
             return indent(&body);
         }
-        let valid = self
-            .text
-            .iter()
-            .map(|var| format!("Elixir.String.valid?({var})"))
-            .collect::<Vec<_>>()
-            .join(" and ");
+        let valid = self.text_checks.join(" and ");
         indent(&format!(
             "if {valid} do\n{}\nelse\n{}\nend",
             indent(&body),
@@ -77,7 +72,7 @@ impl Generator<'_> {
         }
         let mut fields = vec![];
         let mut guards = vec![];
-        let mut text = vec![];
+        let mut text_checks = vec![];
         for &item in self.p.nodes.list(members) {
             let Node::Field { decl } = self.p.nodes.get(item) else {
                 continue;
@@ -101,25 +96,38 @@ impl Generator<'_> {
                 var.insert_str(0, "field_");
             }
             fields.push(format!("{}: {var}", self.names.get(decl)));
-            guards.push(match self.p.decls.get(decl).ty {
+            let ty = self.p.decls.get(decl).ty;
+            let (scalar, nullable) = match self.p.types.get(ty) {
+                temper_tmpl::TypeData::Nullable(inner) => (inner, true),
+                _ => (ty, false),
+            };
+            let validate = |check: String| {
+                if nullable {
+                    format!("(is_nil({var}) or ({check}))")
+                } else {
+                    check
+                }
+            };
+            guards.push(validate(match scalar {
                 TypeId::INT32 => format!("is_integer({var}) and {var} in -2147483648..2147483647"),
                 TypeId::INT64 => format!(
                     "is_integer({var}) and {var} in -9223372036854775808..9223372036854775807"
                 ),
                 TypeId::BOOLEAN => format!("is_boolean({var})"),
                 TypeId::STRING => {
-                    text.push(var.clone());
+                    text_checks.push(validate(format!("Elixir.String.valid?({var})")));
                     format!("is_binary({var})")
                 }
                 _ => {
-                    return Err(
-                        self.unsupported(item, "actor field outside Int, Int64, Boolean or String")
-                    );
+                    return Err(self.unsupported(
+                        item,
+                        "actor field outside Int, Int64, Boolean, String or their nullable forms",
+                    ));
                 }
-            });
+            }));
         }
         Ok(Shape {
-            text,
+            text_checks,
             pattern: format!("%{}{{{}}}", self.names.get(class), fields.join(", ")),
             guard: if guards.is_empty() {
                 String::new()
