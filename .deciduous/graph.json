@@ -2870,6 +2870,16 @@
       "to_change_id": "7a9ed61a-2914-4230-b51f-e58f6697cb2b",
       "weight": 1.0
     },
+    "3b23e5916477924eae4b": {
+      "author": "Codex",
+      "created_at": "2026-12-23T23:31:15.098262442+00:00",
+      "edge_id": "3b23e5916477924eae4b",
+      "edge_type": "leads_to",
+      "from_change_id": "2945362b-3e9a-48b5-b6e9-5a0ccebd761e",
+      "rationale": "Check observable values before and after fetch and enforce the callback contract.",
+      "to_change_id": "fb8a9e68-06e1-43d5-ae24-c4f0fa11276c",
+      "weight": 1.0
+    },
     "3b5a67ba3d108a363b46": {
       "author": "Codex",
       "created_at": "2026-12-20T08:59:30.222270814+00:00",
@@ -7760,6 +7770,16 @@
       "to_change_id": "f48c5499-f305-4c94-b7e7-9038b8713695",
       "weight": 1.0
     },
+    "9f62a4870d4e14041748": {
+      "author": "Codex",
+      "created_at": "2026-12-23T23:29:08.127000741+00:00",
+      "edge_id": "9f62a4870d4e14041748",
+      "edge_type": "leads_to",
+      "from_change_id": "bfb5223d-9309-478c-b9ad-e1bad7e35bb6",
+      "rationale": "Extend the wire policy to cover the lifecycle of visible cookies.",
+      "to_change_id": "2945362b-3e9a-48b5-b6e9-5a0ccebd761e",
+      "weight": 1.0
+    },
     "a005d86b00d71b76bd57": {
       "author": "Codex",
       "created_at": "2026-12-20T19:45:29.391411745+00:00",
@@ -11550,6 +11570,16 @@
       "to_change_id": "f5ed921a-472c-4069-8cc1-af46b6a3530d",
       "weight": 1.0
     },
+    "ecf9cccdde42beca4506": {
+      "author": "Codex",
+      "created_at": "2026-12-23T23:33:18.698429402+00:00",
+      "edge_id": "ecf9cccdde42beca4506",
+      "edge_type": "leads_to",
+      "from_change_id": "fb8a9e68-06e1-43d5-ae24-c4f0fa11276c",
+      "rationale": "Verify the generated policy under the real Plug module names and without host dependencies.",
+      "to_change_id": "78a589b0-f8ae-4305-a827-1a5a09a7d6c8",
+      "weight": 1.0
+    },
     "ed76bc9ac2df866ef4d7": {
       "author": "Codex",
       "created_at": "2026-12-20T19:20:02.521520283+00:00",
@@ -14979,6 +15009,20 @@
       "status": "completed",
       "title": "Verify order pipeline behavior after ambiguous acknowledgement and explicit client retry",
       "updated_at": "2026-12-21T02:36:42.441431671+00:00"
+    },
+    "2945362b-3e9a-48b5-b6e9-5a0ccebd761e": {
+      "author": "Codex",
+      "change_id": "2945362b-3e9a-48b5-b6e9-5a0ccebd761e",
+      "created_at": "2026-12-23T23:29:07.546553880+00:00",
+      "description": "The generic Temper policy builds the response first and checks writability before invoking the cookie loader. A missing result means already sent. A missing visible map keeps the host marker untouched. A separate deletion flag lets nil and false survive as signed payloads. Static checks enforce independent types for attributes and visible payloads, plus both nullable result positions. Keep older manifests compatible.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "6007befbe155febcc74026f370ad8837807e8b81"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Carry separate response attributes and visible values through lazy cookie updates",
+      "updated_at": "2026-12-23T23:29:07.546553880+00:00"
     },
     "2956eb96-13cd-4dbc-82a8-f748f43fe986": {
       "author": "Codex",
@@ -20214,6 +20258,20 @@
       "status": "pending",
       "title": "Distinguish a repaired callback chain from retrying the original request",
       "updated_at": "2026-12-21T04:04:06.875844651+00:00"
+    },
+    "78a589b0-f8ae-4305-a827-1a5a09a7d6c8": {
+      "author": "Codex",
+      "change_id": "78a589b0-f8ae-4305-a827-1a5a09a7d6c8",
+      "created_at": "2026-12-23T23:33:18.345901656+00:00",
+      "description": "436 host and 230 native Mix tests passed with warnings treated as errors. Eleven tests passed without upstream Plug. The replacement matched 362 exports in 60 modules and passed six Cowboy checks. Reference, host, native, and replacement each passed 565 tests and 76 doctests on Plug 1.18.1.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "19a4b31293b897c9d9604d319e185d1766661c7b"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Fresh Plug replacement passes Cowboy and the pinned upstream tests after cookie updates",
+      "updated_at": "2026-12-23T23:33:19.000337127+00:00"
     },
     "78b442a7-61a7-46bf-8c51-512e2aea619e": {
       "author": "Codex",
@@ -28781,6 +28839,20 @@
       "status": "completed",
       "title": "All 480 negotiated responses agree across 12 Cowboy connections",
       "updated_at": "2026-12-20T22:44:28.097058930+00:00"
+    },
+    "fb8a9e68-06e1-43d5-ae24-c4f0fa11276c": {
+      "author": "Codex",
+      "change_id": "fb8a9e68-06e1-43d5-ae24-c4f0fa11276c",
+      "created_at": "2026-12-23T23:31:14.778991497+00:00",
+      "description": "All 199 portable cases passed on each backend and 216 local comparisons passed. Added checks for pending write-delete-replace sequences and original request preservation for signed and encrypted nil and false. The CLI accepted all four optional policy combinations and rejected incorrect loader, attribute and nullable result types. Formatting and strict Clippy passed.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "b98ec87b058cb9c692e06516d41c0da82fb1da4c"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Cookie lifecycle matches Plug for fetched, unfetched and sent connections",
+      "updated_at": "2026-12-23T23:31:15.432318873+00:00"
     },
     "fbe05716-0aee-4a38-adb7-ac92c0974001": {
       "author": "Codex",

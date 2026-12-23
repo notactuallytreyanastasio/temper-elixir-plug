@@ -259,7 +259,7 @@ It checks SHA-256 digests of nine Hex archives, Rebar3 and the upstream
 source archive, runs a [registry check](#signed-hex-registry),
 compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
-loads the compiled middleware application and runs its 198 generated tests
+loads the compiled middleware application and runs its 199 generated tests
 plus five [connected order client checks](order_client_cases.exs),
 eight [response delivery checks](order_delivery_cases.exs),
 two [idempotency key checks](key_policy_cases.exs),
@@ -449,7 +449,7 @@ still run concurrently.
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
 Each target runs the same 565 tests and 76 doctests. These are separate
-from the 214 local comparisons.
+from the 216 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
 `Plug.Conn.Query.decode_pair/2` directly. The
@@ -3936,7 +3936,7 @@ default to `true` when Plug's configuration is absent.
 | Plug.MethodOverride | methodOverride | Extract a binary _method from fetched body parameters |
 | Plug.Conn.register_before_send | registerBeforeSend | Prepend a unary callback to the private list |
 | Plug.Conn callback phase | sendResponse, runCallbacks, responseStateError | Reduce over the connection and check the final state before delivery |
-| Plug.Conn.put_resp_cookie/3,4 and delete_resp_cookie/2,3 | cookieWire, cookieOptions | Select and validate the write in Temper, invoke Plug.Crypto when selected and update the connection |
+| Plug.Conn.put_resp_cookie/3,4 and delete_resp_cookie/2,3 | cookieWire, cookieOptions, updateCookies | Select and validate the write in Temper, invoke Plug.Crypto when selected and update the connection |
 | Plug.Conn session operations | setEntry, removeEntry, storeSession, sessionAction | Normalize keys, fetch once, check connection state and retain opaque values |
 | Plug.Session.Store.get/1 | resolveStore | Convert configuration atoms to names and expand shorthand under Plug.Session |
 | Plug.Session.COOKIE | readStoredCookie, writeStoredCookie | Authenticate profiles in order, serialize terms and call Plug.Crypto |
@@ -6050,12 +6050,31 @@ before passing opaque host values into generated code.
   | No | Yes | Encrypt the original term with Plug.Crypto |
   | Yes | Yes | Reject the conflicting options before any codec runs |
 
+  The optional `update` field selects [updateCookies](src/cookies.temper)
+  for writes and deletions. It can be enabled independently of `wire`.
+  The compiler checks two separate type parameters for response attributes
+  and visible values. The loader returns the visible map. The generated
+  result distinguishes three outcomes.
+
+  | Generated result | Connection effect |
+  | --- | --- |
+  | `nil` | Raise `AlreadySentError` without invoking the loader |
+  | `{response, nil}` | Store the response and preserve the unfetched marker |
+  | `{response, cookies}` | Replace both maps and preserve the original request cookies |
+
+  A fetched jar exposes the original term immediately. A signed or
+  encrypted `nil` or `false` still has a key. Only an explicit deletion
+  removes that key. Before the first fetch, writes and deletions change
+  only the response map. The next fetch overlays its latest entries on
+  the request headers.
+
   Local tests compare 512 writes and deletions across schemes, states
   and options. The [flag tests](compare.exs) also cover repeated keys,
   malformed flags, non-UTF-8 bytes and errors after a response was sent.
   Signed and encrypted values are read in both directions between Plug
   and generated code. The [upstream runner](upstream.exs) checks the
-  compiled connection imports `Temper.Middleware.cookie_wire/7`.
+  compiled connection imports `Temper.Middleware.cookie_wire/7` and
+  `Temper.Middleware.update_cookies/8`.
 * `binary_map` exposes a Temper function of type
   `String → Map<String, String>` under a checked host name. The cookie
   decoder folds semicolon-separated segments into a map, retaining the
