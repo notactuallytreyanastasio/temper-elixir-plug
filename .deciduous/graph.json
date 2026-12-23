@@ -7750,6 +7750,16 @@
       "to_change_id": "5f73032f-eb3c-43e8-9ffe-fbab9a760ac9",
       "weight": 1.0
     },
+    "a7d0042b0fd3f61aa1a1": {
+      "author": "Codex",
+      "created_at": "2026-12-23T20:40:00.893472379+00:00",
+      "edge_id": "a7d0042b0fd3f61aa1a1",
+      "edge_type": "leads_to",
+      "from_change_id": "f5ed921a-472c-4069-8cc1-af46b6a3530d",
+      "rationale": "Verify the same actor and order behavior in full Mix applications",
+      "to_change_id": "0f85878c-f98c-42c1-894a-83df53b0e3b5",
+      "weight": 1.0
+    },
     "a7f7110f0069a0650675": {
       "author": "Codex",
       "created_at": "2026-12-20T22:55:29.422088601+00:00",
@@ -12571,6 +12581,20 @@
       "status": "completed",
       "title": "Separate halt from response lifecycle guards and inline only complete literal bodies",
       "updated_at": "2026-12-19T23:46:06.395198514+00:00"
+    },
+    "0f85878c-f98c-42c1-894a-83df53b0e3b5": {
+      "author": "Codex",
+      "change_id": "0f85878c-f98c-42c1-894a-83df53b0e3b5",
+      "created_at": "2026-12-23T20:40:00.668211018+00:00",
+      "description": "Host 410, native 213 and isolated 10 tests passed. The replacement passed 565 upstream tests and 76 doctests and its production client passed 24 tests. Native inventory reports all 362 exports on 60 modules. This is behavioral evidence, not a claim that all adapters are retired.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "2a858c2b660cb5aaf7a332b7d8daf6fb5c36c32d"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Fresh Plug Mix consumers and the replacement pass the expanded integration checks",
+      "updated_at": "2026-12-23T20:40:01.160281289+00:00"
     },
     "0fd5cc11-c75d-4fc0-b3e9-622e6192f7b4": {
       "author": "Codex",
