@@ -252,7 +252,7 @@ jobs:
           TEMPER_ELIXIR_NET: "1"
           TEMPER_ELIXIR_MIX: "1"
         run: |
-          cargo test --locked -p temper-be-elixir -- --nocapture
+          sh crates/temper-be-elixir/tests/conformance.sh
           cargo build --locked -p tempest
           examples=crates/temper-be-elixir/examples
           TEMPER="$PWD/target/debug/temper" python3 crates/temper-be-elixir/tests/binary_entry.py

@@ -40,12 +40,15 @@ The [shared case matrix](tests/conformance.tsv) records the first unsupported
 operation for each gap. A `pass` requires both Elixir and the interpreter to
 match the expected log and exit status. `pass (host-specific)` checks both
 runs against their own declared logs. `pass (IR only)` checks a compiler
-IR fixture against its expected output. Run the full inventory with
-`TEMPER_REQUIRE_CHECKERS=1 TEMPER_ELIXIR_NET=1 TEMPER_ELIXIR_MIX=1 cargo test -p temper-be-elixir --test functional -- --nocapture`.
-Without loopback access, omit `TEMPER_ELIXIR_NET` to defer the two
-HTTP fixtures. The interpreter uses ureq 3.1.2, which ignores `NO_PROXY`.
-Run these tests in an environment with direct access to the local test
-server. Runtime mismatches always fail the test.
+IR fixture against its expected output. Run the full inventory from the repository root with
+`sh crates/temper-be-elixir/tests/conformance.sh`.
+
+The runner compiles with your usual Cargo network settings. It then runs
+the tests offline with HTTP proxy variables removed from the child process.
+The two HTTP fixtures use loopback and the interpreter’s ureq 3.1.2 ignores
+`NO_PROXY`. The runner also checks the sibling Mix project. If loopback is
+unavailable, `cargo test -p temper-be-elixir --test functional` defers the
+two network cases and skips the extra Mix check.
 
 ## Mix projects
 

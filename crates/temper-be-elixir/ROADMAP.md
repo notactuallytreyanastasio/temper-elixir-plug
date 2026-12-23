@@ -386,7 +386,7 @@ instance members separately.
 ```sh
 cargo build -p tempest
 cargo test -p tempest --test cli
-TEMPER_REQUIRE_CHECKERS=1 TEMPER_ELIXIR_NET=1 TEMPER_ELIXIR_MIX=1 cargo test -p temper-be-elixir -- --nocapture
+sh crates/temper-be-elixir/tests/conformance.sh
 cargo clippy -p temper-be-elixir --all-targets --no-deps -- -D warnings
 examples=crates/temper-be-elixir/examples
 python3 crates/temper-be-elixir/tests/net_helpers_test.py
