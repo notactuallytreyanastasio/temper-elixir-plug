@@ -70,6 +70,33 @@ The telemetry binding also declares `{:telemetry, "~> 1.0"}`. The
 [Plug smoke test](examples/plug/mix_smoke.sh) exercises a separate
 consumer. Elixir 1.18 and OTP 27 are the tested baseline.
 
+### Hex packages
+
+To supply package metadata, put `elixir.package.json` beside the library's
+`config.temper.md`. The compiler includes the description and package options
+in `mix.exs`. Without the file the compiler leaves those options out.
+The [local registry test](examples/plug/hex_registry.py) uses temporary values.
+
+```json
+{
+  "description": "Local installation test",
+  "licenses": ["LicenseRef-LocalTest"],
+  "links": {"Test": "https://example.invalid"}
+}
+```
+
+Use the library's actual licenses and links for distribution. All three
+fields are required and must be nonempty. The compiler escapes text as
+Elixir strings, sorts link labels and rejects unknown fields. Hex checks
+the resulting package. The library configuration still supplies the
+version, and the compiler selects the application name and dependencies.
+
+Run `mix hex.build` from the generated Mix directory to create a local
+archive. Review the file list and license notices before distribution.
+The [signed registry test](examples/plug/README.md#signed-hex-registry)
+checks a single library with Hex dependencies. A sibling Temper library
+referenced by a local path still needs a distribution strategy.
+
 ## Connected functions
 
 A top-level Temper function can call an Elixir library. Put a single

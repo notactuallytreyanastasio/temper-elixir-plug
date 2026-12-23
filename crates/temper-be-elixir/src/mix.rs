@@ -1,4 +1,4 @@
-//! A generated library can be compiled standalone or consumed as a Mix path dependency.
+//! Generate a Mix project with optional Hex metadata.
 use crate::translate::string;
 use temper_tmpl::{
     naming,
@@ -7,12 +7,21 @@ use temper_tmpl::{
 
 pub fn project(
     alias: &str,
-    version: &str,
+    program: &temper_tmpl::Program,
     host: Option<&crate::bindings::HostModule>,
     late_protocols: bool,
     network: bool,
     libraries: &[crate::libraries::Library],
-) -> String {
+) -> Result<String, String> {
+    let metadata = program
+        .host
+        .files
+        .iter()
+        .find(|file| file.path == "elixir.package.json")
+        .map(|file| package_metadata(&file.text).map_err(|err| format!("{}: {err}", file.path)))
+        .transpose()?
+        .unwrap_or_default();
+    let version = program.library.version.as_str();
     // The validated module alias is ASCII. Prefix applications to avoid
     // shadowing host applications such as :plug, :mix or :logger.
     let library = alias.strip_prefix("Temper.").unwrap();
@@ -84,7 +93,7 @@ pub fn project(
     } else {
         ""
     };
-    format!(
+    Ok(format!(
         r#"defmodule TemperMix.{library} do
   use Mix.Project
 
@@ -93,14 +102,53 @@ pub fn project(
       app: :{app},
       version: {version},
       elixir: "~> 1.18",
-{consolidation}      deps: {deps}
+{metadata}{consolidation}      deps: {deps}
     ]
   end
 
   def application, do: [extra_applications: {applications}{startup}{env}]
 end
 "#
-    )
+    ))
+}
+
+fn package_metadata(text: &str) -> Result<String, String> {
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Package {
+        description: String,
+        licenses: Vec<String>,
+        links: std::collections::BTreeMap<String, String>,
+    }
+
+    let package: Package = serde_json::from_str(text).map_err(|err| err.to_string())?;
+    if package.description.trim().is_empty()
+        || package.licenses.is_empty()
+        || package.licenses.iter().any(|s| s.trim().is_empty())
+        || package.links.is_empty()
+        || package
+            .links
+            .iter()
+            .any(|(key, url)| key.trim().is_empty() || url.trim().is_empty())
+    {
+        return Err("expected a description, licenses and links with nonempty strings".into());
+    }
+    let description = string(&package.description);
+    let licenses = package
+        .licenses
+        .iter()
+        .map(|s| string(s))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let links = package
+        .links
+        .iter()
+        .map(|(label, url)| format!("{} => {}", string(label), string(url)))
+        .collect::<Vec<_>>()
+        .join(", ");
+    Ok(format!(
+        "      description: {description},\n      package: [licenses: [{licenses}], links: %{{{links}}}],\n"
+    ))
 }
 
 fn application_module(alias: &str, host: &crate::bindings::HostModule) -> String {
@@ -136,4 +184,39 @@ pub fn application(alias: &str, host: &crate::bindings::HostModule) -> String {
 end
 "#
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::package_metadata;
+
+    #[test]
+    fn hex_metadata_escapes_elixir_strings_and_orders_links() {
+        let actual = package_metadata(
+            r##"{"description":"#{literal}\n\"demo\"","licenses":["A","B"],
+                "links":{"Z":"https://z.invalid","A":"https://a.invalid/#here"}}"##,
+        )
+        .unwrap();
+        assert_eq!(
+            actual,
+            r#"      description: "\#{literal}\n\"demo\"",
+      package: [licenses: ["A", "B"], links: %{"A" => "https://a.invalid/\#here", "Z" => "https://z.invalid"}],
+"#
+        );
+    }
+
+    #[test]
+    fn hex_metadata_requires_explicit_fields_and_disallows_project_overrides() {
+        for invalid in [
+            r#"{"description":"ok","licenses":["A"]}"#,
+            r#"{"description":" ","licenses":["A"],"links":{"A":"url"}}"#,
+            r#"{"description":"ok","licenses":[],"links":{"A":"url"}}"#,
+            r#"{"description":"ok","licenses":[" "],"links":{"A":"url"}}"#,
+            r#"{"description":"ok","licenses":["A"],"links":{}}"#,
+            r#"{"description":"ok","licenses":["A"],"links":{"A":""}}"#,
+            r#"{"description":"ok","licenses":["A"],"links":{"A":"url"},"app":"other"}"#,
+        ] {
+            assert!(package_metadata(invalid).is_err(), "{invalid}");
+        }
+    }
 }

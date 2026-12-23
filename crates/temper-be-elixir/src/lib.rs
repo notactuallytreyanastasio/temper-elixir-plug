@@ -263,7 +263,7 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
                 path: format!("{name}/mix.exs"),
                 text: mix::project(
                     &alias,
-                    &p.library.version,
+                    &p,
                     host.as_ref(),
                     generator.extends_protocol_in_tests(),
                     network
@@ -272,7 +272,7 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
                             .borrow()
                             .contains(include_str!("net.ex").trim_end()),
                     &imports.libraries,
-                ),
+                )?,
             },
             OutFile {
                 path: format!("{name}/test/test_helper.exs"),
