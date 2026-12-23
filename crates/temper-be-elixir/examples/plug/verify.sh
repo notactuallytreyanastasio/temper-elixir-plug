@@ -39,6 +39,19 @@ export let wrongCookieValues<V, R>(
 ): Map<String, V> { cookies }
 EOF
 expect_rejection 'a string-only cookie payload callback' 'expected a cookie fold'
+# An identical callback signature cannot justify skipping or reordering errors.
+sed '/"configure":.*"sslCiphers"/s/"steps": "runSteps"/"steps": "uncheckedFiles"/' src/elixir.bindings.json \
+    > "$work/bad-consumer/src/elixir.bindings.json"
+cat > "$work/bad-consumer/src/wrong.temper" <<'EOF'
+export let uncheckedFiles<T, S>(
+  initial: T, steps: List<S>, halted: fn (T): Boolean, invoke: fn (T, S): T,
+): T {
+  var current = initial;
+  for (let step of steps) { current = invoke(current, step); }
+  current
+}
+EOF
+expect_rejection 'a credential loop that ignores errors' 'expected ordered SSL steps with early termination'
 # Exercise standalone bindings before adding Plug to the code path.
 mkdir -p "$work/scanner/src"
 cp src/csrf.temper src/multipart_content.temper src/multipart_builder.temper src/multipart_body.temper src/multipart_headers.temper "$work/scanner/src/"

@@ -63,6 +63,29 @@ defmodule Consumer.SSLHandshakeTest do
   end
 
   @tag :tmp_dir
+  test "file traversal stops on the first error across keys and credential pairs", %{tmp_dir: dir} do
+    key = Path.join(dir, "missing.key")
+    cert = Path.join(dir, "missing.pem")
+    invalid = %{keyfile: key, certfile: cert}
+    entries = [%{}, invalid, :never_read]
+    lazy = Stream.map(entries, fn
+      :never_read -> flunk("requested a credential after an earlier error")
+      entry -> entry
+    end)
+
+    for {options, first} <- [
+          {[certfile: cert, keyfile: key], key},
+          {[certs_keys: entries], key},
+          {[certs_keys: lazy], key},
+          {[certs_keys: entries, certfile: cert], cert}
+        ] do
+      assert {:error, message} = Plug.SSL.configure(options)
+      assert message =~ first
+      assert {:error, ^message} = Temper.Plug.SSL.configure(options)
+    end
+  end
+
+  @tag :tmp_dir
   test "PEM paths supply direct and nested credentials", %{tmp_dir: dir} = local do
     files = write_identity(dir, local.credentials)
 
