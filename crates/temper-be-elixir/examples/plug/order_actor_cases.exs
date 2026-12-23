@@ -86,8 +86,18 @@ defmodule Consumer.JobActorTest do
     :ok = :sys.suspend(pid)
     pending = Actor.request(sender, Ready.new(key, "stale.bin"))
 
-    :ok = Supervisor.stop(ActorSystem.Names, :shutdown)
-    assert {:error, :shutdown} = Actor.await(pending)
+    # Keep the worker supervisor running while its registry is absent.
+    :ok = :sys.suspend(ActorSystem)
+
+    try do
+      :ok = Supervisor.stop(ActorSystem.Names, :shutdown)
+      assert {:error, :shutdown} = Actor.await(pending)
+      assert {:error, :not_started} = Actor.lookup(key)
+      assert {:error, :not_started} = Actor.start_named(key, initial)
+    after
+      :ok = :sys.resume(ActorSystem)
+    end
+
     # Wait for the parent to finish replacing both supervised children.
     assert length(Supervisor.which_children(ActorSystem)) == 2
     assert :error = Actor.lookup(key)
@@ -96,6 +106,39 @@ defmodule Consumer.JobActorTest do
     assert {:error, :noproc} = Actor.await(Actor.request(sender, Finish.new(key, true)))
     assert ^initial = Actor.await(Actor.request(replacement, Snapshot.new()))
     assert ^initial = Actor.await(Actor.request(local, Snapshot.new()))
+    assert :closed = Actor.await(Actor.close(replacement))
+    assert :closed = Actor.await(Actor.close(local))
+  end
+
+  test "a crashed registry partition rejects claims during recovery without leaking OTP errors" do
+    key = "jobs/partition"
+    initial = JobStatus.new(key, nil, "queued")
+    local = Actor.start(initial)
+    {:ok, {pid, _} = owner} = Actor.start_named(key, initial)
+    {:ok, sender} = Actor.lookup(key)
+    :ok = :sys.suspend(pid)
+    pending = Actor.request(sender, Ready.new(key, "lost.bin"))
+
+    [{_, partition, :worker, _}] = Supervisor.which_children(ActorSystem.Names)
+    # Keep the registry alive but unable to replace the failed partition.
+    :ok = :sys.suspend(ActorSystem.Names)
+
+    try do
+      Process.exit(partition, :kill)
+      assert {:error, :killed} = Actor.await(pending)
+      assert :error = Actor.lookup(key)
+      assert {:error, :not_started} = Actor.start_named(key, initial)
+      assert ^initial = Actor.await(Actor.request(local, Snapshot.new()))
+    after
+      :ok = :sys.resume(ActorSystem.Names)
+    end
+
+    [{_, new_partition, :worker, _}] = Supervisor.which_children(ActorSystem.Names)
+    refute new_partition == partition
+    {:ok, replacement} = Actor.start_named(key, initial)
+    assert {:error, :noproc} = Actor.await(Actor.cancel(owner))
+    assert {:error, :noproc} = Actor.await(Actor.request(sender, Snapshot.new()))
+    assert ^initial = Actor.await(Actor.request(replacement, Snapshot.new()))
     assert :closed = Actor.await(Actor.close(replacement))
     assert :closed = Actor.await(Actor.close(local))
   end
