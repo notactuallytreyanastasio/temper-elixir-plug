@@ -3221,6 +3221,33 @@ defmodule PlugParityTest do
     end
   end
 
+  test "verified falsey cookies survive overlays and repeated reads use the request token" do
+    base = %{conn(:get, "/") | secret_key_base: String.duplicate("test", 16)}
+
+    for {write, read} <- [sign: :signed, encrypt: :encrypted],
+        value <- [nil, false, {:ok, <<0, 255>>}] do
+      wire = Plug.Conn.put_resp_cookie(base, "x", value, [{write, true}]).resp_cookies["x"].value
+      input = %{
+        base
+        | req_headers: [{"cookie", "x=" <> wire <> ";bad=invalid"}],
+          resp_cookies: %{"x" => %{value: "overlay"}, "missing" => %{value: "keep"},
+                          "bad" => %{value: "remove"}}
+      }
+
+      opts = [{read, ["missing", "bad", "x", "x"]}]
+      actual = Temper.Plug.Conn.fetch_cookies(input, opts)
+      assert actual === Plug.Conn.fetch_cookies(input, opts)
+      assert actual.cookies === %{"x" => value, "missing" => "keep"}
+      assert actual.req_cookies === %{"x" => wire, "bad" => "invalid"}
+      assert Temper.Plug.Conn.fetch_cookies(actual, opts) === actual
+
+      both = [signed: "x", encrypted: "x"]
+      result = Temper.Plug.Conn.fetch_cookies(input, both)
+      assert result === Plug.Conn.fetch_cookies(input, both)
+      assert Map.has_key?(result.cookies, "x") == (read == :encrypted)
+    end
+  end
+
   test "cookie fetching separates header precedence from response overlays" do
     headers = ["", "a=1;a=2;b=keep", "a=;broken", "b=changed;a=3", <<"a=", 255>>]
 
