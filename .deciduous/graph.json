@@ -7500,6 +7500,16 @@
       "to_change_id": "168d4cdb-c245-4fb4-80a6-dde39dd75091",
       "weight": 1.0
     },
+    "a054810677c44c1a6141": {
+      "author": "Codex",
+      "created_at": "2026-12-23T21:21:29.369679532+00:00",
+      "edge_id": "a054810677c44c1a6141",
+      "edge_type": "leads_to",
+      "from_change_id": "3d20036c-06a5-4e86-b20e-ed4f53322e26",
+      "rationale": "Exercise both packaged and local dependency resolution",
+      "to_change_id": "fc5ebc00-47bc-456f-ad29-162a01a45f86",
+      "weight": 1.0
+    },
     "a0647ed2d0417991da1d": {
       "author": "Codex",
       "created_at": "2026-12-21T05:27:01.063009005+00:00",
@@ -10348,6 +10358,16 @@
       "from_change_id": "b6c376c3-bd94-48a4-9bdf-cd9b78c18de6",
       "rationale": "Cowboy is the only absent native module and accounts for all eight missing exports",
       "to_change_id": "17b6a122-4b47-4a74-9481-714758f72fbb",
+      "weight": 1.0
+    },
+    "ded4d391067dc5923c03": {
+      "author": "Codex",
+      "created_at": "2026-12-23T21:21:01.272302335+00:00",
+      "edge_id": "ded4d391067dc5923c03",
+      "edge_type": "leads_to",
+      "from_change_id": "1ddb5816-25e3-4990-9643-337434e6d702",
+      "rationale": "Close the sibling distribution gap while keeping local builds intact",
+      "to_change_id": "3d20036c-06a5-4e86-b20e-ed4f53322e26",
       "weight": 1.0
     },
     "defa1fa59c4ee95c8030": {
@@ -15615,6 +15635,19 @@
       "status": "completed",
       "title": "Use a checked direct fold to preserve Plug map order",
       "updated_at": "2026-12-20T08:53:38.887513669+00:00"
+    },
+    "3d20036c-06a5-4e86-b20e-ed4f53322e26": {
+      "author": "Codex",
+      "change_id": "3d20036c-06a5-4e86-b20e-ed4f53322e26",
+      "created_at": "2026-12-23T21:21:00.903340981+00:00",
+      "description": "An importing library with elixir.package.json gets exact Hex requirements for sibling applications, derived from the version supplied by the build driver. Preserve local Mix path dependencies for ordinary projects. Use the same SemVer spelling and 0.0.0 default on each side.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Use each producer version for packaged sibling imports",
+      "updated_at": "2026-12-23T21:21:00.903340981+00:00"
     },
     "3d7aa7fe-57d7-4d82-9c61-5cafc0292dcb": {
       "author": "Codex",
@@ -27745,6 +27778,20 @@
       "status": "pending",
       "title": "Test multipart ownership using files read after request termination",
       "updated_at": "2026-12-20T19:04:08.551248986+00:00"
+    },
+    "fc5ebc00-47bc-456f-ad29-162a01a45f86": {
+      "author": "Codex",
+      "change_id": "fc5ebc00-47bc-456f-ad29-162a01a45f86",
+      "created_at": "2026-12-23T21:21:29.130742295+00:00",
+      "description": "Hex fetched temper_web_label, its exact temper_middleware 1.2.3 dependency and four upstream archives. All 192 tests passed. After deleting both temporary source trees and stopping the registry the fresh consumer compiled and returned hello &amp; world. All 11 Rust tests passed. Local key-validation 2.1.0 remained a path dependency and accepted one key but rejected duplicates.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "11bbc7826f555bb6c87be893c0f378def5a064f9"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Installed sibling packages serve decoded and escaped responses offline",
+      "updated_at": "2026-12-23T21:21:29.708537080+00:00"
     },
     "fc77006d-ca3b-471f-9dd4-0ba11b07d858": {
       "author": "Codex",
