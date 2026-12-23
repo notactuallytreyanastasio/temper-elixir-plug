@@ -6935,6 +6935,7 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(adapters.contains("Temper.A.invalid_header_value(value)"));
         assert!(adapters.contains("Temper.A.invalid_header_value(cookie)"));
         assert!(adapters.contains("Temper.A.cookie_options("));
+        assert!(adapters.contains("Temper.A.cookie_wire("));
         for method in [
             "put_resp_cookie",
             "delete_resp_cookie",

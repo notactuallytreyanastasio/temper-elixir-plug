@@ -3274,6 +3274,33 @@ defmodule PlugParityTest do
     end
   end
 
+  test "cookie option flags keep Plug's first value and invalid flag errors" do
+    for state <- [:unset, :sent] do
+      input = %{conn(:get, "/") | state: state}
+
+      for opts <- [
+            [sign: false, sign: true],
+            [encrypt: false, encrypt: true],
+            [encrypt: true, encrypt: false, sign: true],
+            [sign: true, sign: false, encrypt: true]
+          ],
+          value <- [<<255, 0>>, {:opaque, 1}] do
+        args = [input, "x", value, opts]
+        assert prepare(Temper.Plug.Conn, :put_resp_cookie, args) ===
+                 prepare(Plug.Conn, :put_resp_cookie, args)
+      end
+
+      for module <- [Plug.Conn, Temper.Plug.Conn],
+          {sign, encrypt} <- [{nil, false}, {true, :yes}, {0, 1}, {false, "false"}] do
+        error = assert_raise CaseClauseError, fn ->
+          module.put_resp_cookie(input, "x", "value", sign: sign, encrypt: encrypt)
+        end
+
+        assert error.term === {sign, encrypt}
+      end
+    end
+  end
+
   test "signed and encrypted writes keep the original term and interoperate in both directions" do
     base = %{conn(:get, "/") | secret_key_base: String.duplicate("test", 16)}
     value = {:term, [nil, false, "test"]}
