@@ -133,7 +133,7 @@ defmodule Consumer.OrderAttachmentTest do
             if orders == Temper.Orders do
               {"x-upload-name", encoded} = List.keyfind(fields, "x-upload-name", 0)
               name = Base.url_decode64!(encoded, padding: false)
-              actor = Actor.start(JobStatus.new(key, "", "queued"))
+              actor = Actor.start(JobStatus.new(key, nil, "queued"))
 
               assert %JobStatus{phase: "ready", filename: ^name} =
                        Actor.await(Actor.request(actor, Ready.new(key, name)))

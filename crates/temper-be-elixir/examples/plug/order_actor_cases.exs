@@ -10,8 +10,11 @@ defmodule Consumer.JobActorTest do
 
   test "invalid text cannot register an actor or change its state through OTP" do
     key = "orders/☕"
-    initial = JobStatus.new(key, "", "queued")
+    initial = JobStatus.new(key, nil, "queued")
     malformed = JobStatus.new(key, "", <<255>>)
+    bad_name = JobStatus.new(key, <<255>>, "queued")
+    assert_raise ArgumentError, fn -> Actor.start_named(key, bad_name) end
+    assert {:error, :invalid_utf8} = GenServer.start(Actor, {key, make_ref(), bad_name})
     assert_raise ArgumentError, fn -> Actor.start(malformed) end
     assert_raise ArgumentError, fn -> Actor.start_named(key, malformed) end
     assert {:error, :invalid_utf8} = GenServer.start(Actor, {key, make_ref(), malformed})
@@ -37,9 +40,9 @@ defmodule Consumer.JobActorTest do
   test "Unicode job IDs stay distinct and only owners can close a job" do
     first = "jobs/é"
     second = "jobs/e\u0301"
-    initial = JobStatus.new(first, "", "queued")
+    initial = JobStatus.new(first, nil, "queued")
     {:ok, owner} = Actor.start_named(first, initial)
-    {:ok, other} = Actor.start_named(second, JobStatus.new(second, "", "queued"))
+    {:ok, other} = Actor.start_named(second, JobStatus.new(second, nil, "queued"))
     {:ok, sender} = Actor.lookup(first)
     assert ^initial = Actor.await(Actor.request(sender, Ready.new(second, "other.bin")))
     assert {:error, :rejected} = Actor.await(Actor.close(sender))
@@ -59,7 +62,7 @@ defmodule Consumer.JobActorTest do
 
   test "registry loss fails pending replies and fences old handles when a job ID is reused" do
     key = "jobs/retry"
-    initial = JobStatus.new(key, "", "queued")
+    initial = JobStatus.new(key, nil, "queued")
     local = Actor.start(initial)
     {:ok, {pid, _} = owner} = Actor.start_named(key, initial)
     {:ok, sender} = Actor.lookup(key)
@@ -82,7 +85,7 @@ defmodule Consumer.JobActorTest do
 
   test "a timeout abandons the reply but the queued upload still runs" do
     key = "jobs/timeout"
-    {:ok, {pid, _} = owner} = Actor.start_named(key, JobStatus.new(key, "", "queued"))
+    {:ok, {pid, _} = owner} = Actor.start_named(key, JobStatus.new(key, nil, "queued"))
     {:ok, sender} = Actor.lookup(key)
     :ok = :sys.suspend(pid)
     late = Actor.request(sender, Ready.new(key, "original.bin"))
@@ -101,7 +104,7 @@ defmodule Consumer.JobActorTest do
 
   test "close drains earlier events and fails later requests on the original worker" do
     key = "jobs/closing"
-    initial = JobStatus.new(key, "", "queued")
+    initial = JobStatus.new(key, nil, "queued")
     {:ok, {pid, _} = owner} = Actor.start_named(key, initial)
     {:ok, sender} = Actor.lookup(key)
     :ok = :sys.suspend(pid)
@@ -123,11 +126,11 @@ defmodule Consumer.JobActorTest do
 
   test "worker loss fails every waiting caller without interrupting another upload" do
     key = "jobs/crash"
-    initial = JobStatus.new(key, "", "queued")
+    initial = JobStatus.new(key, nil, "queued")
     {:ok, {pid, _} = owner} = Actor.start_named(key, initial)
     {:ok, sender} = Actor.lookup(key)
     other_key = "jobs/independent"
-    {:ok, other} = Actor.start_named(other_key, JobStatus.new(other_key, "", "queued"))
+    {:ok, other} = Actor.start_named(other_key, JobStatus.new(other_key, nil, "queued"))
     :ok = :sys.suspend(pid)
     parent = self()
 

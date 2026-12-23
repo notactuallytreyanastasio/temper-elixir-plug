@@ -2524,7 +2524,7 @@ The experimental backend convention is an empty local interface named
 `ElixirActor`. A class that implements it must expose a public, non-bubbling
 `handle(message: Message): State` method returning its own type. State and
 message variants must be immutable, identity-free, non-generic structs with
-only Int, Int64, Boolean or String fields. The adapter enumerates local classes
+only Int, Int64, Boolean or String fields, including nullable forms. The adapter enumerates local classes
 implementing the message interface. Only a sealed interface enables
 the function clause optimization in the transition itself.
 
@@ -2553,7 +2553,11 @@ that messages from other senders have drained.
 ### Text in actor state and messages
 
 The [order job tracker](examples/plug/order_client/jobs.temper) carries
-a job key, filename and phase. The compiler emits a separate
+a job key, nullable filename and phase. A queued job starts with a
+Temper `null`, represented by Elixir `nil`. An explicitly supplied empty
+filename remains a binary. Nullable fields accept only `nil` or values
+that pass the same guards and UTF-8 checks as a required field.
+The compiler emits a separate
 `JobStatus.handle/2` clause for each of `Ready`, `Finish` and `Snapshot`.
 Ordinary classes still have no server. The actor starts only when the
 caller asks for one.

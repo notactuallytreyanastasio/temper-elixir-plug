@@ -5,7 +5,7 @@ export class Ready(public key: String, public filename: String) extends JobEvent
 export class Finish(public key: String, public success: Boolean) extends JobEvent {}
 export class Snapshot() extends JobEvent {}
 
-export class JobStatus(public key: String, public filename: String, public phase: String)
+export class JobStatus(public key: String, public filename: String?, public phase: String)
     extends ElixirActor {
   public handle(event: JobEvent): JobStatus {
     if (event is Ready) {

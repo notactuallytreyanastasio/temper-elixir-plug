@@ -3396,8 +3396,9 @@ after collection.
 #### Tracking upload status with an opt-in actor
 
 The [attachment tests](order_attachment_cases.exs) start a generated
-[JobStatus actor](order_client/jobs.temper) for accepted uploads. The
-test decodes the actual filename from the response header, sends a
+[JobStatus actor](order_client/jobs.temper) for accepted uploads. A queued
+job has a nullable filename set to `nil`. The first matching `Ready` event
+supplies the filename. The test decodes the actual filename from the response header, sends a
 `Ready` event after the request process exits and sends `Finish` with
 the collection outcome. The actor records `collected` or `failed` and
 closes. The existing queue worker retains ownership of the file.
