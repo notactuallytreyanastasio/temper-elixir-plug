@@ -372,7 +372,12 @@ impl Generator<'_> {
         Ok(args)
     }
 
-    fn variant_name(&self, decl: DeclId, slot: usize) -> String {
+    fn variant_name(&self, decl: DeclId, slots: &[usize]) -> String {
+        let slot = slots
+            .iter()
+            .map(usize::to_string)
+            .collect::<Vec<_>>()
+            .join("_");
         let mut name = format!("temper_callback_{slot}_{}", self.names.get(decl));
         while self.names.has_name(&name) {
             name.push('_');
@@ -638,8 +643,8 @@ end"#
             effects.handler_calls.extend(&variant.calls);
             effects
                 .handler_calls
-                .extend(variant.forwards.iter().map(|&(call, _)| call));
-            effects.specialized.extend(variant.forwards.iter().copied());
+                .extend(variant.forwards.iter().map(|(call, _)| *call));
+            effects.specialized.extend(variant.forwards.iter().cloned());
             let scope = Generator {
                 effects: &effects,
                 ..*self
@@ -649,7 +654,7 @@ end"#
             function.threaded = true;
             let mut args = self.parameters(params, false)?;
             args.insert(0, function.heap.into());
-            let head = format!("defp {}", self.variant_name(decl, variant.slot));
+            let head = format!("defp {}", self.variant_name(decl, &variant.slots));
             defs.push(function.definition(&head, params, &args, body)?);
         }
         Ok(defs)
@@ -2225,7 +2230,7 @@ end"#
             }
             CallFunction { callee, args, .. } if self.available_function(callee) => {
                 let mut values = self.call_arguments(id, callee, args, lines)?;
-                if let Some(&slot) = self.effects.specialized.get(&id) {
+                if let Some(slot) = self.effects.specialized.get(&id) {
                     values.insert(0, self.heap.into());
                     return Ok(format!(
                         "{}({})",

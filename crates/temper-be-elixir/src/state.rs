@@ -30,15 +30,15 @@ impl Access {
 pub(super) struct Variant {
     pub test: bool,
     pub item: temper_tmpl::NodeId,
-    pub slot: usize,
+    pub slots: Vec<usize>,
     pub calls: Vec<temper_tmpl::NodeId>,
-    pub forwards: Vec<(temper_tmpl::NodeId, usize)>,
+    pub forwards: Vec<(temper_tmpl::NodeId, Vec<usize>)>,
 }
 
 #[derive(Clone, Default)]
 pub struct Effects {
     pub(super) variants: Vec<Variant>,
-    pub(super) specialized: HashMap<temper_tmpl::NodeId, usize>,
+    pub(super) specialized: HashMap<temper_tmpl::NodeId, Vec<usize>>,
     access: HashMap<DeclId, Access>,
     threaded: HashSet<DeclId>,
     pub(super) handlers: HashSet<DeclId>,
@@ -480,7 +480,7 @@ impl Effects {
         propagate(&mut effects, work);
         // Callback bodies can reach mutable fields through ordinary methods.
         // Resolve those first, then propagate the invocation convention.
-        let users = handlers::private_callbacks(p, module, &mut effects);
+        let users = handlers::private_callbacks(generator, module, &mut effects);
         propagate(&mut effects, users);
         // The enclosing scan already includes effects in the callback body.
         // Decide the callback ABI after transitive callees have been resolved.

@@ -220,6 +220,9 @@ pub(super) fn captures(p: &Program, module: &Module, g: &Generator) -> Effects {
     let mut blocked = HashSet::new();
     let mut literals = vec![];
     let mut calls = vec![];
+    let mut named = HashMap::new();
+    let mut uses = HashMap::<_, usize>::new();
+    let mut passed = HashMap::<_, usize>::new();
     for root in module.roots() {
         walk(p, root, &mut |id| match n.get(id) {
             Let {
@@ -237,6 +240,24 @@ pub(super) fn captures(p: &Program, module: &Module, g: &Generator) -> Effects {
             {
                 cells.insert(local);
             }
+            Let {
+                local,
+                init: Some(value),
+            } if !g.unstable.contains(&local) => {
+                if let FunctionLiteral { decl, .. } = n.get(value) {
+                    named.insert(decl, local);
+                }
+            }
+            Local { local } => *uses.entry(local).or_default() += 1,
+            CallFunction { callee, args, .. }
+                if p.decls.get(callee).facts.contains(Facts::EXPORTED) =>
+            {
+                for &arg in n.list(args) {
+                    if let Local { local } = n.get(arg) {
+                        *passed.entry(local).or_default() += 1;
+                    }
+                }
+            }
             FunctionLiteral { decl, .. } => literals.push((decl, interface(id))),
             ToFun { .. } | FunctionRef { .. } => blocked.extend(interface(id)),
             FromFun { value } => blocked.extend(interface(value)),
@@ -244,8 +265,16 @@ pub(super) fn captures(p: &Program, module: &Module, g: &Generator) -> Effects {
             _ => {}
         });
     }
+    // A named closure used only as a direct argument may qualify for
+    // a private variant below. A cell never changes the public ABI:
+    // check_callback rejects the literal if the full use proof fails.
+    let candidate = |decl| {
+        named
+            .get(&decl)
+            .is_some_and(|local| passed.contains_key(local) && passed.get(local) == uses.get(local))
+    };
     for &(decl, ty) in &literals {
-        if ty.is_none() || ty.is_some_and(|d| blocked.contains(&d)) {
+        if ty.map_or(!candidate(decl), |d| blocked.contains(&d)) {
             for c in p.decls.captures(decl) {
                 cells.remove(c);
             }
@@ -320,11 +349,12 @@ pub(super) fn generators(p: &Program, module: &Module, g: &Generator, effects: &
 // known literals and its only use is invocation. A named literal must also
 // stay within that same parameter slot, even when the caller retries.
 pub(super) fn private_callbacks(
-    p: &Program,
+    g: &Generator,
     module: &Module,
     effects: &mut Effects,
 ) -> Vec<DeclId> {
     use std::collections::HashSet;
+    let p = g.p;
     let n = &p.nodes;
     let mut inputs = HashMap::<_, Vec<_>>::new();
     let mut invocations = HashMap::<_, Vec<_>>::new();
@@ -443,6 +473,7 @@ pub(super) fn private_callbacks(
         })
         .collect();
     let mut emitted = HashSet::new();
+    let mut rejected = HashSet::new();
     for (test, roots) in [
         (false, &module.items),
         (true, &module.test_items),
@@ -465,24 +496,21 @@ pub(super) fn private_callbacks(
                 {
                     return;
                 }
+                // Each call may have a different mix of plain and heap-aware
+                // inputs. Prove the whole mix before committing any change.
+                let mut slots = Vec::new();
+                let mut producers = Vec::new();
                 for (slot, &arg) in n.list(args).iter().enumerate() {
-                    // Inline literals have one call site. A named literal
-                    // must use this same slot everywhere, including retries.
-                    let (literal, calls) = match n.get(arg) {
-                        FunctionLiteral { .. } => (arg, std::slice::from_ref(&id)),
-                        Local { local } if !blocked.contains(&local) => {
+                    let literal = match n.get(arg) {
+                        FunctionLiteral { .. } => arg,
+                        Local { local }
+                            if !blocked.contains(&local)
+                                && uses.get(&local).copied() == known.get(&local).map(Vec::len) =>
+                        {
                             let Some(&literal) = literals.get(&local) else {
                                 continue;
                             };
-                            let calls = &known[&local];
-                            if uses.get(&local) != Some(&calls.len())
-                                || calls
-                                    .iter()
-                                    .any(|call| effects.specialized.contains_key(call))
-                            {
-                                continue;
-                            }
-                            (literal, calls.as_slice())
+                            literal
                         }
                         _ => continue,
                     };
@@ -494,56 +522,69 @@ pub(super) fn private_callbacks(
                     }
                     let mut stateful = false;
                     walk(p, body, &mut |node| stateful |= effects.uses_state(p, node));
-                    if !stateful {
-                        continue;
+                    if stateful {
+                        slots.push(slot);
+                        producers.push(decl);
                     }
-                    let Some(plan) = variants(p, &functions, effects, (callee, slot), test) else {
-                        continue;
-                    };
-                    effects.variants.extend(
-                        plan.into_iter()
-                            .filter(|v| emitted.insert((test, v.item, v.slot))),
-                    );
-                    effects
-                        .specialized
-                        .extend(calls.iter().map(|&call| (call, slot)));
-                    effects.handler_calls.extend(calls);
-                    effects.handlers.insert(decl);
-                    effects.threaded.insert(decl);
-                    break;
                 }
+                if slots.is_empty() {
+                    return;
+                }
+                let Some(plan) = variants(g, &functions, effects, (callee, slots.clone()), test)
+                else {
+                    rejected.extend(producers);
+                    return;
+                };
+                effects.variants.extend(
+                    plan.into_iter()
+                        .filter(|v| emitted.insert((test, v.item, v.slots.clone()))),
+                );
+                effects.specialized.insert(id, slots);
+                effects.handler_calls.insert(id);
+                effects.handlers.extend(&producers);
+                effects.threaded.extend(producers);
             });
         }
+    }
+    // A named literal may be passed repeatedly with different companion
+    // callbacks. A failed proof at any of its sites invalidates its ABI.
+    for producer in rejected {
+        effects.handlers.remove(&producer);
     }
     users
 }
 
 // A caller can supply a heap-aware closure to a pure exported function
-// without changing its public calling convention. Prove that the given
-// parameter is only invoked or passed on to another such parameter. Keep
-// the proof local to one slot, including through recursive back edges.
+// without changing its public calling convention. Every selected parameter
+// must only be invoked or forwarded. Key recursive visits by the exact
+// positions in the callee, since forwarding may reorder the callbacks.
 fn variants(
-    p: &Program,
+    g: &Generator,
     functions: &HashMap<DeclId, NodeId>,
     effects: &Effects,
-    entry: (DeclId, usize),
+    entry: (DeclId, Vec<usize>),
     test: bool,
 ) -> Option<Vec<super::Variant>> {
+    let p = g.p;
     let n = &p.nodes;
     let mut pending = vec![entry];
     let mut seen = std::collections::HashSet::new();
     let mut result = vec![];
-    while let Some((decl, slot)) = pending.pop() {
-        if !seen.insert((decl, slot)) {
+    while let Some((decl, slots)) = pending.pop() {
+        if !seen.insert((decl, slots.clone())) {
             continue;
         }
         let item = *functions.get(&decl)?;
         let Function { params, body, .. } = n.get(item) else {
             return None;
         };
-        let Param { decl: formal } = n.get(*n.list(params).get(slot)?) else {
-            return None;
-        };
+        let mut formals = HashMap::new();
+        for &slot in &slots {
+            let Param { decl } = n.get(*n.list(params).get(slot)?) else {
+                return None;
+            };
+            formals.insert(decl, (0usize, 0usize));
+        }
         let d = p.decls.get(decl);
         let sig = p.types.signature(d.ty)?;
         if effects.needs(decl)
@@ -557,26 +598,59 @@ fn variants(
         let mut variant = super::Variant {
             test,
             item,
-            slot,
+            slots,
             calls: vec![],
             forwards: vec![],
         };
-        let mut reads = 0;
         let mut safe = true;
-        let is_formal = |id| matches!(n.get(id), Local { local } if local == formal);
         walk(p, body, &mut |id| match n.get(id) {
-            Local { local } if local == formal => reads += 1,
-            CallValue { callee, .. } if is_formal(callee) => variant.calls.push(id),
-            CallFunction { callee, args, .. } => {
-                // The copy may live in an ExUnit module. Do not depend on
-                // unrelated private functions in the original module.
-                if let Some(index) = n.list(args).iter().position(|&arg| is_formal(arg)) {
-                    variant.forwards.push((id, index));
-                    pending.push((callee, index));
-                } else {
-                    safe = false;
+            Local { local } => {
+                if let Some((reads, _)) = formals.get_mut(&local) {
+                    *reads += 1;
                 }
             }
+            CallValue { callee, .. } => {
+                if let Local { local } = n.get(callee)
+                    && let Some((_, accepted)) = formals.get_mut(&local)
+                {
+                    *accepted += 1;
+                    variant.calls.push(id);
+                }
+            }
+            CallFunction { callee, args, .. } => {
+                let mut next = Vec::new();
+                for (index, &arg) in n.list(args).iter().enumerate() {
+                    if let Local { local } = n.get(arg)
+                        && let Some((_, accepted)) = formals.get_mut(&local)
+                    {
+                        *accepted += 1;
+                        next.push(index);
+                    }
+                }
+                if next.is_empty() {
+                    // A copy in the test module can still call a public
+                    // pure function through its ordinary library name.
+                    safe &= functions.contains_key(&callee)
+                        && p.decls.get(callee).facts.contains(Facts::EXPORTED)
+                        && !effects.needs(callee);
+                } else {
+                    variant.forwards.push((id, next.clone()));
+                    pending.push((callee, next));
+                }
+            }
+            // Immutable list reads lower locally in both library and test
+            // variants. Builder or host method calls need a separate proof.
+            CallMethod {
+                receiver, method, ..
+            } if g.core_type(n.ty(receiver), "core.type List")
+                && matches!(
+                    g.qname(method).as_str(),
+                    "core.type List.get length()"
+                        | "core.type Listed.get length()"
+                        | "core.type List.get()"
+                        | "core.type Listed.get()"
+                        | "core.type Listed.get isEmpty()"
+                ) => {}
             FunctionLiteral { .. }
             | FunctionRef { .. }
             | CallMethod { .. }
@@ -586,7 +660,11 @@ fn variants(
             | Assign { .. } => safe = false,
             _ => {}
         });
-        if !safe || reads == 0 || reads != variant.calls.len() + variant.forwards.len() {
+        if !safe
+            || formals
+                .values()
+                .any(|&(reads, accepted)| reads == 0 || reads != accepted)
+        {
             return None;
         }
         result.push(variant);

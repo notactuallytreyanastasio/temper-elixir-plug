@@ -8424,6 +8424,71 @@ export let multiple(xs: List<Int>): Int {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_specializes_callback_sets_across_reordered_recursive_calls() {
+    let source = r#"
+export let run(n: Int, first: fn (Int): Int, last: fn (Int): Int): Int {
+  step(last, n, first)
+}
+let step(last: fn (Int): Int, n: Int, first: fn (Int): Int): Int {
+  if (n == 0) { 0 } else {
+    let a = first(n);
+    let b = last(a);
+    b + step(last, n - 1, first)
+  }
+}
+export let observe(): Int {
+  var count = 0;
+  let first(n: Int): Int { count += n; count }
+  let last(n: Int): Int { count += 10; n + count }
+  let plain(n: Int): Int { n }
+  let a = run(2, first, last);
+  let b = run(1, first, plain);
+  a + b + count
+}
+test("shared captures and mixed callback conventions") {
+  assert(observe() == 98);
+  let log = [0].toListBuilder();
+  let add(n: Int): Int { log.add(n); n }
+  let record(n: Int): Int { log.add(n + 10); n }
+  assert(run(2, add, record) == 3);
+  assert(log.length == 5 && log[1] == 2 && log[2] == 12 && log[3] == 1 && log[4] == 11);
+}
+"#;
+    with_library("elixir-callback-sets", &[("main.temper", source)], |dir| {
+        let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_eq!(code, 0, "{out}{err}");
+        let project = Path::new(dir).join("temper.out/elixir/a");
+        let generated = fs::read_to_string(project.join("lib/main.ex")).unwrap();
+        for fragment in [
+            "def run(n, first, last)",
+            "defp temper_callback_1_2_run(",
+            "defp temper_callback_0_2_step(",
+            "defp temper_callback_1_run(",
+            "defp temper_callback_2_step(",
+        ] {
+            assert!(generated.contains(fragment), "{fragment}: {generated}");
+        }
+        if let Some(elixir) = temper_be_testkit::tool("ELIXIR", "elixir") {
+            let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+            let result = Command::new(elixir)
+                .current_dir(dir)
+                .args([
+                    "-r",
+                    "temper.out/elixir/a/lib/main.ex",
+                    "-e",
+                    "10 = Temper.A.run(2, &(&1 + 1), &(&1 * 2))",
+                ])
+                .output()
+                .unwrap();
+            assert!(result.status.success(), "{result:?}");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_specializes_closed_producers_without_changing_exported_callbacks() {
     let source = r#"
 export let run(n: Int, pull: fn (Int): Int): Int { step(n, pull, 0) }
@@ -8497,8 +8562,8 @@ export let escape(): fn (Int): Int {
 "#
             .to_owned(),
             r#"
-export let both(f: fn (Int): Int, g: fn (Int): Int): Int { f(1) + g(2) }
-export let record(): Int {
+export let both(f: fn (Int): Int, g: fn (Int): Int): fn (Int): Int { f(1); g }
+export let record(): fn (Int): Int {
   let log = [0].toListBuilder();
   let first(n: Int): Int { log.add(n); n }
   let second(n: Int): Int { log.add(n); n }
@@ -8535,7 +8600,12 @@ export let trace(): Int {
 test("two inline producers share a builder and keep pure calls native") {
   assert(trace() == 14);
   assert(twice(fn (n: Int): Int { n }) == 3);
+  let log = [0].toListBuilder();
+  assert(both(fn (n: Int): Int { log.add(n); log.length },
+              fn (n: Int): Int { log.add(n); log.length }) == 5);
+  assert(log.length == 3 && log[1] == 1 && log[2] == 2);
 }
+export let both(f: fn (Int): Int, g: fn (Int): Int): Int { f(1) + g(2) }
 "#;
     with_library("elixir-inline-producer", &[], |dir| {
         let root = Path::new(dir);
@@ -8570,10 +8640,13 @@ export let escape(): fn (Int): Int {
 }
 "#,
             r#"
-export let both(f: fn (Int): Int, g: fn (Int): Int): Int { f(1) + g(2) }
+export let both(f: fn (Int): Int, g: fn (Int): Int): Int { f(1) }
 export let record(): Int {
   let parts = [0].toListBuilder();
-  both(fn (n: Int): Int { parts.add(n); n }, fn (n: Int): Int { parts.add(n); n })
+  let shared(n: Int): Int { parts.add(n); n }
+  let plain(n: Int): Int { n }
+  let a = both(shared, plain);
+  a + both(shared, fn (n: Int): Int { parts.add(n); n })
 }
 "#,
         ] {
