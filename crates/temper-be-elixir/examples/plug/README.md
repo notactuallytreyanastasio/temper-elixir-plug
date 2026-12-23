@@ -259,7 +259,7 @@ It checks SHA-256 digests of nine Hex archives, Rebar3 and the upstream
 source archive, runs a [registry check](#signed-hex-registry),
 compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
-loads the compiled middleware application and runs its 199 generated tests
+loads the compiled middleware application and runs its 200 generated tests
 plus five [connected order client checks](order_client_cases.exs),
 eight [response delivery checks](order_delivery_cases.exs),
 two [idempotency key checks](key_policy_cases.exs),
@@ -449,7 +449,7 @@ still run concurrently.
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
 Each target runs the same 565 tests and 76 doctests. These are separate
-from the 216 local comparisons.
+from the 217 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
 `Plug.Conn.Query.decode_pair/2` directly. The
@@ -3942,7 +3942,7 @@ default to `true` when Plug's configuration is absent.
 | Plug.Session.COOKIE | readStoredCookie, writeStoredCookie | Authenticate profiles in order, serialize terms and call Plug.Crypto |
 | Plug.Session.ETS | reserveRecord, loadRecord | Native ETS, timestamps and random session IDs |
 | Plug.Session.init/1 and call/2 | loadSession, commitSession | Resolve the store, supply native callbacks and register the commit at fetch time |
-| Plug.Conn.fetch_cookies/1,2 and get_cookies/1, get_resp_cookies/1 | requestCookies, responseCookies, readCookieValues | Project headers and response metadata, check fetch state and call Plug.Crypto |
+| Plug.Conn.fetch_cookies/1,2 and get_cookies/1, get_resp_cookies/1 | requestCookies, responseCookies, resolveCookies, readCookieValues | Project headers and response metadata, check fetch state and call Plug.Crypto |
 | Plug.Conn.Cookies.decode/1 | decodeCookies | Accept a binary and return a native map |
 | Plug.Conn.Cookies.encode/1,2 | encodeCookie, cookieExpiry | Convert options, iodata and calendar time into formatter arguments |
 | Plug.Conn.Status.code/1 | statuses | Convert HTTP atoms or integer codes |
@@ -6020,14 +6020,29 @@ before passing opaque host values into generated code.
   Each header decodes independently. Later header lines override earlier
   lines. Response values then replace or delete keys in the combined map
   while leaving the request map intact. The [host binding](../../src/fetch_cookies.ex)
-  handles unfetched state and accessors. Its required `values` entry names
-  `readCookieValues<V, R>`. The fold looks up each original request token,
-  first for signed names and then for encrypted names. Missing names keep
-  response overlays. Plug.Crypto returns an opaque reply `R`. Only an
-  accepted reply supplies a payload `V`, so a verified `nil` or `false`
-  remains in the map while an invalid token removes its key. Tests cover
-  100 header and response combinations, repeated names, overlapping options
-  and the upstream signing and encryption cases.
+  handles unfetched state and accessors. Its required `values` entry selects
+  [resolveCookies](src/cookies.temper). This generated function controls
+  when each set of options is read.
+
+  ```elixir
+  def resolve_cookies(cookies, signed, encrypted, lookup, verify, decrypt, accepted, payload) do
+    verified = read_cookie_values(cookies, signed.(), lookup, verify, accepted, payload)
+    read_cookie_values(verified, encrypted.(), lookup, decrypt, accepted, payload)
+  end
+  ```
+
+  Each pass looks up the original request token. If a name appears in
+  both lists, the second pass can remove a verified value or restore a
+  key removed by the first pass. Missing names keep response overlays.
+  Both codecs return the same opaque reply type. Only an accepted reply
+  supplies a payload, so verified `nil` and `false` remain in the map.
+  The six-argument `readCookieValues` entry remains supported for older
+  manifests.
+
+  The [lookup probe](compare.exs) checks that duplicate names are read
+  in order. When a signed lookup raises, the encrypted option is never
+  accessed. Other tests cover 100 header and response combinations,
+  overlapping options and upstream signing and encryption cases.
 * `response_cookie` passes opaque keys and values to the generic
   `cookieOptions` function. On HTTPS it starts with a secure default.
   Later options win, including explicit `secure: false`. Deletion forces

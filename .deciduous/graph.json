@@ -2630,6 +2630,16 @@
       "to_change_id": "eb99e03b-059d-413b-8603-ba2cd204a1ad",
       "weight": 1.0
     },
+    "379a726e6f6c7deddc5d": {
+      "author": "Codex",
+      "created_at": "2026-12-23T23:38:40.824826772+00:00",
+      "edge_id": "379a726e6f6c7deddc5d",
+      "edge_type": "leads_to",
+      "from_change_id": "f2b8dd89-3c4e-4ace-bb65-369f4a2b6c3a",
+      "rationale": "Check option reads and failures in addition to comparing cookie maps.",
+      "to_change_id": "2df8e459-3efa-473d-86e8-71c827b7c664",
+      "weight": 1.0
+    },
     "37a9ff44f133ae750fc1": {
       "author": "Codex",
       "created_at": "2026-12-20T04:14:57.073617764+00:00",
@@ -6430,6 +6440,16 @@
       "to_change_id": "60c7ae28-8a17-4c2c-8c8b-1204cc5f9d5d",
       "weight": 1.0
     },
+    "842bc40d528429e579b8": {
+      "author": "Codex",
+      "created_at": "2026-12-23T23:43:39.965355548+00:00",
+      "edge_id": "842bc40d528429e579b8",
+      "edge_type": "leads_to",
+      "from_change_id": "2df8e459-3efa-473d-86e8-71c827b7c664",
+      "rationale": "Verify the compiled connection and real transport after moving the two passes into Temper.",
+      "to_change_id": "027158c4-ee52-482d-b8cc-81bae14d238b",
+      "weight": 1.0
+    },
     "843c2c09b744f5a0edd8": {
       "author": "Codex",
       "created_at": "2026-12-20T03:05:08.090204636+00:00",
@@ -10040,6 +10060,16 @@
       "to_change_id": "f48b603b-7714-40ee-9fb0-638213004999",
       "weight": 1.0
     },
+    "d0a5a240cfb8eecfc682": {
+      "author": "Codex",
+      "created_at": "2026-12-23T23:38:39.198926795+00:00",
+      "edge_id": "d0a5a240cfb8eecfc682",
+      "edge_type": "leads_to",
+      "from_change_id": "78a589b0-f8ae-4305-a827-1a5a09a7d6c8",
+      "rationale": "Move the remaining read order into Temper after verifying writes before and after fetch.",
+      "to_change_id": "f2b8dd89-3c4e-4ace-bb65-369f4a2b6c3a",
+      "weight": 1.0
+    },
     "d0af990dd616eed98d7e": {
       "author": "Codex",
       "created_at": "2026-12-20T00:59:39.251098031+00:00",
@@ -12576,6 +12606,20 @@
       "status": "completed",
       "title": "Expand black-box Plug coverage through routing, redirects and response cookies",
       "updated_at": "2026-12-20T18:01:00.158329789+00:00"
+    },
+    "027158c4-ee52-482d-b8cc-81bae14d238b": {
+      "author": "Codex",
+      "change_id": "027158c4-ee52-482d-b8cc-81bae14d238b",
+      "created_at": "2026-12-23T23:43:39.679580430+00:00",
+      "description": "437 host, 230 native and eleven isolated Mix tests passed. The standalone replacement matched 362 exports over 60 modules and passed six Cowboy checks. Plug 1.18.1 passed 565 tests plus 76 doctests on all four profiles. Compiled host and native connection imports confirm direct use of resolve_cookies/8.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "e621360e4f7cf12cc430fa9bc8827ae787e8da18"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Cookie resolver passes compiled consumers and the replacement package",
+      "updated_at": "2026-12-23T23:43:40.205823242+00:00"
     },
     "028102ff-b934-401b-b437-965735d04485": {
       "author": "Codex",
@@ -15240,6 +15284,20 @@
       "status": "completed",
       "title": "Separate class identity from process ownership",
       "updated_at": "2026-12-19T17:59:02.702742409+00:00"
+    },
+    "2df8e459-3efa-473d-86e8-71c827b7c664": {
+      "author": "Codex",
+      "change_id": "2df8e459-3efa-473d-86e8-71c827b7c664",
+      "created_at": "2026-12-23T23:38:39.980240750+00:00",
+      "description": "Both portable backends passed 200 cases. All 217 local comparisons passed including the Access lookup trace, duplicate names and overlapping options. The CLI checks both valid contracts and six incompatible signatures. Formatting and strict Clippy passed. The final compiler regenerated identical library files.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "e621360e4f7cf12cc430fa9bc8827ae787e8da18"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "A signed lookup failure stops before encrypted options are read",
+      "updated_at": "2026-12-23T23:38:41.404167802+00:00"
     },
     "2dfead4e-6ae3-47c0-a108-e4e669235ac5": {
       "author": "Codex",
@@ -28262,6 +28320,20 @@
       "status": "completed",
       "title": "Validate conditional catalog requests across representation changes",
       "updated_at": "2026-12-20T22:47:35.255260568+00:00"
+    },
+    "f2b8dd89-3c4e-4ace-bb65-369f4a2b6c3a": {
+      "author": "Codex",
+      "change_id": "f2b8dd89-3c4e-4ace-bb65-369f4a2b6c3a",
+      "created_at": "2026-12-23T23:38:38.450279546+00:00",
+      "description": "The values binding recognizes a single fold or an eight-argument policy by its checked signature. Both codecs must produce one opaque reply type. Both name lists are lazy and both passes consult the original request. The adapter handles host option access and Plug.Crypto. Existing six-argument folds retain the old behavior.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "b869b66d5fec0dfa73176ec60c720c0f128ec2f8"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Let Temper sequence both cookie reads and defer encrypted option access",
+      "updated_at": "2026-12-23T23:38:38.450279546+00:00"
     },
     "f2c0d789-bfb2-499b-afad-0ac6507a7ae8": {
       "author": "Codex",
