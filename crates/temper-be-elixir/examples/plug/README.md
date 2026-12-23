@@ -258,7 +258,7 @@ compiler path supplied in `TEMPER`.
 It checks SHA-256 digests of nine Hex archives and the upstream source
 archive, compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
-loads the compiled middleware application and runs its 190 generated tests
+loads the compiled middleware application and runs its 191 generated tests
 plus five [connected order client checks](order_client_cases.exs),
 eight [response delivery checks](order_delivery_cases.exs),
 one [idempotency key check](key_policy_cases.exs),
@@ -3902,7 +3902,7 @@ default to `true` when Plug's configuration is absent.
 | `:plug_multipart.boundary/0` | multipartBoundary | Encode 48 random bytes with standard Base64 |
 | `:plug_multipart.parse_headers/2` | multipartHeaders | Match boundaries and parse raw binary fields |
 | `:plug_multipart.parse_body/2` | multipartBody | Search and split raw binary chunks and retain incomplete delimiters |
-| Plug.Parsers.MULTIPART.init/1, parse/5, multipart_to_params/3 | acceptsMultipart, multipartField, multipartBudget, multipartParams, readWhile | Select fields and files, stream bytes and assemble parameters with the generated decoder |
+| Plug.Parsers.MULTIPART.init/1, parse/5, multipart_to_params/3 | acceptsMultipart, multipartField, multipartBudget, consumeMultipart, multipartParams, readWhile | Select fields and files, stream bytes and assemble parameters with the generated decoder |
 | Plug.Parsers.URLENCODED.init/1, parse/5 | parseForm, readFailure | Check the media type, call the configured reader and decode successful bodies with the generated query module |
 | Plug.Conn.Query.encode/1,2 | queryFields | Build field paths in Temper and convert nested iodata to a binary at the boundary |
 | Plug.Conn.Query.decode/1,2,3,4 | queryPairs | Split raw pairs before form decoding and validate UTF-8 with native binary patterns |
@@ -5379,7 +5379,7 @@ before passing opaque host values into generated code.
   successful check, the compiler specializes the reader. Only a refill can
   continue scanning, so it tail-calls `scan_part/7` with the cursor fields.
   Empty prefixes reuse the adapter binary. The parser above this reader
-  still calls `read_while/3` for its independent loops.
+  calls `read_while/3` for parts and `consume_multipart/6` for chunks.
   The example sets both `body_module` and
   `headers_module` to `Temper.Plug.Multipart`. The compiler checks for
   [`multipart_body`](#streaming-multipart-bodies) and
@@ -5442,8 +5442,13 @@ before passing opaque host values into generated code.
 
 * `multipart_parser` binds [media selection and field policy](src/multipart.temper)
   to [the host callbacks](../../src/multipart_parser.ex). The binding requires
-  a matching multipart reader, query decoder and UTF-8 validator. Both the
-  outer part loop and chunk loop use the generated `read_while/3`.
+  a matching multipart reader, query decoder and UTF-8 validator. The
+  outer part loop calls `read_while/3`. The required `consume` entry names
+  `consumeMultipart<S, C>`, which decides when to append, discard or read
+  again. The binding checks that each read maps opaque state `S` to a chunk
+  `C`, that both sinks return `S`, and that the budget and continuation
+  callbacks return `Int64` and `Boolean`. Discarding advances the connection
+  without writing the oversized chunk or requesting another one.
   A plain filename takes precedence over an extended filename. Empty
   filenames skip the part. Only a lowercase `utf-8''` prefix triggers
   percent decoding. Files stream to paths managed by `Temper.Plug.Upload` and
