@@ -6690,6 +6690,16 @@
       "to_change_id": "c1209834-1ce5-40e7-bbe1-b3b8c416ea39",
       "weight": 1.0
     },
+    "8f4171c6b0ae4dc19f12": {
+      "author": "Codex",
+      "created_at": "2026-12-23T21:02:42.353841426+00:00",
+      "edge_id": "8f4171c6b0ae4dc19f12",
+      "edge_type": "leads_to",
+      "from_change_id": "5e8ae14f-05d3-4956-a438-cd1278d1ba1a",
+      "rationale": "Check presence separately from payload truthiness",
+      "to_change_id": "cc79eca6-5779-4e47-964a-aae35e64901b",
+      "weight": 1.0
+    },
     "8f448ad3271cc761891d": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T23:34:57.859650038+00:00",
@@ -9658,6 +9668,16 @@
       "from_change_id": "dd9cb7f8-411d-4bf7-b492-1b20c20b331b",
       "rationale": "Advance ordered data handling without changing native Plug map ABI",
       "to_change_id": "2a79ecf3-36fa-402e-8aa9-892a66b1a424",
+      "weight": 1.0
+    },
+    "d1a3994d50991d9df181": {
+      "author": "Codex",
+      "created_at": "2026-12-23T21:02:16.734496411+00:00",
+      "edge_id": "d1a3994d50991d9df181",
+      "edge_type": "leads_to",
+      "from_change_id": "3c3cacbf-4c97-4e20-8e00-5a0a519859d4",
+      "rationale": "Apply native callback typing to a portable cookie fold",
+      "to_change_id": "5e8ae14f-05d3-4956-a438-cd1278d1ba1a",
       "weight": 1.0
     },
     "d1f9b12605490a844896": {
@@ -17663,6 +17683,19 @@
       "title": "Verify RewriteOn against all 13 upstream cases and 480 ordered combinations",
       "updated_at": "2026-12-20T03:45:46.742614418+00:00"
     },
+    "5e8ae14f-05d3-4956-a438-cd1278d1ba1a": {
+      "author": "Codex",
+      "change_id": "5e8ae14f-05d3-4956-a438-cd1278d1ba1a",
+      "created_at": "2026-12-23T21:02:16.156771951+00:00",
+      "description": "Look up the original request token per name and fold updates over the response overlay. Missing tokens skip the read. Successful payloads may be nil or false, so a distinct acceptance callback checks the reply tag. Keep Plug.Crypto invocation and key caching at the host boundary. The fetch_cookies binding now requires values.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Separate cookie reply acceptance from opaque decoded values in Temper",
+      "updated_at": "2026-12-23T21:02:16.156771951+00:00"
+    },
     "5eaba96c-5562-4fc2-843c-e1fc0bd6d271": {
       "author": "Codex",
       "change_id": "5eaba96c-5562-4fc2-843c-e1fc0bd6d271",
@@ -24684,6 +24717,20 @@
       "status": "completed",
       "title": "Collection result shapes verified with interpreter, Plug and CLI regressions",
       "updated_at": "2026-12-20T06:38:07.683128068+00:00"
+    },
+    "cc79eca6-5779-4e47-964a-aae35e64901b": {
+      "author": "Codex",
+      "change_id": "cc79eca6-5779-4e47-964a-aae35e64901b",
+      "created_at": "2026-12-23T21:02:41.881319052+00:00",
+      "description": "All 192 portable tests passed separately in the interpreter and generated Elixir. All 210 local Plug comparisons passed including six signed and encrypted payload cases. Both invalid manifest callback checks produced the intended errors. Fresh native and replacement package runs remain to verify this change.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "233c41bbdd4f9a9ebbad15bf311f9ee4e997954b"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Cookie fold preserves nil, false, duplicate reads and signed then encrypted ordering",
+      "updated_at": "2026-12-23T21:02:42.805480581+00:00"
     },
     "ccad82c4-04aa-4007-a133-b76d7901d739": {
       "author": "Codex",
