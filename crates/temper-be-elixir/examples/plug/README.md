@@ -255,8 +255,9 @@ The script builds a [parser profile](#parser-exception-selection), a
 [replacement package](#replacement-package) in a temporary
 directory. It uses `temper` on the path or the absolute
 compiler path supplied in `TEMPER`.
-It checks SHA-256 digests of nine Hex archives and the upstream source
-archive, compiles five Mix consumers with local path dependencies,
+It checks SHA-256 digests of nine Hex archives, Rebar3 and the upstream
+source archive, runs a [registry check](#signed-hex-registry),
+compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
 loads the compiled middleware application and runs its 192 generated tests
 plus five [connected order client checks](order_client_cases.exs),
@@ -341,10 +342,28 @@ and runs the pinned suites without redirecting Plug module identities.
 For offline runs pass an archive directory to `./verify.sh` containing
 `plug-1.18.1.tar`, `mime-2.0.6.tar`, `plug_crypto-2.1.1.tar`,
 `telemetry-1.3.0.tar`, `plug_cowboy-2.7.4.tar`, `cowboy-2.12.0.tar`,
-`cowboy_telemetry-0.4.0.tar`, `cowlib-2.13.0.tar`, `ranch-1.8.0.tar`
-and `plug-1.18.1.tar.gz`. Mix and Hex must
+`cowboy_telemetry-0.4.0.tar`, `cowlib-2.13.0.tar`, `ranch-1.8.0.tar`,
+`rebar3-3.22.0` and `plug-1.18.1.tar.gz`. Mix and Hex must
 already be installed. To exercise normal Hex resolution in a fresh
 consumer, use `./mix_smoke.sh` without arguments.
+
+### Signed Hex registry
+
+[The registry check](hex_registry.py) copies the generated host project's
+`mix.exs`, `lib` and `test` into a clean directory. Python 3 serves a
+temporary Hex registry on loopback. OpenSSL generates a disposable signing
+key. Mix uses separate configuration and cache directories with the installed
+Hex archive. The check requires downloads of Plug 1.18.1, Plug.Crypto 2.1.1,
+Telemetry 1.3.0 and MIME 2.0.6. It then stops the server and runs
+`mix deps.get --check-locked` and `mix test --warnings-as-errors` offline.
+The generated project declares all four dependencies directly.
+
+Telemetry's Hex package selects Rebar3 even though its unpacked source
+tree also supports Mix. For offline runs cache the
+[Rebar3 executable](https://builds.hex.pm/installs/1.15.0-rc.0/rebar3-3.22.0)
+as `rebar3-3.22.0`. The verifier checks the digest before use. This check
+covers dependency resolution for the generated project. Packaging it for
+other Hex consumers remains a separate release check.
 
 ## Upstream tests
 

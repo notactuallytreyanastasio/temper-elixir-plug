@@ -99,6 +99,9 @@ package plug 1.18.1 57a57db70df2b422b564437d2d33cf8d33cd16339c1edb190cd11b1a3a54
 package mime 2.0.6 c9945363a6b26d747389aac3643f8e0e09d30499a138ad64fe8fd1d13d9b153e
 package plug_crypto 2.1.1 6470bce6ffe41c8bd497612ffde1a7e4af67f36a15eea5f921af71cf3e11247c
 package telemetry 1.3.0 7015fc8919dbe63764f4b4b87a95b7c0996bd539e0d499be6ec9d7f3875b79e6
+fetch rebar3-3.22.0 https://builds.hex.pm/installs/1.15.0-rc.0/rebar3-3.22.0 \
+    28a7bfeae84aa262ce332021c3d7a9dde8fb6a936801e01edf65ec91cd455e80
+python3 hex_registry.py "$work"
 fetch plug-1.18.1.tar.gz https://codeload.github.com/elixir-plug/plug/tar.gz/refs/tags/v1.18.1 \
     59b69cd2708895b5dbe8f807f717a1b1d8f44ec316d547bd2d9755f334ad9e5f
 tar -xzf "$work/plug-1.18.1.tar.gz" -C "$work"
