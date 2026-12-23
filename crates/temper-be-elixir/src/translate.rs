@@ -1603,14 +1603,25 @@ end"#
         }
     }
 
-    fn empty_cast_operand(&self, body: NodeId) -> Option<NodeId> {
+    // Other runtime values also use two-tuples. Only narrow a statically
+    // known Pair (possibly null) with the same type arguments.
+    fn pair_check(&self, value: NodeId, ty: temper_tmpl::TypeId) -> bool {
+        self.p.types.non_null(self.p.nodes.ty(value)) == ty && self.core_type(ty, "core.type Pair")
+    }
+
+    fn local_cast_pattern(&self, body: NodeId) -> Option<(NodeId, &'static str)> {
         let n = &self.p.nodes;
         let cast = match n.get(body) {
             Node::AsNullable { value } => value,
             _ => body,
         };
         match n.get(cast) {
-            Node::As { value, .. } if self.core_type(n.ty(cast), "core.type Empty") => Some(value),
+            Node::As { value, .. } if self.core_type(n.ty(cast), "core.type Empty") => {
+                Some((value, ":ok -> :ok"))
+            }
+            Node::As { value, .. } if self.pair_check(value, n.ty(cast)) => {
+                Some((value, "{_, _} = temper_result -> temper_result"))
+            }
             _ => None,
         }
     }
@@ -1687,6 +1698,10 @@ end"#
             } => Ok(format!("is_binary({})", self.eval(value, lines)?)),
             As { value, .. } if self.p.nodes.ty(id) == temper_tmpl::TypeId::STRING => Ok(format!(
                 "(case {} do temper_result when is_binary(temper_result) -> temper_result; _ -> throw(:temper_bubble) end)",
+                self.eval(value, lines)?
+            )),
+            As { value, .. } if self.pair_check(value, self.p.nodes.ty(id)) => Ok(format!(
+                "(case {} do {{_, _}} = temper_result -> temper_result; _ -> throw(:temper_bubble) end)",
                 self.eval(value, lines)?
             )),
             // Empty has one inhabitant. Keep it distinct from nil, including
@@ -2144,11 +2159,11 @@ end"#
                 code
             }
             OrElse { body, fallback }
-                if let Some(value) = self.empty_cast_operand(body)
+                if let Some((value, pattern)) = self.local_cast_pattern(body)
                     && matches!(self.p.nodes.get(value), Local { .. }) =>
             {
                 Ok(format!(
-                    "case {} do\n  :ok -> :ok\n  _ -> {}\nend",
+                    "case {} do\n  {pattern}\n  _ -> {}\nend",
                     self.eval(value, lines)?,
                     self.lazy(fallback)?
                 ))

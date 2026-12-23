@@ -1526,6 +1526,29 @@ impl Translator<'_> {
             .then(|| self.s.typing.rtti_targets.get(&node).copied())
             .flatten();
         let Some(class) = class.filter(|_| base.is_none() || applied.is_some()) else {
+            // A nullable core Pair already carries both type arguments.
+            // Narrowing it to that exact Pair needs no runtime type tags.
+            if let (Some(base), Some(target)) = (base, applied)
+                && let Some(crate::builtins::Builtin::Type(i)) =
+                    self.s.scopes.resolved_builtin(base)
+                && crate::builtins::TYPES[i as usize] == "Pair"
+            {
+                let target = self.ty(target, node)?;
+                let value = self.expr(value)?;
+                let have = self.b.program().nodes.ty(value);
+                if self.b.program().types.is_nullable(have)
+                    && self.b.program().types.non_null(have) == target
+                {
+                    let check = self.b.is_null(value);
+                    let check = self.made(check, node);
+                    let made = self.b.op(Op::named("Boolean.not").unwrap(), &[check]);
+                    return Ok(self.own(made, node));
+                }
+                return self.not_yet(
+                    node,
+                    "a Pair check without matching nullable type arguments",
+                );
+            }
             // `x is T` for `x: T?`, where `T` is builtin: a null check.
             if let Some(crate::builtins::Builtin::Type(i)) = self.s.scopes.resolved_builtin(ty) {
                 let name = match crate::builtins::TYPES[i as usize] {

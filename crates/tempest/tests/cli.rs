@@ -4812,6 +4812,50 @@ console.log(render(false));
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_nullable_pairs_narrow_once_and_recover_lazily() {
+    let source = r#"
+let fetch(yes: Boolean): Pair<String, Int>? {
+  console.log("fetch");
+  if (yes) { new Pair("ok", 7) } else { null }
+}
+let missing(): Pair<String, Int> { console.log("fallback"); new Pair("missing", 0) }
+export let choose(p: Pair<String, Int>?): Pair<String, Int> {
+  (p as Pair<String, Int>) orelse missing()
+}
+export let present(p: Pair<String, Int>?): Boolean { p is Pair<String, Int> }
+let a = choose(fetch(true));
+let b = choose(fetch(false));
+console.log("${a.key} ${a.value} ${b.key} ${b.value}");
+console.log("${present(a)} ${present(null)}");
+let c = (fetch(false) as Pair<String, Int>) orelse missing();
+console.log(c.key);
+"#;
+    with_library("elixir-nullable-pair", &[("main.temper", source)], |dir| {
+        for backend in ["interp", "elixir"] {
+            if backend == "elixir" && temper_be_testkit::tool("ELIXIR", "elixir").is_none() {
+                continue;
+            }
+            let (status, out, err) = tempest(&["run", "-b", backend, "-w", dir, "--library", "a"]);
+            assert_eq!(status, 0, "{out}{err}");
+            assert_eq!(
+                out,
+                "fetch\nfetch\nfallback\nok 7 missing 0\ntrue false\nfetch\nfallback\nmissing\n"
+            );
+            if backend == "elixir" {
+                let code =
+                    fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex"))
+                        .unwrap();
+                assert!(
+                    code.contains("case p do") && code.contains("is_nil(p)"),
+                    "{code}"
+                );
+            }
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_empty_is_distinct_from_null_and_preserves_equality_effects() {
     let source = r#"
 export let make(): Empty { empty() }
