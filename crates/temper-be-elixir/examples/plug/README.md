@@ -288,6 +288,7 @@ six [lazy stream checks](stream_pipeline_cases.exs),
 three [iodata checks](iodata_cases.exs),
 three [body relay checks](relay_pipeline_cases.exs),
 two [session load checks](session_load_cases.exs),
+two [cookie store checks](cookie_store_cases.exs),
 three [session commit checks](session_commit_cases.exs),
 one [compiled session pipeline check](session_pipeline_cases.exs),
 three [overlapping session checks](session_overlap_cases.exs),
@@ -310,11 +311,11 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 213 tests include the same five order client checks, eight response delivery checks, one idempotency key check,
+status overrides for 418 and 998. Its 215 tests include the same five order client checks, eight response delivery checks, one idempotency key check,
 three order search checks, four order form checks, one order submission check, eight order state checks, two generated conditional order tests, four generated chunk sequencing tests, one generated response counter test, one generated job transition test, three attachment lifecycle checks, seven job actor checks, two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
-four route pipeline checks, five catalog checks, two saved search checks, five mounted application checks, fourteen static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, three session commit checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
+four route pipeline checks, five catalog checks, two saved search checks, five mounted application checks, fourteen static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, two cookie store checks, three session commit checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, twenty-two Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
@@ -5822,6 +5823,15 @@ before passing opaque host values into generated code.
   Local tests use disposable inputs to write and read in both directions
   with the reference store. Signed output is compared byte for byte.
   Encrypted output is checked by reading the resulting session data.
+  [Store comparisons](cookie_store_cases.exs) check that the current codec
+  runs once after an older profile authenticates the cookie. A decode failure
+  never restarts key rotation. They also compare messages, exceptions and
+  return values for invalid tokens, malformed terms and valid terms.
+  Plug 1.18.1 suppresses the authentication message for `log: false`.
+  After successful authentication it still passes the configured level to
+  Logger on malformed terms. On OTP 27 a level of `false` then raises
+  `FunctionClauseError`. Use a valid Logger level such as `:warning`
+  to get an empty session and a diagnostic in that case.
   The upstream runner checks session, test client and connection imports
   and excludes calls to the reference cookie store in the generated adapter.
 

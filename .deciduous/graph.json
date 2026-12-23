@@ -880,6 +880,16 @@
       "to_change_id": "d73713cc-2c4c-480b-bc47-4e49ce9b43d1",
       "weight": 1.0
     },
+    "1262febb6e27550d55c4": {
+      "author": "Codex",
+      "created_at": "2026-12-23T21:12:24.558654128+00:00",
+      "edge_id": "1262febb6e27550d55c4",
+      "edge_type": "leads_to",
+      "from_change_id": "33676463-d130-4aff-afa5-77b8ecfe2a85",
+      "rationale": "Compare fresh host and native builds with Plug 1.18.1",
+      "to_change_id": "c797433d-734d-4e80-be7c-e9e7f3bb90cc",
+      "weight": 1.0
+    },
     "12ccfdcab51d29510520": {
       "author": "Codex",
       "created_at": "2026-12-19T23:43:23.488145415+00:00",
@@ -8910,6 +8920,16 @@
       "to_change_id": "e00acb8e-83db-409e-811d-0a89f39916c2",
       "weight": 1.0
     },
+    "c0f424df9607eade2bb2": {
+      "author": "Codex",
+      "created_at": "2026-12-23T21:09:10.357885331+00:00",
+      "edge_id": "c0f424df9607eade2bb2",
+      "edge_type": "leads_to",
+      "from_change_id": "b73f0f92-38ce-4f6e-8caf-5313ce66e3a8",
+      "rationale": "Extend cookie evidence to session decoding and logging side effects",
+      "to_change_id": "33676463-d130-4aff-afa5-77b8ecfe2a85",
+      "weight": 1.0
+    },
     "c0fc2a2a7831fe525d3b": {
       "author": "Codex",
       "created_at": "2026-12-20T14:27:18.900719652+00:00",
@@ -14970,6 +14990,19 @@
       "status": "completed",
       "title": "Lower sealed parameter tests to Elixir function heads",
       "updated_at": "2026-12-19T21:51:21.965152936+00:00"
+    },
+    "33676463-d130-4aff-afa5-77b8ecfe2a85": {
+      "author": "Codex",
+      "change_id": "33676463-d130-4aff-afa5-77b8ecfe2a85",
+      "created_at": "2026-12-23T21:09:08.312666358+00:00",
+      "description": "Plug 1.18.1 specially handles false only for verification failure. For malformed authenticated terms it invokes Logger regardless of level. Compare exception type and message against Plug in the same VM so runtime differences stay observable. Keep current-profile deserialization outside the rotation loop.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Delegate cookie store logging levels to Logger exactly where Plug does",
+      "updated_at": "2026-12-23T21:09:08.312666358+00:00"
     },
     "33d2ba86-f82c-47d9-b011-8ca1c4f5d564": {
       "author": "Codex",
@@ -24386,6 +24419,20 @@
       "status": "completed",
       "title": "Share a deferred opaque clock token through a named callback parameter",
       "updated_at": "2026-12-20T03:49:59.859410213+00:00"
+    },
+    "c797433d-734d-4e80-be7c-e9e7f3bb90cc": {
+      "author": "Codex",
+      "change_id": "c797433d-734d-4e80-be7c-e9e7f3bb90cc",
+      "created_at": "2026-12-23T21:12:24.305817570+00:00",
+      "description": "The previous build silently returned an empty session for a verified malformed term with log false. Plug 1.18.1 invokes Logger and OTP 27 raises FunctionClauseError. After matching the two distinct log paths all 414 host and 215 native tests passed, including nine logging comparisons and ten rotated codec inputs. Both API inventories matched their checked reports.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "8d75932a12f19c3db7b667b6df80e09ce8e9f05c"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Cookie store logging and key rotation match Plug in both Mix consumers",
+      "updated_at": "2026-12-23T21:12:24.818527462+00:00"
     },
     "c7b99c61-1cd0-4625-a556-61d29a211739": {
       "author": "Codex",
