@@ -22,3 +22,26 @@ test("cookie reads keep absent names, remove failures and store successful nulls
   assert(result["valid"] == null);
   assert(initial.has("invalid"));
 }
+
+test("cookie resolution reads the original token again after each signed result") {
+  let initial = new Map([new Pair("missing", "overlay")]);
+  let signed(): List<String> { ["replaced", "removed", "missing"] }
+  let encrypted(): List<String> { ["replaced", "removed", "missing"] }
+  let lookup(name: String): String? {
+    if (name == "missing") { null } else { "raw" }
+  }
+  let verify(name: String, wire: String): Int {
+    if (wire != "raw" || name == "missing") { panic() } else if (name == "removed") { 0 } else { 1 }
+  }
+  let decrypt(name: String, wire: String): Int {
+    if (wire != "raw" || name == "missing") { panic() } else if (name == "removed") { 2 } else { 0 }
+  }
+  let accepted(reply: Int): Boolean { reply != 0 }
+  let payload(reply: Int): String { if (reply == 1) { "signed" } else { "decrypted" } }
+  let result = resolveCookies<String, Int>(
+    initial, signed, encrypted, lookup, verify, decrypt, accepted, payload,
+  );
+  assert(result["missing"] == "overlay");
+  assert(result["removed"] == "decrypted");
+  assert(!result.has("replaced"));
+}

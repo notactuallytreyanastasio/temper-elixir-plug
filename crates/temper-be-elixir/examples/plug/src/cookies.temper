@@ -152,3 +152,14 @@ export let readCookieValues<V, R>(
     }
   }
 }
+
+// Look up each option only when its pass starts. Both passes read the
+// original request token, even if verification replaced or removed it.
+export let resolveCookies<V, R>(
+  cookies: Map<String, V>, signed: fn (): List<String>, encrypted: fn (): List<String>,
+  lookup: fn (String): String?, verify: fn (String, String): R, decrypt: fn (String, String): R,
+  accepted: fn (R): Boolean, payload: fn (R): V,
+): Map<String, V> {
+  let verified = readCookieValues<V, R>(cookies, signed(), lookup, verify, accepted, payload);
+  readCookieValues<V, R>(verified, encrypted(), lookup, decrypt, accepted, payload)
+}
