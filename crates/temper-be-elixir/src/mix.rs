@@ -5,6 +5,22 @@ use temper_tmpl::{
     version::{self, Spelling},
 };
 
+fn mix_version(version: &str) -> String {
+    string(&version::respell(
+        if version.is_empty() { "0.0.0" } else { version },
+        Spelling::SemVer,
+    ))
+}
+
+fn sibling(lib: &crate::libraries::Library, packaged: bool) -> String {
+    let app = naming::snake_case(lib.root.strip_prefix("Temper.").unwrap());
+    if packaged {
+        format!("{{:temper_{app}, {}}}", mix_version(&lib.version))
+    } else {
+        format!("{{:temper_{app}, path: \"../{}\"}}", lib.name)
+    }
+}
+
 pub fn project(
     alias: &str,
     program: &temper_tmpl::Program,
@@ -19,9 +35,7 @@ pub fn project(
         .iter()
         .find(|file| file.path == "elixir.package.json")
         .map(|file| package_metadata(&file.text).map_err(|err| format!("{}: {err}", file.path)))
-        .transpose()?
-        .unwrap_or_default();
-    let version = program.library.version.as_str();
+        .transpose()?;
     // The validated module alias is ASCII. Prefix applications to avoid
     // shadowing host applications such as :plug, :mix or :logger.
     let library = alias.strip_prefix("Temper.").unwrap();
@@ -33,10 +47,7 @@ pub fn project(
     } else {
         format!("temper_{}", naming::snake_case(library))
     };
-    let version = string(&version::respell(
-        if version.is_empty() { "0.0.0" } else { version },
-        Spelling::SemVer,
-    ));
+    let version = mix_version(&program.library.version);
     let mut packages = Vec::new();
     if let Some(host) = host {
         if host.optional_plug {
@@ -54,14 +65,12 @@ pub fn project(
             packages.push(r#"{:mime, "~> 2.0"}"#);
         }
     }
-    let paths: Vec<_> = libraries
+    let siblings: Vec<_> = libraries
         .iter()
-        .map(|lib| {
-            let app = naming::snake_case(lib.root.strip_prefix("Temper.").unwrap());
-            format!("{{:temper_{app}, path: \"../{}\"}}", lib.name)
-        })
+        .map(|lib| sibling(lib, metadata.is_some()))
         .collect();
-    packages.extend(paths.iter().map(String::as_str));
+    packages.extend(siblings.iter().map(String::as_str));
+    let metadata = metadata.unwrap_or_default();
     let deps = format!("[{}]", packages.join(", "));
     let mut applications = vec![":logger"];
     if host.is_some_and(|h| h.needs_crypto) {
@@ -188,7 +197,24 @@ end
 
 #[cfg(test)]
 mod tests {
-    use super::package_metadata;
+    use super::{mix_version, package_metadata, sibling};
+
+    #[test]
+    fn packaged_siblings_follow_the_producer_version_and_local_builds_keep_paths() {
+        let mut lib = crate::libraries::Library {
+            name: "web-label".into(),
+            root: "Temper.WebLabel".into(),
+            version: "1.2.3-rc.1".into(),
+        };
+        assert_eq!(
+            sibling(&lib, false),
+            r#"{:temper_web_label, path: "../web-label"}"#
+        );
+        assert_eq!(sibling(&lib, true), r#"{:temper_web_label, "1.2.3-rc.1"}"#);
+        lib.version.clear();
+        assert_eq!(sibling(&lib, true), r#"{:temper_web_label, "0.0.0"}"#);
+        assert_eq!(mix_version(""), mix_version("0.0.0"));
+    }
 
     #[test]
     fn hex_metadata_escapes_elixir_strings_and_orders_links() {

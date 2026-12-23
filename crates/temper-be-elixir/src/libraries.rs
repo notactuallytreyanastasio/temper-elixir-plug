@@ -6,6 +6,7 @@ use temper_tmpl::{DeclKind, Facts, Program, naming};
 
 pub struct Library {
     pub name: String,
+    pub version: String,
     pub root: String,
 }
 
@@ -60,6 +61,7 @@ pub fn link(
         }
         libraries.push(Library {
             name: name.into(),
+            version: used.version.clone(),
             root: alias,
         });
     }

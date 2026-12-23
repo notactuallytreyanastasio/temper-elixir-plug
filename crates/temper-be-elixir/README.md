@@ -94,8 +94,16 @@ version, and the compiler selects the application name and dependencies.
 Run `mix hex.build` from the generated Mix directory to create a local
 archive. Review the file list and license notices before distribution.
 The [signed registry test](examples/plug/README.md#signed-hex-registry)
-checks a single library with Hex dependencies. A sibling Temper library
-referenced by a local path still needs a distribution strategy.
+builds two sibling archives and installs them in a third project.
+
+When the importing library has `elixir.package.json`, its generated Mix
+project uses exact Hex requirements for sibling libraries. For example,
+importing `middleware` at version `1.2.3` produces
+`{:temper_middleware, "1.2.3"}`. The compiler uses each producer's version
+from `config.temper.md`, defaulting to `0.0.0`. Build the dependencies
+with their own package metadata and make those exact versions available
+in the consumer's registry. Check that the registry and package names
+belong to the intended producers before fetching dependencies.
 
 ## Connected functions
 
@@ -421,8 +429,9 @@ let { twice, base } = import("modules/helpers");
 export let both(n: Int): Int { sum(n) + twice(n) + base }
 ```
 
-The generated `mix.exs` uses local paths such as
+By default the generated `mix.exs` uses local paths such as
 `{:temper_modules, path: "../modules"}`. Keep sibling directories together.
+[Hex packages](#hex-packages) use versioned requirements instead.
 Raw Elixir loads the same sources relative to the generated file. The
 consumer uses names from the producer's interface, including escaped fields
 such as `end_`. The generated entry point runs dependency initializers in
