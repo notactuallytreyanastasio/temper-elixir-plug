@@ -134,7 +134,7 @@ pub(crate) struct CallbackFold(());
 
 impl CallbackFold {
     pub(crate) fn emit(
-        self,
+        &self,
         visibility: &str,
         name: &str,
         env: &[&str],

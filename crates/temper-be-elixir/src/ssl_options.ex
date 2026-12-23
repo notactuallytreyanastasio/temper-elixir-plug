@@ -12,7 +12,7 @@ def configure(options) do
 
   with nil <- missing,
        :ok <- validate_ciphers(options),
-       {:ok, files} <- ssl_files(options, [:keyfile, :certfile, :cacertfile, :dhfile], options[:otp_app]),
+       {:ok, files} <- ssl_files({:ok, options}, [:keyfile, :certfile, :cacertfile, :dhfile], options[:otp_app]),
        {:ok, pairs} <- ssl_pairs(files) do
     pairs |> ssl_password() |> session_options() |> managed_profile()
   else
@@ -35,17 +35,14 @@ defp validate_ciphers(options) do
   end
 end
 
-defp ssl_files(options, keys, app) do
-  Enum.reduce_while(keys, {:ok, options}, fn key, {:ok, acc} ->
-    case acc[key] do
-      nil -> {:cont, {:ok, acc}}
-      path ->
-        case ssl_path(path, key, app) do
-          {:ok, file} -> {:cont, {:ok, List.keystore(acc, key, 0, {key, file})}}
-          error -> {:halt, error}
-        end
-    end
-  end)
+defp ssl_file({:ok, options} = state, key, app) do
+  case options[key] do
+    nil -> state
+    path ->
+      with {:ok, file} <- ssl_path(path, key, app) do
+        {:ok, List.keystore(options, key, 0, {key, file})}
+      end
+  end
 end
 
 defp ssl_path(path, key, app) do
@@ -70,20 +67,28 @@ end
 
 defp ssl_pairs(options) do
   if pairs = options[:certs_keys] do
-    result =
-      Enum.reduce_while(pairs, {:ok, []}, fn pair, {:ok, acc} ->
-        case ssl_files(Map.to_list(pair), [:keyfile, :certfile], options[:otp_app]) do
-          {:ok, files} -> {:cont, {:ok, [Map.new(files) | acc]}}
-          error -> {:halt, error}
-        end
-      end)
-
-    with {:ok, reversed} <- result do
+    with {:ok, reversed} <- ssl_credentials({:ok, []}, pairs, options[:otp_app]) do
       {:ok, List.keystore(options, :certs_keys, 0, {:certs_keys, Enum.reverse(reversed)})}
     end
   else
     {:ok, options}
   end
+end
+
+defp ssl_pair({:ok, acc}, pair, app) do
+  with {:ok, files} <- ssl_files({:ok, Map.to_list(pair)}, [:keyfile, :certfile], app) do
+    {:ok, [Map.new(files) | acc]}
+  end
+end
+
+# Non-list enumerables must stay lazy so an error stops further reads.
+defp ssl_reduce(state, entries, update) do
+  Enum.reduce_while(entries, state, fn entry, current ->
+    case update.(current, entry) do
+      {:ok, _} = next -> {:cont, next}
+      error -> {:halt, error}
+    end
+  end)
 end
 
 defp ssl_password(options) do

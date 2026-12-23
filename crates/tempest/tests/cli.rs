@@ -6735,6 +6735,12 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(mix.contains("[:logger, :crypto, :ssl, :eex]"), "{mix}");
         assert!(adapters.contains("def configure(options)"));
         assert!(!adapters.contains("Plug.SSL.configure("));
+        for (name, update) in [("ssl_files", "ssl_file"), ("ssl_credentials", "ssl_pair")] {
+            assert!(adapters.contains(&format!("defp {name}(current, [step | steps], app)")));
+            assert!(
+                adapters.contains(&format!("{name}({update}(current, step, app), steps, app)"))
+            );
+        }
         for hook in ["ssl_missing_option", "ssl_session_defaults", "ssl_ciphers"] {
             assert!(adapters.contains(&format!("Temper.A.{hook}(")), "{hook}");
         }
@@ -6899,6 +6905,7 @@ fn elixir_plug_string_and_branch_semantics() {
             .filter(|line| !line.contains(r#""multipart":"#) && !line.contains(r#""json":"#))
             .collect::<Vec<_>>()
             .join("\n")
+            .replacen(r#", "steps": "runSteps""#, "", 1)
             .replace(r#", "excluded": "sslExcluded""#, "")
             .replace(r#", "match_etag": "staticExact""#, "");
         fs::write(&path, legacy).unwrap();
@@ -6911,6 +6918,8 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(legacy.contains("cache: Plug.Keys"));
         assert!(legacy.contains("{conn, tag in validators}"));
         assert!(legacy.contains("do: host in hosts"));
+        assert!(legacy.contains("ssl_reduce(state, entries, &ssl_file(&1, &2, app))"));
+        assert!(legacy.contains("ssl_reduce(state, entries, &ssl_pair(&1, &2, app))"));
         assert!(legacy.contains("use Plug.Builder, unquote(options)"));
         assert!(!legacy.contains("def init_test_session("));
         assert!(legacy.contains("other -> Plug.Session.Store.get(other)"));
@@ -7263,7 +7272,12 @@ fn elixir_plug_string_and_branch_semantics() {
                 "requires exception renderer with status 400",
             ),
             ("parserParams", "overlayMap", "expected four maps"),
-            ("runSteps", "runPipeline", "expected generic parser steps"),
+            ("runSteps", "runPipeline", "expected generic SSL steps"),
+            (
+                r#""form_parser": "Temper.Plug.Parsers.URLENCODED", "steps": "runSteps""#,
+                r#""form_parser": "Temper.Plug.Parsers.URLENCODED", "steps": "runPipeline""#,
+                "expected generic parser steps",
+            ),
             ("parsesBody", "parserParams", "expected methods"),
             ("acceptsMedia", "parsesBody", "expected accepts"),
             (

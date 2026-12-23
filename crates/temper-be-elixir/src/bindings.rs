@@ -125,6 +125,7 @@ struct SessionEntries {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct SslOptions {
+    steps: Option<String>,
     missing: String,
     sessions: String,
     ciphers: String,
@@ -5503,6 +5504,46 @@ end"
                             .replace(":ssl_portable.ssl_session_defaults", &portable(sessions))
                             .replace(":ssl_portable.ssl_ciphers", &portable(ciphers)),
                     );
+
+                    let fold = if let Some(steps) = &options.steps {
+                        let (step, params, body, signature) = exported(steps)?;
+                        if !self.pipeline_signature(self.p.decls.type_params(step), &signature) {
+                            return Err(
+                                "expected generic SSL steps with stop and update callbacks".into(),
+                            );
+                        }
+                        Some(
+                            self.callback_fold(params, body)
+                                .ok_or("expected ordered SSL steps with early termination")?,
+                        )
+                    } else {
+                        None
+                    };
+                    for (name, update) in
+                        [("ssl_files", "ssl_file"), ("ssl_credentials", "ssl_pair")]
+                    {
+                        code.push_str("\n\n");
+                        if fold.is_none() || name == "ssl_credentials" {
+                            let guard = if fold.is_some() {
+                                " when not is_list(entries)"
+                            } else {
+                                ""
+                            };
+                            code.push_str(&format!(
+                                "defp {name}(state, entries, app){guard},\n  do: ssl_reduce(state, entries, &{update}(&1, &2, app))"
+                            ));
+                        }
+                        if let Some(fold) = &fold {
+                            code.push_str("\n\n");
+                            code.push_str(&fold.emit(
+                                "defp",
+                                name,
+                                &["app"],
+                                "match?({:error, _}, current)",
+                                &format!("{update}(current, step, app)"),
+                            ));
+                        }
+                    }
                 }
                 return Ok(("call".into(), 2, code));
             }
