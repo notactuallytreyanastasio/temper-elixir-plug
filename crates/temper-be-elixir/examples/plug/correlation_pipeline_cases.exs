@@ -135,6 +135,46 @@ defmodule Consumer.CorrelationPipelineTest do
     end
   end
 
+  defp identify({_, test, _, request_id, _}, key, state, id) do
+    Logger.metadata(trace_id: nil)
+    options = [http_header: @header, assign_as: key, logger_metadata_key: :trace_id]
+    input = test.conn(:get, "/report")
+    conn = %{input | state: state, req_headers: [{@header, id}], assigns: %{trace: :previous}}
+
+    outcome =
+      try do
+        result = request_id.call(conn, request_id.init(options))
+        {:ok, result.assigns, result.resp_headers}
+      rescue
+        error -> {:error, error.__struct__ |> Module.split() |> List.last()}
+      end
+
+    {outcome, Logger.metadata()[:trace_id]}
+  end
+
+  test "logging survives assignment and response failures in upstream order" do
+    id = String.duplicate("r", 20)
+
+    for key <- [nil, false, true, :trace, "invalid", 0], state <- [:unset, :sent] do
+      expected = identify(@reference, key, state, id)
+      assert identify(@generated, key, state, id) === expected
+      assert {outcome, ^id} = expected
+
+      cond do
+        not is_atom(key) ->
+          assert outcome == {:error, "FunctionClauseError"}
+
+        state == :sent ->
+          assert outcome == {:error, "AlreadySentError"}
+
+        true ->
+          assert {:ok, assigns, headers} = outcome
+          assert assigns == if(key, do: Map.put(%{trace: :previous}, key, id), else: %{trace: :previous})
+          assert {@header, id} in headers
+      end
+    end
+  end
+
   for order <- [:id_first, :telemetry_first] do
     test "correlation with #{order} across delivery, halt and failed callbacks" do
       for mode <- [:ok, :head, :halt, :reject, :before_stop, :after_stop],
