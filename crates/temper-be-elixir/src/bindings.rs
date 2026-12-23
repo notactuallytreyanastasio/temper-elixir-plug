@@ -1816,7 +1816,6 @@ impl Generator<'_> {
                     ("fetch_cookies", 1),
                     ("get_cookies", 1),
                     ("get_resp_cookies", 1),
-                    ("read_cookie_values", 4),
                 ],
                 Binding::CookieEncoder { .. } => &[
                     ("encode", 1),
@@ -6039,9 +6038,29 @@ end"#
                 }
                 let (reader, _, _, fold) = exported(values)?;
                 let types = &self.p.types;
-                if !matches!((self.p.decls.type_params(reader), fold.params),
-                    ([v, r], [cookies, names, lookup, read, accepted, payload])
-                    if *names == sig.params[0] && fold.result == *cookies
+                let invalid = "expected a cookie fold with nullable request lookup, opaque replies and a separate payload callback";
+                // The original fold takes one ready list. The two-pass
+                // policy takes lazy option readers and paired codecs.
+                let [cookies, inputs @ .., accepted, payload] = fold.params else {
+                    return Err(invalid.into());
+                };
+                let (lookup, read, template) = match inputs {
+                    [names, lookup, read] if *names == sig.params[0] => {
+                        (lookup, read, include_str!("legacy_cookie_reads.ex"))
+                    }
+                    [signed, encrypted, lookup, verify, decrypt]
+                        if self.matches_callback(*signed, &[], sig.params[0])
+                            && self.matches_callback(*encrypted, &[], sig.params[0])
+                            && self.host_callback(*verify).is_some_and(|f| {
+                                self.matches_callback(*decrypt, &[string, string], f.result)
+                            }) =>
+                    {
+                        (lookup, verify, include_str!("cookie_reads.ex"))
+                    }
+                    _ => return Err(invalid.into()),
+                };
+                if !matches!(self.p.decls.type_params(reader),
+                    [v, r] if fold.result == *cookies
                     && self.core_type(*cookies, "core.type Map")
                     && types.nullable_of(string).is_some_and(|ty| self.matches_callback(*lookup, &[string], ty))
                     && matches!((types.args(*cookies), self.host_callback(*read)),
@@ -6051,9 +6070,10 @@ end"#
                         && self.matches_callback(*accepted, &[callback.result], TypeId::BOOLEAN)
                         && self.matches_callback(*payload, &[callback.result], *value)))
                 {
-                    return Err("expected a cookie fold with nullable request lookup, opaque replies and a separate payload callback".into());
+                    return Err(invalid.into());
                 }
                 let code = connection_template(include_str!("fetch_cookies.ex"), conn_type)
+                    .replace("COOKIE_READS", template.trim_end())
                     .trim_end()
                     .replace(":temper_cookie_cache", &cookie_cache("keys"))
                     .replace("Temper.Portable.request_cookies", &target)

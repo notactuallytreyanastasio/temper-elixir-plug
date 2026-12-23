@@ -12,24 +12,7 @@ end
 def fetch_cookies(%Plug.Conn{} = conn, []), do: conn
 
 def fetch_cookies(%Plug.Conn{} = conn, opts) do
-  cookies =
-    conn.cookies
-    |> read_cookie_values(conn, opts[:signed], &Plug.Crypto.verify/4)
-    |> read_cookie_values(conn, opts[:encrypted], &Plug.Crypto.decrypt/4)
-
-  %{conn | cookies: cookies}
-end
-
-defp read_cookie_values(cookies, conn, names, read) do
-  Temper.Portable.read_cookie_values(
-    cookies,
-    List.wrap(names),
-    fn name -> conn.req_cookies[name] || nil end,
-    fn name, wire -> read.(conn.secret_key_base, name <> "_cookie", wire, :temper_cookie_cache) end,
-    fn {status, _} -> status == :ok end,
-    fn {_, value} -> value end
-  )
-end
+COOKIE_READS
 
 @spec get_cookies(Plug.Conn.t()) :: %{optional(binary()) => term()}
 def get_cookies(conn) do

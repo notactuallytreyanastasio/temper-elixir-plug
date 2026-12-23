@@ -16204,6 +16204,76 @@ export let confused<T, I>(original: T, id: I, absent: I, hasId: Boolean,
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_cookie_readers_require_lazy_names_and_matching_reply_types() {
+    let cookies = include_str!("../../temper-be-elixir/examples/plug/src/cookies.temper");
+    let fetch = r#"[{"kind":"fetch_cookies","module":"Temper.Example.Conn","function":"requestCookies","response":"responseCookies","values":"resolveCookies"}]"#;
+    with_library(
+        "elixir-cookie-readers",
+        &[
+            ("cookies.temper", cookies),
+            (
+                "maps.temper",
+                include_str!("../../temper-be-elixir/examples/plug/src/maps.temper"),
+            ),
+        ],
+        |dir| {
+            let root = Path::new(dir);
+            let manifest = root.join("elixir.bindings.json");
+            for (reader, call) in [
+                ("readCookieValues", "Temper.A.read_cookie_values("),
+                ("resolveCookies", "Temper.A.resolve_cookies("),
+            ] {
+                fs::write(&manifest, fetch.replace("resolveCookies", reader)).unwrap();
+                let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+                assert_eq!(code, 0, "{out}{err}");
+                let text =
+                    fs::read_to_string(root.join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
+                assert!(text.contains(call), "{text}");
+            }
+            let signature = r#"export let wrong<V, R>(
+                cookies: Map<String, V>, signed: fn (): List<String>, encrypted: fn (): List<String>,
+                lookup: fn (String): String?, verify: fn (String, String): R, decrypt: fn (String, String): R,
+                accepted: fn (R): Boolean, payload: fn (R): V,
+            ): Map<String, V> { cookies }"#;
+            fs::write(&manifest, fetch.replace("resolveCookies", "wrong")).unwrap();
+            for (from, to) in [
+                ("signed: fn (): List<String>", "signed: List<String>"),
+                (
+                    "encrypted: fn (): List<String>",
+                    "encrypted: fn (): List<Int>",
+                ),
+                (
+                    "decrypt: fn (String, String): R",
+                    "decrypt: fn (String, String): V",
+                ),
+                (
+                    "verify: fn (String, String): R",
+                    "verify: fn (String, String): R throws Bubble",
+                ),
+                (
+                    "lookup: fn (String): String?",
+                    "lookup: fn (String): String",
+                ),
+                ("payload: fn (R): V", "payload: fn (R): R"),
+            ] {
+                fs::write(
+                    root.join("cookies.temper"),
+                    format!("{cookies}\n{}", signature.replace(from, to)),
+                )
+                .unwrap();
+                let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+                assert_ne!(code, 0, "{out}{err}");
+                assert!(
+                    format!("{out}{err}").contains("expected a cookie fold"),
+                    "{out}{err}"
+                );
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_cookie_binding_checks_both_formatters_and_sender_dependency() {
     let cookies = include_str!("../../temper-be-elixir/examples/plug/src/cookies.temper");
     let callbacks = include_str!("../../temper-be-elixir/examples/plug/src/callbacks.temper");
