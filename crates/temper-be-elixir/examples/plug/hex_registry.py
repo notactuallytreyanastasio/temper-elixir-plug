@@ -23,10 +23,20 @@ def check(cache, root):
     }""")
     with (fixture / "src/config.temper.md").open("a") as config:
         config.write('    export let version = "1.2.3";\n')
+    # Package the portable policy without the gate's host HTTP bindings.
+    policy = Path(__file__).parent / "key_policy"
+    for name, source in (("policy", policy), ("key-validation", policy / "validation")):
+        library = fixture / name
+        library.mkdir()
+        (library / "config.temper.md").write_text(f'    export let name = "{name}";\n')
+        shutil.copyfile(source / "main.temper", library / "main.temper")
+        shutil.copyfile(fixture / "src/elixir.package.json", library / "elixir.package.json")
     label = fixture / "label"
     label.mkdir()
     (label / "config.temper.md").write_text('    export let name = "web-label";\n')
     (label / "label.temper").write_text("""let { htmlEscape } = import("middleware");
+let { record } = import("policy");
+export let recordResponse(status: Int): Int { record(status) }
 export let render(label: String): String { htmlEscape(label) }
 """)
     shutil.copyfile(fixture / "src/elixir.package.json", label / "elixir.package.json")
@@ -53,6 +63,14 @@ conn = Plug.Test.conn(:get, "/?label=hello+%26+world") |> Conn.fetch_query_param
 %{"label" => label} = conn.query_params
 sent = Conn.send_resp(conn, 200, Temper.WebLabel.render(label))
 {200, _, "hello &amp; world"} = Plug.Test.sent_resp(sent)
+initial = Temper.WebLabel.temper_main()
+{0, accepted} = Temper.WebLabel.record_response(initial, sent.status)
+{1, rejected} = Temper.WebLabel.record_response(accepted, 400)
+2 = Temper.Policy.responses(rejected)
+1 = Temper.KeyValidation.rejected(rejected)
+1 = Temper.Policy.responses(accepted)
+0 = Temper.KeyValidation.rejected(initial)
+^initial = Temper.WebLabel.temper_main()
 IO.puts("Hex consumer served the decoded and escaped query")
 """)
 
@@ -91,6 +109,8 @@ IO.puts("Hex consumer served the decoded and escaped query")
 
     generated = {
         "temper_middleware-1.2.3": project,
+        "temper_key_validation-0.0.0": project.parent / "key-validation",
+        "temper_policy-0.0.0": project.parent / "policy",
         "temper_web_label-0.0.0": renderer,
     }
     for name, directory in generated.items():
