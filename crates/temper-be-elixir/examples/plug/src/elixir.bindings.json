@@ -274,7 +274,7 @@
     "entries": {"put": "setEntry", "delete": "removeEntry"}
   },
   {
-    "kind": "response_cookie", "module": "Temper.Plug.Conn", "function": "cookieOptions", "wire": "cookieWire"
+    "kind": "response_cookie", "module": "Temper.Plug.Conn", "function": "cookieOptions", "wire": "cookieWire", "update": "updateCookies"
   },
   {
     "kind": "fetch_cookies", "module": "Temper.Plug.Conn",

@@ -3301,6 +3301,42 @@ defmodule PlugParityTest do
     end
   end
 
+  test "deletion differs from storing false or nil in a fetched cookie jar" do
+    for module <- [Plug.Conn, Temper.Plug.Conn], mode <- [:sign, :encrypt], value <- [false, nil] do
+      original = %{conn(:get, "/") |
+        secret_key_base: String.duplicate("test", 16),
+        req_headers: [{"cookie", "x=old; y=keep"}]
+      }
+
+      fetched = module.fetch_cookies(original)
+      written = module.put_resp_cookie(fetched, "x", value, [{mode, true}])
+      assert written.cookies === %{"x" => value, "y" => "keep"}
+      assert written.req_cookies === %{"x" => "old", "y" => "keep"}
+      assert is_binary(written.resp_cookies["x"].value)
+      deleted = module.delete_resp_cookie(written, "x")
+      assert deleted.cookies === %{"y" => "keep"}
+      assert deleted.resp_cookies["x"].max_age == 0
+      assert module.fetch_cookies(deleted) === deleted
+      assert fetched.cookies === fetched.req_cookies
+    end
+  end
+
+  test "a pending cookie write stays unfetched through deletion and replacement" do
+    for module <- [Plug.Conn, Temper.Plug.Conn] do
+      input = %{conn(:get, "/") | req_headers: [{"cookie", "x=old; y=keep"}]}
+      pending = module.put_resp_cookie(input, "x", "first")
+      deleted = module.delete_resp_cookie(pending, "x")
+      replaced = module.put_resp_cookie(deleted, "x", "last")
+      for current <- [pending, deleted, replaced] do
+        assert current.cookies === input.cookies
+        assert current.req_cookies === input.req_cookies
+      end
+      assert module.fetch_cookies(pending).cookies == %{"x" => "first", "y" => "keep"}
+      assert module.fetch_cookies(deleted).cookies == %{"y" => "keep"}
+      assert module.fetch_cookies(replaced).cookies == %{"x" => "last", "y" => "keep"}
+    end
+  end
+
   test "signed and encrypted writes keep the original term and interoperate in both directions" do
     base = %{conn(:get, "/") | secret_key_base: String.duplicate("test", 16)}
     value = {:term, [nil, false, "test"]}

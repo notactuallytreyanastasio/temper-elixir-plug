@@ -1073,6 +1073,7 @@ defmodule Upstream do
       true = {Temper.Middleware, :invalid_header_value, 1} in imports
       true = {Temper.Middleware, :cookie_options, 4} in imports
       true = {Temper.Middleware, :cookie_wire, 7} in imports
+      true = {Temper.Middleware, :update_cookies, 8} in imports
       true = {Temper.Middleware, :store_session, 5} in imports
       true = {Temper.Middleware, :session_action, 5} in imports
       false = {Plug.Conn, :get_session, 1} in imports
