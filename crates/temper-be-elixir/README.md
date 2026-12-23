@@ -2618,22 +2618,42 @@ Supervisor.stop(system)
 * Registering a name opts into public local discovery. Lookup exposes
   only the send token. The creator can also call `Actor.sender(owner)`
   to obtain a send-only reference for an anonymous actor. The owner
-  retains the separate authority to close the mailbox.
-* Closing releases the name before acknowledging the request. A crash
+  retains the separate authority to close or cancel the mailbox.
+* Closing or cancelling releases the name before acknowledging the request. A crash
   removes the registration. Workers use `restart: :temporary` because
   their current state lives only in memory. Starting a replacement takes
   a new initial state and creates fresh references. An old reference
   stays bound to its original PID, even after the name is reused.
-* The generated worker processes casts from one sender in order. Close
-  takes effect when the worker handles it. Earlier requests can still
-  deliver replies. Requests behind close observe process termination.
-  Timing out an await discards the reply without cancelling the event.
-  The [upload tests](examples/plug/order_actor_cases.exs) cover both cases
-  and the effect of worker failure on eight separate callers.
 * Use `Process.monitor(pid)` to observe termination. Requests already
   waiting for replies report the exit reason if the actor dies. Stopping
   the system terminates its named workers. If the registry supervisor
   fails, the `:rest_for_one` strategy also retires those workers.
+
+### Local cancellation and RFC 665
+
+The [actor draft](https://github.com/temperlang/rfcs/tree/main/rfcs/665-actors)
+describes failure, cancellation and completion in steps 16–18. For an
+opt-in `ElixirActor`, the generated GenServer processes control messages
+in its mailbox. Earlier handlers finish and can return their snapshots.
+BEAM preserves order from a single sending process. Concurrent callers
+can race with either control message.
+
+| Owner request | Acknowledgement | Monitor exit reason | Pending request behind control |
+| --- | --- | --- | --- |
+| `Actor.close(owner)` | `:closed` | `:normal` | `{:error, :normal}` |
+| `Actor.cancel(owner)` | `:cancelled` | `{:shutdown, :cancelled}` | `{:error, {:shutdown, :cancelled}}` |
+
+Use `Actor.await/1` for the acknowledgement and a process monitor for
+final termination. A send-only handle receives `{:error, :rejected}` for
+either control. After termination, a new request on the old handle
+returns `{:error, :noproc}` when awaited. Timing out an await abandons
+the reply. The queued operation can still run.
+
+The [upload tests](examples/plug/order_actor_cases.exs) exercise this
+ordering and the effect of a worker crash on eight callers. The local
+adapter uses monitor notifications for completion. It has no custom
+Temper cancellation callback, deadline for interrupting a busy handler,
+cross-runtime message codec or general Temper promise integration.
 
 ### What Elixir can infer
 

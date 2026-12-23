@@ -9900,6 +9900,16 @@
       "to_change_id": "a26e87dd-284f-4aa5-984a-b57290e33d76",
       "weight": 1.0
     },
+    "d5007eb3ef49e2abc016": {
+      "author": "Codex",
+      "created_at": "2026-12-23T21:32:08.218338865+00:00",
+      "edge_id": "d5007eb3ef49e2abc016",
+      "edge_type": "leads_to",
+      "from_change_id": "af74ba4b-fb5c-4cd1-b106-c4d304762f0e",
+      "rationale": "Extend the checked local actor boundary to control messages",
+      "to_change_id": "cec31a71-85c1-440b-9a90-e218b6515aa6",
+      "weight": 1.0
+    },
     "d513ad6fc44891131977": {
       "author": "Codex",
       "created_at": "2026-12-20T10:48:56.898834018+00:00",
@@ -10778,6 +10788,16 @@
       "from_change_id": "58c23c18-d98a-4301-a753-12a516393ae0",
       "rationale": "The reader sees committed bytes before and after worker exit. Both clients read 24576 bytes after retry.",
       "to_change_id": "28c80a5e-8e2c-4d24-8ad7-683903a9ffdc",
+      "weight": 1.0
+    },
+    "e635d3a57573676cda3d": {
+      "author": "Codex",
+      "created_at": "2026-12-23T21:33:11.585796840+00:00",
+      "edge_id": "e635d3a57573676cda3d",
+      "edge_type": "leads_to",
+      "from_change_id": "cec31a71-85c1-440b-9a90-e218b6515aa6",
+      "rationale": "Verify both mailbox ordering and the independent lifetime of the Plug upload",
+      "to_change_id": "8e9a56c9-45cc-4bb5-9a42-82af7f2c04ad",
       "weight": 1.0
     },
     "e63648306b670e95cc2b": {
@@ -21052,6 +21072,20 @@
       "title": "Observe upload reads and deliveries across explicit 307 client replays",
       "updated_at": "2026-12-21T04:49:35.639070031+00:00"
     },
+    "8e9a56c9-45cc-4bb5-9a42-82af7f2c04ad": {
+      "author": "Codex",
+      "change_id": "8e9a56c9-45cc-4bb5-9a42-82af7f2c04ad",
+      "created_at": "2026-12-23T21:33:11.316131297+00:00",
+      "description": "A suspended mailbox makes ordering deterministic. Send-only cancellation is rejected, earlier updates finish, pending calls behind cancellation report the shutdown reason, and the name can be reused. An anonymous tracker can stop before a successful file read, cleanup and subsequent 404. Eight interpreter tests, 20 isolated ExUnit tests per profile, four actor CLI checks, 416 host and 217 native Mix tests passed. API coverage remains 58 matching host and 60 native modules. Clippy passed with warnings denied.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "85ebb5e96e686960cb520e1b6e19a2eabde9a78b"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Plug upload collection survives cancellation of the tracking actor in both profiles",
+      "updated_at": "2026-12-23T21:33:11.755531050+00:00"
+    },
     "8ece1b34-9b34-47bb-9886-772e60db8f78": {
       "author": "Codex",
       "change_id": "8ece1b34-9b34-47bb-9886-772e60db8f78",
@@ -25212,6 +25246,20 @@
       "status": "pending",
       "title": "Observe committed orders independently of submission promise outcomes",
       "updated_at": "2026-12-21T02:33:29.967883535+00:00"
+    },
+    "cec31a71-85c1-440b-9a90-e218b6515aa6": {
+      "author": "Codex",
+      "change_id": "cec31a71-85c1-440b-9a90-e218b6515aa6",
+      "created_at": "2026-12-23T21:32:07.796527594+00:00",
+      "description": "Queue cancel in the same mailbox as requests and close, with a separate owner token. Finish earlier synchronous handlers, release the registry key before acknowledging, and use the monitored exit to fail pending requests. A tracking actor cannot implicitly reclaim files held by another process. This implements local controls for draft RFC 665 steps 16–18. Custom callbacks, bounded drain, remote codecs and general promises remain open.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "ab5fda91edbf16fd9b5c4ea9072fc07720ca57ab"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Signal cooperative owner cancellation with a distinct OTP shutdown reason",
+      "updated_at": "2026-12-23T21:32:07.796527594+00:00"
     },
     "cfb7837b-b94d-49c7-be76-14bec788454a": {
       "author": "Codex",
