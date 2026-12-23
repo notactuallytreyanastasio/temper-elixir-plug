@@ -45,6 +45,7 @@ impl Generator<'_> {
         let mut needs_checks = false;
         defs.extend(suite.declarations(&module.test_items)?);
         let mut initial = Vec::new();
+        let mut snapshots = HashSet::new();
         let mut slots = HashSet::new();
         if let Some(init) = module.test_init {
             for &stmt in self.p.nodes.kids(init) {
@@ -52,11 +53,17 @@ impl Generator<'_> {
                     && self.effects.slots.contains(&target)
                 {
                     slots.insert(target);
-                    initial.push(format!(
-                        "{}: {}",
-                        self.names.get(target),
+                    let value = if let Node::GetModuleLet { target: owner } =
+                        self.p.nodes.get(value)
+                        && let Some(key) = self.imports.state_keys.get(&owner)
+                    {
+                        // A test-only import observes the completed library once.
+                        snapshots.insert(owner);
+                        format!("Elixir.Map.fetch!(@temper_initial, {key})")
+                    } else {
                         suite.lazy(value)?
-                    ));
+                    };
+                    initial.push(format!("{}: {value}", self.names.get(target)));
                 }
             }
         }
@@ -77,7 +84,7 @@ impl Generator<'_> {
             }
         }
         for (&target, key) in &self.imports.state_keys {
-            if used(target) {
+            if used(target) || snapshots.contains(&target) {
                 slots.insert(target);
                 library_keys.push(key.clone());
             }

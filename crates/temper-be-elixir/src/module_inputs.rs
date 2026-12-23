@@ -110,7 +110,9 @@ fn plan(p: &Program, m: &temper_tmpl::Module, mutable: bool) -> Plan {
         .filter(|entry| mutable && !m.path.is_empty() && entry.decl != m.decl)
         .flat_map(|entry| {
             entry.roots().filter(|&id| {
-                id == entry.init || matches!(n.get(id), Function { .. } | Test { .. })
+                id == entry.init
+                    || Some(id) == entry.test_init
+                    || matches!(n.get(id), Function { .. } | Test { .. })
             })
         })
         .collect();

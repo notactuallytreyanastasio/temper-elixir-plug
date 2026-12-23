@@ -1,3 +1,5 @@
+let { streak as testBaseline } = import("./outcomes");
+
 test("response streak counts errors and clears on success") {
   assert(responses == 0);
   assert(errors == 0);
@@ -5,6 +7,7 @@ test("response streak counts errors and clears on success") {
   assert(recordResponse(400) == 1);
   assert(recordResponse(503) == 2);
   assert(initialStreak() == 0);
+  assert(testBaseline == 0);
   assert(recordResponse(204) == 0);
   assert(responses == 4);
   assert(errors == 2);
@@ -18,4 +21,5 @@ test("the peak survives a successful response while imported values stay fixed")
   assert(recordResponse(503) == 3);
   assert(recordResponse(200) == 0);
   assert(longestStreak() == 3);
+  assert(testBaseline == 0);
 }

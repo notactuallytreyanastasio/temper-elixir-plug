@@ -177,20 +177,22 @@ impl Effects {
         };
         let (mut slots, public_state) = crate::module_inputs::slots(p, module);
         // Reach partitioning puts test-only bindings in a separate initializer.
-        // Only scalar literals can start a suite without replaying effects or
-        // carrying a mutable object heap between tests.
+        // Scalar literals and snapshots of already initialized scalar exports
+        // can start a suite without replaying library effects.
         if let Some(init) = module.test_init {
             for &stmt in p.nodes.kids(init) {
                 if let Node::InitLet { target, value } = p.nodes.get(stmt)
-                    && p.decls.get(target).facts.contains(Facts::VAR)
-                    && matches!(
-                        p.nodes.get(value),
+                    && match p.nodes.get(value) {
+                        Node::GetModuleLet { target: owner } => {
+                            generator.imports.state_variables.contains(&owner)
+                        }
                         Node::Int32Lit { .. }
-                            | Node::Int64Lit { .. }
-                            | Node::Float64Lit { .. }
-                            | Node::BoolLit { .. }
-                            | Node::StringLit { .. }
-                    )
+                        | Node::Int64Lit { .. }
+                        | Node::Float64Lit { .. }
+                        | Node::BoolLit { .. }
+                        | Node::StringLit { .. } => p.decls.get(target).facts.contains(Facts::VAR),
+                        _ => false,
+                    }
                 {
                     slots.insert(target);
                 }

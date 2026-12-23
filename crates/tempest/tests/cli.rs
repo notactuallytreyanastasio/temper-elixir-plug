@@ -3218,6 +3218,43 @@ initial = A.temper_main()
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_imports_test_only_snapshot_after_library_startup() {
+    let files = [
+        (
+            "counter/main.temper",
+            r#"
+export var calls = 0;
+export let bump(): Int { calls += 1; calls }
+"#,
+        ),
+        (
+            "main.temper",
+            r#"
+let { bump } = import("./counter");
+export let step(): Int { bump() }
+step();
+"#,
+        ),
+        (
+            "main.test.temper",
+            r#"
+let { calls as baseline } = import("./counter");
+test("post-start snapshot") { assert(baseline == 1); assert(step() == 2); }
+test("stable snapshot") { assert(step() == 3); assert(baseline == 1); }
+"#,
+        ),
+    ];
+    with_library("elixir-test-only-import", &files, |dir| {
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 4 of 4\n"), "{out}{err}");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_imports_run_clients_after_the_library_root() {
     let files = [
         (
