@@ -351,17 +351,21 @@ consumer, use `./mix_smoke.sh` without arguments.
 
 [The registry check](hex_registry.py) builds a temporary copy of the Temper
 source with [test package metadata](../../README.md#hex-packages). It runs
-`mix hex.build` to produce a local `temper_middleware` archive. Python 3 serves a
-temporary Hex registry on loopback. OpenSSL generates a disposable signing
+`mix hex.build` for both `temper_middleware` version `1.2.3` and a second
+Temper library, `temper_web_label`, which imports the middleware's HTML
+escaper. Python 3 serves a temporary Hex registry on loopback. OpenSSL generates a disposable signing
 key. Mix uses separate configuration and cache directories with the installed
 Hex archive. The check requires downloads of Plug 1.18.1, Plug.Crypto 2.1.1,
 Telemetry 1.3.0 and MIME 2.0.6. It then stops the server and runs
 `mix deps.get --check-locked` and `mix test --warnings-as-errors` offline.
-The generated project declares all four dependencies directly. A fresh
-consumer declares only `temper_middleware`. It installs the archive from
-the registry and resolves its transitive dependencies. Offline, it checks
-the bundled Plug notice, starts the upload service, parses a query and
-serves a response through the generated connection functions.
+The middleware declares all four dependencies directly. A fresh consumer
+declares only `temper_web_label`. Hex downloads all six packages, including
+the exact middleware version required by the label library. The test removes
+the temporary Temper sources and generated projects before compiling the
+consumer offline. It checks the bundled Plug notice, starts the upload
+service and serves a query through the generated connection functions.
+The request `/?label=hello+%26+world` returns `hello &amp; world` after
+query decoding and HTML escaping across the package boundary.
 
 Telemetry's Hex package selects Rebar3 even though its unpacked source
 tree also supports Mix. For offline runs cache the

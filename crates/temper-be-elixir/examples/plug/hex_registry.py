@@ -21,29 +21,39 @@ def check(cache, root):
       "licenses": ["LicenseRef-LocalTest"],
       "links": {"Test": "https://example.invalid"}
     }""")
+    with (fixture / "src/config.temper.md").open("a") as config:
+        config.write('    export let version = "1.2.3";\n')
+    label = fixture / "label"
+    label.mkdir()
+    (label / "config.temper.md").write_text('    export let name = "web-label";\n')
+    (label / "label.temper").write_text("""let { htmlEscape } = import("middleware");
+export let render(label: String): String { htmlEscape(label) }
+""")
+    shutil.copyfile(fixture / "src/elixir.package.json", label / "elixir.package.json")
     subprocess.run(
         [os.environ.get("TEMPER", "temper"), "build", "-w", fixture, "-b", "elixir"],
         check=True, timeout=240,
     )
     project = fixture / "temper.out/elixir/middleware"
+    renderer = project.parent / "web-label"
     consumer = root / "consumer"
     consumer.mkdir()
     (consumer / "mix.exs").write_text("""defmodule RegistryConsumer do
   use Mix.Project
 
   def project do
-    [app: :registry_consumer, version: "0.1.0", deps: [{:temper_middleware, "0.0.0"}]]
+    [app: :registry_consumer, version: "0.1.0", deps: [{:temper_web_label, "0.0.0"}]]
   end
 end
 """)
     (consumer / "check.exs").write_text("""alias Temper.Plug.Conn
 true = File.exists?("deps/temper_middleware/LICENSE-PLUG")
 true = Process.whereis(Temper.Plug.Upload) |> is_pid()
-conn = Plug.Test.conn(:get, "/?label=hello+world") |> Conn.fetch_query_params()
+conn = Plug.Test.conn(:get, "/?label=hello+%26+world") |> Conn.fetch_query_params()
 %{"label" => label} = conn.query_params
-sent = Conn.send_resp(conn, 200, label)
-{200, _, "hello world"} = Plug.Test.sent_resp(sent)
-IO.puts("Hex consumer served the decoded query")
+sent = Conn.send_resp(conn, 200, Temper.WebLabel.render(label))
+{200, _, "hello &amp; world"} = Plug.Test.sent_resp(sent)
+IO.puts("Hex consumer served the decoded and escaped query")
 """)
 
     registry = root / "public"
@@ -79,9 +89,14 @@ IO.puts("Hex consumer served the decoded query")
     def mix(*args, cwd=project):
         subprocess.run(["mix", *args], cwd=cwd, env=env, check=True, timeout=240)
 
-    mix("hex.build")
-    package_name = "temper_middleware-0.0.0.tar"
-    shutil.move(project / package_name, tarballs / package_name)
+    generated = {
+        "temper_middleware-1.2.3": project,
+        "temper_web_label-0.0.0": renderer,
+    }
+    for name, directory in generated.items():
+        mix("hex.build", cwd=directory)
+        archive = name + ".tar"
+        shutil.move(directory / archive, tarballs / archive)
     key = root / "registry.pem"
     subprocess.run(["openssl", "genrsa", "-out", key, "2048"], check=True, timeout=30)
     mix("hex.registry", "build", registry, "--name", "hexpm", "--private-key", key)
@@ -108,13 +123,15 @@ IO.puts("Hex consumer served the decoded query")
             server.shutdown()
             thread.join()
 
-    expected = {f"/tarballs/{package}.tar" for package in ARCHIVES}
-    missing = (expected | {f"/tarballs/{package_name}"}) - fetched
+    expected = {f"/tarballs/{package}.tar" for package in (*ARCHIVES, *generated)}
+    missing = expected - fetched
     if missing:
         raise RuntimeError(f"Missing registry downloads: {sorted(missing)}")
     env["HEX_OFFLINE"] = "1"
     mix("deps.get", "--check-locked")
     mix("test", "--warnings-as-errors")
+    # The downstream build must work after the original sources are gone.
+    shutil.rmtree(fixture)
     mix("deps.get", "--check-locked", cwd=consumer)
     mix("run", "check.exs", cwd=consumer)
 
