@@ -655,12 +655,21 @@ end"#
         Ok(defs)
     }
 
-    pub fn dependency(&self, m: &Module) -> Code {
-        self.finish_scope(self.declarations(&m.items)?)
+    pub fn dependency(&self, m: &Module, layout: Option<String>) -> Code {
+        let mut defs = self.declarations(&m.items)?;
+        defs.splice(..0, layout);
+        self.finish_scope(defs)
     }
 
-    pub fn module(&self, m: &Module, startup: &[String], clients: &[String]) -> Code {
+    pub fn module(
+        &self,
+        m: &Module,
+        startup: &[String],
+        clients: &[String],
+        layout: Option<String>,
+    ) -> Code {
         let mut defs = self.declarations(&m.items)?;
+        defs.splice(..0, layout);
         // Struct patterns require all local message modules to be defined.
         defs.extend(self.actors(m)?);
         let locals = RefCell::default();

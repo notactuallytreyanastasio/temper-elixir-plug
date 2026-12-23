@@ -2952,27 +2952,37 @@ console.log("${next(2)}");"#,
         assert_eq!(code, 0, "{out}{err}");
         assert_eq!(out, "producer started\nconsumer started\n2\n");
 
-        // Simulate loading a stale, stateless producer with the same source signature.
-        let result = Command::new(elixir)
-            .current_dir(dir)
-            .args([
-                "-e",
+        // Loading stale packages must fail before either initializer.
+        for (producer, error) in [
+            (
+                "def next(n), do: n",
+                "expected stateful Temper export Temper.A.next/2",
+            ),
+            (
+                r#"Module.register_attribute(__MODULE__, :temper_state, persist: true)
+  @temper_state %{next: [{Temper.A, :old_count}]}
+  def next(state, n), do: {n, state}"#,
+                "incompatible Temper state for Temper.A.next/2",
+            ),
+        ] {
+            let script = format!(
                 r#"defmodule Temper.A do
-  def next(n), do: n
+  {producer}
   def temper_main(), do: IO.puts("producer started")
 end
 Code.require_file("temper.out/elixir/buyer/lib/main.ex")
-Temper.Buyer.temper_main()"#,
-            ])
-            .output()
-            .unwrap();
-        assert!(!result.status.success(), "{result:?}");
-        assert!(result.stdout.is_empty(), "{result:?}");
-        let log = String::from_utf8(result.stderr).unwrap();
-        assert!(
-            log.contains("expected stateful Temper export Temper.A.next/2"),
-            "{log}"
-        );
+Temper.Buyer.temper_main()"#
+            );
+            let result = Command::new(&elixir)
+                .current_dir(dir)
+                .args(["-e", &script])
+                .output()
+                .unwrap();
+            assert!(!result.status.success(), "{result:?}");
+            assert!(result.stdout.is_empty(), "{result:?}");
+            let log = String::from_utf8(result.stderr).unwrap();
+            assert!(log.contains(error), "{log}");
+        }
     });
 }
 

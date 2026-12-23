@@ -16,8 +16,9 @@ impl Workspace {
         self.slots.extend(other.slots);
     }
 
-    pub(super) fn record(&mut self, g: &crate::translate::Generator<'_>) {
+    pub(super) fn record(&mut self, g: &crate::translate::Generator<'_>) -> Option<String> {
         use temper_tmpl::Node;
+        let mut layout = Vec::new();
         for &item in &g.current.items {
             let (Node::Function { decl, .. } | Node::ModuleLet { decl }) = g.p.nodes.get(item)
             else {
@@ -45,12 +46,19 @@ impl Workspace {
                 }
             }
             if !slots.is_empty() {
-                self.slots.insert(
-                    (g.root.to_owned(), g.names.get(decl).to_owned()),
-                    slots.into_iter().collect(),
-                );
+                let name = g.names.get(decl);
+                let keys: Vec<_> = slots.into_iter().collect();
+                layout.push(format!(":{name} => [{}]", keys.join(", ")));
+                self.slots
+                    .insert((g.root.to_owned(), name.to_owned()), keys);
             }
         }
+        // Persist the same per-export keys in the BEAM for consumers
+        // compiling against installed packages. No extra public functions.
+        (!layout.is_empty()).then(|| format!(
+            "Elixir.Module.register_attribute(__MODULE__, :temper_state, persist: true)\n@temper_state %{{{}}}",
+            layout.join(", ")
+        ))
     }
 }
 
@@ -181,22 +189,30 @@ pub fn check_exports(p: &Program, names: &naming::NameMap, imports: &Imports) ->
             }
             _ => continue,
         };
-        let state = imports.state_keys.contains_key(&id);
-        let arity = arity + usize::from(state);
-        let convention = if state { "stateful" } else { "stateless" };
-        exports.push(format!("{{{module}, :{name}, {arity}, :{convention}}}"));
+        let keys = imports.state_keys.get(&id);
+        let arity = arity + usize::from(keys.is_some());
+        let layout = keys.map_or_else(|| "nil".into(), |keys| format!("[{}]", keys.join(", ")));
+        exports.push(format!("{{{module}, :{name}, {arity}, {layout}}}"));
     }
     if exports.is_empty() {
         return String::new();
     }
     format!(
         r#"
-for {{owner, name, arity, convention}} <- [
+for {{owner, name, arity, keys}} <- [
   {}
 ] do
   unless Code.ensure_loaded?(owner) and function_exported?(owner, name, arity) and
            not function_exported?(owner, name, arity + 1) do
+    convention = if keys, do: :stateful, else: :stateless
     raise ArgumentError, "expected #{{convention}} Temper export #{{inspect(owner)}}.#{{name}}/#{{arity}}"
+  end
+
+  if keys do
+    case owner.__info__(:attributes)[:temper_state] do
+      [%{{^name => ^keys}}] -> :ok
+      _ -> raise ArgumentError, "incompatible Temper state for #{{inspect(owner)}}.#{{name}}/#{{arity}}"
+    end
   end
 end
 

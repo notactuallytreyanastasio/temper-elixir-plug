@@ -235,7 +235,7 @@ fn generate(
             layouts: &translate::updates::layouts(&p, module, &effects),
             ..analysis
         };
-        published.record(&generator);
+        let layout = published.record(&generator);
         if !entry {
             let exports = imports::Imports::exports(&generator)?;
             if effects.public_state && index > entry_index {
@@ -246,9 +246,9 @@ fn generate(
                 if index < entry_index {
                     startup.push(alias.clone());
                 }
-                text.push_str(&generator.module(module, &[], &[])?);
+                text.push_str(&generator.module(module, &[], &[], layout)?);
             } else {
-                text.push_str(&generator.dependency(module)?);
+                text.push_str(&generator.dependency(module, layout)?);
             }
             text.push('\n');
             network |= generator
@@ -280,7 +280,7 @@ fn generate(
             continue;
         }
         imports.check_nested(&generator)?;
-        text.push_str(&generator.module(module, &startup, &clients)?);
+        text.push_str(&generator.module(module, &startup, &clients, layout)?);
         let host = generator.bindings(module)?;
         files = vec![
             OutFile {
