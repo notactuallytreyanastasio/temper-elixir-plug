@@ -3131,6 +3131,93 @@ snapshot = A.temper_main()
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_imports_thread_snapshots_through_intermediate_startup_and_calls() {
+    let files = [
+        (
+            "counter/main.temper",
+            r#"
+export var calls = 0;
+export let bump(): Int { calls += 1; calls }
+console.log("counter");
+"#,
+        ),
+        (
+            "gate/main.temper",
+            r#"
+let { calls, bump } = import("../counter");
+export let original(): Int { calls }
+export let request(): Int { bump() }
+console.log("gate ${request()}");
+"#,
+        ),
+        (
+            "service/main.temper",
+            r#"
+let { request } = import("../gate");
+export let forward(): Int { request() }
+"#,
+        ),
+        (
+            "main.temper",
+            r#"
+let { calls, bump } = import("./counter");
+let { original } = import("./gate");
+let { forward } = import("./service");
+export let step(): Int { forward() }
+console.log("${calls} ${original()} ${step()} ${bump()} ${step()}");
+test("direct and forwarded calls") { assert(step() == 5); assert(bump() == 6); }
+test("later snapshot") { assert(step() == 7); assert(calls == 1); assert(original() == 0); }
+"#,
+        ),
+    ];
+    with_library("elixir-import-chain", &files, |dir| {
+        let run = |backend| tempest(&["run", "-w", dir, "-b", backend, "--library", "a"]);
+        let (code, expected, err) = run("interp");
+        assert_eq!(code, 0, "{err}");
+        assert_eq!(expected, "counter\ngate 1\n1 0 2 3 4\n");
+        let Some(elixir) = temper_be_testkit::tool("ELIXIR", "elixir") else {
+            return;
+        };
+        let (code, out, err) = run("elixir");
+        assert_eq!(code, 0, "{err}");
+        assert_eq!(out, expected);
+        let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+        assert_eq!(code, 0, "{out}{err}");
+        assert!(out.ends_with("Tests passed: 4 of 4\n"), "{out}{err}");
+        let result = Command::new(elixir)
+            .current_dir(dir)
+            .args([
+                "-r",
+                "temper.out/elixir/a/lib/main.ex",
+                "-e",
+                r#"
+alias Temper.A
+initial = A.temper_main()
+{5, left} = A.step(initial)
+{5, ^left} = A.Counter.bump(initial)
+{6, right} = A.Service.forward(left)
+4 = A.Counter.calls(initial)
+5 = A.Counter.calls(left)
+6 = A.Counter.calls(right)
+{0, ^right} = A.Gate.original(right)
+^initial = A.temper_main()
+"#,
+            ])
+            .output()
+            .unwrap();
+        assert!(
+            result.status.success() && result.stderr.is_empty(),
+            "{result:?}"
+        );
+        assert_eq!(
+            String::from_utf8(result.stdout).unwrap(),
+            expected.repeat(2)
+        );
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_imports_run_clients_after_the_library_root() {
     let files = [
         (

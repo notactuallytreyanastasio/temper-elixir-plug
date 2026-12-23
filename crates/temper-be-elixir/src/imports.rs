@@ -1,5 +1,5 @@
-//! A dependency can share the generated source file without sharing the
-//! entry module's state. Check exported signatures and type layouts before publishing names.
+//! Check exported signatures and type layouts before publishing names.
+//! Directory modules can pass the same explicit scalar snapshot.
 use crate::translate::Generator;
 use std::collections::{HashMap, HashSet};
 use temper_tmpl::{DeclId, DeclKind, Facts, Kids, Module, Node, Program, TypeData, TypeId, naming};
@@ -8,6 +8,7 @@ use temper_tmpl::{DeclId, DeclKind, Facts, Kids, Module, Node, Program, TypeData
 pub(super) struct Imports {
     pub libraries: Vec<crate::libraries::Library>,
     pub state_modules: HashSet<String>,
+    pub state_initializers: HashSet<String>,
     pub state_functions: HashMap<DeclId, crate::state::Access>,
     pub state_keys: std::collections::BTreeMap<DeclId, String>,
     pub state_variables: HashSet<DeclId>,
@@ -99,6 +100,9 @@ impl Imports {
             // calls stay in the function or default expression that uses it.
             initialized.insert(target)
                 && (generator.scalar_literal(value)
+                    || generator.effects.slots.contains(&target)
+                        && matches!(p.nodes.get(value), Node::GetModuleLet { target: owner }
+                            if generator.imports.state_variables.contains(&owner))
                     || generator.console(target)
                     || module.path.is_empty() && generator.main_local(target))
         });
@@ -314,6 +318,7 @@ fn signature(generator: &Generator<'_>, decl: DeclId) -> bool {
         && generator.effects.access(decl).is_some_and(|access| {
             !access.reads.is_disjoint(&generator.effects.slots)
                 || !access.writes.is_disjoint(&generator.effects.slots)
+                || access.uses_imports(generator.imports)
         });
     (!generator.effects.needs(decl) || scalar_state)
         && p.signature(decl).is_some_and(|s| {

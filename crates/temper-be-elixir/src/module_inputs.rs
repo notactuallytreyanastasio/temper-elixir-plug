@@ -36,7 +36,6 @@ fn plan(p: &Program, m: &temper_tmpl::Module, mutable: bool) -> Plan {
                 && matches!(n.get(value), CallFunction { .. });
             let snapshot = test_snapshot
                 || (mutable
-                    && m.path.is_empty()
                     && !d.facts.contains(Facts::EXPORTED)
                     && crate::imports::scalar(d.ty)
                     && matches!(n.get(value), GetModuleLet { target: owner }
@@ -101,12 +100,14 @@ fn plan(p: &Program, m: &temper_tmpl::Module, mutable: bool) -> Plan {
     let mut pending = Vec::new();
     let mut reads = vec![];
     let mut calls = vec![];
-    // Root functions and tests share the entry snapshot. Calls from
-    // intermediate dependencies still require their own startup plan.
+    // Directory modules before the root run in dependency order. Their
+    // initializers and ordinary functions can use the same scalar snapshot.
     let clients: HashSet<_> = p
         .modules
         .iter()
-        .filter(|entry| mutable && !m.path.is_empty() && entry.path.is_empty())
+        .take_while(|entry| !entry.path.is_empty())
+        .chain(p.modules.iter().find(|entry| entry.path.is_empty()))
+        .filter(|entry| mutable && !m.path.is_empty() && entry.decl != m.decl)
         .flat_map(|entry| {
             entry.roots().filter(|&id| {
                 id == entry.init || matches!(n.get(id), Function { .. } | Test { .. })

@@ -666,7 +666,9 @@ end"#
             calls.push(format!("  {heap} = %{{}}"));
         }
         for name in startup {
-            calls.push(if self.imports.state_modules.contains(name) {
+            calls.push(if self.imports.state_initializers.contains(name) {
+                format!("  {heap} = {name}.temper_main({heap})")
+            } else if self.imports.state_modules.contains(name) {
                 format!("  {heap} = Elixir.Map.merge({heap}, {name}.temper_main())")
             } else {
                 format!("  {name}.temper_main()")
@@ -691,7 +693,12 @@ end"#
             );
             defs.push(format!("defp temper_body() do\n{main}\nend"));
         } else {
-            defs.push(format!("def temper_main() do\n{main}\nend"));
+            let input = if self.effects.imports_at_startup {
+                heap
+            } else {
+                ""
+            };
+            defs.push(format!("def temper_main({input}) do\n{main}\nend"));
         }
         self.finish_scope(defs)
     }
@@ -810,6 +817,7 @@ end"#
         let mut lines = vec![];
         if main
             && self.threaded
+            && !self.effects.imports_at_startup
             && (!self.current.path.is_empty() || self.imports.state_modules.is_empty())
         {
             lines.push(format!("{} = %{{}}", self.heap));

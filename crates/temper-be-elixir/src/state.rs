@@ -17,6 +17,15 @@ pub struct Access {
     pub opaque: bool,
 }
 
+impl Access {
+    pub(super) fn uses_imports(&self, imports: &crate::imports::Imports) -> bool {
+        self.reads
+            .iter()
+            .chain(&self.writes)
+            .any(|id| imports.state_keys.contains_key(id))
+    }
+}
+
 #[derive(Clone)]
 pub(super) struct Variant {
     pub test: bool,
@@ -39,6 +48,7 @@ pub struct Effects {
     pub cells: HashSet<DeclId>,
     pub slots: HashSet<DeclId>,
     pub public_state: bool,
+    pub imports_at_startup: bool,
     pub immutable_params: HashSet<DeclId>,
     pub map_calls: HashSet<temper_tmpl::NodeId>,
     pub list_calls: HashSet<temper_tmpl::NodeId>,
@@ -205,7 +215,10 @@ impl Effects {
                     collection_users.insert(decl);
                 }
                 match p.nodes.get(id) {
-                    Node::GetModuleLet { target } if slots.contains(&target) => {
+                    Node::GetModuleLet { target }
+                        if slots.contains(&target)
+                            || generator.imports.state_variables.contains(&target) =>
+                    {
                         summary.reads.insert(target);
                         collection_users.insert(decl);
                     }
@@ -418,17 +431,24 @@ impl Effects {
                     )
                 })
         }));
-        if module.path.is_empty() && !generator.imports.state_modules.is_empty() {
+        // Propagate imported function effects through wrappers at every level.
+        // Only an initializer that observes an earlier owner's state needs
+        // the accumulated map as an argument. The root constructs it.
+        work.extend(generator.imports.state_functions.keys().copied());
+        let imports_at_startup =
+            !module.path.is_empty() && access[&DeclId::NONE].uses_imports(generator.imports);
+        let starts_dependencies =
+            module.path.is_empty() && !generator.imports.state_modules.is_empty();
+        if starts_dependencies || imports_at_startup {
             work.push(DeclId::NONE);
-            work.extend(generator.imports.state_functions.keys().copied());
         }
         work.extend(collection_users);
         // Mutable handles always need a key. An identity check
         // through any ancestor also observes the concrete instance.
         let mut effects = Self {
             slots,
-            public_state: public_state
-                || module.path.is_empty() && !generator.imports.state_modules.is_empty(),
+            public_state: public_state || starts_dependencies || imports_at_startup,
+            imports_at_startup,
             identity: owners,
             map_calls,
             list_calls,

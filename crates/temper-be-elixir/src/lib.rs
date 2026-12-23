@@ -237,6 +237,9 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
             imports.register_types(&p, module, &alias, &names)?;
             if effects.public_state {
                 imports.state_modules.insert(alias.clone());
+                if effects.imports_at_startup {
+                    imports.state_initializers.insert(alias.clone());
+                }
                 for &slot in &effects.slots {
                     imports
                         .state_keys
