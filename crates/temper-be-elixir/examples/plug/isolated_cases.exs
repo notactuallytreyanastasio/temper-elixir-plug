@@ -126,6 +126,29 @@ defmodule IsolatedTest do
     assert {error.module, error.function, error.arity} == {Plug.MissingAdapter, :send_resp, 4}
   end
 
+  test "recycled cookies retain verified nil and false and reject a different key" do
+    base = %{Test.conn(:get, "/") | secret_key_base: String.duplicate("a", 64)}
+
+    sent =
+      base
+      |> Conn.put_resp_cookie("signed", nil, sign: true)
+      |> Conn.put_resp_cookie("encrypted", false, encrypt: true)
+      |> Conn.send_resp(200, "ok")
+
+    next = Test.recycle_cookies(%{Test.conn(:get, "/") | secret_key_base: base.secret_key_base}, sent)
+    opts = [signed: "signed", encrypted: "encrypted"]
+    verified = Conn.fetch_cookies(next, opts)
+    assert verified.cookies === %{"signed" => nil, "encrypted" => false}
+    assert verified.req_cookies["signed"] === sent.resp_cookies["signed"].value
+    assert verified.req_cookies["encrypted"] === sent.resp_cookies["encrypted"].value
+
+    changed = %{verified | secret_key_base: String.duplicate("b", 64)}
+    rejected = Conn.fetch_cookies(changed, opts)
+    assert rejected.cookies === %{}
+    assert rejected.req_cookies === verified.req_cookies
+    assert Conn.fetch_cookies(%{rejected | secret_key_base: base.secret_key_base}, opts) === verified
+  end
+
   test "session shorthand selects the generated store across two requests" do
     table = :ets.new(:session, [:public])
     config = Session.init(store: :ets, key: "sid", table: table)

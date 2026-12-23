@@ -322,11 +322,13 @@ a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 raises `FunctionClauseError`. The consumers treat other warnings as errors.
 
 A third [Mix consumer](isolated_mix.sh) builds the same native project
-without Plug on the code path. Its [ten tests](isolated_cases.exs) check
+without Plug on the code path. Its [eleven tests](isolated_cases.exs) check
 application startup and uploads, a routed form POST, Access-based method
 overrides, header validation,
 exception status and actions, missing adapter diagnostics and a two-request
-ETS session. They also run custom parser and store modules and check multipart
+ETS session. A cookie round trip checks that changing the secret rejects both
+signed and encrypted values, then restoring it recovers `nil` and `false`
+from the original request. The tests also run custom parser and store modules and check multipart
 file bytes and invalid UTF-8. The last test checks every remote type in
 the compiled library. This consumer runs separately from the upstream
 comparison VMs, which need the reference package to run their tests.
