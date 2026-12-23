@@ -8,9 +8,17 @@ defmodule Consumer.JobActorTest do
     :ok
   end
 
-  test "invalid text cannot register an actor or change its state through OTP" do
+  test "invalid text and undeclared fields cannot register or advance a job" do
     key = "orders/☕"
     initial = JobStatus.new(key, nil, "queued")
+    for bad <- [Map.put(initial, :extra, self()), Map.delete(initial, :filename)] do
+      assert_raise FunctionClauseError, fn -> Actor.start(bad) end
+      assert_raise FunctionClauseError, fn -> Actor.start_named(key, bad) end
+      assert {:error, :invalid_payload} = GenServer.start(Actor, {key, make_ref(), bad})
+      assert :error = Actor.lookup(key)
+    end
+
+    assert {:error, :invalid_payload} = GenServer.start(Actor, {self(), make_ref(), initial})
     malformed = JobStatus.new(key, "", <<255>>)
     bad_name = JobStatus.new(key, <<255>>, "queued")
     assert_raise ArgumentError, fn -> Actor.start_named(key, bad_name) end
@@ -21,6 +29,15 @@ defmodule Consumer.JobActorTest do
     assert :error = Actor.lookup(key)
 
     {:ok, {pid, token} = owner} = Actor.start_named(key, initial)
+
+    for invalid <- [
+          Map.put(Ready.new(key, "rejected.bin"), :extra, make_ref()),
+          Map.delete(Ready.new(key, "absent.bin"), :filename),
+          Map.put(Snapshot.new(), :extra, self())
+        ] do
+      assert_raise FunctionClauseError, fn -> Actor.request(owner, invalid) end
+      assert {:error, :rejected} = GenServer.call(pid, {token, invalid})
+    end
 
     for invalid <- [Ready.new(<<128>>, "ok"), Ready.new(key, <<195>>), Finish.new(<<255>>, true)] do
       assert_raise ArgumentError, fn -> Actor.request(owner, invalid) end

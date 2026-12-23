@@ -66,7 +66,13 @@ impl Generator<'_> {
         Ok(adapters)
     }
 
-    fn shape(&self, id: NodeId, class: DeclId, members: Kids) -> Result<Shape, String> {
+    fn shape(
+        &self,
+        id: NodeId,
+        class: DeclId,
+        members: Kids,
+        binding: &str,
+    ) -> Result<Shape, String> {
         if self.effects.needs_identity(class) || !self.p.decls.type_params(class).is_empty() {
             return Err(self.unsupported(id, "actor payload requiring identity or type arguments"));
         }
@@ -126,14 +132,13 @@ impl Generator<'_> {
                 }
             }));
         }
+        // Struct patterns accept additional keys. Count the struct tag and
+        // declared fields so opaque host terms cannot ride along in updates.
+        guards.push(format!("map_size({binding}) == {}", fields.len() + 1));
         Ok(Shape {
             text_checks,
             pattern: format!("%{}{{{}}}", self.names.get(class), fields.join(", ")),
-            guard: if guards.is_empty() {
-                String::new()
-            } else {
-                format!(" when {}", guards.join(" and "))
-            },
+            guard: format!(" when {}", guards.join(" and ")),
         })
     }
 
@@ -171,7 +176,7 @@ impl Generator<'_> {
         {
             return Err(invalid());
         }
-        let initial = self.shape(id, state, members)?;
+        let initial = self.shape(id, state, members, "initial")?;
         let Shape { pattern, guard, .. } = &initial;
         let name = self.names.get(state);
         let handle = self.names.get(method);
@@ -186,7 +191,7 @@ impl Generator<'_> {
             if !self.implements(decl, tag) {
                 continue;
             }
-            let message = self.shape(item, decl, members)?;
+            let message = self.shape(item, decl, members, "message")?;
             let Shape { pattern, guard, .. } = &message;
             let checks = guard.replacen(" when ", " and ", 1);
             requests.push(format!(
@@ -284,9 +289,11 @@ def await(ref, timeout \\ 2000) when is_reference(ref) do
 end
 
 @impl true
-def init({{key, owner, {pattern} = initial}}) when is_reference(owner){extra} do
+def init({{key, owner, {pattern} = initial}}) when (is_nil(key) or is_binary(key)) and is_reference(owner){extra} do
 {init}
 end
+
+def init(_), do: {{:stop, :invalid_payload}}
 
 @impl true
 def handle_cast({{ref, request}}, state) when is_reference(ref) do

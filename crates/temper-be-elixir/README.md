@@ -2567,7 +2567,7 @@ validates UTF-8 before allocating a reply monitor.
 
 ```elixir
 def request({pid, token}, %Ready{key: field_key, filename: filename} = message)
-    when is_pid(pid) and is_reference(token) and is_binary(field_key) and is_binary(filename) do
+    when is_pid(pid) and is_reference(token) and is_binary(field_key) and is_binary(filename) and map_size(message) == 3 do
   if Elixir.String.valid?(field_key) and Elixir.String.valid?(filename) do
     enqueue(pid, {token, message})
   else
@@ -2577,8 +2577,12 @@ end
 ```
 
 The [actor tests](examples/plug/order_actor_cases.exs) also bypass the
-public API. Invalid initial text stops OTP initialization before registry
-insertion. Malformed messages through raw calls and casts return
+public API. Elixir struct patterns match maps with additional fields.
+The generated guard counts the declared fields plus `__struct__`, so a
+map with an extra PID or reference fails the check. Missing fields also
+fail, even when their declared type permits `nil`. Raw initialization
+returns `{:error, :invalid_payload}` for a malformed shape or key and
+`{:error, :invalid_utf8}` for malformed text, before registry insertion. Malformed messages through raw calls and casts return
 `{:error, :rejected}` without advancing the state. Registry keys remain
 opaque binaries. Composed and decomposed Unicode keys identify distinct
 workers, and a job ignores events for another key.

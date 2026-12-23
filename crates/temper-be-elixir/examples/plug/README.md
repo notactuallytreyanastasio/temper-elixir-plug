@@ -3404,7 +3404,8 @@ the collection outcome. The actor records `collected` or `failed` and
 closes. The existing queue worker retains ownership of the file.
 
 The separate [registry tests](order_actor_cases.exs) cover Unicode job
-keys, invalid text, raw OTP requests, send-only handles and name release.
+keys, invalid text, missing and extra actor fields, raw OTP requests,
+send-only handles and name release.
 Sixteen tasks claim the same job ID. One publishes its initial state and
 the other fifteen receive `{:error, :already_registered}`. Stopping the
 registry with a request pending returns `{:error, :shutdown}` to its
