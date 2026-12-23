@@ -590,6 +590,16 @@
       "to_change_id": "e063451c-af06-46db-a497-e7eebf6f0158",
       "weight": 1.0
     },
+    "0a0f8c5acf9b6850648b": {
+      "author": "Codex",
+      "created_at": "2026-12-23T21:38:53.543507496+00:00",
+      "edge_id": "0a0f8c5acf9b6850648b",
+      "edge_type": "leads_to",
+      "from_change_id": "921e6834-ecd9-42da-ade9-ed622be9f10c",
+      "rationale": "Hold the supervisor paused during claims and verify recovered handles",
+      "to_change_id": "a628a0eb-dc0a-459a-b07f-0524a3ac12cf",
+      "weight": 1.0
+    },
     "0a65ff94e12bda367c5c": {
       "author": "Codex",
       "created_at": "2026-12-20T06:40:32.634495317+00:00",
@@ -3458,6 +3468,16 @@
       "from_change_id": "a72605ec-189d-484f-92d9-5b58ca7fa903",
       "rationale": "Exercise producer failure after headers, binary data and empty iodata",
       "to_change_id": "4889d13a-f6e3-4675-a305-a6778c6ceb7b",
+      "weight": 1.0
+    },
+    "490d3f28c4b9e7a56669": {
+      "author": "Codex",
+      "created_at": "2026-12-23T21:36:12.348618725+00:00",
+      "edge_id": "490d3f28c4b9e7a56669",
+      "edge_type": "leads_to",
+      "from_change_id": "8e9a56c9-45cc-4bb5-9a42-82af7f2c04ad",
+      "rationale": "Check capability lifetime when the registration authority disappears",
+      "to_change_id": "921e6834-ecd9-42da-ade9-ed622be9f10c",
       "weight": 1.0
     },
     "49d2282421b53086460f": {
@@ -21378,6 +21398,20 @@
       "title": "Run upstream SSL and static tests in a private Mix layout per VM",
       "updated_at": "2026-12-20T07:35:58.917842714+00:00"
     },
+    "921e6834-ecd9-42da-ade9-ed622be9f10c": {
+      "author": "Codex",
+      "change_id": "921e6834-ecd9-42da-ade9-ed622be9f10c",
+      "created_at": "2026-12-23T21:36:11.958836721+00:00",
+      "description": "The worker supervisor can still accept starts between registry loss and recovery. Killing the partition during a paused restart reproduced an Erlang noproc stack trace from Registry.register/3. Translate missing registry tables and failed partition links at registration to the existing not_started result. Retain already_registered for conflicts and preserve pending requests’ monitor reasons. Only successful registration establishes ownership.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "c1bb027fda646c64315207ed12e4dcd8512e3ba2"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Treat a missing registry partition as unavailable during named actor startup",
+      "updated_at": "2026-12-23T21:36:11.958836721+00:00"
+    },
     "9262efe1-a0a4-40e5-9c41-250fa0e0eaae": {
       "author": "Codex",
       "change_id": "9262efe1-a0a4-40e5-9c41-250fa0e0eaae",
@@ -22616,6 +22650,20 @@
       "status": "completed",
       "title": "Move Plug session loading and merge precedence into Temper",
       "updated_at": "2026-12-20T20:43:13.696522079+00:00"
+    },
+    "a628a0eb-dc0a-459a-b07f-0524a3ac12cf": {
+      "author": "Codex",
+      "change_id": "a628a0eb-dc0a-459a-b07f-0524a3ac12cf",
+      "created_at": "2026-12-23T21:38:53.319263086+00:00",
+      "description": "Fifty registry shutdowns and fifty killed partitions passed on freshly generated host code. The corrected repeat harness retained all test aliases. Pending replies preserved shutdown versus killed, starts during recovery returned not_started, stale handles failed, and replacements and anonymous jobs remained usable. Four focused CLI tests, eight interpreter tests, 21 isolated tests in each profile, 417 host and 218 native Mix tests passed. All 60 native module APIs matched.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "629ab8346a6771d8b66437ecb4cd07b8143c50c7"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Registry recovery passes 100 repeated fault cases plus both Plug Mix consumers",
+      "updated_at": "2026-12-23T21:38:53.736188584+00:00"
     },
     "a667fed7-6552-415b-aeec-fc71ac71bf83": {
       "author": "Codex",

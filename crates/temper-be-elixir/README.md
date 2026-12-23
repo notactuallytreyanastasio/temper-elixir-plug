@@ -2628,6 +2628,13 @@ Supervisor.stop(system)
   waiting for replies report the exit reason if the actor dies. Stopping
   the system terminates its named workers. If the registry supervisor
   fails, the `:rest_for_one` strategy also retires those workers.
+* During recovery a worker can start while the registry is absent or
+  its partition is dead. If registration encounters missing tables or
+  cannot link to the partition, `start_named/2` returns
+  `{:error, :not_started}`. A lookup can return `:error` for a missing
+  entry during that window. Only a successful start establishes ownership.
+  The [Plug recovery tests](examples/plug/order_actor_cases.exs) exercise
+  both failure windows without guessing when a supervisor will restart.
 
 ### Local cancellation and RFC 665
 

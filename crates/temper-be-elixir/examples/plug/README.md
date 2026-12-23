@@ -272,7 +272,7 @@ four [generated chunk sequencing tests](order_client/exports.test.temper),
 one [generated response counter test](order_client/responses.test.temper),
 one [generated job transition test](order_client/jobs.test.temper),
 four [attachment lifecycle checks](order_attachment_cases.exs),
-eight [job actor checks](order_actor_cases.exs),
+nine [job actor checks](order_actor_cases.exs),
 two [request pipeline checks](request_pipeline_cases.exs),
 six [custom parser checks](parser_chain_cases.exs),
 nine [multipart pipeline checks](upload_pipeline_cases.exs),
@@ -312,8 +312,8 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 217 tests include the same five order client checks, eight response delivery checks, one idempotency key check,
-three order search checks, four order form checks, one order submission check, eight order state checks, two generated conditional order tests, four generated chunk sequencing tests, one generated response counter test, one generated job transition test, four attachment lifecycle checks, eight job actor checks, two request pipeline checks,
+status overrides for 418 and 998. Its 218 tests include the same five order client checks, eight response delivery checks, one idempotency key check,
+three order search checks, four order form checks, one order submission check, eight order state checks, two generated conditional order tests, four generated chunk sequencing tests, one generated response counter test, one generated job transition test, four attachment lifecycle checks, nine job actor checks, two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
 four route pipeline checks, five catalog checks, two saved search checks, five mounted application checks, fourteen static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, two cookie store checks, three session commit checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
@@ -3415,8 +3415,11 @@ send-only handles and name release.
 Sixteen tasks claim the same job ID. One publishes its initial state and
 the other fifteen receive `{:error, :already_registered}`. Stopping the
 registry with a request pending returns `{:error, :shutdown}` to its
-caller. After the supervisor restarts the registry, the same key can name
-a fresh job. Old handles return `{:error, :noproc}` and the unnamed job
+caller. Killing just the registry partition returns `{:error, :killed}`
+to the waiting caller. Each test pauses the appropriate supervisor so a
+new claim runs during the outage. Both claims return
+`{:error, :not_started}`. After recovery, the same key can name a fresh job.
+Old handles return `{:error, :noproc}` and the unnamed job
 continues to serve snapshots.
 
 The [portable transition test](order_client/jobs.test.temper) runs on
