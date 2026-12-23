@@ -2220,6 +2220,16 @@
       "to_change_id": "640dd4c7-817c-4e2b-970e-9fb7afee2412",
       "weight": 1.0
     },
+    "2f1197ebe7b258cb2fe4": {
+      "author": "Codex",
+      "created_at": "2026-12-23T23:21:56.063691590+00:00",
+      "edge_id": "2f1197ebe7b258cb2fe4",
+      "edge_type": "leads_to",
+      "from_change_id": "d5feddd3-3941-4125-9ae1-91c196e47a0f",
+      "rationale": "Check lazy branch selection in the compiler, direct comparisons and real consumers.",
+      "to_change_id": "620fabf1-3bf9-4975-9586-48effc82c3ca",
+      "weight": 1.0
+    },
     "2f120b6f55ce59c8ee8d": {
       "author": "Codex",
       "created_at": "2026-12-21T00:31:05.691255246+00:00",
@@ -3970,6 +3980,16 @@
       "to_change_id": "41e275c3-b35b-4fd5-9c45-f2cbaca7742d",
       "weight": 1.0
     },
+    "517061cc1c462369e4e5": {
+      "author": "Codex",
+      "created_at": "2026-12-23T23:15:02.921326774+00:00",
+      "edge_id": "517061cc1c462369e4e5",
+      "edge_type": "leads_to",
+      "from_change_id": "f49a963d-45ba-4cec-956c-45ed4b3494b6",
+      "rationale": "Apply the callback proof to a response policy with observable errors and effects.",
+      "to_change_id": "865fbfe4-96ff-4578-b32e-e70bd5c7ff6d",
+      "weight": 1.0
+    },
     "517bea665cdd6400d3be": {
       "author": "Codex",
       "created_at": "2026-12-21T01:52:35.477086763+00:00",
@@ -5318,6 +5338,16 @@
       "from_change_id": "65f9baa0-1c83-4506-a367-f72f1f9dabeb",
       "rationale": "Move the shared policy into the portable library and retain exception identity",
       "to_change_id": "8a90b488-e929-4eb9-9039-f90af50d4117",
+      "weight": 1.0
+    },
+    "6fc51d745dbce57679ec": {
+      "author": "Codex",
+      "created_at": "2026-12-23T23:25:04.219105634+00:00",
+      "edge_id": "6fc51d745dbce57679ec",
+      "edge_type": "leads_to",
+      "from_change_id": "620fabf1-3bf9-4975-9586-48effc82c3ca",
+      "rationale": "Verify broader semantics after simplifying the generated policy.",
+      "to_change_id": "bfb5223d-9309-478c-b9ad-e1bad7e35bb6",
       "weight": 1.0
     },
     "6fcd3564e08dd971cdd7": {
@@ -9310,6 +9340,16 @@
       "to_change_id": "07463851-fd3e-4b6b-bba5-def649c1ea2f",
       "weight": 1.0
     },
+    "c2a1f15ef61ab36b3f0e": {
+      "author": "Codex",
+      "created_at": "2026-12-23T23:19:14.588949064+00:00",
+      "edge_id": "c2a1f15ef61ab36b3f0e",
+      "edge_type": "leads_to",
+      "from_change_id": "5ee0161d-1ea2-462e-b278-81327d940923",
+      "rationale": "Simplify the public policy without changing the selected operation or moving its effects.",
+      "to_change_id": "d5feddd3-3941-4125-9ae1-91c196e47a0f",
+      "weight": 1.0
+    },
     "c2c7b395e7952eafd193": {
       "author": "Codex",
       "created_at": "2026-12-20T19:39:18.718079221+00:00",
@@ -10238,6 +10278,16 @@
       "from_change_id": "54925c6e-5de0-4885-b8b8-c7c7d8a6110e",
       "rationale": "The reader now selects both generated scanners.",
       "to_change_id": "6a5311a2-bae7-4364-bde5-fdbf78a10a08",
+      "weight": 1.0
+    },
+    "d5c15f46d129cdfa3351": {
+      "author": "Codex",
+      "created_at": "2026-12-23T23:15:54.996373565+00:00",
+      "edge_id": "d5c15f46d129cdfa3351",
+      "edge_type": "leads_to",
+      "from_change_id": "865fbfe4-96ff-4578-b32e-e70bd5c7ff6d",
+      "rationale": "Compare original terms, malformed options, validation order and operation counts.",
+      "to_change_id": "5ee0161d-1ea2-462e-b278-81327d940923",
       "weight": 1.0
     },
     "d5c3a01e44fc86c9129e": {
@@ -18429,6 +18479,20 @@
       "title": "Select a private callback convention for each proved combination of parameters",
       "updated_at": "2026-12-23T22:49:07.450347525+00:00"
     },
+    "5ee0161d-1ea2-462e-b278-81327d940923": {
+      "author": "Codex",
+      "change_id": "5ee0161d-1ea2-462e-b278-81327d940923",
+      "created_at": "2026-12-23T23:15:54.529391117+00:00",
+      "description": "198 tests per backend and 214 direct comparisons passed. New flag checks cover duplicate options, nonbinary values, invalid UTF-8 and malformed flags on sent and unsent connections. The CLI rejects wrong producers and error callbacks and builds both legacy and policy bindings. Strict Clippy and formatting passed.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "5a9ef92007e2d7dd5335ad608d09dfa83c5709b3"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Generated cookie writes match Plug across option errors and valid writes",
+      "updated_at": "2026-12-23T23:15:55.533734093+00:00"
+    },
     "5f0460f2-1d21-4732-9666-8060a686607d": {
       "author": "Codex",
       "change_id": "5f0460f2-1d21-4732-9666-8060a686607d",
@@ -18669,6 +18733,20 @@
       "status": "completed",
       "title": "Select generated behaviours for native Plug consumers and reduce the upstream dependency surface",
       "updated_at": "2026-12-20T14:11:28.153938530+00:00"
+    },
+    "620fabf1-3bf9-4975-9586-48effc82c3ca": {
+      "author": "Codex",
+      "change_id": "620fabf1-3bf9-4975-9586-48effc82c3ca",
+      "created_at": "2026-12-23T23:21:55.251736313+00:00",
+      "description": "All four Boolean pairs passed, with each test rejecting an incorrect callback argument. Host and native main.ex outputs matched. Portable tests passed 198 per backend and Plug comparisons passed 214. Mix checks passed 435 host and 230 native. Upstream Plug, generated host, and native each passed 565 tests plus 76 doctests. The generated connection imports cookie_wire/7.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "279d89696feb4647851aa81f02a557bc2a6d5703"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Both profiles emit the same cookie and session policies",
+      "updated_at": "2026-12-23T23:21:56.732833058+00:00"
     },
     "62441641-603d-4d8e-a733-d9277c62c62f": {
       "author": "Codex",
@@ -21059,6 +21137,20 @@
       "status": "completed",
       "title": "Make Plug optional for native Mix consumers and guard host exception lookup",
       "updated_at": "2026-12-20T14:25:38.621888541+00:00"
+    },
+    "865fbfe4-96ff-4578-b32e-e70bd5c7ff6d": {
+      "author": "Codex",
+      "change_id": "865fbfe4-96ff-4578-b32e-e70bd5c7ff6d",
+      "created_at": "2026-12-23T23:15:02.528714178+00:00",
+      "description": "Use a checked generic result and lazy producers. The binding extracts flags in Keyword.pop order, retains CaseClauseError on malformed flags, invokes Plug.Crypto only when selected and updates the connection. Temper chooses the operation and owns the validation messages. Preserve old manifests without wire.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "4f81aca6f7e19c3d8c120834c16537898fa53313"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Choose the cookie operation in Temper while keeping host values opaque",
+      "updated_at": "2026-12-23T23:15:02.528714178+00:00"
     },
     "86617888-b772-4f56-9f31-cac45a4dedab": {
       "author": "Codex",
@@ -24791,6 +24883,20 @@
       "title": "All 94 shared cases pass their checks and the same HTTP client drives both Plug builds",
       "updated_at": "2026-12-21T01:42:20.197422390+00:00"
     },
+    "bfb5223d-9309-478c-b9ad-e1bad7e35bb6": {
+      "author": "Codex",
+      "change_id": "bfb5223d-9309-478c-b9ad-e1bad7e35bb6",
+      "created_at": "2026-12-23T23:25:03.928064170+00:00",
+      "description": "All 94 shared expectations passed with 91 interpreter matches, two host-specific passes, one IR case and no deferred network tests. All 11 unit tests and 10 functional tests passed, plus strict Clippy and formatting. Stateful branches retain explicit state threading.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "279d89696feb4647851aa81f02a557bc2a6d5703"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Nested flag lowering passes the locked backend conformance run",
+      "updated_at": "2026-12-23T23:25:04.503932744+00:00"
+    },
     "c0079cc6-f386-4189-ba74-01ec399e524d": {
       "author": "Codex",
       "change_id": "c0079cc6-f386-4189-ba74-01ec399e524d",
@@ -26262,6 +26368,20 @@
       "status": "completed",
       "title": "Keep asynchronous requests in the Elixir GenServer API",
       "updated_at": "2026-12-19T21:46:25.291666664+00:00"
+    },
+    "d5feddd3-3941-4125-9ae1-91c196e47a0f": {
+      "author": "Codex",
+      "change_id": "d5feddd3-3941-4125-9ae1-91c196e47a0f",
+      "created_at": "2026-12-23T23:19:13.808118085+00:00",
+      "description": "Only accept Boolean locals joined with short-circuit and or or, with no lifted statements or threaded state. Keep selected callbacks in their arms. Retain dedicated membership lowering for equality chains. Generated Plug output changes only cookie_wire and the renewal and write fallback of commit_session.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "279d89696feb4647851aa81f02a557bc2a6d5703"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Reuse lazy cond for nested Boolean flag tests",
+      "updated_at": "2026-12-23T23:19:13.808118085+00:00"
     },
     "d64ff8be-0932-4691-9856-2405e7906823": {
       "author": "Codex",
