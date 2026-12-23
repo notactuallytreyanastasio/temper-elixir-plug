@@ -60,3 +60,25 @@ let wireOrder<P>(parts: List<P>): List<P> {
   ordered.reverse();
   ordered.toList()
 }
+
+// Keep raw bytes and the updated connection in the opaque read reply.
+// Dropping an oversized chunk still advances the connection. Only an
+// accepted partial chunk may cause another read, even at zero remaining.
+export let consumeMultipart<S, C>(
+  initial: S, read: fn (S): C, remaining: fn (C): Int64,
+  append: fn (C): S, discard: fn (C): S, more: fn (C): Boolean,
+): S {
+  var current = initial;
+  var pending = true;
+  while (pending) {
+    let chunk = read(current);
+    if (multipartBudget(remaining(chunk), false)) {
+      current = append(chunk);
+      pending = more(chunk);
+    } else {
+      current = discard(chunk);
+      pending = false;
+    }
+  }
+  current
+}

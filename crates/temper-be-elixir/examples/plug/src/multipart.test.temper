@@ -10,3 +10,22 @@ test("multipart params restore wire order and skip only absent names") {
   assert(parts[0] == "last");
   assert(multipartParams<String, String>(["skip"], "start", key, append) == "start");
 }
+
+test("multipart reads append exact fits and discard only the first overflow") {
+  let read: fn (String): Int = fn (state: String): Int {
+    if (state == "start") { 1 } else if (state == "accepted") { 2 } else { panic() }
+  };
+  let remaining: fn (Int): Int64 = fn (chunk: Int): Int64 {
+    if (chunk == 1) { 0i64 } else { -1i64 }
+  };
+  let append: fn (Int): String = fn (chunk: Int): String {
+    if (chunk == 1) { "accepted" } else { panic() }
+  };
+  let discard: fn (Int): String = fn (chunk: Int): String { "discarded ${chunk}" };
+  let more: fn (Int): Boolean = fn (chunk: Int): Boolean {
+    if (chunk == 1) { true } else { panic() }
+  };
+  let done: fn (Int): Boolean = fn (chunk: Int): Boolean { false };
+  assert(consumeMultipart<String, Int>("start", read, remaining, append, discard, more) == "discarded 2");
+  assert(consumeMultipart<String, Int>("start", read, remaining, append, discard, done) == "accepted");
+}

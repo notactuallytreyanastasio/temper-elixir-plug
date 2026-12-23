@@ -279,6 +279,7 @@ enum Binding {
         function: String,
         accepts: String,
         budget: String,
+        consume: String,
         params: String,
         reader: String,
         connection: String,
@@ -4258,6 +4259,7 @@ end"
                 query_module,
                 accepts,
                 budget,
+                consume,
                 params: converter,
                 reader,
                 ..
@@ -4280,6 +4282,20 @@ end"
                     return Err(
                         "expected multipart budget predicate (Int64, Boolean): Boolean".into(),
                     );
+                }
+                let (consumer, _, _, stream) = exported(consume)?;
+                if !matches!((self.p.decls.type_params(consumer), stream.params),
+                    ([state, chunk], [initial, read, remaining, append, discard, more])
+                    if opaque(*initial, *state) && stream.result == *initial
+                    && matches!(self.host_callback(*read), Some(callback)
+                        if opaque(callback.result, *chunk)
+                        && callback.params == [*initial]
+                        && self.matches_callback(*remaining, &[callback.result], TypeId::INT64)
+                        && self.matches_callback(*append, &[callback.result], *initial)
+                        && self.matches_callback(*discard, &[callback.result], *initial)
+                        && self.matches_callback(*more, &[callback.result], TypeId::BOOLEAN)))
+                {
+                    return Err("expected multipart consumer with opaque state and chunk, remaining budget, append, discard and continuation callbacks".into());
                 }
                 let (convert, _, _, fold) = exported(converter)?;
                 if !matches!((self.p.decls.type_params(convert), fold.params),
@@ -4315,6 +4331,10 @@ end"
                     .replace(
                         "Temper.Portable.multipart_params",
                         &format!("{}.{}", self.root, self.names.get(convert)),
+                    )
+                    .replace(
+                        "Temper.Portable.consume_multipart",
+                        &format!("{}.{}", self.root, self.names.get(consumer)),
                     )
                     .replace("Temper.Portable.multipart_field", &target)
                     .replace("Temper.Portable.accepts_multipart", &predicate)

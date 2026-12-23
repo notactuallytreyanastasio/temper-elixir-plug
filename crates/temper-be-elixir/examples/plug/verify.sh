@@ -9,6 +9,22 @@ fi
 cd "$(dirname "$0")"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+# A discard sink must see the read reply, including the advanced connection.
+# A state-only callback still type-checks in Temper but cannot consume a reply.
+mkdir "$work/bad-consumer"
+cp -R src "$work/bad-consumer/"
+mv "$work/bad-consumer/src/multipart.test.temper" "$work/"
+sed -e 's/discard: fn (C): S/discard: fn (S): S/' \
+    -e 's/discard(chunk)/discard(current)/' src/multipart.temper \
+    > "$work/bad-consumer/src/multipart.temper"
+if "${TEMPER:-temper}" build -w "$work/bad-consumer" -b elixir >"$work/rejection" 2>&1; then
+    echo "Accepted a multipart discard callback with the wrong input type" >&2
+    exit 1
+fi
+grep -F 'expected multipart consumer with opaque state and chunk' "$work/rejection" || {
+    cat "$work/rejection" >&2
+    exit 1
+}
 # Exercise standalone bindings before adding Plug to the code path.
 mkdir -p "$work/scanner/src"
 cp src/csrf.temper src/multipart_content.temper src/multipart_builder.temper src/multipart_body.temper src/multipart_headers.temper "$work/scanner/src/"

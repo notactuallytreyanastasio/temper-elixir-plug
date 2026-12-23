@@ -44,9 +44,10 @@ end
 
 # Keep exact BEAM integers for accounting. Only the predicate needs
 # a bounded Int64, including when callers configure very large limits.
+defp bounded(left), do: left |> max(-9_223_372_036_854_775_808) |> min(9_223_372_036_854_775_807)
+
 defp within_budget?(left, finishing) do
-  bounded = left |> max(-9_223_372_036_854_775_808) |> min(9_223_372_036_854_775_807)
-  Temper.Portable.multipart_budget(bounded, finishing)
+  Temper.Portable.multipart_budget(bounded(left), finishing)
 end
 
 defp parse_parts(conn, {convert, limit, headers, opts}) do
@@ -144,23 +145,17 @@ defp header(headers, key) do
 end
 
 defp consume(conn, limit, opts, initial, append) do
-  {_, body, left, conn} =
-    Temper.Portable.read_while(
-      {:more, initial, limit, conn},
-      &match?({:more, _, _, _}, &1),
-      fn {:more, acc, left, current} ->
-        {status, bytes, next} = Temper.Connection.read_part_body(current, opts)
-        remaining = left - byte_size(bytes)
-
-        if within_budget?(remaining, false) do
-          {status, append.(acc, bytes), remaining, next}
-        else
-          {:ok, acc, remaining, next}
-        end
-      end
-    )
-
-  {body, left, conn}
+  Temper.Portable.consume_multipart(
+    {initial, limit, conn},
+    fn {acc, left, current} ->
+      {status, bytes, next} = Temper.Connection.read_part_body(current, opts)
+      {status, bytes, acc, left - byte_size(bytes), next}
+    end,
+    fn {_, _, _, left, _} -> bounded(left) end,
+    fn {_, bytes, acc, left, next} -> {append.(acc, bytes), left, next} end,
+    fn {_, _, acc, left, next} -> {acc, left, next} end,
+    &match?({:more, _, _, _, _}, &1)
+  )
 end
 
 defp write_chunk(file, bytes) do
