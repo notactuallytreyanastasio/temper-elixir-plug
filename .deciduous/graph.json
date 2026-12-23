@@ -210,6 +210,16 @@
       "to_change_id": "c85c7cf3-d38b-487f-b8dd-d94d6ca8fa15",
       "weight": 1.0
     },
+    "045466244deb929a1722": {
+      "author": "Codex",
+      "created_at": "2026-12-23T21:22:47.977932097+00:00",
+      "edge_id": "045466244deb929a1722",
+      "edge_type": "leads_to",
+      "from_change_id": "fc5ebc00-47bc-456f-ad29-162a01a45f86",
+      "rationale": "Ensure repeatable CLI configuration changes",
+      "to_change_id": "cc875912-a2e3-4918-b092-17333e5063ba",
+      "weight": 1.0
+    },
     "04bb7dad39e5ecc043cf": {
       "author": "Codex",
       "created_at": "2026-12-20T18:27:57.878695169+00:00",
@@ -24929,6 +24939,20 @@
       "status": "completed",
       "title": "Cookie fold preserves nil, false, duplicate reads and signed then encrypted ordering",
       "updated_at": "2026-12-23T21:02:42.805480581+00:00"
+    },
+    "cc875912-a2e3-4918-b092-17333e5063ba": {
+      "author": "Codex",
+      "change_id": "cc875912-a2e3-4918-b092-17333e5063ba",
+      "created_at": "2026-12-23T21:22:47.687418440+00:00",
+      "description": "Verified local to packaged to local in one workspace, including invalid metadata rejection. Updated the stale fetch_cookies CLI fixture so malformed overlay tests reach the intended check and added a negative callback signature case. Three focused CLI tests passed.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "5eea68b6613f5594cf5de7c4a0254163f6bca9eb"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "CLI rebuilds switch between local and package dependencies",
+      "updated_at": "2026-12-23T21:22:48.339959846+00:00"
     },
     "ccad82c4-04aa-4007-a133-b76d7901d739": {
       "author": "Codex",
