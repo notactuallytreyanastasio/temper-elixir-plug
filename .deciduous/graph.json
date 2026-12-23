@@ -1700,6 +1700,16 @@
       "to_change_id": "ea7789e6-0efd-46d7-a58b-5d79d2a3d1d5",
       "weight": 1.0
     },
+    "24569d90a65ffaac5244": {
+      "author": "Codex",
+      "created_at": "2026-12-23T22:07:50.251307217+00:00",
+      "edge_id": "24569d90a65ffaac5244",
+      "edge_type": "leads_to",
+      "from_change_id": "80d336c4-d630-464a-be84-70786e0cc6c1",
+      "rationale": "Rerun the shared inventory after the import changes and make loopback testing reproducible",
+      "to_change_id": "5345bb7b-a0f8-45f0-a44e-04b93f6ce159",
+      "weight": 1.0
+    },
     "249698ae5ca1ebfc34ff": {
       "author": "Codex",
       "created_at": "2026-12-23T21:27:31.316936388+00:00",
@@ -2908,6 +2918,16 @@
       "from_change_id": "0e7d2384-ed39-4f15-b379-46a95a6aa674",
       "rationale": "Separate the connection, callback and adapter effects for invalid and empty bodies.",
       "to_change_id": "dea24966-702b-40dc-a930-9b6d3dbd8237",
+      "weight": 1.0
+    },
+    "3e9b8c858f9ef3a9ce39": {
+      "author": "Codex",
+      "created_at": "2026-12-23T22:08:53.673179725+00:00",
+      "edge_id": "3e9b8c858f9ef3a9ce39",
+      "edge_type": "leads_to",
+      "from_change_id": "5345bb7b-a0f8-45f0-a44e-04b93f6ce159",
+      "rationale": "Check full parity and repeat the HTTP cases through the new CI entry point",
+      "to_change_id": "4b7f460a-22fd-4aab-a1eb-1e5bfb5aeb3a",
       "weight": 1.0
     },
     "3ea5216f971208b9ecdc": {
@@ -16741,6 +16761,20 @@
       "title": "Original Cowboy BEAMs handled real requests against the generated Plug application",
       "updated_at": "2026-12-20T14:46:15.206464036+00:00"
     },
+    "4b7f460a-22fd-4aab-a1eb-1e5bfb5aeb3a": {
+      "author": "Codex",
+      "change_id": "4b7f460a-22fd-4aab-a1eb-1e5bfb5aeb3a",
+      "created_at": "2026-12-23T22:08:53.448727010+00:00",
+      "description": "The offline functional run passed all nine tests including 91 interpreter matches, two host-specific cases and one IR-only fixture. The new CI script was then exercised under the original worker proxy environment with TEMPER_CASES=types-netresponse. The filtered inventory reported 30 interpreter matches, two host-specific passes and no network deferrals. A stand-in Cargo check confirmed the compile environment, clean test environment and propagation of a failing test status.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "204bb75fc5d6594b2353a142ae4e9679d9c411c9"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "All 94 shared Elixir cases match with zero network deferrals",
+      "updated_at": "2026-12-23T22:08:53.883192643+00:00"
+    },
     "4b9d9bca-1a18-4b44-8a70-d9d35a5eae2a": {
       "author": "Codex",
       "change_id": "4b9d9bca-1a18-4b44-8a70-d9d35a5eae2a",
@@ -17344,6 +17378,20 @@
       "status": "completed",
       "title": "Both profiles now expose all 23 Plug.Router exports with no extras",
       "updated_at": "2026-12-20T11:19:35.875171920+00:00"
+    },
+    "5345bb7b-a0f8-45f0-a44e-04b93f6ce159": {
+      "author": "Codex",
+      "change_id": "5345bb7b-a0f8-45f0-a44e-04b93f6ce159",
+      "created_at": "2026-12-23T22:07:49.879139139+00:00",
+      "description": "The interpreter client routed a loopback POST through the configured proxy despite NO_PROXY and returned failed while generated Elixir passed. Keep the build on normal Cargo network settings. Run the tests offline in a child shell with the HTTP proxy variables unset and loopback and sibling Mix checks enabled. Share this command with CI and the roadmap.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "204bb75fc5d6594b2353a142ae4e9679d9c411c9"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Run the Elixir conformance inventory offline after locked compilation",
+      "updated_at": "2026-12-23T22:07:49.879139139+00:00"
     },
     "53e6d79a-8ecb-4837-b001-afad766dc4ef": {
       "author": "Codex",
