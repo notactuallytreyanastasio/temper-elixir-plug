@@ -134,7 +134,11 @@ takes that struct first.
 A connected function with one unbounded type parameter can use it
 directly in one or more arguments and as the result. For example,
 `identity<T>(input: T): T` generates `@spec identity(t) :: t when t: var`.
-All remaining arguments need concrete supported types.
+A required callback argument may also use that parameter directly.
+For example, a callback that updates the input value gives
+`@spec update(t, (t -> t)) :: t when t: var`. Other callback inputs and
+results use the same concrete types as ordinary parameters. A callback
+with an unsupported argument or result causes the entire spec to be omitted.
 
 For a host implementation restricted to a particular struct, a sibling
 `_connected/<name>.types.json` can map the Temper parameter to the module
@@ -210,7 +214,10 @@ one argument of that type through this identity capture. With
 @spec before_send(t(), (Elixir.Plug.Conn.t() -> Elixir.Plug.Conn.t())) :: Elixir.Plug.Conn.t()
 ```
 
-The mapping covers direct uses of `C` and callbacks of type `fn(C): C`.
+The mapping covers direct uses of `C` in the method and its callback
+arguments and results. For example, a predicate `fn(C): Boolean` becomes
+`(Elixir.Plug.Conn.t() -> boolean())`. In `before_send/2` the callback
+has type `fn(C): C`.
 The callback receives the pending connection and returns the updated
 connection. The caller wraps it again to invoke another wrapper method.
 

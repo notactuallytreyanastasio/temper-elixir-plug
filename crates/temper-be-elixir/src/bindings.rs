@@ -3109,7 +3109,7 @@ end"#
 
     // Host callbacks are called with a fixed argument list and return
     // directly. Resolve generic @fun interfaces before comparing types.
-    fn host_callback(&self, ty: TypeId) -> Option<temper_tmpl::Signature<'_>> {
+    pub(super) fn host_callback(&self, ty: TypeId) -> Option<temper_tmpl::Signature<'_>> {
         let ty = temper_tmpl::analysis::fun_signature(self.p, ty)?;
         let sig = self.p.types.signature(ty)?;
         (!sig.bubbles && !sig.optional.contains(&true)).then_some(sig)

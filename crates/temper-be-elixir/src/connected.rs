@@ -60,6 +60,31 @@ fn mapped_type(path: &str, text: &str, parameter: &str) -> Result<String, String
 }
 
 impl crate::translate::Generator<'_> {
+    // Callbacks cross a connected boundary at their native arity. Only
+    // substitute the same direct types accepted by the surrounding spec.
+    fn connected_argument(
+        &self,
+        ty: TypeId,
+        value: &impl Fn(TypeId) -> Option<String>,
+    ) -> Option<String> {
+        if let Some(plain) = value(ty) {
+            return Some(plain);
+        }
+        let callback = self.host_callback(ty)?;
+        let args = callback
+            .params
+            .iter()
+            .copied()
+            .map(value)
+            .collect::<Option<Vec<_>>>()?;
+        let result = value(callback.result)?;
+        if args.is_empty() {
+            Some(format!("(-> {result})"))
+        } else {
+            Some(format!("({} -> {result})", args.join(", ")))
+        }
+    }
+
     // Preserve an unconstrained parameter passed through as the result.
     // A concrete host implementation may restrict it to a named module's t().
     pub(super) fn connected_function_spec(
@@ -101,11 +126,16 @@ impl crate::translate::Generator<'_> {
         } else {
             ("t".to_owned(), " when t: var")
         };
+        let value = |arg| {
+            if arg == sig.result {
+                Some(ty.clone())
+            } else {
+                self.host_type(arg)
+            }
+        };
         let mut args = Vec::new();
         for &arg in sig.params {
-            if arg == sig.result {
-                args.push(ty.clone());
-            } else if let Some(concrete) = self.host_type(arg) {
+            if let Some(concrete) = self.connected_argument(arg, &value) {
                 args.push(concrete);
             } else if file.is_some() {
                 return Err(format!("{path}: unsupported parameter in connected spec"));
@@ -190,13 +220,7 @@ impl crate::translate::Generator<'_> {
             args.push(receiver.to_owned());
         }
         for &ty in sig.params {
-            if let Some((param, target)) = wrapper
-                && self.matches_callback(ty, &[*param], *param)
-            {
-                args.push(format!("({target} -> {target})"));
-            } else {
-                args.push(value(ty)?);
-            }
+            args.push(self.connected_argument(ty, &value)?);
         }
         let result = if kind == DeclKind::Constructor {
             receiver.to_owned()

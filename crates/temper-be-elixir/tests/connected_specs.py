@@ -11,6 +11,14 @@ def check(root):
     (root / "main.temper").write_text("""@connected
 export let upper(input: String): String;
 @connected
+export let check(input: String, size: Int, cb: fn(String, Int): Boolean): Boolean;
+@connected
+export let supply(cb: fn(): String): String;
+@connected
+export let update<T>(input: T, cb: fn(T): T): T;
+@connected
+export let unsupported<T>(cb: fn(T): Boolean): Boolean;
+@connected
 export let count(): Int;
 @connected
 export let entries(items: List<Pair<String, Int?>>): List<Pair<String, Int?>>;
@@ -42,6 +50,10 @@ export class Counter(private var value: Int) {
 """)
     for name, expression in {
         "upper": "&String.upcase/1",
+        "check": "fn text, size, cb -> cb.(text, size) end",
+        "supply": "fn cb -> cb.() end",
+        "update": "fn value, cb -> cb.(value) end",
+        "unsupported": "fn _cb -> false end",
         "count": "fn -> 42 end",
         "entries": "&Function.identity/1",
         "identity": "&Function.identity/1",
@@ -106,10 +118,13 @@ specs =
 
 [
   "append(Example.Data.t(), binary()) :: Example.Data.t()",
+  "check(binary(), integer(), (binary(), integer() -> boolean())) :: boolean()",
   "choose(t, t, boolean()) :: t when t: var",
   "count() :: integer()",
   "entries([{binary(), integer() | nil}]) :: [{binary(), integer() | nil}]",
   "identity(t) :: t when t: var",
+  "supply((-> binary())) :: binary()",
+  "update(t, (t -> t)) :: t when t: var",
   "upper(binary()) :: binary()"
 ] = Map.fetch!(specs, Contracts)
 [
@@ -119,10 +134,14 @@ specs =
 [] = Map.fetch!(specs, Counter)
 [
   "map_value(t(), (Example.Data.t() -> Example.Data.t())) :: Example.Data.t()",
-  "new(Example.Data.t()) :: t()"
+  "new(Example.Data.t()) :: t()",
+  "test_value(t(), (Example.Data.t() -> boolean())) :: boolean()"
 ] = Map.fetch!(specs, Box)
 
 "CAFÉ" = Contracts.upper("café")
+true = Contracts.check("π", 2, fn text, n -> byte_size(text) == n end)
+"reply" = Contracts.supply(fn -> "reply" end)
+%{ok: true} = Contracts.update(%{}, &Map.put(&1, :ok, true))
 42 = Contracts.count()
 [{"a", nil}, {"b", 3}] = Contracts.entries([{"a", nil}, {"b", 3}])
 data = struct!(Example.Data)
