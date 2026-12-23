@@ -595,6 +595,37 @@ fn host_only_classes_keep_their_methods_without_a_fallback() {
 }
 
 #[test]
+fn trailing_block_after_two_defaults_keeps_its_parameter_position() {
+    let p = translate_source(
+        "trailingdefaults",
+        r#"
+        let identity(n: Int): Int { n }
+        let apply(n: Int, a: Int = 1, b: Int = 2, f: fn (Int): Int = identity, c: Int = 3): Int {
+            f(n + a + b + c)
+        }
+        export let run(): Int { apply(4, fn (n: Int): Int { n * 2 }) }
+    "#,
+    );
+    let mut calls = 0;
+    for root in p.modules[0].roots() {
+        temper_tmpl::analysis::walk(&p, root, &mut |id| {
+            if let Node::CallFunction { callee, args, .. } = p.nodes.get(id)
+                && p.name(callee) == "apply"
+            {
+                calls += 1;
+                let args = p.nodes.list(args);
+                assert_eq!(args.len(), 5);
+                for index in [1, 2, 4] {
+                    assert!(matches!(p.nodes.get(args[index]), Node::Omitted {}));
+                }
+                assert!(matches!(p.nodes.get(args[3]), Node::AsNullable { .. }));
+            }
+        });
+    }
+    assert_eq!(calls, 1);
+}
+
+#[test]
 fn explicit_type_arguments_do_not_shift_list_literal_targets() {
     translate_source(
         "listtargets",

@@ -8432,6 +8432,12 @@ export let deliver(n: Int, before: fn (Int): Int = identity): Int { before(n) }
 export let retry(n: Int, last: fn (Int): Int = identity, extra: Int = 2): Int {
   deliver(n, last) + extra
 }
+export let prepare(n: Int, a: Int = 1, b: Int = 2, hook: fn (Int): Int = identity, c: Int = 3): Int {
+  hook(n + a + b) + c
+}
+export let evaluate<T>(items: List<T>, n: Int = 3, hook: fn (Int): Int = identity): Int {
+  hook(items.length + n)
+}
 export let observe(): Int {
   var count = 0;
   let log(n: Int): Int { count += 1; n + count }
@@ -8446,6 +8452,11 @@ test("default, forwarded and inline callbacks") {
   let calls = [0].toListBuilder();
   let result = retry(201, fn (n: Int): Int { calls.add(n); n + 1 });
   assert(result == 204 && calls.length == 2 && calls[1] == 201);
+  let prepared = prepare(10, fn (n: Int): Int { calls.add(n); n * 2 });
+  assert(prepared == 29 && calls.length == 3 && calls[2] == 13);
+  let explicit = evaluate<String>(["a", "b"], fn (n: Int): Int { calls.add(n); n * 3 });
+  assert(explicit == 15 && calls.length == 4 && calls[3] == 5);
+  assert(prepare(10) == 16);
 }
 "#;
     with_library(
@@ -8466,6 +8477,10 @@ test("default, forwarded and inline callbacks") {
                     "{text}"
                 );
             }
+            assert!(
+                tests.contains("temper_callback_3_prepare(state, 10, nil, nil,"),
+                "{tests}"
+            );
             assert!(!tests.contains("identity/1"), "{tests}");
             if let Some(elixir) = temper_be_testkit::tool("ELIXIR", "elixir") {
                 let (code, out, err) =

@@ -398,7 +398,10 @@ impl Settle {
         let args = &self.lib.tree.children(call)[1 + skip..];
         let at = self.placed_params(&params, args).last().copied();
         if let Some(at) = at.filter(|&at| at + 1 != args.len()) {
-            self.typing.trailing_blocks.insert(call, skip + at);
+            // Store a runtime argument index. A constructor passes its
+            // class, but leading typeArg pairs disappear before invocation.
+            let class = usize::from(skip == 1);
+            self.typing.trailing_blocks.insert(call, class + at);
         }
     }
 
