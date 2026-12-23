@@ -185,7 +185,62 @@ defmodule Consumer.SSLHandshakeTest do
     assert listen(Temper.Plug.SSL, opts, run) === listen(Plug.SSL, opts, run)
   end
 
-  defp write_identity(dir, credentials) do
+  @tag :tmp_dir
+  @tag capture_log: true
+  test "an encrypted PEM rejects a wrong password before a corrected retry",
+       %{tmp_dir: dir} = local do
+    password = Base.url_encode64(:crypto.strong_rand_bytes(24))
+    files = write_identity(dir, local.credentials, password)
+    keyfile = to_charlist(files[:keyfile])
+
+    for module <- [Plug.SSL, Temper.Plug.SSL] do
+      listen(module, [password: "incorrect"] ++ files, fn listener, port ->
+        rejected = Task.async(fn -> accept(listener) end)
+        assert {:error, :closed} = connect(port, local.client, :"tlsv1.3")
+        assert {:error, {:options, {:keyfile, ^keyfile, _}}} = Task.await(rejected, @timeout)
+      end)
+    end
+
+    opts = [password: password] ++ files
+    run = fn listener, port -> round_trip(listener, port, local, :"tlsv1.3") end
+    assert listen(Temper.Plug.SSL, opts, run) === listen(Plug.SSL, opts, run)
+  end
+
+  @tag capture_log: true
+  test "rotating a live SNI identity changes new connections and preserves established ones",
+       local do
+    replacement = identity(~c"localhost")
+    refute local.credentials[:cert] == replacement.credentials[:cert]
+    active = start_supervised!({Agent, fn -> local.credentials end})
+    choose = fn ~c"localhost" -> Agent.get(active, & &1) end
+    options = [sni_fun: choose] ++ local.credentials
+
+    run = fn listener, port ->
+      Agent.update(active, fn _ -> local.credentials end)
+      server = Task.async(fn -> serve(listener, nil, 2) end)
+      {:ok, existing} = connect(port, local.client, :"tlsv1.3")
+
+      try do
+        original = check_peer(existing, local, :"tlsv1.3")
+        Agent.update(active, fn _ -> replacement.credentials end)
+
+        rejected = Task.async(fn -> accept(listener) end)
+        assert {:error, {:tls_alert, {:unknown_ca, _}}} = connect(port, local.client, :"tlsv1.3")
+        assert {:error, {:tls_alert, {:unknown_ca, _}}} = Task.await(rejected, @timeout)
+
+        fresh = round_trip(listener, port, replacement, :"tlsv1.3")
+        assert ^original = check_peer(existing, local, :"tlsv1.3")
+        assert ^original = Task.await(server, @timeout)
+        {original, fresh}
+      after
+        :ssl.close(existing)
+      end
+    end
+
+    assert listen(Temper.Plug.SSL, options, run) === listen(Plug.SSL, options, run)
+  end
+
+  defp write_identity(dir, credentials, password \\ nil) do
     File.chmod!(dir, 0o700)
     cert = Path.join(dir, "server.pem")
     key = Path.join(dir, "server.key")
@@ -196,7 +251,21 @@ defmodule Consumer.SSLHandshakeTest do
     end)
 
     {kind, der} = credentials[:key]
-    File.write!(key, :public_key.pem_encode([{kind, der, :not_encrypted}]), [:exclusive])
+
+    entry =
+      if password do
+        cipher = {~c"AES-256-CBC", :crypto.strong_rand_bytes(16)}
+
+        :public_key.pem_entry_encode(
+          kind,
+          :public_key.der_decode(kind, der),
+          {cipher, to_charlist(password)}
+        )
+      else
+        {kind, der, :not_encrypted}
+      end
+
+    File.write!(key, :public_key.pem_encode([entry]), [:exclusive])
 
     File.write!(
       cert,
@@ -230,14 +299,18 @@ defmodule Consumer.SSLHandshakeTest do
     :ssl.handshake(socket, @timeout)
   end
 
-  defp serve(listener, client_cert) do
+  defp serve(listener, client_cert, exchanges \\ 1) do
     {:ok, socket} = accept(listener)
 
     try do
       info = negotiated(socket)
       if client_cert, do: assert(:ssl.peercert(socket) == {:ok, client_cert})
-      {:ok, @payload} = :ssl.recv(socket, byte_size(@payload), @timeout)
-      :ok = :ssl.send(socket, @payload)
+
+      for _ <- 1..exchanges do
+        {:ok, @payload} = :ssl.recv(socket, byte_size(@payload), @timeout)
+        :ok = :ssl.send(socket, @payload)
+      end
+
       info
     after
       :ssl.close(socket)
@@ -253,15 +326,19 @@ defmodule Consumer.SSLHandshakeTest do
     {:ok, socket} = connect(port, peer.client, version)
 
     try do
-      info = negotiated(socket)
-      assert info.protocol == version
-      assert :ssl.peercert(socket) == {:ok, peer.credentials[:cert]}
-      :ok = :ssl.send(socket, @payload)
-      assert {:ok, @payload} = :ssl.recv(socket, byte_size(@payload), @timeout)
-      info
+      check_peer(socket, peer, version)
     after
       :ssl.close(socket)
     end
+  end
+
+  defp check_peer(socket, peer, version) do
+    info = negotiated(socket)
+    assert info.protocol == version
+    assert :ssl.peercert(socket) == {:ok, peer.credentials[:cert]}
+    :ok = :ssl.send(socket, @payload)
+    assert {:ok, @payload} = :ssl.recv(socket, byte_size(@payload), @timeout)
+    info
   end
 
   defp negotiated(socket) do
