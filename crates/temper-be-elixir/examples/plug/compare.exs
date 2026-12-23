@@ -1696,6 +1696,57 @@ defmodule PlugParityTest do
     end
   end
 
+  test "a thrown hook keeps earlier effects and permits retry on the original connection" do
+    for module <- [Plug.Conn, Temper.Plug.Conn], failure <- [:temper_bubble, :host_failure] do
+      ref = make_ref()
+      input = %{conn(:get, "/") | adapter: {DeliveryProbe, ref}}
+
+      pending =
+        input
+        |> module.register_before_send(fn ready ->
+          send(self(), {ref, :last})
+          ready
+        end)
+        |> module.register_before_send(fn ready ->
+          send(self(), {ref, :validate, ready.status})
+          if ready.status == 500, do: throw(failure)
+          ready
+        end)
+        |> module.register_before_send(fn ready ->
+          send(self(), {ref, :prepare})
+          module.put_resp_header(ready, "x-attempt", Integer.to_string(ready.status))
+        end)
+
+      # Selective receive would silently accept reordered or repeated effects.
+      effects = fn ->
+        {:messages, messages} = Process.info(self(), :messages)
+        Enum.filter(messages, fn
+          {:plug_conn, :sent} -> true
+          event when elem(event, 0) == ref -> true
+          _ -> false
+        end)
+      end
+
+      assert catch_throw(module.send_resp(pending, 500, "failed")) == failure
+      assert effects.() == [{ref, :prepare}, {ref, :validate, 500}]
+
+      assert %{state: :sent} = module.send_resp(pending, 201, "retry")
+
+      assert [
+               {^ref, :prepare},
+               {^ref, :validate, 500},
+               {^ref, :prepare},
+               {^ref, :validate, 201},
+               {^ref, :last},
+               {^ref, 201, headers, "retry"},
+               {:plug_conn, :sent}
+             ] = effects.()
+
+      assert Enum.filter(headers, &(elem(&1, 0) == "x-attempt")) == [{"x-attempt", "201"}]
+      assert_received {:plug_conn, :sent}
+    end
+  end
+
   test "failed delivery and invalid states never notify the owner" do
     base =
       Plug.Conn.register_before_send(conn(:get, "/"), fn conn ->

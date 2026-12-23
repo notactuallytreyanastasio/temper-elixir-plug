@@ -116,6 +116,18 @@ test("deliver the result after all callbacks") {
   assert(sendResponse<Int>([inc, twice], 3, inc, ignoreNotification) == 9);
 }
 
+test("the owner observes the delivered response after all hooks") {
+  var events = "";
+  let deliver(status: Int): Int {
+    events = "${events}send ${status}";
+    status + 1
+  }
+  let notify(): Void { events = "${events} sent"; }
+  let status = sendResponse<Int>([inc, twice], 100, deliver, notify);
+  assert(status == 203);
+  assert(events == "send 202 sent");
+}
+
 test("before-send callbacks must restore the original delivery mode") {
   let same: fn (String, String): Boolean = fn (a: String, b: String): Boolean { a == b };
   for (let expected of ["set", "set_file", "set_chunked"]) {
