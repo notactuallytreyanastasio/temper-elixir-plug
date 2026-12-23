@@ -11,3 +11,10 @@ export let validate(count: Int, key: String): Decision {
     new Decision(true, "")
   }
 }
+
+export var rejected = 0;
+
+export let observe(status: Int): Int {
+  if (status == 400) { rejected += 1; }
+  rejected
+}

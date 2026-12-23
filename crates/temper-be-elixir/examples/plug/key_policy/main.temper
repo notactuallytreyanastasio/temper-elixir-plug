@@ -1,5 +1,5 @@
 // Validate the header only. Storing and replaying responses belongs to the application.
-let { Decision, validate } = import("key-validation");
+let { Decision, observe, validate } = import("key-validation");
 
 export let check(method: String, count: Int, key: String): Decision {
   if (method == "POST" || method == "PATCH") {
@@ -7,4 +7,11 @@ export let check(method: String, count: Int, key: String): Decision {
   } else {
     new Decision(true, "")
   }
+}
+
+export var responses = 0;
+
+export let record(status: Int): Int {
+  responses += 1;
+  observe(status)
 }

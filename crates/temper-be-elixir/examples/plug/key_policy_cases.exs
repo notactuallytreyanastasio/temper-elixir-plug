@@ -60,4 +60,27 @@ defmodule Consumer.KeyPolicyTest do
       assert status == if(rejected, do: 400, else: 202)
     end
   end
+
+  test "recording sent responses shares validation counts only within a snapshot" do
+    gate = {Temper.Plug.Test, Temper.Plug.Conn, Temper.Plug, &Temper.Policy.Gate.require_key/1}
+    initial = Temper.Policy.temper_main()
+
+    record = fn values, state ->
+      result = run(gate, :post, values)
+      assert result === run({Plug.Test, Plug.Conn, Plug, &reference/1}, :post, values)
+      {_, {status, _, _}} = result
+      Temper.Policy.record(state, status)
+    end
+
+    assert {1, first} = record.([], initial)
+    assert {1, accepted} = record.(["a"], first)
+    assert {2, duplicate} = record.(["b", "b"], first)
+    assert Temper.Policy.responses(duplicate) == 2
+    assert Temper.KeyValidation.rejected(duplicate) == 2
+    assert Temper.Policy.responses(accepted) == 2
+    assert Temper.KeyValidation.rejected(accepted) == 1
+    assert Temper.Policy.responses(first) == 1
+    assert Temper.KeyValidation.rejected(initial) == 0
+    assert Temper.Policy.temper_main() === initial
+  end
 end
