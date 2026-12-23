@@ -9950,6 +9950,16 @@
       "to_change_id": "a26e87dd-284f-4aa5-984a-b57290e33d76",
       "weight": 1.0
     },
+    "d4cb72a28e73fdc8c477": {
+      "author": "Codex",
+      "created_at": "2026-12-23T21:49:25.027825267+00:00",
+      "edge_id": "d4cb72a28e73fdc8c477",
+      "edge_type": "leads_to",
+      "from_change_id": "eab1b64b-715f-4364-8f1d-e113f166df64",
+      "rationale": "Cover callback side effects and client identity after static SNI and path checks",
+      "to_change_id": "84af3608-1756-421e-b61c-dd92d3f94d1e",
+      "weight": 1.0
+    },
     "d5007eb3ef49e2abc016": {
       "author": "Codex",
       "created_at": "2026-12-23T21:32:08.218338865+00:00",
@@ -11938,6 +11948,16 @@
       "from_change_id": "fd7d71ed-9d73-422f-b704-970c25411a40",
       "rationale": "The corrected live slice and all earlier failure, recovery and owner cases matched upstream.",
       "to_change_id": "077a5a7a-b75f-4ec3-afda-9131a33416ea",
+      "weight": 1.0
+    },
+    "fbb894014afab39d819c": {
+      "author": "Codex",
+      "created_at": "2026-12-23T21:51:09.228938319+00:00",
+      "edge_id": "fbb894014afab39d819c",
+      "edge_type": "leads_to",
+      "from_change_id": "84af3608-1756-421e-b61c-dd92d3f94d1e",
+      "rationale": "Compare both peers, callback sequences and successful retries in Mix",
+      "to_change_id": "2301edde-4d08-4fc2-ac7e-a94189164611",
       "weight": 1.0
     },
     "fc1f72c107868977dd88": {
@@ -14177,6 +14197,20 @@
       "status": "completed",
       "title": "Method override preserves Access and unfetched bodies across host and standalone Mix",
       "updated_at": "2026-12-20T15:04:43.587306205+00:00"
+    },
+    "2301edde-4d08-4fc2-ac7e-a94189164611": {
+      "author": "Codex",
+      "change_id": "2301edde-4d08-4fc2-ac7e-a94189164611",
+      "created_at": "2026-12-23T21:51:08.881363202+00:00",
+      "description": "All seven credential checks passed standalone and in the 424 host and 225 native Mix tests. Each consumer ran 22 successful exchanges and six refusals across both implementations. Actual callback sequences agreed even where OTP called the selector multiple times. The client leaf matched after the rejected unauthenticated connection. API coverage stayed at 58 matching host and 60 matching native modules. The CLI Plug regression passed interpreter and Elixir checks, old manifests, generated clauses and malformed signatures. Key rotation and encrypted key files remain outside this matrix.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "3dfc95bd4cbb61e6e685363f659962e6387103cb"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Mutual TLS retries and SNI traces match in both generated Plug profiles",
+      "updated_at": "2026-12-23T21:51:09.545655429+00:00"
     },
     "230e453f-c7a7-45ad-a167-7c6dec1c37aa": {
       "author": "Robert  Grayson",
@@ -20462,6 +20496,20 @@
       "status": "pending",
       "title": "Expose infallible leading local writes to statement recovery",
       "updated_at": "2026-12-20T19:39:12.634188062+00:00"
+    },
+    "84af3608-1756-421e-b61c-dd92d3f94d1e": {
+      "author": "Codex",
+      "change_id": "84af3608-1756-421e-b61c-dd92d3f94d1e",
+      "created_at": "2026-12-23T21:49:24.564239271+00:00",
+      "description": "OTP can call a dynamic SNI selector multiple times within one handshake. Compare the full requested name sequence with upstream, while requiring a nonempty trace containing only the intended name and checking the selected leaf. Use a test-only supervised recorder and temporary CA file. For mutual TLS verify refusal without a client certificate and check the exact client leaf on a valid retry.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "3dfc95bd4cbb61e6e685363f659962e6387103cb"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Compare SNI callback traces and certificate identity at the socket boundary",
+      "updated_at": "2026-12-23T21:49:24.564239271+00:00"
     },
     "84edc4d0-d35e-4307-a2e4-1097f7d3e61b": {
       "author": "Codex",

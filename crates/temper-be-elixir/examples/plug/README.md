@@ -273,7 +273,7 @@ one [generated response counter test](order_client/responses.test.temper),
 one [generated job transition test](order_client/jobs.test.temper),
 four [attachment lifecycle checks](order_attachment_cases.exs),
 nine [job actor checks](order_actor_cases.exs),
-five [TLS and credential checks](ssl_handshake_cases.exs),
+seven [TLS and credential checks](ssl_handshake_cases.exs),
 two [request pipeline checks](request_pipeline_cases.exs),
 six [custom parser checks](parser_chain_cases.exs),
 nine [multipart pipeline checks](upload_pipeline_cases.exs),
@@ -313,8 +313,8 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 223 tests include the same five order client checks, eight response delivery checks, one idempotency key check,
-three order search checks, four order form checks, one order submission check, eight order state checks, two generated conditional order tests, four generated chunk sequencing tests, one generated response counter test, one generated job transition test, four attachment lifecycle checks, nine job actor checks, five TLS and credential checks, two request pipeline checks,
+status overrides for 418 and 998. Its 225 tests include the same five order client checks, eight response delivery checks, one idempotency key check,
+three order search checks, four order form checks, one order submission check, eight order state checks, two generated conditional order tests, four generated chunk sequencing tests, one generated response counter test, one generated job transition test, four attachment lifecycle checks, nine job actor checks, seven TLS and credential checks, two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
 four route pipeline checks, five catalog checks, two saved search checks, five mounted application checks, fourteen static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, two cookie store checks, three session commit checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
@@ -4673,9 +4673,8 @@ The [Mix handshake tests](ssl_handshake_cases.exs) run the options returned
 by each implementation through OTP's `:ssl.listen/2` on IPv4 loopback.
 Each test client trusts its own temporary issuer. It verifies the server
 name, checks the exact leaf certificate and sends a binary containing
-zero and 0xFF. The test checks
-the echoed bytes and compares the protocol and selected cipher suite on
-both ends with upstream Plug.
+zero and 0xFF. The test checks the echoed bytes and compares the protocol
+and selected cipher suite on both ends with upstream Plug.
 
 | Server options | Client attempt | Expected result |
 | --- | --- | --- |
@@ -4685,8 +4684,15 @@ both ends with upstream Plug.
 | Direct PEM files and nested `:certs_keys` paths | TLS 1.2 | Both load the same leaf. Removing the certificate produces matching configuration errors |
 | Default PEM identity and an SNI entry for `orders.example.test` | TLS 1.3 | The default and tenant present distinct certificates |
 | Tenant name with only the default issuer trusted | TLS 1.3 | Both peers report an unknown CA. The next default connection succeeds |
+| Client CA from a PEM file with a required client certificate | TLS 1.2 | Both peers reject the missing certificate. The next connection succeeds and the server checks the client leaf |
+| Dynamic `:sni_fun` for the tenant and default names | TLS 1.3 | The selector runs during negotiation and the client receives the expected leaf for each host |
 
-Each Mix consumer runs 16 successful exchanges and four rejected attempts
+OTP can call the selector several times in one handshake. A supervised
+test recorder compares the complete sequence of names with upstream
+Plug and checks that every callback saw the requested name. The recorder
+is confined to the test process tree.
+
+Each Mix consumer runs 22 successful exchanges and six rejected attempts
 across the upstream and generated listeners. The tests check application
 data and negotiation. They leave TLS record framing to OTP.
 
