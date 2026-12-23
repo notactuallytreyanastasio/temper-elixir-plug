@@ -259,7 +259,7 @@ It checks SHA-256 digests of nine Hex archives, Rebar3 and the upstream
 source archive, runs a [registry check](#signed-hex-registry),
 compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
-loads the compiled middleware application and runs its 196 generated tests
+loads the compiled middleware application and runs its 197 generated tests
 plus five [connected order client checks](order_client_cases.exs),
 eight [response delivery checks](order_delivery_cases.exs),
 two [idempotency key checks](key_policy_cases.exs),
@@ -449,7 +449,7 @@ still run concurrently.
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
 Each target runs the same 565 tests and 76 doctests. These are separate
-from the 212 local comparisons.
+from the 213 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
 `Plug.Conn.Query.decode_pair/2` directly. The
@@ -5655,6 +5655,26 @@ before passing opaque host values into generated code.
     sent
   end
   ```
+
+  The [portable test](src/middleware.test.temper) records delivery and
+  notification in the same mutable string. Its generated ExUnit helper
+  shares that string between the two callbacks.
+
+  ```elixir
+  defp temper_callback_2_3_send_response(state, callbacks, initial, deliver, notify) do
+    ready = Temper.Middleware.run_callbacks(callbacks, initial)
+    {sent, state} = deliver.(ready, state)
+    {_, state} = notify.(state)
+    {sent, state}
+  end
+  ```
+
+  The [comparison suite](compare.exs) throws both `:temper_bubble` and
+  `:host_failure` from a before-send hook. The first two hooks leave
+  messages in the mailbox. Retrying the original connection at 201 runs
+  all three hooks, sends only the retry header and body to the adapter,
+  then notifies the owner once. The test checks the whole message sequence
+  so a later event cannot hide a duplicate or an ordering error.
 
   The optional `action` field names an exported selector with signature
   `<T>(String, T, T, T): T`. The three action parameters represent a

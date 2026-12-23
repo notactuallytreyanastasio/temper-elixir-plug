@@ -2330,6 +2330,16 @@
       "to_change_id": "ac30db05-0d48-4e17-943b-ee4a039fc33f",
       "weight": 1.0
     },
+    "320c5c2bf0b8dfdbf512": {
+      "author": "Codex",
+      "created_at": "2026-12-23T23:02:41.037027607+00:00",
+      "edge_id": "320c5c2bf0b8dfdbf512",
+      "edge_type": "leads_to",
+      "from_change_id": "ca56fe7e-307e-4c8c-845d-0355bfe8fb40",
+      "rationale": "Expand the closed callback proof to cover failed delivery and lazy arguments.",
+      "to_change_id": "094b2bc1-92bd-4172-aab4-77705a1ce642",
+      "weight": 1.0
+    },
     "3274eb2ee638a4f8d104": {
       "author": "Codex",
       "created_at": "2026-12-21T02:52:49.830162286+00:00",
@@ -3130,6 +3140,16 @@
       "to_change_id": "5f98e7b5-5a00-496d-9eb3-54a7bbe66d0d",
       "weight": 1.0
     },
+    "41a712b83728844b9059": {
+      "author": "Codex",
+      "created_at": "2026-12-23T23:10:55.330410189+00:00",
+      "edge_id": "41a712b83728844b9059",
+      "edge_type": "leads_to",
+      "from_change_id": "2cc38840-cad1-43f5-a77c-e7978d35946d",
+      "rationale": "Check compiler behavior beyond the Plug application.",
+      "to_change_id": "f49a963d-45ba-4cec-956c-45ed4b3494b6",
+      "weight": 1.0
+    },
     "41c44792ea7a32696a12": {
       "author": "Codex",
       "created_at": "2026-12-21T03:38:01.942138980+00:00",
@@ -3838,6 +3858,16 @@
       "from_change_id": "0282bc5e-f988-408c-999b-526fbd342fe0",
       "rationale": "Resume the Plug benchmark with native exception interop for error handling.",
       "to_change_id": "6d18dffe-1251-4789-8e9f-f84e32af4497",
+      "weight": 1.0
+    },
+    "4ff2ea207a93075b2f2d": {
+      "author": "Codex",
+      "created_at": "2026-12-23T23:06:30.173329941+00:00",
+      "edge_id": "4ff2ea207a93075b2f2d",
+      "edge_type": "leads_to",
+      "from_change_id": "138610d8-7879-44a0-9edf-33aef2818c51",
+      "rationale": "Check generated libraries in compiled consumers and preserve the default alias boundary.",
+      "to_change_id": "2cc38840-cad1-43f5-a77c-e7978d35946d",
       "weight": 1.0
     },
     "502bf2ae4d2b1f97455d": {
@@ -9850,6 +9880,16 @@
       "to_change_id": "80d336c4-d630-464a-be84-70786e0cc6c1",
       "weight": 1.0
     },
+    "ceec670f9abb3c2a6c5e": {
+      "author": "Codex",
+      "created_at": "2026-12-23T23:03:26.175316109+00:00",
+      "edge_id": "ceec670f9abb3c2a6c5e",
+      "edge_type": "leads_to",
+      "from_change_id": "094b2bc1-92bd-4172-aab4-77705a1ce642",
+      "rationale": "Verify recovery and lazy evaluation in Temper and compare the host-visible order with Plug.",
+      "to_change_id": "138610d8-7879-44a0-9edf-33aef2818c51",
+      "weight": 1.0
+    },
     "cf597218a4a366ef7c58": {
       "author": "Codex",
       "created_at": "2026-12-21T02:52:50.574108877+00:00",
@@ -12868,6 +12908,20 @@
       "title": "Support a nonescaping Temper producer recording pulls in a captured ListBuilder",
       "updated_at": "2026-12-21T04:26:52.833271027+00:00"
     },
+    "094b2bc1-92bd-4172-aab4-77705a1ce642": {
+      "author": "Codex",
+      "change_id": "094b2bc1-92bd-4172-aab4-77705a1ce642",
+      "created_at": "2026-12-23T23:02:37.058735878+00:00",
+      "description": "Default expressions are lowered into the body and checked by the existing walk. Only required callback slots can use the private state convention. A plain callback failure acquires the latest caller state, while a stateful callback carries its own writes. Public Elixir arities and native throw terms remain unchanged.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "dcdbf79e7b1d2e1cd5d84688b99e20c136691a17"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Allow proved callback slots across defaults and recoverable failures",
+      "updated_at": "2026-12-23T23:02:37.058735878+00:00"
+    },
     "0979e6bd-76cf-48cc-8122-8f7d76371752": {
       "author": "Codex",
       "change_id": "0979e6bd-76cf-48cc-8122-8f7d76371752",
@@ -13375,6 +13429,20 @@
       "status": "completed",
       "title": "Compile connection metadata queries with required and optional adapter callbacks",
       "updated_at": "2026-12-20T02:07:40.857931170+00:00"
+    },
+    "138610d8-7879-44a0-9edf-33aef2818c51": {
+      "author": "Codex",
+      "change_id": "138610d8-7879-44a0-9edf-33aef2818c51",
+      "created_at": "2026-12-23T23:03:25.859133833+00:00",
+      "description": "197 portable cases passed on each backend and 213 local comparisons passed. A mailbox snapshot checked both thrown terms against Plug.Conn, including reuse of the unsent connection, header isolation, and exactly one delivery and notification. Six CLI regressions, three targeted functional tests, formatting and strict Clippy passed.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "4b1ef2bdf1fbf8c683dd03a6b0d8c507edb5dfdc"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "A failed hook keeps completed effects without notifying the owner",
+      "updated_at": "2026-12-23T23:03:26.455543006+00:00"
     },
     "138cd4a6-f427-4741-9aba-dd95bf99c19a": {
       "author": "Codex",
@@ -15024,6 +15092,20 @@
       "status": "completed",
       "title": "Compare overlapping session requests using both actual ETS stores",
       "updated_at": "2026-12-20T20:49:01.803293692+00:00"
+    },
+    "2cc38840-cad1-43f5-a77c-e7978d35946d": {
+      "author": "Codex",
+      "change_id": "2cc38840-cad1-43f5-a77c-e7978d35946d",
+      "created_at": "2026-12-23T23:06:29.758597312+00:00",
+      "description": "434 host and 230 native consumer tests passed under strict warnings. Plug 1.18.1 passed 565 tests and 76 doctests each on the upstream, generated host and native connection targets. Default expressions that alias a stateful callback remain unsupported, as do optional stateful callback slots.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "5ee2c8396513747611c6e30d7a66e93e40d3c75d"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Plug retry and callback changes pass both Mix profiles and pinned upstream suites",
+      "updated_at": "2026-12-23T23:06:30.528861968+00:00"
     },
     "2d10e3d8-8537-4593-a62a-9951f4e93f27": {
       "author": "Codex",
@@ -28129,6 +28211,20 @@
       "status": "completed",
       "title": "Compare Expect 100-continue handling before and after starting a request body",
       "updated_at": "2026-12-20T19:32:18.235391687+00:00"
+    },
+    "f49a963d-45ba-4cec-956c-45ed4b3494b6": {
+      "author": "Codex",
+      "change_id": "f49a963d-45ba-4cec-956c-45ed4b3494b6",
+      "created_at": "2026-12-23T23:10:55.067792257+00:00",
+      "description": "Locked conformance passed 11 unit tests and 10 functional tests, including 91 interpreter and Elixir matches, two host-specific passes and one IR case. No network cases were deferred. Strict backend Clippy and formatting passed.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "5ee2c8396513747611c6e30d7a66e93e40d3c75d"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "All shared expectations hold with lazy callback defaults",
+      "updated_at": "2026-12-23T23:10:55.806549468+00:00"
     },
     "f49e20c9-bc14-444e-a460-0956cd70b9e4": {
       "author": "Codex",

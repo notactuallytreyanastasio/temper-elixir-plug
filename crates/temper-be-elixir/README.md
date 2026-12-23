@@ -2439,22 +2439,24 @@ The [public function](examples/plug/README.md#request-ids) keeps native
 callback arities. The compiler can also specialize functions reading an
 immutable list’s length or elements and calling ordinary stateless public
 functions. It declines this specialization for escaping callbacks,
-optional or bubbling wrappers, and unproved calls. Named scalar captures
+optional callback slots and unproved calls. Other parameters can have
+defaults. The compiler checks callback uses inside those expressions
+along with the rest of the body. Named scalar captures
 must be initialized and used only by callbacks with a closed calling
 convention. Existing private callback handling still applies independently.
 
 ### Recovering from a failed callback
 
 The [response hooks fixture](tests/response_hooks.temper) passes three
-callbacks to a private function. Each records a letter on the same object.
+callbacks to an exported function. Each records a letter on the same object.
 The validator can bubble after recording its visit.
 
 ```temper
-let deliver(
+export let deliver(
     first: fn (Int): Int,
     validate: fn (Int): Int throws Bubble,
     last: fn (Int): Int,
-    status: Int,
+    status: Int = 200,
 ): Int throws Bubble {
     let prepared = first(status);
     let checked = validate(prepared);
@@ -2462,10 +2464,23 @@ let deliver(
 }
 ```
 
-The generated function passes the updated state to the next callback.
+Elixir callers get `deliver/3` and `deliver/4`. Only the private copy for
+three stateful callbacks passes the updated state to each hook.
 
 ```elixir
-defp deliver(state, first, validate, last, status) do
+def deliver(first, validate, last, status \\ nil) do
+  status = (case status do nil -> 200; temper_result -> temper_result end)
+  prepared = first.(status)
+  checked = validate.(prepared)
+  last.(checked)
+end
+
+defp temper_callback_0_1_2_deliver(state, first, validate, last, status) do
+  {status, state} = if is_nil(status) do
+    {200, state}
+  else
+    {status, state}
+  end
   {prepared, state} = first.(status, state)
   {checked, state} = validate.(prepared, state)
   last.(checked, state)
@@ -2478,7 +2493,10 @@ and the caller observes `failed 502: PV`. Retrying at 200 produces
 
 A callback without mutable state keeps its native arity. If it throws
 `:temper_bubble`, a caller with mutable state preserves its latest
-writes for recovery. Other Elixir throws propagate. The fixture also
+writes for recovery. A plain validator rejecting 403 after the first
+hook therefore gives `denied 401: PVPVFP`. The fixture also uses a
+callback as a default expression. Only the omitted argument records `D`.
+Other Elixir throws propagate. The fixture also
 exports `apply/2` and `apply/3` through a default parameter. The module
 excludes those arities from the Kernel import to keep local calls unambiguous.
 
