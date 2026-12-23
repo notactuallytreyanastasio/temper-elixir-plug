@@ -2620,6 +2620,16 @@
       "to_change_id": "10e02da3-2a98-4ed6-bf8e-79f1696c2ae5",
       "weight": 1.0
     },
+    "3a0c7fbebc4b45e6973c": {
+      "author": "Codex",
+      "created_at": "2026-12-23T20:56:27.361493701+00:00",
+      "edge_id": "3a0c7fbebc4b45e6973c",
+      "edge_type": "leads_to",
+      "from_change_id": "53e6d79a-8ecb-4837-b001-afad766dc4ef",
+      "rationale": "Check compiled signatures and invoke the functions",
+      "to_change_id": "3c3cacbf-4c97-4e20-8e00-5a0a519859d4",
+      "weight": 1.0
+    },
     "3a4cf085f93b4c7e65b8": {
       "author": "Codex",
       "created_at": "2026-12-21T02:36:42.008044792+00:00",
@@ -6018,6 +6028,16 @@
       "from_change_id": "a47754b3-e5bc-4b57-a696-0c0575c5a578",
       "rationale": "Compare callback order, residual ETS records, cookie delivery and follow-up fetches.",
       "to_change_id": "c10ac890-c053-47fa-bf42-ae81d229740c",
+      "weight": 1.0
+    },
+    "7ffdd937538d293f6bd9": {
+      "author": "Codex",
+      "created_at": "2026-12-23T20:56:25.514893802+00:00",
+      "edge_id": "7ffdd937538d293f6bd9",
+      "edge_type": "leads_to",
+      "from_change_id": "1f5177d0-f8c8-4e94-9e3c-e4c4667acdfb",
+      "rationale": "Carry typed callback contracts through the Elixir boundary",
+      "to_change_id": "53e6d79a-8ecb-4837-b001-afad766dc4ef",
       "weight": 1.0
     },
     "8051595fde296893a30d": {
@@ -15354,6 +15374,20 @@
       "title": "Stream unknown-length request bodies to the response on demand",
       "updated_at": "2026-12-20T20:34:49.243661664+00:00"
     },
+    "3c3cacbf-4c97-4e20-8e00-5a0a519859d4": {
+      "author": "Codex",
+      "change_id": "3c3cacbf-4c97-4e20-8e00-5a0a519859d4",
+      "created_at": "2026-12-23T20:56:27.008157248+00:00",
+      "description": "Code.Typespec and runtime calls agree for predicates, updates, suppliers and concrete binary checks. Connected alias and binary entry regressions and eight Rust unit tests passed. Fresh host and native order modules passed order_contracts.exs in independent VMs with no consumer ebin on path.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "2b91cd2bb53a482b1fddce24ba0b80701de62fad"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "BEAM specs verified for zero, one and two arguments and both order clients",
+      "updated_at": "2026-12-23T20:56:28.069105355+00:00"
+    },
     "3c3e1f45-fd50-44da-b591-d8dec56dc80a": {
       "author": "Codex",
       "change_id": "3c3e1f45-fd50-44da-b591-d8dec56dc80a",
@@ -16919,6 +16953,19 @@
       "status": "completed",
       "title": "Both profiles now expose all 23 Plug.Router exports with no extras",
       "updated_at": "2026-12-20T11:19:35.875171920+00:00"
+    },
+    "53e6d79a-8ecb-4837-b001-afad766dc4ef": {
+      "author": "Codex",
+      "change_id": "53e6d79a-8ecb-4837-b001-afad766dc4ef",
+      "created_at": "2026-12-23T20:56:24.011937633+00:00",
+      "description": "Reapply the direct mapped or pass-through type inside callback arguments and results. Use the checked host signature to exclude optional and bubbling callbacks. Skip unresolved signatures to avoid guessing a concrete shape.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Render required native callbacks through the enclosing connected type mapping",
+      "updated_at": "2026-12-23T20:56:24.011937633+00:00"
     },
     "53eb4761-13f9-46d2-9a34-6b2636c1e6ef": {
       "author": "Codex",
