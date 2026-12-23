@@ -115,14 +115,15 @@ defp encode(data, serializer) do
   bytes
 end
 
+# Plug suppresses only the authentication diagnostic for log: false.
+defp decode(:error, _, false), do: {nil, %{}}
+
 defp decode(:error, _, log) do
-  if log do
-    Logger.log(
-      log,
-      "Plug.Session could not verify incoming session cookie. " <>
-        "This may happen when the session settings change or a stale cookie is sent."
-    )
-  end
+  Logger.log(
+    log,
+    "Plug.Session could not verify incoming session cookie. " <>
+      "This may happen when the session settings change or a stale cookie is sent."
+  )
 
   {nil, %{}}
 end
@@ -131,13 +132,11 @@ defp decode({:ok, bytes}, :external_term_format, log) do
   {:term, Plug.Crypto.non_executable_binary_to_term(bytes)}
 rescue
   error ->
-    if log do
-      Logger.log(
-        log,
-        "Plug.Session could not decode incoming session cookie. Reason: " <>
-          Exception.message(error)
-      )
-    end
+    Logger.log(
+      log,
+      "Plug.Session could not decode incoming session cookie. Reason: " <>
+        Exception.message(error)
+    )
 
     {:term, %{}}
 end
