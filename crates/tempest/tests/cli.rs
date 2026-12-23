@@ -15980,6 +15980,17 @@ fn elixir_ets_store_validates_policy_callbacks_and_declares_crypto() {
         ] {
             assert!(code.contains(hook), "{code}");
         }
+        let library = fs::read_to_string(project.join("lib/main.ex")).unwrap();
+        assert!(
+            library.contains(r"def load_record(record, missing, touch \\ nil)"),
+            "{library}"
+        );
+        let required = source
+            .replace(" = skipTouch", "")
+            .replace("let skipTouch(): Void {}", "");
+        fs::write(root.join("ets.temper"), &required).unwrap();
+        let (status, out, err) = build(store);
+        assert_eq!(status, 0, "{out}{err}");
         for (invalid, reason) in [
             (
                 store.replace("reserveRecord", "loadRecord"),

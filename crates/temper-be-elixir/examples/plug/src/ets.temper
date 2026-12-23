@@ -20,9 +20,11 @@ let tryReserve<T>(
   }
 }
 
+let skipTouch(): Void {}
+
 // Lookups retain the data observed before the timestamp update, even
 // if another process deletes the record before the update runs.
-export let loadRecord<T>(record: T?, missing: T, touch: fn (): Void): T {
+export let loadRecord<T>(record: T?, missing: T, touch: fn (): Void = skipTouch): T {
   if (record == null) {
     missing
   } else {

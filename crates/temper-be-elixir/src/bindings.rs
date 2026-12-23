@@ -14,6 +14,13 @@ mod behaviours;
 #[path = "iodata.rs"]
 mod iodata;
 
+type BindingTarget<'a> = (
+    temper_tmpl::DeclId,
+    temper_tmpl::Kids,
+    temper_tmpl::NodeId,
+    temper_tmpl::Signature<'a>,
+);
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ExceptionRenderer {
@@ -3440,19 +3447,18 @@ end"#
         }
     }
 
-    fn exported_binding(
+    fn exported_binding(&self, m: &Module, function: &str) -> Result<BindingTarget<'_>, String> {
+        self.exported_with_default(m, function, None)
+    }
+
+    // A host adapter may opt into a single defaulted slot when it
+    // always supplies a non-null value at that position.
+    fn exported_with_default(
         &self,
         m: &Module,
         function: &str,
-    ) -> Result<
-        (
-            temper_tmpl::DeclId,
-            temper_tmpl::Kids,
-            temper_tmpl::NodeId,
-            temper_tmpl::Signature<'_>,
-        ),
-        String,
-    > {
+        allowed: Option<usize>,
+    ) -> Result<BindingTarget<'_>, String> {
         let (decl, params, body) = m
             .items
             .iter()
@@ -3466,7 +3472,11 @@ end"#
         let sig = self.p.signature(decl).ok_or("missing function signature")?;
         if !self.p.decls.get(decl).facts.contains(Facts::EXPORTED)
             || sig.bubbles
-            || sig.optional.iter().any(|&x| x)
+            || sig
+                .optional
+                .iter()
+                .enumerate()
+                .any(|(index, &opt)| opt && Some(index) != allowed)
             || self.effects.needs(decl)
         {
             return Err(
@@ -5812,12 +5822,12 @@ end"#
                 {
                     return Err("expected opaque record reservation with candidate, claim and exhaustion callbacks".into());
                 }
-                let (read, _, _, lookup) = exported(load)?;
+                let (read, _, _, lookup) = self.exported_with_default(m, load, Some(2))?;
                 if !matches!((self.p.decls.type_params(read), lookup.params),
                     ([t], [record, missing, touch]) if opaque(lookup.result, *t)
                     && *missing == lookup.result
                     && self.p.types.nullable_of(*missing) == Some(*record)
-                    && self.matches_callback(*touch, &[], TypeId::VOID))
+                    && self.matches_callback(if lookup.optional[2] { self.p.types.non_null(*touch) } else { *touch }, &[], TypeId::VOID))
                 {
                     return Err(
                         "expected nullable record lookup with a fallback and timestamp callback"

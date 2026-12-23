@@ -18,3 +18,13 @@ test("a hit returns the observed record") {
   let touch: fn (): Void = fn (): Void {};
   assert(loadRecord<String>("data", "missing", touch) == "data");
 }
+test("a read-only lookup skips the timestamp hook and a hit touches once") {
+  var touches = 0;
+  let touch(): Void { touches += 1; }
+  assert(loadRecord<String>("peek", "missing") == "peek");
+  assert(loadRecord<String>(null, "missing") == "missing");
+  assert(loadRecord<String>(null, "missing", touch) == "missing");
+  assert(touches == 0);
+  assert(loadRecord<String>("hit", "missing", touch) == "hit");
+  assert(touches == 1);
+}
