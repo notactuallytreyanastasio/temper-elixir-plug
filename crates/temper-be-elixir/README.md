@@ -97,7 +97,7 @@ version, and the compiler selects the application name and dependencies.
 Run `mix hex.build` from the generated Mix directory to create a local
 archive. Review the file list and license notices before distribution.
 The [signed registry test](examples/plug/README.md#signed-hex-registry)
-builds two sibling archives and installs them in a third project.
+builds four sibling archives and installs them in an offline consumer.
 
 When the importing library has `elixir.package.json`, its generated Mix
 project uses exact Hex requirements for sibling libraries. For example,
@@ -431,8 +431,8 @@ def temper_main() do
   state = %{}
   state = Elixir.Map.merge(state, Temper.Orders.Outcomes.temper_main())
   state = Temper.Orders.History.temper_main(state)
-  state = Map.put(state, :responses, 0)
-  state = Map.put(state, :errors, 0)
+  state = Elixir.Map.put(state, {Temper.Orders, :responses}, 0)
+  state = Elixir.Map.put(state, {Temper.Orders, :errors}, 0)
   state
 end
 ```
@@ -444,8 +444,7 @@ Calling through either path subsequently advances the same counter.
 A test-only import takes its copy after the library finishes startup.
 Generated ExUnit setup fetches it from the initial snapshot. Later tests
 can change the live owner without changing that copy or rerunning startup.
-Arbitrary initializer assignments and stateful calls into separately
-compiled libraries remain open.
+Arbitrary initializer assignments remain open.
 
 ### Sibling libraries
 
@@ -473,12 +472,39 @@ The shared fixture prints 13 lines, including `both 29` and
 also compiles with warnings as errors and compares `mix run --no-compile run.exs`
 with the raw Elixir trace. CI enables this check.
 
-The current boundary supports stateless calls. The consumer checks the
-producer's exported arities when Elixir loads the source, before running
-initializers. A function requiring an extra state argument fails this check,
-even if optional parameters also expose the requested arity. The source
-signature alone does not carry that information. Cross-library mutable
-state and separately distributed Hex packages remain open.
+For libraries built together, the driver carries each exported function’s
+scalar reads and writes into the next compilation. The caller forwards a
+snapshot only to functions that need it. The [Plug validation policy](examples/plug/key_policy/main.temper)
+keeps the request gate pure and records the actual response separately.
+
+```temper
+export var responses = 0;
+
+export let record(status: Int): Int {
+  responses += 1;
+  observe(status)
+}
+```
+
+```elixir
+def record(state, status) do
+  responses_2 = Elixir.Map.fetch!(state, {Temper.Policy, :responses})
+  state = Elixir.Map.replace!(state, {Temper.Policy, :responses}, temper_wrap((responses_2 + 1), 32))
+  Temper.KeyValidation.observe(state, status)
+end
+```
+
+Start with `Temper.Policy.temper_main()`. The result of `record/2` is
+`{rejected_count, next_state}`. The caller can reuse the original snapshot.
+Qualified keys keep equal names in different libraries independent. Two
+paths to one producer share its updates during a run. Treat the map as
+opaque and read it through the generated accessors.
+
+The consumer checks arities before running initializers, including the
+extra state argument even when a default parameter also exposes the
+shorter arity. The generated packages can be installed separately.
+Inferring state from a separately supplied source signature and detecting
+stale packages with unchanged arities but different keys remain open.
 
 ### Imported classes
 

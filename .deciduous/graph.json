@@ -6460,6 +6460,16 @@
       "to_change_id": "1323911f-5544-4bdd-95c0-fba793a47c67",
       "weight": 1.0
     },
+    "8765bbcb03cba96102bc": {
+      "author": "Codex",
+      "created_at": "2026-12-23T22:18:02.971097248+00:00",
+      "edge_id": "8765bbcb03cba96102bc",
+      "edge_type": "leads_to",
+      "from_change_id": "4b7f460a-22fd-4aab-a1eb-1e5bfb5aeb3a",
+      "rationale": "Extend the verified directory snapshot semantics across project boundaries.",
+      "to_change_id": "547e54b5-ab75-4fee-a0dd-7d9d369980c7",
+      "weight": 1.0
+    },
     "876c3c3cb18d3ad66107": {
       "author": "Codex",
       "created_at": "2026-12-20T01:53:24.332487011+00:00",
@@ -7378,6 +7388,16 @@
       "from_change_id": "790c482d-2838-4363-984f-c5e48aa86563",
       "rationale": "Compare behavior before and after replacing direct session map operations.",
       "to_change_id": "e7c4175e-3de9-480a-9ee5-a3065ab4c619",
+      "weight": 1.0
+    },
+    "99c2b7a417aa4f2923cb": {
+      "author": "Codex",
+      "created_at": "2026-12-23T22:19:56.289643221+00:00",
+      "edge_id": "99c2b7a417aa4f2923cb",
+      "edge_type": "leads_to",
+      "from_change_id": "547e54b5-ab75-4fee-a0dd-7d9d369980c7",
+      "rationale": "Check shared producer identity in the CLI and response histories through both Mix path and Hex packages.",
+      "to_change_id": "707b3892-ee5f-47a6-98f8-38894ccb2153",
       "weight": 1.0
     },
     "99e98bea6c1abedd0d13": {
@@ -17446,6 +17466,20 @@
       "title": "Use real std naming in shared Elixir conformance and resolve the next JSON operation",
       "updated_at": "2026-12-20T21:13:23.512132732+00:00"
     },
+    "547e54b5-ab75-4fee-a0dd-7d9d369980c7": {
+      "author": "Codex",
+      "change_id": "547e54b5-ab75-4fee-a0dd-7d9d369980c7",
+      "created_at": "2026-12-23T22:18:02.790741273+00:00",
+      "description": "A default parameter can give a stateful function the arity of a pure one. Keep the producer’s qualified read and write keys with the build, preserve the pure calling convention for unrelated functions, and check expected arities before startup. Accumulate each initializer once, select required slots and let each caller own its snapshot. A separately supplied signature still lacks state evidence.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "71bca3240674941c01b22f0402045e59a7ea8fe0"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Carry scalar effects between sibling Mix projects in a single Temper build",
+      "updated_at": "2026-12-23T22:18:02.790741273+00:00"
+    },
     "54925c6e-5de0-4885-b8b8-c7c7d8a6110e": {
       "author": "Codex",
       "change_id": "54925c6e-5de0-4885-b8b8-c7c7d8a6110e",
@@ -19349,6 +19383,20 @@
       "status": "completed",
       "title": "Verify 120 binary response exchanges over Cowboy across three builds",
       "updated_at": "2026-12-20T20:56:54.060802062+00:00"
+    },
+    "707b3892-ee5f-47a6-98f8-38894ccb2153": {
+      "author": "Codex",
+      "change_id": "707b3892-ee5f-47a6-98f8-38894ccb2153",
+      "created_at": "2026-12-23T22:19:55.997443550+00:00",
+      "description": "Both dependency paths share one producer in CLI and generated ExUnit. Ten CLI regressions and twelve naming tests passed. The Mix gate tests passed 428 host and 229 native checks under strict warnings. Nine interpreter and 22 isolated checks per profile passed for the order client. The signed loopback registry served all eight archives. Offline installation preserved pure rendering and selected both scalar keys through a transitive function after source removal. Independent compiler runs and same-arity package substitutions remain open.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "a42cf90daf6f6e0f4a43d67db8f452793902dfe9"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Plug response counters survive signed Hex installation and independent caller histories",
+      "updated_at": "2026-12-23T22:19:56.581439230+00:00"
     },
     "7086d2aa-4183-456c-803b-dd70544e1c50": {
       "author": "Codex",

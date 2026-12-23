@@ -262,7 +262,7 @@ then runs local comparisons and four upstream variants. The default consumer
 loads the compiled middleware application and runs its 192 generated tests
 plus five [connected order client checks](order_client_cases.exs),
 eight [response delivery checks](order_delivery_cases.exs),
-one [idempotency key check](key_policy_cases.exs),
+two [idempotency key checks](key_policy_cases.exs),
 three [order search checks](order_search_cases.exs),
 four [order form checks](order_form_cases.exs),
 one [order submission check](order_submission_cases.exs),
@@ -313,7 +313,7 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 228 tests include the same five order client checks, eight response delivery checks, one idempotency key check,
+status overrides for 418 and 998. Its 229 tests include the same five order client checks, eight response delivery checks, two idempotency key checks,
 three order search checks, four order form checks, one order submission check, eight order state checks, two generated conditional order tests, four generated chunk sequencing tests, two generated response counter tests, one generated job transition test, four attachment lifecycle checks, nine job actor checks, nine TLS and credential checks, two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
@@ -352,21 +352,25 @@ consumer, use `./mix_smoke.sh` without arguments.
 
 [The registry check](hex_registry.py) builds a temporary copy of the Temper
 source with [test package metadata](../../README.md#hex-packages). It runs
-`mix hex.build` for both `temper_middleware` version `1.2.3` and a second
-Temper library, `temper_web_label`, which imports the middleware's HTML
-escaper. Python 3 serves a temporary Hex registry on loopback. OpenSSL generates a disposable signing
+`mix hex.build` for `temper_middleware` version `1.2.3`, `temper_policy`,
+`temper_key_validation` and `temper_web_label`. The label library imports
+the middleware’s HTML escaper and the policy’s response recorder.
+Python 3 serves a temporary Hex registry on loopback. OpenSSL generates a disposable signing
 key. Mix uses separate configuration and cache directories with the installed
 Hex archive. The check requires downloads of Plug 1.18.1, Plug.Crypto 2.1.1,
 Telemetry 1.3.0 and MIME 2.0.6. It then stops the server and runs
 `mix deps.get --check-locked` and `mix test --warnings-as-errors` offline.
 The middleware declares all four dependencies directly. A fresh consumer
-declares only `temper_web_label`. Hex downloads all six packages, including
+declares only `temper_web_label`. Hex downloads all eight packages, including
 the exact middleware version required by the label library. The test removes
 the temporary Temper sources and generated projects before compiling the
 consumer offline. It checks the bundled Plug notice, starts the upload
 service and serves a query through the generated connection functions.
 The request `/?label=hello+%26+world` returns `hello &amp; world` after
 query decoding and HTML escaping across the package boundary.
+The consumer records that response and a rejection through the label
+library. The installed policy reports two responses, the validator reports
+one rejection and the initial snapshot still reports zero rejections.
 
 Telemetry's Hex package selects Rebar3 even though its unpacked source
 tree also supports Mix. For offline runs cache the
@@ -2633,6 +2637,11 @@ The [consumer test](key_policy_cases.exs) compares 35 inputs per build
 with an Elixir policy running on upstream Plug. It checks the complete
 response and halt flag, observes the save step only on accepted requests
 and verifies one before-send callback per request in execution order.
+
+A second test records the sent status outside the gate. After one missing
+key, it tries a valid key and a duplicate from the same state. Both paths
+report two responses. The accepted path retains one rejection while the
+duplicate path reports two. The gate itself still takes only a connection.
 
 ## Calling Plug from Temper
 
