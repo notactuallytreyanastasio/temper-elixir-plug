@@ -421,11 +421,67 @@ fn response_callbacks_observe_completed_writes() {
     });
 }
 
+// An exported function keeps its host ABI while the compiler specializes
+// calls from Temper that capture an object and update it across retries.
+#[test]
+fn exported_callbacks_preserve_captured_writes_and_native_arity() {
+    kit::with_stack(|| {
+        let Some(elixir) = kit::tool("ELIXIR", "elixir") else {
+            return kit::missing("elixir");
+        };
+        let source = r#"
+            class Audit {
+                public var count: Int = 0;
+                public mark(): Int { count += 1; count }
+            }
+            export let invoke(mark: fn (): Int): Int { mark() }
+            let run(): Void {
+                let audit = new Audit();
+                let observer = audit;
+                let callback: fn (): Int = fn (): Int { audit.mark() };
+                let first = invoke(callback);
+                let plain = invoke(fn (): Int { 42 });
+                let retry = invoke(callback);
+                console.log("${first} ${plain} ${retry} ${observer.count}");
+            }
+            run();
+            run();
+        "#;
+        let case = Case::inline(
+            "audit",
+            "audit/main.temper",
+            source,
+            vec!["1 42 2 2".into(), "1 42 2 2".into()],
+        );
+        assert_eq!(evaluate(&case, &elixir), "pass");
+        let output = Command::new(elixir)
+            .current_dir(
+                Path::new(env!("CARGO_TARGET_TMPDIR"))
+                    .join(&case.key)
+                    .join(&case.library),
+            )
+            .args([
+                "-r",
+                "lib/main.ex",
+                "-e",
+                "17 = Temper.Audit.invoke(fn -> 17 end)",
+            ])
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success() && output.stderr.is_empty(),
+            "{output:?}"
+        );
+    });
+}
+
 #[test]
 fn callbacks_must_have_a_closed_calling_convention() {
     kit::with_stack(|| {
         for (visibility, extra) in [
-            ("export ", ""),
+            ("export ", "callback();"),
+            ("export ", "let other = callback; other();"),
+            ("export ", "invoke(fn (): Int { callback() });"),
             ("", "callback();"),
             ("", "let other = callback; other();"),
             ("", "invoke(fn (): Int { callback() });"),
