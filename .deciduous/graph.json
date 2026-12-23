@@ -130,6 +130,16 @@
       "to_change_id": "46b9f8dd-8446-4eca-883e-df085494a3cd",
       "weight": 1.0
     },
+    "02dcf7e534eb034ea10d": {
+      "author": "Codex",
+      "created_at": "2026-12-23T21:05:47.339708394+00:00",
+      "edge_id": "02dcf7e534eb034ea10d",
+      "edge_type": "leads_to",
+      "from_change_id": "cc79eca6-5779-4e47-964a-aae35e64901b",
+      "rationale": "Close native and replacement cookie verification gaps",
+      "to_change_id": "b73f0f92-38ce-4f6e-8caf-5313ce66e3a8",
+      "weight": 1.0
+    },
     "031906d6be4a03585f6b": {
       "author": "Codex",
       "created_at": "2026-12-20T07:31:16.105260671+00:00",
@@ -23333,6 +23343,20 @@
       "status": "completed",
       "title": "Determine Listed effects per receiver and store shared list builders in explicit state",
       "updated_at": "2026-12-20T05:10:54.525823165+00:00"
+    },
+    "b73f0f92-38ce-4f6e-8caf-5313ce66e3a8": {
+      "author": "Codex",
+      "change_id": "b73f0f92-38ce-4f6e-8caf-5313ce66e3a8",
+      "created_at": "2026-12-23T21:05:46.922448607+00:00",
+      "description": "All eleven isolated native tests passed without Plug including recycling signed nil and encrypted false with different then restored secrets. The generated replacement matched 362 exports across 60 modules and passed six Cowboy checks plus 565 tests and 76 doctests from Plug 1.18.1.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "0b3cc0a490860f63c1f23a23f5f7893e48a8f755"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Cookie integration verified in both independent package builds",
+      "updated_at": "2026-12-23T21:05:47.566880660+00:00"
     },
     "b751f458-9e65-45d7-bbbc-951b53cbf8fc": {
       "author": "Codex",
