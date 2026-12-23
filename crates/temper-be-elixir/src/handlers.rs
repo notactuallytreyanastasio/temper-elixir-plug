@@ -587,11 +587,16 @@ fn variants(
         }
         let d = p.decls.get(decl);
         let sig = p.types.signature(d.ty)?;
+        // Defaults are coalesces in the body, so the walk below checks
+        // their callback uses too. The specialized slots themselves must
+        // always receive the proven literal. Threaded calls already carry
+        // the latest state through a bubble.
         if effects.needs(decl)
             || d.facts.contains(Facts::GENERATOR)
             || d.facts.contains(Facts::CONNECTED)
-            || sig.bubbles
-            || sig.optional.iter().any(|&opt| opt)
+            || slots
+                .iter()
+                .any(|&slot| sig.optional.get(slot) == Some(&true))
         {
             return None;
         }

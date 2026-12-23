@@ -2,16 +2,17 @@ class Audit {
     public var log: String = "";
     public record(label: String): Void { log = "${log}${label}"; }
 }
-let deliver(
+export let deliver(
     first: fn (Int): Int,
     validate: fn (Int): Int throws Bubble,
     last: fn (Int): Int,
-    status: Int,
+    status: Int = 200,
 ): Int throws Bubble {
     let prepared = first(status);
     let checked = validate(prepared);
     last(checked)
 }
+export let prepareStatus(choose: fn (): Int, status: Int = choose()): Int { status }
 let run(): Void {
     let audit = new Audit();
     let observer = audit;
@@ -30,8 +31,14 @@ let run(): Void {
     };
     let failed = deliver(prepare, guard, finish, 499) orelse 502;
     console.log("failed ${failed}: ${observer.log}");
-    let retry = deliver(prepare, guard, finish, 200) orelse 502;
+    let retry = deliver(prepare, guard, finish) orelse 502;
     console.log("retry ${retry}: ${audit.log}");
+    let denied = deliver(prepare, reject, finish, 402) orelse 401;
+    console.log("denied ${denied}: ${audit.log}");
+    let choose(): Int { audit.record("D"); 201 }
+    let explicit = prepareStatus(choose, 204);
+    let implicit = prepareStatus(choose);
+    console.log("defaults ${explicit} ${implicit}: ${audit.log}");
 }
 run();
 

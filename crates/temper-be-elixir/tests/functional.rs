@@ -528,6 +528,8 @@ fn response_hook_failure_preserves_order_and_short_circuits() {
             [
                 "failed 502: PV",
                 "retry 203: PVPVF",
+                "denied 401: PVPVFP",
+                "defaults 204 201: PVPVFPD",
                 "recovered 401: R",
                 "pure 401 200 429",
             ]
@@ -539,6 +541,17 @@ fn response_hook_failure_preserves_order_and_short_circuits() {
         // The host can call either arity. Only a Temper bubble is recoverable.
         let script = r#"
           alias Temper.Hooks
+          inc = &(&1 + 1)
+          203 = Hooks.deliver(inc, inc, inc)
+          207 = Hooks.deliver(inc, inc, inc, 204)
+          204 = Hooks.prepare_status(fn -> raise "default ran" end, 204)
+          201 = Hooks.prepare_status(fn -> 201 end)
+          try do
+            Hooks.deliver(inc, fn 500 -> throw(:temper_bubble) end, fn _ -> raise "finished" end, 499)
+            raise "lost failure"
+          catch
+            :temper_bubble -> :ok
+          end
           201 = Hooks.apply(&(&1 + 1), 200)
           401 = Hooks.apply(fn _ -> throw(:temper_bubble) end, 403)
           429 = Hooks.apply(fn _ -> throw(:temper_bubble) end, 403, 429)
