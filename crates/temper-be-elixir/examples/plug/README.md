@@ -273,6 +273,7 @@ one [generated response counter test](order_client/responses.test.temper),
 one [generated job transition test](order_client/jobs.test.temper),
 four [attachment lifecycle checks](order_attachment_cases.exs),
 nine [job actor checks](order_actor_cases.exs),
+two [TLS handshake checks](ssl_handshake_cases.exs),
 two [request pipeline checks](request_pipeline_cases.exs),
 six [custom parser checks](parser_chain_cases.exs),
 nine [multipart pipeline checks](upload_pipeline_cases.exs),
@@ -312,8 +313,8 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 218 tests include the same five order client checks, eight response delivery checks, one idempotency key check,
-three order search checks, four order form checks, one order submission check, eight order state checks, two generated conditional order tests, four generated chunk sequencing tests, one generated response counter test, one generated job transition test, four attachment lifecycle checks, nine job actor checks, two request pipeline checks,
+status overrides for 418 and 998. Its 220 tests include the same five order client checks, eight response delivery checks, one idempotency key check,
+three order search checks, four order form checks, one order submission check, eight order state checks, two generated conditional order tests, four generated chunk sequencing tests, one generated response counter test, one generated job transition test, four attachment lifecycle checks, nine job actor checks, two TLS handshake checks, two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
 four route pipeline checks, five catalog checks, two saved search checks, five mounted application checks, fourteen static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, two cookie store checks, three session commit checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
@@ -4642,8 +4643,24 @@ The runner checks the BEAM import of `configure/1` and runs all 35 SSL
 tests against both modules. A temporary Mix application tree for each VM
 keeps relative fixture paths and `Application.app_dir(:plug)` in agreement.
 Local comparisons cover 448 combinations of credentials, profiles, versions
-and overrides, plus absolute paths and ordered certificate pairs. These
-tests compare configuration results. They do not establish TLS connections.
+and overrides, plus absolute paths and ordered certificate pairs.
+
+The [Mix handshake tests](ssl_handshake_cases.exs) run the options returned
+by each implementation through OTP's `:ssl.listen/2` on IPv4 loopback.
+Only the test client trusts the temporary issuer. It verifies a localhost
+certificate and sends a binary containing zero and 0xFF. The test checks
+the echoed bytes and compares the protocol and selected cipher suite on
+both ends with upstream Plug.
+
+| Server options | Client attempt | Expected result |
+| --- | --- | --- |
+| `:strong` or `:compatible` with a direct key and certificate | TLS 1.2 | Both profiles complete the exchange |
+| TLS 1.3 only with `:certs_keys` and explicit legacy session options | TLS 1.2 | Both peers report a protocol version alert |
+| Same listener after rejection | TLS 1.3 | The next exchange succeeds |
+
+Each Mix consumer runs six successful exchanges and two rejected attempts
+across the upstream and generated listeners. The tests check application
+data and negotiation. They leave TLS record framing to OTP.
 
 ## Trusted proxy rewrites
 
