@@ -636,6 +636,20 @@ defmodule Upstream do
     end)
   end
 
+  # Remote captures are BEAM literals, absent from the direct import table.
+  defp check_conn_capture(beam, name, arity) do
+    {:beam_file, _, _, _, _, functions} = :beam_disasm.file(beam)
+    captures =
+      for {:function, :call, 2, _, code} <- functions,
+          {:move, {:literal, fun}, _} <- code,
+          is_function(fun, arity),
+          {:name, name} == Function.info(fun, :name),
+          do: Function.info(fun, :module)
+
+    true = {:module, Temper.Plug.Conn} in captures
+    false = {:module, Plug.Conn} in captures
+  end
+
   def run(root, profile, work) when profile in ["reference", "generated", "connection", "replacement"] do
     native = profile == "connection"
     mode = if native, do: "generated", else: profile
@@ -705,17 +719,7 @@ defmodule Upstream do
         {_, beam} = List.keyfind(modules, target, 0)
         {:ok, {_, [imports: calls]}} = :beam_lib.chunks(beam, [:imports])
         true = {Temper.Middleware, :instrument, 4} in calls
-        # Remote captures are BEAM literals, absent from the direct import table.
-        {:beam_file, _, _, _, _, functions} = :beam_disasm.file(beam)
-        captures =
-          for {:function, :call, 2, _, code} <- functions,
-              {:move, {:literal, fun}, _} <- code,
-              is_function(fun, 2),
-              {:name, :register_before_send} == Function.info(fun, :name),
-              do: Function.info(fun, :module)
-
-        true = {:module, Temper.Plug.Conn} in captures
-        false = {:module, Plug.Conn} in captures
+        check_conn_capture(beam, :register_before_send, 2)
         false = Enum.any?(calls, fn {mod, _, _} -> mod in [Plug.Telemetry, Plug.Logger, Plug.Conn] end)
 
         if target == Temper.Plug.Logger do
@@ -779,7 +783,8 @@ defmodule Upstream do
       {:ok, {_, [imports: id_calls]}} = :beam_lib.chunks(request_id, [:imports])
       true = {Temper.Middleware, :trace_request, 8} in id_calls
 
-      for {fun, arity} <- [get_req_header: 2, assign: 3, put_resp_header: 3] do
+      check_conn_capture(request_id, :assign, 3)
+      for {fun, arity} <- [get_req_header: 2, put_resp_header: 3] do
         true = {Temper.Plug.Conn, fun, arity} in id_calls
       end
 
