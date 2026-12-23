@@ -55,7 +55,7 @@ impl Generator<'_> {
                     slots.insert(target);
                     let value = if let Node::GetModuleLet { target: owner } =
                         self.p.nodes.get(value)
-                        && let Some(key) = self.imports.state_keys.get(&owner)
+                        && let Some([key]) = self.imports.state_keys.get(&owner).map(Vec::as_slice)
                     {
                         // A test-only import observes the completed library once.
                         snapshots.insert(owner);
@@ -80,13 +80,16 @@ impl Generator<'_> {
                 && used(target)
             {
                 slots.insert(target);
-                library_keys.push(format!(":{}", self.names.get(target)));
+                library_keys.push(
+                    self.dependency_slot(target)
+                        .unwrap_or_else(|| format!(":{}", self.names.get(target))),
+                );
             }
         }
         for (&target, key) in &self.imports.state_keys {
             if used(target) || snapshots.contains(&target) {
                 slots.insert(target);
-                library_keys.push(key.clone());
+                library_keys.extend(key.iter().cloned());
             }
         }
         let mut shared = Vec::new();
@@ -165,6 +168,8 @@ impl Generator<'_> {
             let mut fields = format!("%{{{}}}", initial.join(", "));
             if !library_keys.is_empty() {
                 binding = "temper_initial = ";
+                library_keys.sort();
+                library_keys.dedup();
                 let keys = library_keys.join(", ");
                 defs.push(format!(
                     "@temper_initial Elixir.Map.take(temper_initial, [{keys}])"

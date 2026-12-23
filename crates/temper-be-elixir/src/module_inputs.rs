@@ -19,7 +19,7 @@ struct Plan {
 
 // Mutable slots share the same closed-caller and initialization proof
 // as forwarded handles. Only their representation differs.
-fn plan(p: &Program, m: &temper_tmpl::Module, mutable: bool) -> Plan {
+fn plan(p: &Program, m: &temper_tmpl::Module, mutable: bool, imported: &HashSet<DeclId>) -> Plan {
     let n = &p.nodes;
     let mut initialized = HashMap::new();
     let tests = mutable.then(|| temper_tmpl::analysis::test_parts(p, m));
@@ -39,7 +39,7 @@ fn plan(p: &Program, m: &temper_tmpl::Module, mutable: bool) -> Plan {
                     && !d.facts.contains(Facts::EXPORTED)
                     && crate::imports::scalar(d.ty)
                     && matches!(n.get(value), GetModuleLet { target: owner }
-                    if p.decls.get(owner).facts.contains(Facts::VAR)
+                    if imported.contains(&owner) || p.decls.get(owner).facts.contains(Facts::VAR)
                     && p.decls.get(owner).facts.contains(Facts::EXPORTED)
                     && p.decls.get(owner).owner != m.decl));
             let eligible = if mutable {
@@ -197,8 +197,12 @@ fn plan(p: &Program, m: &temper_tmpl::Module, mutable: bool) -> Plan {
     }
 }
 
-pub fn slots(p: &Program, m: &temper_tmpl::Module) -> (HashSet<DeclId>, bool) {
-    let needs = plan(p, m, true).needs;
+pub fn slots(
+    p: &Program,
+    m: &temper_tmpl::Module,
+    imported: &HashSet<DeclId>,
+) -> (HashSet<DeclId>, bool) {
+    let needs = plan(p, m, true, imported).needs;
     let public = needs
         .keys()
         .any(|&d| d == DeclId::NONE || p.decls.get(d).facts.contains(Facts::EXPORTED));
@@ -219,7 +223,7 @@ pub fn lower(p: Program) -> Program {
         needs,
         reads,
         calls,
-    } = plan(&p, entry, false);
+    } = plan(&p, entry, false, &HashSet::new());
     if needs.is_empty() {
         return p;
     }

@@ -13,10 +13,13 @@ def temper_main(seen) do
         seen
 
       true ->
-        dependency.temper_main()
+        result = dependency.temper_main()
+        seen = if is_map(result), do: Elixir.Map.merge(seen, result), else: seen
         Elixir.Map.put(seen, dependency, true)
     end
   end)
 
-  {temper_body(), Elixir.Map.put(seen, __MODULE__, true)}
+  result = temper_body(BODY_INPUT)
+  seen = if is_map(result), do: Elixir.Map.merge(seen, result), else: seen
+  {result, Elixir.Map.put(seen, __MODULE__, true)}
 end

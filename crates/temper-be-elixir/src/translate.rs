@@ -252,9 +252,14 @@ impl Generator<'_> {
                 .is_some_and(|value| !self.scalar_literal(value))
     }
 
-    fn dependency_slot(&self, decl: DeclId) -> Option<String> {
-        (!self.current.path.is_empty() && self.p.modules.len() > 1)
-            .then(|| format!("{{{}, :{}}}", self.root, self.names.get(decl)))
+    pub(super) fn dependency_slot(&self, decl: DeclId) -> Option<String> {
+        // Public library snapshots can be merged with sibling snapshots.
+        // Keep private heaps and test-only locals on their existing keys.
+        let qualified = !self.current.path.is_empty() && self.p.modules.len() > 1
+            || self.effects.public_state && self.current.items.iter().any(|&item|
+                matches!(self.p.nodes.get(item), Node::ModuleLet { decl: d } if d == decl));
+        let owner = self.testing.map_or(self.root, |(library, _)| library);
+        qualified.then(|| format!("{{{owner}, :{}}}", self.names.get(decl)))
     }
 
     // Nested modules can shadow the runtime modules used by the backend.
@@ -662,7 +667,17 @@ end"#
         let function = self.function(DeclId::NONE, m.init, &locals);
         let mut calls = Vec::new();
         let heap = function.heap;
-        if m.path.is_empty() && !self.imports.state_modules.is_empty() {
+        let inherited = m.path.is_empty() && !self.imports.sibling_keys.is_empty();
+        if inherited {
+            let keys = self
+                .imports
+                .sibling_keys
+                .iter()
+                .cloned()
+                .collect::<Vec<_>>()
+                .join(", ");
+            calls.push(format!("  {heap} = Elixir.Map.take({heap}, [{keys}])"));
+        } else if m.path.is_empty() && !self.imports.state_modules.is_empty() {
             calls.push(format!("  {heap} = %{{}}"));
         }
         for name in startup {
@@ -686,12 +701,14 @@ end"#
                 .map(|lib| lib.root.as_str())
                 .collect::<Vec<_>>()
                 .join(", ");
+            let input = if inherited { heap } else { "" };
             defs.push(
                 include_str!("library_start.ex")
                     .trim_end()
-                    .replace("DEPENDENCIES", &roots),
+                    .replace("DEPENDENCIES", &roots)
+                    .replace("BODY_INPUT", if inherited { "seen" } else { "" }),
             );
-            defs.push(format!("defp temper_body() do\n{main}\nend"));
+            defs.push(format!("defp temper_body({input}) do\n{main}\nend"));
         } else {
             let input = if self.effects.imports_at_startup {
                 heap
@@ -818,7 +835,8 @@ end"#
         if main
             && self.threaded
             && !self.effects.imports_at_startup
-            && (!self.current.path.is_empty() || self.imports.state_modules.is_empty())
+            && (!self.current.path.is_empty()
+                || self.imports.state_modules.is_empty() && self.imports.sibling_keys.is_empty())
         {
             lines.push(format!("{} = %{{}}", self.heap));
         }

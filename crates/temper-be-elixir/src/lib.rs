@@ -50,7 +50,27 @@ pub const BACKEND: Backend = Backend {
     tools: None,
 };
 
+pub use libraries::Workspace;
+
 pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
+    Workspace::default().translate(p)
+}
+
+impl Workspace {
+    /// Keep producer effects scoped to one dependency-ordered build.
+    pub fn translate(&mut self, p: &Program) -> Result<Vec<OutFile>, String> {
+        let mut published = Self::default();
+        let files = generate(p, self, &mut published)?;
+        self.extend(published);
+        Ok(files)
+    }
+}
+
+fn generate(
+    p: &Program,
+    workspace: &Workspace,
+    published: &mut Workspace,
+) -> Result<Vec<OutFile>, String> {
     // Elixir can evaluate a value despite a static type mismatch. Resolve
     // those wrappers before analysis, retaining ordinary runtime failures.
     let profile = temper_tmpl::Profile {
@@ -109,7 +129,7 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
     let root = format!("Temper.{alias}");
     let names = naming::assign_qualified(&p, &names::RULES)?;
     let mut imports = imports::Imports::default();
-    imports.libraries = libraries::link(&p, &names, &mut imports, &root)?;
+    imports.libraries = libraries::link(&p, &names, &mut imports, &root, workspace)?;
     let identity = state::Identity::analyze(&p);
     let mut text = String::new();
     let mut network = false;
@@ -215,6 +235,7 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
             layouts: &translate::updates::layouts(&p, module, &effects),
             ..analysis
         };
+        published.record(&generator);
         if !entry {
             let exports = imports::Imports::exports(&generator)?;
             if effects.public_state && index > entry_index {
@@ -243,7 +264,7 @@ pub fn translate(p: &Program) -> Result<Vec<OutFile>, String> {
                 for &slot in &effects.slots {
                     imports
                         .state_keys
-                        .insert(slot, format!("{{{alias}, :{}}}", names.get(slot)));
+                        .insert(slot, vec![format!("{{{alias}, :{}}}", names.get(slot))]);
                 }
             }
             for decl in exports {

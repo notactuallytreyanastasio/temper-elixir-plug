@@ -10,7 +10,9 @@ pub(super) struct Imports {
     pub state_modules: HashSet<String>,
     pub state_initializers: HashSet<String>,
     pub state_functions: HashMap<DeclId, crate::state::Access>,
-    pub state_keys: std::collections::BTreeMap<DeclId, String>,
+    // A sibling call can access several slots invisible to the consumer's IR.
+    pub state_keys: std::collections::BTreeMap<DeclId, Vec<String>>,
+    pub sibling_keys: std::collections::BTreeSet<String>,
     pub state_variables: HashSet<DeclId>,
     pub symbols: HashMap<DeclId, String>,
     modules: HashSet<String>,

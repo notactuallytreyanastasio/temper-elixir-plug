@@ -175,7 +175,8 @@ impl Effects {
             effects: &proof,
             ..*generator
         };
-        let (mut slots, public_state) = crate::module_inputs::slots(p, module);
+        let (mut slots, public_state) =
+            crate::module_inputs::slots(p, module, &generator.imports.state_variables);
         // Reach partitioning puts test-only bindings in a separate initializer.
         // Scalar literals and snapshots of already initialized scalar exports
         // can start a suite without replaying library effects.
@@ -439,8 +440,9 @@ impl Effects {
         work.extend(generator.imports.state_functions.keys().copied());
         let imports_at_startup =
             !module.path.is_empty() && access[&DeclId::NONE].uses_imports(generator.imports);
-        let starts_dependencies =
-            module.path.is_empty() && !generator.imports.state_modules.is_empty();
+        let starts_dependencies = module.path.is_empty()
+            && (!generator.imports.state_modules.is_empty()
+                || !generator.imports.sibling_keys.is_empty());
         if starts_dependencies || imports_at_startup {
             work.push(DeclId::NONE);
         }

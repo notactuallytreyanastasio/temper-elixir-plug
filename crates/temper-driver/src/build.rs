@@ -195,6 +195,8 @@ pub fn build(
     };
     for &backend in backends {
         let mut interfaces: Vec<Interface> = Vec::new();
+        #[cfg(feature = "elixir")]
+        let mut elixir = temper_be_elixir::Workspace::default();
         if let Some(std) = &std {
             interfaces.push(interface(std, backend));
         }
@@ -231,8 +233,18 @@ pub fn build(
                 &dir.join(&program.library.name),
                 &format!("{}/x", library.root),
             );
-            let result = translate(program, backend, Some(&maps))
-                .and_then(|files| write_library(&dir, name, &files));
+            let emit = || translate(program, backend, Some(&maps));
+            #[cfg(feature = "elixir")]
+            let files = if backend.name == "elixir" {
+                elixir
+                    .translate(program)
+                    .map(|files| files.into_iter().map(|f| (f.path, f.text)).collect())
+            } else {
+                emit()
+            };
+            #[cfg(not(feature = "elixir"))]
+            let files = emit();
+            let result = files.and_then(|files| write_library(&dir, name, &files));
             if result.is_ok() && options.verbose {
                 let _ = writeln!(out, "Wrote {}", dir.join(name).display());
             }

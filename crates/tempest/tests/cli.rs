@@ -2945,20 +2945,146 @@ console.log("${next(2)}");"#,
         ),
     ];
     with_library("elixir-state-abi", &files, |dir| {
-        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
-            let (code, out, err) =
-                tempest(&["run", "-w", dir, "--library", "buyer", "-b", "elixir"]);
-            assert_ne!(code, 0);
-            let log = format!("{out}{err}");
-            assert!(
-                log.contains("expected stateless Temper export Temper.A.next/1"),
-                "{log}"
-            );
-            assert!(
-                !log.contains("producer started") && !log.contains("consumer started"),
-                "{log}"
-            );
-        }
+        let Some(elixir) = temper_be_testkit::tool("ELIXIR", "elixir") else {
+            return;
+        };
+        let (code, out, err) = tempest(&["run", "-w", dir, "--library", "buyer", "-b", "elixir"]);
+        assert_eq!(code, 0, "{out}{err}");
+        assert_eq!(out, "producer started\nconsumer started\n2\n");
+
+        // Simulate loading a stale, stateless producer with the same source signature.
+        let result = Command::new(elixir)
+            .current_dir(dir)
+            .args([
+                "-e",
+                r#"defmodule Temper.A do
+  def next(n), do: n
+  def temper_main(), do: IO.puts("producer started")
+end
+Code.require_file("temper.out/elixir/buyer/lib/main.ex")
+Temper.Buyer.temper_main()"#,
+            ])
+            .output()
+            .unwrap();
+        assert!(!result.status.success(), "{result:?}");
+        assert!(result.stdout.is_empty(), "{result:?}");
+        let log = String::from_utf8(result.stderr).unwrap();
+        assert!(
+            log.contains("expected stateful Temper export Temper.A.next/2"),
+            "{log}"
+        );
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_libraries_share_qualified_scalar_snapshots_across_diamond() {
+    let files = [
+        (
+            "main.temper",
+            r#"export var count = 0;
+export let next(n: Int = 1): Int { count += n; count }
+console.log("producer started");
+"#,
+        ),
+        (
+            "left/config.temper.md",
+            r#"    export let name = "left";
+"#,
+        ),
+        (
+            "left/main.temper",
+            r#"let { next } = import("a");
+export var count = 10;
+export let advance(): Int { count += 1; next() }
+console.log("left ${advance()}");
+"#,
+        ),
+        (
+            "right/config.temper.md",
+            r#"    export let name = "right";
+"#,
+        ),
+        (
+            "right/main.temper",
+            r#"let { next } = import("a");
+export let advance(): Int { next(2) }
+console.log("right ${advance()}");
+"#,
+        ),
+        (
+            "shop/config.temper.md",
+            r#"    export let name = "shop";
+"#,
+        ),
+        (
+            "shop/main.temper",
+            r#"let { count as baseline, next } = import("a");
+let { count as seed, advance as left } = import("left");
+let { advance as right } = import("right");
+export var count = 20;
+export let step(): Int { count += 1; left() + right() }
+console.log("${baseline} ${seed} ${step()} ${next()} ${count}");
+test("first") { assert(next() == 8); }
+test("second") { assert(step() == 20); assert(baseline == 3); }
+"#,
+        ),
+    ];
+    with_library("elixir-state-diamond", &files, |dir| {
+        let run = |backend| tempest(&["run", "-w", dir, "-b", backend, "--library", "shop"]);
+        let (code, expected, err) = run("interp");
+        assert_eq!(code, 0, "{err}");
+        assert_eq!(
+            expected,
+            "producer started\nleft 1\nright 3\n3 11 10 7 21\n"
+        );
+        let Some(elixir) = temper_be_testkit::tool("ELIXIR", "elixir") else {
+            return;
+        };
+        let (code, out, err) = run("elixir");
+        assert_eq!(code, 0, "{out}{err}");
+        assert_eq!(out, expected);
+        let (code, out, err) = tempest(&[
+            "test",
+            "-w",
+            dir,
+            "--library",
+            "shop",
+            "-b",
+            "interp",
+            "-b",
+            "elixir",
+        ]);
+        assert_eq!(code, 0, "{out}{err}");
+        assert!(out.ends_with("Tests passed: 4 of 4\n"), "{out}{err}");
+        let result = Command::new(elixir)
+            .current_dir(dir)
+            .args([
+                "-r",
+                "temper.out/elixir/shop/lib/main.ex",
+                "-e",
+                r#"
+initial = Temper.Shop.temper_main()
+{18, updated} = Temper.Shop.step(initial)
+10 = Temper.A.count(updated)
+13 = Temper.Left.count(updated)
+22 = Temper.Shop.count(updated)
+7 = Temper.A.count(initial)
+12 = Temper.Left.count(initial)
+21 = Temper.Shop.count(initial)
+^initial = Temper.Shop.temper_main()
+"#,
+            ])
+            .output()
+            .unwrap();
+        assert!(
+            result.status.success() && result.stderr.is_empty(),
+            "{result:?}"
+        );
+        assert_eq!(
+            String::from_utf8(result.stdout).unwrap(),
+            expected.repeat(2)
+        );
     });
 }
 
