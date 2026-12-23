@@ -277,7 +277,7 @@
   },
   {
     "kind": "fetch_cookies", "module": "Temper.Plug.Conn",
-    "function": "requestCookies", "response": "responseCookies"
+    "function": "requestCookies", "response": "responseCookies", "values": "readCookieValues"
   },
   {
     "kind": "binary_map", "module": "Temper.Plug.Conn.Cookies",

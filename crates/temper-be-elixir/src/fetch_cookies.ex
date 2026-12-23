@@ -21,16 +21,14 @@ def fetch_cookies(%Plug.Conn{} = conn, opts) do
 end
 
 defp read_cookie_values(cookies, conn, names, read) do
-  Enum.reduce(List.wrap(names), cookies, fn name, acc ->
-    if value = conn.req_cookies[name] do
-      case read.(conn.secret_key_base, name <> "_cookie", value, :temper_cookie_cache) do
-        {:ok, decoded} -> Map.put(acc, name, decoded)
-        {_, _} -> Map.delete(acc, name)
-      end
-    else
-      acc
-    end
-  end)
+  Temper.Portable.read_cookie_values(
+    cookies,
+    List.wrap(names),
+    fn name -> conn.req_cookies[name] || nil end,
+    fn name, wire -> read.(conn.secret_key_base, name <> "_cookie", wire, :temper_cookie_cache) end,
+    fn {status, _} -> status == :ok end,
+    fn {_, value} -> value end
+  )
 end
 
 @spec get_cookies(Plug.Conn.t()) :: %{optional(binary()) => term()}

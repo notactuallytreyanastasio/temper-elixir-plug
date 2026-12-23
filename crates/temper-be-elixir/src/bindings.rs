@@ -533,6 +533,7 @@ enum Binding {
         module: String,
         function: String,
         response: String,
+        values: String,
     },
     CookieEncoder {
         module: String,
@@ -5820,7 +5821,9 @@ end"#
                     );
                 return Ok(("fetch_session".into(), 2, code));
             }
-            Binding::FetchCookies { response, .. } => {
+            Binding::FetchCookies {
+                response, values, ..
+            } => {
                 let string = TypeId::STRING;
                 if !matches!(sig.params, [headers] if self.core_type(*headers, "core.type List") && self.p.types.args(*headers) == [string])
                     || !self.core_type(sig.result, "core.type Map")
@@ -5860,10 +5863,30 @@ end"#
                             .into(),
                     );
                 }
+                let (reader, _, _, fold) = exported(values)?;
+                let types = &self.p.types;
+                if !matches!((self.p.decls.type_params(reader), fold.params),
+                    ([v, r], [cookies, names, lookup, read, accepted, payload])
+                    if *names == sig.params[0] && fold.result == *cookies
+                    && self.core_type(*cookies, "core.type Map")
+                    && types.nullable_of(string).is_some_and(|ty| self.matches_callback(*lookup, &[string], ty))
+                    && matches!((types.args(*cookies), self.host_callback(*read)),
+                        ([TypeId::STRING, value], Some(callback))
+                        if opaque(*value, *v) && opaque(callback.result, *r)
+                        && callback.params == [string, string]
+                        && self.matches_callback(*accepted, &[callback.result], TypeId::BOOLEAN)
+                        && self.matches_callback(*payload, &[callback.result], *value)))
+                {
+                    return Err("expected a cookie fold with nullable request lookup, opaque replies and a separate payload callback".into());
+                }
                 let code = connection_template(include_str!("fetch_cookies.ex"), conn_type)
                     .trim_end()
                     .replace(":temper_cookie_cache", &cookie_cache("keys"))
                     .replace("Temper.Portable.request_cookies", &target)
+                    .replace(
+                        "Temper.Portable.read_cookie_values",
+                        &format!("{}.{}", self.root, self.names.get(reader)),
+                    )
                     .replace(
                         "Temper.Portable.response_cookies",
                         &format!("{}.{}", self.root, self.names.get(overlay)),

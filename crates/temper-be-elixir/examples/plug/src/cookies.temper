@@ -94,3 +94,24 @@ export let cookieOptions<K extends MapKey<K>, V>(
   let attrs = mergeEntries<K, V>(defaults, options);
   overlayMap<K, V>(attrs, required)
 }
+
+// Read the original request on every pass. Successful payloads can themselves
+// be null or false, so only the reply tag can decide whether to remove a key.
+export let readCookieValues<V, R>(
+  cookies: Map<String, V>, names: List<String>, lookup: fn (String): String?,
+  read: fn (String, String): R, accepted: fn (R): Boolean, payload: fn (R): V,
+): Map<String, V> {
+  names.reduceFrom(cookies) { (current: Map<String, V>, name: String): Map<String, V> =>
+    let wire = lookup(name);
+    if (wire == null) {
+      current
+    } else {
+      let reply = read(name, wire);
+      if (accepted(reply)) {
+        setEntry<String, V>(current, name, payload(reply))
+      } else {
+        removeEntry<String, V>(current, name)
+      }
+    }
+  }
+}

@@ -1,0 +1,24 @@
+test("cookie reads keep absent names, remove failures and store successful nulls") {
+  let initial = new Map<String, String?>([
+    new Pair<String, String?>("missing", "overlay"),
+    new Pair<String, String?>("invalid", "old"),
+  ]);
+  let lookup: fn (String): String? = fn (name: String): String? {
+    if (name == "missing") { null } else { "token" }
+  };
+  let read: fn (String, String): Int = fn (name: String, wire: String): Int {
+    if (name == "missing" || wire != "token") { panic() } else if (name == "invalid") { 0 } else { 1 }
+  };
+  let accepted: fn (Int): Boolean = fn (reply: Int): Boolean { reply == 1 };
+  let payload: fn (Int): String? = fn (reply: Int): String? {
+    if (reply == 1) { null } else { panic() }
+  };
+  let result = readCookieValues<String?, Int>(
+    initial, ["missing", "invalid", "valid"], lookup, read, accepted, payload,
+  );
+  assert(result["missing"] == "overlay");
+  assert(!result.has("invalid"));
+  assert(result.has("valid"));
+  assert(result["valid"] == null);
+  assert(initial.has("invalid"));
+}

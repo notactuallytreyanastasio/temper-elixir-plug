@@ -9,6 +9,16 @@ fi
 cd "$(dirname "$0")"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+expect_rejection() {
+    if "${TEMPER:-temper}" build -w "$work/bad-consumer" -b elixir >"$work/rejection" 2>&1; then
+        echo "Expected the compiler to reject $1" >&2
+        exit 1
+    fi
+    grep -F "$2" "$work/rejection" || {
+        cat "$work/rejection" >&2
+        exit 1
+    }
+}
 # A discard sink must see the read reply, including the advanced connection.
 # A state-only callback still type-checks in Temper but cannot consume a reply.
 mkdir "$work/bad-consumer"
@@ -17,14 +27,18 @@ mv "$work/bad-consumer/src/multipart.test.temper" "$work/"
 sed -e 's/discard: fn (C): S/discard: fn (S): S/' \
     -e 's/discard(chunk)/discard(current)/' src/multipart.temper \
     > "$work/bad-consumer/src/multipart.temper"
-if "${TEMPER:-temper}" build -w "$work/bad-consumer" -b elixir >"$work/rejection" 2>&1; then
-    echo "Accepted a multipart discard callback with the wrong input type" >&2
-    exit 1
-fi
-grep -F 'expected multipart consumer with opaque state and chunk' "$work/rejection" || {
-    cat "$work/rejection" >&2
-    exit 1
-}
+expect_rejection 'a state-only discard callback' 'expected multipart consumer with opaque state and chunk'
+# Reject an otherwise well-typed payload reader whose result ignores V.
+cp src/multipart.temper "$work/bad-consumer/src/"
+sed 's/"values": "readCookieValues"/"values": "wrongCookieValues"/' src/elixir.bindings.json \
+    > "$work/bad-consumer/src/elixir.bindings.json"
+cat > "$work/bad-consumer/src/wrong.temper" <<'EOF'
+export let wrongCookieValues<V, R>(
+  cookies: Map<String, V>, names: List<String>, lookup: fn (String): String?,
+  read: fn (String, String): R, accepted: fn (R): Boolean, payload: fn (R): String,
+): Map<String, V> { cookies }
+EOF
+expect_rejection 'a string-only cookie payload callback' 'expected a cookie fold'
 # Exercise standalone bindings before adding Plug to the code path.
 mkdir -p "$work/scanner/src"
 cp src/csrf.temper src/multipart_content.temper src/multipart_builder.temper src/multipart_body.temper src/multipart_headers.temper "$work/scanner/src/"
