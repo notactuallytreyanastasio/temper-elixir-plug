@@ -168,6 +168,16 @@ defmodule BodyPipeline do
   defp echo(conn, _opts), do: conn.assigns.api.send_resp(conn, 200, conn.assigns.chunks)
 end
 
+defmodule CookieReadProbe do
+  defstruct [:ref, :entries]
+
+  def fetch(%{ref: ref, entries: entries}, key) do
+    send(self(), {ref, key})
+    if key == "stop", do: raise("lookup failed")
+    Map.fetch(entries, key)
+  end
+end
+
 defmodule DeliveryProbe do
   def send_file(:fail, _, _, _, _, _), do: {:error, :closed}
 
@@ -3356,6 +3366,28 @@ defmodule PlugParityTest do
       assert fetched.req_cookies["x"] === wire
       assert fetched.cookies["x"] === value
       assert writer.delete_resp_cookie(written, "x").cookies == %{}
+    end
+  end
+
+  test "encrypted options are read only after all signed lookups finish" do
+    for module <- [Plug.Conn, Temper.Plug.Conn], stop <- [false, true] do
+      ref = make_ref()
+      names = if stop, do: ["a", "stop", "a"], else: ["a", "b", "a"]
+      opts = %CookieReadProbe{ref: ref, entries: %{signed: names, encrypted: ["b", "a"]}}
+      request = %CookieReadProbe{ref: ref, entries: %{}}
+      input = %{conn(:get, "/") | req_cookies: request, cookies: %{"a" => "overlay"}}
+
+      expected =
+        if stop do
+          assert_raise RuntimeError, "lookup failed", fn -> module.fetch_cookies(input, opts) end
+          [:signed, "a", "stop"]
+        else
+          assert module.fetch_cookies(input, opts) === input
+          [:signed, "a", "b", "a", :encrypted, "b", "a"]
+        end
+
+      {:messages, messages} = Process.info(self(), :messages)
+      assert (for {^ref, key} <- messages, do: key) == expected
     end
   end
 
