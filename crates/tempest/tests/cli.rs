@@ -11358,6 +11358,51 @@ fn elixir_mix_uses_library_metadata_without_unneeded_dependencies() {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_mix_sibling_versions_follow_package_configuration() {
+    with_library(
+        "elixir-packaged-siblings",
+        &[
+            (
+                "lib/config.temper.md",
+                "    export let name = \"web-label\";\n    export let version = \"2.1.3\";\n",
+            ),
+            ("lib/value.temper", "export let label(): String { \"ok\" }"),
+            (
+                "main.temper",
+                r#"let { label } = import("web-label"); export let render(): String { label() }"#,
+            ),
+        ],
+        |dir| {
+            let root = Path::new(dir);
+            let package = root.join("elixir.package.json");
+            let build = || {
+                let (code, out, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+                assert_eq!(code, 0, "{out}{err}");
+                fs::read_to_string(root.join("temper.out/elixir/a/mix.exs")).unwrap()
+            };
+            let local = build();
+            assert!(
+                local.contains(r#"{:temper_web_label, path: "../web-label"}"#),
+                "{local}"
+            );
+            fs::write(&package, r#"{"description":"Local demo","licenses":["LicenseRef-Test"],"links":{"Test":"https://example.invalid"}}"#).unwrap();
+            let packaged = build();
+            assert!(
+                packaged.contains(r#"{:temper_web_label, "2.1.3"}"#),
+                "{packaged}"
+            );
+            assert!(!packaged.contains("path:"), "{packaged}");
+            fs::write(&package, "{}").unwrap();
+            let (code, _, err) = tempest(&["build", "-b", "elixir", "-w", dir]);
+            assert!(code != 0 && err.contains("elixir.package.json"), "{err}");
+            fs::remove_file(package).unwrap();
+            assert_eq!(build(), local);
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_map_bindings_require_proven_operations() {
     let source = include_str!("../../temper-be-elixir/examples/plug/src/maps.temper");
     // Only break the entry-list fold. The separate map overlay must
@@ -15617,7 +15662,7 @@ fn elixir_cookie_binding_checks_both_formatters_and_sender_dependency() {
     let sender = r#"{"kind":"send_resp","module":"Temper.Example.Conn","function":"sendResponse","cookie_module":"Temper.Example.Missing"}"#;
     let write =
         r#"{"kind":"response_cookie","module":"Temper.Example.Conn","function":"cookieOptions"}"#;
-    let fetch = r#"{"kind":"fetch_cookies","module":"Temper.Example.Conn","function":"requestCookies","response":"responseCookies"}"#;
+    let fetch = r#"{"kind":"fetch_cookies","module":"Temper.Example.Conn","function":"requestCookies","response":"responseCookies","values":"readCookieValues"}"#;
     let decoder = r#"{"kind":"binary_map","module":"Temper.Example.Cookies","function":"decodeCookies","name":"decode"}"#;
     with_library(
         "elixir-cookie",
@@ -15651,6 +15696,10 @@ fn elixir_cookie_binding_checks_both_formatters_and_sender_dependency() {
                 (
                     fetch.replace("responseCookies", "requestCookies"),
                     "expected exported response cookie overlay",
+                ),
+                (
+                    fetch.replace("readCookieValues", "requestCookies"),
+                    "expected a cookie fold",
                 ),
                 (format!("{fetch},{fetch}"), "duplicate definition"),
                 (
