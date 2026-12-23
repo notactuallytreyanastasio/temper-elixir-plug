@@ -1,14 +1,15 @@
 // Each caller keeps its own response history across requests.
-let { streak, observe } = import("./outcomes");
+let { baseline, peak, track } = import("./history");
 export var responses = 0;
 export var errors = 0;
 
 // This is the value copied at import time.
-export let initialStreak(): Int { streak }
+export let initialStreak(): Int { baseline() }
+export let longestStreak(): Int { peak() }
 
 export let recordResponse(status: Int): Int {
   responses += 1;
   let failed = status >= 400;
   if (failed) { errors += 1; }
-  observe(failed)
+  track(failed)
 }

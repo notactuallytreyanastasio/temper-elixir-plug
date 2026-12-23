@@ -1,0 +1,12 @@
+// Keep the imported baseline and the highest streak for this client.
+let { streak, observe } = import("../outcomes");
+var longest = 0;
+
+export let baseline(): Int { streak }
+export let peak(): Int { longest }
+
+export let track(failed: Boolean): Int {
+  let current = observe(failed);
+  if (current > longest) { longest = current; }
+  current
+}

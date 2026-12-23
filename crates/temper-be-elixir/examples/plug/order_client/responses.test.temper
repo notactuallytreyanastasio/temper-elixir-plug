@@ -9,3 +9,13 @@ test("response streak counts errors and clears on success") {
   assert(responses == 4);
   assert(errors == 2);
 }
+
+test("the peak survives a successful response while imported values stay fixed") {
+  assert(longestStreak() == 2);
+  assert(initialStreak() == 0);
+  assert(recordResponse(500) == 1);
+  assert(recordResponse(502) == 2);
+  assert(recordResponse(503) == 3);
+  assert(recordResponse(200) == 0);
+  assert(longestStreak() == 3);
+}

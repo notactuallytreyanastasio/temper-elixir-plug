@@ -47,6 +47,9 @@ defmodule Consumer.OrderBookTest do
         newest = [status | history]
         assert streak == length(Enum.take_while(newest, &(&1 >= 400)))
         assert Orders.Outcomes.streak(current) == streak
+        {prior_peak, ^previous} = Orders.longest_streak(previous)
+        {peak, ^current} = Orders.longest_streak(current)
+        assert peak == max(prior_peak, streak)
         assert {0, ^current} = Orders.initial_streak(current)
         assert Orders.responses(current) == length(newest)
         assert Orders.errors(current) == Enum.count(newest, &(&1 >= 400))
@@ -54,6 +57,7 @@ defmodule Consumer.OrderBookTest do
         Map.put(clients, client, {current, newest})
       end)
 
+    assert {0, ^initial} = Orders.longest_streak(initial)
     assert Orders.responses(initial) == 0
     assert Orders.errors(initial) == 0
     assert Orders.temper_main() == initial
