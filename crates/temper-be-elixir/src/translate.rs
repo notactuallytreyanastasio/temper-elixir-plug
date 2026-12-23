@@ -2174,7 +2174,9 @@ end"#
                 if let As { value, .. } = self.p.nodes.get(body)
                     && let Some((receiver, needle)) =
                         self.literal_index(value, self.p.nodes.ty(body))
-                    && matches!(self.p.nodes.get(receiver), Local { .. } | StringLit { .. }) =>
+                    && (matches!(self.p.nodes.get(receiver), Local { .. } | StringLit { .. })
+                        || matches!(self.p.nodes.get(receiver), NonNull { value }
+                            if matches!(self.p.nodes.get(value), Local { .. }))) =>
             {
                 Ok(format!(
                     "case :binary.match({}, {}) do\n  {{temper_result, _}} -> temper_result\n  :nomatch -> {}\nend",
