@@ -3170,6 +3170,16 @@
       "to_change_id": "de62f56b-7607-45fc-9794-72ad7f004f1f",
       "weight": 1.0
     },
+    "461292578d19a0df5e4d": {
+      "author": "Codex",
+      "created_at": "2026-12-23T20:55:27.878105516+00:00",
+      "edge_id": "461292578d19a0df5e4d",
+      "edge_type": "leads_to",
+      "from_change_id": "de1a707d-fb29-4f5f-9e64-4b8fdd83ac26",
+      "rationale": "Verify exact fits, partial files and oversized reads",
+      "to_change_id": "1f5177d0-f8c8-4e94-9e3c-e4c4667acdfb",
+      "weight": 1.0
+    },
     "461d2346463e2b0bd819": {
       "author": "Codex",
       "created_at": "2026-12-20T16:11:14.338108946+00:00",
@@ -9570,6 +9580,16 @@
       "to_change_id": "d33a8c6e-de33-4076-8cfe-2a0673300d72",
       "weight": 1.0
     },
+    "d0e2fe8bfc8c2a0cbd53": {
+      "author": "Codex",
+      "created_at": "2026-12-23T20:54:07.574200804+00:00",
+      "edge_id": "d0e2fe8bfc8c2a0cbd53",
+      "edge_type": "leads_to",
+      "from_change_id": "9537aa6a-f767-486f-ad42-65fe742b4cf9",
+      "rationale": "Exercise typed callbacks against the Plug streaming boundary",
+      "to_change_id": "de1a707d-fb29-4f5f-9e64-4b8fdd83ac26",
+      "weight": 1.0
+    },
     "d0ff27c7e0057edf60f3": {
       "author": "Codex",
       "created_at": "2026-12-20T23:14:58.637532420+00:00",
@@ -13563,6 +13583,20 @@
       "status": "completed",
       "title": "Recover assignment statements from discarded Void block values",
       "updated_at": "2026-12-20T07:05:36.552758015+00:00"
+    },
+    "1f5177d0-f8c8-4e94-9e3c-e4c4667acdfb": {
+      "author": "Codex",
+      "change_id": "1f5177d0-f8c8-4e94-9e3c-e4c4667acdfb",
+      "created_at": "2026-12-23T20:55:27.556674133+00:00",
+      "description": "191/191 interpreter and 191/191 Elixir tests, 411 host Mix and 213 native Mix tests. Both upstream Plug 1.18.1 profiles passed 565 tests and 76 doctests each. A wrong discard parameter triggered the intended compiler error. Generated chunk loop tail-calls without throw or catch. File I/O and arbitrary-precision arithmetic remain native.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "66179f44d3686ccb2fd1e797ac91af157aa2d3ca"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Multipart consumption matches host and native Plug",
+      "updated_at": "2026-12-23T20:55:28.104831118+00:00"
     },
     "1f64ee8f-78f5-450b-99be-4644febc95e2": {
       "author": "Codex",
@@ -25522,6 +25556,19 @@
       "status": "completed",
       "title": "Named nested adapter callbacks preserve the generated Plug source",
       "updated_at": "2026-12-20T03:27:47.517761282+00:00"
+    },
+    "de1a707d-fb29-4f5f-9e64-4b8fdd83ac26": {
+      "author": "Codex",
+      "change_id": "de1a707d-fb29-4f5f-9e64-4b8fdd83ac26",
+      "created_at": "2026-12-23T20:54:07.126740691+00:00",
+      "description": "Use distinct opaque state and read-reply types in consumeMultipart. Require both discard and append to consume a reply so each can return the advanced connection. Keep arbitrary-precision accounting, raw bytes, file handles and closing in Elixir. The multipart_parser manifest now requires consume.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Drive multipart chunk acceptance and continuation from Temper",
+      "updated_at": "2026-12-23T20:54:07.126740691+00:00"
     },
     "de62f56b-7607-45fc-9794-72ad7f004f1f": {
       "author": "Codex",
