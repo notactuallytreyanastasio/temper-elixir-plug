@@ -68,10 +68,12 @@ defmodule Consumer.SSLHandshakeTest do
     cert = Path.join(dir, "missing.pem")
     invalid = %{keyfile: key, certfile: cert}
     entries = [%{}, invalid, :never_read]
-    lazy = Stream.map(entries, fn
-      :never_read -> flunk("requested a credential after an earlier error")
-      entry -> entry
-    end)
+
+    lazy =
+      Stream.map(entries, fn
+        :never_read -> flunk("requested a credential after an earlier error")
+        entry -> entry
+      end)
 
     for {options, first} <- [
           {[certfile: cert, keyfile: key], key},
@@ -126,6 +128,63 @@ defmodule Consumer.SSLHandshakeTest do
     assert listen(Temper.Plug.SSL, options, run) === listen(Plug.SSL, options, run)
   end
 
+  @tag :tmp_dir
+  @tag capture_log: true
+  test "a file-backed client CA requires a certificate and accepts a valid retry",
+       %{tmp_dir: dir} = local do
+    caller = identity(~c"client.example.test")
+    ca = Path.join(dir, "client-ca.pem")
+    on_exit(fn -> File.rm(ca) end)
+
+    roots = for der <- caller.client[:cacerts], do: {:Certificate, der, :not_encrypted}
+    File.write!(ca, :public_key.pem_encode(roots))
+
+    opts =
+      [verify: :verify_peer, fail_if_no_peer_cert: true, cacertfile: ca, versions: [:"tlsv1.2"]] ++
+        local.credentials
+
+    run = fn listener, port ->
+      rejected = Task.async(fn -> accept(listener) end)
+
+      assert {:error, {:tls_alert, {:handshake_failure, _}}} =
+               connect(port, local.client, :"tlsv1.2")
+
+      assert {:error, {:tls_alert, {:handshake_failure, _}}} = Task.await(rejected, @timeout)
+
+      authenticated = %{local | client: caller.credentials ++ local.client}
+      round_trip(listener, port, authenticated, :"tlsv1.2")
+    end
+
+    assert listen(Temper.Plug.SSL, opts, run) === listen(Plug.SSL, opts, run)
+  end
+
+  test "dynamic SNI resolves the requested name during each handshake", local do
+    tenant = identity(~c"orders.example.test")
+    calls = start_supervised!({Agent, fn -> [] end})
+
+    choose = fn name ->
+      Agent.update(calls, &[name | &1])
+      if name == tenant.client[:server_name_indication], do: tenant.credentials, else: :undefined
+    end
+
+    opts = [sni_fun: choose] ++ local.credentials
+
+    run = fn listener, port ->
+      assert Agent.get(calls, & &1) == []
+
+      for peer <- [tenant, local] do
+        name = peer.client[:server_name_indication]
+        info = round_trip(listener, port, peer, :"tlsv1.3")
+        # OTP can consult the selector more than once per handshake.
+        names = Agent.get_and_update(calls, &{Enum.reverse(&1), []})
+        assert Enum.uniq(names) == [name]
+        {info, names}
+      end
+    end
+
+    assert listen(Temper.Plug.SSL, opts, run) === listen(Plug.SSL, opts, run)
+  end
+
   defp write_identity(dir, credentials) do
     File.chmod!(dir, 0o700)
     cert = Path.join(dir, "server.pem")
@@ -160,7 +219,7 @@ defmodule Consumer.SSLHandshakeTest do
   end
 
   defp round_trip(listener, port, peer, version) do
-    server = Task.async(fn -> serve(listener) end)
+    server = Task.async(fn -> serve(listener, peer.client[:cert]) end)
     negotiated = exchange(port, peer, version)
     assert Task.await(server, @timeout) === negotiated
     negotiated
@@ -171,11 +230,12 @@ defmodule Consumer.SSLHandshakeTest do
     :ssl.handshake(socket, @timeout)
   end
 
-  defp serve(listener) do
+  defp serve(listener, client_cert) do
     {:ok, socket} = accept(listener)
 
     try do
       info = negotiated(socket)
+      if client_cert, do: assert(:ssl.peercert(socket) == {:ok, client_cert})
       {:ok, @payload} = :ssl.recv(socket, byte_size(@payload), @timeout)
       :ok = :ssl.send(socket, @payload)
       info
