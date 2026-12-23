@@ -121,7 +121,7 @@ The separate contract tests compare all upstream clauses, arguments and results.
 
 ## Upstream Plug references
 
-17 direct imports and 17 behaviour declarations refer to upstream Plug.
+13 direct imports and 17 behaviour declarations refer to upstream Plug.
 Counts use the import and attribute tables of each generated BEAM.
 They exclude dynamic dispatch, quoted macros, type references and struct tags.
 
@@ -135,9 +135,9 @@ They exclude dynamic dispatch, quoted macros, type references and struct tags.
 | `Temper.Plug.Logger` | — | `Plug` |
 | `Temper.Plug.MethodOverride` | — | `Plug` |
 | `Temper.Plug.Parsers` | `Plug.Parsers.RequestTooLargeError.exception/1`, `Plug.Parsers.UnsupportedMediaTypeError.exception/1` | `Plug` |
-| `Temper.Plug.Parsers.JSON` | `Plug.BadRequestError.exception/1`, `Plug.Parsers.ParseError.exception/1`, `Plug.TimeoutError.exception/1` | `Plug.Parsers` |
+| `Temper.Plug.Parsers.JSON` | `Plug.Parsers.ParseError.exception/1` | `Plug.Parsers` |
 | `Temper.Plug.Parsers.MULTIPART` | `Plug.Parsers.ParseError.exception/1`, `Plug.UploadError.exception/1` | `Plug.Parsers` |
-| `Temper.Plug.Parsers.URLENCODED` | `Plug.BadRequestError.exception/1`, `Plug.TimeoutError.exception/1` | `Plug.Parsers` |
+| `Temper.Plug.Parsers.URLENCODED` | — | `Plug.Parsers` |
 | `Temper.Plug.RequestId` | — | `Plug` |
 | `Temper.Plug.RewriteOn` | — | `Plug` |
 | `Temper.Plug.Router.Utils` | `Plug.Router.InvalidSpecError.exception/1` | — |

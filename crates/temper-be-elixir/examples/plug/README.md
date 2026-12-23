@@ -3795,7 +3795,11 @@ implementations for exceptions without a generated implementation. When
 and returns an empty action list. The Mix
 consumer checks both custom status and action dispatch with consolidated
 protocols. Generated implementations take precedence. The host package has
-17 direct imports and 17 behaviour declarations. The reports inspect compiled
+13 direct imports and 17 behaviour declarations. The JSON and URL-encoded
+parsers pass the timeout and bad-request exception modules to the Temper
+read-failure policy. Those four references no longer appear as direct
+imports, but the host profile still needs both exception modules.
+The reports inspect compiled
 BEAM imports and attributes. Dynamic calls, struct identity and compile-time
 macro dependencies still need independent tests.
 
