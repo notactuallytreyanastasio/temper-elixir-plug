@@ -135,12 +135,25 @@ defmodule IsolatedTest do
       |> Conn.put_resp_cookie("encrypted", false, encrypt: true)
       |> Conn.send_resp(200, "ok")
 
+    assert sent.cookies === base.cookies
+    assert_raise Conn.AlreadySentError, fn -> Conn.delete_resp_cookie(sent, "signed") end
+
     next = Test.recycle_cookies(%{Test.conn(:get, "/") | secret_key_base: base.secret_key_base}, sent)
     opts = [signed: "signed", encrypted: "encrypted"]
     verified = Conn.fetch_cookies(next, opts)
     assert verified.cookies === %{"signed" => nil, "encrypted" => false}
     assert verified.req_cookies["signed"] === sent.resp_cookies["signed"].value
     assert verified.req_cookies["encrypted"] === sent.resp_cookies["encrypted"].value
+
+    updated =
+      verified
+      |> Conn.delete_resp_cookie("signed")
+      |> Conn.put_resp_cookie("encrypted", nil, encrypt: true)
+
+    assert updated.cookies === %{"encrypted" => nil}
+    assert updated.req_cookies === verified.req_cookies
+    assert updated.resp_cookies["signed"].max_age == 0
+    assert is_binary(updated.resp_cookies["encrypted"].value)
 
     changed = %{verified | secret_key_base: String.duplicate("b", 64)}
     rejected = Conn.fetch_cookies(changed, opts)
