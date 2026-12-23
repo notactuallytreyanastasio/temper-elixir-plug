@@ -788,3 +788,31 @@ test("cookie writes run exactly one operation and reject conflicting options fir
     "cookie value must be a binary unless the cookie is signed/encrypted");
   assert(calls == "PSEXX");
 }
+
+test("response cookie updates leave unfetched and sent cookie maps unread") {
+  let response = new Map([new Pair("keep", 1)]);
+  let never: fn (): Map<String, String> = fn (): Map<String, String> { panic() };
+  assert(updateCookies<Int, String>(response, "x", 2, false, true, never, false, "new") == null);
+  let pending = updateCookies<Int, String>(response, "x", 2, true, false, never, false, "new");
+  if (pending == null) { panic(); } else {
+    assert(pending.key["x"] == 2);
+    assert(pending.key["keep"] == 1);
+    assert(pending.value == null);
+  }
+  let visible = new Map([new Pair("x", "old"), new Pair("y", "keep")]);
+  let load(): Map<String, String> { visible }
+  let put = updateCookies<Int, String>(response, "x", 3, true, true, load, false, "new");
+  let deleted = updateCookies<Int, String>(response, "x", 4, true, true, load, true, "");
+  if (put == null || deleted == null) { panic(); } else {
+    let written = put.value;
+    let removed = deleted.value;
+    if (written == null || removed == null) { panic(); } else {
+      assert(written["x"] == "new");
+      assert(!removed.has("x"));
+      assert(removed["y"] == "keep");
+      assert(deleted.key["x"] == 4);
+    }
+  }
+  assert(visible["x"] == "old");
+  assert(!response.has("x"));
+}

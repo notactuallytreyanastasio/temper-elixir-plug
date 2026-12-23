@@ -113,6 +113,25 @@ export let cookieOptions<K extends MapKey<K>, V>(
   overlayMap<K, V>(attrs, required)
 }
 
+// Build the response first. A null result means the connection was sent.
+// A null second component leaves the host's unfetched marker untouched.
+// Use a separate deletion flag because a signed payload may itself be null.
+export let updateCookies<A, V>(
+  response: Map<String, A>, key: String, attrs: A, writable: Boolean,
+  fetched: Boolean, load: fn (): Map<String, V>, deleting: Boolean, value: V,
+): Pair<Map<String, A>, Map<String, V>?>? {
+  let next = setEntry<String, A>(response, key, attrs);
+  if (!writable) { return null; }
+  let visible: Map<String, V>? = if (!fetched) {
+    null
+  } else if (deleting) {
+    removeEntry<String, V>(load(), key)
+  } else {
+    setEntry<String, V>(load(), key, value)
+  };
+  new Pair<Map<String, A>, Map<String, V>?>(next, visible)
+}
+
 // Read the original request on every pass. Successful payloads can themselves
 // be null or false, so only the reply tag can decide whether to remove a key.
 export let readCookieValues<V, R>(
