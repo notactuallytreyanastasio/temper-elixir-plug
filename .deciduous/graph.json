@@ -1680,6 +1680,16 @@
       "to_change_id": "ea7789e6-0efd-46d7-a58b-5d79d2a3d1d5",
       "weight": 1.0
     },
+    "249698ae5ca1ebfc34ff": {
+      "author": "Codex",
+      "created_at": "2026-12-23T21:27:31.316936388+00:00",
+      "edge_id": "249698ae5ca1ebfc34ff",
+      "edge_type": "leads_to",
+      "from_change_id": "cc875912-a2e3-4918-b092-17333e5063ba",
+      "rationale": "Use the order client to test a concrete actor semantics gap",
+      "to_change_id": "a4798204-7581-4796-8a05-13d684cd9427",
+      "weight": 1.0
+    },
     "24ebb2ae89a3d00559db": {
       "author": "Codex",
       "created_at": "2026-12-20T00:59:39.340216921+00:00",
@@ -3658,6 +3668,16 @@
       "from_change_id": "65475ce1-b11c-41cb-94b1-a396f476ee00",
       "rationale": "Extend Plug coverage to an ownership service with genuine OTP lifecycle needs",
       "to_change_id": "04bd7a76-1454-4620-b047-be26b24ea172",
+      "weight": 1.0
+    },
+    "4eb1ff52cf6dcbb50ef0": {
+      "author": "Codex",
+      "created_at": "2026-12-23T21:28:20.047483709+00:00",
+      "edge_id": "4eb1ff52cf6dcbb50ef0",
+      "edge_type": "leads_to",
+      "from_change_id": "60c7ae28-8a17-4c2c-8c8b-1204cc5f9d5d",
+      "rationale": "Observe registration, rejection, snapshots and subsequent valid calls",
+      "to_change_id": "af74ba4b-fb5c-4cd1-b106-c4d304762f0e",
       "weight": 1.0
     },
     "4ef7d11cb9c90c3decc4": {
@@ -6188,6 +6208,16 @@
       "from_change_id": "6bca05f3-6750-4f21-a023-168c9ad595ce",
       "rationale": "Verified compiler regression and integration",
       "to_change_id": "999fd3da-2d3f-4466-9afd-576bd9655576",
+      "weight": 1.0
+    },
+    "84124ea14c387ad4b550": {
+      "author": "Codex",
+      "created_at": "2026-12-23T21:27:33.017487297+00:00",
+      "edge_id": "84124ea14c387ad4b550",
+      "edge_type": "leads_to",
+      "from_change_id": "593234d1-5ccd-44a8-a67b-30c762212399",
+      "rationale": "Close the undeclared field gap observed in the upload actor",
+      "to_change_id": "60c7ae28-8a17-4c2c-8c8b-1204cc5f9d5d",
       "weight": 1.0
     },
     "843c2c09b744f5a0edd8": {
@@ -10018,6 +10048,16 @@
       "from_change_id": "c5d85d61-b0ed-440d-bc5e-edbfe50a4e58",
       "rationale": "Avoid callback dispatch at each list cell while preserving short circuit and binary tails",
       "to_change_id": "1823e56c-294f-4eb3-9fdd-20678ee694cb",
+      "weight": 1.0
+    },
+    "d7f55e010f6fdbdd0d03": {
+      "author": "Codex",
+      "created_at": "2026-12-23T21:27:32.160682813+00:00",
+      "edge_id": "d7f55e010f6fdbdd0d03",
+      "edge_type": "leads_to",
+      "from_change_id": "a4798204-7581-4796-8a05-13d684cd9427",
+      "rationale": "Verify request and state values across both host boundaries",
+      "to_change_id": "593234d1-5ccd-44a8-a67b-30c762212399",
       "weight": 1.0
     },
     "d828935d3cb9d97cb1b6": {
@@ -17507,6 +17547,20 @@
       "title": "Both Plug builds matched duplicate creation, repeated append and stale conditional retry behavior",
       "updated_at": "2026-12-21T02:36:42.589164822+00:00"
     },
+    "593234d1-5ccd-44a8-a67b-30c762212399": {
+      "author": "Codex",
+      "change_id": "593234d1-5ccd-44a8-a67b-30c762212399",
+      "created_at": "2026-12-23T21:27:31.759370065+00:00",
+      "description": "35 existing CLI checks passed before the change. Four focused actor and registry tests then passed including raw and public invalid requests and all-null resets. Eight portable order tests passed in the interpreter and each fresh Plug profile passed 18 tests covering queued attachments and actor lifecycle.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "e4f718502e5aede2fdfc0847c300d00d5179c9f1"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Nullable scalar actor requests and queued upload transitions pass",
+      "updated_at": "2026-12-23T21:27:32.428422770+00:00"
+    },
     "59513279-5fc8-484c-96d6-b6e31a5a8ebf": {
       "author": "Codex",
       "change_id": "59513279-5fc8-484c-96d6-b6e31a5a8ebf",
@@ -18009,6 +18063,19 @@
       "status": "completed",
       "title": "Remove integer division checks only for proven nonzero literal operands",
       "updated_at": "2026-12-20T03:55:28.119773397+00:00"
+    },
+    "60c7ae28-8a17-4c2c-8c8b-1204cc5f9d5d": {
+      "author": "Codex",
+      "change_id": "60c7ae28-8a17-4c2c-8c8b-1204cc5f9d5d",
+      "created_at": "2026-12-23T21:27:32.740569330+00:00",
+      "description": "A tagged map with an extra PID survived JobStatus updates and appeared in snapshots. Combine struct patterns with a guard counting all fields plus the struct tag, even for zero-field messages. Reject malformed raw initialization before name registration. This remains a trusted local API.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Require exact declared fields on actor state and messages",
+      "updated_at": "2026-12-23T21:27:32.740569330+00:00"
     },
     "60fe0596-1fdc-4d78-b781-aa578ace92b8": {
       "author": "Codex",
@@ -22462,6 +22529,19 @@
       "title": "Compare session persistence and client visibility independently",
       "updated_at": "2026-12-20T20:45:23.839582770+00:00"
     },
+    "a4798204-7581-4796-8a05-13d684cd9427": {
+      "author": "Codex",
+      "change_id": "a4798204-7581-4796-8a05-13d684cd9427",
+      "created_at": "2026-12-23T21:27:31.110264664+00:00",
+      "description": "A queued upload has no filename yet. Permit null for optional Int, Int64, Boolean and String fields while keeping bounds, boolean checks and UTF-8 validation for every present value. Only the explicit ElixirActor convention opts a class into the local GenServer adapter.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Allow nullable immutable scalars at both local OTP actor boundaries",
+      "updated_at": "2026-12-23T21:27:31.110264664+00:00"
+    },
     "a48624b9-ad1a-4a3f-b405-bd85d5e53b0d": {
       "author": "Codex",
       "change_id": "a48624b9-ad1a-4a3f-b405-bd85d5e53b0d",
@@ -23066,6 +23146,20 @@
       "status": "pending",
       "title": "Relay one read at a time through the latest Plug connection",
       "updated_at": "2026-12-20T20:34:16.753135161+00:00"
+    },
+    "af74ba4b-fb5c-4cd1-b106-c4d304762f0e": {
+      "author": "Codex",
+      "change_id": "af74ba4b-fb5c-4cd1-b106-c4d304762f0e",
+      "created_at": "2026-12-23T21:28:19.810715879+00:00",
+      "description": "All four focused actor CLI checks passed. Eight portable tests and 18 tests per fresh order profile passed with exact field guards, including invalid initial registration, extra PID and reference fields, missing nullable fields, fieldless snapshots and healthy follow-up reads. Isolated counters returned 5 and 11. Clippy passed with warnings denied.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "93793e7e675ee9c87a2be02fed70f846a7a26776"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Raw and typed actor calls reject missing and extra fields without state changes",
+      "updated_at": "2026-12-23T21:28:20.278851198+00:00"
     },
     "af87c226-3e34-4a5c-9a66-73a3a5ca9dd7": {
       "author": "Codex",
