@@ -429,6 +429,7 @@ enum Binding {
         module: String,
         function: String,
         wire: Option<String>,
+        update: Option<String>,
     },
     Debugger {
         module: String,
@@ -3323,6 +3324,48 @@ end"#
             }
     }
 
+    // The response attributes and the visible payload are independent
+    // opaque types. Only the latter may flow through the lazy loader.
+    fn cookie_update_signature(
+        &self,
+        params: &[temper_tmpl::DeclId],
+        sig: &temper_tmpl::Signature<'_>,
+    ) -> bool {
+        use temper_tmpl::TypeData::TypeParam;
+        let types = &self.p.types;
+        let pair = types.non_null(sig.result);
+        let (
+            [a, v],
+            [
+                response,
+                TypeId::STRING,
+                attrs,
+                TypeId::BOOLEAN,
+                TypeId::BOOLEAN,
+                load,
+                TypeId::BOOLEAN,
+                value,
+            ],
+            [next, visible],
+        ) = (params, sig.params, types.args(pair))
+        else {
+            return false;
+        };
+        let cookies = types.non_null(*visible);
+        params.iter().all(|&d| self.p.decls.supers(d).is_empty())
+            && matches!(types.get(*attrs), TypeParam { decl } if decl == *a)
+            && matches!(types.get(*value), TypeParam { decl } if decl == *v)
+            && types.is_nullable(sig.result)
+            && self.core_type(pair, "core.type Pair")
+            && response == next
+            && self.core_type(*response, "core.type Map")
+            && types.args(*response) == [TypeId::STRING, *attrs]
+            && types.is_nullable(*visible)
+            && self.core_type(cookies, "core.type Map")
+            && types.args(cookies) == [TypeId::STRING, *value]
+            && self.matches_callback(*load, &[], cookies)
+    }
+
     // Store ids and session values can be arbitrary host terms. The
     // callback and loader must agree on both parts of the returned pair.
     fn session_loader(
@@ -5109,7 +5152,7 @@ end"
                     .replace("Temper.Portable.invalid_file_path", &target);
                 return Ok(("send_file".into(), 5, body));
             }
-            Binding::ResponseCookie { wire, .. } => {
+            Binding::ResponseCookie { wire, update, .. } => {
                 if !self.map_signature(binding, self.p.decls.type_params(decl), &sig) {
                     return Err("expected generic cookie options (Boolean, Map<K, V>, List<Pair<K, V>>, Map<K, V>): Map<K, V>".into());
                 }
@@ -5136,8 +5179,25 @@ end"
                 } else {
                     include_str!("legacy_cookie_wire.ex").trim_end().to_owned()
                 };
+                let update = if let Some(update) = update {
+                    let (policy, _, _, signature) = exported(update)?;
+                    if !self.cookie_update_signature(self.p.decls.type_params(policy), &signature) {
+                        return Err("expected generic cookie update with separate attribute and payload maps and a lazy cookie loader".into());
+                    }
+                    include_str!("cookie_update.ex").trim_end().replace(
+                        "Temper.Portable.update_cookies",
+                        &format!("{}.{}", self.root, self.names.get(policy)),
+                    )
+                } else {
+                    include_str!("legacy_cookie_update.ex")
+                        .trim_end()
+                        .to_owned()
+                };
+                let source = include_str!("response_cookie.ex")
+                    .replace("COOKIE_WIRE", &wire)
+                    .replace("COOKIE_UPDATE", &update);
                 let code = profile
-                    .template(&include_str!("response_cookie.ex").replace("COOKIE_WIRE", &wire))
+                    .template(&source)
                     .trim_end()
                     .replace(":temper_cookie_cache", &cookie_cache("keys"))
                     .replace("Temper.Portable.cookie_options", &target)

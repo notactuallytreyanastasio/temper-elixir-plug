@@ -16228,13 +16228,32 @@ fn elixir_cookie_binding_checks_both_formatters_and_sender_dependency() {
                 r#""cookieOptions""#,
                 r#""cookieOptions","wire":"cookieWire""#,
             );
+            let update = |manifest: &str| {
+                manifest.replace(
+                    r#""cookieOptions""#,
+                    r#""cookieOptions","update":"updateCookies""#,
+                )
+            };
+            let both = update(&policy);
+            let update_only = update(write);
             let root = Path::new(dir);
-            for (manifest, expected) in [(write, false), (policy.as_str(), true)] {
+            for (manifest, expected, commits) in [
+                (write, false, false),
+                (policy.as_str(), true, false),
+                (update_only.as_str(), false, true),
+                (both.as_str(), true, true),
+            ] {
                 fs::write(root.join("elixir.bindings.json"), format!("[{manifest}]")).unwrap();
                 let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
                 assert_eq!(code, 0, "{out}{err}");
                 let code =
                     fs::read_to_string(root.join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
+                assert_eq!(code.contains("Temper.A.update_cookies("), commits, "{code}");
+                assert_eq!(
+                    code.contains("Map.put(conn.resp_cookies"),
+                    !commits,
+                    "{code}"
+                );
                 assert_eq!(code.contains("Temper.A.cookie_wire("), expected, "{code}");
                 assert_eq!(
                     code.contains("cookie value must be a binary"),
@@ -16255,6 +16274,36 @@ fn elixir_cookie_binding_checks_both_formatters_and_sender_dependency() {
                 assert_ne!(code, 0, "{out}{err}");
                 assert!(
                     format!("{out}{err}").contains("expected generic cookie wire policy"),
+                    "{out}{err}"
+                );
+            }
+            // The response attributes must never become visible payloads.
+            // Reject even a close match when the loader or either nullable
+            // result changes the connection contract.
+            let signature = r#"export let wrong<A, V>(
+                response: Map<String, A>, key: String, attrs: A, writable: Boolean,
+                fetched: Boolean, load: fn (): Map<String, V>, deleting: Boolean, value: V,
+            ): Pair<Map<String, A>, Map<String, V>?>? { panic() }"#;
+            fs::write(
+                root.join("elixir.bindings.json"),
+                format!("[{}]", both.replace("updateCookies", "wrong")),
+            )
+            .unwrap();
+            for (from, to) in [
+                ("load: fn (): Map<String, V>", "load: fn (): Map<String, A>"),
+                ("Map<String, V>?>?", "Map<String, V>>?"),
+                ("Map<String, V>?>?", "Map<String, V>?>"),
+                ("attrs: A", "attrs: V"),
+            ] {
+                fs::write(
+                    root.join("cookies.temper"),
+                    format!("{cookies}\n{}", signature.replace(from, to)),
+                )
+                .unwrap();
+                let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+                assert_ne!(code, 0, "{out}{err}");
+                assert!(
+                    format!("{out}{err}").contains("expected generic cookie update"),
                     "{out}{err}"
                 );
             }
