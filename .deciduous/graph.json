@@ -1110,6 +1110,16 @@
       "to_change_id": "4bd7b51e-2bc1-4d45-acdc-a0978aad14ac",
       "weight": 1.0
     },
+    "18171f1ae0803f4f1e79": {
+      "author": "Codex",
+      "created_at": "2026-12-23T21:15:38.729047450+00:00",
+      "edge_id": "18171f1ae0803f4f1e79",
+      "edge_type": "leads_to",
+      "from_change_id": "c797433d-734d-4e80-be7c-e9e7f3bb90cc",
+      "rationale": "Extend path consumer verification to actual Hex resolution",
+      "to_change_id": "75b464bc-ed51-4b39-8813-57fbf2c1c3f4",
+      "weight": 1.0
+    },
     "18269469ee9f5b038be0": {
       "author": "Codex",
       "created_at": "2026-12-20T22:44:28.423278995+00:00",
@@ -4008,6 +4018,16 @@
       "from_change_id": "80cff791-4806-4c7f-a293-147aecba003f",
       "rationale": "Next observable translation gap",
       "to_change_id": "04214cb3-292f-4651-a303-eda441fb865e",
+      "weight": 1.0
+    },
+    "5627da804916494d5ec8": {
+      "author": "Codex",
+      "created_at": "2026-12-23T21:15:39.365475951+00:00",
+      "edge_id": "5627da804916494d5ec8",
+      "edge_type": "leads_to",
+      "from_change_id": "75b464bc-ed51-4b39-8813-57fbf2c1c3f4",
+      "rationale": "Retry from an empty cache after fixing the Rebar3 launcher selection",
+      "to_change_id": "b2f9b86a-3b00-48b1-9b37-cf7467e4b7bd",
       "weight": 1.0
     },
     "562f98b1703417e6ac27": {
@@ -19204,6 +19224,19 @@
       "title": "Exercise private callbacks as a chain of Plug-style response hooks",
       "updated_at": "2026-12-21T03:46:59.402605825+00:00"
     },
+    "75b464bc-ed51-4b39-8813-57fbf2c1c3f4": {
+      "author": "Codex",
+      "change_id": "75b464bc-ed51-4b39-8813-57fbf2c1c3f4",
+      "created_at": "2026-12-23T21:15:38.414838638+00:00",
+      "description": "Keep the upstream source comparison consumers and add a plain generated host project with an isolated cache. Pin Rebar3 because Telemetry selects it in the Hex archive. Require all four package downloads over loopback, stop the server and recheck the lockfile offline.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Exercise generated Mix dependencies using a temporary signed Hex registry",
+      "updated_at": "2026-12-23T21:15:38.414838638+00:00"
+    },
     "75d80323-b3fd-4457-8a86-729066a2b14f": {
       "author": "Codex",
       "change_id": "75d80323-b3fd-4457-8a86-729066a2b14f",
@@ -23210,6 +23243,20 @@
       "status": "completed",
       "title": "Resolve synchronous accumulator writes in control-flow-for-of-folded",
       "updated_at": "2026-12-20T01:15:51.095281363+00:00"
+    },
+    "b2f9b86a-3b00-48b1-9b37-cf7467e4b7bd": {
+      "author": "Codex",
+      "change_id": "b2f9b86a-3b00-48b1-9b37-cf7467e4b7bd",
+      "created_at": "2026-12-23T21:15:39.043147818+00:00",
+      "description": "Mix fetched all four signed registry packages and passed all 192 tests twice. A process-local escript emulator selects the current Erlang installation on relocated OTP builds. No global configuration or publication required.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "6be20f3453957aca59ca7ec5349583825a51a394"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Clean Hex resolution and offline tests passed twice",
+      "updated_at": "2026-12-23T21:15:39.594426620+00:00"
     },
     "b3507ad6-2524-4b44-b287-9cc828ad90eb": {
       "author": "Codex",
