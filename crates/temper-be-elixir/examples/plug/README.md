@@ -259,7 +259,7 @@ It checks SHA-256 digests of nine Hex archives, Rebar3 and the upstream
 source archive, runs a [registry check](#signed-hex-registry),
 compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
-loads the compiled middleware application and runs its 192 generated tests
+loads the compiled middleware application and runs its 194 generated tests
 plus five [connected order client checks](order_client_cases.exs),
 eight [response delivery checks](order_delivery_cases.exs),
 two [idempotency key checks](key_policy_cases.exs),
@@ -449,7 +449,7 @@ still run concurrently.
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
 Each target runs the same 565 tests and 76 doctests. These are separate
-from the 210 local comparisons.
+from the 212 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
 `Plug.Conn.Query.decode_pair/2` directly. The
@@ -534,7 +534,7 @@ For the other five exceptions and `Plug.Head`, only the `Dbgi`, `Docs` and
 | Plug.Conn.Unfetched | 5208 | 4356 | Different | Different | Different | Different |
 | Plug.MethodOverride | 5400 | 7232 | Different | Different | Different | Different |
 | Plug.HTML | 3924 | 3876 | Different | Different | Different | Different |
-| Plug.BasicAuth | 8932 | 7156 | Different | Different | Different | Different |
+| Plug.BasicAuth | 8932 | 7116 | Different | Different | Different | Different |
 | Plug.BadRequestError | 3332 | 3284 | Different | Different | Equal | Different |
 | Plug.TimeoutError | 3280 | 3248 | Different | Different | Equal | Different |
 | Plug.CSRFProtection.InvalidCSRFTokenError | 3604 | 3576 | Different | Different | Equal | Different |
@@ -555,7 +555,7 @@ CI requires byte equality for `Plug.Head` and all seven exceptions in this profi
 | Plug.Conn.Unfetched | 3076 | 2708 | Different |
 | Plug.MethodOverride | 3272 | 5648 | Different |
 | Plug.HTML | 1880 | 2080 | Different |
-| Plug.BasicAuth | 4504 | 4452 | Different |
+| Plug.BasicAuth | 4504 | 4372 | Different |
 | Plug.BadRequestError | 2092 | 2092 | Equal |
 | Plug.TimeoutError | 2072 | 2072 | Equal |
 | Plug.CSRFProtection.InvalidCSRFTokenError | 2236 | 2236 | Equal |
@@ -3912,7 +3912,7 @@ default to `true` when Plug's configuration is absent.
 | Plug.run/2,3 | runSteps | Resolve function or module callbacks, check returned connections and log halts |
 | Plug.forward/4 | forwardPath | Scope the path and script fields, dispatch to a module or named function, then restore both fields |
 | Plug.RequestId | requestId | Measure wire bytes, generate missing IDs, log metadata and update the connection |
-| Plug.BasicAuth | basicAccess, basicChallenge | Read options, encode and decode binaries, call Plug.Crypto and update the connection |
+| Plug.BasicAuth | basicAccess, basicChallenge, basicCredentials, basicHeader | Read options and headers, run Base64 codecs, call Plug.Crypto and update the connection |
 | Plug.SSL | sslExcluded, secureRequest, hstsHeader, redirectLocation, sslMissingOption, sslSessionDefaults, sslCiphers | Resolve options, invoke providers, log and send responses through the generated connection module |
 | Plug.RewriteOn | rewriteOn, rewriteHeader, rewriteScheme | Resolve rule options, read headers, parse addresses and ports, and update native fields |
 | Plug.Telemetry | instrument | Validate event names, read native clocks and execute telemetry events |
@@ -4582,11 +4582,36 @@ def basic_access(conn, expected_user, expected_password, user, password, compare
 end
 ```
 
-The [host binding](../../src/basic_auth.ex) supplies
-`Plug.Crypto.secure_compare/2`. It accepts exactly one authorization
-header, decodes Base64 and splits at the first colon. Credentials may
-contain arbitrary bytes. The policy only passes them through to the
-comparator. The portable tests use synthetic inputs and a test comparator.
+The `basic_auth` binding now requires two additional function names.
+Existing manifests need `"credentials": "basicCredentials"` and
+`"header": "basicHeader"` alongside the access policy and challenge
+formatter. Both functions must be exported, stateless and non-bubbling.
+The compiler checks their callbacks and result types before emitting
+the adapter.
+
+The parser accepts exactly one lowercase `authorization` header with
+the case-sensitive scheme `Basic `. The generated `case headers` binds
+`[header]` directly. A missing or repeated header returns `nil` before
+decoding. The first colon in the decoded binary separates the fields.
+Later colons stay in the password. Both fields can be empty.
+
+The [host binding](../../src/basic_auth.ex) passes in a Base64 decoder,
+maps the portable parser’s `nil` to Plug’s `:error` and supplies
+`Plug.Crypto.secure_compare/2`. A successful Temper `Pair<String, String>`
+is already the tuple Plug expects. The encoder accepts the host codec as
+a callback. Here is the generated function.
+
+```elixir
+def basic_header(user, password, encode) do
+  ("Basic " <> encode.((user <> ":" <> password)))
+end
+```
+
+The [comparison suite](compare.exs) checks every byte value in both
+fields, including a colon in the username. It also checks 45 combinations
+of valid, malformed and repeated headers against Plug for both the parsed
+result and the connection returned by authentication. The portable tests
+use synthetic inputs and a test comparator.
 
 The generated connection helpers set the challenge and a 401 response
 without sending it. Only the access check halts a rejected request.

@@ -1804,8 +1804,21 @@ The compiler generates host-facing callback modules from an optional
   first operation in the branch. Later statements can use that binding
   directly. Testing length for equality with one instead produces
   `[value]` and `_`, so duplicate entries take the fallback without
-  invoking the callback. Other indices and intervening work keep the
+  invoking the callback. The same patterns work with a negated condition
+  and reversed branches. Other indices and intervening work keep the
   original control flow.
+
+  For standalone Boolean tests, `xs.length == 1` becomes
+  `match?([_], xs)` and `xs.length >= 2` becomes `match?([_, _ | _], xs)`.
+  Each inspects at most two cells. The compiler keeps a shared count when
+  another operation needs it. These rules apply to immutable list locals.
+  Mutable builders and computed receivers retain their original evaluation.
+
+  A nullable `Pair<K, V>?` can narrow to `Pair<K, V>` when both type
+  arguments already match. The type test checks for null. A local cast
+  with `orelse` matches the tuple and evaluates the fallback on a miss.
+  This does not infer the type of an arbitrary two-tuple.
+
   General `join` calls use `Enum.map_join/3`. The backend reverses the callback
   parameters for `reduce` and `reduceFrom` so that `Enum.reduce/2` and
   `Enum.reduce/3` pass the accumulator to the correct Temper parameter.

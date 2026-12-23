@@ -2760,6 +2760,16 @@
       "to_change_id": "3c3cacbf-4c97-4e20-8e00-5a0a519859d4",
       "weight": 1.0
     },
+    "3a2b2b0f2c0cc32ba681": {
+      "author": "Codex",
+      "created_at": "2026-12-23T22:40:49.678029188+00:00",
+      "edge_id": "3a2b2b0f2c0cc32ba681",
+      "edge_type": "leads_to",
+      "from_change_id": "f134e64d-b091-46c7-a059-3b9700ebcc9d",
+      "rationale": "Verify portable outcomes, generated call targets, shape checks and installed Mix behavior.",
+      "to_change_id": "da107109-3594-4fc1-a245-5916b72ef12a",
+      "weight": 1.0
+    },
     "3a4cf085f93b4c7e65b8": {
       "author": "Codex",
       "created_at": "2026-12-21T02:36:42.008044792+00:00",
@@ -3158,6 +3168,16 @@
       "from_change_id": "e7370430-d01c-47b8-ac37-49220fde0eb3",
       "rationale": "Next reachable diagnostic in libraries",
       "to_change_id": "97cce158-bbdd-4f6f-88dc-b3b3bde4677a",
+      "weight": 1.0
+    },
+    "429479337b2c3b941659": {
+      "author": "Codex",
+      "created_at": "2026-12-23T22:34:54.898185051+00:00",
+      "edge_id": "429479337b2c3b941659",
+      "edge_type": "leads_to",
+      "from_change_id": "e6bbd019-e335-4079-94b7-93bd9d0b0dfc",
+      "rationale": "Reject duplicate authorization headers without traversing the rest of the list or invoking the codec.",
+      "to_change_id": "f134e64d-b091-46c7-a059-3b9700ebcc9d",
       "weight": 1.0
     },
     "429c7b15cfd2779aaf5e": {
@@ -7350,6 +7370,16 @@
       "to_change_id": "d7fc4a69-8b4f-41b6-a781-05cdbcc0af2a",
       "weight": 1.0
     },
+    "9807aa0c6d9a8a992858": {
+      "author": "Codex",
+      "created_at": "2026-12-23T22:33:28.610522556+00:00",
+      "edge_id": "9807aa0c6d9a8a992858",
+      "edge_type": "leads_to",
+      "from_change_id": "33ed170e-0016-4a8d-929a-f46f3676f90f",
+      "rationale": "A nullable native tuple crosses the binding without a custom credential struct.",
+      "to_change_id": "e6bbd019-e335-4079-94b7-93bd9d0b0dfc",
+      "weight": 1.0
+    },
     "98495b98bf7908fdc4cf": {
       "author": "Codex",
       "created_at": "2026-12-20T22:19:48.813440967+00:00",
@@ -9538,6 +9568,16 @@
       "from_change_id": "bbb582ba-90bd-4971-9640-71c3b23bd342",
       "rationale": "Seven affected declarations identified by BEAM inspection.",
       "to_change_id": "9729f740-2cdc-4b09-95f8-61fb0dd4b740",
+      "weight": 1.0
+    },
+    "c9af7934c0c25395003b": {
+      "author": "Codex",
+      "created_at": "2026-12-23T22:33:27.654542954+00:00",
+      "edge_id": "c9af7934c0c25395003b",
+      "edge_type": "leads_to",
+      "from_change_id": "30c0f9a2-81a1-4862-915b-741f3fc356cb",
+      "rationale": "Use a typed optional result to move more request behavior across the Plug boundary.",
+      "to_change_id": "33ed170e-0016-4a8d-929a-f46f3676f90f",
       "weight": 1.0
     },
     "c9d72146f9c9daa52d2f": {
@@ -15405,6 +15445,20 @@
       "status": "completed",
       "title": "Expand observable order pipeline coverage for combined HTTP preconditions",
       "updated_at": "2026-12-21T03:15:03.315940657+00:00"
+    },
+    "33ed170e-0016-4a8d-929a-f46f3676f90f": {
+      "author": "Codex",
+      "change_id": "33ed170e-0016-4a8d-929a-f46f3676f90f",
+      "created_at": "2026-12-23T22:33:26.943022869+00:00",
+      "description": "Plug credential parsing returns a nullable pair. The frontend can reduce the exact nullable Pair type test to a null check. Elixir can destructure the known pair and keep a fallback lazy. A general tuple test would mistake other runtime values for Pair. Local and computed operands must evaluate once.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "4bddda081ad44de91b56631fa9bf2a9299e1b322"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Narrow a nullable Pair only when its static type arguments already match",
+      "updated_at": "2026-12-23T22:33:26.943022869+00:00"
     },
     "33f3202e-5ebd-4abe-87a0-6eb66bbb0065": {
       "author": "Robert  Grayson",
@@ -26195,6 +26249,20 @@
       "title": "Profile updates reject malformed preferences without changing the session",
       "updated_at": "2026-12-20T21:27:04.838460294+00:00"
     },
+    "da107109-3594-4fc1-a245-5916b72ef12a": {
+      "author": "Codex",
+      "change_id": "da107109-3594-4fc1-a245-5916b72ef12a",
+      "created_at": "2026-12-23T22:40:49.253583334+00:00",
+      "description": "Passed 194 tests per backend, 212 local comparisons including all 256 byte values and 45 header inputs, and 430 host and 229 native Mix checks. Reference, generated host and native connection runs each passed 565 tests and 76 doctests, including all ten Basic Auth cases. The binding regression passed invalid callback checks. Focused head and boundary tests plus inspection confirmed direct singleton binding and binary delimiter matching in the final parser. Existing binding manifests must name both new callbacks. Header access, Base64, secure comparison and connection updates remain host operations.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "8fb0a6acde7ac5489e3135fb336165551d706497"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Temper Basic Auth matches pinned Plug on binary credentials and malformed headers",
+      "updated_at": "2026-12-23T22:40:50.035951154+00:00"
+    },
     "da1adc65-b354-4701-8d50-f92ed64e0352": {
       "author": "Codex",
       "change_id": "da1adc65-b354-4701-8d50-f92ed64e0352",
@@ -27020,6 +27088,20 @@
       "title": "Emit a Mix project for each library and verify from a separate consumer",
       "updated_at": "2026-12-20T00:48:32.881181527+00:00"
     },
+    "e6bbd019-e335-4079-94b7-93bd9d0b0dfc": {
+      "author": "Codex",
+      "change_id": "e6bbd019-e335-4079-94b7-93bd9d0b0dfc",
+      "created_at": "2026-12-23T22:33:28.091801827+00:00",
+      "description": "The portable policy can select exactly one authorization header, match the case-sensitive scheme and split only the first colon. The validated adapter maps failed Base64 decoding to nil and missing credentials to :error. Plug.Crypto still performs both comparisons. Test empty fields, malformed headers, duplicate order and every byte against pinned Plug.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "5f56343cabb8db623350b885fd3a8d41857069ac"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Keep credential framing and header selection in Temper and leave codecs and secure comparison on the host",
+      "updated_at": "2026-12-23T22:33:28.091801827+00:00"
+    },
     "e6f43f61-079c-4411-82ad-c73c2305acc5": {
       "author": "Codex",
       "change_id": "e6f43f61-079c-4411-82ad-c73c2305acc5",
@@ -27676,6 +27758,20 @@
       "status": "completed",
       "title": "Specialize proven callback folds at the Plug boundary",
       "updated_at": "2026-12-20T00:48:32.453044622+00:00"
+    },
+    "f134e64d-b091-46c7-a059-3b9700ebcc9d": {
+      "author": "Codex",
+      "change_id": "f134e64d-b091-46c7-a059-3b9700ebcc9d",
+      "created_at": "2026-12-23T22:34:54.038117804+00:00",
+      "description": "Full length traversals are unnecessary for decisions involving the first two cons cells. Keep shared counts, mutable builders and computed receivers on the normal path. Swap branches only while matching a negated head guard, require an immediate access to index zero on the same local, and keep the fallback lazy. The Plug credential parser now binds [header] in one step.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "8fb0a6acde7ac5489e3135fb336165551d706497"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Use list patterns for small length tests and negated guards on immutable locals",
+      "updated_at": "2026-12-23T22:34:54.038117804+00:00"
     },
     "f14f5800-f9a4-452a-bae0-a21d7bbaa2c1": {
       "author": "Codex",
