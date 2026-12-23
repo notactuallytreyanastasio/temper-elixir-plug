@@ -14,11 +14,37 @@ ARCHIVES = ("mime-2.0.6", "plug-1.18.1", "plug_crypto-2.1.1", "telemetry-1.3.0")
 
 
 def check(cache, root):
-    project = root / "middleware"
-    source = Path(__file__).parent / "temper.out/elixir/middleware"
-    for name in ("lib", "test"):
-        shutil.copytree(source / name, project / name)
-    shutil.copyfile(source / "mix.exs", project / "mix.exs")
+    fixture = root / "fixture"
+    shutil.copytree(Path(__file__).parent / "src", fixture / "src")
+    (fixture / "src/elixir.package.json").write_text("""{
+      "description": "Local installation test",
+      "licenses": ["LicenseRef-LocalTest"],
+      "links": {"Test": "https://example.invalid"}
+    }""")
+    subprocess.run(
+        [os.environ.get("TEMPER", "temper"), "build", "-w", fixture, "-b", "elixir"],
+        check=True, timeout=240,
+    )
+    project = fixture / "temper.out/elixir/middleware"
+    consumer = root / "consumer"
+    consumer.mkdir()
+    (consumer / "mix.exs").write_text("""defmodule RegistryConsumer do
+  use Mix.Project
+
+  def project do
+    [app: :registry_consumer, version: "0.1.0", deps: [{:temper_middleware, "0.0.0"}]]
+  end
+end
+""")
+    (consumer / "check.exs").write_text("""alias Temper.Plug.Conn
+true = File.exists?("deps/temper_middleware/LICENSE-PLUG")
+true = Process.whereis(Temper.Plug.Upload) |> is_pid()
+conn = Plug.Test.conn(:get, "/?label=hello+world") |> Conn.fetch_query_params()
+%{"label" => label} = conn.query_params
+sent = Conn.send_resp(conn, 200, label)
+{200, _, "hello world"} = Plug.Test.sent_resp(sent)
+IO.puts("Hex consumer served the decoded query")
+""")
 
     registry = root / "public"
     tarballs = registry / "tarballs"
@@ -50,9 +76,12 @@ def check(cache, root):
         HEX_HTTP_CONCURRENCY="1",
     )
 
-    def mix(*args):
-        subprocess.run(["mix", *args], cwd=project, env=env, check=True, timeout=240)
+    def mix(*args, cwd=project):
+        subprocess.run(["mix", *args], cwd=cwd, env=env, check=True, timeout=240)
 
+    mix("hex.build")
+    package_name = "temper_middleware-0.0.0.tar"
+    shutil.move(project / package_name, tarballs / package_name)
     key = root / "registry.pem"
     subprocess.run(["openssl", "genrsa", "-out", key, "2048"], check=True, timeout=30)
     mix("hex.registry", "build", registry, "--name", "hexpm", "--private-key", key)
@@ -73,17 +102,21 @@ def check(cache, root):
         thread.start()
         try:
             mix("hex.repo", "set", "hexpm", "--url", url, "--public-key", registry / "public_key")
+            mix("deps.get", cwd=consumer)
             mix("deps.get")
         finally:
             server.shutdown()
             thread.join()
 
-    missing = {f"/tarballs/{package}.tar" for package in ARCHIVES} - fetched
+    expected = {f"/tarballs/{package}.tar" for package in ARCHIVES}
+    missing = (expected | {f"/tarballs/{package_name}"}) - fetched
     if missing:
         raise RuntimeError(f"Missing registry downloads: {sorted(missing)}")
     env["HEX_OFFLINE"] = "1"
     mix("deps.get", "--check-locked")
     mix("test", "--warnings-as-errors")
+    mix("deps.get", "--check-locked", cwd=consumer)
+    mix("run", "check.exs", cwd=consumer)
 
 
 if __name__ == "__main__":

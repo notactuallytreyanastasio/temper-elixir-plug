@@ -349,21 +349,26 @@ consumer, use `./mix_smoke.sh` without arguments.
 
 ### Signed Hex registry
 
-[The registry check](hex_registry.py) copies the generated host project's
-`mix.exs`, `lib` and `test` into a clean directory. Python 3 serves a
+[The registry check](hex_registry.py) builds a temporary copy of the Temper
+source with [test package metadata](../../README.md#hex-packages). It runs
+`mix hex.build` to produce a local `temper_middleware` archive. Python 3 serves a
 temporary Hex registry on loopback. OpenSSL generates a disposable signing
 key. Mix uses separate configuration and cache directories with the installed
 Hex archive. The check requires downloads of Plug 1.18.1, Plug.Crypto 2.1.1,
 Telemetry 1.3.0 and MIME 2.0.6. It then stops the server and runs
 `mix deps.get --check-locked` and `mix test --warnings-as-errors` offline.
-The generated project declares all four dependencies directly.
+The generated project declares all four dependencies directly. A fresh
+consumer declares only `temper_middleware`. It installs the archive from
+the registry and resolves its transitive dependencies. Offline, it checks
+the bundled Plug notice, starts the upload service, parses a query and
+serves a response through the generated connection functions.
 
 Telemetry's Hex package selects Rebar3 even though its unpacked source
 tree also supports Mix. For offline runs cache the
 [Rebar3 executable](https://builds.hex.pm/installs/1.15.0-rc.0/rebar3-3.22.0)
-as `rebar3-3.22.0`. The verifier checks the digest before use. This check
-covers dependency resolution for the generated project. Packaging it for
-other Hex consumers remains a separate release check.
+as `rebar3-3.22.0`. The verifier checks the digest before use. The registry,
+its signing key and the synthetic metadata exist only in the temporary
+test directory. The check never publishes a package.
 
 ## Upstream tests
 
