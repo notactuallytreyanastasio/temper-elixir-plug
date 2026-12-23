@@ -89,7 +89,16 @@ have no upstream counterpart and are excluded from the 60 comparisons.
 - `Temper.Middleware`
 - `Temper.Middleware.AdapterAdvanced`
 - `Temper.Middleware.AdapterRejected`
+- `Temper.Middleware.Anniversary`
 - `Temper.Middleware.ChunkAccepted`
 - `Temper.Middleware.ChunkFailed`
 - `Temper.Middleware.ChunkUpdated`
 - `Temper.Middleware.PairDecoder`
+- `Temper.Middleware.Profile`
+- `Temper.Middleware.ProfileJsonAdapter`
+- `Temper.Middleware.Subscription`
+- `Temper.Middleware.SubscriptionJsonAdapter`
+- `Temper.Middleware.UploadMeasure`
+- `Temper.Middleware.UploadWindow`
+- `Temper.Middleware.VersionedProfile`
+- `Temper.Middleware.VersionedProfileJsonAdapter`

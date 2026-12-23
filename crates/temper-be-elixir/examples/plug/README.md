@@ -451,7 +451,7 @@ retain their own source paths and line positions.
   `elixirc --no-docs --no-debug-info`.
 
 [The checker](package_beam.exs) rejects unstable files, including the
-seven extra generated modules. It checks the 362 upstream public exports
+sixteen extra generated modules. It checks the 362 upstream public exports
 and compares the matrix with the committed version. Review any change
 under the pinned CI toolchain before appending `--write` to the command
 and inspecting the resulting Git diff.
