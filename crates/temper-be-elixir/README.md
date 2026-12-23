@@ -2411,16 +2411,37 @@ next = write.(current, result)
 temper_callback_3_write_next(state, next, temper_wrap((index + 1), 32), count, produce, failed, write)
 ```
 
-This specialization handles a single stateful callback parameter on a
-pure module function. An inline producer has one call site. For a named
-producer, every use must pass it to the same parameter. Two separate
-calls can reuse the same private helper and observe each other's writes
-through a shared builder. The receiving functions may invoke it or forward it
-through other proven module functions, including recursive calls. The
-compiler declines this specialization for callbacks that escape, two
-stateful inputs to one call, optional or bubbling wrappers, and bodies
-with unrelated function calls. Existing private callback handling still
-applies independently.
+Each call can supply a different set of stateful callbacks. The compiler
+tracks their parameter positions through forwarding and recursion. An
+inline producer has one call site. For a named producer, every use must
+pass it to the same parameter. A retry can reuse the producer even if
+another callback changes from stateful to plain.
+
+The [request ID test](examples/plug/src/middleware.test.temper) records
+`size log assign put` in one string. Its four callbacks share a mutable
+local. The generated test helper forwards the size callback to a private
+selector and carries each update to the next operation.
+
+```elixir
+defp temper_callback_3_5_6_7_trace_request(state, conn, values, assignment, byte_length, generate, log, assign, put) do
+  {id, state} = temper_callback_1_request_id(state, values, byte_length, generate)
+  {_, state} = log.(id, state)
+  {updated, state} = if is_nil(assignment) do
+    {conn, state}
+  else
+    assign.(conn, assignment, id, state)
+  end
+  put.(updated, id, state)
+end
+```
+
+The [public function](examples/plug/README.md#request-ids) keeps native
+callback arities. The compiler can also specialize functions reading an
+immutable list’s length or elements and calling ordinary stateless public
+functions. It declines this specialization for escaping callbacks,
+optional or bubbling wrappers, and unproved calls. Named scalar captures
+must be initialized and used only by callbacks with a closed calling
+convention. Existing private callback handling still applies independently.
 
 ### Recovering from a failed callback
 

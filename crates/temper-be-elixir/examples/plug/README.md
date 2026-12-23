@@ -259,7 +259,7 @@ It checks SHA-256 digests of nine Hex archives, Rebar3 and the upstream
 source archive, runs a [registry check](#signed-hex-registry),
 compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
-loads the compiled middleware application and runs its 194 generated tests
+loads the compiled middleware application and runs its 196 generated tests
 plus five [connected order client checks](order_client_cases.exs),
 eight [response delivery checks](order_delivery_cases.exs),
 two [idempotency key checks](key_policy_cases.exs),
@@ -283,7 +283,7 @@ two [saved search checks](search_pipeline_cases.exs),
 five [mounted application checks](mounted_pipeline_cases.exs),
 six [static file checks](static_pipeline_cases.exs),
 eight [range and validator checks](static_range_cases.exs),
-two [request correlation checks](correlation_pipeline_cases.exs),
+three [request correlation checks](correlation_pipeline_cases.exs),
 three [form workflows](form_pipeline_cases.exs),
 nine [error pipeline checks](error_pipeline_cases.exs),
 six [lazy stream checks](stream_pipeline_cases.exs),
@@ -313,11 +313,11 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 229 tests include the same five order client checks, eight response delivery checks, two idempotency key checks,
+status overrides for 418 and 998. Its 230 tests include the same five order client checks, eight response delivery checks, two idempotency key checks,
 three order search checks, four order form checks, one order submission check, eight order state checks, two generated conditional order tests, four generated chunk sequencing tests, two generated response counter tests, one generated job transition test, four attachment lifecycle checks, nine job actor checks, nine TLS and credential checks, two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
-four route pipeline checks, five catalog checks, two saved search checks, five mounted application checks, fourteen static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, two cookie store checks, three session commit checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
+four route pipeline checks, five catalog checks, two saved search checks, five mounted application checks, fourteen static file checks, three form workflows, three correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, two cookie store checks, three session commit checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, twenty-two Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
@@ -2317,6 +2317,12 @@ a 20-byte Unicode ID, a short first value followed by a valid one and a
 200-byte first value followed by another valid one. Each consumer runs
 48 comparisons against Plug 1.18.1 across those inputs and six outcomes.
 
+Twelve more cases combine unsent and sent connections with six assignment
+keys. Both `nil` and `false` skip assignment. An atom can replace an existing
+value or create an entry. Invalid keys raise before the response header
+write, including on a sent connection. Every failure leaves the selected
+request ID in Logger metadata.
+
 | Endpoint | Events in order | Adapter response |
 | --- | --- | --- |
 | GET | start, stop, sent | 200 with body |
@@ -3911,7 +3917,7 @@ default to `true` when Plug's configuration is absent.
 | Plug.Router.Utils | splitPath, routeSegment, routeHost | Build hygienic patterns, suffix guards and bindings, decode URI components and normalize methods |
 | Plug.run/2,3 | runSteps | Resolve function or module callbacks, check returned connections and log halts |
 | Plug.forward/4 | forwardPath | Scope the path and script fields, dispatch to a module or named function, then restore both fields |
-| Plug.RequestId | requestId | Measure wire bytes, generate missing IDs, log metadata and update the connection |
+| Plug.RequestId | requestId, traceRequest | Measure wire bytes, generate missing IDs, log metadata and update the connection |
 | Plug.BasicAuth | basicAccess, basicChallenge, basicCredentials, basicHeader | Read options and headers, run Base64 codecs, call Plug.Crypto and update the connection |
 | Plug.SSL | sslExcluded, secureRequest, hstsHeader, redirectLocation, sslMissingOption, sslSessionDefaults, sslCiphers | Resolve options, invoke providers, log and send responses through the generated connection module |
 | Plug.RewriteOn | rewriteOn, rewriteHeader, rewriteScheme | Resolve rule options, read headers, parse addresses and ports, and update native fields |
@@ -4781,6 +4787,30 @@ def request_id(values, byte_length, generate) do
 end
 ```
 
+The `request_id` manifest now names `traceRequest` as its function.
+It accepts an opaque connection and a nullable key. The compiler checks
+the key and connection types against the assignment callback and verifies
+the other callbacks’ argument and result types. The selector remains
+available independently as `request_id/3`.
+
+```temper
+  let id = requestId(values, byteLength, generate);
+  log(id);
+  let updated = if (assignment == null) { conn } else { assign(conn, assignment, id) };
+  put(updated, id)
+```
+
+The generated Elixir uses the updated connection for the final write.
+
+```elixir
+def trace_request(conn, values, assignment, byte_length, generate, log, assign, put) do
+  id = request_id(values, byte_length, generate)
+  log.(id)
+  updated = if(is_nil(assignment), do: conn, else: assign.(conn, assignment, id))
+  put.(updated, id)
+end
+```
+
 The [host binding](../../src/request_id.ex) supplies `&byte_size/1` and
 a lazy generator. It packs 64 bits of system time, a 24-bit process hash
 and a 32-bit VM counter into a URL-safe Base64 string. IDs generated by
@@ -4790,7 +4820,7 @@ optional assignment and Logger metadata. Metadata is written before
 the response header, including when the connection has already sent
 its response.
 
-The upstream runner checks that the BEAM calls the Temper selector
+The upstream runner checks that the BEAM calls the Temper policy
 and the generated connection helpers for header lookup, assignment
 and response insertion.
 

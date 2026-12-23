@@ -3540,6 +3540,16 @@
       "to_change_id": "868a1118-66aa-4c16-9eb9-7f90988bcff8",
       "weight": 1.0
     },
+    "48ee38bf5310e3c830c0": {
+      "author": "Codex",
+      "created_at": "2026-12-23T22:57:28.848895472+00:00",
+      "edge_id": "48ee38bf5310e3c830c0",
+      "edge_type": "leads_to",
+      "from_change_id": "70f2243b-d173-4767-b5c9-d6ef61d69296",
+      "rationale": "Verify the broader language suite after the Plug integration runs.",
+      "to_change_id": "ca56fe7e-307e-4c8c-845d-0355bfe8fb40",
+      "weight": 1.0
+    },
     "48efe857102884ea2c72": {
       "author": "Codex",
       "created_at": "2026-12-20T19:44:04.238528543+00:00",
@@ -4018,6 +4028,16 @@
       "from_change_id": "8a967e40-3a69-4c7c-ab98-75af44653bd6",
       "rationale": "Extend black-box coverage to the filesystem and caching",
       "to_change_id": "e11ebe9e-53bb-441a-89e5-a8bc1dbdfafe",
+      "weight": 1.0
+    },
+    "5327a380438bdf3a2d81": {
+      "author": "Codex",
+      "created_at": "2026-12-23T22:54:00.723485807+00:00",
+      "edge_id": "5327a380438bdf3a2d81",
+      "edge_type": "leads_to",
+      "from_change_id": "1241d8b3-6df3-4ec2-927b-4820e1c1d34d",
+      "rationale": "Compare both successful delivery and failure boundaries to Plug 1.18.1 in both connection profiles.",
+      "to_change_id": "70f2243b-d173-4767-b5c9-d6ef61d69296",
       "weight": 1.0
     },
     "53477f690640ce79a852": {
@@ -8110,6 +8130,16 @@
       "to_change_id": "4d776e98-fe87-4dc3-a212-44ee35718075",
       "weight": 1.0
     },
+    "a87efd4f48e861d53465": {
+      "author": "Codex",
+      "created_at": "2026-12-23T22:49:07.719525723+00:00",
+      "edge_id": "a87efd4f48e861d53465",
+      "edge_type": "leads_to",
+      "from_change_id": "da107109-3594-4fc1-a245-5916b72ef12a",
+      "rationale": "Move further request behavior into Temper without imposing state on the Elixir pipeline.",
+      "to_change_id": "5ed1f733-dd13-4ae0-a0a3-9fedf9e4bcf3",
+      "weight": 1.0
+    },
     "a8bdb072f4f0856286c4": {
       "author": "Codex",
       "created_at": "2026-12-20T13:33:59.961511+00:00",
@@ -10980,6 +11010,16 @@
       "to_change_id": "83fda7cd-c6f3-404d-b63c-62310e5c10f2",
       "weight": 1.0
     },
+    "e5cfb05deb6d2fd68d20": {
+      "author": "Codex",
+      "created_at": "2026-12-23T22:49:08.382536447+00:00",
+      "edge_id": "e5cfb05deb6d2fd68d20",
+      "edge_type": "leads_to",
+      "from_change_id": "5ed1f733-dd13-4ae0-a0a3-9fedf9e4bcf3",
+      "rationale": "Use the same policy from generated tests with a captured trace and from the stateless Plug host.",
+      "to_change_id": "1241d8b3-6df3-4ec2-927b-4820e1c1d34d",
+      "weight": 1.0
+    },
     "e610d2ee6d3283940f47": {
       "author": "Codex",
       "created_at": "2026-12-21T00:21:27.276278291+00:00",
@@ -13228,6 +13268,20 @@
       "status": "completed",
       "title": "Generalize explicit sequencing for outer assignments in value blocks",
       "updated_at": "2026-12-20T10:35:20.434976632+00:00"
+    },
+    "1241d8b3-6df3-4ec2-927b-4820e1c1d34d": {
+      "author": "Codex",
+      "change_id": "1241d8b3-6df3-4ec2-927b-4820e1c1d34d",
+      "created_at": "2026-12-23T22:49:08.028841556+00:00",
+      "description": "The public policy chooses the ID, logs it, optionally updates the connection and writes the header. The host maps disabled assignment to nil and supplies byte length, generation, Logger and connection operations. Missing and duplicate headers and failure order are observable. Request ID bindings now name traceRequest and the compiler verifies unbounded independent connection and assignment key types.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "c1b9130556dafa2411a048e002b3401fd24d890f"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Keep request ID side effect ordering in the typed Temper policy",
+      "updated_at": "2026-12-23T22:49:08.028841556+00:00"
     },
     "1263f8db-0f21-4ccf-baca-d8eded2bb6f9": {
       "author": "Codex",
@@ -18279,6 +18333,20 @@
       "title": "Connected specs matched both connection structs and live header updates",
       "updated_at": "2026-12-21T03:09:05.641141048+00:00"
     },
+    "5ed1f733-dd13-4ae0-a0a3-9fedf9e4bcf3": {
+      "author": "Codex",
+      "change_id": "5ed1f733-dd13-4ae0-a0a3-9fedf9e4bcf3",
+      "created_at": "2026-12-23T22:49:07.450347525+00:00",
+      "description": "Request tracing needs multiple effects on one mutable value. Track selected arguments through forwarded and recursive calls, including reordered positions. The same exported function still accepts ordinary host callbacks. Specialized calls pass the latest state through all closed producers. Only named direct arguments can share scalar cells here. Reject escapes and mixed uses that cannot agree on one calling convention.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "36259776e479f87407b8d350912c94cd71d7ddab"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Select a private callback convention for each proved combination of parameters",
+      "updated_at": "2026-12-23T22:49:07.450347525+00:00"
+    },
     "5f0460f2-1d21-4732-9666-8060a686607d": {
       "author": "Codex",
       "change_id": "5f0460f2-1d21-4732-9666-8060a686607d",
@@ -19513,6 +19581,20 @@
       "status": "completed",
       "title": "Emit the twelve native test transport callbacks and extend header validation",
       "updated_at": "2026-12-20T04:42:49.487848845+00:00"
+    },
+    "70f2243b-d173-4767-b5c9-d6ef61d69296": {
+      "author": "Codex",
+      "change_id": "70f2243b-d173-4767-b5c9-d6ef61d69296",
+      "created_at": "2026-12-23T22:54:00.203065312+00:00",
+      "description": "All 196 portable tests passed on both backends. The public policy uses regular Elixir functions. The ExUnit specialization threads one scalar through byte measurement, logging, assignment and delivery. Closed, escaping, repeated and reordered callback regressions passed. Verified 212 local comparisons, 433 host and 230 native strict Mix cases, plus 565 tests and 76 doctests each on reference, generated and native builds. Twelve comparisons per Mix consumer test disabled, valid and invalid keys before and after send. BEAM verification now checks assignment as a remote capture in call/2. Escaping closures, unproven method calls and wrappers with optional parameters remain outside specialization.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "6b85e70784784e44de41d5db1b150df57a9ab6b5"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Generated request IDs retain upstream failure order and Logger metadata",
+      "updated_at": "2026-12-23T22:54:01.147056705+00:00"
     },
     "7158e6a7-cca0-4d67-9752-5075b4172e7c": {
       "author": "Codex",
@@ -25430,6 +25512,20 @@
       "status": "completed",
       "title": "Generated profile adapters passed both Cowboy replacements and the shared JSON adapter program",
       "updated_at": "2026-12-20T21:43:51.732680527+00:00"
+    },
+    "ca56fe7e-307e-4c8c-845d-0355bfe8fb40": {
+      "author": "Codex",
+      "change_id": "ca56fe7e-307e-4c8c-845d-0355bfe8fb40",
+      "created_at": "2026-12-23T22:57:28.380912902+00:00",
+      "description": "The locked conformance runner passed all 11 unit tests and 9 functional tests. The inventory recorded 91 interpreter matches, two host-specific traces and one IR case with zero deferred network tests. Formatting and strict backend Clippy passed.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "36259776e479f87407b8d350912c94cd71d7ddab"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "All 94 shared conformance expectations hold after callback specialization",
+      "updated_at": "2026-12-23T22:57:29.237854486+00:00"
     },
     "cac0751e-475f-4ef5-96ba-b487b95b588c": {
       "author": "Codex",
