@@ -36,6 +36,12 @@ defmodule ActorSystem do
       {:ok, _} -> :ok
       {:error, {:already_registered, _}} -> {:stop, :already_registered}
     end
+  rescue
+    # The registry or its tables can disappear while the worker starts.
+    Elixir.ArgumentError -> {:stop, :not_started}
+  catch
+    # Registry.register/3 links the worker to its partition.
+    :error, :noproc -> {:stop, :not_started}
   end
 
   @doc false
@@ -49,6 +55,6 @@ defmodule ActorSystem do
       [] -> :error
     end
   rescue
-    ArgumentError -> {:error, :not_started}
+    Elixir.ArgumentError -> {:error, :not_started}
   end
 end

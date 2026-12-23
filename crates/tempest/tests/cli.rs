@@ -5553,6 +5553,7 @@ export class Two(public owner: Int) extends ElixirActor {
   public handle(m: Msg): Two { this }
 }
 export class ActorSystem() {}
+export class ArgumentError() {}
 export class Supervisor() {}
 export class DynamicSupervisor() {}
 export class Registry() {}
@@ -5560,6 +5561,8 @@ export class Process() {}
 "#;
     let check = r#"
 alias Temper.A.{ActorSystemRuntime, One, Two, Read}
+{:error, :not_started} = One.Actor.lookup("shared")
+{:error, :not_started} = GenServer.start(One.Actor, {"shared", make_ref(), One.new(1)})
 {:ok, system} = ActorSystemRuntime.start_link()
 {:ok, first} = One.Actor.start_named("shared", One.new(1))
 :error = Two.Actor.lookup("shared")
