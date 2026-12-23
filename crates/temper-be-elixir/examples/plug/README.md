@@ -269,7 +269,7 @@ one [order submission check](order_submission_cases.exs),
 eight [order state checks](order_book_cases.exs),
 two [generated conditional order tests](order_client/conditions.test.temper),
 four [generated chunk sequencing tests](order_client/exports.test.temper),
-one [generated response counter test](order_client/responses.test.temper),
+two [generated response counter tests](order_client/responses.test.temper),
 one [generated job transition test](order_client/jobs.test.temper),
 four [attachment lifecycle checks](order_attachment_cases.exs),
 nine [job actor checks](order_actor_cases.exs),
@@ -313,8 +313,8 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 227 tests include the same five order client checks, eight response delivery checks, one idempotency key check,
-three order search checks, four order form checks, one order submission check, eight order state checks, two generated conditional order tests, four generated chunk sequencing tests, one generated response counter test, one generated job transition test, four attachment lifecycle checks, nine job actor checks, nine TLS and credential checks, two request pipeline checks,
+status overrides for 418 and 998. Its 228 tests include the same five order client checks, eight response delivery checks, one idempotency key check,
+three order search checks, four order form checks, one order submission check, eight order state checks, two generated conditional order tests, four generated chunk sequencing tests, two generated response counter tests, one generated job transition test, four attachment lifecycle checks, nine job actor checks, nine TLS and credential checks, two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
 four route pipeline checks, five catalog checks, two saved search checks, five mounted application checks, fourteen static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, two cookie store checks, three session commit checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
@@ -3175,14 +3175,17 @@ Each passes only its own most recent snapshot to `Orders.record_response/2`.
 After every response the test checks the request count, error count and
 current consecutive error count against that client's status history.
 The [outcomes module](order_client/outcomes/main.temper) owns the current
-streak. After each request the test compares its live value with the returned
-count and checks that the root's imported copy is still zero. A new run
-starts at zero even while earlier snapshots are still in use.
+streak. The [history module](order_client/history/main.temper) imports
+the initial streak and tracks the longest run seen by that client.
+Each update must leave the previous snapshot available for reading. A
+fresh run starts at zero even while earlier snapshots are still in use.
 
-Both Mix consumers also run the [Temper test](order_client/responses.test.temper)
-compiled alongside the client. It sends status codes 399, 400, 503 and 204
-through the counter. It expects consecutive error counts of 0, 1, 2 and 0,
-with two errors across four responses.
+Both Mix consumers also run the [Temper tests](order_client/responses.test.temper)
+compiled alongside the client. Status codes 399, 400, 503 and 204 produce
+streaks of 0, 1, 2 and 0. The second test starts with a peak of two,
+raises it to three, then checks that a successful response resets only
+the current streak. The original value imported by the test and the
+copy held by History both stay at zero.
 
 #### Conditional order edits
 

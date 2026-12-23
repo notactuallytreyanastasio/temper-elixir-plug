@@ -411,11 +411,38 @@ root can all use the same variable name. Stateful calls receive and return
 the current map. Root functions and ordered ExUnit tests can read the
 snapshot after the owner changes.
 
-This supports direct imports into the library root from directory modules
-with scalar literal state. Intermediate modules calling stateful dependencies,
-arbitrary initializer assignments and stateful calls into separately
-compiled libraries remain open. The [order response client](examples/plug/order_client/responses.temper)
-uses both the original error streak and its changing value.
+Directory modules can also forward stateful functions through other
+modules. For example, the [order response client](examples/plug/order_client/responses.temper)
+calls [History](examples/plug/order_client/history/main.temper), which
+calls [Outcomes](examples/plug/order_client/outcomes/main.temper).
+History stores the starting streak and maintains the longest run of
+errors. Outcomes owns the current streak.
+
+The compiler propagates each function's reads and writes across the
+import chain. An initializer that reads or changes an earlier module's
+state receives the accumulated map. An independent owner can still
+initialize itself. The generated order client starts both in this order.
+
+```elixir
+def temper_main() do
+  state = %{}
+  state = Elixir.Map.merge(state, Temper.Orders.Outcomes.temper_main())
+  state = Temper.Orders.History.temper_main(state)
+  state = Map.put(state, :responses, 0)
+  state = Map.put(state, :errors, 0)
+  state
+end
+```
+
+An imported scalar keeps its value at the point of import. If an
+intermediate initializer increments a shared counter from zero to one,
+that module can retain zero while a later root import captures one.
+Calling through either path subsequently advances the same counter.
+A test-only import takes its copy after the library finishes startup.
+Generated ExUnit setup fetches it from the initial snapshot. Later tests
+can change the live owner without changing that copy or rerunning startup.
+Arbitrary initializer assignments and stateful calls into separately
+compiled libraries remain open.
 
 ### Sibling libraries
 

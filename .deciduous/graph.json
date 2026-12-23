@@ -4030,6 +4030,16 @@
       "to_change_id": "585309b2-c0ad-4dae-bff9-f6a2e67893e3",
       "weight": 1.0
     },
+    "544ba15809210c1cfbf4": {
+      "author": "Codex",
+      "created_at": "2026-12-23T22:00:13.099414064+00:00",
+      "edge_id": "544ba15809210c1cfbf4",
+      "edge_type": "leads_to",
+      "from_change_id": "59cd523e-be84-4c5d-94ee-7fe4b537f977",
+      "rationale": "Extend the order client benchmark from direct state imports to intermediate dependencies",
+      "to_change_id": "a3a66507-46f0-49dd-a413-84d014bb84ab",
+      "weight": 1.0
+    },
     "54ece07caf21666c5ad2": {
       "author": "Codex",
       "created_at": "2026-12-20T18:30:55.517438461+00:00",
@@ -4378,6 +4388,16 @@
       "from_change_id": "ff8535e0-6393-4529-93f4-b620d9e5e812",
       "rationale": "Pinned patterns implement strict equality while preserving value order",
       "to_change_id": "9510b667-0c40-4280-96c2-8016d78321c8",
+      "weight": 1.0
+    },
+    "5b5bf782c2290d345c67": {
+      "author": "Codex",
+      "created_at": "2026-12-23T22:00:13.584258601+00:00",
+      "edge_id": "5b5bf782c2290d345c67",
+      "edge_type": "leads_to",
+      "from_change_id": "a3a66507-46f0-49dd-a413-84d014bb84ab",
+      "rationale": "Apply the same point-in-time import semantics to ExUnit setup",
+      "to_change_id": "8eba351c-f6b4-4a5f-8702-f556e5a59922",
       "weight": 1.0
     },
     "5c38cbcf9ccb50752a7f": {
@@ -9688,6 +9708,16 @@
       "from_change_id": "aaf13f8f-ee48-4593-a853-93a7090ce681",
       "rationale": "Constrain native entry points and keep host dependencies explicit",
       "to_change_id": "e1d3f0c7-597a-4029-a9c5-9b8634a8f478",
+      "weight": 1.0
+    },
+    "cedfcda3f9f84d357836": {
+      "author": "Codex",
+      "created_at": "2026-12-23T22:02:16.778046498+00:00",
+      "edge_id": "cedfcda3f9f84d357836",
+      "edge_type": "leads_to",
+      "from_change_id": "8eba351c-f6b4-4a5f-8702-f556e5a59922",
+      "rationale": "Run the generated suite and verify copies and live values against immutable snapshots",
+      "to_change_id": "80d336c4-d630-464a-be84-70786e0cc6c1",
       "weight": 1.0
     },
     "cf597218a4a366ef7c58": {
@@ -20326,6 +20356,20 @@
       "title": "Ordered deployment tags agree across 144 HTTP requests",
       "updated_at": "2026-12-20T22:10:24.084062733+00:00"
     },
+    "80d336c4-d630-464a-be84-70786e0cc6c1": {
+      "author": "Codex",
+      "change_id": "80d336c4-d630-464a-be84-70786e0cc6c1",
+      "created_at": "2026-12-23T22:02:16.215295690+00:00",
+      "description": "The counter, gate, service and root trace matched the interpreter including distinct startup snapshots, alternating direct and forwarded writes, ordered tests and repeated runs. All 21 import and module-state CLI checks passed, followed by four targeted checks for test imports and startup. The order example passed all nine interpreter cases, 22 isolated cases per profile and 427 host and 228 native Mix tests. Two independent client histories retained their peaks over 26 responses. The documentation snippet matched both fresh builds. Clippy passed with warnings denied.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "834090d6414abc436481dc8e4440073ffb8f5771"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Intermediate counter updates and test snapshots agree across both Plug consumers",
+      "updated_at": "2026-12-23T22:02:17.102750057+00:00"
+    },
     "80d43c73-5b63-4742-9a03-a2be8834c064": {
       "author": "Codex",
       "change_id": "80d43c73-5b63-4742-9a03-a2be8834c064",
@@ -21283,6 +21327,20 @@
       "status": "completed",
       "title": "Plug upload collection survives cancellation of the tracking actor in both profiles",
       "updated_at": "2026-12-23T21:33:11.755531050+00:00"
+    },
+    "8eba351c-f6b4-4a5f-8702-f556e5a59922": {
+      "author": "Codex",
+      "change_id": "8eba351c-f6b4-4a5f-8702-f556e5a59922",
+      "created_at": "2026-12-23T22:00:13.343542049+00:00",
+      "description": "A test can import a scalar from a directory module after the library initializer has changed it. Include the owner key in the initial ExUnit snapshot and copy the value into a separate test slot. Ordered tests can then advance the live owner while the copy remains stable.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "834090d6414abc436481dc8e4440073ffb8f5771"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Capture a test-only imported value after library startup without replaying side effects",
+      "updated_at": "2026-12-23T22:00:13.343542049+00:00"
     },
     "8ece1b34-9b34-47bb-9886-772e60db8f78": {
       "author": "Codex",
@@ -22734,6 +22792,20 @@
       "status": "completed",
       "title": "Use readable receiver names and lexical Elixir aliases",
       "updated_at": "2026-12-19T21:00:03.357054952+00:00"
+    },
+    "a3a66507-46f0-49dd-a413-84d014bb84ab": {
+      "author": "Codex",
+      "change_id": "a3a66507-46f0-49dd-a413-84d014bb84ab",
+      "created_at": "2026-12-23T22:00:12.879845683+00:00",
+      "description": "The interpreter allowed a counter owner, gate and forwarding service to share updates, but the backend rejected the import. Propagate reads and writes through all supported callers, key imported copies by module, and pass the accumulated state only into initializers using earlier owners. Independent modules retain the existing startup API. Separate compiled libraries and arbitrary initializer assignments remain outside this change.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "3d40404f7ac0f6b27abd0a05b9cf74195142fade"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Pass the accumulated scalar snapshot through intermediate directory initializers",
+      "updated_at": "2026-12-23T22:00:12.879845683+00:00"
     },
     "a3d48476-0737-41f4-befc-0c03e39b793e": {
       "author": "Codex",
