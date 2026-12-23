@@ -259,7 +259,7 @@ It checks SHA-256 digests of nine Hex archives, Rebar3 and the upstream
 source archive, runs a [registry check](#signed-hex-registry),
 compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
-loads the compiled middleware application and runs its 197 generated tests
+loads the compiled middleware application and runs its 198 generated tests
 plus five [connected order client checks](order_client_cases.exs),
 eight [response delivery checks](order_delivery_cases.exs),
 two [idempotency key checks](key_policy_cases.exs),
@@ -449,7 +449,7 @@ still run concurrently.
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
 Each target runs the same 565 tests and 76 doctests. These are separate
-from the 213 local comparisons.
+from the 214 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
 `Plug.Conn.Query.decode_pair/2` directly. The
@@ -3936,7 +3936,7 @@ default to `true` when Plug's configuration is absent.
 | Plug.MethodOverride | methodOverride | Extract a binary _method from fetched body parameters |
 | Plug.Conn.register_before_send | registerBeforeSend | Prepend a unary callback to the private list |
 | Plug.Conn callback phase | sendResponse, runCallbacks, responseStateError | Reduce over the connection and check the final state before delivery |
-| Plug.Conn.put_resp_cookie/3,4 and delete_resp_cookie/2,3 | cookieOptions | Check state, sign or encrypt via Plug.Crypto and update the connection |
+| Plug.Conn.put_resp_cookie/3,4 and delete_resp_cookie/2,3 | cookieWire, cookieOptions | Select and validate the write in Temper, invoke Plug.Crypto when selected and update the connection |
 | Plug.Conn session operations | setEntry, removeEntry, storeSession, sessionAction | Normalize keys, fetch once, check connection state and retain opaque values |
 | Plug.Session.Store.get/1 | resolveStore | Convert configuration atoms to names and expand shorthand under Plug.Session |
 | Plug.Session.COOKIE | readStoredCookie, writeStoredCookie | Authenticate profiles in order, serialize terms and call Plug.Crypto |
@@ -6032,11 +6032,30 @@ before passing opaque host values into generated code.
   `cookieOptions` function. On HTTPS it starts with a secure default.
   Later options win, including explicit `secure: false`. Deletion forces
   epoch expiry and zero age after all caller options. The
-  [binding](../../src/response_cookie.ex) handles Plug.Crypto and keeps
-  the original term visible to callers on fetched connections. Local
-  tests compare 512 writes and deletions across schemes, states and
-  options. Signed and encrypted values are read in both directions
-  between Plug and generated code.
+  [binding](../../src/response_cookie.ex) keeps the original term visible
+  on fetched connections. The `wire` field selects the exported
+  [cookieWire](src/cookies.temper) policy. Omitting it retains the old
+  inline implementation for existing manifests.
+
+  The binding pops the first sign and encrypt flags and rejects malformed
+  flags with Plug’s `CaseClauseError`. The compiler checks three required
+  Boolean inputs, three zero-argument producers returning the same
+  unconstrained type `T`, and one `(String) → T` error callback. Temper
+  selects exactly one operation before the connection state check.
+
+  | Sign | Encrypt | Result |
+  | --- | --- | --- |
+  | No | No | Pass binary bytes through unchanged or reject a nonbinary value |
+  | Yes | No | Sign the original term with Plug.Crypto |
+  | No | Yes | Encrypt the original term with Plug.Crypto |
+  | Yes | Yes | Reject the conflicting options before any codec runs |
+
+  Local tests compare 512 writes and deletions across schemes, states
+  and options. The [flag tests](compare.exs) also cover repeated keys,
+  malformed flags, non-UTF-8 bytes and errors after a response was sent.
+  Signed and encrypted values are read in both directions between Plug
+  and generated code. The [upstream runner](upstream.exs) checks the
+  compiled connection imports `Temper.Middleware.cookie_wire/7`.
 * `binary_map` exposes a Temper function of type
   `String → Map<String, String>` under a checked host name. The cookie
   decoder folds semicolon-separated segments into a map, retaining the
