@@ -97,7 +97,7 @@ defmodule Consumer.OrderAttachmentTest do
     end
   end
 
-  defp job({client, api, orders}, {media, body, status, reply, outcome}) do
+  defp job({client, api, orders}, {media, body, status, reply, outcome}, cancel_tracker \\ false) do
     table = Consumer.OrderQueue.new()
     observer = self()
     key = "orders/☕/#{System.unique_integer([:positive])}"
@@ -138,7 +138,17 @@ defmodule Consumer.OrderAttachmentTest do
               assert %JobStatus{phase: "ready", filename: ^name} =
                        Actor.await(Actor.request(actor, Ready.new(key, name)))
 
-              actor
+              if cancel_tracker do
+                {pid, _} = actor
+                watch = Process.monitor(pid)
+                assert :cancelled = Actor.await(Actor.cancel(actor))
+                assert_receive {:DOWN, ^watch, :process, ^pid, {:shutdown, :cancelled}}, 1000
+                assert File.regular?(path)
+                assert Process.alive?(worker)
+                nil
+              else
+                actor
+              end
             end
 
           monitor = Process.monitor(worker)
@@ -180,6 +190,12 @@ defmodule Consumer.OrderAttachmentTest do
       assert job({Temper.Plug.Test, Temper.Plug.Conn, Temper.Orders}, row) ===
                job({Plug.Test, Plug.Conn, Consumer.OrderReference}, row)
     end
+  end
+
+  test "cancelling upload status tracking leaves the queued file available exactly once" do
+    row = Enum.find(Consumer.OrderAttachments.jobs(), &match?({_, _, _, _, {:read, <<_, _::binary>>}}, &1))
+    expected = job({Plug.Test, Plug.Conn, Consumer.OrderReference}, row)
+    assert job({Temper.Plug.Test, Temper.Plug.Conn, Temper.Orders}, row, true) === expected
   end
 
   test "a previous owner cannot queue a file a second time or disclose its path" do
