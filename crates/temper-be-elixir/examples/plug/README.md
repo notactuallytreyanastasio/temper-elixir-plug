@@ -273,7 +273,7 @@ one [generated response counter test](order_client/responses.test.temper),
 one [generated job transition test](order_client/jobs.test.temper),
 four [attachment lifecycle checks](order_attachment_cases.exs),
 nine [job actor checks](order_actor_cases.exs),
-two [TLS handshake checks](ssl_handshake_cases.exs),
+five [TLS and credential checks](ssl_handshake_cases.exs),
 two [request pipeline checks](request_pipeline_cases.exs),
 six [custom parser checks](parser_chain_cases.exs),
 nine [multipart pipeline checks](upload_pipeline_cases.exs),
@@ -313,8 +313,8 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 220 tests include the same five order client checks, eight response delivery checks, one idempotency key check,
-three order search checks, four order form checks, one order submission check, eight order state checks, two generated conditional order tests, four generated chunk sequencing tests, one generated response counter test, one generated job transition test, four attachment lifecycle checks, nine job actor checks, two TLS handshake checks, two request pipeline checks,
+status overrides for 418 and 998. Its 223 tests include the same five order client checks, eight response delivery checks, one idempotency key check,
+three order search checks, four order form checks, one order submission check, eight order state checks, two generated conditional order tests, four generated chunk sequencing tests, one generated response counter test, one generated job transition test, four attachment lifecycle checks, nine job actor checks, five TLS and credential checks, two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
 four route pipeline checks, five catalog checks, two saved search checks, five mounted application checks, fourteen static file checks, three form workflows, two correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, two cookie store checks, three session commit checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
@@ -4623,14 +4623,38 @@ are not independently validated.
 ### SSL option handling
 
 The optional `configure` object on `plug_ssl` adds `configure/1` and
-declares `:ssl` in the generated Mix application. It names three exported
-Temper functions. The compiler checks their argument and return types.
+declares `:ssl` in the generated Mix application. The compiler checks the
+signature of each named Temper function.
 
 | Manifest field | Temper function | Responsibility |
 | --- | --- | --- |
 | `missing` | `sslMissingOption` | Check key and certificate presence, including SNI and certificate pairs |
 | `sessions` | `sslSessionDefaults` | Decide whether the supplied versions support session reuse and secure renegotiation options |
 | `ciphers` | `sslCiphers` | Supply the ordered cipher names for an explicitly selected Plug profile |
+| `steps` (optional) | [`runSteps`](src/callbacks.temper) | Stop on the first error while processing file options and credential pairs |
+
+The compiler verifies the ordered loop and the stop check before it
+specializes the same Temper function for both lists. Each step calls a
+private Elixir function directly. For example, this is the generated
+file traversal from `temper.out/elixir/middleware/lib/bindings.ex`.
+
+```elixir
+defp ssl_files(current, [], _), do: current
+
+defp ssl_files(current, [step | steps], app) do
+  if match?({:error, _}, current) do
+    current
+  else
+    ssl_files(ssl_file(current, step, app), steps, app)
+  end
+end
+```
+
+A manifest without `steps` keeps the Elixir reducer. A non-list
+`:certs_keys` enumerable also uses the reducer, so the caller can supply
+a lazy stream. Tests make the next entry raise if the implementation
+reads beyond the first failed file. Top-level options take precedence
+over nested pairs. Within either set the key file is checked first.
 
 The [Elixir option adapter](../../src/ssl_options.ex) preserves bare socket
 flags and explicit overrides. It resolves files relative to the supplied
@@ -4647,8 +4671,9 @@ and overrides, plus absolute paths and ordered certificate pairs.
 
 The [Mix handshake tests](ssl_handshake_cases.exs) run the options returned
 by each implementation through OTP's `:ssl.listen/2` on IPv4 loopback.
-Only the test client trusts the temporary issuer. It verifies a localhost
-certificate and sends a binary containing zero and 0xFF. The test checks
+Each test client trusts its own temporary issuer. It verifies the server
+name, checks the exact leaf certificate and sends a binary containing
+zero and 0xFF. The test checks
 the echoed bytes and compares the protocol and selected cipher suite on
 both ends with upstream Plug.
 
@@ -4657,8 +4682,11 @@ both ends with upstream Plug.
 | `:strong` or `:compatible` with a direct key and certificate | TLS 1.2 | Both profiles complete the exchange |
 | TLS 1.3 only with `:certs_keys` and explicit legacy session options | TLS 1.2 | Both peers report a protocol version alert |
 | Same listener after rejection | TLS 1.3 | The next exchange succeeds |
+| Direct PEM files and nested `:certs_keys` paths | TLS 1.2 | Both load the same leaf. Removing the certificate produces matching configuration errors |
+| Default PEM identity and an SNI entry for `orders.example.test` | TLS 1.3 | The default and tenant present distinct certificates |
+| Tenant name with only the default issuer trusted | TLS 1.3 | Both peers report an unknown CA. The next default connection succeeds |
 
-Each Mix consumer runs six successful exchanges and two rejected attempts
+Each Mix consumer runs 16 successful exchanges and four rejected attempts
 across the upstream and generated listeners. The tests check application
 data and negotiation. They leave TLS record framing to OTP.
 

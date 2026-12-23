@@ -1820,6 +1820,16 @@
       "to_change_id": "d753e975-0ecb-4e25-83fa-aa63e50a90f3",
       "weight": 1.0
     },
+    "27a36b3aaf1ccb134597": {
+      "author": "Codex",
+      "created_at": "2026-12-23T21:46:26.647093020+00:00",
+      "edge_id": "27a36b3aaf1ccb134597",
+      "edge_type": "leads_to",
+      "from_change_id": "73b8e1df-60c3-478b-b81d-bc03354fb70c",
+      "rationale": "Expand credential and SNI tests before moving the list loops into compilation",
+      "to_change_id": "6429e1f0-b4b2-4522-b27d-e31619695094",
+      "weight": 1.0
+    },
     "27a9643c7239d1e76985": {
       "author": "Codex",
       "created_at": "2026-12-21T02:36:42.885900666+00:00",
@@ -10530,6 +10540,16 @@
       "to_change_id": "5fe11884-5868-4c81-a3a8-d1e9a093a00f",
       "weight": 1.0
     },
+    "e02c75c512012d47099b": {
+      "author": "Codex",
+      "created_at": "2026-12-23T21:48:36.558900117+00:00",
+      "edge_id": "e02c75c512012d47099b",
+      "edge_type": "leads_to",
+      "from_change_id": "6429e1f0-b4b2-4522-b27d-e31619695094",
+      "rationale": "Check rejection and negotiation through the generated server options",
+      "to_change_id": "eab1b64b-715f-4364-8f1d-e113f166df64",
+      "weight": 1.0
+    },
     "e02c9467d6a326e450aa": {
       "author": "Codex",
       "created_at": "2026-12-20T15:51:44.285762731+00:00",
@@ -18364,6 +18384,20 @@
       "status": "completed",
       "title": "Compile first-match replacement and append to List.keystore only after whole-body proof",
       "updated_at": "2026-12-20T01:04:42.196631968+00:00"
+    },
+    "6429e1f0-b4b2-4522-b27d-e31619695094": {
+      "author": "Codex",
+      "change_id": "6429e1f0-b4b2-4522-b27d-e31619695094",
+      "created_at": "2026-12-23T21:46:26.426709159+00:00",
+      "description": "Bind the optional configure.steps to runSteps, checking both the generic callback signature and the ordered stop-before-invoke loop. Reuse one proof to emit direct private recursion over file keys and over certificate pairs. For lazy host enumerables keep a streaming reducer so later entries are never forced after the first error. Older manifests without steps use the same reducer. OTP retains path and PEM handling.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "4a690f1c8e34069f7556664237c50664f2f5d755"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Use the verified Temper pipeline fold for both SSL credential traversals",
+      "updated_at": "2026-12-23T21:46:26.426709159+00:00"
     },
     "6489989a-c788-4cd6-8707-862aac9bc2f0": {
       "author": "Codex",
@@ -26897,6 +26931,20 @@
       "status": "completed",
       "title": "Shared libraries reaches mutable module state after verified callback reductions",
       "updated_at": "2026-12-20T15:39:08.902504769+00:00"
+    },
+    "eab1b64b-715f-4364-8f1d-e113f166df64": {
+      "author": "Codex",
+      "change_id": "eab1b64b-715f-4364-8f1d-e113f166df64",
+      "created_at": "2026-12-23T21:48:36.140135069+00:00",
+      "description": "Both profiles passed 565 pinned Plug tests and 76 doctests each, including 35 SSL tests. All 210 local checks, 422 host and 223 native Mix tests passed. File paths in direct and nested credentials loaded the intended leaf. Alternating tenants restored the default after a failed issuer check. Missing files, malformed later entries and a lazy stream verified first-error behavior. The compiler rejected a signature-compatible traversal ignoring halt. Clippy passed with warnings denied.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "c96934f6c7a3eadea005448cffba4ce7226f3f15"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Checked credential traversal matches upstream, including first failures and SNI recovery",
+      "updated_at": "2026-12-23T21:48:36.868916821+00:00"
     },
     "eae39867-0558-4915-b021-0607acd0f339": {
       "author": "Codex",
