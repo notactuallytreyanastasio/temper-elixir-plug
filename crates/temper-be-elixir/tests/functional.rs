@@ -516,6 +516,35 @@ fn callbacks_must_have_a_closed_calling_convention() {
 }
 
 #[test]
+fn callback_aliased_by_a_default_argument_cannot_change_arity() {
+    kit::with_stack(|| {
+        // The default can copy mark into a slot called with the public ABI.
+        let source = r#"
+            class Audit {
+                public var count: Int = 0;
+                public mark(): Int { count += 1; count }
+            }
+            export let invoke(mark: fn (): Int, other: fn (): Int = mark): Int {
+                mark() + other()
+            }
+            let run(): Int {
+                let audit = new Audit();
+                invoke(fn (): Int { audit.mark() })
+            }
+            console.log(run().toString());
+        "#;
+        let case = Case::inline("defaults", "defaults/main.temper", source, vec![]);
+        let p = kit::program_for(&case, temper_be_elixir::BACKEND.rules);
+        let err =
+            temper_be_elixir::translate(&p).expect_err("a default can alias the stateful callback");
+        assert!(
+            err.contains("function literal requiring mutable state"),
+            "{err}"
+        );
+    });
+}
+
+#[test]
 fn response_hook_failure_preserves_order_and_short_circuits() {
     kit::with_stack(|| {
         let Some(elixir) = kit::tool("ELIXIR", "elixir") else {
