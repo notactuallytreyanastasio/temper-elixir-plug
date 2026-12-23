@@ -2777,10 +2777,9 @@ end"#
             Op { op, args, .. } => {
                 let name = op.info().unwrap().name;
                 if let Some(op) = name.strip_prefix("Int32.")
-                    && let Some((list, empty)) = self.list_emptiness(op, args)
+                    && let Some(test) = self.list_length_test(op, args, lines)
                 {
-                    let operator = if empty { "===" } else { "!==" };
-                    return Ok(format!("({} {operator} [])", self.eval(list, lines)?));
+                    return test;
                 }
                 // Empty? has only :ok and nil, so comparing the two values
                 // directly is equivalent to comparing their nullness.

@@ -9,13 +9,14 @@ impl Generator<'_> {
         temper_tmpl::analysis::nominal_decl(self.p, ty).is_some_and(|d| self.qname(d) == name)
     }
 
-    // BEAM lists are linked. Comparing a length with zero or one can
-    // sometimes be decided by inspecting only the outer list cell.
-    pub(super) fn list_emptiness(
+    // Inspect at most two cons cells for small bounds on immutable lists.
+    // Retain a shared length calculation when another use needs the count.
+    pub(super) fn list_length_test(
         &self,
         op: &str,
         args: temper_tmpl::Kids,
-    ) -> Option<(NodeId, bool)> {
+        lines: &mut Vec<String>,
+    ) -> Option<Code> {
         use Node::*;
         let n = &self.p.nodes;
         let [left, right] = n.list(args) else {
@@ -26,13 +27,19 @@ impl Generator<'_> {
             (Int32Lit { value }, _) => (*right, value, true),
             _ => return None,
         };
-        let empty = match (op, bound, reversed) {
-            ("eq", 0, _)
-            | ("le", 0, false)
-            | ("ge", 0, true)
-            | ("lt", 1, false)
-            | ("gt", 1, true) => true,
-            ("gt", 0, false) | ("lt", 0, true) | ("ge", 1, false) | ("le", 1, true) => false,
+        let op = match (op, reversed) {
+            ("lt", true) => "gt",
+            ("le", true) => "ge",
+            ("gt", true) => "lt",
+            ("ge", true) => "le",
+            _ => op,
+        };
+        let test: fn(String) -> String = match (op, bound) {
+            ("eq" | "le", 0) | ("lt", 1) => |xs| format!("({xs} === [])"),
+            ("gt", 0) | ("ge", 1) => |xs| format!("({xs} !== [])"),
+            ("eq", 1) => |xs| format!("match?([_], {xs})"),
+            ("gt", 1) | ("ge", 2) => |xs| format!("match?([_, _ | _], {xs})"),
+            ("le", 1) | ("lt", 2) => |xs| format!("(not match?([_, _ | _], {xs}))"),
             _ => return None,
         };
         let CallMethod {
@@ -44,15 +51,15 @@ impl Generator<'_> {
         else {
             return None;
         };
-        (matches!(
+        let eligible = matches!(
             self.qname(method).as_str(),
             "core.type List.get length()" | "core.type Listed.get length()"
         ) && n.list(args).is_empty()
             && self.core_type(n.ty(receiver), "core.type List")
             && matches!(n.get(receiver), Local { .. })
             && !self.cse.borrow().shared(length)
-            && self.cse.borrow().lookup(length).is_none())
-        .then_some((receiver, empty))
+            && self.cse.borrow().lookup(length).is_none();
+        eligible.then(|| self.eval(receiver, lines).map(test))
     }
 
     pub(super) fn split_string(

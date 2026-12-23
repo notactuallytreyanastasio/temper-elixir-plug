@@ -6740,6 +6740,19 @@ fn elixir_plug_string_and_branch_semantics() {
             )
         );
         assert!(text.contains("((only === []) and (prefixes === []))"));
+        let credentials = text
+            .split_once("def basic_credentials(")
+            .unwrap()
+            .1
+            .split_once("\n  end")
+            .unwrap()
+            .0;
+        assert!(
+            credentials.contains("match?([_], headers)")
+                && credentials.contains(r#":binary.match(decoded, ":")"#)
+                && !credentials.contains("throw("),
+            "{credentials}"
+        );
         let adapters =
             fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/bindings.ex")).unwrap();
         assert!(
@@ -12947,7 +12960,7 @@ test("empty and multibyte prefixes") {
 
 #[cfg(feature = "elixir")]
 #[test]
-fn elixir_list_length_bounds_compare_only_immutable_lists_with_empty() {
+fn elixir_list_length_bounds_inspect_only_immutable_list_prefixes() {
     let mut source = String::new();
     let mut tests = String::from("test(\"list boundaries\") {\n");
     for (i, (expr, empty)) in [
@@ -12970,19 +12983,39 @@ fn elixir_list_length_bounds_compare_only_immutable_lists_with_empty() {
         ));
         tests.push_str(&format!("assert(bound{i}([]) == {empty}); assert(bound{i}([3]) == {}); assert(bound{i}([3,4]) == {});\n", !empty,!empty));
     }
+    for (i, (expr, expected)) in [
+        ("xs.length == 1", [false, true, false, false]),
+        ("1 == xs.length", [false, true, false, false]),
+        ("xs.length > 1", [false, false, true, true]),
+        ("1 < xs.length", [false, false, true, true]),
+        ("xs.length >= 2", [false, false, true, true]),
+        ("2 <= xs.length", [false, false, true, true]),
+        ("xs.length <= 1", [true, true, false, false]),
+        ("1 >= xs.length", [true, true, false, false]),
+        ("xs.length < 2", [true, true, false, false]),
+        ("2 > xs.length", [true, true, false, false]),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        source.push_str(&format!(
+            "export let prefix{i}(xs: List<Int>): Boolean {{ {expr} }}\n"
+        ));
+        for (values, answer) in ["[]", "[1]", "[1,2]", "[1,2,3]"].into_iter().zip(expected) {
+            tests.push_str(&format!("assert(prefix{i}({values}) == {answer});\n"));
+        }
+    }
     source.push_str(
         r#"
-export let singleton(xs: List<Int>): Boolean { xs.length == 1 }
-export let longer(xs: List<Int>): Boolean { xs.length > 1 }
+export let longer(xs: List<Int>): Boolean { xs.length > 2 }
 export let invoke(get: fn (): List<Int>): Boolean { get().length == 0 }
 export let builderEmpty(xs: ListBuilder<Int>): Boolean { xs.length == 0 }
 "#,
     );
     tests.push_str(
         r#"
-  assert(singleton([1]));
-  assert(!singleton([1,2]));
-  assert(longer([1,2]));
+  assert(!longer([1,2]));
+  assert(longer([1,2,3]));
   assert(!invoke(fn (): List<Int> { [1] }));
   let xs = new ListBuilder<Int>();
   assert(builderEmpty(xs));
@@ -13001,10 +13034,9 @@ export let builderEmpty(xs: ListBuilder<Int>): Boolean { xs.length == 0 }
                 fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
             assert_eq!(text.matches("xs === []").count(), 6, "{text}");
             assert_eq!(text.matches("xs !== []").count(), 4, "{text}");
-            assert!(
-                text.contains("length(xs) === 1") && text.contains("length(xs) > 1"),
-                "{text}"
-            );
+            assert_eq!(text.matches("match?([_], xs)").count(), 2, "{text}");
+            assert_eq!(text.matches("match?([_, _ | _], xs)").count(), 8, "{text}");
+            assert!(text.contains("length(xs) > 2"), "{text}");
             assert!(text.contains("length(get.())"), "{text}");
             if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
                 let (status, out, err) =
