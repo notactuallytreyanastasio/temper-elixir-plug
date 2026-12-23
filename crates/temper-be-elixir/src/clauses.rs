@@ -24,6 +24,14 @@ pub(super) enum ListGuard {
     Singleton,
 }
 
+pub(super) struct GuardedHead {
+    pub subject: NodeId,
+    pub guard: ListGuard,
+    pub usage: HeadUse,
+    pub hit: NodeId,
+    pub miss: NodeId,
+}
+
 pub(super) enum HeadUse {
     Return,
     Invoke(NodeId),
@@ -140,9 +148,18 @@ impl Generator<'_> {
         cond: NodeId,
         then: NodeId,
         other: NodeId,
-    ) -> Option<(NodeId, ListGuard, HeadUse)> {
+    ) -> Option<GuardedHead> {
         use Node::*;
         let n = &self.p.nodes;
+        // Normalize only this pattern candidate. The generic branch
+        // emitter must still see the original condition and arm order.
+        let (cond, then, other) = match n.get(cond) {
+            Op { op, args, .. } if op.info()?.name == "Boolean.not" => {
+                let [inner] = n.list(args) else { return None };
+                (*inner, other, then)
+            }
+            _ => (cond, then, other),
+        };
         let zero = |id| matches!(n.get(id), Int32Lit { value: 0 });
         let count = |id| match n.get(id) {
             Int32Lit { value: 0 } => Some(ListGuard::Empty),
@@ -178,12 +195,12 @@ impl Generator<'_> {
             return None;
         }
         let guard = length.unwrap_or(ListGuard::Empty);
-        let nonempty = if guard == ListGuard::Singleton {
-            then
+        let (hit, miss) = if guard == ListGuard::Singleton {
+            (then, other)
         } else {
-            other
+            (other, then)
         };
-        let (stmt, rest) = n.kids(nonempty).split_first()?;
+        let (stmt, rest) = n.kids(hit).split_first()?;
         let (access, usage) = match n.get(*stmt) {
             Let {
                 local,
@@ -216,7 +233,13 @@ impl Generator<'_> {
             "core.type List.get()" | "core.type Listed.get()"
         ) && matches!(n.get(source), Local {local} if local == list)
             && matches!(n.list(args), [index] if zero(*index)))
-        .then_some((receiver, guard, usage))
+        .then_some(GuardedHead {
+            subject: receiver,
+            guard,
+            usage,
+            hit,
+            miss,
+        })
     }
 
     fn test(&self, stmt: NodeId) -> Option<(DeclId, DeclId)> {

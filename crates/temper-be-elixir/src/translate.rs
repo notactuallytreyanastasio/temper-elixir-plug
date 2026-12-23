@@ -1064,15 +1064,16 @@ end"#
         match nodes.get(id) {
             If { cond, then, els } => {
                 if let Some(other) = els
-                    && let Some((subject, guard, usage)) = self.guarded_head(cond, then, other)
+                    && let Some(clauses::GuardedHead {
+                        subject,
+                        guard,
+                        usage,
+                        hit,
+                        miss,
+                    }) = self.guarded_head(cond, then, other)
                 {
                     let list = self.eval(subject, lines)?;
                     let singleton = guard == clauses::ListGuard::Singleton;
-                    let (hit, miss) = if singleton {
-                        (then, other)
-                    } else {
-                        (other, then)
-                    };
                     let fallback = self.tail_block(miss, early_return)?;
                     let (first, selected) = match usage {
                         clauses::HeadUse::Bind(local, value) => {

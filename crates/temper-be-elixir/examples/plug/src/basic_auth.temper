@@ -20,16 +20,17 @@ export let basicChallenge(realm: String): String {
 export let basicCredentials(
   headers: List<String>, decode: fn (String): String?,
 ): Pair<String, String>? {
-  if (headers.length != 1) { return null; }
-  let header = headers[0];
-  let space = header.indexOf(" ") as StringIndex orelse header.end;
-  if (space == header.end) { return null; }
-  if (header.slice(String.begin, space) != "Basic") { return null; }
-  let decoded = decode(header.slice(header.next(space), header.end));
-  if (decoded == null) { return null; }
-  let colon = decoded.indexOf(":") as StringIndex orelse decoded.end;
-  if (colon == decoded.end) { return null; }
-  new Pair(decoded.slice(String.begin, colon), decoded.slice(decoded.next(colon), decoded.end))
+  if (headers.length != 1) { null } else {
+    let header = headers[0];
+    let space = header.indexOf(" ") as StringIndex orelse header.end;
+    if (space == header.end) { return null; }
+    if (header.slice(String.begin, space) != "Basic") { return null; }
+    let decoded = decode(header.slice(header.next(space), header.end));
+    if (decoded == null) { return null; }
+    let colon = decoded.indexOf(":") as StringIndex orelse decoded.end;
+    if (colon == decoded.end) { return null; }
+    new Pair(decoded.slice(String.begin, colon), decoded.slice(decoded.next(colon), decoded.end))
+  }
 }
 
 export let basicHeader(user: String, password: String, encode: fn (String): String): String {

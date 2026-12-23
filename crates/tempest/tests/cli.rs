@@ -6748,7 +6748,7 @@ fn elixir_plug_string_and_branch_semantics() {
             .unwrap()
             .0;
         assert!(
-            credentials.contains("match?([_], headers)")
+            credentials.contains("[header] ->")
                 && credentials.contains(r#":binary.match(decoded, ":")"#)
                 && !credentials.contains("throw("),
             "{credentials}"
@@ -12775,6 +12775,12 @@ export let applyFirst(xs: List<Int>, first: fn (Int): Int): Int {
 export let exactlyOne(xs: List<Int>, f: fn (Int): Int): Int {
   if (1 == xs.length) { f(xs[0]) } else { 17 }
 }
+export let oneOrNone(xs: List<Int>, f: fn (Int): Int): Int {
+  if (xs.length != 1) { 23 } else { f(xs[0]) }
+}
+export let orZero(xs: List<Int>): Int {
+  if (!xs.isEmpty) { xs[0] } else { 0 }
+}
 export let two(xs: List<Int>): Int {
   if (xs.length == 2) { xs[0] } else { 19 }
 }
@@ -12804,6 +12810,11 @@ test("list heads preserve fallbacks, callback names and order") {
   assert(exactlyOne([], twice) == 17);
   assert(exactlyOne([4], twice) == 8);
   assert(exactlyOne([4, 3], fn (n: Int): Int { panic() }) == 17);
+  assert(oneOrNone([], twice) == 23);
+  assert(oneOrNone([4], twice) == 8);
+  assert(oneOrNone([4, 3], fn (n: Int): Int { panic() }) == 23);
+  assert(orZero([]) == 0);
+  assert(orZero([7, 8]) == 7);
   assert(two([5]) == 19);
   assert(two([5, 6]) == 5);
   assert(useHead([], fn (n: Int): Int { panic() }) == 17);
@@ -12822,7 +12833,7 @@ test("list heads preserve fallbacks, callback names and order") {
             assert_eq!(code, 0, "{out}{err}");
             let text =
                 fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
-            assert_eq!(text.matches("case xs do").count(), 4, "{text}");
+            assert_eq!(text.matches("case xs do").count(), 6, "{text}");
             for fragment in [
                 "[first] -> f.(first)",
                 "_ -> 17",
