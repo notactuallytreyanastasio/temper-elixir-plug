@@ -175,8 +175,9 @@ Keep compiler performance and byte comparisons secondary.
    The four-library CLI regression shares updates through two branches,
    preserves imported values and runs ordered tests on both backends.
    The signed registry consumer uses generated scalar accessors across
-   installed packages. State metadata for independent compiler runs and
-   same-arity dependency changes still need coverage.
+   installed packages. The consumer rejects a stale producer with changed
+   scalar keys even at the same arity. Independent Temper compiler runs
+   and changed value types under stable keys still need coverage.
    [Error recovery](README.md#recovering-from-invalid-expressions) covers
    `semantics-broken`, `semantics-type-checked-locals` and `errors`, including
    failure after partial output and recovery from unresolved expressions.

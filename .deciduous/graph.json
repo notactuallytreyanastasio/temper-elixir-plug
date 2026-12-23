@@ -410,6 +410,16 @@
       "to_change_id": "aeb83e80-dbe8-4e0e-9598-fcbe501500c0",
       "weight": 1.0
     },
+    "078ddc2a6f817bced6ee": {
+      "author": "Codex",
+      "created_at": "2026-12-23T22:22:57.309452715+00:00",
+      "edge_id": "078ddc2a6f817bced6ee",
+      "edge_type": "leads_to",
+      "from_change_id": "707b3892-ee5f-47a6-98f8-38894ccb2153",
+      "rationale": "The offline installation case can otherwise accept a stale dependency with matching arity.",
+      "to_change_id": "9bacad05-25eb-4295-a5bf-656eee9f6e85",
+      "weight": 1.0
+    },
     "07f52c2f93500115206b": {
       "author": "Codex",
       "created_at": "2026-12-20T18:11:31.025530491+00:00",
@@ -2098,6 +2108,16 @@
       "from_change_id": "d08b1bde-b70e-4962-834c-5c86108f26f8",
       "rationale": "Verified generated Elixir with Plug.Test and both downstream consumers.",
       "to_change_id": "9db72ce3-4385-4ecb-b62e-64a458491768",
+      "weight": 1.0
+    },
+    "2d25bba54a9b1c6f6e78": {
+      "author": "Codex",
+      "created_at": "2026-12-23T22:24:56.325009115+00:00",
+      "edge_id": "2d25bba54a9b1c6f6e78",
+      "edge_type": "leads_to",
+      "from_change_id": "9bacad05-25eb-4295-a5bf-656eee9f6e85",
+      "rationale": "Validate both negative package substitutions and unchanged path and archive installs.",
+      "to_change_id": "30c0f9a2-81a1-4862-915b-741f3fc356cb",
       "weight": 1.0
     },
     "2d3074e18ba54ede7f53": {
@@ -15171,6 +15191,20 @@
       "title": "Line zero drops a source excerpt that Plug still renders",
       "updated_at": "2026-12-20T18:30:55.701098412+00:00"
     },
+    "30c0f9a2-81a1-4862-915b-741f3fc356cb": {
+      "author": "Codex",
+      "change_id": "30c0f9a2-81a1-4862-915b-741f3fc356cb",
+      "created_at": "2026-12-23T22:24:56.136385211+00:00",
+      "description": "The 94-case inventory matched after sibling state threading with zero network deferrals. After adding persisted keys, five focused CLI regressions passed, including a changed counter at unchanged arity and an obsolete stateless implementation. Neither initializer printed. The clean registry build passed 192 tests and the offline consumer. Strict Mix reruns passed 428 host and 229 native checks. Stable keys with changed types, runtime module replacement and separate Temper compilation still need work.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "8297e6631d7aea70b719c2ce53078823366e8371"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Reject stale scalar dependencies before startup and accept matching installed packages",
+      "updated_at": "2026-12-23T22:24:56.498770208+00:00"
+    },
     "30c3c7ea-90e9-4a7e-955c-df5b4eb4f746": {
       "author": "Codex",
       "change_id": "30c3c7ea-90e9-4a7e-955c-df5b4eb4f746",
@@ -22333,6 +22367,20 @@
       "status": "completed",
       "title": "Compare counter and game suites with the interpreter",
       "updated_at": "2026-12-19T22:06:18.099523169+00:00"
+    },
+    "9bacad05-25eb-4295-a5bf-656eee9f6e85": {
+      "author": "Codex",
+      "change_id": "9bacad05-25eb-4295-a5bf-656eee9f6e85",
+      "created_at": "2026-12-23T22:22:57.059365432+00:00",
+      "description": "Source arity and even generated arity can coincide after a dependency changes its internal scalar keys. Reuse the sorted workspace keys in a persisted attribute on stateful modules. Check exactly the requested export before startup, with no extra public function or per-request validation. This is a layout check, not proof of semantic or type compatibility.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "8297e6631d7aea70b719c2ce53078823366e8371"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Persist per-export scalar keys in a BEAM attribute and verify them when compiling consumers",
+      "updated_at": "2026-12-23T22:22:57.059365432+00:00"
     },
     "9bb6d942-7095-415b-b988-c7a6ca98f289": {
       "author": "Robert  Grayson",

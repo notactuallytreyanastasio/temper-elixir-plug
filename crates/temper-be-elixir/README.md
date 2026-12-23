@@ -502,9 +502,16 @@ opaque and read it through the generated accessors.
 
 The consumer checks arities before running initializers, including the
 extra state argument even when a default parameter also exposes the
-shorter arity. The generated packages can be installed separately.
-Inferring state from a separately supplied source signature and detecting
-stale packages with unchanged arities but different keys remain open.
+shorter arity. Stateful modules persist each export’s required keys in
+the BEAM attribute `:temper_state`. When Elixir compiles the consumer,
+a missing attribute or changed key list fails before either initializer
+runs, even if the arity still matches. Unrelated exports can change
+without affecting this check.
+
+The generated packages can be installed separately. The Temper driver
+still needs the producer in the same build to infer its effects. The key
+check does not cover changed value types under the same keys or hot code
+replacement after consumer compilation.
 
 ### Imported classes
 
