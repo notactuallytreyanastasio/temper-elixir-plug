@@ -731,3 +731,32 @@ test("nested query links use byte offsets and distinguish empty roots from list 
   assert(queryGroups<String>("", empty, "", bytes, link).value == "");
   assert(queryGroups<String>("π", [""], "", bytes, link).value == null);
 }
+
+test("request ID logging precedes assignment and response delivery") {
+  var events = "";
+  let size: fn (String): Int = fn (value: String): Int { events = "${events}size "; 20 };
+  let fresh: fn (): String = fn (): String { panic() };
+  let log: fn (String): Void = fn (value: String): Void { events = "${events}log "; };
+  let assign: fn (Int, String, String): Int = fn (conn: Int, key: String, value: String): Int {
+    events = "${events}assign ";
+    if (key == "trace" && value == "first") { conn + 1 } else { panic() }
+  };
+  let put: fn (Int, String): Int = fn (conn: Int, value: String): Int {
+    events = "${events}put";
+    if (value == "first") { conn * 2 } else { panic() }
+  };
+  let result = traceRequest<Int, String>(4, ["first", "ignored"], "trace", size, fresh, log, assign, put);
+  assert(result == 10);
+  assert(events == "size log assign put");
+}
+
+test("request ID generation skips assignment without a key") {
+  let size: fn (String): Int = fn (value: String): Int { panic() };
+  let fresh: fn (): String = fn (): String { "fresh" };
+  let log: fn (String): Void = fn (value: String): Void { if (value != "fresh") { panic(); } };
+  let assign: fn (Int, String, String): Int = fn (conn: Int, key: String, value: String): Int { panic() };
+  let put: fn (Int, String): Int = fn (conn: Int, value: String): Int {
+    if (value == "fresh") { conn + 1 } else { panic() }
+  };
+  assert(traceRequest<Int, String>(4, [], null, size, fresh, log, assign, put) == 5);
+}

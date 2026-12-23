@@ -3609,6 +3609,7 @@ end"#
                 | Binding::Logger { .. }
                 | Binding::Telemetry { .. }
                 | Binding::BasicAuth { .. }
+                | Binding::RequestId { .. }
                 | Binding::PlugSsl { .. }
                 | Binding::RewriteOn { .. }
                 | Binding::ModuleResolver { .. }
@@ -5639,18 +5640,29 @@ end"
                 if !module_name(connection) {
                     return Err("invalid request ID connection module".into());
                 }
-                if !matches!(sig.params, [values, size, generate]
-                    if self.core_type(*values, "core.type List")
-                    && self.p.types.args(*values) == [TypeId::STRING]
-                    && self.matches_callback(*size, &[TypeId::STRING], TypeId::INT32)
-                    && self.matches_callback(*generate, &[], TypeId::STRING)
-                    && sig.result == TypeId::STRING)
-                {
-                    return Err("expected request ID selector (List<String>, fn (String): Int, fn (): String): String".into());
+                let valid = match (self.p.decls.type_params(decl), sig.params) {
+                    ([c, k], [conn, values, assignment, size, generate, log, assign, put]) => {
+                        let key = self.p.types.non_null(*assignment);
+                        opaque(*conn, *c)
+                            && sig.result == *conn
+                            && key != *assignment
+                            && opaque(key, *k)
+                            && self.core_type(*values, "core.type List")
+                            && self.p.types.args(*values) == [TypeId::STRING]
+                            && self.matches_callback(*size, &[TypeId::STRING], TypeId::INT32)
+                            && self.matches_callback(*generate, &[], TypeId::STRING)
+                            && self.matches_callback(*log, &[TypeId::STRING], TypeId::VOID)
+                            && self.matches_callback(*assign, &[*conn, key, TypeId::STRING], *conn)
+                            && self.matches_callback(*put, &[*conn, TypeId::STRING], *conn)
+                    }
+                    _ => false,
+                };
+                if !valid {
+                    return Err("expected request ID policy with opaque connection, nullable assignment key, byte length, generation, logging, assignment and response callbacks".into());
                 }
                 let code = include_str!("request_id.ex")
                     .trim_end()
-                    .replace("Temper.Portable.request_id", &target)
+                    .replace("Temper.Portable.trace_request", &target)
                     .replace("Temper.Connection", connection);
                 return Ok(("call".into(), 2, code));
             }

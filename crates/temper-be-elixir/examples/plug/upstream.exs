@@ -777,7 +777,7 @@ defmodule Upstream do
       false = Enum.any?(rewrite_calls, fn {mod, _, _} -> mod in [Plug.RewriteOn, Plug.Conn] end)
       {_, request_id} = List.keyfind(modules, Temper.Plug.RequestId, 0)
       {:ok, {_, [imports: id_calls]}} = :beam_lib.chunks(request_id, [:imports])
-      true = {Temper.Middleware, :request_id, 3} in id_calls
+      true = {Temper.Middleware, :trace_request, 8} in id_calls
 
       for {fun, arity} <- [get_req_header: 2, assign: 3, put_resp_header: 3] do
         true = {Temper.Plug.Conn, fun, arity} in id_calls

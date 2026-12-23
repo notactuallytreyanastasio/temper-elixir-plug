@@ -138,7 +138,7 @@
   },
   {
     "kind": "request_id", "module": "Temper.Plug.RequestId",
-    "function": "requestId", "connection": "Temper.Plug.Conn"
+    "function": "traceRequest", "connection": "Temper.Plug.Conn"
   },
   {
     "kind": "plug_parsers", "module": "Temper.Plug.Parsers",

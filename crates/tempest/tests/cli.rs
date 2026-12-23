@@ -15652,7 +15652,7 @@ fn elixir_request_id_checks_callback_and_connection_ownership() {
     let middleware = include_str!("../../temper-be-elixir/examples/plug/src/middleware.temper");
     let headers = include_str!("../../temper-be-elixir/examples/plug/src/headers.temper");
     let maps = include_str!("../../temper-be-elixir/examples/plug/src/maps.temper");
-    let request = r#"{"kind":"request_id","module":"Temper.Trace","function":"requestId","connection":"Temper.Conn"}"#;
+    let request = r#"{"kind":"request_id","module":"Temper.Trace","function":"traceRequest","connection":"Temper.Conn"}"#;
     let get = r#"{"kind":"conn","module":"Temper.Conn","function":"getHeader","name":"get_req_header","inputs":["req_headers","arg"]}"#;
     let assign =
         r#"{"kind":"conn_map","module":"Temper.Conn","function":"setEntry","field":"assigns"}"#;
@@ -15687,15 +15687,32 @@ fn elixir_request_id_checks_callback_and_connection_ownership() {
                 "{selector}"
             );
             let bindings = fs::read_to_string(lib.join("bindings.ex")).unwrap();
-            assert!(
-                bindings.contains(
-                    "Temper.A.request_id(candidates, &byte_size/1, &generate_request_id/0)"
-                )
-            );
+            for fragment in [
+                "Temper.A.trace_request(",
+                "assignment || nil, &byte_size/1, &generate_request_id/0",
+                "&Temper.Conn.assign/3",
+                "&Temper.Conn.put_resp_header(&1, header, &2)",
+            ] {
+                assert!(bindings.contains(fragment), "{bindings}");
+            }
+            // The policy must keep its connection and assignment key
+            // independent even when both callbacks have the correct arity.
+            let wrong = r#"
+export let wrongKey<C, K>(
+    conn: C, values: List<String>, assignment: K?,
+    size: fn (String): Int, fresh: fn (): String, log: fn (String): Void,
+    assign: fn (C, String, String): C, put: fn (C, String): C,
+): C { conn }
+"#;
+            fs::write(root.join("wrong.temper"), wrong).unwrap();
             for (invalid, reason) in [
                 (
-                    manifest.replace("requestId", "head"),
-                    "expected request ID selector",
+                    manifest.replace("traceRequest", "wrongKey"),
+                    "expected request ID policy",
+                ),
+                (
+                    manifest.replace("traceRequest", "requestId"),
+                    "expected request ID policy",
                 ),
                 (
                     manifest.replace("Temper.Conn", "bad"),

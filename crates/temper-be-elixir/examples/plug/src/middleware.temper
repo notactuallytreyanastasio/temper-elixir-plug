@@ -86,3 +86,16 @@ export let requestId(
     if (size >= 20 && size <= 200) { first } else { generate() }
   }
 }
+
+// Logging precedes both connection updates. A failed assignment must stop
+// the response write, while a failed write must leave the log observable.
+export let traceRequest<C, K>(
+  conn: C, values: List<String>, assignment: K?,
+  byteLength: fn (String): Int, generate: fn (): String,
+  log: fn (String): Void, assign: fn (C, K, String): C, put: fn (C, String): C,
+): C {
+  let id = requestId(values, byteLength, generate);
+  log(id);
+  let updated = if (assignment == null) { conn } else { assign(conn, assignment, id) };
+  put(updated, id)
+}

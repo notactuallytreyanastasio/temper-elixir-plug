@@ -10,10 +10,12 @@ end
 @impl true
 def call(conn, {header, assignment, metadata}) do
   candidates = Temper.Connection.get_req_header(conn, header)
-  id = Temper.Portable.request_id(candidates, &byte_size/1, &generate_request_id/0)
-  Logger.metadata([{metadata, id}])
-  conn = if assignment, do: Temper.Connection.assign(conn, assignment, id), else: conn
-  Temper.Connection.put_resp_header(conn, header, id)
+  Temper.Portable.trace_request(
+    conn, candidates, assignment || nil, &byte_size/1, &generate_request_id/0,
+    fn id -> Logger.metadata([{metadata, id}]) end,
+    &Temper.Connection.assign/3,
+    &Temper.Connection.put_resp_header(&1, header, &2)
+  )
 end
 
 # Match Plug's 15-byte wire layout using the local VM's time, process and counter.
