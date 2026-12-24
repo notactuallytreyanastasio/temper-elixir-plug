@@ -85,33 +85,43 @@ fn recoverable(p: &Program, ty: TypeId) -> bool {
             ))
 }
 
-// Stop at the last ordinary write. Later expressions can share the
-// original catch. Never split a declaration from uses in a later stage.
-fn stages(p: &Program, body: NodeId, start: usize) -> Option<usize> {
+// A stage ends at a binding or a branch. Leave trailing effects in the
+// catch for the final value, and never split across an early exit.
+fn stage_end(p: &Program, stmts: &[NodeId]) -> Option<usize> {
     use Node::*;
     let n = &p.nodes;
-    let BlockValue { stmts, .. } = n.get(body) else {
-        return None;
-    };
-    let rest = &n.list(stmts)[start..];
-    let end = rest
+    let end = stmts
         .iter()
-        .rposition(|&s| matches!(n.get(s), Assign { .. }))?
-        + 1;
-    for &s in &rest[..end] {
+        .rposition(|&s| matches!(n.get(s), Assign { .. } | If { .. }))
+        .map_or(0, |i| i + 1);
+    for &s in &stmts[..end] {
         match n.get(s) {
             Let { init: Some(v), .. } | Assign { value: v, .. } if recoverable(p, n.ty(v)) => {}
             ExprStatement { .. } | SetField { .. } => {}
+            If { then, els, .. } => {
+                for arm in [Some(then), els].into_iter().flatten() {
+                    let Block { stmts } = n.get(arm) else {
+                        return None;
+                    };
+                    stage_end(p, n.list(stmts))?;
+                }
+            }
             _ => return None,
         }
     }
     Some(end)
 }
 
+fn stages(p: &Program, body: NodeId, start: usize) -> Option<usize> {
+    let Node::BlockValue { stmts, .. } = p.nodes.get(body) else {
+        return None;
+    };
+    stage_end(p, &p.nodes.list(stmts)[start..]).filter(|&end| end != 0)
+}
+
 struct Attempt {
     expr: NodeId,
     local: DeclId,
-    ty: TypeId,
     field: Option<DeclId>,
 }
 
@@ -127,12 +137,7 @@ impl Attempt {
             let failure = b.null(ty);
             b.or_else(ty, success, failure)
         };
-        Self {
-            expr,
-            local,
-            ty,
-            field,
-        }
+        Self { expr, local, field }
     }
 
     fn split(&self, b: &mut Builder) -> (NodeId, NodeId) {
@@ -146,6 +151,53 @@ impl Attempt {
         };
         (cond, value)
     }
+}
+
+// A branch that cannot fail can join its ordinary locals directly.
+// No completion flag is needed, even if the predicate can fail.
+fn total_arm(p: &Program, arm: NodeId) -> bool {
+    use Node::*;
+    p.nodes
+        .kids(arm)
+        .iter()
+        .all(|&stmt| match p.nodes.get(stmt) {
+            Assign { value, .. }
+            | Let {
+                init: Some(value), ..
+            }
+            | ExprStatement { expr: value } => crate::cse::total(p, value),
+            If { cond, then, els } => {
+                crate::cse::total(p, cond)
+                    && total_arm(p, then)
+                    && els.is_none_or(|arm| total_arm(p, arm))
+            }
+            _ => false,
+        })
+}
+
+// Both arms report completion to the same local. This keeps the remaining
+// statements and the fallback outside the branch, even for nested tests.
+fn protected_arm(
+    b: &mut Builder,
+    owner: DeclId,
+    arm: Option<NodeId>,
+    done: DeclId,
+    joins: &mut HashSet<DeclId>,
+) -> NodeId {
+    let stmts = arm
+        .map(|id| b.program().nodes.kids(id).to_vec())
+        .unwrap_or_default();
+    let end = stage_end(b.program(), &stmts).expect("validated recovery arm");
+    let success = b.bool_lit(true);
+    let mut value = b.as_nullable(success);
+    if end < stmts.len() {
+        let ty = b.nullable(TypeId::BOOLEAN);
+        let tail = b.block_value(ty, &stmts[end..], value);
+        let failure = b.null(ty);
+        value = b.or_else(ty, tail, failure);
+    }
+    let lines = emit_stages(b, owner, &stmts[..end], done, value, joins);
+    b.block(&lines)
 }
 
 // Each successful stage commits its binding before entering the next.
@@ -177,51 +229,88 @@ fn protected(
     let result = Attempt::new(b, owner, tail, "attempt");
     joins.insert(result.local);
     out.push(b.let_stmt(result.local, None));
+    out.extend(emit_stages(
+        b,
+        owner,
+        &stmts[..end],
+        result.local,
+        result.expr,
+        joins,
+    ));
+    result
+}
+
+fn emit_stages(
+    b: &mut Builder,
+    owner: DeclId,
+    stmts: &[NodeId],
+    target: DeclId,
+    value: NodeId,
+    joins: &mut HashSet<DeclId>,
+) -> Vec<NodeId> {
+    use Node::*;
     let mut frames = Vec::new();
     let mut lines = Vec::new();
     let mut start = 0;
-    for (i, &stmt) in stmts[..end].iter().enumerate() {
+    for (i, &stmt) in stmts.iter().enumerate() {
         let n = &b.program().nodes;
-        let (local, rhs, declare) = match n.get(stmt) {
+        let (rhs, binding) = match n.get(stmt) {
             Let {
                 local,
                 init: Some(v),
-            } => (local, v, true),
-            Assign { local, value } => (local, value, false),
+            } => (v, Some((local, true))),
+            Assign { local, value } => (value, Some((local, false))),
+            If { cond, .. } => (cond, None),
             _ => continue,
         };
         let prefix = &stmts[start..i];
         start = i + 1;
-        if prefix.is_empty() && crate::cse::total(b.program(), rhs) {
-            lines.push(stmt);
-            continue;
-        }
-        let input = if prefix.is_empty() {
+        let accepted = if prefix.is_empty() && crate::cse::total(b.program(), rhs) {
             rhs
         } else {
-            b.block_value(n.ty(rhs), prefix, rhs)
+            let input = if prefix.is_empty() {
+                rhs
+            } else {
+                b.block_value(n.ty(rhs), prefix, rhs)
+            };
+            let step = Attempt::new(b, owner, input, "step");
+            lines.push(b.let_stmt(step.local, Some(step.expr)));
+            let (cond, accepted) = step.split(b);
+            frames.push((std::mem::take(&mut lines), cond));
+            accepted
         };
-        let step = Attempt::new(b, owner, input, "step");
-        lines.push(b.let_stmt(step.local, Some(step.expr)));
-        let (cond, accepted) = step.split(b);
-        frames.push((lines, cond));
-        lines = vec![if declare {
-            b.let_stmt(local, Some(accepted))
-        } else {
-            b.assign(local, accepted)
-        }];
+        if let Some((local, declare)) = binding {
+            lines.push(if declare {
+                b.let_stmt(local, Some(accepted))
+            } else {
+                b.assign(local, accepted)
+            });
+        } else if let If { then, els, .. } = b.program().nodes.get(stmt) {
+            if total_arm(b.program(), then) && els.is_none_or(|arm| total_arm(b.program(), arm)) {
+                lines.push(b.if_stmt(accepted, then, els));
+                continue;
+            }
+            let ty = b.nullable(TypeId::BOOLEAN);
+            let done = b.declare_made(DeclKind::Local, &["completed"], owner, ty);
+            joins.insert(done);
+            lines.push(b.let_stmt(done, None));
+            let yes = protected_arm(b, owner, Some(then), done, joins);
+            let no = protected_arm(b, owner, els, done, joins);
+            lines.push(b.if_stmt(accepted, yes, Some(no)));
+            let read = b.local(done);
+            frames.push((std::mem::take(&mut lines), b.is_null(read)));
+        }
     }
-    lines.push(b.assign(result.local, result.expr));
+    lines.push(b.assign(target, value));
     for (mut before, cond) in frames.into_iter().rev() {
-        let nil = b.null(result.ty);
-        let miss = b.assign(result.local, nil);
+        let nil = b.null(b.program().decls.get(target).ty);
+        let miss = b.assign(target, nil);
         let failed = b.block(&[miss]);
         let success = b.block(&lines);
         before.push(b.if_stmt(cond, failed, Some(success)));
         lines = before;
     }
-    out.extend(lines);
-    result
+    lines
 }
 
 // Plan right to left so each operand knows whether another update follows.
@@ -627,11 +716,10 @@ fn scan(p: &Program, id: NodeId, mut owner: DeclId, found: &mut Scan) {
         Block { .. } => found.blocks.push((id, owner)),
         Error { value: None, .. } => found.errors.push(id),
         BlockValue { stmts, .. } => {
-            found.needed |= p
-                .nodes
-                .list(stmts)
-                .iter()
-                .any(|&s| matches!(p.nodes.get(s), Assign { .. } | SetField { .. }));
+            found.needed |=
+                p.nodes.list(stmts).iter().any(|&s| {
+                    matches!(p.nodes.get(s), Assign { .. } | SetField { .. } | If { .. })
+                });
         }
         SetField { object, .. } if !matches!(p.nodes.get(object), Local { .. } | This {}) => {
             found.needed = true

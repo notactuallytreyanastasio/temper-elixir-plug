@@ -9723,6 +9723,165 @@ test("earlier and later reads straddle a single write") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_value_blocks_recover_conditional_writes() {
+    let source = r#"
+export let choose(flag: Boolean, a: Int, b: Int): Int {
+  var n = 1;
+  let value = do {
+    if (flag) { n = 12 / a; } else { n = 2; }
+    24 / b
+  } orelse n;
+  value * 10 + n
+}
+test("each branch contributes only completed writes") {
+  assert(choose(true, 0, 3) == 11);
+  assert(choose(true, 3, 0) == 44);
+  assert(choose(false, 0, 0) == 22);
+  assert(choose(false, 0, 3) == 82);
+}
+
+let read(log: StringBuilder, label: String, divisor: Int): Int throws Bubble {
+  log.append(label);
+  12 / divisor
+}
+export let nested(log: StringBuilder, a: Int, b: Int, c: Int): Int {
+  var n = 1;
+  var m = 0;
+  let result = do {
+    log.append(">");
+    if (read(log, "a", a) > 3) {
+      n = 2;
+      if (read(log, "b", b) > 3) {
+        m = read(log, "c", c);
+        n = n + m;
+      }
+    } else {
+      n = 3;
+    }
+    read(log, "d", c)
+  } orelse do {
+    log.append("!");
+    n = n + 1;
+    0
+  };
+  n * 100 + m * 10 + result
+}
+test("a failed condition skips both arms and a failed arm skips the tail") {
+  let log = new StringBuilder();
+  assert(nested(log, 0, 1, 1) == 200);
+  assert(nested(log, 2, 0, 1) == 300);
+  assert(nested(log, 2, 2, 0) == 300);
+  assert(nested(log, 2, 2, 3) == 644);
+  assert(nested(log, 2, 6, 3) == 204);
+  assert(nested(log, 6, 0, 3) == 304);
+  assert(log.toString() == ">a!>ab!>abc!>abcd>abd>ad");
+}
+
+export let sequential(first: Boolean, second: Boolean, divisor: Int): Int {
+  var n = 0;
+  let value = do {
+    if (first) { n = 1; }
+    if (second) { n = n + 2; }
+    8 / divisor
+  } orelse n;
+  n * 10 + value
+}
+test("independent conditions share one tail") {
+  assert(sequential(false, false, 0) == 0);
+  assert(sequential(true, false, 0) == 11);
+  assert(sequential(false, true, 0) == 22);
+  assert(sequential(true, true, 2) == 34);
+}
+
+export let guarded(run: Boolean, write: Boolean, divisor: Int): Int {
+  var n = 0;
+  let ok = run && (do {
+    if (write) { n = 10 / divisor; }
+    n > 0
+  } orelse do {
+    n = 3;
+    false
+  });
+  if (ok) { n + 10 } else { n }
+}
+test("a skipped recovery does not evaluate its condition or write") {
+  assert(guarded(false, true, 0) == 0);
+  assert(guarded(true, false, 0) == 0);
+  assert(guarded(true, true, 0) == 3);
+  assert(guarded(true, true, 2) == 15);
+}
+
+export class Counter(public var value: Int) {}
+export let update(box: Counter, flag: Boolean, divisor: Int): Int {
+  var n = 1;
+  let value = do {
+    if (flag) {
+      let previous = box.value;
+      n = previous + 1;
+      box.value = n;
+      box.value = 12 / divisor;
+    }
+    box.value
+  } orelse do {
+    n = n + 1;
+    box.value
+  };
+  value * 10 + n
+}
+test("a failed final field store keeps earlier local and heap writes") {
+  let box = new Counter(2);
+  assert(update(box, true, 0) == 34);
+  assert(box.value == 3);
+  assert(update(box, false, 0) == 31);
+  assert(update(box, true, 2) == 64);
+  assert(box.value == 6);
+}
+export let repeated(stop: Int): Int {
+  var n = 0;
+  var last = 0;
+  while (do {
+    n = n + 1;
+    if (n > 1) {
+      last = 12 / (stop - n);
+    }
+    n < 4
+  } orelse false) {}
+  n * 100 + last
+}
+test("the final failed branch keeps the previous iteration's value") {
+  assert(repeated(3) == 312);
+  assert(repeated(6) == 406);
+}
+"#;
+    with_library(
+        "elixir-conditional-recovery",
+        &[("expressions.temper", source)],
+        |dir| {
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            let text =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+            let sequential = text
+                .split_once("def sequential(")
+                .unwrap()
+                .1
+                .split_once("\n  end")
+                .unwrap()
+                .0;
+            assert!(!sequential.contains("completed"), "{sequential}");
+            assert!(text.contains("def choose(flag, a, b) do"), "{text}");
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let (code, out, err) =
+                    tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                assert_eq!(code, 0, "{out}{err}");
+                assert!(out.ends_with("Tests passed: 12 of 12\n"), "{out}{err}");
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_value_blocks_recover_generic_results() {
     let source = r#"
 export let lookup<T>(items: Map<String, T>, key: String, fallback: T): Pair<Boolean, T> {
