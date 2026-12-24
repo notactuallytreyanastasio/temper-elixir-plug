@@ -35,15 +35,22 @@ if System.get_env("TEMPER_NET_CLIENT") do
       for {query, status, body} <- Consumer.OrderSearchInputs.cases() do
         conn = Plug.Test.conn(:get, "/search?" <> query)
 
-        try do
-          sent = Temper.Orders.search_orders(conn)
-          assert {^status, _, ^body} = Plug.Test.sent_resp(sent)
-          assert sent.halted == (status != 200)
-        rescue
-          error in Plug.Conn.InvalidQueryError ->
-            assert status in [400, 414]
+        case body do
+          failure when failure in ["invalid query", "query too long"] ->
+            error = assert_raise Plug.Conn.InvalidQueryError, fn -> Temper.Orders.search_orders(conn) end
             assert error.plug_status == status
-            assert body in ["invalid query", "query too long"]
+            expected =
+              case failure do
+                "invalid query" -> "invalid UTF-8 on urlencoded params, got byte 255"
+                "query too long" -> "maximum query string length is 64, got a query with 65 bytes"
+              end
+            assert Exception.message(error) == expected
+            assert_raise RuntimeError, ~r/no sent response/, fn -> Plug.Test.sent_resp(conn) end
+
+          _ ->
+            sent = Temper.Orders.search_orders(conn)
+            assert {^status, _, ^body} = Plug.Test.sent_resp(sent)
+            assert sent.halted == (status != 200)
         end
       end
     end

@@ -678,6 +678,9 @@ defmodule Upstream do
       true = Temper.Middleware in modules
       true = Plug.Conn.Status in modules
       true = Plug.Conn in modules
+      {Plug.Conn, beam, _} = :code.get_object_code(Plug.Conn)
+      {:ok, {Plug.Conn, [imports: calls]}} = :beam_lib.chunks(beam, [:imports])
+      true = {Temper.Middleware, :query_length_error, 4} in calls
       root_dir = Path.dirname(:code.which(Temper.Middleware))
       for module <- modules do
         ^root_dir = Path.dirname(:code.which(module))
