@@ -513,6 +513,12 @@ impl Generator<'_> {
                     if function.threaded {
                         args.insert(0, function.heap.into());
                     }
+                    if !function.threaded
+                        && visibility == "def"
+                        && let Some(spec) = self.connected_caller_spec(decl, body)
+                    {
+                        defs.push(spec.trim_end().to_owned());
+                    }
                     let head = format!("{visibility} {}", self.names.get(decl));
                     if let Some(plan) = reductions.get(&decl) {
                         let body = function.emit_reduction(plan)?;

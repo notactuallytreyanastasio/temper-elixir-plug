@@ -86,8 +86,70 @@ impl crate::translate::Generator<'_> {
         }
     }
 
-    // Preserve an unconstrained parameter passed through as the result.
-    // A concrete host implementation may restrict it to a named module's t().
+    fn direct_type_inputs(&self, decl: DeclId) -> bool {
+        let params = self.p.decls.type_params(decl);
+        !params.is_empty()
+            && self.p.signature(decl).is_some_and(|sig| {
+                !sig.bubbles
+                    && !sig.optional.contains(&true)
+                    && params.iter().all(|&param| {
+                        self.p.decls.supers(param).is_empty()
+                            && sig.params.contains(&self.p.decls.get(param).ty)
+                    })
+            })
+    }
+
+    fn mapped_inputs(
+        &self,
+        decl: DeclId,
+        path: &str,
+        text: &str,
+    ) -> Result<Vec<(TypeId, String)>, String> {
+        let params = self.p.decls.type_params(decl);
+        let types: std::collections::BTreeMap<String, String> =
+            serde_json::from_str(text).map_err(|err| format!("{path}: {err}"))?;
+        if !self.direct_type_inputs(decl) || types.len() != params.len() {
+            return Err(format!(
+                "{path}: expected one mapping per unbounded direct input type parameter"
+            ));
+        }
+        params
+            .iter()
+            .map(|&param| {
+                let key = self.p.name(param);
+                let ty = types
+                    .get(key)
+                    .and_then(|target| match target.as_str() {
+                        "pid()" => Some("pid()".to_owned()),
+                        _ => module_type(target),
+                    })
+                    .ok_or_else(|| format!("{path}: expected a module name or pid() for {key}"))?;
+                Ok((self.p.decls.get(param).ty, ty))
+            })
+            .collect()
+    }
+
+    fn bound_spec(
+        &self,
+        decl: DeclId,
+        name: &str,
+        bindings: &[(TypeId, String)],
+        constraint: &str,
+    ) -> Option<String> {
+        let sig = self.p.signature(decl)?;
+        let value = |ty| self.host_type_with(ty, bindings);
+        let args = sig
+            .params
+            .iter()
+            .map(|&ty| self.connected_argument(ty, &value))
+            .collect::<Option<Vec<_>>>()?;
+        Some(format!(
+            "@spec {name}({}) :: {}{constraint}\n",
+            args.join(", "),
+            value(sig.result)?
+        ))
+    }
+
     pub(super) fn connected_function_spec(
         &self,
         decl: DeclId,
@@ -98,65 +160,80 @@ impl crate::translate::Generator<'_> {
             directory(self.current),
             self.p.name(decl)
         );
-        let Some(sig) = self.p.signature(decl) else {
-            return Ok(String::new());
-        };
-        let params = self.p.decls.type_params(decl);
-        let file = self.p.host.files.iter().find(|file| file.path == path);
-        let direct = !params.is_empty()
-            && !sig.bubbles
-            && !sig.optional.contains(&true)
-            && params.iter().all(|&param| {
-                self.p.decls.supers(param).is_empty()
-                    && sig.params.contains(&self.p.decls.get(param).ty)
-            });
-        let mut bindings = Vec::new();
-        let constraint = if let Some(file) = file {
-            // Explicit host contracts must bind every variable, including
-            // input-only types. Never splice arbitrary Elixir expressions.
-            let types: std::collections::BTreeMap<String, String> =
-                serde_json::from_str(&file.text).map_err(|err| format!("{path}: {err}"))?;
-            if !direct || types.len() != params.len() {
-                return Err(format!(
-                    "{path}: expected one mapping per unbounded direct input type parameter"
-                ));
-            }
-            for &param in params {
-                let key = self.p.name(param);
-                let ty = types
-                    .get(key)
-                    .and_then(|target| match target.as_str() {
-                        "pid()" => Some("pid()".to_owned()),
-                        _ => module_type(target),
-                    })
-                    .ok_or_else(|| format!("{path}: expected a module name or pid() for {key}"))?;
-                bindings.push((self.p.decls.get(param).ty, ty));
-            }
-            ""
-        } else if direct && params.len() == 1 && self.p.decls.get(params[0]).ty == sig.result {
-            bindings.push((sig.result, "t".to_owned()));
-            " when t: var"
-        } else {
-            return Ok(self.connected_spec(decl, name, None).unwrap_or_default());
-        };
-        let value = |ty| self.host_type_with(ty, &bindings);
-        let spec = || {
-            let args = sig
-                .params
-                .iter()
-                .map(|&ty| self.connected_argument(ty, &value))
-                .collect::<Option<Vec<_>>>()?;
-            Some(format!(
-                "@spec {name}({}) :: {}{constraint}\n",
-                args.join(", "),
-                value(sig.result)?
-            ))
-        };
-        match spec() {
-            Some(spec) => Ok(spec),
-            None if file.is_some() => Err(format!("{path}: unsupported type in connected spec")),
-            None => Ok(String::new()),
+        if let Some(file) = self.p.host.files.iter().find(|file| file.path == path) {
+            let bindings = self.mapped_inputs(decl, &path, &file.text)?;
+            return self
+                .bound_spec(decl, name, &bindings, "")
+                .ok_or_else(|| format!("{path}: unsupported type in connected spec"));
         }
+        if let [param] = self.p.decls.type_params(decl)
+            && self.direct_type_inputs(decl)
+            && let Some(sig) = self.p.signature(decl)
+            && self.p.decls.get(*param).ty == sig.result
+        {
+            return Ok(self
+                .bound_spec(decl, name, &[(sig.result, "t".to_owned())], " when t: var")
+                .unwrap_or_default());
+        }
+        Ok(self.connected_spec(decl, name, None).unwrap_or_default())
+    }
+
+    // Only propagate exact type arguments at calls to explicitly mapped
+    // host functions. A differently named caller parameter can occupy any slot.
+    pub(super) fn connected_caller_spec(
+        &self,
+        decl: DeclId,
+        body: temper_tmpl::NodeId,
+    ) -> Option<String> {
+        if !self.direct_type_inputs(decl) || self.p.host.files.is_empty() {
+            return None;
+        }
+        let p = self.p;
+        let params = p.decls.type_params(decl);
+        let mut bindings = std::collections::HashMap::new();
+        let mut conflict = false;
+        temper_tmpl::analysis::walk(p, body, &mut |node| {
+            let Node::CallFunction {
+                callee, type_args, ..
+            } = p.nodes.get(node)
+            else {
+                return;
+            };
+            let actual = p.types.args_of(type_args);
+            if actual.is_empty() || !host::uses_host(p, callee, &[crate::BACKEND.name]) {
+                return;
+            }
+            let Some(module) = p
+                .modules
+                .iter()
+                .find(|m| m.decl == p.decls.get(callee).owner)
+            else {
+                return;
+            };
+            let path = format!("{}/{}.types.json", directory(module), p.name(callee));
+            let Some(file) = p.host.files.iter().find(|file| file.path == path) else {
+                return;
+            };
+            let Ok(mapped) = self.mapped_inputs(callee, &path, &file.text) else {
+                conflict = true;
+                return;
+            };
+            if mapped.len() != actual.len() {
+                conflict = true;
+                return;
+            }
+            for (&ty, (_, target)) in actual.iter().zip(mapped) {
+                if params.iter().any(|&param| p.decls.get(param).ty == ty) {
+                    let previous = bindings.entry(ty).or_insert_with(|| target.clone());
+                    conflict |= *previous != target;
+                }
+            }
+        });
+        if conflict || bindings.len() != params.len() {
+            return None;
+        }
+        let bindings = bindings.into_iter().collect::<Vec<_>>();
+        self.bound_spec(decl, self.names.get(decl), &bindings, "")
     }
 
     // A connected constructor normally has an opaque host result. Only

@@ -52,6 +52,13 @@ export class Label(private value: String) {
 export class Counter(private var value: Int) {
   public read(): Int;
 }
+export let relay<W, C>(worker: W, input: C, cb: fn(C, W): Boolean): Boolean {
+  handoff<C, W>(input, worker, cb)
+}
+export let partial<C, U>(input: C, other: U): Pair<C, U> { new Pair<C, U>(append<C>(input, "ok"), other) }
+export let conflicting<T>(first: T, second: T, cb: fn(T, T): Boolean): Boolean {
+  handoff<T, T>(first, second, cb)
+}
 """)
     for name, expression in {
         "upper": "&String.upcase/1",
@@ -142,6 +149,7 @@ specs =
   "handoff(Example.Data.t(), pid(), (Example.Data.t(), pid() -> boolean())) :: boolean()",
   "history(Example.Data.t(), [{binary(), Example.Data.t() | nil}]) :: [{binary(), Example.Data.t() | nil}]",
   "identity(t) :: t when t: var",
+  "relay(pid(), Example.Data.t(), (Example.Data.t(), pid() -> boolean())) :: boolean()",
   "supply((-> binary())) :: binary()",
   "update(t, (t -> t)) :: t when t: var",
   "upper(binary()) :: binary()"
@@ -167,6 +175,7 @@ true = Contracts.check("π", 2, fn text, n -> byte_size(text) == n end)
 data = struct!(Example.Data)
 %{text: "ok"} = Contracts.append(data, "ok")
 true = Contracts.handoff(data, self(), fn item, worker -> item === data and worker == self() end)
+true = Contracts.relay(self(), data, fn item, worker -> item === data and worker == self() end)
 items = [{"old", nil}, {"new", data}]
 ^items = Contracts.history(data, items)
 box = Box.new(data)
