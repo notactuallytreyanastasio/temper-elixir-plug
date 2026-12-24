@@ -24,7 +24,7 @@ impl Generator<'_> {
             Node::DoWhile { label, cond, body } => (label, cond, body, true),
             _ => unreachable!(),
         };
-        let (state, output) = self.state(id, rest, local_scope);
+        let (state, output, outputs) = self.state(id, rest, local_scope);
         let mut breaks = false;
         let mut continues = false;
         walk(self.p, body, &mut |n| match self.p.nodes.get(n) {
@@ -44,6 +44,7 @@ impl Generator<'_> {
             } else {
                 &recur
             },
+            continues.then_some(outputs.as_slice()),
         );
         self.loops.borrow_mut().pop();
         let mut step = step?;

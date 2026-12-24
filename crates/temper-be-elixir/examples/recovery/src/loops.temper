@@ -149,3 +149,50 @@ test("an assignment inside a conditional predicate commits on success") {
   assert(alternate(3) == 420);
   assert(alternate(5) == 361);
 }
+export let reorder(a: Boolean, b: Boolean): Int {
+  var x = 1;
+  var y = 2;
+  if (a) {
+    x = 3;
+    if (b) {
+      y = x + 1;
+      x = y + 1;
+    }
+  } else {
+    y = 6;
+    if (b) { x = 7; } else { y = 8; }
+  }
+  x * 10 + y
+}
+test("the parent chooses slot order including implicit else") {
+  assert(reorder(true, true) == 54);
+  assert(reorder(true, false) == 32);
+  assert(reorder(false, true) == 76);
+  assert(reorder(false, false) == 18);
+}
+
+export let record(log: StringBuilder, first: Boolean, second: Boolean): Int {
+  var x = 1;
+  var y = 2;
+  if (first) {
+    log.append("A");
+    x = 3;
+    if (second) {
+      log.append("B");
+      y = x + 1;
+    } else {
+      log.append("C");
+      x = y + 1;
+    }
+  } else {
+    y = 5;
+  }
+  x * 10 + y
+}
+test("the last state follows the selected branch") {
+  let log = new StringBuilder();
+  assert(record(log, true, true) == 34);
+  assert(record(log, true, false) == 32);
+  assert(record(log, false, true) == 15);
+  assert(log.toString() == "ABAC");
+}

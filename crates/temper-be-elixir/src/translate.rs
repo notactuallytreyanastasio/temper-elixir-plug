@@ -1167,7 +1167,49 @@ end"#
         }
     }
 
-    fn branch(&self, id: NodeId, state: &str) -> Code {
+    fn binding_result<'a>(&'a self, mut slots: Vec<&'a str>) -> String {
+        if self.threaded {
+            slots.push(self.heap);
+        }
+        if let [only] = slots.as_slice() {
+            (*only).to_owned()
+        } else {
+            format!("{{{}}}", slots.join(", "))
+        }
+    }
+
+    // These type conversions don't evaluate any additional code.
+    fn total_branch_value(&self, mut id: NodeId) -> bool {
+        while let Node::AsNullable { value } | Node::NonNull { value } | Node::Upcast { value } =
+            self.p.nodes.get(id)
+        {
+            id = value;
+        }
+        crate::cse::total(self.p, id)
+    }
+
+    // A nested conditional in tail position can return its parent's
+    // bindings directly. Each arm uses the parent's declaration order.
+    fn branch_if(
+        &self,
+        id: NodeId,
+        state: &str,
+        outputs: &[DeclId],
+        lines: &mut Vec<String>,
+    ) -> Code {
+        let Node::If { cond, then, els } = self.p.nodes.get(id) else {
+            unreachable!()
+        };
+        let test = self.eval(cond, lines)?;
+        let yes = indent(&self.in_arm(cond, true).branch(then, state, Some(outputs))?);
+        let no = indent(&match els {
+            Some(n) => self.in_arm(cond, false).branch(n, state, Some(outputs))?,
+            None => state.to_owned(),
+        });
+        Ok(format!("if {test} do\n{yes}\nelse\n{no}\nend"))
+    }
+
+    fn branch(&self, id: NodeId, state: &str, outputs: Option<&[DeclId]>) -> Code {
         let mut lines = vec![];
         let children = self.p.nodes.kids(id);
         // A direct return bypasses the branch output. Inside a loop,
@@ -1185,6 +1227,40 @@ end"#
             });
         }
         for (index, &child) in children.iter().enumerate() {
+            if index + 1 == children.len()
+                && let Some(outputs) = outputs
+            {
+                match self.p.nodes.get(child) {
+                    Node::If { .. } => {
+                        let code = self.branch_if(child, state, outputs, &mut lines)?;
+                        lines.push(code);
+                        return Ok(lines.join("\n"));
+                    }
+                    // A final pure assignment can fill its tuple slot.
+                    // Keep ordered snapshots and captured cells on their
+                    // ordinary binding path, which has a different ABI.
+                    Node::Assign { local, value }
+                        if outputs.contains(&local)
+                            && !self.ordered_maps.locals.contains(&local)
+                            && self.total_branch_value(value) =>
+                    {
+                        let rhs = self.eval(value, &mut lines)?;
+                        let slots = outputs
+                            .iter()
+                            .map(|&d| {
+                                if d == local {
+                                    rhs.as_str()
+                                } else {
+                                    self.names.get(d)
+                                }
+                            })
+                            .collect();
+                        lines.push(self.binding_result(slots));
+                        return Ok(lines.join("\n"));
+                    }
+                    _ => {}
+                }
+            }
             let line =
                 self.scoped_stmt(children, index, returns.then_some(&children[index + 1..]))?;
             if !line.is_empty() {
@@ -1207,7 +1283,7 @@ end"#
         id: NodeId,
         rest: Option<&[NodeId]>,
         local_scope: Option<&[NodeId]>,
-    ) -> (String, String) {
+    ) -> (String, String, Vec<DeclId>) {
         let mut assigned = vec![];
         let mut declared = vec![];
         walk(self.p, id, &mut |n| match self.p.nodes.get(n) {
@@ -1229,7 +1305,7 @@ end"#
             }
         }
         let tuple = |output: bool| {
-            let mut names = assigned
+            let names = assigned
                 .iter()
                 .map(|&d| {
                     if output
@@ -1247,16 +1323,9 @@ end"#
                     }
                 })
                 .collect::<Vec<_>>();
-            if self.threaded {
-                names.push(self.heap);
-            }
-            if names.len() == 1 {
-                names[0].to_owned()
-            } else {
-                format!("{{{}}}", names.join(", "))
-            }
+            self.binding_result(names)
         };
-        (tuple(false), tuple(true))
+        (tuple(false), tuple(true), assigned)
     }
 
     fn scoped_stmt(&self, children: &[NodeId], index: usize, rest: Option<&[NodeId]>) -> Code {
@@ -1375,26 +1444,22 @@ end"#
                 self.returned(value, &mut lines)?
             )),
             If { cond, then, els } => {
-                let test = self.eval(cond, &mut lines)?;
-                let (state, output) = self.state(id, rest, scope);
+                let (state, output, outputs) = self.state(id, rest, scope);
                 if state == "{}" {
-                    let yes = indent(&self.in_arm(cond, true).branch(then, "nil")?);
+                    let test = self.eval(cond, &mut lines)?;
+                    let yes = indent(&self.in_arm(cond, true).branch(then, "nil", None)?);
                     let no = match els {
                         Some(n) => format!(
                             "else\n{}\n",
-                            indent(&self.in_arm(cond, false).branch(n, "nil")?)
+                            indent(&self.in_arm(cond, false).branch(n, "nil", None)?)
                         ),
                         None => String::new(),
                     };
                     lines.push(format!("if {test} do\n{yes}\n{no}end"));
                     return Ok(lines.join("\n"));
                 }
-                let yes = indent(&self.in_arm(cond, true).branch(then, &state)?);
-                let no = indent(&match els {
-                    Some(n) => self.in_arm(cond, false).branch(n, &state)?,
-                    None => state.clone(),
-                });
-                Ok(format!("{output} = if {test} do\n{yes}\nelse\n{no}\nend"))
+                let expr = self.branch_if(id, &state, &outputs, &mut lines)?;
+                Ok(format!("{output} = {expr}"))
             }
             While { .. } | DoWhile { .. } => self.loop_statement(id, rest, scope),
             Break { label } => self.jump(label, "break"),

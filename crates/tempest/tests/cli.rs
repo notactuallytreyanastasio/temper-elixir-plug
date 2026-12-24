@@ -9738,11 +9738,21 @@ fn elixir_value_blocks_recover_tests_and_labelled_jumps() {
                 fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
             assert!(text.contains("def probe(stop) do"), "{text}");
             assert!(text.contains("def jump(limit) do"), "{text}");
+            let reorder = text
+                .split_once("def reorder(")
+                .unwrap()
+                .1
+                .split_once("\n  end")
+                .unwrap()
+                .0;
+            assert_eq!(reorder.matches(" = if ").count(), 1, "{reorder}");
+            assert!(reorder.contains("{7, y}"), "{reorder}");
+            assert!(reorder.contains("{x, 8}"), "{reorder}");
             if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
                 let (code, out, err) =
                     tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
                 assert_eq!(code, 0, "{out}{err}");
-                assert!(out.ends_with("Tests passed: 14 of 14\n"), "{out}{err}");
+                assert!(out.ends_with("Tests passed: 18 of 18\n"), "{out}{err}");
             }
         },
     );
