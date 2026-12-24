@@ -24,7 +24,7 @@ BEAM files. Fresh Mix consumers passed 465 host tests and 247 native
 tests with warnings treated as errors. The generated replacement also
 passed 565 tests and 76 doctests from the pinned Plug 1.18.1 suite.
 
-All 213 portable Plug tests pass in each of the interpreter and generated
+All 214 portable Plug tests pass in each of the interpreter and generated
 Elixir with strict warnings enabled. The [profile regression](examples/plug/src/profile.test.temper)
 checks a nullable JSON name with a fallback that counts invalid requests.
 An explicit null leaves the counter at zero. A missing field increments
@@ -399,9 +399,12 @@ When the protected and result types agree, nullable and nominal values
 use a tagged success when the recovery needs a binding join. Six cases
 check fallible assignments in straight-line protected blocks, including
 a failed loop test, evaluation order across arguments, nullable bindings,
-shared log writes and a fallback that itself fails. Open cases include
-control flow inside the protected prefix and joins for unresolved type
-parameters.
+shared log writes and a fallback that itself fails. Generic recovery
+uses a tagged success for type parameters. Five cases cover nullable
+map entries, false and zero, intermediate assignments, computed keys
+that fail and generic calls. Simple immutable map reads can reuse the
+native success tuple from `Map.fetch/2`. Control flow inside a protected
+prefix remains open.
 
 ## Collection coverage
 

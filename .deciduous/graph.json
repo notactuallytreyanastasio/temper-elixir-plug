@@ -2910,6 +2910,16 @@
       "to_change_id": "8cfa6788-7cfb-46ba-aea6-1d09277f4694",
       "weight": 1.0
     },
+    "3a84cb11c52c063f82e9": {
+      "author": "Codex",
+      "created_at": "2026-12-24T02:21:40.621199858+00:00",
+      "edge_id": "3a84cb11c52c063f82e9",
+      "edge_type": "leads_to",
+      "from_change_id": "620897b0-3b40-4df6-a2ee-2b7f1e519496",
+      "rationale": "Carry the same success semantics through a generic intermediate binding.",
+      "to_change_id": "613022ef-09a5-48de-ab6e-bed9269c4e81",
+      "weight": 1.0
+    },
     "3a95955528b226c8b1de": {
       "author": "Codex",
       "created_at": "2026-12-21T01:56:23.990113621+00:00",
@@ -4958,6 +4968,16 @@
       "from_change_id": "291795b8-c72e-4cd6-bccd-05826e90e665",
       "rationale": "Recheck all shared cases on the final compiler.",
       "to_change_id": "6f447f6e-8613-4569-b49c-a9917a75f322",
+      "weight": 1.0
+    },
+    "62ac4e732b9ec1273f31": {
+      "author": "Codex",
+      "created_at": "2026-12-24T02:24:36.822039754+00:00",
+      "edge_id": "62ac4e732b9ec1273f31",
+      "edge_type": "leads_to",
+      "from_change_id": "613022ef-09a5-48de-ab6e-bed9269c4e81",
+      "rationale": "Check the native lookup path alongside computed keys that can fail.",
+      "to_change_id": "df41b03b-aed9-4c84-8013-31ebca523456",
       "weight": 1.0
     },
     "62d6d8c1de6b4210260c": {
@@ -19626,6 +19646,20 @@
       "title": "101 request and response comparisons pass in each Mix consumer",
       "updated_at": "2026-12-20T17:57:55.183170197+00:00"
     },
+    "613022ef-09a5-48de-ab6e-bed9269c4e81": {
+      "author": "Codex",
+      "change_id": "613022ef-09a5-48de-ab6e-bed9269c4e81",
+      "created_at": "2026-12-24T02:21:40.306192381+00:00",
+      "description": "A type parameter can stand for a nullable type. Keep the success tag through intermediate writes and fallback joins. Map.fetch already tags a hit, including nil. Reuse its tuple only for a direct immutable map local and a local or literal key. Leave fallible operands and builder calls inside the existing recovery boundary.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "366dc58c34cddcd06d7a6f6a7ddd1b6a78a96491"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Keep generic successes tagged and reuse native immutable map lookup results",
+      "updated_at": "2026-12-24T02:21:40.306192381+00:00"
+    },
     "618f4db0-fba3-4132-94ae-644aa985510e": {
       "author": "Codex",
       "change_id": "618f4db0-fba3-4132-94ae-644aa985510e",
@@ -28114,6 +28148,20 @@
       "status": "completed",
       "title": "Emit upstream router helpers with compile-hook target registration",
       "updated_at": "2026-12-20T11:19:35.261412149+00:00"
+    },
+    "df41b03b-aed9-4c84-8013-31ebca523456": {
+      "author": "Codex",
+      "change_id": "df41b03b-aed9-4c84-8013-31ebca523456",
+      "created_at": "2026-12-24T02:24:36.631332682+00:00",
+      "description": "A session override with a null value remains a hit. A missing entry with a null fallback is a miss, and removal restores the default without changing the store. Generated ExUnit uses Map.fetch for the simple lookup. Five generic cases passed on each target, 16 CLI regressions and Clippy passed. Full conformance matched 91 interpreter cases plus two host checks without deferred network cases. Three profiles regenerated unchanged before adding the new session test.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "e2a3558d4ad9ea89d7b197296053765722afe9cc"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Generic recovery passes all 214 portable Plug tests per target",
+      "updated_at": "2026-12-24T02:24:37.027365122+00:00"
     },
     "df7d314c-8450-4b6c-a2f2-003a9fc03308": {
       "author": "Codex",

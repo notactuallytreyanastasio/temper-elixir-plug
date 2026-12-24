@@ -1906,7 +1906,7 @@ The compiler generates host-facing callback modules from an optional
 
   For nullable results, a successful `null` and a failure need different
   representations. When the fallback updates a binding, the compiler
-  tags successful nullable and nominal values inside the protected
+  tags successful nullable, nominal and generic values inside the protected
   expression. For example, the generated code for a nullable string is
 
   ```elixir
@@ -1916,6 +1916,31 @@ The compiler generates host-facing callback modules from an optional
   Only the failure path runs the fallback. The success path extracts
   `elem(attempt, 1)`, which can itself be `nil`. The tuple stays local
   to the expression. It adds no public type or runtime module.
+
+  The compiler keeps this distinction even when a generic function
+  receives a nullable type argument. For an immutable map local with a
+  simple key, `Map.fetch/2` already returns the success tuple. The
+  [session test](examples/plug/src/sessions.test.temper) reads a stored
+  preference after a private override and after removal. Its generic
+  lookup uses this pattern.
+
+  ```temper
+  var present = true;
+  let value = entries[key] orelse do {
+    present = false;
+    fallback
+  };
+  ```
+
+  ```elixir
+  attempt = case Map.fetch(entries, key) do
+    :error -> nil
+    hit -> hit
+  end
+  ```
+
+  The success branch preserves `{:ok, nil}`. A computed key or receiver
+  can fail before the lookup, so that evaluation stays inside recovery.
 
   Early returns of nullable locals and literals can share a lazy `cond`.
   When an `if` arm ends in a direct return and has no alternative work,
