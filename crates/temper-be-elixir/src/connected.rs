@@ -436,11 +436,7 @@ fn host_expression(
         let field = spec
             .strip_prefix(':')
             .and_then(|s| s.strip_suffix(')'))
-            .filter(|s| {
-                s.len() <= 255
-                    && s.starts_with(|c: char| c.is_ascii_lowercase())
-                    && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
-            })
+            .filter(|s| s.len() <= 255 && identifier(s))
             .ok_or_else(|| {
                 format!("{path}: expected {operation}(:field) with a literal field name")
             })?;
@@ -476,16 +472,15 @@ fn host_expression(
         }
     }
     let values = arguments.join(", ");
-    // Only a plain remote capture can become a direct call. Leave other
-    // expressions, including captures with placeholders, to Elixir.
+    if let Some(capture) = implementation.strip_prefix('&')
+        && let Some(call) = option_call(capture, arguments)
+    {
+        return Ok(call);
+    }
     if let Some((target, arity)) = implementation
         .strip_prefix('&')
         .and_then(|s| s.split_once('/'))
-        && let Some((module, function)) = target.rsplit_once('.')
-        && crate::bindings::alias_name(module)
-        // Remote names may overlap Kernel imports such as length/1.
-        && function.starts_with(|c: char| c.is_ascii_lowercase())
-        && function.strip_suffix(['?', '!']).unwrap_or(function).bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+        && remote_target(target)
         && !arity.is_empty()
         && arity.bytes().all(|b| b.is_ascii_digit())
     {
@@ -506,4 +501,85 @@ fn host_expression(
     } else {
         format!("({implementation}).({values})")
     })
+}
+
+fn remote_target(target: &str) -> bool {
+    let Some((module, function)) = target.rsplit_once('.') else {
+        return false;
+    };
+    crate::bindings::alias_name(module)
+        && identifier(function.strip_suffix(['?', '!']).unwrap_or(function))
+}
+
+fn identifier(name: &str) -> bool {
+    name.starts_with(|c: char| c.is_ascii_lowercase())
+        && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+}
+
+// Only substitute complete placeholders in a flat remote call. Arguments
+// are already bound variables. Elixir handles all other capture syntax.
+fn option_call(capture: &str, arguments: &[String]) -> Option<String> {
+    let (target, params) = capture.strip_suffix(')')?.split_once('(')?;
+    if !remote_target(target) || arguments.is_empty() {
+        return None;
+    }
+    let mut used = vec![false; arguments.len()];
+    let mut keywords = false;
+    let mut values = Vec::new();
+    for param in params.split(',') {
+        let param = param.trim();
+        let (key, value) = match param.split_once(": ") {
+            Some((key, value)) if identifier(key) => {
+                keywords = true;
+                (Some(key), value.trim_start())
+            }
+            None if !keywords => (None, param),
+            _ => return None,
+        };
+        let value = if value == "[]" {
+            value
+        } else {
+            let digits = value.strip_prefix('&')?;
+            if digits.starts_with('0') || !digits.bytes().all(|c| c.is_ascii_digit()) {
+                return None;
+            }
+            let index = digits.parse::<usize>().ok()?.checked_sub(1)?;
+            *used.get_mut(index)? = true;
+            &arguments[index]
+        };
+        values.push(match key {
+            Some(key) => format!("{key}: {value}"),
+            None => value.to_owned(),
+        });
+    }
+    used.iter()
+        .all(|&seen| seen)
+        .then(|| format!("{target}({})", values.join(", ")))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::option_call;
+
+    #[test]
+    fn inline_only_complete_flat_captures() {
+        let args = ["text".to_owned(), "limit".to_owned()];
+        assert_eq!(
+            option_call("Host.fetch!(&1, length: &2, again: &2)", &args).as_deref(),
+            Some("Host.fetch!(text, length: limit, again: limit)")
+        );
+        for capture in [
+            "Host.fetch(&1)",
+            "Host.fetch(&1, &3)",
+            "Host.fetch(&0, &1, &2)",
+            "Host.fetch(&1, &02)",
+            "Host.fetch(&1, length: &2 + 1)",
+            "Host.fetch(&1, length: &2, &1)",
+            "Host.fetch(&1, Host.size(&2))",
+            "Host.fetch(&1, &2) # comment",
+            "local(&1, &2)",
+        ] {
+            assert_eq!(option_call(capture, &args), None, "{capture}");
+        }
+    }
 }
