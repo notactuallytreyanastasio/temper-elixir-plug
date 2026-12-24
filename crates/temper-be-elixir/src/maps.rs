@@ -365,6 +365,33 @@ impl Generator<'_> {
         self.core_type(ty, "core.type Map") || self.core_type(ty, "core.type Mapped")
     }
 
+    // Host maps can contain arbitrary terms. Only a direct getOr with the
+    // original receiver, key and fallback can stand in for Map.get/3.
+    pub(crate) fn direct_map_lookup(&self, params: Kids, body: NodeId) -> bool {
+        let n = &self.p.nodes;
+        let [stmt] = n.kids(body) else { return false };
+        let Node::Return { value: Some(call) } = n.get(*stmt) else {
+            return false;
+        };
+        let Node::CallMethod {
+            receiver,
+            method,
+            args,
+            ..
+        } = n.get(call)
+        else {
+            return false;
+        };
+        let [key, fallback] = n.list(args) else {
+            return false;
+        };
+        self.qname(method) == "core.type Mapped.getOr()"
+            && n.list(params).len() == 3
+            && n.list(params).iter().zip([receiver, *key, *fallback]).all(|(&param, arg)| {
+                matches!((n.get(param), n.get(arg)), (Node::Param { decl }, Node::Local { local }) if decl == local)
+            })
+    }
+
     pub(crate) fn map_update(&self, params: Kids, body: NodeId) -> Option<MapUpdate> {
         use Node::*;
         let n = &self.p.nodes;

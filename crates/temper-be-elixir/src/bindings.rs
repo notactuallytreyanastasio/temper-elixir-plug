@@ -125,6 +125,7 @@ struct HeaderChecks {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct SessionEntries {
+    get: Option<String>,
     put: String,
     delete: String,
 }
@@ -5968,6 +5969,22 @@ end"#
                 }
                 // Host values include atoms, nil and arbitrary nested terms.
                 // Require the same exact body proof used for native Map lowering.
+                let get = if let Some(name) = entries.as_ref().and_then(|e| e.get.as_ref()) {
+                    let (decl, params, body, sig) = exported(name)?;
+                    if !matches!(sig.params, [map, key, fallback]
+                        if self.generic_map(self.p.decls.type_params(decl), *map)
+                            && self.p.types.args(*map) == [*key, *fallback]
+                            && sig.result == *fallback)
+                        || !self.direct_map_lookup(params, body)
+                    {
+                        return Err(format!(
+                            "expected a generic session map lookup using getOr for {name}"
+                        ));
+                    }
+                    format!("{}.{}", self.root, self.names.get(decl))
+                } else {
+                    "Map.get".to_owned()
+                };
                 let (put, delete) = if let Some(entries) = entries {
                     let entry = |name: &str, operation| -> Result<String, String> {
                         let (decl, params, body, sig) = exported(name)?;
@@ -6016,6 +6033,7 @@ end"#
                 };
                 let code = profile
                     .template(include_str!("conn_session.ex"))
+                    .replace("Temper.Portable.get_entry", &get)
                     .trim_end()
                     .replace("Temper.Portable.put_entry", &put)
                     .replace("Temper.Portable.delete_entry", &delete)

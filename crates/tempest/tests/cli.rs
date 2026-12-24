@@ -16220,6 +16220,12 @@ fn elixir_session_bindings_check_metadata_callback_and_cookie_dependency() {
     let binding = r#"[{"kind":"conn_session","module":"Temper.Example","function":"storeSession","action":"sessionAction"}]"#;
     let middleware = r#"[{"kind":"plug_session","module":"Temper.Session","function":"commitSession","connection":"Temper.Conn"}]"#;
     let legacy = r#"
+export let ignoreMap<K extends MapKey<K>, V>(source: Map<K, V>, key: K, fallback: V): V {
+    fallback
+}
+export let wrongKey<V>(source: Map<String, V>, key: String, fallback: V): V {
+    source.getOr("constant", fallback)
+}
 export let legacy<T>(original: T, hasId: Boolean, drop: Boolean, renew: Boolean,
     remove: fn (): Void, expire: fn (): T, save: fn (Boolean): T): T { original }
 export let confused<T, I>(original: T, id: I, absent: I, hasId: Boolean,
@@ -16242,11 +16248,28 @@ export let confused<T, I>(original: T, id: I, absent: I, hasId: Boolean,
                 r#""action":"sessionAction""#,
                 r#""action":"sessionAction","entries":{"put":"setEntry","delete":"removeEntry"}"#,
             );
+            let lookup = entries.replace(
+                r#""put":"setEntry""#,
+                r#""get":"getEntry","put":"setEntry""#,
+            );
             let resolver = binding.replace(
                 r#""action":"sessionAction""#,
                 r#""action":"sessionAction","resolve":"resolveSession""#,
             );
             for (manifest, reason) in [
+                (
+                    lookup.replace("getEntry", "ignoreMap"),
+                    "generic session map lookup",
+                ),
+                (
+                    lookup.replace("getEntry", "wrongKey"),
+                    "generic session map lookup",
+                ),
+                (
+                    lookup.replace("getEntry", "missing"),
+                    "expected an exported top-level function",
+                ),
+                (lookup, "conn_session requires fetch_cookies"),
                 (
                     resolver.replace("resolveSession", "missing"),
                     "expected an exported top-level function",

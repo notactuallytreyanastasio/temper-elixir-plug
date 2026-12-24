@@ -271,7 +271,7 @@
   {
     "kind": "conn_session", "module": "Temper.Plug.Conn",
     "function": "storeSession", "action": "sessionAction", "resolve": "resolveSession",
-    "entries": {"put": "setEntry", "delete": "removeEntry"}
+    "entries": {"get": "getEntry", "put": "setEntry", "delete": "removeEntry"}
   },
   {
     "kind": "response_cookie", "module": "Temper.Plug.Conn", "function": "cookieOptions", "wire": "cookieWire", "update": "updateCookies"

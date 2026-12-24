@@ -15,12 +15,12 @@ end
 
 @spec get_session(Plug.Conn.t()) :: %{optional(String.t()) => any()}
 def get_session(%Plug.Conn{private: private}) do
-  private[:plug_session] || raise ArgumentError, "session not fetched, call fetch_session/2"
+  Temper.Portable.get_entry(private, :plug_session, nil) || raise ArgumentError, "session not fetched, call fetch_session/2"
 end
 
 @spec get_session(Plug.Conn.t(), String.t() | atom(), any()) :: any()
 def get_session(conn, key, default \\ nil) when is_atom(key) or is_binary(key) do
-  Map.get(get_session(conn), session_key(key), default)
+  Temper.Portable.get_entry(get_session(conn), session_key(key), default)
 end
 
 @spec put_session(Plug.Conn.t(), String.t() | atom(), any()) :: Plug.Conn.t()
