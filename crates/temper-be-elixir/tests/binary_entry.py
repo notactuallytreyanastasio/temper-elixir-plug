@@ -14,9 +14,18 @@ def check(root):
 
     def build(binding, key="String", result="String?", mutable=False, error=None):
         field = "var " if mutable else ""
+        params = f"name: {key}" if key else ""
+        extra = "" if error else """
+  public label(): String;
+  public present(key: String): Boolean;
+  public enabled(): Boolean;
+  public size(): Int;
+  public offset(): Int64;
+  public ratio(): Float64;"""
         (root / "main.temper").write_text(f"""@connected
 export class Record<C>(private {field}data: C) {{
-  public lookup(name: {key}): {result};
+  public lookup({params}): {result};
+  {extra}
 }}
 """)
         (directory / "lookup.ex").write_text(binding + "\n")
@@ -36,10 +45,46 @@ export class Record<C>(private {field}data: C) {{
     build(binding, key="Int", error=error)
     build(binding, result="String", error=error)
     build(binding, mutable=True, error=error)
+    field = "Temper.Interop.field(:label)"
+    present = "Temper.Interop.has_key(:attributes)"
+    build(field, result="String", error="immutable (): scalar")
+    build(field, key=None, error="immutable (): scalar")
+    build(field, key=None, result="String", mutable=True, error="immutable (): scalar")
+    build(present, error="immutable (String): Boolean")
+    build(present, key="Int", result="Boolean", error="immutable (String): Boolean")
+    build(present, result="Boolean", mutable=True, error="immutable (String): Boolean")
+    build("Temper.Interop.has_key(:a.b)", result="Boolean", error="literal field name")
+    build("Temper.Interop.field(:x())", key=None, result="String", error="literal field name")
+    for name in ("label", "enabled", "size", "offset", "ratio"):
+        (directory / (name + ".ex")).write_text(f"Temper.Interop.field(:{name})\n")
+    (directory / "present.ex").write_text(present + "\n")
     build(binding)
     module = root / "temper.out/elixir/records/lib/main.ex"
     subprocess.run(["elixir", "-r", str(module), "-e", '''
 alias Temper.Records.Record
+values = Record.new(%{enabled: false, size: -1, offset: 5_000_000_000, ratio: 0.25})
+false = Record.enabled(values)
+-1 = Record.size(values)
+5_000_000_000 = Record.offset(values)
+0.25 = Record.ratio(values)
+for value <- [nil, false, 0, "", [], %{}] do
+  item = Record.new(%{label: "café", attributes: %{"id" => value, other: true}})
+  "café" = Record.label(item)
+  true = Record.present(item, "id")
+  false = Record.present(item, "other")
+end
+try do
+  Record.present(Record.new(%{attributes: nil}), "id")
+  raise "expected a bad map"
+rescue
+  BadMapError -> :ok
+end
+try do
+  Record.label(Record.new(%{}))
+  raise "expected a missing field"
+rescue
+  KeyError -> :ok
+end
 for fields <- [nil, [], %{}, %{id: "atom"}, %{"id" => ["a"]}, %{"id" => %{}}, %{"id" => 5}] do
   nil = Record.lookup(Record.new(%{attributes: fields}), "id")
 end

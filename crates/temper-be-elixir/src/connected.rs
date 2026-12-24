@@ -429,7 +429,10 @@ fn host_expression(
     path: &str,
     name: &str,
 ) -> Result<String, String> {
-    if let Some(spec) = implementation.strip_prefix("Temper.Interop.binary_entry(") {
+    if let Some((operation @ ("binary_entry" | "has_key" | "field"), spec)) = implementation
+        .strip_prefix("Temper.Interop.")
+        .and_then(|call| call.split_once('('))
+    {
         let field = spec
             .strip_prefix(':')
             .and_then(|s| s.strip_suffix(')'))
@@ -439,25 +442,38 @@ fn host_expression(
                     && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
             })
             .ok_or_else(|| {
-                format!("{path}: expected binary_entry(:field) with a literal field name")
+                format!("{path}: expected {operation}(:field) with a literal field name")
             })?;
-        let [receiver, key] = arguments else {
-            return Err(format!("{path}: expected receiver and one key"));
+        let signature = p
+            .signature(decl)
+            .filter(|sig| immutable_method && !sig.bubbles && !sig.optional.contains(&true));
+        let expected = match operation {
+            "field" => "(): scalar",
+            "has_key" => "(String): Boolean",
+            _ => "(String): String?",
         };
-        if !immutable_method
-            || !p.signature(decl).is_some_and(|sig| {
-                sig.params == [TypeId::STRING]
-                    && p.types.nullable_of(TypeId::STRING) == Some(sig.result)
-            })
-        {
-            return Err(format!(
-                "{path}: binary_entry requires an immutable (String): String? method"
-            ));
+        let invalid = || format!("{path}: {operation} requires an immutable {expected} method");
+        let sig = signature.ok_or_else(invalid)?;
+        match (operation, arguments, sig.params, sig.result) {
+            (
+                "field",
+                [receiver],
+                [],
+                TypeId::STRING | TypeId::BOOLEAN | TypeId::INT32 | TypeId::INT64 | TypeId::FLOAT64,
+            ) => return Ok(format!("{receiver}.{field}")),
+            ("has_key", [receiver, key], [TypeId::STRING], TypeId::BOOLEAN) => {
+                return Ok(format!("Elixir.Map.has_key?({receiver}.{field}, {key})"));
+            }
+            ("binary_entry", [receiver, key], [TypeId::STRING], result)
+                if p.types.nullable_of(TypeId::STRING) == Some(result) =>
+            {
+                // Pin the dynamic key. Unfetched fields and nested form values are not text.
+                return Ok(format!(
+                    "case {receiver}.{field} do\n  %{{^{key} => text}} when is_binary(text) -> text\n  _ -> nil\nend"
+                ));
+            }
+            _ => return Err(invalid()),
         }
-        // Pin the dynamic key. Unfetched fields and nested form values are not text.
-        return Ok(format!(
-            "case {receiver}.{field} do\n  %{{^{key} => text}} when is_binary(text) -> text\n  _ -> nil\nend"
-        ));
     }
     let values = arguments.join(", ");
     // Only a plain remote capture can become a direct call. Leave other
