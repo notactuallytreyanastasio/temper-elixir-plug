@@ -39,3 +39,13 @@ test("accepted false and null results stop the search") {
   let acceptNull: fn (String?): Boolean = fn (value: String?): Boolean { value == null };
   assert(readStoredCookie<Int, String?>([1, 2], readNull, acceptNull, "missing") == null);
 }
+
+test("cookie serialization runs before mode selection and passes the payload once") {
+  var steps = 0;
+  let encode(): Int { steps = steps * 10 + 1; 42 }
+  let mode(): Boolean { steps = steps * 10 + 2; true }
+  let unused(value: Int): String { panic() }
+  let write(value: Int): String { steps = steps * 10 + 3; "payload-${value}" }
+  assert(serializeCookie<Int, String>(encode, mode, unused, write) == "payload-42");
+  assert(steps == 123);
+}

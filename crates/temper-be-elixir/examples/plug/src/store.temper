@@ -24,3 +24,12 @@ export let readStoredCookie<C, R>(
 export let writeStoredCookie<R>(encrypted: Boolean, sign: fn (): R, encrypt: fn (): R): R {
   if (encrypted) { encrypt() } else { sign() }
 }
+
+// Serialize once before selecting the mode. Never evaluate the unused writer.
+export let serializeCookie<B, R>(
+  encode: fn (): B, encrypted: fn (): Boolean,
+  sign: fn (B): R, encrypt: fn (B): R,
+): R {
+  let bytes = encode();
+  if (encrypted()) { encrypt(bytes) } else { sign(bytes) }
+}
