@@ -14,6 +14,28 @@ for {name, arity, expected} <- [
   ^expected = Code.Typespec.spec_to_quoted(name, spec) |> Macro.to_string()
 end
 
+# These specs come from resolved type arguments in the Temper bodies.
+for {module, name, arity, expected} <- [
+      {Temper.Orders, :queue_attachment, 2, "queue_attachment(#{type}, pid()) :: #{type}"},
+      {Temper.Orders, :audit_order, 2, "audit_order(#{type}, binary()) :: #{type}"},
+      {Temper.Orders, :require_order, 1, "require_order(#{type}) :: #{type}"},
+      {Temper.Orders, :attachment, 1, "attachment(#{type}) :: #{type}"},
+      {Temper.Orders, :prepare_submission, 1, "prepare_submission(#{type}) :: #{type}"},
+      {Temper.Orders, :finish_submission, 4,
+       "finish_submission(#{type}, integer(), binary(), binary() | nil) :: #{type}"},
+      {Temper.Orders.Search, :search, 1, "search(#{type}) :: #{type}"},
+      {Temper.Orders.Notes, :preview, 1, "preview(#{type}) :: #{type}"}
+    ] do
+  {:ok, contracts} = Code.Typespec.fetch_specs(module)
+  [spec] = Map.fetch!(Map.new(contracts), {name, arity})
+
+  ^expected =
+    Code.Typespec.spec_to_quoted(name, spec)
+    |> Code.quoted_to_algebra()
+    |> Inspect.Algebra.format(:infinity)
+    |> IO.iodata_to_binary()
+end
+
 updated = Temper.Orders.Http.put_header(conn, "x-order", "test")
 halted = Temper.Orders.Http.halt(updated)
 false = conn.halted
