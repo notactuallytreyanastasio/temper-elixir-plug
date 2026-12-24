@@ -569,9 +569,35 @@ impl Generator<'_> {
                 matches!(n.get(callee), Local { .. })
                     && matches!(n.list(args), [arg] if matches!(n.get(*arg), Local { local } if local == input))
             };
-            if !unary(map, element)
-                || !unary(cond, result)
-                || !matches!(n.get(found), Local { local } if local == result)
+            if !unary(map, element) || !unary(cond, result) {
+                return None;
+            }
+            // find_value treats false and nil as misses. Tag a successful
+            // transformation and evaluate the fallback only after a full miss.
+            if unary(found, result)
+                && let CallValue {
+                    callee,
+                    args,
+                    may_bubble: false,
+                } = n.get(fallback)
+                && matches!(n.get(callee), Local { .. })
+                && n.list(args).is_empty()
+            {
+                return Some((|| {
+                    let item = self.names.get(element);
+                    let value = self.names.get(result);
+                    let mapped = self.lazy(map)?;
+                    let accepted = self.lazy(cond)?;
+                    let hit = self.lazy(found)?;
+                    let miss = self.lazy(fallback)?;
+                    Ok(format!(
+                        "case {}Enum.find_value({}, fn {item} ->\n  {value} = {mapped}\n  if {accepted}, do: {{:ok, {hit}}}\nend) do\n  {{:ok, {value}}} -> {value}\n  nil -> {miss}\nend",
+                        self.module_prefix("Enum"),
+                        self.names.get(list)
+                    ))
+                })());
+            }
+            if !matches!(n.get(found), Local { local } if local == result)
                 || !matches!(n.get(fallback), Local { .. })
             {
                 return None;
