@@ -7213,12 +7213,14 @@ fn elixir_plug_string_and_branch_semantics() {
             format!("{out}{err}").contains("expected an opaque reader loop"),
             "{out}{err}"
         );
+        assert!(adapters.contains("Temper.A.resolve_parser("));
         let legacy = manifest
             .lines()
             .filter(|line| !line.contains(r#""kind": "plug_application""#))
             .filter(|line| !line.contains(r#""builder":"#))
             .filter(|line| !line.contains(r#""upload":"#))
             .filter(|line| !line.contains(r#""helpers":"#))
+            .filter(|line| !line.contains(r#""resolve": "resolveParser""#))
             .filter(|line| !line.contains(r#""resolver":"#))
             .filter(|line| !line.contains(r#""multipart":"#) && !line.contains(r#""json":"#))
             .collect::<Vec<_>>()
@@ -7241,6 +7243,7 @@ fn elixir_plug_string_and_branch_semantics() {
         assert!(legacy.contains("use Plug.Builder, unquote(options)"));
         assert!(!legacy.contains("def init_test_session("));
         assert!(legacy.contains("other -> Plug.Session.Store.get(other)"));
+        assert!(!legacy.contains("Temper.A.resolve_parser("));
         assert!(legacy.contains(r#""MULTIPART" -> Plug.Parsers.MULTIPART"#));
         assert!(legacy.contains(r#""JSON" -> Plug.Parsers.JSON"#));
         for (name, wrong, error) in [
