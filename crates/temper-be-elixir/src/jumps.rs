@@ -3,13 +3,14 @@ use super::{Code, DeclId, Generator, Node, NodeId, indent};
 use temper_tmpl::analysis::walk;
 
 #[derive(Clone, Copy)]
-struct Target {
+struct Target<'a> {
+    recursion: &'a super::recursion::Recursion,
     depth: usize,
     // A loop with non-local exits distinguishes normal completion from a jump.
     tagged: bool,
 }
 
-impl Target {
+impl Target<'_> {
     fn finish(self, state: &str) -> String {
         if self.tagged {
             format!("{{:ok, {state}}}")
@@ -19,14 +20,14 @@ impl Target {
     }
 }
 
-fn route(target: Option<Target>, depth: usize, kind: &str, state: &str) -> String {
+fn route(target: Option<Target<'_>>, depth: usize, kind: &str, state: &str) -> String {
     if let Some(t) = target
         && t.depth == depth
     {
         if kind == "break" {
             return t.finish(state);
         }
-        return format!("temper_recur.(temper_recur, {state})");
+        return t.recursion.call(state);
     }
     format!("{{:{kind}, {depth}, {state}}}")
 }
@@ -101,7 +102,7 @@ impl Generator<'_> {
                 Node::Continue { label } => (label, "continue"),
                 _ => return,
             };
-            if let Some(depth) = loops.iter().rposition(|(l, _)| *l == label)
+            if let Some(depth) = loops.iter().rposition(|frame| frame.label == label)
                 && !exits.contains(&(depth, kind))
             {
                 exits.push((depth, kind));
@@ -116,7 +117,7 @@ impl Generator<'_> {
         normal: &str,
         rest: &str,
         exits: &[(usize, &str)],
-        target: Option<Target>,
+        target: Option<Target<'_>>,
     ) -> String {
         let mut arms = vec![format!("{normal} ->\n{}", indent(rest))];
         let mut forward = false;
@@ -155,7 +156,7 @@ impl Generator<'_> {
 
     // The suffix is emitted once. A terminal guard can use the suffix as
     // its other arm. A joining branch returns bindings to a single case.
-    fn flow(&self, stmts: &[NodeId], normal: &str, target: Option<Target>) -> Code {
+    fn flow(&self, stmts: &[NodeId], normal: &str, target: Option<Target<'_>>) -> Code {
         self.flow_from(stmts, 0, stmts.len(), normal, target)
     }
 
@@ -167,7 +168,7 @@ impl Generator<'_> {
         start: usize,
         end: usize,
         normal: &str,
-        target: Option<Target>,
+        target: Option<Target<'_>>,
     ) -> Code {
         let mut lines = vec![];
         let nodes = &self.p.nodes;
@@ -190,7 +191,7 @@ impl Generator<'_> {
             let expr = match nodes.get(id) {
                 Node::Break { .. } | Node::Continue { .. } => {
                     let (depth, kind) = exits[0];
-                    route(target, depth, kind, &self.loops.borrow()[depth].1)
+                    route(target, depth, kind, &self.loops.borrow()[depth].state)
                 }
                 Node::If { cond, then, els } => {
                     let test = self.eval(cond, &mut lines)?;
@@ -222,8 +223,8 @@ impl Generator<'_> {
                     }
                 }
                 Node::While { .. } | Node::DoWhile { .. } => {
-                    let (state, output, _) = self.state(id, Some(live), Some(&stmts[..i]));
-                    let (prefix, inner) = self.value_loop(id, &state, true)?;
+                    let (state, output, outputs) = self.state(id, Some(live), Some(&stmts[..i]));
+                    let (prefix, inner) = self.value_loop(id, &state, outputs, true)?;
                     if !prefix.is_empty() {
                         lines.push(prefix.trim_end().to_owned());
                     }
@@ -247,6 +248,7 @@ impl Generator<'_> {
         &self,
         id: NodeId,
         state: &str,
+        outputs: Vec<DeclId>,
         tagged: bool,
     ) -> Result<(String, String), String> {
         let nodes = &self.p.nodes;
@@ -256,11 +258,24 @@ impl Generator<'_> {
             _ => unreachable!(),
         };
         let depth = self.loops.borrow().len();
-        let target = Target { depth, tagged };
-        self.loops.borrow_mut().push((label, state.into()));
+        let mut continues = false;
+        walk(self.p, body, &mut |n| {
+            continues |= matches!(nodes.get(n),Node::Continue {label:l} if l==label)
+        });
+        let once = !continues && self.terminal(body);
+        let recursion = self.recursion(id, &outputs, once);
+        let target = Target {
+            depth,
+            tagged,
+            recursion: &recursion,
+        };
+        self.loops.borrow_mut().push(super::recursion::Frame {
+            label,
+            state: state.into(),
+            outputs,
+        });
         let result = (|| {
             let exits = self.crossing(body);
-            let continues = exits.contains(&(depth, "continue"));
             let recur = route(Some(target), depth, "continue", state);
             let (prelude, value) = match nodes.get(cond) {
                 Node::BlockValue { stmts, value } => (nodes.list(stmts), value),
@@ -295,17 +310,10 @@ impl Generator<'_> {
             } else {
                 check
             };
-            let once = !continues && self.terminal(body);
             if once {
                 Ok((String::new(), format!("(\n{}\n)", indent(&step))))
             } else {
-                Ok((
-                    format!(
-                        "temper_loop = fn temper_recur, {state} ->\n{}\nend\n",
-                        indent(&step)
-                    ),
-                    format!("temper_loop.(temper_loop, {state})"),
-                ))
+                Ok(recursion.emit(self, state, &step))
             }
         })();
         self.loops.borrow_mut().pop();

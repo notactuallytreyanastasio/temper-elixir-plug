@@ -43,6 +43,8 @@ pub(crate) use maps::MapUpdate;
 mod jumps;
 #[path = "loops.rs"]
 mod loops;
+#[path = "recursion.rs"]
+mod recursion;
 #[path = "updates.rs"]
 pub(crate) mod updates;
 
@@ -88,7 +90,9 @@ pub struct Generator<'a> {
     pub from_functions: &'a HashSet<DeclId>,
     pub qnames: &'a QNames,
     pub helpers: &'a RefCell<BTreeSet<&'static str>>,
-    pub loops: &'a RefCell<Vec<(DeclId, String)>>,
+    pub loops: &'a RefCell<Vec<recursion::Frame>>,
+    pub loop_defs: &'a RefCell<Vec<(String, String)>>,
+    pub loop_owner: &'a str,
     pub needs_wrap: &'a std::cell::Cell<bool>,
 }
 
@@ -349,6 +353,13 @@ impl Generator<'_> {
         Generator {
             locals,
             heap,
+            loop_owner: if decl == DeclId::NONE {
+                "main"
+            } else if matches!(self.p.nodes.get(root), Node::Test { .. }) {
+                "test"
+            } else {
+                self.names.get(decl)
+            },
             threaded: self.effects.needs(decl),
             bound: None,
             ..*self
@@ -786,6 +797,7 @@ end"#
     }
 
     fn finish_module(&self, alias: &str, mut defs: Vec<String>) -> Code {
+        defs.extend(self.loop_defs.borrow().iter().map(|(_, body)| body.clone()));
         defs.extend(self.helpers.borrow().iter().map(|s| s.to_string()));
         if self.needs_wrap.get() {
             defs.push("defp temper_wrap(value, bits) do\n  <<signed::signed-size(bits)>> = <<value::size(bits)>>\n  signed\nend".into());
@@ -939,6 +951,21 @@ end"#
                 && let Some(code) = self.guard_tail(&stmts[i..], early_return, guards_left)?
             {
                 tail = code;
+                break;
+            }
+            // A single loop output already has the function return shape,
+            // including the heap when present. Ordered maps need projection.
+            if !main
+                && let [last] = rest
+                && let Some(loop_id) = self.single_loop(id)
+                && let Node::Return { value: Some(value) } = self.p.nodes.get(*last)
+                && let Node::Local { local } = self.p.nodes.get(value)
+                && !self.ordered_maps.locals.contains(&local)
+                && self.state(loop_id, None, None).2 == [local]
+            {
+                *early_return |= self.contains_return(id);
+                let (prefix, _, call) = self.loop_parts(loop_id, Some(rest), None)?;
+                tail = format!("{prefix}{call}");
                 break;
             }
             // A final conditional returns its selected branch directly,
@@ -1222,7 +1249,7 @@ end"#
         if returns && !self.loops.borrow().is_empty() {
             walk(self.p, id, &mut |node| {
                 if let Node::Break { label } | Node::Continue { label } = self.p.nodes.get(node)
-                    && self.loops.borrow().iter().any(|(outer, _)| *outer == label)
+                    && self.loops.borrow().iter().any(|frame| frame.label == label)
                 {
                     returns = false;
                 }

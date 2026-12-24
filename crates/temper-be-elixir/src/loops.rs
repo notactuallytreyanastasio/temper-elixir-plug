@@ -6,11 +6,30 @@ impl Generator<'_> {
     // the jump site, including writes made inside intervening loops.
     pub(super) fn jump(&self, label: DeclId, kind: &str) -> Code {
         let loops = self.loops.borrow();
-        let Some((depth, (_, state))) = loops.iter().enumerate().rfind(|(_, (l, _))| *l == label)
+        let Some((depth, frame)) = loops
+            .iter()
+            .enumerate()
+            .rfind(|(_, frame)| frame.label == label)
         else {
             return Err("unknown loop label".into());
         };
+        let state = &frame.state;
         Ok(format!("throw({{:temper_{kind}, {depth}, {state}}})"))
+    }
+
+    // Labelled loops can be wrapped in one or more lexical blocks.
+    pub(super) fn single_loop(&self, mut id: NodeId) -> Option<NodeId> {
+        while let Node::Block { .. } = self.p.nodes.get(id) {
+            let [child] = self.p.nodes.kids(id) else {
+                return None;
+            };
+            id = *child;
+        }
+        matches!(
+            self.p.nodes.get(id),
+            Node::While { .. } | Node::DoWhile { .. }
+        )
+        .then_some(id)
     }
 
     pub(super) fn loop_statement(
@@ -19,6 +38,16 @@ impl Generator<'_> {
         rest: Option<&[NodeId]>,
         local_scope: Option<&[NodeId]>,
     ) -> Code {
+        let (prefix, output, call) = self.loop_parts(id, rest, local_scope)?;
+        Ok(format!("{prefix}{output} = {call}"))
+    }
+
+    pub(super) fn loop_parts(
+        &self,
+        id: NodeId,
+        rest: Option<&[NodeId]>,
+        local_scope: Option<&[NodeId]>,
+    ) -> Result<(String, String, String), String> {
         let (label, cond, body, post) = match self.p.nodes.get(id) {
             Node::While { label, cond, body } => (label, cond, body, false),
             Node::DoWhile { label, cond, body } => (label, cond, body, true),
@@ -26,8 +55,8 @@ impl Generator<'_> {
         };
         let (state, output, outputs) = self.state(id, rest, local_scope);
         if self.can_route(id, label) {
-            let (prefix, value) = self.value_loop(id, &state, false)?;
-            return Ok(format!("{prefix}{output} = {value}"));
+            let (prefix, value) = self.value_loop(id, &state, outputs, false)?;
+            return Ok((prefix, output, value));
         }
         let mut breaks = false;
         let mut continues = false;
@@ -36,9 +65,24 @@ impl Generator<'_> {
             Node::Continue { label: l } if l == label => continues = true,
             _ => {}
         });
+        // branch() stops at an unconditional jump or return. Without a
+        // continue targeting this loop, there is then no back edge.
+        let once = !post
+            && !continues
+            && self.p.nodes.kids(body).iter().any(|&stmt| {
+                matches!(
+                    self.p.nodes.get(stmt),
+                    Node::Return { .. } | Node::Break { .. } | Node::Continue { .. }
+                )
+            });
+        let recursion = self.recursion(id, &outputs, once);
         let depth = self.loops.borrow().len();
-        self.loops.borrow_mut().push((label, state.clone()));
-        let recur = format!("temper_recur.(temper_recur, {state})");
+        self.loops.borrow_mut().push(super::recursion::Frame {
+            label,
+            state: state.clone(),
+            outputs: outputs.clone(),
+        });
+        let recur = recursion.call(&state);
         let step = self.branch(
             body,
             if continues {
@@ -97,16 +141,6 @@ impl Generator<'_> {
             "if {test} do\n{}\nelse\n  {state}\nend",
             indent(&yes)
         ));
-        // branch() stops at an unconditional jump or return. Without a
-        // continue targeting this loop, there is then no back edge.
-        let once = !post
-            && !continues
-            && self.p.nodes.kids(body).iter().any(|&stmt| {
-                matches!(
-                    self.p.nodes.get(stmt),
-                    Node::Return { .. } | Node::Break { .. } | Node::Continue { .. }
-                )
-            });
         let (prefix, mut call) = if once {
             let expr = if lines.len() == 1 {
                 lines.pop().unwrap()
@@ -115,13 +149,7 @@ impl Generator<'_> {
             };
             (String::new(), expr)
         } else {
-            (
-                format!(
-                    "temper_loop = fn temper_recur, {state} ->\n{}\nend\n",
-                    indent(&lines.join("\n"))
-                ),
-                format!("temper_loop.(temper_loop, {state})"),
-            )
+            recursion.emit(self, &state, &lines.join("\n"))
         };
         if breaks {
             call = format!(
@@ -129,7 +157,7 @@ impl Generator<'_> {
                 indent(&call)
             );
         }
-        Ok(format!("{prefix}{output} = {call}"))
+        Ok((prefix, output, call))
     }
 }
 

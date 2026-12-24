@@ -226,7 +226,9 @@ fn generate(
             names: &names,
             qnames: &qnames,
             helpers: &Default::default(),
+            loop_defs: &Default::default(),
             loops: &Default::default(),
+            loop_owner: "",
             needs_wrap: &std::cell::Cell::new(false),
         };
         // Reuse the exact private list patterns used by code generation.
