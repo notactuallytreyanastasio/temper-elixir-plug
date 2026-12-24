@@ -142,6 +142,7 @@
   },
   {
     "kind": "plug_parsers", "module": "Temper.Plug.Parsers",
+    "resolve": "resolveParser",
     "function": "parserParams", "connection": "Temper.Plug.Conn",
     "json": "Temper.Plug.Parsers.JSON",
     "multipart": "Temper.Plug.Parsers.MULTIPART",

@@ -103,6 +103,10 @@ defmodule MetadataProbe do
   end
 end
 
+defmodule Plug.Parsers.CUSTOM do
+  def init(opts), do: Keyword.fetch!(opts, :step)
+end
+
 defmodule ParserProbe do
   def init(opts) do
     send(self(), {:init, opts})
@@ -1840,6 +1844,29 @@ defmodule PlugParityTest do
   end
 
   @dispatchers [Plug.Parsers, Temper.Plug.Parsers]
+
+  test "short parser names and explicit modules preserve order and local options" do
+    for api <- @dispatchers do
+      {entries, [], 1_000_000, true} =
+        api.init(
+          parsers: [
+            :jSoN, Plug.Parsers.JSON, :mUlTiPaRt, Plug.Parsers.MULTIPART,
+            :UrlEncoded, Plug.Parsers.URLENCODED, {:CuStOm, step: :short},
+            {ParserProbe, step: :explicit}
+          ],
+          json_decoder: JSON
+        )
+
+      assert [
+        {json, json_opts}, {json, json_opts}, {multipart, multi_opts}, {multipart, multi_opts},
+        {form, form_opts}, {form, form_opts}, {Plug.Parsers.CUSTOM, :short}, {ParserProbe, :explicit}
+      ] = entries
+      assert json == Module.concat(api, JSON)
+      assert multipart == Module.concat(api, "MULTIPART")
+      assert form == Module.concat(api, "URLENCODED")
+      assert_received {:init, [json_decoder: JSON, step: :explicit]}
+    end
+  end
 
   test "parser configuration and fallthrough preserve options, media parameters and state" do
     base =

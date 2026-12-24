@@ -681,6 +681,9 @@ defmodule Upstream do
       {Plug.Conn, beam, _} = :code.get_object_code(Plug.Conn)
       {:ok, {Plug.Conn, [imports: calls]}} = :beam_lib.chunks(beam, [:imports])
       true = {Temper.Middleware, :query_length_error, 4} in calls
+      {Plug.Parsers, parsers, _} = :code.get_object_code(Plug.Parsers)
+      {:ok, {Plug.Parsers, [imports: parser_calls]}} = :beam_lib.chunks(parsers, [:imports])
+      true = {Temper.Middleware, :resolve_parser, 7} in parser_calls
       root_dir = Path.dirname(:code.which(Temper.Middleware))
       for module <- modules do
         ^root_dir = Path.dirname(:code.which(module))
@@ -812,7 +815,7 @@ defmodule Upstream do
       false = Enum.any?(utils_calls, &match?({Plug.Conn.Utils, _, _}, &1))
       true = {Temper.Plug.Conn, :fetch_query_params, 2} in dispatch
 
-      for {function, arity} <- [parses_body: 1, accepts_media: 3, parser_params: 4] do
+      for {function, arity} <- [parses_body: 1, accepts_media: 3, parser_params: 4, resolve_parser: 7] do
         true = {Temper.Middleware, function, arity} in dispatch
       end
 

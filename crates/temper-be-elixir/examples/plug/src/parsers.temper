@@ -42,3 +42,22 @@ export let jsonParams<T>(value: T, object: Boolean, nestAll: Boolean, wrap: fn (
 export let readFailure<R, T>(reason: R, timeout: R, slow: T, invalid: T, same: fn (R, R): Boolean): T {
   if (same(reason, timeout)) { slow } else { invalid }
 }
+
+// Explicit built-in modules select the configured implementation. Other
+// explicit modules keep their identity. Only short names need case folding.
+export let resolveParser<T>(
+  name: String, explicit: T, json: T, multipart: T, form: T,
+  uppercase: fn (String): String, expand: fn (String): T,
+): T {
+  if (name.slice(String.begin, name.step(String.begin, 7)) == "Elixir.") {
+    if (name == "Elixir.Plug.Parsers.JSON") { return json; }
+    if (name == "Elixir.Plug.Parsers.MULTIPART") { return multipart; }
+    if (name == "Elixir.Plug.Parsers.URLENCODED") { return form; }
+    return explicit;
+  }
+  let short = uppercase(name);
+  if (short == "JSON") { return json; }
+  if (short == "MULTIPART") { return multipart; }
+  if (short == "URLENCODED") { return form; }
+  expand(short)
+}

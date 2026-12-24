@@ -4,3 +4,22 @@ test("only the exact timeout reason changes the parser exception") {
   assert(readFailure<String, Int>("closed", "timeout", 408, 400, same) == 400);
   assert(readFailure<Int, String>(7, 8, "slow", "bad", fn (a: Int, b: Int): Boolean { a == b }) == "bad");
 }
+
+test("explicit parsers bypass expansion and preserve custom modules") {
+  let never: fn (String): String = fn (name: String): String { panic() };
+  let fail: fn (String): Int = fn (name: String): Int { panic() };
+  assert(resolveParser<Int>("Elixir.Plug.Parsers.JSON", 0, 1, 2, 3, never, fail) == 1);
+  assert(resolveParser<Int>("Elixir.Plug.Parsers.MULTIPART", 0, 1, 2, 3, never, fail) == 2);
+  assert(resolveParser<Int>("Elixir.Plug.Parsers.URLENCODED", 0, 1, 2, 3, never, fail) == 3);
+  assert(resolveParser<Int>("Elixir.Custom.JSON", 0, 1, 2, 3, never, fail) == 0);
+}
+
+test("only unknown short parser names need module construction") {
+  let upper: fn (String): String = fn (name: String): String {
+    if (name == "jSon") { "JSON" } else { "CUSTOM" }
+  };
+  let fail: fn (String): String = fn (name: String): String { panic() };
+  let expand: fn (String): String = fn (name: String): String { "namespace/${name}" };
+  assert(resolveParser<String>("jSon", "", "json", "", "", upper, fail) == "json");
+  assert(resolveParser<String>("custom", "", "", "", "", upper, expand) == "namespace/CUSTOM");
+}
