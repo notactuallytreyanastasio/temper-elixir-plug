@@ -1264,12 +1264,12 @@ end"#
         if rest.is_none()
             && matches!(
                 self.p.nodes.get(child),
-                Node::While { .. } | Node::DoWhile { .. }
+                Node::If { .. } | Node::While { .. } | Node::DoWhile { .. }
             )
         {
-            // A jump or back edge can read outer bindings implicitly,
-            // but cannot see locals declared in this block.
-            self.loop_statement(
+            // An enclosing join, jump or back edge can read outer bindings
+            // implicitly, but cannot see locals declared in this block.
+            self.stmt_with_scope(
                 child,
                 Some(&children[index + 1..]),
                 Some(&children[..index]),
@@ -1280,6 +1280,15 @@ end"#
     }
 
     fn stmt(&self, id: NodeId, rest: Option<&[NodeId]>) -> Code {
+        self.stmt_with_scope(id, rest, None)
+    }
+
+    fn stmt_with_scope(
+        &self,
+        id: NodeId,
+        rest: Option<&[NodeId]>,
+        scope: Option<&[NodeId]>,
+    ) -> Code {
         use Node::*;
         let mut lines = vec![];
         let stmt: Code = match self.p.nodes.get(id) {
@@ -1367,7 +1376,7 @@ end"#
             )),
             If { cond, then, els } => {
                 let test = self.eval(cond, &mut lines)?;
-                let (state, output) = self.state(id, rest, None);
+                let (state, output) = self.state(id, rest, scope);
                 if state == "{}" {
                     let yes = indent(&self.in_arm(cond, true).branch(then, "nil")?);
                     let no = match els {
@@ -1387,7 +1396,7 @@ end"#
                 });
                 Ok(format!("{output} = if {test} do\n{yes}\nelse\n{no}\nend"))
             }
-            While { .. } | DoWhile { .. } => self.loop_statement(id, rest, None),
+            While { .. } | DoWhile { .. } => self.loop_statement(id, rest, scope),
             Break { label } => self.jump(label, "break"),
             Continue { label } => self.jump(label, "continue"),
             _ => Err(self.unsupported(id, self.p.nodes.kind(id).name())),

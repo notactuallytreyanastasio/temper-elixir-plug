@@ -127,3 +127,44 @@ test("batch revision reads stop at the first invalid profile") {
   assert(complete.key == 2);
   assert(complete.value == 2i64);
 }
+
+// Skip the remainder of an out-of-date batch. Stop on the requested
+// revision without reading any later profiles.
+let scanBatches(groups: List<List<String>>, target: Int64): Pair<Int64, Boolean> {
+  var batch = 0;
+  var current = 0i64;
+  var candidate = 0i64;
+  let ok = do {
+    outer: while (batch < groups.length) {
+      let inputs = groups[batch];
+      batch += 1;
+      var index = 0;
+      while (index < inputs.length && (do {
+        candidate = profileRevision(inputs[index]);
+        index += 1;
+        true
+      })) {
+        if (candidate <= current) { continue outer; }
+        current = candidate;
+        if (current == target) { break outer; }
+      }
+    }
+    true
+  } orelse false;
+  new Pair(current, ok)
+}
+
+test("revision scans skip stale batches and stop at a target or malformed input") {
+  let a = '{"revision":1}';
+  let b = '{"revision":2}';
+  let c = '{"revision":3}';
+  let matched = scanBatches([[a, a, '{}'], [b, c, '{}'], ['{}']], 3i64);
+  assert(matched.key == 3i64);
+  assert(matched.value);
+  let failed = scanBatches([[a, b], ['{}', c]], 3i64);
+  assert(failed.key == 2i64);
+  assert(!failed.value);
+  let exhausted = scanBatches([[], [a], [b]], 3i64);
+  assert(exhausted.key == 2i64);
+  assert(exhausted.value);
+}
