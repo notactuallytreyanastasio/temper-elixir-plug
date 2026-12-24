@@ -23,6 +23,10 @@ for {module, name, arity, expected} <- [
       {Temper.Orders, :prepare_submission, 1, "prepare_submission(#{type}) :: #{type}"},
       {Temper.Orders, :finish_submission, 4,
        "finish_submission(#{type}, integer(), binary(), binary() | nil) :: #{type}"},
+      {Temper.Orders, :search_orders, 1, "search_orders(#{type}) :: #{type}"},
+      {Temper.Orders, :preview_note, 1, "preview_note(#{type}) :: #{type}"},
+      {Temper.Orders, :preview_after_query, 1, "preview_after_query(#{type}) :: #{type}"},
+      {Temper.Orders, :preview_after_form, 1, "preview_after_form(#{type}) :: #{type}"},
       {Temper.Orders.Search, :search, 1, "search(#{type}) :: #{type}"},
       {Temper.Orders.Notes, :preview, 1, "preview(#{type}) :: #{type}"}
     ] do
