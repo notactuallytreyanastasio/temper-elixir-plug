@@ -680,6 +680,16 @@
       "to_change_id": "b2c28c7c-4240-4fdc-aedb-d52e1f436757",
       "weight": 1.0
     },
+    "0c263cf23ae061d911c2": {
+      "author": "Codex",
+      "created_at": "2026-12-24T00:11:32.579888540+00:00",
+      "edge_id": "0c263cf23ae061d911c2",
+      "edge_type": "leads_to",
+      "from_change_id": "6f447f6e-8613-4569-b49c-a9917a75f322",
+      "rationale": "Extend the direct-call evidence to other typed call sites",
+      "to_change_id": "f84b8626-7595-44d7-a394-68046d236d33",
+      "weight": 1.0
+    },
     "0c9fa7f8f56eb4857677": {
       "author": "Codex",
       "created_at": "2026-12-20T20:59:53.120742354+00:00",
@@ -10168,6 +10178,16 @@
       "from_change_id": "e2d1b326-f903-4390-a0bb-cd85308b3c7e",
       "rationale": "The first HTTP HEAD test exposed an incorrect Content-Length for a nonzero offset",
       "to_change_id": "fd7d71ed-9d73-422f-b704-970c25411a40",
+      "weight": 1.0
+    },
+    "d16f946abee6478c6a44": {
+      "author": "Codex",
+      "created_at": "2026-12-24T00:14:45.195164529+00:00",
+      "edge_id": "d16f946abee6478c6a44",
+      "edge_type": "leads_to",
+      "from_change_id": "f84b8626-7595-44d7-a394-68046d236d33",
+      "rationale": "Interpreter and generated ExUnit agree across the four dispatch paths",
+      "to_change_id": "b9342cc6-60c5-4980-87c9-a45437cf57b5",
       "weight": 1.0
     },
     "d1888c9e3a7eff390bb3": {
@@ -24760,6 +24780,20 @@
       "title": "Move the response state check from the Elixir sender into a portable Temper policy",
       "updated_at": "2026-12-21T04:01:29.695531156+00:00"
     },
+    "b9342cc6-60c5-4980-87c9-a45437cf57b5": {
+      "author": "Codex",
+      "change_id": "b9342cc6-60c5-4980-87c9-a45437cf57b5",
+      "created_at": "2026-12-24T00:14:44.973680205+00:00",
+      "description": "A captured generic static call, indirect list-selected function, constructor and method produce 14, 17, 127 and 120 including an omitted-hook control. Passed 19 frontend tests, 4 CLI regressions, locked backend conformance (91 matches, 2 host cases and no network deferrals), fmt and strict Clippy. Rebuilt host and native Plug lib and test trees compare identical to the verified outputs. This does not establish support for escaping mutable captures.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "38f0d7f41cede526aa7c1920f34951a051cb0849"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Callback gaps match the interpreter without altering generated Plug files",
+      "updated_at": "2026-12-24T00:14:45.398750962+00:00"
+    },
     "b9ee4859-14b3-4497-91e1-71e1b650e6d8": {
       "author": "Codex",
       "change_id": "b9ee4859-14b3-4497-91e1-71e1b650e6d8",
@@ -28842,6 +28876,20 @@
       "status": "pending",
       "title": "Run matching debugger endpoints before and after a response is sent",
       "updated_at": "2026-12-20T19:00:26.302489281+00:00"
+    },
+    "f84b8626-7595-44d7-a394-68046d236d33": {
+      "author": "Codex",
+      "change_id": "f84b8626-7595-44d7-a394-68046d236d33",
+      "created_at": "2026-12-24T00:11:27.714709990+00:00",
+      "description": "The interpreter accepted a list-selected function with two omitted defaults while template lowering rejected it. Fit direct calls, methods, static calls, constructors and function values in parameter order. Count the constructor class only in runtime indexing, check every skipped slot for optionality and keep explicit type arguments outside runtime positions.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "c25c9b54af9ea326d5b58cabd540e943196262ca"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Resolve trailing callback gaps once per instantiated signature",
+      "updated_at": "2026-12-24T00:11:27.714709990+00:00"
     },
     "f88d76bd-50d4-47c5-9888-8a378a8e0e2f": {
       "author": "Codex",

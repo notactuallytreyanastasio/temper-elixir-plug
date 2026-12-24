@@ -2510,12 +2510,28 @@ end
 ```
 
 If another default copies this callback into a parameter that expects
-a plain function, the compiler rejects the specialization. Direct calls
-can leave optional arguments out before a trailing block. The frontend
-fills those slots with typed omissions so their defaults still run.
-Explicit type arguments do not count toward the callback position.
-Calls through a member or a function value still require explicit
-arguments before a trailing callback when those positions would be skipped.
+a plain function, the compiler rejects the specialization. A trailing block can skip
+optional arguments on direct calls, methods, constructors and function
+values. The frontend uses the instantiated signature to decide which
+positions may be omitted. Explicit type arguments take no runtime slot.
+
+In the [callback regression](tests/trailing_callbacks.temper), the constructor
+defaults the base to 100 and stores a function that adds 10. The method
+defaults `a` and `b` to 1 and 2 before doubling the sum, then adds 3.
+The final result is 127.
+
+```temper
+let route = new Route(fn (n: Int): Int { n + 10 });
+assert(route.deliver(4, fn (n: Int): Int { n * 2 }) == 127);
+```
+
+The generated ExUnit calls keep the callback in its declared slot.
+Here `result_4` and `result_5` are the two functions above.
+
+```elixir
+route = Route.new(nil, result_4)
+actual3 = Route.deliver(route, 4, nil, nil, result_5, nil)
+```
 
 ### Recovering from a failed callback
 
