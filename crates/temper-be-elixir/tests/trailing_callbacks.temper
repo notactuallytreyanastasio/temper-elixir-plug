@@ -1,0 +1,21 @@
+let identity(n: Int): Int { n }
+let prepare(n: Int, a: Int = 1, b: Int = 2, hook: fn (Int): Int = identity, c: Int = 3): Int {
+  hook(n + a + b) + c
+}
+export class Route(public base: Int = 100, public adjust: fn (Int): Int = identity) {
+  public static scale<T>(items: List<T>, factor: Int = 3, hook: fn (Int): Int = identity): Int {
+    hook(items.length * factor)
+  }
+  public deliver(n: Int, a: Int = 1, b: Int = 2, hook: fn (Int): Int = identity, c: Int = 3): Int {
+    adjust(base + hook(n + a + b) + c)
+  }
+}
+test("trailing blocks after defaults") {
+  let bonus = 8;
+  assert(Route.scale<String>(["one", "two"], fn (n: Int): Int { n + bonus }) == 14);
+  let selected = [prepare][0];
+  assert(selected(4, fn (n: Int): Int { n * 2 }) == 17);
+  let route = new Route(fn (n: Int): Int { n + 10 });
+  assert(route.deliver(4, fn (n: Int): Int { n * 2 }) == 127);
+  assert(route.deliver(4) == 120);
+}

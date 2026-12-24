@@ -8425,6 +8425,37 @@ export let multiple(xs: List<Int>): Int {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_trailing_callbacks_skip_defaults_on_members_constructors_and_values() {
+    let source = include_str!("../../temper-be-elixir/tests/trailing_callbacks.temper");
+    with_library(
+        "elixir-trailing-callbacks",
+        &[("main.temper", source)],
+        |dir| {
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            let tests =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/test/main_test.exs"))
+                    .unwrap();
+            for call in [
+                r#"Route.scale(["one", "two"], nil,"#,
+                "selected.(4, nil, nil,",
+                "Route.new(nil,",
+                "Route.deliver(route, 4, nil, nil,",
+            ] {
+                assert!(tests.contains(call), "{tests}");
+            }
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let (code, out, err) =
+                    tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                assert_eq!(code, 0, "{out}{err}");
+                assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_specializes_supplied_optional_callbacks_without_evaluating_the_default() {
     let source = r#"
 let identity(n: Int): Int { n }
