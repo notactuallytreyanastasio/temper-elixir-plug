@@ -5000,6 +5000,16 @@
       "to_change_id": "1891decf-0e69-4ecd-b6c8-d9861007058f",
       "weight": 1.0
     },
+    "651fe7dcc648ee53b6b2": {
+      "author": "Codex",
+      "created_at": "2026-12-24T00:39:28.442105361+00:00",
+      "edge_id": "651fe7dcc648ee53b6b2",
+      "edge_type": "leads_to",
+      "from_change_id": "2789fae7-5d50-4533-8646-79359117b687",
+      "rationale": "Remove the duplicated limit from the active store adapter",
+      "to_change_id": "2cf4d977-7615-4428-b037-5730bcc6ac99",
+      "weight": 1.0
+    },
     "6536a3a3a7d98be2ad5d": {
       "author": "Codex",
       "created_at": "2026-12-20T01:38:18.332987431+00:00",
@@ -8498,6 +8508,16 @@
       "from_change_id": "0789227c-faa7-461f-8bf4-03dc82b308f1",
       "rationale": "Exercise defaults on every recursive invocation without duplicating effects.",
       "to_change_id": "f835d9c8-c582-46fc-a16a-80df196b5a8b",
+      "weight": 1.0
+    },
+    "abb9062c55f297f27748": {
+      "author": "Codex",
+      "created_at": "2026-12-24T00:42:20.753080338+00:00",
+      "edge_id": "abb9062c55f297f27748",
+      "edge_type": "leads_to",
+      "from_change_id": "2cf4d977-7615-4428-b037-5730bcc6ac99",
+      "rationale": "Verify callback selection and actual failure counts across policy versions",
+      "to_change_id": "cfb15d8c-c09b-4da0-ad91-2fe345f1b08f",
       "weight": 1.0
     },
     "ac5ffaecccbba6b1f964": {
@@ -15464,6 +15484,20 @@
       "status": "completed",
       "title": "Plug retry and callback changes pass both Mix profiles and pinned upstream suites",
       "updated_at": "2026-12-23T23:06:30.528861968+00:00"
+    },
+    "2cf4d977-7615-4428-b037-5730bcc6ac99": {
+      "author": "Codex",
+      "change_id": "2cf4d977-7615-4428-b037-5730bcc6ac99",
+      "created_at": "2026-12-24T00:39:27.934355963+00:00",
+      "description": "A fixed failure argument in the host template could diverge from the policy. Count failed claims in the tail call and invoke a typed Int callback at exhaustion. Select callback arity at compile time. Existing zero-argument policies retain the Plug 1.18.1 fallback because they cannot supply a count. Keep reserveRecord available for old callers.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "08389b7a34d97f877150b4b15953cee1e551fa8a"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Report the number of rejected ETS claims from Temper",
+      "updated_at": "2026-12-24T00:39:27.934355963+00:00"
     },
     "2d10e3d8-8537-4593-a62a-9951f4e93f27": {
       "author": "Codex",
@@ -26488,6 +26522,20 @@
       "status": "pending",
       "title": "Signal cooperative owner cancellation with a distinct OTP shutdown reason",
       "updated_at": "2026-12-23T21:32:07.796527594+00:00"
+    },
+    "cfb15d8c-c09b-4da0-ad91-2fe345f1b08f": {
+      "author": "Codex",
+      "change_id": "cfb15d8c-c09b-4da0-ad91-2fe345f1b08f",
+      "created_at": "2026-12-24T00:42:20.547182584+00:00",
+      "description": "CLI verified a custom limit against an occupied ETS table and rejected a String count callback. Previous ETS source with the legacy binding passed 3 store cases. Passed 205 cases per backend, 218 direct checks, 452 host and 240 native Mix tests. Reference, generated host and native each passed 565 upstream tests and 76 doctests. Strict Clippy and fmt passed.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "7da418635c1e0cca64b59d6b54db53ca4d928dd1"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "A three-claim policy reports three attempts without editing the adapter",
+      "updated_at": "2026-12-24T00:42:20.960129187+00:00"
     },
     "cfb7837b-b94d-49c7-be76-14bec788454a": {
       "author": "Codex",

@@ -259,7 +259,7 @@ It checks SHA-256 digests of nine Hex archives, Rebar3 and the upstream
 source archive, runs a [registry check](#signed-hex-registry),
 compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
-loads the compiled middleware application and runs its 204 generated tests
+loads the compiled middleware application and runs its 205 generated tests
 plus five [connected order client checks](order_client_cases.exs),
 eight [response delivery checks](order_delivery_cases.exs),
 two [idempotency key checks](key_policy_cases.exs),
@@ -450,7 +450,7 @@ still run concurrently.
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
 Each target runs the same 565 tests and 76 doctests. These are separate
-from the 217 local comparisons.
+from the 218 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
 `Plug.Conn.Query.decode_pair/2` directly. The
@@ -2567,9 +2567,15 @@ The [ETS tests](ets_store_cases.exs) force collisions without changing
 the random generator. The table uses the second element of each row as
 its key, so every candidate with the same payload conflicts with the
 existing row. After 100 attempts, `catch` sees `:error, :function_clause`
-and the occupied row is intact. The adapter supplies the arguments of
-Plug 1.18.1's failing `put_new/3` call. A separate counter test checks
-the retry limit in Temper.
+and the occupied row is intact. Temper counts rejected candidates and
+passes that count to the failure callback. The generated adapter uses
+`fn attempts -> put_new(data, table, attempts) end`. A compiler regression
+builds the policy with a limit of three and verifies the raw failure
+arguments against a real ETS table.
+
+The [direct comparisons](compare.exs) check success on the last allowed
+candidate, exhaustion after exactly 100 rejections and a claim that throws
+on its first call. Only exhaustion invokes the failure callback.
 
 A second process can read a protected table. A miss returns an empty
 session. A hit tries to update the timestamp and raises `ArgumentError`.
@@ -4063,7 +4069,7 @@ default to `true` when Plug's configuration is absent.
 | Plug.Conn session operations | resolveSession, getEntry, setEntry, removeEntry, storeSession, sessionAction | Normalize keys, fetch once, check connection state and retain opaque values |
 | Plug.Session.Store.get/1 | resolveStore | Convert configuration atoms to names and expand shorthand under Plug.Session |
 | Plug.Session.COOKIE | readStoredCookie, writeStoredCookie | Authenticate profiles in order, serialize terms and call Plug.Crypto |
-| Plug.Session.ETS | reserveRecord, loadRecord, saveRecord | Native ETS, timestamps and random session IDs |
+| Plug.Session.ETS | reserveCounted, loadRecord, saveRecord | Native ETS, timestamps and random session IDs |
 | Plug.Session.init/1 and call/2 | getEntry, loadSession, commitSession | Resolve the store, supply native callbacks and register the commit at fetch time |
 | Plug.Conn.fetch_cookies/1,2 and get_cookies/1, get_resp_cookies/1 | requestCookies, responseCookies, resolveCookies, readCookieValues | Project headers and response metadata, check fetch state and call Plug.Crypto |
 | Plug.Conn.Cookies.decode/1 | decodeCookies | Accept a binary and return a native map |
@@ -6107,6 +6113,10 @@ before passing opaque host values into generated code.
   for a hit. The [timestamp hook](../../README.md#supplying-an-optional-callback)
   defaults to a no-op for read-only callers. The Plug adapter always
   passes a zero-argument function to update the timestamp on a hit.
+  The compiler chooses the exhaustion callback from the signature.
+  `reserveCounted` takes a callback of type `fn (Int): T`. Older policies
+  using `fn (): T` cannot provide a count, so their error arguments retain
+  Plug 1.18.1's limit of 100. The original `reserveRecord` API still works.
   The optional [`save` function](#reserving-and-replacing-ets-records)
   receives a nullable identifier and lazy reservation and replacement
   callbacks. Older manifests retain a local dispatch function.
