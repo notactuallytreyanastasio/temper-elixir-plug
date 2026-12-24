@@ -382,7 +382,12 @@ Field updates through local receivers also cover aliases, independent
 objects, skipped writes and reads on both sides of a write. Seven more
 interpreter and Elixir cases check computed receivers, right operands
 that rebind the receiver, method writes, postfix increments and repeated
-loop tests. Recovery inside value blocks remains open.
+loop tests. Eight recovery cases cover non-bubbling local prefixes,
+lazy scalar fallbacks, sibling argument order, repeated conditions,
+false and empty-string successes, log writes and a failed field store.
+Open cases include joining ordinary local writes after a potentially
+bubbling operation in the protected block and fallbacks requiring
+binding joins for nullable or non-scalar results.
 
 ## Collection coverage
 

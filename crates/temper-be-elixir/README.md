@@ -1859,6 +1859,29 @@ The compiler generates host-facing callback modules from an optional
   branch does neither operation. The pass keeps temporaries inside the
   enclosing function and leaves recovery boundaries intact.
 
+  Recovery preserves completed writes. In this example, starting at
+  `n = 3` gives 64 for a divisor of 2 and 66 for a divisor of 0.
+
+  ```temper
+  var count = n;
+  let value = do {
+    count = count + 1;
+    12 / divisor
+  } orelse do {
+    count = count + 2;
+    count
+  };
+  value * 10 + count
+  ```
+
+  The compiler moves the first increment before the protected expression
+  because it always runs and cannot bubble. For a non-null integer, float,
+  string or boolean result, a fallback that needs statements can branch
+  on `is_nil(attempt)`. A successful `false`, zero or empty string skips
+  the fallback. The two paths return the value and any live bindings.
+  A failed field assignment keeps earlier heap writes and skips the store
+  whose right operand failed.
+
   Early returns of nullable locals and literals can share a lazy `cond`.
   When an `if` arm ends in a direct return and has no alternative work,
   the compiler can put the remaining statements on the miss path. A

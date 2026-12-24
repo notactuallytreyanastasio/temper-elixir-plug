@@ -600,6 +600,16 @@
       "to_change_id": "1f9f688e-01da-4d48-bed7-db4630a0ce4b",
       "weight": 1.0
     },
+    "09ffdd58c153b72dd76e": {
+      "author": "Codex",
+      "created_at": "2026-12-24T01:57:01.253353626+00:00",
+      "edge_id": "09ffdd58c153b72dd76e",
+      "edge_type": "leads_to",
+      "from_change_id": "3710f4b2-e646-474c-bcff-2e99881474a0",
+      "rationale": "Apply field sequencing and branch joins across recoverable failures.",
+      "to_change_id": "24412744-2ece-46b4-86eb-8923df2b6803",
+      "weight": 1.0
+    },
     "0a02668b999452c85a5e": {
       "author": "Codex",
       "created_at": "2026-12-20T07:44:44.708460057+00:00",
@@ -12640,6 +12650,16 @@
       "to_change_id": "ea498529-5f3c-4b96-a577-2bff17fa285f",
       "weight": 1.0
     },
+    "fb22e16465963e04a96a": {
+      "author": "Codex",
+      "created_at": "2026-12-24T01:59:55.247423203+00:00",
+      "edge_id": "fb22e16465963e04a96a",
+      "edge_type": "leads_to",
+      "from_change_id": "24412744-2ece-46b4-86eb-8923df2b6803",
+      "rationale": "Check result values, binding visibility and heap effects on success and failure.",
+      "to_change_id": "67c4baa0-f6ad-4be6-87b2-a3683bfa9e55",
+      "weight": 1.0
+    },
     "fb28a43c12f434ea4970": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T18:55:17.653757651+00:00",
@@ -15289,6 +15309,20 @@
       "status": "superseded",
       "title": "Store mutable fields in the process dictionary",
       "updated_at": "2026-12-19T17:59:06.292485511+00:00"
+    },
+    "24412744-2ece-46b4-86eb-8923df2b6803": {
+      "author": "Codex",
+      "change_id": "24412744-2ece-46b4-86eb-8923df2b6803",
+      "created_at": "2026-12-24T01:56:57.628260653+00:00",
+      "description": "Lift only a leading sequence of local assignments and declarations proven total. Use nil for a missed non-null scalar attempt so false, zero and empty strings stay successful. Keep field stores on the explicit heap to preserve writes before a bubble. Ordinary writes after a fallible expression and nullable fallback joins still need a different representation.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "485844713aa90986e6356e9a5e9a7d57eab66364"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Join scalar fallback bindings outside protected Elixir expressions",
+      "updated_at": "2026-12-24T01:56:57.628260653+00:00"
     },
     "246fc4a5-97d7-46c9-94d6-edd233c0628a": {
       "author": "Robert  Grayson",
@@ -19891,6 +19925,20 @@
       "status": "completed",
       "title": "Port Plug.Conn assignment and private data operations with native map support",
       "updated_at": "2026-12-20T00:54:41.292935303+00:00"
+    },
+    "67c4baa0-f6ad-4be6-87b2-a3683bfa9e55": {
+      "author": "Codex",
+      "change_id": "67c4baa0-f6ad-4be6-87b2-a3683bfa9e55",
+      "created_at": "2026-12-24T01:59:54.910515802+00:00",
+      "description": "Strict warnings enabled for 11 CLI tests. The eight new cases passed on both targets including skipped and repeated conditions, completed log writes, a failed field store and empty text. Clippy passed. Conformance passed 12 library and 10 functional tests with 91 interpreter matches, 2 host-specific passes and no deferred network cases. Compared generated library and test files in all three Plug profiles.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "485844713aa90986e6356e9a5e9a7d57eab66364"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Eight recovery fixtures match the interpreter and three Plug profiles regenerate unchanged",
+      "updated_at": "2026-12-24T01:59:55.613794141+00:00"
     },
     "6802d352-82f8-4127-b5e7-a2478c46f96b": {
       "author": "Codex",
