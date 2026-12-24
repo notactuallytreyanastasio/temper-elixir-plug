@@ -52,3 +52,19 @@ test("profile adapters omit absent revisions and retain explicit null names") {
   assert(versionedProfileJson("茶", "abc", 9007199254740993i64) ==
     '{"name":"茶","token":"abc","revision":9007199254740993}');
 }
+
+test("anonymous profiles do not trigger invalid payload recovery") {
+  var invalid = 0;
+  let anonymous = readProfile('{"name":null,"token":"a"}').key orelse do {
+    invalid = invalid + 1;
+    null
+  };
+  assert(anonymous == null);
+  assert(invalid == 0);
+  let missing = readProfile('{"token":"a"}').key orelse do {
+    invalid = invalid + 1;
+    null
+  };
+  assert(missing == null);
+  assert(invalid == 1);
+}
