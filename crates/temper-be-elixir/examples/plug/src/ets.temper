@@ -32,3 +32,13 @@ export let loadRecord<T>(record: T?, missing: T, touch: fn (): Void = skipTouch)
     record
   }
 }
+
+// A false or zero key is an existing identifier. Only null reserves a new one.
+export let saveRecord<T>(id: T?, reserve: fn (): T, replace: fn (T): Void): T {
+  if (id == null) {
+    reserve()
+  } else {
+    replace(id);
+    id
+  }
+}

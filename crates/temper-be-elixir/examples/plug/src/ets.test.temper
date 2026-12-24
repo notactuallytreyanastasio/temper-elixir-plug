@@ -28,3 +28,15 @@ test("a read-only lookup skips the timestamp hook and a hit touches once") {
   assert(loadRecord<String>("hit", "missing", touch) == "hit");
   assert(touches == 1);
 }
+
+test("only absent identifiers reserve and replacements run once") {
+  var calls = 0;
+  let reserve(): Int { calls += 1; 42 }
+  let replace(key: Int): Void { calls += key + 10; }
+  assert(saveRecord<Int>(null, reserve, replace) == 42);
+  assert(calls == 1);
+  assert(saveRecord<Int>(0, reserve, replace) == 0);
+  assert(calls == 11);
+  assert(saveRecord<Int>(7, reserve, replace) == 7);
+  assert(calls == 28);
+}
