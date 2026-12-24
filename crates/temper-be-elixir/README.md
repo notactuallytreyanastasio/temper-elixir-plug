@@ -1921,6 +1921,15 @@ The compiler generates host-facing callback modules from an optional
   the body. If the body fails, it skips the next predicate, including
   the trailing test in a `do…while` loop.
 
+  When an arm ends with another conditional, the inner arms can return
+  the enclosing tuple directly. The [Plug header scanner](examples/recovery/README.md#plug-header-whitespace)
+  returns `{i, i, leading, end_}` after a leading space and
+  `{i, start, leading, end_}` after an interior space. The second slot
+  always holds the next slice start. Assignment order inside an arm
+  does not change the tuple order. A final assignment can fill a slot
+  directly when its value is proven total. Captured cells and ordered
+  map snapshots keep their ordinary bindings.
+
   [Compare the Temper and generated Elixir side by side](examples/recovery/README.md).
   A predicate can update local bindings, short-circuit later work or fail
   after a write. Labelled jumps carry the target loop's live bindings.

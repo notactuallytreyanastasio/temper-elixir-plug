@@ -416,7 +416,13 @@ cover writes in protected predicates, short-circuiting, postfix increments,
 conditional assignments and labelled jumps inside and across recovery.
 The profile scan combines these operations to skip stale batches, stop
 at a target revision and retain the last accepted revision on a malformed
-input. Jumps originating inside the predicate itself remain unverified.
+input. Two further cases verify direct tuple returns with reordered
+writes, a missing else arm and stateful log appends. The
+[generated Plug scanner](examples/recovery/README.md#plug-header-whitespace)
+uses the same optimization. A [tenth case](examples/recovery/README.md#jumping-from-a-predicate)
+checks labelled jumps from inside the inner predicate. Both jumps
+preserve the incremented check count. Only division by zero triggers
+the fallback.
 
 ## Collection coverage
 

@@ -1090,6 +1090,16 @@
       "to_change_id": "73b39bf3-d79b-4985-b4b6-8b1b71f41ac0",
       "weight": 1.0
     },
+    "1508fcdcb794b14d6f60": {
+      "author": "Codex",
+      "created_at": "2026-12-24T03:40:19.987187473+00:00",
+      "edge_id": "1508fcdcb794b14d6f60",
+      "edge_type": "leads_to",
+      "from_change_id": "24e660e2-2b26-4220-9bde-e8fa7f4ddcc4",
+      "rationale": "Test the predicate itself as the jump origin",
+      "to_change_id": "895bca47-14b5-4de6-8d85-52a4e6521e9b",
+      "weight": 1.0
+    },
     "154bd857478cdc49225b": {
       "author": "Codex",
       "created_at": "2026-12-21T03:18:49.170935019+00:00",
@@ -4048,6 +4058,16 @@
       "from_change_id": "2a79ecf3-36fa-402e-8aa9-892a66b1a424",
       "rationale": "Recover order only from a proven map origin",
       "to_change_id": "77bc0562-084d-4ea4-877d-903c037752bd",
+      "weight": 1.0
+    },
+    "506e94736b673826cbcf": {
+      "author": "Codex",
+      "created_at": "2026-12-24T03:34:22.947451810+00:00",
+      "edge_id": "506e94736b673826cbcf",
+      "edge_type": "leads_to",
+      "from_change_id": "30a604c2-91f9-4fa6-a55b-a935de7cdac3",
+      "rationale": "Eliminate the redundant tuple reconstruction visible in generated recovery examples.",
+      "to_change_id": "f543e52b-92ad-4974-aba9-89f51fec53d8",
       "weight": 1.0
     },
     "509122c2133ffe357cd8": {
@@ -11008,6 +11028,16 @@
       "from_change_id": "7550a7b1-4625-40dc-899f-4a2edc80b763",
       "rationale": "Extend basic loop recovery to stateful conditions and outer jump targets.",
       "to_change_id": "24e660e2-2b26-4220-9bde-e8fa7f4ddcc4",
+      "weight": 1.0
+    },
+    "dab09e07090b899c970c": {
+      "author": "Codex",
+      "created_at": "2026-12-24T03:39:04.774096661+00:00",
+      "edge_id": "dab09e07090b899c970c",
+      "edge_type": "leads_to",
+      "from_change_id": "f543e52b-92ad-4974-aba9-89f51fec53d8",
+      "rationale": "Checked branch order, stateful writes, and native consumers",
+      "to_change_id": "ea2e6676-8619-4e38-b549-5166883debd3",
       "weight": 1.0
     },
     "daddb2bd1d9b28ebc268": {
@@ -22658,6 +22688,20 @@
       "title": "Run 116 selected connection tests with generated adapter queries",
       "updated_at": "2026-12-20T02:07:41.115028353+00:00"
     },
+    "895bca47-14b5-4de6-8d85-52a4e6521e9b": {
+      "author": "Codex",
+      "change_id": "895bca47-14b5-4de6-8d85-52a4e6521e9b",
+      "created_at": "2026-12-24T03:40:19.745051407+00:00",
+      "description": "The scan fixture distinguishes taking an outer jump from failing the predicate. All ten recovery cases passed under strict warnings on both targets and the focused CLI test passed. Checked all 18 source and generated blocks. Conformance passed with 91 matches and two host-specific passes.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "46bc8ebbfecb40965426caeabbd5a5f60d27dbd9"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Labelled jumps from the inner predicate preserve writes on each target",
+      "updated_at": "2026-12-24T03:40:20.241001298+00:00"
+    },
     "89c19ba6-f1c9-43ff-998c-934178e70c33": {
       "author": "Codex",
       "change_id": "89c19ba6-f1c9-43ff-998c-934178e70c33",
@@ -28983,6 +29027,20 @@
       "title": "Verify partial failures between POST and readback in the order client",
       "updated_at": "2026-12-21T02:33:30.632718704+00:00"
     },
+    "ea2e6676-8619-4e38-b549-5166883debd3": {
+      "author": "Codex",
+      "change_id": "ea2e6676-8619-4e38-b549-5166883debd3",
+      "created_at": "2026-12-24T03:39:04.451060331+00:00",
+      "description": "All 217 portable cases passed on each target. Mix passed 471 host and 247 native tests. The replacement matched 362 exports in 60 modules and passed 6 Cowboy tests, 565 upstream tests and 76 doctests. The original seven functions measured 406 lines before and 364 after.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "2da05a5087b57c25eb22832ad68b28d6d59475f9"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Nested tuples preserve Plug header behavior and reduce seven loop functions by 42 lines",
+      "updated_at": "2026-12-24T03:39:05.028930011+00:00"
+    },
     "ea33e393-0637-4d14-b8e4-b45eb41c88cd": {
       "author": "Codex",
       "change_id": "ea33e393-0637-4d14-b8e4-b45eb41c88cd",
@@ -29867,6 +29925,20 @@
       "status": "pending",
       "title": "Move the two order validator decisions into the Temper middleware",
       "updated_at": "2026-12-21T03:22:58.305299996+00:00"
+    },
+    "f543e52b-92ad-4974-aba9-89f51fec53d8": {
+      "author": "Codex",
+      "change_id": "f543e52b-92ad-4974-aba9-89f51fec53d8",
+      "created_at": "2026-12-24T03:34:22.632194387+00:00",
+      "description": "When a conditional ends a branch, return the live values in the declaration order of the enclosing join. Fill a final ordinary assignment directly only for a proven total value, allowing transparent type conversions. Preserve the current heap after the selected arm, captured cells, ordered map snapshots, labelled jumps and loop continuations. Regression checks reverse assignment order, a missing else and shared log effects.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "2da05a5087b57c25eb22832ad68b28d6d59475f9"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Use the enclosing branch output order when forwarding nested results",
+      "updated_at": "2026-12-24T03:34:22.632194387+00:00"
     },
     "f5ba2640-04d5-4fcb-bea6-5d501705d37e": {
       "author": "Codex",
