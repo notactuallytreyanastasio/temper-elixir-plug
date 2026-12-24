@@ -220,6 +220,16 @@
       "to_change_id": "cc875912-a2e3-4918-b092-17333e5063ba",
       "weight": 1.0
     },
+    "04776ef715429dafcd61": {
+      "author": "Codex",
+      "created_at": "2026-12-24T00:45:38.088206149+00:00",
+      "edge_id": "04776ef715429dafcd61",
+      "edge_type": "leads_to",
+      "from_change_id": "cfb15d8c-c09b-4da0-ad91-2fe345f1b08f",
+      "rationale": "Apply type-checked callback sequencing to the cookie store",
+      "to_change_id": "a3dabd4b-f6c7-4f19-ae81-3add5b116b31",
+      "weight": 1.0
+    },
     "04bb7dad39e5ecc043cf": {
       "author": "Codex",
       "created_at": "2026-12-20T18:27:57.878695169+00:00",
@@ -9398,6 +9408,16 @@
       "from_change_id": "2251bebc-f080-4520-865d-2ca6a8f8545e",
       "rationale": "Check guarded evaluation, nested expressions, branch temporaries and Plug",
       "to_change_id": "9c04be85-d128-4375-9959-a4779dd4b42f",
+      "weight": 1.0
+    },
+    "bfef0d02eb07d3bb46b2": {
+      "author": "Codex",
+      "created_at": "2026-12-24T00:48:15.138068433+00:00",
+      "edge_id": "bfef0d02eb07d3bb46b2",
+      "edge_type": "leads_to",
+      "from_change_id": "a3dabd4b-f6c7-4f19-ae81-3add5b116b31",
+      "rationale": "Verify error types and callback order with failing codecs and incomplete configuration",
+      "to_change_id": "8029935e-3b07-46fb-b3dd-54a41167524f",
       "weight": 1.0
     },
     "c004730e977fa82a3dac": {
@@ -21167,6 +21187,20 @@
       "title": "Give the generated Plug application its own supervisor name and cookie key cache",
       "updated_at": "2026-12-20T10:28:08.883027228+00:00"
     },
+    "8029935e-3b07-46fb-b3dd-54a41167524f": {
+      "author": "Codex",
+      "change_id": "8029935e-3b07-46fb-b3dd-54a41167524f",
+      "created_at": "2026-12-24T00:48:14.922531853+00:00",
+      "description": "Two of four cases failed before the change. All four passed on host, native and a rebuild with the prior Temper writer. Passed 206 tests per backend, 218 direct comparisons, 455 host and 242 native Mix tests. Reference, host and native passed 565 upstream tests and 76 doctests each. Focused CLI tests rejected eager mode and inconsistent payload signatures. Formatting and strict Clippy passed.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "a8673c5c85e9fdf9b9b93ef6c327e05dcea8315d"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Cookie writer exceptions and serializer effects match on both connection profiles",
+      "updated_at": "2026-12-24T00:48:15.346163764+00:00"
+    },
     "802a9806-1907-4168-8982-a3416ce229e3": {
       "author": "Codex",
       "change_id": "802a9806-1907-4168-8982-a3416ce229e3",
@@ -23727,6 +23761,20 @@
       "status": "pending",
       "title": "Compare the final state in Temper with native equality supplied by Elixir",
       "updated_at": "2026-12-21T04:01:19.256764661+00:00"
+    },
+    "a3dabd4b-f6c7-4f19-ae81-3add5b116b31": {
+      "author": "Codex",
+      "change_id": "a3dabd4b-f6c7-4f19-ae81-3add5b116b31",
+      "created_at": "2026-12-24T00:45:37.862386077+00:00",
+      "description": "Two host comparisons failed before the fix. The old writer accessed fields individually and read the connection before checking the mode. Match serializer, signing salt and key options before invoking user code. Pass lazy encoding, mode selection and two writers over a common opaque payload type to Temper. Keep Plug.Crypto and the required map patterns in Elixir. Older three-argument writers get a compatibility wrapper.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "5ed863002c546ddae1896a1781570bbe3a703112"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Serialize a cookie once before checking the write mode",
+      "updated_at": "2026-12-24T00:45:37.862386077+00:00"
     },
     "a4303bb2-874a-4bdc-8b16-65b3b9ae5f1b": {
       "author": "Codex",
