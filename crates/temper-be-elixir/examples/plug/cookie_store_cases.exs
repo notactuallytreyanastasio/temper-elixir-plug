@@ -14,6 +14,7 @@ defmodule Consumer.CookieStoreTest do
       case bytes do
         "bad" -> :error
         "raise" -> raise ArgumentError, "codec failed"
+        "stop" -> throw(:stopped)
         "nil" -> {:ok, nil}
         "false" -> {:ok, false}
         other -> {:ok, other}
@@ -111,6 +112,29 @@ defmodule Consumer.CookieStoreTest do
         _ ->
           :ok
       end
+    end
+  end
+
+  test "a missing read mode fails before selecting a decoder" do
+    for store <- @stores do
+      opts = store.init(signing_salt: "current", serializer: Codec, log: false)
+      invalid = Map.delete(opts, :encryption_salt)
+      error = assert_raise CaseClauseError, fn -> store.get(@conn, "missing", invalid) end
+      assert error.term === Map.put(invalid, :secret_key_base, @secret)
+      refute_received {:decode, _}
+    end
+  end
+
+  test "a throwing decoder stops rotation and all rejected profiles skip decoding" do
+    old = [signing_salt: "old", secret_key_base: @secret]
+    wire = issue("stop", old)
+    for store <- @stores do
+      opts = store.init(signing_salt: "new", serializer: Codec, log: false, rotating_options: [old])
+      assert {nil, %{}} == store.get(@conn, "invalid", opts)
+      refute_received {:decode, _}
+      assert catch_throw(store.get(@conn, wire, opts)) == :stopped
+      assert_received {:decode, "stop"}
+      refute_received {:decode, _}
     end
   end
 
