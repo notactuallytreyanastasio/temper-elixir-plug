@@ -6,6 +6,7 @@ type = inspect(conn.__struct__) <> ".t()"
 {:ok, specs} = Code.Typespec.fetch_specs(Temper.Orders.Http)
 
 for {name, arity, expected} <- [
+      {:transfer_upload, 3, "transfer_upload(#{type}, binary(), pid()) :: boolean()"},
       {:halt, 1, "halt(#{type}) :: #{type}"},
       {:put_header, 3, "put_header(#{type}, binary(), binary()) :: #{type}"}
     ] do

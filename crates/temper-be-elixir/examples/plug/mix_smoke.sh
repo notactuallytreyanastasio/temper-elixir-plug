@@ -25,6 +25,7 @@ if [ "$native" = true ]; then
     for name in putHeader halt Connection; do
         echo '{"C":"Temper.Plug.Conn"}' >"orders/http/_connected/$name.types.json"
     done
+    echo '{"C":"Temper.Plug.Conn","W":"pid()"}' >orders/http/_connected/transferUpload.types.json
 fi
 echo '    export let name = "orders";' >orders/config.temper.md
 # Run the portable order tests once before both consumers run generated ExUnit.
