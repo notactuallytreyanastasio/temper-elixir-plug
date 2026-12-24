@@ -8720,6 +8720,16 @@
       "to_change_id": "57d25c21-a419-4487-9ca2-25744da2ed87",
       "weight": 1.0
     },
+    "adc97349127ccf216021": {
+      "author": "Codex",
+      "created_at": "2026-12-24T01:42:36.013923670+00:00",
+      "edge_id": "adc97349127ccf216021",
+      "edge_type": "leads_to",
+      "from_change_id": "2cc7a565-2ea9-4220-84f1-b69f0e60a3c2",
+      "rationale": "Verify in both Mix profiles, including a zero-length first read.",
+      "to_change_id": "a7fad9d7-14b4-4239-8b21-fa6a15ceff24",
+      "weight": 1.0
+    },
     "ae5c9993531d8c898401": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T23:27:53.512760679+00:00",
@@ -12400,6 +12410,16 @@
       "to_change_id": "80cff791-4806-4c7f-a293-147aecba003f",
       "weight": 1.0
     },
+    "f73e7cad115c34d196e3": {
+      "author": "Codex",
+      "created_at": "2026-12-24T01:42:35.579364124+00:00",
+      "edge_id": "f73e7cad115c34d196e3",
+      "edge_type": "leads_to",
+      "from_change_id": "b1863138-496a-40b7-804e-516a03e992ef",
+      "rationale": "Exercise the selected parsers across partial reads and verify the separate packaged Cowboy consumer.",
+      "to_change_id": "2cc7a565-2ea9-4220-84f1-b69f0e60a3c2",
+      "weight": 1.0
+    },
     "f78062b808b3450448c8": {
       "author": "Codex",
       "created_at": "2026-12-20T22:05:34.120254464+00:00",
@@ -15736,6 +15756,20 @@
       "status": "completed",
       "title": "Plug retry and callback changes pass both Mix profiles and pinned upstream suites",
       "updated_at": "2026-12-23T23:06:30.528861968+00:00"
+    },
+    "2cc7a565-2ea9-4220-84f1-b69f0e60a3c2": {
+      "author": "Codex",
+      "change_id": "2cc7a565-2ea9-4220-84f1-b69f0e60a3c2",
+      "created_at": "2026-12-24T01:42:35.356619004+00:00",
+      "description": "A direct parse returns the advanced connection. A pipeline turns the same partial read into a request error. Check both contracts and exact byte boundaries for forms, JSON and structured JSON. Original connection replay is an in-memory test adapter property only.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "da176517360df5f2df794069179ff3161dba23e3"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Test partial reader replies separately from pipeline error delivery",
+      "updated_at": "2026-12-24T01:42:35.356619004+00:00"
     },
     "2cf4d977-7615-4428-b037-5730bcc6ac99": {
       "author": "Codex",
@@ -24282,6 +24316,20 @@
       "status": "completed",
       "title": "Map enumeration order affects the checker clause list for Plug.Conn.Status",
       "updated_at": "2026-12-20T14:51:56.958886113+00:00"
+    },
+    "a7fad9d7-14b4-4239-8b21-fa6a15ceff24": {
+      "author": "Codex",
+      "change_id": "a7fad9d7-14b4-4239-8b21-fa6a15ceff24",
+      "created_at": "2026-12-24T01:42:35.808012111+00:00",
+      "description": "30 pipeline checks pin single 413 delivery and no decode, 30 direct reads preserve the suffix, and nine resumed parses decode only the remaining document. Host passed 465 tests and native 247. Both separate 24-test Cowboy suites passed against the updated replacement. No runtime changes were necessary. Retired the stale aggregate of mixed scenario units.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "da176517360df5f2df794069179ff3161dba23e3"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "All 69 additional partial read cases per consumer match Plug",
+      "updated_at": "2026-12-24T01:42:36.257456604+00:00"
     },
     "a81d8c81-8f0f-44f4-869a-4970a409d185": {
       "author": "Codex",

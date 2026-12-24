@@ -282,7 +282,7 @@ four [attachment lifecycle checks](order_attachment_cases.exs),
 nine [job actor checks](order_actor_cases.exs),
 nine [TLS and credential checks](ssl_handshake_cases.exs),
 two [request pipeline checks](request_pipeline_cases.exs),
-six [custom parser checks](parser_chain_cases.exs),
+nine [custom parser checks](parser_chain_cases.exs),
 nine [multipart pipeline checks](upload_pipeline_cases.exs),
 four [route pipeline checks](route_pipeline_cases.exs),
 five [catalog checks](negotiation_cases.exs),
@@ -321,9 +321,9 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 244 tests include the same five order client checks, eight response delivery checks, two idempotency key checks,
+status overrides for 418 and 998. Its 247 tests include the same five order client checks, eight response delivery checks, two idempotency key checks,
 three order search checks, four order form checks, one order submission check, eight order state checks, two generated conditional order tests, four generated chunk sequencing tests, two generated response counter tests, one generated job transition test, four attachment lifecycle checks, nine job actor checks, nine TLS and credential checks, two request pipeline checks,
-six custom parser checks,
+nine custom parser checks,
 nine multipart pipeline checks,
 four route pipeline checks, five catalog checks, two saved search checks, five mounted application checks, fourteen static file checks, three form workflows, three correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, six session load checks, six cookie store checks, six session commit checks, three ETS store checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, twenty-two Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
@@ -2054,7 +2054,7 @@ prevents initialization of the last stage.
 A [custom reader](parser_chain_cases.exs) drives the real test adapter
 through zero, one or two two-byte reads. The next adapter call returns
 an error. The reader forwards that error to the form, JSON or structured
-`+json` parser. Each Mix consumer compares 45 requests with Plug.
+`+json` parser. Each Mix consumer compares 45 such requests with Plug.
 
 | Adapter reason | Exception | Response |
 | --- | --- | --- |
@@ -2065,7 +2065,19 @@ The tests check the exact bytes read, unread suffix, timeout option,
 exception message, callback order and response headers and body.
 The error handler sends once with the body still unfetched. The JSON
 decoder never runs. The reader consumes intermediate `:more` results.
-Returning `:more` directly to Plug's parser instead triggers a 413.
+The same three media types cover 69 additional cases per Mix consumer.
+
+| Cases | How the application handles a partial read | Expected result |
+| ---: | --- | --- |
+| 30 | The reader returns `:more` to the parser in an error-handling pipeline. | One read, one before-send callback and one 413 response. The decoder stays idle. |
+| 30 | The application calls `parse/5` directly, then reads from the returned connection. | `{:error, :too_large, next}` preserves the exact unread suffix. The next read after that returns an empty binary. No response is sent. |
+| 9 | The application calls `parse/5` again on `next` with a limit matching the remaining form or JSON document. | The second parse returns `%{"name" => "tea"}`. The discarded prefix never reaches the decoder. |
+
+The first two groups exercise every partial split of a ten-byte binary,
+including a zero-byte read. The last group uses prefixes containing NUL,
+invalid UTF-8 or a line break. The test adapter stores the remaining bytes
+in the connection, so the original test connection still reads the entire
+input. A live socket does not promise that replay behavior.
 
 ### Multipart file ownership
 
