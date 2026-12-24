@@ -3102,7 +3102,10 @@ term = Temper.Orders.Http.Connection.query_text(request, "q")
 ```
 
 The [host fetch method](order_client/http/_connected/Connection/fetchQuery.ex)
-supplies Plug’s `length` option. The compiler generates the binary lookup
+uses `&OrderPlug.Conn.fetch_query_params(&1, length: &2)`. The compiler
+emits `OrderPlug.Conn.fetch_query_params(value, length: input_limit)`.
+A 65-byte query exceeds the 64-byte limit and produces HTTP 414.
+The compiler generates the binary lookup
 and key check from `binary_entry(:query_params)` and `has_key(:query_params)`.
 Temper uses the key check when the lookup returns null, distinguishing
 a missing key from a list or map. The [consumer check](order_contracts.exs)

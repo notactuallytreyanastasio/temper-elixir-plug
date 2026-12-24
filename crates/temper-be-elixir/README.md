@@ -157,8 +157,27 @@ def direct(input) do
 end
 ```
 
-The [alias regression](tests/connected_aliases.py) exercises a concrete
-signature by calling the generated API directly from Elixir.
+A remote capture can also pass keyword options. The [order query
+binding](examples/plug/order_client/http/_connected/Connection/fetchQuery.ex)
+uses `&OrderPlug.Conn.fetch_query_params(&1, length: &2)`. The receiver
+is the first argument, and the Temper method supplies the limit.
+
+```elixir
+def fetch_query(%__MODULE__{value: value}, input_limit) do
+  (
+    alias Elixir.Temper.Plug, as: OrderPlug, warn: false
+    OrderPlug.Conn.fetch_query_params(value, length: input_limit)
+  )
+end
+```
+
+The compiler emits a direct call when every argument appears as a whole
+numbered placeholder and the only other values are empty lists. Positional
+arguments can precede keyword options. Repeating or reordering placeholders
+uses the variables already bound by the wrapper. Elixir handles other
+expressions, including strings, arithmetic and nested calls. The [alias
+regression](tests/connected_aliases.py) calls two generated APIs and verifies
+that quoted placeholder text stays literal.
 
 ### Connected typespecs
 

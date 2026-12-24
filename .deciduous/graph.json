@@ -12260,6 +12260,16 @@
       "to_change_id": "c692f3db-6b86-41e5-a7b9-0659d42e9d1b",
       "weight": 1.0
     },
+    "f688d0642f186ebe8add": {
+      "author": "Codex",
+      "created_at": "2026-12-24T01:20:35.662661716+00:00",
+      "edge_id": "f688d0642f186ebe8add",
+      "edge_type": "leads_to",
+      "from_change_id": "494a44b5-3419-4a32-b4e4-e1eb7b060c54",
+      "rationale": "Check direct output, fallback expressions and request behavior.",
+      "to_change_id": "23a189eb-5236-4ee5-9e58-94a615a82738",
+      "weight": 1.0
+    },
     "f6efae008271330af531": {
       "author": "Codex",
       "created_at": "2026-12-20T04:20:42.468466823+00:00",
@@ -12628,6 +12638,16 @@
       "from_change_id": "14b4c645-d67d-4a95-b0dc-147f84f80167",
       "rationale": "Use the tested portable policies when wrapping real connections",
       "to_change_id": "c962753f-7b69-4ee5-b6e1-0dc9a1184d2c",
+      "weight": 1.0
+    },
+    "fc91fece6a7c603f4cb8": {
+      "author": "Codex",
+      "created_at": "2026-12-24T01:20:35.153933516+00:00",
+      "edge_id": "fc91fece6a7c603f4cb8",
+      "edge_type": "leads_to",
+      "from_change_id": "7ba61768-f6e9-4e95-923e-88ac6ef21eef",
+      "rationale": "Simplify host calls after replacing map access wrappers.",
+      "to_change_id": "494a44b5-3419-4a32-b4e4-e1eb7b060c54",
       "weight": 1.0
     },
     "fdd838a727aa62efe435": {
@@ -15051,6 +15071,20 @@
       "title": "Plug return throws fell from 40 to 15 with direct SSL and route returns",
       "updated_at": "2026-12-20T07:44:44.473725339+00:00"
     },
+    "23a189eb-5236-4ee5-9e58-94a615a82738": {
+      "author": "Codex",
+      "change_id": "23a189eb-5236-4ee5-9e58-94a615a82738",
+      "created_at": "2026-12-24T01:20:35.442145059+00:00",
+      "description": "Verified direct query length and empty override options in generated code. All 458 host and 244 native Mix tests passed, including query overflow, form and multipart handling. All 12 Rust library tests and standalone connected alias, binary entry and typespec checks passed. Strict Clippy and formatting passed. Parser setup still depends on Plug APIs.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "2f1aac94afed1998fb480ad57e142ec9dc791839"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Four order adapters use native captures in both Mix profiles",
+      "updated_at": "2026-12-24T01:20:35.862697015+00:00"
+    },
     "23c146ca-2e33-4407-b461-cac0ec42fc21": {
       "author": "Codex",
       "change_id": "23c146ca-2e33-4407-b461-cac0ec42fc21",
@@ -17463,6 +17497,20 @@
       "status": "completed",
       "title": "Generate Plug.Conn.Adapter.conn/5 with a checked constructor callback",
       "updated_at": "2026-12-20T04:33:36.618064169+00:00"
+    },
+    "494a44b5-3419-4a32-b4e4-e1eb7b060c54": {
+      "author": "Codex",
+      "change_id": "494a44b5-3419-4a32-b4e4-e1eb7b060c54",
+      "created_at": "2026-12-24T01:20:34.928204583+00:00",
+      "description": "Limit direct emission to flat remote calls with complete numbered placeholders, keyword options and empty lists. Reordering or repeating bound variables preserves argument evaluation. Leave nested calls, arithmetic, comments, quoted text and incomplete captures to Elixir. This keeps Plug parser initialization in the host compiler.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "5ddda26ab2e7ffa5e4e627773f2d5e64dd63ab85"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Lower simple Elixir option captures using already bound arguments",
+      "updated_at": "2026-12-24T01:20:34.928204583+00:00"
     },
     "49a7c68e-00a1-4715-a022-95d07eb2d515": {
       "author": "Codex",

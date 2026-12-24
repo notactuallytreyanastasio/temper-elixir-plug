@@ -47,7 +47,9 @@ cover recursive calls with and without a mapped input, private helpers
 and conflicts across calls. Calls through function values remain unresolved.
 
 [Connected aliases](README.md#connected-functions) select namespaced and
-canonical Plug modules without rewriting Elixir expressions. The Mix
+canonical Plug modules while preserving literal text. The compiler
+lowers flat captures for query options and method override to direct calls.
+Elixir compiles the nested form and multipart parser captures. The Mix
 consumer checks 151 static range and validator inputs alongside six Cowboy tests. It adds
 24 search, 15 multipart and 84 delivery inputs
 when built with the generated order client.
