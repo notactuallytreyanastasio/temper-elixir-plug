@@ -16031,6 +16031,14 @@ fn elixir_ets_store_validates_policy_callbacks_and_declares_crypto() {
             library.contains(r"def load_record(record, missing, touch \\ nil)"),
             "{library}"
         );
+        let writer = store.replace(
+            r#""load":"loadRecord""#,
+            r#""load":"loadRecord","save":"saveRecord""#,
+        );
+        let (status, out, err) = build(&writer);
+        assert_eq!(status, 0, "{out}{err}");
+        let code = fs::read_to_string(project.join("lib/bindings.ex")).unwrap();
+        assert!(code.contains("Temper.A.save_record("), "{code}");
         let required = source
             .replace(" = skipTouch", "")
             .replace("let skipTouch(): Void {}", "");
@@ -16038,6 +16046,14 @@ fn elixir_ets_store_validates_policy_callbacks_and_declares_crypto() {
         let (status, out, err) = build(store);
         assert_eq!(status, 0, "{out}{err}");
         for (invalid, reason) in [
+            (
+                writer.replace("saveRecord", "reserveRecord"),
+                "generic record writer",
+            ),
+            (
+                writer.replace("saveRecord", "missing"),
+                "expected an exported top-level function",
+            ),
             (
                 store.replace("reserveRecord", "loadRecord"),
                 "expected opaque record reservation",

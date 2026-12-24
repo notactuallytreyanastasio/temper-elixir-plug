@@ -518,6 +518,7 @@ enum Binding {
         write: String,
     },
     EtsStore {
+        save: Option<String>,
         module: String,
         function: String,
         load: String,
@@ -1799,9 +1800,10 @@ impl Generator<'_> {
                     ("get_ssl_data", 1),
                     ("get_http_protocol", 1),
                 ],
-                Binding::CookieStore { .. } | Binding::EtsStore { .. } => {
-                    &[("init", 1), ("get", 3), ("delete", 3)]
+                Binding::EtsStore { .. } => {
+                    &[("init", 1), ("get", 3), ("delete", 3), ("put_new", 3)]
                 }
+                Binding::CookieStore { .. } => &[("init", 1), ("get", 3), ("delete", 3)],
                 Binding::PlugSession { .. } => {
                     &[("init", 1), ("load_session", 2), ("commit_session", 3)]
                 }
@@ -5835,7 +5837,7 @@ end"#
                     );
                 return Ok(("put".into(), 4, code));
             }
-            Binding::EtsStore { load, .. } => {
+            Binding::EtsStore { load, save, .. } => {
                 if !matches!((self.p.decls.type_params(decl), sig.params),
                     ([t], [candidate, claim, exhausted]) if opaque(sig.result, *t)
                     && self.matches_callback(*candidate, &[], sig.result)
@@ -5856,9 +5858,26 @@ end"#
                             .into(),
                     );
                 }
+                let writer = if let Some(save) = save {
+                    let (write, _, _, output) = exported(save)?;
+                    if !matches!((self.p.decls.type_params(write), output.params),
+                        ([t], [id, reserve, replace]) if opaque(output.result, *t)
+                        && self.p.types.nullable_of(output.result) == Some(*id)
+                        && self.matches_callback(*reserve, &[], output.result)
+                        && self.matches_callback(*replace, &[output.result], TypeId::VOID))
+                    {
+                        return Err("expected a generic record writer with nullable identifier, reservation and replacement callbacks".into());
+                    }
+                    format!("{}.{}", self.root, self.names.get(write))
+                } else {
+                    // Older manifests supply only the reservation and read policies.
+                    "(fn nil, reserve, _ -> reserve.(); id, _, replace -> replace.(id); id end)."
+                        .into()
+                };
                 let code = include_str!("ets_store.ex")
                     .trim_end()
                     .replace("Temper.Portable.reserve_record", &target)
+                    .replace("Temper.Portable.save_record", &writer)
                     .replace(
                         "Temper.Portable.load_record",
                         &format!("{}.{}", self.root, self.names.get(read)),

@@ -266,7 +266,7 @@
   },
   {
     "kind": "ets_store", "module": "Temper.Plug.Session.ETS",
-    "function": "reserveRecord", "load": "loadRecord"
+    "function": "reserveRecord", "load": "loadRecord", "save": "saveRecord"
   },
   {
     "kind": "conn_session", "module": "Temper.Plug.Conn",

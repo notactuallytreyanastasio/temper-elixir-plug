@@ -954,6 +954,7 @@ defmodule Upstream do
       {:ok, {_, [imports: store_calls]}} = :beam_lib.chunks(store, [:imports])
       true = {Temper.Middleware, :reserve_record, 3} in store_calls
       true = {Temper.Middleware, :load_record, 3} in store_calls
+      true = {Temper.Middleware, :save_record, 3} in store_calls
       true = {:ets, :insert_new, 2} in store_calls
       false = Enum.any?(store_calls, &match?({Plug.Session.ETS, _, _}, &1))
 

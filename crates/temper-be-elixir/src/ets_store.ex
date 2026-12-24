@@ -17,17 +17,23 @@ def get(_conn, sid, table) do
 end
 
 @impl true
-def put(_conn, nil, data, table) do
-  Temper.Portable.reserve_record(
-    fn -> Base.encode64(:crypto.strong_rand_bytes(96)) end,
-    fn sid -> :ets.insert_new(table, {sid, data, :os.timestamp()}) end,
-    fn -> raise FunctionClauseError, module: __MODULE__, function: :put_new, arity: 3 end
+def put(_conn, sid, data, table) do
+  Temper.Portable.save_record(
+    sid,
+    fn ->
+      Temper.Portable.reserve_record(
+        fn -> Base.encode64(:crypto.strong_rand_bytes(96)) end,
+        fn key -> :ets.insert_new(table, {key, data, :os.timestamp()}) end,
+        fn -> put_new(data, table, 100) end
+      )
+    end,
+    fn key -> :ets.insert(table, {key, data, :os.timestamp()}) end
   )
 end
 
-def put(_conn, sid, data, table) do
-  :ets.insert(table, {sid, data, :os.timestamp()})
-  sid
+# Keep the raw OTP reason and failing arguments visible to catch and rescue.
+defp put_new(data, table, attempts) do
+  :erlang.error(:function_clause, [data, table, attempts])
 end
 
 @impl true
