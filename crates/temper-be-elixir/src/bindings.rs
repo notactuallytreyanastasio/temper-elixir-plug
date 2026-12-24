@@ -5838,14 +5838,21 @@ end"#
                 return Ok(("put".into(), 4, code));
             }
             Binding::EtsStore { load, save, .. } => {
-                if !matches!((self.p.decls.type_params(decl), sig.params),
+                let exhausted = match (self.p.decls.type_params(decl), sig.params) {
                     ([t], [candidate, claim, exhausted]) if opaque(sig.result, *t)
-                    && self.matches_callback(*candidate, &[], sig.result)
-                    && self.matches_callback(*claim, &[sig.result], TypeId::BOOLEAN)
-                    && self.matches_callback(*exhausted, &[], sig.result))
-                {
-                    return Err("expected opaque record reservation with candidate, claim and exhaustion callbacks".into());
-                }
+                        && self.matches_callback(*candidate, &[], sig.result)
+                        && self.matches_callback(*claim, &[sig.result], TypeId::BOOLEAN) => {
+                        if self.matches_callback(*exhausted, &[TypeId::INT32], sig.result) {
+                            Some("fn attempts -> put_new(data, table, attempts) end")
+                        } else if self.matches_callback(*exhausted, &[], sig.result) {
+                            // Legacy policies cannot report their count. Use Plug's original limit.
+                            Some("fn -> put_new(data, table, 100) end")
+                        } else {
+                            None
+                        }
+                    }
+                    _ => None,
+                }.ok_or("expected opaque record reservation with candidate, claim and exhaustion callbacks (Int): T or (): T")?;
                 let (read, _, _, lookup) = self.exported_with_default(m, load, Some(2))?;
                 if !matches!((self.p.decls.type_params(read), lookup.params),
                     ([t], [record, missing, touch]) if opaque(lookup.result, *t)
@@ -5877,6 +5884,7 @@ end"#
                 let code = include_str!("ets_store.ex")
                     .trim_end()
                     .replace("Temper.Portable.reserve_record", &target)
+                    .replace("Temper.Portable.exhausted", exhausted)
                     .replace("Temper.Portable.save_record", &writer)
                     .replace(
                         "Temper.Portable.load_record",

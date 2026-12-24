@@ -16039,6 +16039,65 @@ fn elixir_ets_store_validates_policy_callbacks_and_declares_crypto() {
         assert_eq!(status, 0, "{out}{err}");
         let code = fs::read_to_string(project.join("lib/bindings.ex")).unwrap();
         assert!(code.contains("Temper.A.save_record("), "{code}");
+        assert!(
+            code.contains("fn -> put_new(data, table, 100) end"),
+            "{code}"
+        );
+
+        // A different limit must reach the raw OTP failure through the callback.
+        let counted = writer.replace("reserveRecord", "reserveCounted");
+        fs::write(
+            root.join("ets.temper"),
+            source.replace("attempts >= 100", "attempts >= 3"),
+        )
+        .unwrap();
+        let (status, out, err) = build(&counted);
+        assert_eq!(status, 0, "{out}{err}");
+        let code = fs::read_to_string(project.join("lib/bindings.ex")).unwrap();
+        assert!(
+            code.contains("fn attempts -> put_new(data, table, attempts) end"),
+            "{code}"
+        );
+        if let Some(elixir) = temper_be_testkit::tool("ELIXIR", "elixir") {
+            let script = r#"
+defmodule Plug.Session.Store do
+  @callback init(term()) :: term()
+  @callback get(term(), term(), term()) :: term()
+  @callback put(term(), term(), term(), term()) :: term()
+  @callback delete(term(), term(), term()) :: term()
+end
+Code.require_file("lib/bindings.ex")
+table = :ets.new(:occupied, [:private, keypos: 2])
+:ets.insert(table, {:original, :data, 0})
+try do
+  Temper.Store.put(nil, nil, :data, table)
+  raise "expected collision"
+catch
+  :error, :function_clause ->
+    [{Temper.Store, :put_new, [:data, ^table, 3], _} | _] = __STACKTRACE__
+end
+[{:original, :data, 0}] = :ets.tab2list(table)
+"#;
+            let result = Command::new(elixir)
+                .current_dir(&project)
+                .args(["-r", "lib/main.ex", "-e", script])
+                .output()
+                .unwrap();
+            assert!(
+                result.status.success() && result.stderr.is_empty(),
+                "{result:?}"
+            );
+        }
+        let wrong = source
+            .replace("exhausted: fn (Int): T", "exhausted: fn (String): T")
+            .replace("exhausted(attempts)", r#"exhausted("full")"#)
+            .replace("fn (attempts: Int): T", "fn (attempts: String): T");
+        fs::write(root.join("ets.temper"), wrong).unwrap();
+        let (status, out, err) = build(&counted);
+        assert!(
+            status != 0 && format!("{out}{err}").contains("expected opaque record reservation"),
+            "{out}{err}"
+        );
         let required = source
             .replace(" = skipTouch", "")
             .replace("let skipTouch(): Void {}", "");

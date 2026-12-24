@@ -24,7 +24,7 @@ def put(_conn, sid, data, table) do
       Temper.Portable.reserve_record(
         fn -> Base.encode64(:crypto.strong_rand_bytes(96)) end,
         fn key -> :ets.insert_new(table, {key, data, :os.timestamp()}) end,
-        fn -> put_new(data, table, 100) end
+        Temper.Portable.exhausted
       )
     end,
     fn key -> :ets.insert(table, {key, data, :os.timestamp()}) end

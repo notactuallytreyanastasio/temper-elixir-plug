@@ -952,7 +952,7 @@ defmodule Upstream do
 
       {_, store} = List.keyfind(modules, Temper.Plug.Session.ETS, 0)
       {:ok, {_, [imports: store_calls]}} = :beam_lib.chunks(store, [:imports])
-      true = {Temper.Middleware, :reserve_record, 3} in store_calls
+      true = {Temper.Middleware, :reserve_counted, 3} in store_calls
       true = {Temper.Middleware, :load_record, 3} in store_calls
       true = {Temper.Middleware, :save_record, 3} in store_calls
       true = {:ets, :insert_new, 2} in store_calls
