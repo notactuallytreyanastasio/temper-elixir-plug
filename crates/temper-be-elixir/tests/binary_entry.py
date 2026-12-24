@@ -16,6 +16,8 @@ def check(root):
         field = "var " if mutable else ""
         params = f"name: {key}" if key else ""
         extra = "" if error else """
+  public title(key: String): String?;
+  public encoded(key: String): String?;
   public label(): String;
   public present(key: String): Boolean;
   public enabled(): Boolean;
@@ -55,6 +57,19 @@ export class Record<C>(private {field}data: C) {{
     build(present, result="Boolean", mutable=True, error="immutable (String): Boolean")
     build("Temper.Interop.has_key(:a.b)", result="Boolean", error="literal field name")
     build("Temper.Interop.field(:x())", key=None, result="String", error="literal field name")
+    title = "Temper.Interop.struct_entry(:attributes, [URI, Example.Link], :path)"
+    build(title, result="String", error=error)
+    build(title, key="Int", error=error)
+    build(title, mutable=True, error=error)
+    for bad in ["[], :path", "[bad], :path", "[URI, Other()], :path", "[URI], :a.b",
+                "[URI], :path, &Base.url_encode64(&2)", "[URI], :path, &local(&1)",
+                "[URI], :path, &Base.url_encode64(&1, padding: unknown)"]:
+        build(f"Temper.Interop.struct_entry(:attributes, {bad})", error="struct module list")
+    (directory / "title.ex").write_text(title + "\n")
+    (directory / "encoded.ex").write_text(
+        "Temper.Interop.struct_entry(:attributes, [URI, Example.Link], :path, "
+        "&Base.url_encode64(&1, padding: false))\n"
+    )
     for name in ("label", "enabled", "size", "offset", "ratio"):
         (directory / (name + ".ex")).write_text(f"Temper.Interop.field(:{name})\n")
     (directory / "present.ex").write_text(present + "\n")
@@ -62,6 +77,24 @@ export class Record<C>(private {field}data: C) {{
     module = root / "temper.out/elixir/records/lib/main.ex"
     subprocess.run(["elixir", "-r", str(module), "-e", '''
 alias Temper.Records.Record
+defmodule Example.Link do
+  defstruct [:path]
+end
+defmodule Example.Other do
+  defstruct [:path]
+end
+for module <- [URI, Example.Link] do
+  link = struct!(module, path: <<255>>)
+  row = Record.new(%{attributes: %{"target" => link, "plain" => Map.from_struct(link)}})
+  <<255>> = Record.title(row, "target")
+  "_w" = Record.encoded(row, "target")
+  nil = Record.encoded(row, "missing")
+  nil = Record.encoded(row, "plain")
+end
+for other <- [struct!(Example.Other, path: nil), nil, [], "link"] do
+  row = Record.new(%{attributes: %{"target" => other}})
+  nil = Record.encoded(row, "target")
+end
 values = Record.new(%{enabled: false, size: -1, offset: 5_000_000_000, ratio: 0.25})
 false = Record.enabled(values)
 -1 = Record.size(values)

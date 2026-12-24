@@ -429,17 +429,20 @@ fn host_expression(
     path: &str,
     name: &str,
 ) -> Result<String, String> {
-    if let Some((operation @ ("binary_entry" | "has_key" | "field"), spec)) = implementation
-        .strip_prefix("Temper.Interop.")
-        .and_then(|call| call.split_once('('))
+    if let Some((operation @ ("binary_entry" | "has_key" | "field" | "struct_entry"), spec)) =
+        implementation
+            .strip_prefix("Temper.Interop.")
+            .and_then(|call| call.split_once('('))
     {
-        let field = spec
-            .strip_prefix(':')
-            .and_then(|s| s.strip_suffix(')'))
-            .filter(|s| s.len() <= 255 && identifier(s))
-            .ok_or_else(|| {
-                format!("{path}: expected {operation}(:field) with a literal field name")
-            })?;
+        let invalid_field = || format!("{path}: expected {operation} with a literal field name");
+        let spec = spec.strip_suffix(')').ok_or_else(invalid_field)?;
+        let (field, projection) = if operation == "struct_entry" {
+            let (field, rest) = spec.split_once(',').ok_or_else(invalid_field)?;
+            (field, Some(rest.trim()))
+        } else {
+            (spec, None)
+        };
+        let field = field_name(field).ok_or_else(invalid_field)?;
         let signature = p
             .signature(decl)
             .filter(|sig| immutable_method && !sig.bubbles && !sig.optional.contains(&true));
@@ -459,6 +462,12 @@ fn host_expression(
             ) => return Ok(format!("{receiver}.{field}")),
             ("has_key", [receiver, key], [TypeId::STRING], TypeId::BOOLEAN) => {
                 return Ok(format!("Elixir.Map.has_key?({receiver}.{field}, {key})"));
+            }
+            ("struct_entry", [receiver, key], [TypeId::STRING], result)
+                if p.types.nullable_of(TypeId::STRING) == Some(result) =>
+            {
+                return projection.and_then(|spec| struct_entry(receiver, key, field, spec))
+                    .ok_or_else(|| format!("{path}: expected a struct module list, literal field and optional unary remote capture"));
             }
             ("binary_entry", [receiver, key], [TypeId::STRING], result)
                 if p.types.nullable_of(TypeId::STRING) == Some(result) =>
@@ -503,6 +512,34 @@ fn host_expression(
     })
 }
 
+fn field_name(atom: &str) -> Option<&str> {
+    atom.strip_prefix(':')
+        .filter(|s| s.len() <= 255 && identifier(s))
+}
+
+// Match the module as well as the field so an ordinary map cannot stand
+// in for a host struct. Only transform a field after a successful match.
+fn struct_entry(receiver: &str, key: &str, field: &str, spec: &str) -> Option<String> {
+    let (modules, tail) = spec.strip_prefix('[')?.split_once(']')?;
+    let modules = modules.split(',').map(str::trim).collect::<Vec<_>>();
+    if !modules.iter().all(|name| crate::bindings::alias_name(name)) {
+        return None;
+    }
+    let tail = tail.trim_start().strip_prefix(',')?.trim();
+    let (member, result) = match tail.split_once(',') {
+        Some((member, transform)) => {
+            let capture = transform.trim().strip_prefix('&')?;
+            (member.trim(), option_call(capture, &["entry".to_owned()])?)
+        }
+        None => (tail, "entry".to_owned()),
+    };
+    let member = field_name(member)?;
+    let modules = modules.join(", ");
+    Some(format!(
+        "case {receiver}.{field}[{key}] do\n  %kind{{{member}: entry}} when kind in [{modules}] -> {result}\n  _ -> nil\nend"
+    ))
+}
+
 fn remote_target(target: &str) -> bool {
     let Some((module, function)) = target.rsplit_once('.') else {
         return false;
@@ -536,7 +573,7 @@ fn option_call(capture: &str, arguments: &[String]) -> Option<String> {
             None if !keywords => (None, param),
             _ => return None,
         };
-        let value = if value == "[]" {
+        let value = if matches!(value, "[]" | "true" | "false") {
             value
         } else {
             let digits = value.strip_prefix('&')?;
