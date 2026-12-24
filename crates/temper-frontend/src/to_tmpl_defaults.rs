@@ -53,50 +53,68 @@ impl Translator<'_> {
         self.decl_ty(p)
     }
 
-    /// `Omitted` for each parameter after the `given` arguments, of a
-    /// callee whose parameters (with type parameters put in) are `params`,
-    /// if each is optional.
-    pub(super) fn omit_rest(
+    /// Fit actuals to their instantiated parameters. Blocks moving earlier
+    /// were reordered in call(). A block moving later is still last, so
+    /// insert omissions before it as well as after it. Only constructors
+    /// count the class itself in the runtime position recorded by typing.
+    pub(super) fn signature_args(
         &mut self,
         params: &[TypeId],
         optional: &[bool],
-        given: usize,
+        args: &[FNode],
         at: FNode,
+        constructor: bool,
     ) -> Tx<Vec<NodeId>> {
-        if given > params.len() || optional.get(given..).is_none_or(|o| o.contains(&false)) {
-            return self.not_yet(at, "an argument left out");
+        let gap = self
+            .s
+            .typing
+            .trailing_blocks
+            .get(&at)
+            .and_then(|i| i.checked_sub(usize::from(constructor)))
+            .filter(|&i| i >= args.len());
+        if args.len() > params.len() || gap.is_some_and(|i| i >= params.len() || args.is_empty()) {
+            return self.not_yet(at, "an argument too many");
         }
-        let mut out = Vec::new();
-        for &ty in &params[given..] {
-            let omitted = self.b.omitted(ty);
-            out.push(self.made(omitted, at));
+        let prefix = args.len() - usize::from(gap.is_some());
+        let mut values = Vec::with_capacity(params.len());
+        for (i, &ty) in params.iter().enumerate() {
+            let arg = if gap == Some(i) {
+                args.last()
+            } else {
+                args[..prefix].get(i)
+            };
+            if let Some(&arg) = arg {
+                let value = self.expr(arg)?;
+                values.push(self.fit(value, ty));
+            } else if optional.get(i) == Some(&true) {
+                let omitted = self.b.omitted(ty);
+                values.push(self.made(omitted, at));
+            } else {
+                return self.not_yet(at, "an argument left out");
+            }
         }
-        Ok(out)
+        Ok(values)
     }
 
-    /// [`Translator::omit_rest`] for a call of `callee`, with the type
-    /// parameters the call binds put in.
-    pub(super) fn omit_rest_of(
+    pub(super) fn declared_args(
         &mut self,
         callee: DeclId,
         receiver: Option<NodeId>,
         type_args: &[TypeId],
-        given: usize,
+        args: &[FNode],
         at: FNode,
     ) -> Tx<Vec<NodeId>> {
         let Some(sig) = self.b.program().signature(callee) else {
             return self.not_yet(at, "a call without a signature");
         };
         let (params, optional) = (sig.params.to_vec(), sig.optional.to_vec());
-        if given == params.len() {
-            return Ok(Vec::new());
-        }
+        let constructor = self.b.program().decls.get(callee).kind == DeclKind::Constructor;
         let receiver = receiver.map(|r| self.b.program().nodes.ty(r));
         let (from, to) =
             temper_tmpl::analysis::bindings(self.b.program(), callee, receiver, type_args);
         let params: Vec<TypeId> = (params.into_iter())
             .map(|p| self.b.program_mut().types.substitute(p, &from, &to))
             .collect();
-        self.omit_rest(&params, &optional, given, at)
+        self.signature_args(&params, &optional, args, at, constructor)
     }
 }

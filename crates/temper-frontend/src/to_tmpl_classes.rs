@@ -1114,27 +1114,16 @@ impl Translator<'_> {
         if count < args.len() {
             return self.not_yet(at, "an argument too many");
         }
-        let mut values = Vec::new();
         let made = match member {
             Member::Method(d) => {
                 let receiver = self.receiver(object, d, at)?;
                 let type_args = self.call_type_args(at, d)?;
-                let rest = self.omit_rest_of(d, Some(receiver), &type_args, args.len(), at)?;
-                for &a in args {
-                    values.push(self.expr(a)?);
-                }
-                let mut values = self.fit_args_with(d, Some(receiver), &type_args, values);
-                values.extend(rest);
+                let values = self.declared_args(d, Some(receiver), &type_args, args, at)?;
                 self.b.call_method_generic(d, &type_args, receiver, &values)
             }
             Member::Static(d) => {
                 let type_args = self.call_type_args(at, d)?;
-                let rest = self.omit_rest_of(d, None, &type_args, args.len(), at)?;
-                for &a in args {
-                    values.push(self.expr(a)?);
-                }
-                let mut values = self.fit_args_with(d, None, &type_args, values);
-                values.extend(rest);
+                let values = self.declared_args(d, None, &type_args, args, at)?;
                 self.b.call_generic(d, &type_args, &values)
             }
             _ => return self.not_yet(at, "a call of a field's value"),
@@ -1216,13 +1205,7 @@ impl Translator<'_> {
             return self.not_yet(at, "a constructor");
         };
         let type_args = self.call_type_args(at, ctor)?;
-        let rest = self.omit_rest_of(ctor, None, &type_args, args.len(), at)?;
-        let mut values = Vec::new();
-        for &a in args {
-            values.push(self.expr(a)?);
-        }
-        let mut values = self.fit_args_with(ctor, None, &type_args, values);
-        values.extend(rest);
+        let values = self.declared_args(ctor, None, &type_args, args, at)?;
         let made = self.b.new_generic(ctor, &type_args, &values);
         Ok(self.own(made, at))
     }

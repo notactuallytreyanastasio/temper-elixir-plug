@@ -3113,24 +3113,17 @@ impl Translator<'_> {
         // A trailing block goes where typing placed it: before arguments
         // for parameters after it, which are optional.
         if let Some(&at) = self.s.typing.trailing_blocks.get(&node) {
-            // Direct calls can fill gaps with typed Omitted arguments.
-            // Position the block after stripping explicit type arguments.
-            if let Some(&Resolved::Decl(d)) = self.s.typing.resolved(node)
-                && !self.is_member(d)
-                && self.kind(d) != NodeKind::Class
-                && self.is_function(d)
-            {
-                return self.call_function(node, d, &children[1..], Some(at));
-            }
-            // The other paths still rearrange the raw children, before
-            // removing any leading explicit type arguments.
             let metadata = children.len() - 1 - self.plain_args(node, &children[1..])?.len();
-            let at = at + metadata;
-            if at + 2 > children.len() {
+            if at + metadata + 2 <= children.len() {
+                let block = children.pop().unwrap();
+                children.insert(1 + at + metadata, block);
+            } else if !matches!(
+                self.s.typing.resolved(node),
+                Some(Resolved::Decl(_) | Resolved::Value)
+            ) {
+                // Only signature-based calls can fill gaps with typed omissions.
                 return self.not_yet(node, "a trailing block after parameters left out");
             }
-            let block = children.pop().unwrap();
-            children.insert(1 + at, block);
         }
         let (callee, args) = (children[0], &children[1..]);
         let f = self.function_of(callee);
@@ -3205,9 +3198,7 @@ impl Translator<'_> {
                 let key = key.clone();
                 self.builtin_call(node, f, &key, args)
             }
-            Some(&Resolved::Decl(d)) if self.is_function(d) => {
-                self.call_function(node, d, args, None)
-            }
+            Some(&Resolved::Decl(d)) if self.is_function(d) => self.call_function(node, d, args),
             Some(&Resolved::Decl(d))
                 if self.decls.get(&d).is_some_and(|&l| {
                     matches!(
@@ -3229,7 +3220,7 @@ impl Translator<'_> {
                         .is_some_and(|d| self.bodiless.contains(&self.chase(d))) =>
             {
                 let d = self.declaration(callee).unwrap();
-                self.call_function(node, d, args, None)
+                self.call_function(node, d, args)
             }
             Some(Resolved::Value) => self.call_value(node, callee, args),
         }
@@ -3245,42 +3236,11 @@ impl Translator<'_> {
 
     /// A call of a function of the library's, or of another module or
     /// library, by its `Let`.
-    fn call_function(
-        &mut self,
-        node: FNode,
-        d: FNode,
-        args: &[FNode],
-        trailing: Option<usize>,
-    ) -> Tx<NodeId> {
+    fn call_function(&mut self, node: FNode, d: FNode, args: &[FNode]) -> Tx<NodeId> {
         let decl = self.top_decl(d, node)?.unwrap();
-        let mut args = self.plain_args(node, args)?;
+        let args = self.plain_args(node, args)?;
         let type_args = self.call_type_args(node, decl)?;
-        if let Some(at) = trailing {
-            let Some(block) = args.pop() else {
-                return self.not_yet(node, "a missing trailing block");
-            };
-            if at > args.len() {
-                // The interpreter places nulls in skipped optional slots.
-                // Use the instantiated parameter type for the block too.
-                let mut values = self.args_for_with(node, decl, None, &type_args, &args)?;
-                let Some(slot) = values.get_mut(at) else {
-                    return self.not_yet(node, "a trailing block past the last parameter");
-                };
-                let want = self.b.program().nodes.ty(*slot);
-                let value = self.expr(block)?;
-                *slot = self.fit(value, want);
-                let made = self.b.call_generic(decl, &type_args, &values);
-                return Ok(self.own(made, node));
-            }
-            args.insert(at, block);
-        }
-        let rest = self.omit_rest_of(decl, None, &type_args, args.len(), node)?;
-        let mut values = Vec::new();
-        for arg in args {
-            values.push(self.expr(arg)?);
-        }
-        let mut values = self.fit_args_with(decl, None, &type_args, values);
-        values.extend(rest);
+        let values = self.declared_args(decl, None, &type_args, &args, node)?;
         let made = self.b.call_generic(decl, &type_args, &values);
         Ok(self.own(made, node))
     }

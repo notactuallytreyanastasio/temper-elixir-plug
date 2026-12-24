@@ -155,13 +155,7 @@ impl Translator<'_> {
             .map_or_else(Default::default, |s| {
                 (s.params.to_vec(), s.optional.to_vec())
             });
-        let rest = self.omit_rest(&params, &optional, args.len(), node)?;
-        let mut values = Vec::new();
-        for (&arg, &ty) in args.iter().zip(&params) {
-            let value = self.expr(arg)?;
-            values.push(self.fit(value, ty));
-        }
-        values.extend(rest);
+        let values = self.signature_args(&params, &optional, args, node, false)?;
         let made = self.b.call_value(f, &values);
         Ok(self.own(made, node))
     }
