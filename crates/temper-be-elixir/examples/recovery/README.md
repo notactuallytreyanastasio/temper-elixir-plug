@@ -1,9 +1,12 @@
 # Loop predicates and labelled jumps
 
-These tables pair [runnable Temper](src/loops.temper) with complete functions
+These tables pair [runnable Temper](src/loops.temper) and the [Plug header scanner](../plug/src/token.temper) with complete functions
 from the generated Elixir library. Only the outer module indentation changes.
 The compiler emits shared helpers such as `temper_wrap/2` elsewhere in the module.
 
+* [Returning a tuple once](#returning-a-tuple-once)
+* [Keeping the latest state](#keeping-the-latest-state)
+* [Plug header whitespace](#plug-header-whitespace)
 * [A failed predicate](#a-failed-predicate)
 * [A short-circuited predicate](#a-short-circuited-predicate)
 * [Postfix in the predicate](#postfix-in-the-predicate)
@@ -15,8 +18,167 @@ binary on your path, run
 
 ```sh
 TEMPER_STRICT_WARNINGS=1 temper test -w . -b interp -b elixir
+temper build -w ../plug -b elixir
 python3 compare.py
 ```
+
+## Returning a tuple once
+
+Only the outer conditional binds `{x, y}`. Every path returns that order, even when it writes `y` first or leaves one value unchanged. For `reorder(true, true)`, the final write reads the new `y` and the result is `54`.
+
+<table>
+<tr><th>Temper</th><th>Generated Elixir</th></tr>
+<tr>
+<td valign="top"><pre><code>export let reorder(a: Boolean, b: Boolean): Int {
+  var x = 1;
+  var y = 2;
+  if (a) {
+    x = 3;
+    if (b) {
+      y = x + 1;
+      x = y + 1;
+    }
+  } else {
+    y = 6;
+    if (b) { x = 7; } else { y = 8; }
+  }
+  x * 10 + y
+}</code></pre></td>
+<td valign="top"><pre><code>def reorder(a, b) do
+  x = 1
+  y = 2
+  {x, y} = if a do
+    x = 3
+    if b do
+      y = temper_wrap((x + 1), 32)
+      {temper_wrap((y + 1), 32), y}
+    else
+      {x, y}
+    end
+  else
+    y = 6
+    if b do
+      {7, y}
+    else
+      {x, 8}
+    end
+  end
+  temper_wrap((temper_wrap((x * 10), 32) + y), 32)
+end</code></pre></td>
+</tr>
+</table>
+
+## Keeping the latest state
+
+The final tuple also carries the state returned by the selected log append. The tests check both the numeric result and the accumulated text `ABAC`.
+
+<table>
+<tr><th>Temper</th><th>Generated Elixir</th></tr>
+<tr>
+<td valign="top"><pre><code>export let record(log: StringBuilder, first: Boolean, second: Boolean): Int {
+  var x = 1;
+  var y = 2;
+  if (first) {
+    log.append("A");
+    x = 3;
+    if (second) {
+      log.append("B");
+      y = x + 1;
+    } else {
+      log.append("C");
+      x = y + 1;
+    }
+  } else {
+    y = 5;
+  }
+  x * 10 + y
+}</code></pre></td>
+<td valign="top"><pre><code>def record(state, log, first, second) do
+  x = 1
+  y = 2
+  {x, y, state} = if first do
+    state = temper_builder_append(state, log, "A")
+    x = 3
+    if second do
+      state = temper_builder_append(state, log, "B")
+      {x, temper_wrap((x + 1), 32), state}
+    else
+      state = temper_builder_append(state, log, "C")
+      {temper_wrap((y + 1), 32), y, state}
+    end
+  else
+    {x, 5, state}
+  end
+  {temper_wrap((temper_wrap((x * 10), 32) + y), 32), state}
+end</code></pre></td>
+</tr>
+</table>
+
+## Plug header whitespace
+
+The scanner advances past the current character before checking leading spaces. The innermost branch places the advanced index directly in the start slot. The loop receives one tuple in the order `{i, start, leading, end_}`.
+
+<table>
+<tr><th>Temper</th><th>Generated Elixir</th></tr>
+<tr>
+<td valign="top"><pre><code>let stripSpaces(text: String): String {
+  var start = String.begin;
+  var end = String.begin;
+  var leading = true;
+  var i = String.begin;
+  while (text.hasIndex(i)) {
+    let c = text[i];
+    i = text.next(i);
+    if (leading &amp;&amp; c == 13 &amp;&amp; text.hasIndex(i) &amp;&amp; text[i] == 10) {
+      i = text.next(i);
+      start = i;
+    } else if (c == 32 || c == 9) {
+      if (leading) { start = i; }
+    } else {
+      leading = false;
+      end = i;
+    }
+  }
+  if (leading) { "" } else { text.slice(start, end) }
+}</code></pre></td>
+<td valign="top"><pre><code>defp strip_spaces(text) do
+  start = 0
+  end_ = 0
+  leading = true
+  i = 0
+  temper_loop = fn temper_recur, {i, start, leading, end_} -&gt;
+    if (byte_size(text) &gt; i) do
+      c = temper_get(text, i)
+      i = temper_step(text, i, 1)
+      {i, start, leading, end_} = if (leading and ((c === 13) and ((byte_size(text) &gt; i) and (temper_get(text, i) === 10)))) do
+        i = temper_step(text, i, 1)
+        {i, i, leading, end_}
+      else
+        if ((c === 32) or (c === 9)) do
+          if leading do
+            {i, i, leading, end_}
+          else
+            {i, start, leading, end_}
+          end
+        else
+          leading = false
+          {i, start, leading, i}
+        end
+      end
+      temper_recur.(temper_recur, {i, start, leading, end_})
+    else
+      {i, start, leading, end_}
+    end
+  end
+  {_, start, leading, end_} = temper_loop.(temper_loop, {i, start, leading, end_})
+  if leading do
+    ""
+  else
+    temper_slice(text, start, end_)
+  end
+end</code></pre></td>
+</tr>
+</table>
 
 ## A failed predicate
 
@@ -60,11 +222,9 @@ With `stop = 3`, the third test increments `tests` and then divides by zero. Two
   end
   {tests, running, runs} = temper_loop.(temper_loop, {tests, running, runs})
   attempt = if is_nil(running) do
-    attempt = nil
-    attempt
+    nil
   else
-    attempt = 1
-    attempt
+    1
   end
   recovered = if(is_nil(attempt), do: 0, else: attempt)
   temper_wrap((temper_wrap((temper_wrap((tests * 100), 32) + temper_wrap((runs * 10), 32)), 32) + recovered), 32)
@@ -115,28 +275,21 @@ The right side updates the index and appends it to the log before division. A fa
           {:temper_bubble, state} -&gt;
             {nil, state}
         end
-        {completed, last, condition, state} = if is_nil(step) do
-          completed = nil
-          {completed, last, condition, state}
+        if is_nil(step) do
+          {i, nil, last, condition, state}
         else
           last = step
           condition = (last &gt; 0)
-          completed = true
-          {completed, last, condition, state}
+          {i, true, last, condition, state}
         end
-        {i, completed, last, condition, state}
       else
-        completed = true
-        {i, completed, last, condition, state}
+        {i, true, last, condition, state}
       end
-      {running, state} = if is_nil(completed) do
-        running = nil
-        {running, state}
+      if is_nil(completed) do
+        {i, last, nil, state}
       else
-        running = condition
-        {running, state}
+        {i, last, condition, state}
       end
-      {i, last, running, state}
     end
     {resolved, state} = if is_nil(running) do
       {false, state}
@@ -158,11 +311,9 @@ The right side updates the index and appends it to the log before division. A fa
   end
   {i, last, running, state} = temper_loop.(temper_loop, {i, last, running, state})
   {attempt, state} = if is_nil(running) do
-    attempt = nil
-    {attempt, state}
+    {nil, state}
   else
-    attempt = 1
-    {attempt, state}
+    {1, state}
   end
   {recovered, state} = if is_nil(attempt) do
     {0, state}
@@ -202,8 +353,7 @@ The comparison uses the old index. A normal exit performs four tests for three i
     else
       t = i
       i = temper_wrap((t + 1), 32)
-      running = (t &lt; 3)
-      {i, running, state}
+      {i, (t &lt; 3), state}
     end
     {resolved, state} = if is_nil(running) do
       {false, state}
@@ -229,11 +379,9 @@ The comparison uses the old index. A normal exit performs four tests for three i
   end
   {i, running, state} = temper_loop.(temper_loop, {i, running, state})
   {attempt, state} = if is_nil(running) do
-    attempt = nil
-    {attempt, state}
+    {nil, state}
   else
-    attempt = 1
-    {attempt, state}
+    {1, state}
   end
   {recovered, state} = if is_nil(attempt) do
     {0, state}
@@ -286,8 +434,7 @@ Depth 0 identifies the outer loop and depth 1 the inner loop. Each jump carries 
             end
             step = (try do (temper_wrap((try do div(12, limit) rescue ArithmeticError -&gt; throw(:temper_bubble) end), 32) &gt; 1) catch :temper_bubble -&gt; nil end)
             running2 = if is_nil(step) do
-              running2 = nil
-              running2
+              nil
             else
               if step do
                 throw({:temper_break, 0, {row, seen, running}})
@@ -304,13 +451,11 @@ Depth 0 identifies the outer loop and depth 1 the inner loop. Each jump carries 
         catch
           {:temper_break, 1, result} -&gt; result
         end
-        running = if is_nil(running2) do
-          running = nil
-          running
+        if is_nil(running2) do
+          {row, seen, nil}
         else
-          running
+          {row, seen, running}
         end
-        {row, seen, running}
       catch
         {:temper_continue, 0, next} -&gt; next
       end
@@ -325,11 +470,9 @@ Depth 0 identifies the outer loop and depth 1 the inner loop. Each jump carries 
     {:temper_break, 0, result} -&gt; result
   end
   attempt = if is_nil(running) do
-    attempt = nil
-    attempt
+    nil
   else
-    attempt = 1
-    attempt
+    1
   end
   recovered = if(is_nil(attempt), do: 0, else: attempt)
   temper_wrap((temper_wrap((temper_wrap((row * 100), 32) + temper_wrap((seen * 10), 32)), 32) + recovered), 32)
@@ -380,8 +523,7 @@ The outer loop encloses the entire protected expression. Both labelled jumps byp
             end
             step = (try do (temper_wrap((try do div(12, divisor) rescue ArithmeticError -&gt; throw(:temper_bubble) end), 32) &gt; 0) catch :temper_bubble -&gt; nil end)
             running = if is_nil(step) do
-              running = nil
-              running
+              nil
             else
               if step do
                 throw({:temper_break, 0, {row, reads, misses}})
@@ -399,20 +541,16 @@ The outer loop encloses the entire protected expression. Both labelled jumps byp
           {:temper_break, 1, result} -&gt; result
         end
         attempt = if is_nil(running) do
-          attempt = nil
-          attempt
+          nil
         else
-          attempt = true
-          attempt
+          true
         end
         recovered = if(is_nil(attempt), do: false, else: attempt)
-        misses = if (not recovered) do
-          misses = temper_wrap((misses + 1), 32)
-          misses
+        if (not recovered) do
+          {row, reads, temper_wrap((misses + 1), 32)}
         else
-          misses
+          {row, reads, misses}
         end
-        {row, reads, misses}
       catch
         {:temper_continue, 0, next} -&gt; next
       end

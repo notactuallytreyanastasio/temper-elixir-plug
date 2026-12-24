@@ -15,8 +15,15 @@ def function(text, start, end):
 
 
 def comparison(name, title, note):
-    left = function(source, f"export let {name}(", "\n}")
-    right = function(output, f"  def {name}(", "\n  end")
+    if name == "stripSpaces":
+        plug = root.parent / "plug"
+        tokens = (plug / "src/token.temper").read_text()
+        compiled = (plug / "temper.out/elixir/middleware/lib/main.ex").read_text()
+        left = function(tokens, "let stripSpaces(", "\n}")
+        right = function(compiled, "  defp strip_spaces(", "\n  end")
+    else:
+        left = function(source, f"export let {name}(", "\n}")
+        right = function(output, f"  def {name}(", "\n  end")
     return f"""## {title}
 
 {note}
@@ -33,10 +40,13 @@ def comparison(name, title, note):
 
 intro = """# Loop predicates and labelled jumps
 
-These tables pair [runnable Temper](src/loops.temper) with complete functions
+These tables pair [runnable Temper](src/loops.temper) and the [Plug header scanner](../plug/src/token.temper) with complete functions
 from the generated Elixir library. Only the outer module indentation changes.
 The compiler emits shared helpers such as `temper_wrap/2` elsewhere in the module.
 
+* [Returning a tuple once](#returning-a-tuple-once)
+* [Keeping the latest state](#keeping-the-latest-state)
+* [Plug header whitespace](#plug-header-whitespace)
 * [A failed predicate](#a-failed-predicate)
 * [A short-circuited predicate](#a-short-circuited-predicate)
 * [Postfix in the predicate](#postfix-in-the-predicate)
@@ -48,12 +58,24 @@ binary on your path, run
 
 ```sh
 TEMPER_STRICT_WARNINGS=1 temper test -w . -b interp -b elixir
+temper build -w ../plug -b elixir
 python3 compare.py
 ```
 """
 
 sections = [
     intro,
+    comparison("reorder", "Returning a tuple once",
+               "Only the outer conditional binds `{x, y}`. Every path returns that order, "
+               "even when it writes `y` first or leaves one value unchanged. "
+               "For `reorder(true, true)`, the final write reads the new `y` and the result is `54`."),
+    comparison("record", "Keeping the latest state",
+               "The final tuple also carries the state returned by the selected log append. "
+               "The tests check both the numeric result and the accumulated text `ABAC`."),
+    comparison("stripSpaces", "Plug header whitespace",
+               "The scanner advances past the current character before checking leading spaces. "
+               "The innermost branch places the advanced index directly in the start slot. "
+               "The loop receives one tuple in the order `{i, start, leading, end_}`."),
     comparison("probe", "A failed predicate",
                "With `stop = 3`, the third test increments `tests` and then divides by zero. "
                "Two iterations completed, so the result is `320`. With `stop = 6`, "
