@@ -3101,10 +3101,13 @@ request = Temper.Orders.Http.Connection.new(fetched)
 term = Temper.Orders.Http.Connection.query_text(request, "q")
 ```
 
-The [host methods](order_client/http/_connected/Connection/) supply
-Plug’s `length` option, project a binary value to `String?` and check
-key presence. Temper uses that last check when the projection returns
-null, distinguishing a missing key from a list or map.
+The [host fetch method](order_client/http/_connected/Connection/fetchQuery.ex)
+supplies Plug’s `length` option. The compiler generates the binary lookup
+and key check from `binary_entry(:query_params)` and `has_key(:query_params)`.
+Temper uses the key check when the lookup returns null, distinguishing
+a missing key from a list or map. The [consumer check](order_contracts.exs)
+verifies the status, body and halt flag for missing, nested, empty and
+valid parameters in both connection profiles.
 
 | Query | HTTP status | GET body |
 | --- | ---: | --- |

@@ -340,6 +340,28 @@ arbitrary binaries. It does not validate UTF-8. The [standalone
 test](tests/binary_entry.py) covers dynamic keys, invalid declarations
 and runtime behavior without Plug.
 
+Two other bindings use the same field-name rules on immutable receivers.
+`Temper.Interop.field(:method)` reads a field directly. The method must
+take no arguments and return `String`, `Boolean`, `Int`, `Int64` or `Float64`.
+The host supplies the declared type. A missing field raises `KeyError`
+on a map. `Temper.Interop.has_key(:query_params)` takes a required
+`String` and returns `Boolean`. A present key counts even if its value
+is `nil`, a list or a map. A non-map field raises `BadMapError`.
+
+The order client generates these methods from the two bindings.
+
+```elixir
+@spec method(t()) :: binary()
+def method(%__MODULE__{value: value}) do
+  value.method
+end
+
+@spec has_query_param(t(), binary()) :: boolean()
+def has_query_param(%__MODULE__{value: value}, input_key) do
+  Elixir.Map.has_key?(value.query_params, input_key)
+end
+```
+
 The [class fixture](../temper-funtests/cases/types/connected/connected.temper.md)
 includes a mutable counter and an immutable doubler. The host constructor
 returns an opaque value. Each method takes that value first, followed by

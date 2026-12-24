@@ -4640,6 +4640,16 @@
       "to_change_id": "cda7e8a7-f100-4fa8-92d4-ccc9b5f5a7a6",
       "weight": 1.0
     },
+    "5c1c3c9d9826acebcf3c": {
+      "author": "Codex",
+      "created_at": "2026-12-24T01:17:19.689947168+00:00",
+      "edge_id": "5c1c3c9d9826acebcf3c",
+      "edge_type": "leads_to",
+      "from_change_id": "314b19be-c8e2-491f-8ad8-992c4212b4cd",
+      "rationale": "Check generated methods on maps and live Plug.Test connections.",
+      "to_change_id": "7ba61768-f6e9-4e95-923e-88ac6ef21eef",
+      "weight": 1.0
+    },
     "5c38cbcf9ccb50752a7f": {
       "author": "Codex",
       "created_at": "2026-12-20T01:09:47.971260085+00:00",
@@ -7208,6 +7218,16 @@
       "from_change_id": "0539bf70-2248-4271-b225-5fee01ccb7c4",
       "rationale": "A typed predicate leaves arbitrary binaries with their native library",
       "to_change_id": "7758893b-09b4-45c4-9c73-964df0c390ad",
+      "weight": 1.0
+    },
+    "8f8e845f12acbd001628": {
+      "author": "Codex",
+      "created_at": "2026-12-24T01:17:19.174360669+00:00",
+      "edge_id": "8f8e845f12acbd001628",
+      "edge_type": "leads_to",
+      "from_change_id": "03e14651-4e31-46ea-86d8-bcfdad4927d0",
+      "rationale": "Replace handwritten order adapter functions while preserving their typed contracts.",
+      "to_change_id": "314b19be-c8e2-491f-8ad8-992c4212b4cd",
       "weight": 1.0
     },
     "8fc40aff6591a8187b16": {
@@ -15984,6 +16004,20 @@
       "title": "Resolve callback types once per host contract using the compiler signature machinery",
       "updated_at": "2026-12-20T03:27:17.937843022+00:00"
     },
+    "314b19be-c8e2-491f-8ad8-992c4212b4cd": {
+      "author": "Codex",
+      "change_id": "314b19be-c8e2-491f-8ad8-992c4212b4cd",
+      "created_at": "2026-12-24T01:17:18.942295146+00:00",
+      "description": "An immutable receiver with a no-argument scalar method reads a literal field directly, trusting the declared host type. A String to Boolean method uses Map.has_key? to distinguish absent keys from nil or nested values. Keep field and map errors visible. Only binary_entry projects non-binary values to nil. No Plug-specific runtime is needed.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "0dd95603c7f1d0d4694dcacaabf2d64dc64e2366"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Use declarative connected bindings for scalar field reads and map membership",
+      "updated_at": "2026-12-24T01:17:18.942295146+00:00"
+    },
     "31e38d60-e71c-43ac-bb50-2ab9712d1d8d": {
       "author": "Codex",
       "change_id": "31e38d60-e71c-43ac-bb50-2ab9712d1d8d",
@@ -21144,6 +21178,20 @@
       "status": "completed",
       "title": "Measure upstream Plug BEAM differences separately from behavioral acceptance",
       "updated_at": "2026-12-20T06:46:17.425167879+00:00"
+    },
+    "7ba61768-f6e9-4e95-923e-88ac6ef21eef": {
+      "author": "Codex",
+      "change_id": "7ba61768-f6e9-4e95-923e-88ac6ef21eef",
+      "created_at": "2026-12-24T01:17:19.443864289+00:00",
+      "description": "All 458 host and 244 native tests passed. The contract harness checks method, query presence and four search outcomes including halt flags. Standalone tests passed for five scalar types, invalid signatures and field names, missing fields, non-map values and nil membership. Connected specs, strict Clippy and formatting passed. The middleware trees were unchanged. Host scalar types are trusted at runtime.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "4ddae702b8c7d20c405276d7b1ec11edbca7da12"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Compiled field access preserves order search results in both Plug consumers",
+      "updated_at": "2026-12-24T01:17:19.968636970+00:00"
     },
     "7bb4b5dc-5464-4eaa-ae85-4fbf4a210d80": {
       "author": "Robert  Grayson",

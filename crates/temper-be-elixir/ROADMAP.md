@@ -53,9 +53,11 @@ consumer checks 151 static range and validator inputs alongside six Cowboy tests
 when built with the generated order client.
 
 The [binary entry binding](README.md#connected-classes) replaces three
-handwritten lookups for query, body and merged parameters. Its
-[standalone check](tests/binary_entry.py) covers dynamic keys and rejects
-invalid fields, mutable receivers and mismatched signatures.
+handwritten lookups for query, body and merged parameters. Field reads
+and key checks replace two more adapters for the HTTP method and query
+key presence. The [standalone check](tests/binary_entry.py) covers
+dynamic keys, nil values, missing fields and non-map errors. The compiler
+rejects invalid field names, mutable receivers and mismatched signatures.
 
 Prioritize observable behavior. The [request matrix](examples/plug/README.md#request-and-response-coverage)
 covers 101 parser inputs, [60 custom parser requests](examples/plug/README.md#custom-parser-chains),
