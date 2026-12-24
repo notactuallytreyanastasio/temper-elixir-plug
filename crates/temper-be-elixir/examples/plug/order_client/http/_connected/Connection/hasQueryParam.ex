@@ -1,1 +1,1 @@
-fn conn, key -> Map.has_key?(conn.query_params, key) end
+Temper.Interop.has_key(:query_params)

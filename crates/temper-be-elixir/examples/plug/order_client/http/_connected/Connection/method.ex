@@ -1,1 +1,1 @@
-fn conn -> conn.method end
+Temper.Interop.field(:method)

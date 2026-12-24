@@ -60,6 +60,8 @@ expected_wrapper = "t() :: %Temper.Orders.Http.Connection{value: #{type}}"
 
 for {name, arity, expected} <- [
       {:new, 1, "new(#{type}) :: t()"},
+      {:method, 1, "method(t()) :: binary()"},
+      {:has_query_param, 2, "has_query_param(t(), binary()) :: boolean()"},
       {:fetch_query, 2, "fetch_query(t(), integer()) :: #{type}"},
       {:respond, 3, "respond(t(), integer(), binary()) :: #{type}"},
       {:send_file, 3, "send_file(t(), integer(), binary()) :: #{type}"},
@@ -75,6 +77,22 @@ end
 request = client.conn(:get, "/orders?name=tea")
 fetched = request |> Connection.new() |> Connection.fetch_query(64)
 %{"name" => "tea"} = fetched.query_params
+wrapped = Connection.new(fetched)
+"GET" = Connection.method(wrapped)
+true = Connection.has_query_param(wrapped, "name")
+false = Connection.has_query_param(wrapped, "missing")
+
+for {query, status, body} <- [
+      {"", 400, "missing query"},
+      {"q[]=", 422, "expected text"},
+      {"q=", 400, "empty query"},
+      {"q=tea", 200, "tea"}
+    ] do
+  reply = client.conn(:get, "/orders?" <> query) |> Temper.Orders.search_orders()
+  {^status, _, ^body} = client.sent_resp(reply)
+  true = reply.halted == (status != 200)
+end
+
 pending =
   Connection.before_send(Connection.new(fetched), fn reply ->
     Temper.Orders.Http.put_header(reply, "x-name", reply.query_params["name"])
