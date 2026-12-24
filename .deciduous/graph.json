@@ -7520,6 +7520,16 @@
       "to_change_id": "26f1f66f-43e6-4946-b647-9be9f9452082",
       "weight": 1.0
     },
+    "966b36529c6433402d2c": {
+      "author": "Codex",
+      "created_at": "2026-12-24T00:58:28.334688989+00:00",
+      "edge_id": "966b36529c6433402d2c",
+      "edge_type": "leads_to",
+      "from_change_id": "45dfb9b8-dda6-4294-9453-2d3a587f493f",
+      "rationale": "Verify lazy fallback and early termination against the interpreter and Plug",
+      "to_change_id": "47e635a5-fa38-497a-849b-f8aecd85f795",
+      "weight": 1.0
+    },
     "9693fb7323ee7632337c": {
       "author": "Codex",
       "created_at": "2026-12-20T10:23:30.593766454+00:00",
@@ -9638,6 +9648,16 @@
       "from_change_id": "60fe0596-1fdc-4d78-b781-aa578ace92b8",
       "rationale": "Observe filesystem changes independently of upload service state",
       "to_change_id": "fc41a4cc-38de-4229-8f25-de5f1bdca57b",
+      "weight": 1.0
+    },
+    "c4d56a6a930157cc73f8": {
+      "author": "Codex",
+      "created_at": "2026-12-24T00:53:03.608881742+00:00",
+      "edge_id": "c4d56a6a930157cc73f8",
+      "edge_type": "leads_to",
+      "from_change_id": "8029935e-3b07-46fb-b3dd-54a41167524f",
+      "rationale": "Extend lazy codec sequencing to reads and fallbacks",
+      "to_change_id": "45dfb9b8-dda6-4294-9453-2d3a587f493f",
       "weight": 1.0
     },
     "c4d9cc64ee760cd0f198": {
@@ -17093,6 +17113,20 @@
       "title": "Fold proxy rules in Temper with checked native field operations",
       "updated_at": "2026-12-20T03:45:08.411493606+00:00"
     },
+    "45dfb9b8-dda6-4294-9453-2d3a587f493f": {
+      "author": "Codex",
+      "change_id": "45dfb9b8-dda6-4294-9453-2d3a587f493f",
+      "created_at": "2026-12-24T00:53:03.331998861+00:00",
+      "description": "When an unthreaded loop maps each element once, tests that result and returns a unary transformation, wrap hits in {:ok, value} for Enum.find_value. Run the zero-argument fallback only on a full miss. The cookie store uses this pattern to decode once after acceptance. Match profile fields as Plug does to preserve CaseClauseError. Retain older reader signatures.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "88ff53fffed6a2c8a58d7162251f3774bf6ba429"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Lower transformed first matches without losing false or null results",
+      "updated_at": "2026-12-24T00:53:03.331998861+00:00"
+    },
     "46195833-8e16-47ff-a091-1188fa11b62e": {
       "author": "Codex",
       "change_id": "46195833-8e16-47ff-a091-1188fa11b62e",
@@ -17224,6 +17258,20 @@
       "status": "completed",
       "title": "Matched callback and cookie precedence across 22 delivery cases and 528 live responses",
       "updated_at": "2026-12-21T04:01:29.823681917+00:00"
+    },
+    "47e635a5-fa38-497a-849b-f8aecd85f795": {
+      "author": "Codex",
+      "change_id": "47e635a5-fa38-497a-849b-f8aecd85f795",
+      "created_at": "2026-12-24T00:58:28.114452620+00:00",
+      "description": "Before the fix, the missing read mode raised KeyError instead of CaseClauseError. Six store cases pass on both connection profiles and the previous reader. Passed 207 cases per backend, 218 direct comparisons, 458 host and 244 native Mix tests. Reference, host and native passed 565 upstream tests and 76 doctests each. Shared suite passed with 91 matches, 2 host passes and no deferred network cases. CLI checked tagged code and declined incompatible callback types. Formatting and strict Clippy passed.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "7610ddaa236c12ce0854e2fa6cafa47d56bfa601"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Decoded first matches preserve null, false and thrown effects across cookie profiles",
+      "updated_at": "2026-12-24T00:58:28.542455052+00:00"
     },
     "482dd554-82b2-423c-8a09-3290857aced5": {
       "author": "Codex",

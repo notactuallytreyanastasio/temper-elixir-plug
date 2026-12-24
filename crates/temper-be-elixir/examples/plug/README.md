@@ -259,7 +259,7 @@ It checks SHA-256 digests of nine Hex archives, Rebar3 and the upstream
 source archive, runs a [registry check](#signed-hex-registry),
 compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
-loads the compiled middleware application and runs its 206 generated tests
+loads the compiled middleware application and runs its 207 generated tests
 plus five [connected order client checks](order_client_cases.exs),
 eight [response delivery checks](order_delivery_cases.exs),
 two [idempotency key checks](key_policy_cases.exs),
@@ -290,7 +290,7 @@ six [lazy stream checks](stream_pipeline_cases.exs),
 three [iodata checks](iodata_cases.exs),
 three [body relay checks](relay_pipeline_cases.exs),
 six [session load checks](session_load_cases.exs),
-four [cookie store checks](cookie_store_cases.exs),
+six [cookie store checks](cookie_store_cases.exs),
 six [session commit checks](session_commit_cases.exs),
 three [ETS store checks](ets_store_cases.exs),
 one [compiled session pipeline check](session_pipeline_cases.exs),
@@ -314,11 +314,11 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 242 tests include the same five order client checks, eight response delivery checks, two idempotency key checks,
+status overrides for 418 and 998. Its 244 tests include the same five order client checks, eight response delivery checks, two idempotency key checks,
 three order search checks, four order form checks, one order submission check, eight order state checks, two generated conditional order tests, four generated chunk sequencing tests, two generated response counter tests, one generated job transition test, four attachment lifecycle checks, nine job actor checks, nine TLS and credential checks, two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
-four route pipeline checks, five catalog checks, two saved search checks, five mounted application checks, fourteen static file checks, three form workflows, three correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, six session load checks, four cookie store checks, six session commit checks, three ETS store checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
+four route pipeline checks, five catalog checks, two saved search checks, five mounted application checks, fourteen static file checks, three form workflows, three correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, six session load checks, six cookie store checks, six session commit checks, three ETS store checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, twenty-two Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
@@ -4068,7 +4068,7 @@ default to `true` when Plug's configuration is absent.
 | Plug.Conn.put_resp_cookie/3,4 and delete_resp_cookie/2,3 | cookieWire, cookieOptions, updateCookies | Select and validate the write in Temper, invoke Plug.Crypto when selected and update the connection |
 | Plug.Conn session operations | resolveSession, getEntry, setEntry, removeEntry, storeSession, sessionAction | Normalize keys, fetch once, check connection state and retain opaque values |
 | Plug.Session.Store.get/1 | resolveStore | Convert configuration atoms to names and expand shorthand under Plug.Session |
-| Plug.Session.COOKIE | readStoredCookie, serializeCookie | Authenticate profiles in order, serialize terms and call Plug.Crypto |
+| Plug.Session.COOKIE | readDecodedCookie, serializeCookie | Authenticate profiles in order, serialize terms and call Plug.Crypto |
 | Plug.Session.ETS | reserveCounted, loadRecord, saveRecord | Native ETS, timestamps and random session IDs |
 | Plug.Session.init/1 and call/2 | getEntry, loadSession, commitSession | Resolve the store, supply native callbacks and register the commit at fetch time |
 | Plug.Conn.fetch_cookies/1,2 and get_cookies/1, get_resp_cookies/1 | requestCookies, responseCookies, resolveCookies, readCookieValues | Project headers and response metadata, check fetch state and call Plug.Crypto |
@@ -6133,13 +6133,24 @@ before passing opaque host values into generated code.
   lowers the read loop to the following Elixir.
 
   ```elixir
-  def read_stored_cookie(profiles, read, accepted, missing) do
-    Enum.reduce_while(profiles, missing, fn profile, _ ->
+  def read_decoded_cookie(profiles, read, accepted, decode, missing) do
+    case Enum.find_value(profiles, fn profile ->
       result = read.(profile)
-      if accepted.(result), do: {:halt, result}, else: {:cont, missing}
-    end)
+      if accepted.(result), do: {:ok, decode.(result)}
+    end) do
+      {:ok, result} -> result
+      nil -> missing.()
+    end
   end
   ```
+
+  A decoder may legitimately return `false` or `nil`. The compiler wraps
+  the decoded value in `{:ok, result}` so either value ends the search.
+  A throw or exception also stops rotation. Only a complete miss calls
+  `missing.()`. The compiler applies this transformation to unthreaded
+  loops where the predicate and decoder use the same mapped value and
+  the fallback takes no arguments. The earlier four-argument reader
+  still works through a compatibility adapter.
 
   On writes, the adapter first matches the required serializer, signing salt
   and key options. A missing field raises `MatchError` before user code runs.
