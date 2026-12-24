@@ -8420,6 +8420,16 @@
       "to_change_id": "3280f2fd-e30a-4093-85be-0cb6e0e9d371",
       "weight": 1.0
     },
+    "a85e663edf27eeda3558": {
+      "author": "Codex",
+      "created_at": "2026-12-24T01:38:53.241163978+00:00",
+      "edge_id": "a85e663edf27eeda3558",
+      "edge_type": "leads_to",
+      "from_change_id": "59f88842-bb54-4009-bb9f-5be0edd883d5",
+      "rationale": "Verify module identity, order, local options and callback selection across consumers.",
+      "to_change_id": "b1863138-496a-40b7-804e-516a03e992ef",
+      "weight": 1.0
+    },
     "a865a3916a79be2f9f01": {
       "author": "Codex",
       "created_at": "2026-12-20T10:38:36.391012995+00:00",
@@ -11570,6 +11580,16 @@
       "to_change_id": "9d865257-8db3-4740-b870-e440cebd7db6",
       "weight": 1.0
     },
+    "e6f9aa769048c9bc325f": {
+      "author": "Codex",
+      "created_at": "2026-12-24T01:36:53.498153613+00:00",
+      "edge_id": "e6f9aa769048c9bc325f",
+      "edge_type": "leads_to",
+      "from_change_id": "d618801e-57e5-468a-8cba-7b3c4773361b",
+      "rationale": "Close the remaining replacement verification gap for query limits.",
+      "to_change_id": "fd4ac915-3cb4-4df4-b43e-bafa94e01eda",
+      "weight": 1.0
+    },
     "e71c2d4cbf1ae166f0f4": {
       "author": "Codex",
       "created_at": "2026-12-20T15:13:47.686293966+00:00",
@@ -11618,6 +11638,16 @@
       "from_change_id": "851eba74-fcf8-48dc-b8b9-b64fbc28e4cd",
       "rationale": "Move beyond concrete adapters and manually encoded profile fields.",
       "to_change_id": "f49e20c9-bc14-444e-a460-0956cd70b9e4",
+      "weight": 1.0
+    },
+    "e7ece7132bc5eb6b01bc": {
+      "author": "Codex",
+      "created_at": "2026-12-24T01:36:54.321139972+00:00",
+      "edge_id": "e7ece7132bc5eb6b01bc",
+      "edge_type": "leads_to",
+      "from_change_id": "fd4ac915-3cb4-4df4-b43e-bafa94e01eda",
+      "rationale": "Move the next request configuration choice into portable code.",
+      "to_change_id": "59f88842-bb54-4009-bb9f-5be0edd883d5",
       "weight": 1.0
     },
     "e82e04e45be3373b86d8": {
@@ -18880,6 +18910,20 @@
       "title": "Exercise typed upload ownership handoff across request exit",
       "updated_at": "2026-12-21T00:44:25.522898335+00:00"
     },
+    "59f88842-bb54-4009-bb9f-5be0edd883d5": {
+      "author": "Codex",
+      "change_id": "59f88842-bb54-4009-bb9f-5be0edd883d5",
+      "created_at": "2026-12-24T01:36:54.036551952+00:00",
+      "description": "The resolver receives opaque module values. Select explicit built-ins directly, preserve custom modules and uppercase only short names. Expand unknown shorthand through a host callback. Keep keyword options, initialization and atom operations at the Elixir boundary. Validate all seven parameters and support older manifests.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "afef8d183956f83739450d7ea318432502a0fd6c"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Select Plug parser modules in Temper and keep name conversion in the host",
+      "updated_at": "2026-12-24T01:36:54.036551952+00:00"
+    },
     "5a6c57b2-b8f5-4413-821c-8bd11b20f993": {
       "author": "Codex",
       "change_id": "5a6c57b2-b8f5-4413-821c-8bd11b20f993",
@@ -24936,6 +24980,20 @@
       "title": "Verify demand and early termination in a Plug streaming pipeline",
       "updated_at": "2026-12-20T20:30:35.198750118+00:00"
     },
+    "b1863138-496a-40b7-804e-516a03e992ef": {
+      "author": "Codex",
+      "change_id": "b1863138-496a-40b7-804e-516a03e992ef",
+      "created_at": "2026-12-24T01:38:53.019538478+00:00",
+      "description": "211 interpreter and 211 generated tests, 220 direct comparisons, 462 host and 244 native Mix tests passed. Each profile passed 565 tests and 76 doctests. Replacement retained 362 exports and six isolated HTTP checks. Compiled imports verify resolve_parser/7. Confirmed bad resolver rejection, legacy code generation, strict Clippy and formatting. The separate Plug.Cowboy consumer ran before the parser change.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "3667401ee58fbcd110ad41a2f9c9a7abdd45dab5"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "All four Plug profiles pass after moving parser selection to Temper",
+      "updated_at": "2026-12-24T01:38:53.437383985+00:00"
+    },
     "b1b5a49a-f6ae-4e4a-a104-29db269de5f8": {
       "author": "Codex",
       "change_id": "b1b5a49a-f6ae-4e4a-a104-29db269de5f8",
@@ -29858,6 +29916,20 @@
       "status": "completed",
       "title": "Check first-match header deletion and AlreadySentError precedence",
       "updated_at": "2026-12-19T23:43:22.917219527+00:00"
+    },
+    "fd4ac915-3cb4-4df4-b43e-bafa94e01eda": {
+      "author": "Codex",
+      "change_id": "fd4ac915-3cb4-4df4-b43e-bafa94e01eda",
+      "created_at": "2026-12-24T01:36:53.114266978+00:00",
+      "description": "The replacement imports query_length_error/4, exposes all 362 exports and passed six HTTP checks plus 565 tests and 76 doctests. Its separate Plug.Cowboy consumer passed both 24-test suites, including exact 400 and 414 messages and the absence of a sent response.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "365a34fe5f64656feb53239ae702d4c3c010264c"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Packaged query limits preserve errors without sending a response",
+      "updated_at": "2026-12-24T01:36:53.788444991+00:00"
     },
     "fd7d71ed-9d73-422f-b704-970c25411a40": {
       "author": "Codex",

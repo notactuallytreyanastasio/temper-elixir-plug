@@ -266,7 +266,7 @@ It checks SHA-256 digests of nine Hex archives, Rebar3 and the upstream
 source archive, runs a [registry check](#signed-hex-registry),
 compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
-loads the compiled middleware application and runs its 209 generated tests
+loads the compiled middleware application and runs its 211 generated tests
 plus five [connected order client checks](order_client_cases.exs),
 eight [response delivery checks](order_delivery_cases.exs),
 two [idempotency key checks](key_policy_cases.exs),
@@ -457,7 +457,7 @@ still run concurrently.
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
 Each target runs the same 565 tests and 76 doctests. These are separate
-from the 219 local comparisons.
+from the 220 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
 `Plug.Conn.Query.decode_pair/2` directly. The
@@ -4117,7 +4117,7 @@ default to `true` when Plug's configuration is absent.
 | Plug.Conn.put_status/2 | isUnsent | Update status without changing response state |
 | Plug.Conn.resp/3 | isUnsent | Prepare the status, body and state together |
 | Plug.Conn.Unfetched | unfetchedMessage | Implement Access, inspect keys and distinguish atom aspects from binary values |
-| Plug.Parsers.init/1, call/2 | parsesBody, runSteps, acceptsMedia, parserParams | Try parsers in order, stop on success or error and merge parameters |
+| Plug.Parsers.init/1, call/2 | resolveParser, parsesBody, runSteps, acceptsMedia, parserParams | Try parsers in order, stop on success or error and merge parameters |
 | Plug.Parsers.ParseError and Plug.Parsers.UnsupportedMediaTypeError | malformedRequest, unsupportedMedia | Keep the cause or media type in the exception struct and format on demand |
 | Plug.Parsers.JSON.init/1, parse/5 | acceptsJson, jsonParams, readFailure | Decode application JSON and structured suffixes with the configured decoder and wrap non-object results |
 | Plug.Application | Supervision configuration | Start the upload worker and own the cookie key cache |
@@ -5540,6 +5540,15 @@ before passing opaque host values into generated code.
   generated multipart scanners. The default profile still uses Plug's
   connection and upload structs and several host exceptions.
   Parser names come from trusted application configuration.
+
+  The optional `resolve` setting selects `resolveParser`. It takes the
+  atom name, the original module and the three configured built-ins.
+  Temper maps explicit Plug built-ins to the configured modules and
+  returns any other explicit module unchanged. Only short names use
+  the host's Unicode uppercase callback. An unknown short name such
+  as `:CuStOm` invokes the expansion callback for `Plug.Parsers.CUSTOM`.
+  The adapter still merges local options and calls each selected
+  module's `init/1` in order. Older manifests use the Elixir resolver.
 
 * `media_type` accepts a generic fallback and a success callback taking
   two strings and a string map. [The Temper parser](src/media.temper)
