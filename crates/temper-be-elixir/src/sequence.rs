@@ -31,6 +31,48 @@ enum Step {
     },
 }
 
+fn plain_success(ty: TypeId) -> bool {
+    matches!(
+        ty,
+        TypeId::INT32 | TypeId::INT64 | TypeId::BOOLEAN | TypeId::STRING | TypeId::FLOAT64
+    )
+}
+
+// The backend represents this private, single-field value as {:ok, value}.
+// Use a typed constructor and projection so existing passes still see the
+// protected expression exactly once, including its effects and failures.
+const SUCCESS: &str = "RecoverySuccess";
+
+fn success_value(
+    b: &mut Builder,
+    owner: DeclId,
+    body: NodeId,
+    ty: TypeId,
+) -> (NodeId, Option<DeclId>) {
+    if plain_success(ty) {
+        return (body, None);
+    }
+    let class = b.declare_made(DeclKind::Class, &[SUCCESS], owner, TypeId::NONE);
+    let wrapper = b.nominal(class);
+    b.set_decl_type(class, wrapper);
+    let signature = b.function_type(&[ty], wrapper, false);
+    let ctor = b.declare_made(DeclKind::Constructor, &["constructor"], class, signature);
+    let field = b.declare_made(DeclKind::Field, &["value"], class, ty);
+    (b.new_object(ctor, &[body]), Some(field))
+}
+
+pub fn success_member(p: &Program, member: DeclId) -> bool {
+    let d = p.decls.get(member);
+    d.facts.contains(temper_tmpl::Facts::COMPILER_MADE)
+        && p.decls.contains(d.owner)
+        && p.decls.get(d.owner).kind == DeclKind::Class
+        && p.decls
+            .get(d.owner)
+            .facts
+            .contains(temper_tmpl::Facts::COMPILER_MADE)
+        && p.name(d.owner) == SUCCESS
+}
+
 // Plan right to left so each operand knows whether another update follows.
 // Reverse the plan at emission. Never cross a lazy arm, closure or loop test.
 fn plan(p: &Program, id: NodeId, owner: DeclId, steps: &mut Vec<Step>) {
@@ -75,12 +117,15 @@ fn plan(p: &Program, id: NodeId, owner: DeclId, steps: &mut Vec<Step>) {
             steps.extend(inner);
         }
         OrElse { body, fallback } => {
-            // A scalar success can never be nil. Use that fact to keep a
-            // fallback with writes outside the catch, on the miss path only.
-            if matches!(
-                n.ty(id),
-                TypeId::INT32 | TypeId::INT64 | TypeId::BOOLEAN | TypeId::STRING | TypeId::FLOAT64
-            ) && n.ty(body) == n.ty(id)
+            // Keep fallback writes outside the catch, on the miss path only.
+            let ty = n.ty(id);
+            if n.ty(body) == ty
+                && p.types.contains(ty)
+                && (plain_success(ty)
+                    || matches!(
+                        p.types.get(ty),
+                        temper_tmpl::TypeData::Nullable(_) | temper_tmpl::TypeData::Nominal { .. }
+                    ))
             {
                 let mut missed = Vec::new();
                 plan(p, fallback, owner, &mut missed);
@@ -219,9 +264,10 @@ fn emit(
                 missed,
             } => {
                 let ty = b.program().nodes.ty(expr);
-                let nullable = b.nullable(ty);
+                let (value, field) = success_value(b, owner, body, ty);
+                let nullable = b.nullable(b.program().nodes.ty(value));
                 let attempt = b.declare_made(DeclKind::Local, &["attempt"], owner, nullable);
-                let success = b.as_nullable(body);
+                let success = b.as_nullable(value);
                 let failure = b.null(nullable);
                 let protected = b.or_else(nullable, success, failure);
                 out.push(b.let_stmt(attempt, Some(protected)));
@@ -232,6 +278,10 @@ fn emit(
                 let cond = b.is_null(test);
                 let read = b.local(attempt);
                 let accepted = b.non_null(read);
+                let accepted = match field {
+                    Some(field) => b.get_field(field, accepted),
+                    None => accepted,
+                };
                 let arms = [(fallback, missed), (accepted, Vec::new())];
                 out.push(select(b, result, cond, arms, joins));
                 let read = b.local(result);

@@ -1999,6 +1999,13 @@ end"#
             {
                 Ok(format!("{{:value, {}}}", self.eval(*value, lines)?))
             }
+            New { ctor, args, .. } if crate::sequence::success_member(self.p, ctor) => {
+                let value = self.p.nodes.list(args)[0];
+                Ok(format!("{{:ok, {}}}", self.eval(value, lines)?))
+            }
+            GetField { field, object } if crate::sequence::success_member(self.p, field) => {
+                Ok(format!("elem({}, 1)", self.eval(object, lines)?))
+            }
             New { ctor, args, .. } if self.qname(ctor) == "core.type Pair.constructor()" => {
                 let [key, value] = self.p.nodes.list(args) else {
                     return Err(self.unsupported(id, "Pair constructor arity"));

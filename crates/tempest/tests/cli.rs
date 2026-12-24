@@ -9723,6 +9723,121 @@ test("earlier and later reads straddle a single write") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_value_blocks_distinguish_null_from_failure() {
+    let source = r#"
+let read(mode: Int): String? throws Bubble {
+  if (mode == 0) { bubble() } else if (mode == 1) { null } else { "ok" }
+}
+export let nullable(mode: Int): String {
+  var mark = "start";
+  let result = read(mode) orelse do {
+    mark = "miss";
+    "fallback"
+  };
+  "${mark}/${result}"
+}
+test("successful null skips the fallback") {
+  assert(nullable(0) == "miss/fallback");
+  assert(nullable(1) == "start/null");
+  assert(nullable(2) == "start/ok");
+}
+
+let logged(log: StringBuilder, mode: Int): String? throws Bubble {
+  log.append("read");
+  read(mode)
+}
+export let joined(log: StringBuilder, mode: Int): String {
+  var count = 0;
+  let text = do {
+    count = count + 1;
+    logged(log, mode)
+  } orelse do {
+    count = count + 1;
+    log.append("miss");
+    null
+  };
+  "${count}/${text}"
+}
+test("a fallback can itself return null and preserve writes") {
+  let log = new StringBuilder();
+  assert(joined(log, 1) == "1/null");
+  assert(joined(log, 0) == "2/null");
+  assert(joined(log, 2) == "1/ok");
+  assert(log.toString() == "readreadmissread");
+}
+
+let words(fail: Boolean): List<String> throws Bubble {
+  if (fail) { bubble() } else { [] }
+}
+export let many(fail: Boolean): Int {
+  var n = 0;
+  let items = words(fail) orelse do {
+    n = n + 1;
+    ["fallback"]
+  };
+  n * 10 + items.length
+}
+test("an empty list is still a successful result") {
+  assert(many(false) == 0);
+  assert(many(true) == 11);
+}
+
+export class RecoverySuccess(public var id: Int) {}
+let entry(fail: Boolean, original: RecoverySuccess): RecoverySuccess throws Bubble {
+  if (fail) { bubble() } else { original }
+}
+export let choose(fail: Boolean): Int {
+  let original = new RecoverySuccess(4);
+  var n = 0;
+  let selected = entry(fail, original) orelse do {
+    n = 1;
+    new RecoverySuccess(4)
+  };
+  selected.id = 8;
+  n * 10 + original.id
+}
+test("the success wrapper preserves object identity") {
+  assert(choose(false) == 8);
+  assert(choose(true) == 14);
+}
+export let nested(a: Int, b: Int): String {
+  var n = 0;
+  let result = read(a) orelse do {
+    n = 1;
+    read(b) orelse do {
+      n = n + 1;
+      "last"
+    }
+  };
+  "${n}/${result}"
+}
+test("each nested fallback runs only for its own failure") {
+  assert(nested(1, 0) == "0/null");
+  assert(nested(0, 1) == "1/null");
+  assert(nested(0, 0) == "2/last");
+}
+"#;
+    with_library(
+        "elixir-nullable-writes",
+        &[("expressions.temper", source)],
+        |dir| {
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            let text =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+            assert!(text.contains("{:ok, read(mode)}"), "{text}");
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let (code, out, err) =
+                    tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                assert_eq!(code, 0, "{out}{err}");
+                assert!(out.ends_with("Tests passed: 10 of 10\n"), "{out}{err}");
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_value_blocks_recover_completed_writes() {
     let source = r#"
 export let recover(n: Int, divisor: Int): Int {
