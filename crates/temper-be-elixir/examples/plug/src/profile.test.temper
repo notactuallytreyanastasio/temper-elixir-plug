@@ -68,3 +68,31 @@ test("anonymous profiles do not trigger invalid payload recovery") {
   assert(missing == null);
   assert(invalid == 1);
 }
+
+test("profile recovery preserves only completed reads") {
+  var name: String? = "initial";
+  var revision = 0i64;
+  var errors = 0;
+  for (let source of [
+    '{"name":"Ada","token":"a","revision":3}',
+    '{"name":null,"token":"b","revision":"bad"}',
+    '{"token":"c","revision":5}',
+  ]) {
+    let ok = do {
+      name = readProfile(source).key;
+      revision = profileRevision(source);
+      true
+    } orelse do {
+      errors = errors + 1;
+      false
+    };
+    if (ok) {
+      assert(name == "Ada");
+      assert(revision == 3i64);
+    } else {
+      assert(name == null);
+      assert(revision == 3i64);
+    }
+  }
+  assert(errors == 2);
+}
