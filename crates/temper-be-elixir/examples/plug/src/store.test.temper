@@ -49,3 +49,15 @@ test("cookie serialization runs before mode selection and passes the payload onc
   assert(serializeCookie<Int, String>(encode, mode, unused, write) == "payload-42");
   assert(steps == 123);
 }
+
+test("decoded null and false stop rotation and the fallback runs only on a miss") {
+  let read(n: Int): Int { if (n == 3) { panic() } else { n + 10 } }
+  let accepted(n: Int): Boolean { n == 12 }
+  let decode(n: Int): Boolean { n != 12 }
+  let never(): Boolean { panic() }
+  let empty(n: Int): String? { null }
+  let absent(): String? { "missing" }
+  assert(!readDecodedCookie<Int, Int, Boolean>([1, 2, 3], read, accepted, decode, never));
+  assert(readDecodedCookie<Int, Int, String?>([1, 2, 3], read, accepted, empty, absent) == null);
+  assert(readDecodedCookie<Int, Int, String?>([1], read, accepted, empty, absent) == "missing");
+}

@@ -33,3 +33,16 @@ export let serializeCookie<B, R>(
   let bytes = encode();
   if (encrypted()) { encrypt(bytes) } else { sign(bytes) }
 }
+
+// A decoder result, even null or false, finishes the search. Only an
+// exhausted profile list should run the missing-cookie callback.
+export let readDecodedCookie<C, R, T>(
+  profiles: List<C>, read: fn (C): R, accepted: fn (R): Boolean,
+  decode: fn (R): T, missing: fn (): T,
+): T {
+  for (let profile of profiles) {
+    let result = read(profile);
+    if (accepted(result)) { return decode(result); }
+  }
+  missing()
+}
