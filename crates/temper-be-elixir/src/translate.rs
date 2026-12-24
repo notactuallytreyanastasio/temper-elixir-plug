@@ -39,6 +39,8 @@ mod protocols;
 #[path = "regex.rs"]
 mod regex;
 pub(crate) use maps::MapUpdate;
+#[path = "jumps.rs"]
+mod jumps;
 #[path = "loops.rs"]
 mod loops;
 #[path = "updates.rs"]

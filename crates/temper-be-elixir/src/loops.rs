@@ -25,6 +25,10 @@ impl Generator<'_> {
             _ => unreachable!(),
         };
         let (state, output, outputs) = self.state(id, rest, local_scope);
+        if self.can_route(id, label) {
+            let (prefix, value) = self.value_loop(id, &state, false)?;
+            return Ok(format!("{prefix}{output} = {value}"));
+        }
         let mut breaks = false;
         let mut continues = false;
         walk(self.p, body, &mut |n| match self.p.nodes.get(n) {
