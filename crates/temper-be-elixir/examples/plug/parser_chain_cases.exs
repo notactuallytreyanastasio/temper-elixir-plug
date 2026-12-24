@@ -238,6 +238,13 @@ defmodule Consumer.ReadTransport do
 end
 
 defmodule Consumer.PartialReader do
+  def once(conn, opts, api) do
+    {:more, prefix, next} = reply = api.read_body(conn, opts)
+    {_, payload} = next.adapter
+    send(self(), {:read_trace, {:more, prefix, payload.req_body, opts[:read_timeout]}})
+    reply
+  end
+
   def read(conn, opts, api, reason, remaining) do
     {adapter, payload} = conn.adapter
     wrapped = {Consumer.ReadTransport, {adapter, payload, reason, remaining}}
@@ -282,21 +289,29 @@ defmodule Consumer.PartialReadTest do
     end
   end
 
-  defp request(test, api, pipeline, type, reason, count) do
+  @body <<0, 255, 13, 10, "unread">>
+  @types ["application/json", "application/problem+json", "application/x-www-form-urlencoded"]
+
+  @implementations [
+    {Plug.Test, Plug.Conn, Plug.Parsers},
+    {Temper.Plug.Test, Temper.Plug.Conn, Temper.Plug.Parsers}
+  ]
+
+  defp request(test, api, pipeline, type, reader_opts) do
     input =
-      test.conn(:post, "/save?source=query", <<0, 255, 13, 10, "unread">>)
+      test.conn(:post, "/save?source=query", @body)
       |> api.put_req_header("content-type", type)
       |> api.register_before_send(fn current ->
         send(self(), {:read_trace, {:sending, current.status, is_struct(current.body_params)}})
         api.put_resp_header(current, "x-recovered", "true")
       end)
 
-    opts = [
-      parsers: [:urlencoded, :json],
-      json_decoder: Consumer.PartialReader,
-      read_timeout: 4321,
-      body_reader: {Consumer.PartialReader, :read, [api, reason, count]}
-    ]
+    opts =
+      [
+        parsers: [:urlencoded, :json],
+        json_decoder: Consumer.PartialReader,
+        read_timeout: 4321
+      ] ++ reader_opts
 
     error =
       try do
@@ -309,20 +324,28 @@ defmodule Consumer.PartialReadTest do
     {error, test.sent_resp(input), trace()}
   end
 
+  defp compare_request(type, options) do
+    reference = request(Plug.Test, Plug.Conn, Consumer.ReferenceRead, type, options.(Plug.Conn))
+
+    actual =
+      request(
+        Temper.Plug.Test,
+        Temper.Plug.Conn,
+        Consumer.GeneratedRead,
+        type,
+        options.(Temper.Plug.Conn)
+      )
+
+    assert actual === reference
+    actual
+  end
+
   test "form and JSON reader failures preserve the unread suffix and deliver one error" do
-    for type <- [
-          "application/json",
-          "application/problem+json",
-          "application/x-www-form-urlencoded"
-        ],
+    for type <- @types,
         reason <- [:timeout, :closed, :econnreset, "timeout", {:timeout, 1}],
         count <- 0..2 do
-      reference = request(Plug.Test, Plug.Conn, Consumer.ReferenceRead, type, reason, count)
-
-      actual =
-        request(Temper.Plug.Test, Temper.Plug.Conn, Consumer.GeneratedRead, type, reason, count)
-
-      assert actual === reference
+      options = fn api -> [body_reader: {Consumer.PartialReader, :read, [api, reason, count]}] end
+      actual = compare_request(type, options)
 
       {name, status} =
         if reason == :timeout, do: {"TimeoutError", 408}, else: {"BadRequestError", 400}
@@ -334,6 +357,57 @@ defmodule Consumer.PartialReadTest do
 
       assert events ==
                prefixes ++ [{:failure, reason, suffix, 4321}, {:sending, status, true}, :sent]
+    end
+  end
+
+  test "a reader returning more triggers one 413 without decoding or retrying" do
+    for type <- @types, limit <- 0..(byte_size(@body) - 1) do
+      options = fn api -> [length: limit, body_reader: {Consumer.PartialReader, :once, [api]}] end
+      actual = compare_request(type, options)
+      {{"RequestTooLargeError", _}, {413, headers, "Something went wrong"}, events} = actual
+      assert {"x-recovered", "true"} in headers
+      <<prefix::binary-size(limit), suffix::binary>> = @body
+      assert events == [{:more, prefix, suffix, 4321}, {:sending, 413, true}, :sent]
+    end
+  end
+
+  test "the direct parser reply lets the caller resume at the first unread byte" do
+    for type <- @types, limit <- 0..(byte_size(@body) - 1) do
+      [media, subtype] = String.split(type, "/")
+      parser = if subtype == "x-www-form-urlencoded", do: "URLENCODED", else: "JSON"
+      <<_::binary-size(limit), suffix::binary>> = @body
+
+      for {client, api, namespace} <- @implementations do
+        input = client.conn(:post, "/save", @body)
+        module = Module.concat(namespace, parser)
+        opts = module.init(length: limit, json_decoder: Consumer.PartialReader)
+        assert {:error, :too_large, next} = module.parse(input, media, subtype, %{}, opts)
+        assert {:ok, ^suffix, done} = api.read_body(next)
+        assert {:ok, "", _} = api.read_body(done)
+        assert_raise RuntimeError, ~r/no sent response/, fn -> client.sent_resp(input) end
+        assert trace() == []
+      end
+    end
+  end
+
+  test "a new parse on the returned connection decodes only the remaining bytes" do
+    for type <- @types, prefix <- [<<0>>, <<255>>, <<255, 13, 10>>] do
+      [media, subtype] = String.split(type, "/")
+      form = subtype == "x-www-form-urlencoded"
+      suffix = if form, do: "name=tea", else: ~s({"name":"tea"})
+
+      for {client, api, namespace} <- @implementations do
+        input = client.conn(:post, "/save", prefix <> suffix)
+        module = Module.concat(namespace, if(form, do: "URLENCODED", else: "JSON"))
+        short = module.init(length: byte_size(prefix), json_decoder: Consumer.PartialReader)
+        exact = module.init(length: byte_size(suffix), json_decoder: JSON)
+        assert {:error, :too_large, next} = module.parse(input, media, subtype, %{}, short)
+        assert {:ok, %{"name" => "tea"}, done} = module.parse(next, media, subtype, %{}, exact)
+        assert {:ok, "", _} = api.read_body(done)
+        assert {:ok, original, _} = api.read_body(input)
+        assert original == prefix <> suffix
+        assert trace() == []
+      end
     end
   end
 end
