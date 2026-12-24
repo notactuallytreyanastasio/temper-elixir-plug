@@ -1921,6 +1921,12 @@ The compiler generates host-facing callback modules from an optional
   the body. If the body fails, it skips the next predicate, including
   the trailing test in a `do…while` loop.
 
+  [Compare the Temper and generated Elixir side by side](examples/recovery/README.md).
+  A predicate can update local bindings, short-circuit later work or fail
+  after a write. Labelled jumps carry the target loop's live bindings.
+  A labelled `continue` runs a post-test once. A labelled `break` skips it.
+  Neither selects an intervening `orelse` fallback.
+
   A fallible loop carries a nullable boolean with its live variables.
   A false test ends the loop normally. A failure sets the boolean to
   `nil` and selects the enclosing fallback. The compiler omits this

@@ -1530,6 +1530,16 @@
       "to_change_id": "b798c957-5f00-4e52-9a0e-27267a936527",
       "weight": 1.0
     },
+    "1f960647410a790f875c": {
+      "author": "Codex",
+      "created_at": "2026-12-24T03:29:08.141523367+00:00",
+      "edge_id": "1f960647410a790f875c",
+      "edge_type": "leads_to",
+      "from_change_id": "632f7c4e-c685-4e0c-8f77-183904266456",
+      "rationale": "Validate the combined scan with both targets and strict compiler warnings.",
+      "to_change_id": "30a604c2-91f9-4fa6-a55b-a935de7cdac3",
+      "weight": 1.0
+    },
     "1fc54e304b4a707a2c0a": {
       "author": "Codex",
       "created_at": "2026-12-21T05:01:00.444066798+00:00",
@@ -10990,6 +11000,16 @@
       "to_change_id": "60843525-886b-49e1-aa0b-c865c2473ca3",
       "weight": 1.0
     },
+    "da424eef75c018d047df": {
+      "author": "Codex",
+      "created_at": "2026-12-24T03:22:46.763265408+00:00",
+      "edge_id": "da424eef75c018d047df",
+      "edge_type": "leads_to",
+      "from_change_id": "7550a7b1-4625-40dc-899f-4a2edc80b763",
+      "rationale": "Extend basic loop recovery to stateful conditions and outer jump targets.",
+      "to_change_id": "24e660e2-2b26-4220-9bde-e8fa7f4ddcc4",
+      "weight": 1.0
+    },
     "daddb2bd1d9b28ebc268": {
       "author": "Codex",
       "created_at": "2026-12-20T02:07:41.164230533+00:00",
@@ -11368,6 +11388,16 @@
       "from_change_id": "73470337-5d07-4f2e-acdc-c5fb32fe9f85",
       "rationale": "Confirmed the narrow proof and unchanged behavior outside the map calls",
       "to_change_id": "2043e922-c58c-4c7a-93f7-eee058c3a441",
+      "weight": 1.0
+    },
+    "e0a0e9900065a737705c": {
+      "author": "Codex",
+      "created_at": "2026-12-24T03:24:54.550441989+00:00",
+      "edge_id": "e0a0e9900065a737705c",
+      "edge_type": "leads_to",
+      "from_change_id": "24e660e2-2b26-4220-9bde-e8fa7f4ddcc4",
+      "rationale": "The combined predicate and labelled jumps exposed an unused local at the branch join.",
+      "to_change_id": "632f7c4e-c685-4e0c-8f77-183904266456",
       "weight": 1.0
     },
     "e0d462f62e1b0116bf90": {
@@ -15510,6 +15540,20 @@
       "title": "Interpreter and generated tests agree on 187 cases and live order tests pass",
       "updated_at": "2026-12-21T03:22:59.033692008+00:00"
     },
+    "24e660e2-2b26-4220-9bde-e8fa7f4ddcc4": {
+      "author": "Codex",
+      "change_id": "24e660e2-2b26-4220-9bde-e8fa7f4ddcc4",
+      "created_at": "2026-12-24T03:22:46.501729369+00:00",
+      "description": "Sequence predicate side effects before the boolean result, preserving completed writes when a later operation fails. Retain the original label through single-loop wrappers and post-test setup blocks. Keep the target loop bindings on labelled jumps across recovery.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "e53a61e1a55a12f585d23d5a9b61bbd49d7af052"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Evaluate protected predicates inside each iteration and preserve loop label identities",
+      "updated_at": "2026-12-24T03:22:46.501729369+00:00"
+    },
     "257b584e-cd75-4cb2-9f45-f9044685fbd6": {
       "author": "Codex",
       "change_id": "257b584e-cd75-4cb2-9f45-f9044685fbd6",
@@ -16240,6 +16284,20 @@
       "status": "completed",
       "title": "Line zero drops a source excerpt that Plug still renders",
       "updated_at": "2026-12-20T18:30:55.701098412+00:00"
+    },
+    "30a604c2-91f9-4fa6-a55b-a935de7cdac3": {
+      "author": "Codex",
+      "change_id": "30a604c2-91f9-4fa6-a55b-a935de7cdac3",
+      "created_at": "2026-12-24T03:29:07.939085572+00:00",
+      "description": "Seven new examples match the interpreter. Five function pairs checked against actual output. The batch scan retains the last valid revision, skips stale entries, and stops at a target. All 22 selected CLI checks passed including the corrected legacy parser fixture on rerun. Strict warnings, Clippy and 91 shared interpreter comparisons passed with two host checks and no deferred network cases. All three Plug profiles regenerated unchanged before adding the new fixture. Jumps originating in a predicate remain unverified.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "d0dfc720ba1cfcf7cc4c41b0ed72a7b6528aeaa4"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Protected predicates and labelled jumps pass 217 Plug tests on each target",
+      "updated_at": "2026-12-24T03:29:08.334877482+00:00"
     },
     "30c0f9a2-81a1-4862-915b-741f3fc356cb": {
       "author": "Codex",
@@ -19822,6 +19880,20 @@
       "status": "completed",
       "title": "Verify consolidated exception dispatch and lazy status defaults",
       "updated_at": "2026-12-20T09:40:55.381347985+00:00"
+    },
+    "632f7c4e-c685-4e0c-8f77-183904266456": {
+      "author": "Codex",
+      "change_id": "632f7c4e-c685-4e0c-8f77-183904266456",
+      "created_at": "2026-12-24T03:24:54.313199902+00:00",
+      "description": "Passing the following statements alone to branch liveness could discard a binding carried implicitly by an outer loop or jump. Restrict pruning to locals declared earlier in the same block. This avoids the unused condition binding in the Plug revision scanner while preserving the destination loop state.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "34ffe7082d79ad7e5e7b9511834685db262df079"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Limit unused branch bindings to locals declared inside the enclosing block",
+      "updated_at": "2026-12-24T03:24:54.313199902+00:00"
     },
     "63b7fb00-7fe0-4649-9108-980be48b4072": {
       "author": "Robert  Grayson",
