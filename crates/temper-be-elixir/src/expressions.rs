@@ -351,6 +351,16 @@ defp temper_string_operand(value), do: to_string(value)"#,
                 return self.builder_method(id, method, receiver, args, lines);
             }
         }
+        if let OrElse { body, fallback } = nodes.get(id)
+            && let Some((map, key)) = self.tagged_fetch(body, fallback)
+        {
+            let map = self.eval(map, lines)?;
+            let key = self.eval(key, lines)?;
+            return Ok(Value::Block(format!(
+                "case {}Map.fetch({map}, {key}) do\n  :error -> nil\n  hit -> hit\nend",
+                self.module_prefix("Map")
+            )));
+        }
         if (!self.threaded && !self.uses_state(id))
             || self.scalar_literal(id)
             || matches!(

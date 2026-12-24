@@ -79,7 +79,9 @@ fn recoverable(p: &Program, ty: TypeId) -> bool {
         && (plain_success(ty)
             || matches!(
                 p.types.get(ty),
-                temper_tmpl::TypeData::Nullable(_) | temper_tmpl::TypeData::Nominal { .. }
+                temper_tmpl::TypeData::Nullable(_)
+                    | temper_tmpl::TypeData::Nominal { .. }
+                    | temper_tmpl::TypeData::TypeParam { .. }
             ))
 }
 

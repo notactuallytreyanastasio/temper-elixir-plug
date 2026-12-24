@@ -365,6 +365,43 @@ impl Generator<'_> {
         self.core_type(ty, "core.type Map") || self.core_type(ty, "core.type Mapped")
     }
 
+    // A tagged recovery already expects Map.fetch's success tuple.
+    // Match only an immutable map local and a simple key. A computed
+    // receiver or key can itself bubble and must stay inside the catch.
+    pub(super) fn tagged_fetch(&self, body: NodeId, fallback: NodeId) -> Option<(NodeId, NodeId)> {
+        use Node::*;
+        let n = &self.p.nodes;
+        let AsNullable { value } = n.get(body) else {
+            return None;
+        };
+        let New { ctor, args, .. } = n.get(value) else {
+            return None;
+        };
+        let [lookup] = n.list(args) else { return None };
+        let CallMethod {
+            method,
+            receiver,
+            args,
+            ..
+        } = n.get(*lookup)
+        else {
+            return None;
+        };
+        let [key] = n.list(args) else { return None };
+        let map = self.uncast(receiver);
+        (matches!(n.get(fallback), Null {})
+            && crate::sequence::success_member(self.p, ctor)
+            && self.qname(method) == "core.type Mapped.get()"
+            && !self.uses_state(*lookup)
+            && self.core_type(n.ty(map), "core.type Map")
+            && matches!(n.get(map), Local { .. })
+            && matches!(
+                n.get(*key),
+                Local { .. } | StringLit { .. } | Int32Lit { .. } | Int64Lit { .. }
+            ))
+        .then_some((map, *key))
+    }
+
     // Host maps can contain arbitrary terms. Only a direct getOr with the
     // original receiver, key and fallback can stand in for Map.get/3.
     pub(crate) fn direct_map_lookup(&self, params: Kids, body: NodeId) -> bool {

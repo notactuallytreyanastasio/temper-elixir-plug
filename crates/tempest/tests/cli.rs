@@ -9723,6 +9723,127 @@ test("earlier and later reads straddle a single write") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_value_blocks_recover_generic_results() {
+    let source = r#"
+export let lookup<T>(items: Map<String, T>, key: String, fallback: T): Pair<Boolean, T> {
+  var found = true;
+  let value = items[key] orelse do {
+    found = false;
+    fallback
+  };
+  new Pair(found, value)
+}
+test("a present null remains a hit") {
+  let items: Map<String, String?> = new Map<String, String?>([new Pair<String, String?>("a", null)]);
+  let hit = lookup<String?>(items, "a", "fallback");
+  let miss = lookup<String?>(items, "b", "fallback");
+  assert(hit.key);
+  assert(hit.value == null);
+  assert(!miss.key);
+  assert(miss.value == "fallback");
+}
+
+test("a false or zero value is a hit") {
+  let flags = new Map<String, Boolean>([new Pair("x", false)]);
+  let counts = new Map<String, Int>([new Pair("x", 0)]);
+  assert(lookup<Boolean>(flags, "x", true).key);
+  assert(!lookup<Boolean>(flags, "x", true).value);
+  assert(lookup<Int>(counts, "x", 42).value == 0);
+  assert(lookup<Int>(counts, "absent", 42).value == 42);
+}
+
+export let last<T>(items: Map<String, T>, seed: T): Pair<Boolean, T> {
+  var current = seed;
+  let ok = do {
+    current = items["first"];
+    current = items["second"];
+    true
+  } orelse false;
+  new Pair(ok, current)
+}
+test("a generic intermediate write can contain null") {
+  let items = new Map<String, String?>([new Pair<String, String?>("first", null)]);
+  let result = last<String?>(items, "seed");
+  assert(!result.key);
+  assert(result.value == null);
+  let numbers = new Map<String, Int>([new Pair("first", 3), new Pair("second", 4)]);
+  assert(last<Int>(numbers, 0).key);
+  assert(last<Int>(numbers, 0).value == 4);
+}
+
+let key(log: StringBuilder, fail: Boolean): String throws Bubble {
+  log.append("k");
+  if (fail) { bubble() } else { "x" }
+}
+export let computed<T>(items: Map<String, T>, log: StringBuilder, fail: Boolean, fallback: T): T {
+  var missed = false;
+  let value = items[key(log, fail)] orelse do {
+    missed = true;
+    fallback
+  };
+  if (missed) { log.append("m"); }
+  value
+}
+test("a failing key stays inside the protected expression") {
+  let items = new Map<String, Int>([new Pair("x", 4)]);
+  let log = new StringBuilder();
+  assert(computed<Int>(items, log, true, 5) == 5);
+  assert(computed<Int>(items, log, false, 5) == 4);
+  assert(log.toString() == "kmk");
+}
+
+let demand<T>(value: T, fail: Boolean): T throws Bubble {
+  if (fail) { bubble() } else { value }
+}
+export let recover<T>(value: T, fail: Boolean, other: T): Pair<T, Boolean> {
+  var ok = true;
+  let result = demand<T>(value, fail) orelse do {
+    ok = false;
+    other
+  };
+  new Pair(result, ok)
+}
+test("generic calls distinguish a null success from a null fallback") {
+  let success = recover<String?>(null, false, "unused");
+  let failure = recover<String?>("ignored", true, null);
+  assert(success.key == null);
+  assert(success.value);
+  assert(failure.key == null);
+  assert(!failure.value);
+}
+"#;
+    with_library(
+        "elixir-generic-recovery",
+        &[("expressions.temper", source)],
+        |dir| {
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            let text =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+            let lookup = text
+                .split_once("def lookup(")
+                .unwrap()
+                .1
+                .split_once("\n  end")
+                .unwrap()
+                .0;
+            assert!(lookup.contains("case Map.fetch(items, key) do"), "{lookup}");
+            assert!(
+                !lookup.contains("try do") && !lookup.contains("temper_map_get"),
+                "{lookup}"
+            );
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let (code, out, err) =
+                    tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                assert_eq!(code, 0, "{out}{err}");
+                assert!(out.ends_with("Tests passed: 10 of 10\n"), "{out}{err}");
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_value_blocks_commit_only_completed_assignments() {
     let source = r#"
 export let progress(a: Int, b: Int): Int {
