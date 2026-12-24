@@ -6210,6 +6210,16 @@
       "to_change_id": "06cdd01a-4c04-4b63-94ef-aba9a64e3692",
       "weight": 1.0
     },
+    "7d4096c84281ec9cb739": {
+      "author": "Codex",
+      "created_at": "2026-12-24T00:25:49.056836955+00:00",
+      "edge_id": "7d4096c84281ec9cb739",
+      "edge_type": "leads_to",
+      "from_change_id": "2432b856-d981-44b6-9f5d-ef946abab6a4",
+      "rationale": "Verify malformed map errors, stored nil and false, opaque fallbacks and older manifests",
+      "to_change_id": "5e8e78da-5a13-45dc-8c09-169f7480c466",
+      "weight": 1.0
+    },
     "7d4f478a535600ba33f7": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T17:59:02.382663547+00:00",
@@ -12370,6 +12380,16 @@
       "to_change_id": "444631af-db59-4a95-a949-ceace864b323",
       "weight": 1.0
     },
+    "fba182d947b9accb1fca": {
+      "author": "Codex",
+      "created_at": "2026-12-24T00:22:59.106134151+00:00",
+      "edge_id": "fba182d947b9accb1fca",
+      "edge_type": "leads_to",
+      "from_change_id": "54e51ad3-63a2-4f4e-95c4-7042c600b135",
+      "rationale": "Extend the fetch contract to session reads, malformed private data and defaults",
+      "to_change_id": "2432b856-d981-44b6-9f5d-ef946abab6a4",
+      "weight": 1.0
+    },
     "fba611e08c20de2c0771": {
       "author": "Codex",
       "created_at": "2026-12-21T04:11:16.564657695+00:00",
@@ -14876,6 +14896,20 @@
       "status": "completed",
       "title": "Use a closed set of Elixir atoms for the six supported scalar Type values",
       "updated_at": "2026-12-20T18:34:40.613692054+00:00"
+    },
+    "2432b856-d981-44b6-9f5d-ef946abab6a4": {
+      "author": "Codex",
+      "change_id": "2432b856-d981-44b6-9f5d-ef946abab6a4",
+      "created_at": "2026-12-24T00:22:58.841931741+00:00",
+      "description": "Before the fix, Access syntax accepted a keyword list and raised ArgumentError for nil or FunctionClauseError for false, whereas Plug raised BadMapError for all three. Lower both levels of session lookup through getOr with the original receiver, key and fallback. Check the generic MapKey constraint and unconstrained value type so opaque host terms survive. Earlier manifests use Map.get directly.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "ccfd957ab2122a8d4451a4a44188731d64c40866"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Validate exact generic map reads at the Plug session boundary",
+      "updated_at": "2026-12-24T00:22:58.841931741+00:00"
     },
     "24384464-48a3-425b-8bc0-3253d6cd8e21": {
       "author": "Robert  Grayson",
@@ -18698,6 +18732,20 @@
       "status": "pending",
       "title": "Separate cookie reply acceptance from opaque decoded values in Temper",
       "updated_at": "2026-12-23T21:02:16.156771951+00:00"
+    },
+    "5e8e78da-5a13-45dc-8c09-169f7480c466": {
+      "author": "Codex",
+      "change_id": "5e8e78da-5a13-45dc-8c09-169f7480c466",
+      "created_at": "2026-12-24T00:25:48.813050244+00:00",
+      "description": "203 passing tests per backend, 217 direct comparisons, 444 host and 234 native Mix tests. Reference, host and native each passed 565 upstream tests and 76 doctests. Rebuilding without entries.get and resolve passed all six session load tests. Binding rejection tests, formatting and strict Clippy passed. Host code still normalizes atom keys and raises the missing-session exception.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "396295c8bbe8f9d001b0ce6616af9d586c522c78"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Session reads preserve opaque host values and raise upstream errors on malformed maps",
+      "updated_at": "2026-12-24T00:25:49.350506589+00:00"
     },
     "5eaba96c-5562-4fc2-843c-e1fc0bd6d271": {
       "author": "Codex",
