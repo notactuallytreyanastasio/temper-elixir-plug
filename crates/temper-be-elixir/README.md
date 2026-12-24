@@ -1933,6 +1933,16 @@ The compiler generates host-facing callback modules from an optional
   [Compare the Temper and generated Elixir side by side](examples/recovery/README.md).
   A predicate can update local bindings, short-circuit later work or fail
   after a write. Labelled jumps carry the target loop's live bindings.
+  In [direct jumps](examples/recovery/README.md#direct-jumps), a
+  `break` returns the loop bindings and a `continue` tail-calls the loop.
+  A jump that crosses a function boundary, such as the inner loop in
+  [Plug revision batches](examples/recovery/README.md#plug-revision-batches),
+  returns a tagged tuple. The target consumes it with `case`. Intervening
+  loops forward more distant jumps unchanged. A successful inner loop
+  returns `{:ok, bindings}`, keeping arbitrary user values distinct from
+  control results. The compiler retains the exception path if it cannot
+  trace every jump through statements and predicate preludes. Arithmetic
+  failure recovery remains separate.
   A labelled `continue` runs a post-test once. A labelled `break` skips it.
   Neither selects an intervening `orelse` fallback.
 

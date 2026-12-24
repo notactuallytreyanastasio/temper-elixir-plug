@@ -422,7 +422,13 @@ writes, a missing else arm and stateful log appends. The
 uses the same optimization. A [tenth case](examples/recovery/README.md#jumping-from-a-predicate)
 checks labelled jumps from inside the inner predicate. Both jumps
 preserve the incremented check count. Only division by zero triggers
-the fallback.
+the fallback. Two more cases verify [direct tail calls](examples/recovery/README.md#direct-jumps)
+and [three nested loops](examples/recovery/README.md#three-nested-loops)
+with a shared log. The CLI checks for the absence of jump throws and
+handlers in these twelve cases and in the post-test fixture. The
+[Plug revision scanner](examples/recovery/README.md#plug-revision-batches)
+returns distinct results for a stale batch, a match and normal exhaustion.
+Jumps embedded in arbitrary expressions still require a separate proof.
 
 ## Collection coverage
 
