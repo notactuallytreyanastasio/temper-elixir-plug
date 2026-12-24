@@ -6350,6 +6350,16 @@
       "to_change_id": "33d2ba86-f82c-47d9-b011-8ca1c4f5d564",
       "weight": 1.0
     },
+    "7f2ad46e3c8103e70b4e": {
+      "author": "Codex",
+      "created_at": "2026-12-24T00:31:22.075908501+00:00",
+      "edge_id": "7f2ad46e3c8103e70b4e",
+      "edge_type": "leads_to",
+      "from_change_id": "05298bae-c457-4c2a-9ea6-65081a2b7156",
+      "rationale": "Confirm callback order, writes of nil, and error precedence across adapter versions",
+      "to_change_id": "bb593163-7cff-409f-b9c9-1d79929d337e",
+      "weight": 1.0
+    },
     "7f310674aa89d83e451e": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T21:20:17.967852484+00:00",
@@ -9048,6 +9058,16 @@
       "from_change_id": "0adbb2e4-6c38-4cfb-94a0-ff14eff20966",
       "rationale": "Move pull-count coverage into portable Temper tests while retaining ExUnit for real I/O.",
       "to_change_id": "09245be0-9a68-488d-8bac-35ff4d98f5bc",
+      "weight": 1.0
+    },
+    "b833a6e55d2063cab803": {
+      "author": "Codex",
+      "created_at": "2026-12-24T00:28:28.268879701+00:00",
+      "edge_id": "b833a6e55d2063cab803",
+      "edge_type": "leads_to",
+      "from_change_id": "5e8e78da-5a13-45dc-8c09-169f7480c466",
+      "rationale": "Reuse the generic lookup proof for deferred store callbacks",
+      "to_change_id": "05298bae-c457-4c2a-9ea6-65081a2b7156",
       "weight": 1.0
     },
     "b8a68b42bcc70782291c": {
@@ -12865,6 +12885,20 @@
       "status": "completed",
       "title": "Declare Plug behaviours at validated binding sites and compare compiled callback signatures",
       "updated_at": "2026-12-20T13:43:59.374747450+00:00"
+    },
+    "05298bae-c457-4c2a-9ea6-65081a2b7156": {
+      "author": "Codex",
+      "change_id": "05298bae-c457-4c2a-9ea6-65081a2b7156",
+      "created_at": "2026-12-24T00:28:28.015837331+00:00",
+      "description": "Three failing comparisons exposed a delayed MatchError, an invalid private map accepted on commit, and a KeyError when another before-send callback removed the session. Match only store, store_config and key during call/2. Use the same verified Temper getOr function as the connection API for private overrides, action and payload. Keep payload lookup inside save so renewal deletion order and idle reads are unchanged. Fall back to Map.get for earlier manifests.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "b0294c3a5dd02600f3a5d33819b75993990c85be"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Read session data at commit time and match required configuration at installation",
+      "updated_at": "2026-12-24T00:28:28.015837331+00:00"
     },
     "05343149-0807-4086-9b22-39bd6f60dd25": {
       "author": "Codex",
@@ -25001,6 +25035,20 @@
       "status": "completed",
       "title": "Compare whole Plug packages twice per metadata profile under original names",
       "updated_at": "2026-12-20T14:51:56.820450390+00:00"
+    },
+    "bb593163-7cff-409f-b9c9-1d79929d337e": {
+      "author": "Codex",
+      "change_id": "bb593163-7cff-409f-b9c9-1d79929d337e",
+      "created_at": "2026-12-24T00:31:21.856004601+00:00",
+      "description": "The old host output failed 3 of 6 commit checks. After the fix, 447 host and 237 native Mix checks passed, with 203 tests per Temper backend and 217 direct comparisons. Reference, host and native passed 565 upstream tests and 76 doctests each. A separate fixture with the old seven-argument callback and no load or get binding passed all 12 load and commit checks. Compiler rejection tests, formatting and strict Clippy passed.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "65da3e14bb031b1c4eb5d7f0cebec2c7843b74cd"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Three previously failing session commit comparisons pass on host and native Plug",
+      "updated_at": "2026-12-24T00:31:22.273835748+00:00"
     },
     "bb65fc1b-269f-4718-90e8-b51a0a8b30e3": {
       "author": "Codex",

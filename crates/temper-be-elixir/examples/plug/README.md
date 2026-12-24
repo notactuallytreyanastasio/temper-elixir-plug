@@ -291,7 +291,7 @@ three [iodata checks](iodata_cases.exs),
 three [body relay checks](relay_pipeline_cases.exs),
 six [session load checks](session_load_cases.exs),
 two [cookie store checks](cookie_store_cases.exs),
-three [session commit checks](session_commit_cases.exs),
+six [session commit checks](session_commit_cases.exs),
 one [compiled session pipeline check](session_pipeline_cases.exs),
 three [overlapping session checks](session_overlap_cases.exs),
 three [session upgrade checks](session_handoff_cases.exs),
@@ -313,11 +313,11 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 234 tests include the same five order client checks, eight response delivery checks, two idempotency key checks,
+status overrides for 418 and 998. Its 237 tests include the same five order client checks, eight response delivery checks, two idempotency key checks,
 three order search checks, four order form checks, one order submission check, eight order state checks, two generated conditional order tests, four generated chunk sequencing tests, two generated response counter tests, one generated job transition test, four attachment lifecycle checks, nine job actor checks, nine TLS and credential checks, two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
-four route pipeline checks, five catalog checks, two saved search checks, five mounted application checks, fourteen static file checks, three form workflows, three correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, six session load checks, two cookie store checks, three session commit checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
+four route pipeline checks, five catalog checks, two saved search checks, five mounted application checks, fourteen static file checks, three form workflows, three correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, six session load checks, two cookie store checks, six session commit checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, twenty-two Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
@@ -2546,6 +2546,25 @@ connection with a working cookie.
 
 ### Session commit failures
 
+`Plug.Session.call/2` matches the store, store configuration and cookie key
+before it installs a fetch callback. Missing any of those fields raises
+`MatchError` even if the application never fetches a session. Cookie options
+can wait until the response needs a cookie.
+
+A later callback can remove `:plug_session` before the store runs.
+The generated middleware reads the current value inside the save callback.
+
+```elixir
+data = Temper.Middleware.get_entry(conn.private, :plug_session, nil)
+value = config.store.put(conn, id, data, config.store_config)
+```
+
+The store receives `nil` for the removed entry. An ordinary write keeps
+the old identifier. A renewal deletes the old record first and writes
+the replacement under a fresh identifier. The tests check the stored
+record, returned cookie and order of deletion, insertion and delivery.
+An invalid private field raises `BadMapError` before any store operation.
+
 A client can miss a response after the store has changed. The
 [commit tests](session_commit_cases.exs) run 28 scenarios against Plug
 and generated Elixir in each consumer. Each uses a private ETS table
@@ -4013,7 +4032,7 @@ default to `true` when Plug's configuration is absent.
 | Plug.Session.Store.get/1 | resolveStore | Convert configuration atoms to names and expand shorthand under Plug.Session |
 | Plug.Session.COOKIE | readStoredCookie, writeStoredCookie | Authenticate profiles in order, serialize terms and call Plug.Crypto |
 | Plug.Session.ETS | reserveRecord, loadRecord | Native ETS, timestamps and random session IDs |
-| Plug.Session.init/1 and call/2 | loadSession, commitSession | Resolve the store, supply native callbacks and register the commit at fetch time |
+| Plug.Session.init/1 and call/2 | getEntry, loadSession, commitSession | Resolve the store, supply native callbacks and register the commit at fetch time |
 | Plug.Conn.fetch_cookies/1,2 and get_cookies/1, get_resp_cookies/1 | requestCookies, responseCookies, resolveCookies, readCookieValues | Project headers and response metadata, check fetch state and call Plug.Crypto |
 | Plug.Conn.Cookies.decode/1 | decodeCookies | Accept a binary and return a native map |
 | Plug.Conn.Cookies.encode/1,2 | encodeCookie, cookieExpiry | Convert options, iodata and calendar time into formatter arguments |
@@ -6021,6 +6040,9 @@ before passing opaque host values into generated code.
 * `plug_session` implements the Plug behaviour. Its
   [host binding](../../src/plug_session.ex) selects the configured generated
   stores for `:ets` and `:cookie` and calls the generated resolver for other names.
+  The optional `get` function shares the [lookup checks](#reading-session-values)
+  with `conn_session`. It reads overrides, the commit instruction and the
+  session value. Older manifests use `Map.get/3` directly.
   The optional `load` function [loads the session](#loading-a-session).
   The compiler checks the lazy reader and the shared identifier and
   value types in `Pair<I, Map<String, V>>`. Older manifests without
