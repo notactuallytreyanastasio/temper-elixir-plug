@@ -7115,7 +7115,7 @@ fn elixir_plug_string_and_branch_semantics() {
                 && !ssl.contains(":temper_return"),
             "{ssl}"
         );
-        assert!(text.contains("{start, _} = temper_loop.(temper_loop, {start, i})"));
+        assert!(text.contains("{start, _} = multipart_field_loop({start, i}, prefix, extended)"));
         assert!(text.contains("read_while(advance.(current), pending, advance)"));
         assert!(text.contains("def run_steps(current, [], _, _), do: current"));
         assert!(text.contains("if halted.(current) do"));
@@ -9591,7 +9591,13 @@ test("a terminal loop evaluates its test and preserves state on both exits") {
         assert!(!text.contains(":temper_break"), "{text}");
         // Only the two outer loops can repeat. A jump out of the inner
         // loop and an unconditional break need no recursive binding.
-        assert_eq!(text.matches("fn temper_recur,").count(), 2, "{text}");
+        assert!(!text.contains("temper_recur."), "{text}");
+        assert!(text.contains("defp post_loop_step("), "{text}");
+        assert!(text.contains("defp jump_loop("), "{text}");
+        assert!(
+            !text.contains("defp once_loop(") && !text.contains("defp split_loop("),
+            "{text}"
+        );
         if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
             let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
             assert_eq!(code, 0, "{out}{err}");
@@ -9767,7 +9773,14 @@ fn elixir_value_blocks_recover_tests_and_labelled_jumps() {
                 .split_once("\n  end")
                 .unwrap()
                 .0;
-            assert!(skip.contains("temper_recur.(temper_recur, i)"), "{skip}");
+            assert!(skip.contains("skip_loop(i, stop)"), "{skip}");
+            assert!(!skip.contains("i = skip_loop("), "{skip}");
+            assert!(!text.contains("temper_recur."), "{text}");
+            assert!(text.contains("defp skip_loop(i, stop)"), "{text}");
+            assert!(
+                text.contains("defp relay_loop_2({column, count, state}, log, row, stop)"),
+                "{text}"
+            );
             for tag in ["throw(", "catch", ":continue", ":break"] {
                 assert!(!skip.contains(tag), "{skip}");
             }
@@ -10931,6 +10944,74 @@ test("short circuit observes effects only on the selected path") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_named_loop_helpers_keep_receiver_scope_and_avoid_collisions() {
+    let source = r#"
+export let countLoop(i: Int, stop: Int): Int { i + stop }
+
+export let count(stop: Int): Int {
+  var i = 0;
+  while (i < stop) { i += 1; }
+  while (i < stop + 2) { i += 1; }
+  i
+}
+export class Limit(public maximum: Int) {
+  public advance(start: Int): Int {
+    var i = start;
+    while (i < this.maximum) { i += 1; }
+    i
+  }
+}
+
+export let remember(xs: List<Int>, stop: Int, offset: Int): Int {
+  var total = 0;
+  var i = 0;
+  while (i < stop) {
+    let ys = xs.map { (x: Int): Int => x + offset };
+    total += ys[0];
+    i += 1;
+  }
+  total
+}
+
+test("private loops preserve user names, receiver and callback scope") {
+  assert(countLoop(2, 3) == 5);
+  assert(count(4) == 6);
+  assert(new Limit(3).advance(1) == 3);
+  assert(new Limit(3).advance(5) == 5);
+  assert(remember([2], 4, 1) == 12);
+  assert(remember([2], 0, 1) == 0);
+}
+"#;
+    with_library(
+        "elixir-loop-helpers",
+        &[("helpers.temper", source)],
+        |dir| {
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            let text =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+            for signature in [
+                "def count_loop(i, stop)",
+                "defp count_loop_2(i, stop)",
+                "defp count_loop_3(i, stop)",
+                "defp advance_loop(i, limit)",
+                "defp remember_loop({total, i}, stop, xs, offset)",
+            ] {
+                assert!(text.contains(signature), "{signature} missing in {text}");
+            }
+            assert!(!text.contains("temper_recur."), "{text}");
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let (code, out, err) =
+                    tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                assert_eq!(code, 0, "{out}{err}");
+                assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}{err}");
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_discarded_assignments_keep_nested_loop_outputs() {
     let source = r#"
 export let nested(enabled: Boolean, log: StringBuilder): Int {
@@ -10966,7 +11047,7 @@ test("outer state and selected assignments survive a nested loop") {
             let text =
                 fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
             assert!(!text.contains("count = nil"), "{text}");
-            assert!(text.contains("{count, _, state} = temper_loop."), "{text}");
+            assert!(text.contains("{count, _, state} = nested_loop("), "{text}");
             if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
                 let (code, out, err) =
                     tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
@@ -13376,7 +13457,7 @@ fn elixir_myers_diff_avoids_unused_branch_and_loop_bindings() {
                 fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
             assert!(!text.contains("items = nil"), "{text}");
             assert!(
-                text.contains("{_, _, _, _, state} = temper_loop."),
+                text.contains("{_, _, _, _, state} = ") && !text.contains("temper_recur."),
                 "{text}"
             );
         },
