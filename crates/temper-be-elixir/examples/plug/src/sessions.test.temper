@@ -32,3 +32,13 @@ test("session fetch is lazy and passes the cookie reader's result to the store")
   assert(resolveSession<Int>(4, true, false, cookies, fetch, missing) == 11);
   assert(calls == 111);
 }
+
+test("session lookup preserves null and uses a fallback only for absent keys") {
+  let entries = new Map<String, String?>([
+    new Pair<String, String?>("empty", null),
+    new Pair<String, String?>("present", "stored"),
+  ]);
+  assert(getEntry<String, String?>(entries, "empty", "fallback") == null);
+  assert(getEntry<String, String?>(entries, "present", "fallback") == "stored");
+  assert(getEntry<String, String?>(entries, "missing", "fallback") == "fallback");
+}

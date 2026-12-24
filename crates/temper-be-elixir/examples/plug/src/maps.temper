@@ -36,3 +36,10 @@ export let setDefault<K extends MapKey<K>, V>(
 ): Map<K, V> {
   if (source.has(key)) { source } else { setEntry<K, V>(source, key, value) }
 }
+
+// A stored null is still a hit. Only a missing key selects the fallback.
+export let getEntry<K extends MapKey<K>, V>(
+  source: Map<K, V>, key: K, fallback: V,
+): V {
+  source.getOr(key, fallback)
+}
