@@ -1,7 +1,1 @@
-fn conn, key ->
-  case conn.body_params[key] do
-    %kind{filename: name} when kind in [Plug.Upload, OrderPlug.Upload] ->
-      Base.url_encode64(name, padding: false)
-    _ -> nil
-  end
-end
+Temper.Interop.struct_entry(:body_params, [Plug.Upload, OrderPlug.Upload], :filename, &Base.url_encode64(&1, padding: false))

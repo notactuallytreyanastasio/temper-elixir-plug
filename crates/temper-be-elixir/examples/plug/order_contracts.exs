@@ -60,6 +60,8 @@ expected_wrapper = "t() :: %Temper.Orders.Http.Connection{value: #{type}}"
 
 for {name, arity, expected} <- [
       {:new, 1, "new(#{type}) :: t()"},
+      {:upload_name, 2, "upload_name(t(), binary()) :: binary() | nil"},
+      {:upload_type, 2, "upload_type(t(), binary()) :: binary() | nil"},
       {:method, 1, "method(t()) :: binary()"},
       {:has_query_param, 2, "has_query_param(t(), binary()) :: boolean()"},
       {:fetch_query, 2, "fetch_query(t(), integer()) :: #{type}"},
@@ -72,6 +74,22 @@ for {name, arity, expected} <- [
     ] do
   [spec] = Map.fetch!(Map.new(methods), {name, arity})
   ^expected = Code.Typespec.spec_to_quoted(name, spec) |> Macro.to_string()
+end
+
+# Exercise raw filename bytes without depending on a multipart header decoder.
+for module <- [Plug.Upload, Temper.Plug.Upload], Code.ensure_loaded?(module) do
+  filename = <<255, 0, 47, 128>>
+  expected = Base.url_encode64(filename, padding: false)
+  upload = struct!(module, filename: filename, content_type: "text/plain", path: "unused")
+  body = %{"file" => upload, "map" => Map.from_struct(upload), "list" => [upload]}
+  record = Connection.new(%{conn | body_params: body})
+  ^expected = Connection.upload_name(record, "file")
+  "text/plain" = Connection.upload_type(record, "file")
+
+  for key <- ["missing", "map", "list"] do
+    nil = Connection.upload_name(record, key)
+    nil = Connection.upload_type(record, key)
+  end
 end
 
 request = client.conn(:get, "/orders?name=tea")

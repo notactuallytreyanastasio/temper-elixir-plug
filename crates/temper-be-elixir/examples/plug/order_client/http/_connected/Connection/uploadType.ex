@@ -1,6 +1,1 @@
-fn conn, key ->
-  case conn.body_params[key] do
-    %kind{content_type: type} when kind in [Plug.Upload, OrderPlug.Upload] -> type
-    _ -> nil
-  end
-end
+Temper.Interop.struct_entry(:body_params, [Plug.Upload, OrderPlug.Upload], :content_type)
