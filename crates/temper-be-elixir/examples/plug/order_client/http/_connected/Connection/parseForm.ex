@@ -1,10 +1,9 @@
-fn conn, body_limit, query_limit ->
-  options = OrderPlug.Parsers.init(
+&OrderPlug.Parsers.call(
+  &1,
+  OrderPlug.Parsers.init(
     parsers: [:urlencoded],
-    length: body_limit,
-    read_length: body_limit + 1,
-    query_string_length: query_limit
+    length: &2,
+    read_length: &2 + 1,
+    query_string_length: &3
   )
-
-  OrderPlug.Parsers.call(conn, options)
-end
+)

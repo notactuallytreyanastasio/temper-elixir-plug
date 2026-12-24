@@ -1,4 +1,4 @@
-fn conn, limit ->
-  opts = OrderPlug.Parsers.init(parsers: [:multipart], length: limit, read_length: 4096)
-  OrderPlug.Parsers.call(conn, opts)
-end
+&OrderPlug.Parsers.call(
+  &1,
+  OrderPlug.Parsers.init(parsers: [:multipart], length: &2, read_length: 4096)
+)

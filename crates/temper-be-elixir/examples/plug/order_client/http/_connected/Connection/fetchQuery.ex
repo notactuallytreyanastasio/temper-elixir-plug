@@ -1,1 +1,1 @@
-fn conn, limit -> OrderPlug.Conn.fetch_query_params(conn, length: limit) end
+&OrderPlug.Conn.fetch_query_params(&1, length: &2)

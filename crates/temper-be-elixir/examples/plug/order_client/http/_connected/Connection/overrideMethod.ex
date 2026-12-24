@@ -1,1 +1,1 @@
-fn conn -> OrderPlug.MethodOverride.call(conn, []) end
+&OrderPlug.MethodOverride.call(&1, [])
