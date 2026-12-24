@@ -270,7 +270,7 @@
   },
   {
     "kind": "conn_session", "module": "Temper.Plug.Conn",
-    "function": "storeSession", "action": "sessionAction",
+    "function": "storeSession", "action": "sessionAction", "resolve": "resolveSession",
     "entries": {"put": "setEntry", "delete": "removeEntry"}
   },
   {

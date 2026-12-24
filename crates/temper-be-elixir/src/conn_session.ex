@@ -1,10 +1,16 @@
 @spec fetch_session(Plug.Conn.t(), Keyword.t()) :: Plug.Conn.t()
 def fetch_session(%Plug.Conn{private: private} = conn, _opts \\ []) do
-  case Map.fetch(private, :plug_session_fetch) do
-    {:ok, :done} -> conn
-    {:ok, fetch} -> fetch.(fetch_cookies(conn))
-    :error -> raise ArgumentError, "cannot fetch session without a configured session plug"
-  end
+  entry = Map.fetch(private, :plug_session_fetch)
+
+  Temper.Portable.resolve_session(
+    conn, entry != :error, entry == {:ok, :done},
+    &fetch_cookies/1,
+    fn ready ->
+      {:ok, fetch} = entry
+      fetch.(ready)
+    end,
+    fn -> raise ArgumentError, "cannot fetch session without a configured session plug" end
+  )
 end
 
 @spec get_session(Plug.Conn.t()) :: %{optional(String.t()) => any()}

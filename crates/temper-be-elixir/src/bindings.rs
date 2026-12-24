@@ -536,6 +536,7 @@ enum Binding {
         connection: String,
     },
     ConnSession {
+        resolve: Option<String>,
         entries: Option<SessionEntries>,
         module: String,
         function: String,
@@ -5943,7 +5944,10 @@ end"#
                 return Ok(("call".into(), 2, code));
             }
             Binding::ConnSession {
-                action, entries, ..
+                action,
+                entries,
+                resolve,
+                ..
             } => {
                 if !self.map_signature(binding, self.p.decls.type_params(decl), &sig) {
                     return Err("expected generic session metadata update (Map<K, V>, K, V, K, V): Map<K, V>".into());
@@ -5992,12 +5996,31 @@ end"#
                 } else {
                     ("Map.put".to_owned(), "Map.delete".to_owned())
                 };
+                let resolver = if let Some(name) = resolve {
+                    let (resolver, _, _, sig) = exported(name)?;
+                    let t = sig.result;
+                    let valid = matches!(self.p.decls.type_params(resolver), [param]
+                        if self.p.decls.supers(*param).is_empty()
+                        && matches!(self.p.types.get(t), temper_tmpl::TypeData::TypeParam {decl} if decl == *param))
+                        && matches!(sig.params, [conn, TypeId::BOOLEAN, TypeId::BOOLEAN, cookies, fetch, missing]
+                            if *conn == t && self.matches_callback(*cookies, &[t], t)
+                            && self.matches_callback(*fetch, &[t], t)
+                            && self.matches_callback(*missing, &[], t));
+                    if !valid {
+                        return Err("expected session resolver <T>(T, Boolean, Boolean, fn (T): T, fn (T): T, fn (): T): T".into());
+                    }
+                    format!("{}.{}", self.root, self.names.get(resolver))
+                } else {
+                    // Manifests predating portable session resolution.
+                    "(fn conn, configured, done, cookies, fetch, missing ->\n    cond do\n      !configured -> missing.()\n      done -> conn\n      true -> fetch.(cookies.(conn))\n    end\n  end).".into()
+                };
                 let code = profile
                     .template(include_str!("conn_session.ex"))
                     .trim_end()
                     .replace("Temper.Portable.put_entry", &put)
                     .replace("Temper.Portable.delete_entry", &delete)
                     .replace("Temper.Portable.store_session", &target)
+                    .replace("Temper.Portable.resolve_session", &resolver)
                     .replace(
                         "Temper.Portable.session_action",
                         &format!("{}.{}", self.root, self.names.get(selector)),

@@ -16242,7 +16242,20 @@ export let confused<T, I>(original: T, id: I, absent: I, hasId: Boolean,
                 r#""action":"sessionAction""#,
                 r#""action":"sessionAction","entries":{"put":"setEntry","delete":"removeEntry"}"#,
             );
+            let resolver = binding.replace(
+                r#""action":"sessionAction""#,
+                r#""action":"sessionAction","resolve":"resolveSession""#,
+            );
             for (manifest, reason) in [
+                (
+                    resolver.replace("resolveSession", "missing"),
+                    "expected an exported top-level function",
+                ),
+                (
+                    resolver.replace("resolveSession", "sessionAction"),
+                    "expected session resolver",
+                ),
+                (resolver, "conn_session requires fetch_cookies"),
                 (
                     entries.replace("setEntry", "setDefault"),
                     "generic session map update",
