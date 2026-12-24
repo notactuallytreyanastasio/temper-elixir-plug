@@ -1,4 +1,5 @@
 """Render the example source and compiler output together for GitHub."""
+import re
 from html import escape
 from pathlib import Path
 from textwrap import dedent
@@ -14,22 +15,30 @@ def function(text, start, end):
     return dedent(text[begin:finish])
 
 
+def generated(text, visibility, name):
+    # Keep each helper verbatim, including the nested-loop definitions.
+    parts = [function(text, f"  {visibility} {name}(", "\n  end")]
+    for match in re.finditer(rf"^  defp {name}_loop(?:_\d+)?\(", text, re.M):
+        parts.append(function(text, match.group(), "\n  end"))
+    return "\n\n".join(parts)
+
+
 def comparison(name, title, note):
     if name == "scanBatches":
         plug = root.parent / "plug"
         profiles = (plug / "src/profile.test.temper").read_text()
         compiled = (plug / "temper.out/elixir/middleware/test/main_test.exs").read_text()
         left = function(profiles, "let scanBatches(", "\n}")
-        right = function(compiled, "  defp scan_batches(", "\n  end")
+        right = generated(compiled, "defp", "scan_batches")
     elif name == "stripSpaces":
         plug = root.parent / "plug"
         tokens = (plug / "src/token.temper").read_text()
         compiled = (plug / "temper.out/elixir/middleware/lib/main.ex").read_text()
         left = function(tokens, "let stripSpaces(", "\n}")
-        right = function(compiled, "  defp strip_spaces(", "\n  end")
+        right = generated(compiled, "defp", "strip_spaces")
     else:
         left = function(source, f"export let {name}(", "\n}")
-        right = function(output, f"  def {name}(", "\n  end")
+        right = generated(output, "def", name)
     return f"""## {title}
 
 {note}
@@ -48,7 +57,7 @@ intro = """# Loop predicates and labelled jumps
 
 These tables pair [runnable Temper](src/loops.temper), the [Plug header scanner](../plug/src/token.temper)
 and the [Plug revision scanner](../plug/src/profile.test.temper) with complete functions
-from the generated Elixir library and tests. Only the outer module indentation changes.
+from the generated Elixir library and tests. Each function appears with its private loop helpers. Only the outer module indentation changes.
 The compiler emits shared helpers such as `temper_wrap/2` elsewhere in the module.
 
 * [Direct jumps](#direct-jumps)
@@ -78,10 +87,10 @@ python3 compare.py
 sections = [
     intro,
     comparison("skip", "Direct jumps",
-               "A local `continue outer` tail-calls the loop with the updated index. "
+               "The changing index and fixed stop value become explicit arguments of `skip_loop/2`. A local `continue outer` tail-calls that helper. "
                "`break outer` returns that index. Neither path needs a tag or an exception."),
     comparison("relay", "Three nested loops",
-               "The innermost loop can continue the middle loop at depth 1 or jump to the outer "
+               "The helper `relay_loop_2/4` receives the outer row for jumps and the log for writes. The innermost loop can continue the middle loop at depth 1 or jump to the outer "
                "loop at depth 0. The middle loop handles its own continue and forwards the other "
                "results unchanged. The first call with stop 2 logs `11122122`."),
     comparison("scanBatches", "Plug revision batches",

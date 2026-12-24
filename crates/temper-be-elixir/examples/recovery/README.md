@@ -2,7 +2,7 @@
 
 These tables pair [runnable Temper](src/loops.temper), the [Plug header scanner](../plug/src/token.temper)
 and the [Plug revision scanner](../plug/src/profile.test.temper) with complete functions
-from the generated Elixir library and tests. Only the outer module indentation changes.
+from the generated Elixir library and tests. Each function appears with its private loop helpers. Only the outer module indentation changes.
 The compiler emits shared helpers such as `temper_wrap/2` elsewhere in the module.
 
 * [Direct jumps](#direct-jumps)
@@ -30,7 +30,7 @@ python3 compare.py
 
 ## Direct jumps
 
-A local `continue outer` tail-calls the loop with the updated index. `break outer` returns that index. Neither path needs a tag or an exception.
+The changing index and fixed stop value become explicit arguments of `skip_loop/2`. A local `continue outer` tail-calls that helper. `break outer` returns that index. Neither path needs a tag or an exception.
 
 <table>
 <tr><th>Temper</th><th>Generated Elixir</th></tr>
@@ -46,27 +46,27 @@ A local `continue outer` tail-calls the loop with the updated index. `break oute
 }</code></pre></td>
 <td valign="top"><pre><code>def skip(stop) do
   i = 0
-  temper_loop = fn temper_recur, i -&gt;
-    if (i &lt; 5) do
-      i = temper_wrap((i + 1), 32)
-      if (i &lt; stop) do
-        temper_recur.(temper_recur, i)
-      else
-        i
-      end
+  skip_loop(i, stop)
+end
+
+defp skip_loop(i, stop) do
+  if (i &lt; 5) do
+    i = temper_wrap((i + 1), 32)
+    if (i &lt; stop) do
+      skip_loop(i, stop)
     else
       i
     end
+  else
+    i
   end
-  i = temper_loop.(temper_loop, i)
-  i
 end</code></pre></td>
 </tr>
 </table>
 
 ## Three nested loops
 
-The innermost loop can continue the middle loop at depth 1 or jump to the outer loop at depth 0. The middle loop handles its own continue and forwards the other results unchanged. The first call with stop 2 logs `11122122`.
+The helper `relay_loop_2/4` receives the outer row for jumps and the log for writes. The innermost loop can continue the middle loop at depth 1 or jump to the outer loop at depth 0. The middle loop handles its own continue and forwards the other results unchanged. The first call with stop 2 logs `11122122`.
 
 <table>
 <tr><th>Temper</th><th>Generated Elixir</th></tr>
@@ -95,55 +95,57 @@ The innermost loop can continue the middle loop at depth 1 or jump to the outer 
 <td valign="top"><pre><code>def relay(state, log, stop) do
   row = 0
   count = 0
-  temper_loop = fn temper_recur, {row, count, state} -&gt;
-    if (row &lt; 3) do
-      row = temper_wrap((row + 1), 32)
-      column = 0
-      temper_loop = fn temper_recur, {column, count, state} -&gt;
-        if (column &lt; 2) do
-          column = temper_wrap((column + 1), 32)
-          case (
-            if (count &lt; 9) do
-              count = temper_wrap((count + 1), 32)
-              text = to_string(row)
-              text_2 = to_string(column)
-              state = temper_builder_append(state, log, (text &lt;&gt; text_2))
-              if (column === 1) do
-                {:continue, 1, {column, count, state}}
-              else
-                if (row === stop) do
-                  {:break, 0, {row, count, state}}
-                else
-                  {:continue, 0, {row, count, state}}
-                end
-              end
-            else
-              {:ok, {count, state}}
-            end
-          ) do
-            {:ok, {count, state}} -&gt;
-              state = temper_builder_append(state, log, "x")
-              temper_recur.(temper_recur, {column, count, state})
-            {:continue, 1, temper_result} -&gt; temper_recur.(temper_recur, temper_result)
-            temper_result -&gt; temper_result
-          end
-        else
-          {:ok, {column, count, state}}
-        end
-      end
-      case temper_loop.(temper_loop, {column, count, state}) do
-        {:ok, {_, count, state}} -&gt;
-          state = temper_builder_append(state, log, "y")
-          temper_recur.(temper_recur, {row, count, state})
-        {:break, 0, temper_result} -&gt; temper_result
-        {:continue, 0, temper_result} -&gt; temper_recur.(temper_recur, temper_result)
-      end
-    else
-      {row, count, state}
-    end
-  end
-  {_, count, state} = temper_loop.(temper_loop, {row, count, state})
+  {_, count, state} = relay_loop({row, count, state}, log, stop)
   {count, state}
+end
+
+defp relay_loop({row, count, state}, log, stop) do
+  if (row &lt; 3) do
+    row = temper_wrap((row + 1), 32)
+    column = 0
+    case relay_loop_2({column, count, state}, log, row, stop) do
+      {:ok, {_, count, state}} -&gt;
+        state = temper_builder_append(state, log, "y")
+        relay_loop({row, count, state}, log, stop)
+      {:break, 0, temper_result} -&gt; temper_result
+      {:continue, 0, temper_result} -&gt; relay_loop(temper_result, log, stop)
+    end
+  else
+    {row, count, state}
+  end
+end
+
+defp relay_loop_2({column, count, state}, log, row, stop) do
+  if (column &lt; 2) do
+    column = temper_wrap((column + 1), 32)
+    case (
+      if (count &lt; 9) do
+        count = temper_wrap((count + 1), 32)
+        text = to_string(row)
+        text_2 = to_string(column)
+        state = temper_builder_append(state, log, (text &lt;&gt; text_2))
+        if (column === 1) do
+          {:continue, 1, {column, count, state}}
+        else
+          if (row === stop) do
+            {:break, 0, {row, count, state}}
+          else
+            {:continue, 0, {row, count, state}}
+          end
+        end
+      else
+        {:ok, {count, state}}
+      end
+    ) do
+      {:ok, {count, state}} -&gt;
+        state = temper_builder_append(state, log, "x")
+        relay_loop_2({column, count, state}, log, row, stop)
+      {:continue, 1, temper_result} -&gt; relay_loop_2(temper_result, log, row, stop)
+      temper_result -&gt; temper_result
+    end
+  else
+    {:ok, {column, count, state}}
+  end
 end</code></pre></td>
 </tr>
 </table>
@@ -183,83 +185,7 @@ A stale revision skips the rest of its batch. A match ends the whole search. Bot
   current = 0
   candidate = 0
   running = true
-  temper_loop = fn temper_recur, {running, batch, candidate, current} -&gt;
-    running = if is_nil(running) do
-      nil
-    else
-      (try do (batch &lt; length(groups)) catch :temper_bubble -&gt; nil end)
-    end
-    if (case running do nil -&gt; false; temper_result -&gt; temper_result end) do
-      step = (try do {:ok, temper_at(groups, batch)} catch :temper_bubble -&gt; nil end)
-      if is_nil(step) do
-        running = nil
-        temper_recur.(temper_recur, {running, batch, candidate, current})
-      else
-        inputs = elem(step, 1)
-        batch = temper_wrap((batch + 1), 32)
-        index = 0
-        running2 = true
-        temper_loop = fn temper_recur, {running2, candidate, index, current} -&gt;
-          {running2, candidate, index} = if is_nil(running2) do
-            {running2, candidate, index}
-          else
-            condition = false
-            step = (try do (index &lt; length(inputs)) catch :temper_bubble -&gt; nil end)
-            if is_nil(step) do
-              {nil, candidate, index}
-            else
-              {completed, candidate, index, condition} = if step do
-                step = (try do Temper.Middleware.profile_revision(temper_at(inputs, index)) catch :temper_bubble -&gt; nil end)
-                if is_nil(step) do
-                  {nil, candidate, index, condition}
-                else
-                  candidate = step
-                  index = temper_wrap((index + 1), 32)
-                  condition = true
-                  {true, candidate, index, condition}
-                end
-              else
-                {true, candidate, index, condition}
-              end
-              if is_nil(completed) do
-                {nil, candidate, index}
-              else
-                {condition, candidate, index}
-              end
-            end
-          end
-          if (case running2 do nil -&gt; false; temper_result -&gt; temper_result end) do
-            if (candidate &lt;= current) do
-              {:continue, 0, {running, batch, candidate, current}}
-            else
-              current = candidate
-              if (current === target) do
-                {:break, 0, {running, batch, candidate, current}}
-              else
-                temper_recur.(temper_recur, {running2, candidate, index, current})
-              end
-            end
-          else
-            {:ok, {running2, candidate, index, current}}
-          end
-        end
-        case temper_loop.(temper_loop, {running2, candidate, index, current}) do
-          {:ok, {running2, candidate, _, current}} -&gt;
-            running = if is_nil(running2) do
-              nil
-            else
-              running
-            end
-            temper_recur.(temper_recur, {running, batch, candidate, current})
-          {:continue, 0, temper_result} -&gt; temper_recur.(temper_recur, temper_result)
-          {:break, 0, temper_result} -&gt; temper_result
-        end
-      end
-    else
-      {running, batch, candidate, current}
-    end
-  end
-  {running, _, _, current} = temper_loop.(temper_loop, {running, batch, candidate, current})
+  {running, _, _, current} = scan_batches_loop({running, batch, candidate, current}, groups, target)
   attempt = if is_nil(running) do
     nil
   else
@@ -267,6 +193,84 @@ A stale revision skips the rest of its batch. A match ends the whole search. Bot
   end
   recovered = if(is_nil(attempt), do: false, else: attempt)
   {current, recovered}
+end
+
+defp scan_batches_loop({running, batch, candidate, current}, groups, target) do
+  running = if is_nil(running) do
+    nil
+  else
+    (try do (batch &lt; length(groups)) catch :temper_bubble -&gt; nil end)
+  end
+  if (case running do nil -&gt; false; temper_result -&gt; temper_result end) do
+    step = (try do {:ok, temper_at(groups, batch)} catch :temper_bubble -&gt; nil end)
+    if is_nil(step) do
+      running = nil
+      scan_batches_loop({running, batch, candidate, current}, groups, target)
+    else
+      inputs = elem(step, 1)
+      batch = temper_wrap((batch + 1), 32)
+      index = 0
+      running2 = true
+      case scan_batches_loop_2({running2, candidate, index, current}, inputs, running, batch, target) do
+        {:ok, {running2, candidate, _, current}} -&gt;
+          running = if is_nil(running2) do
+            nil
+          else
+            running
+          end
+          scan_batches_loop({running, batch, candidate, current}, groups, target)
+        {:continue, 0, temper_result} -&gt; scan_batches_loop(temper_result, groups, target)
+        {:break, 0, temper_result} -&gt; temper_result
+      end
+    end
+  else
+    {running, batch, candidate, current}
+  end
+end
+
+defp scan_batches_loop_2({running2, candidate, index, current}, inputs, running, batch, target) do
+  {running2, candidate, index} = if is_nil(running2) do
+    {running2, candidate, index}
+  else
+    condition = false
+    step = (try do (index &lt; length(inputs)) catch :temper_bubble -&gt; nil end)
+    if is_nil(step) do
+      {nil, candidate, index}
+    else
+      {completed, candidate, index, condition} = if step do
+        step = (try do Temper.Middleware.profile_revision(temper_at(inputs, index)) catch :temper_bubble -&gt; nil end)
+        if is_nil(step) do
+          {nil, candidate, index, condition}
+        else
+          candidate = step
+          index = temper_wrap((index + 1), 32)
+          condition = true
+          {true, candidate, index, condition}
+        end
+      else
+        {true, candidate, index, condition}
+      end
+      if is_nil(completed) do
+        {nil, candidate, index}
+      else
+        {condition, candidate, index}
+      end
+    end
+  end
+  if (case running2 do nil -&gt; false; temper_result -&gt; temper_result end) do
+    if (candidate &lt;= current) do
+      {:continue, 0, {running, batch, candidate, current}}
+    else
+      current = candidate
+      if (current === target) do
+        {:break, 0, {running, batch, candidate, current}}
+      else
+        scan_batches_loop_2({running2, candidate, index, current}, inputs, running, batch, target)
+      end
+    end
+  else
+    {:ok, {running2, candidate, index, current}}
+  end
 end</code></pre></td>
 </tr>
 </table>
@@ -301,53 +305,7 @@ A continue reaches the predicate exactly once. A break skips it. The arithmetic 
   tests = 0
   first_iteration = true
   running = true
-  temper_loop = fn temper_recur, {tests, running, first_iteration, i} -&gt;
-    {tests, running} = if is_nil(running) do
-      {tests, running}
-    else
-      condition = true
-      {completed, tests, condition} = if first_iteration do
-        {true, tests, condition}
-      else
-        tests = temper_wrap((tests + 1), 32)
-        step = (try do (temper_wrap((try do div(12, temper_wrap((stop - tests), 32)) rescue ArithmeticError -&gt; throw(:temper_bubble) end), 32) &gt; 0) catch :temper_bubble -&gt; nil end)
-        if is_nil(step) do
-          {nil, tests, condition}
-        else
-          condition = step
-          {true, tests, condition}
-        end
-      end
-      if is_nil(completed) do
-        {tests, nil}
-      else
-        {tests, condition}
-      end
-    end
-    if (case running do nil -&gt; false; temper_result -&gt; temper_result end) do
-      first_iteration = false
-      i = temper_wrap((i + 1), 32)
-      case (
-        if (i &lt; 5) do
-          if (i === 3) do
-            {:break, 0, {tests, running, first_iteration, i}}
-          else
-            {:continue, 0, {tests, running, first_iteration, i}}
-          end
-        else
-          {:ok, {}}
-        end
-      ) do
-        {:ok, {}} -&gt;
-          temper_recur.(temper_recur, {tests, running, first_iteration, i})
-        {:break, 0, temper_result} -&gt; temper_result
-        {:continue, 0, temper_result} -&gt; temper_recur.(temper_recur, temper_result)
-      end
-    else
-      {tests, running, first_iteration, i}
-    end
-  end
-  {tests, running, _, i} = temper_loop.(temper_loop, {tests, running, first_iteration, i})
+  {tests, running, _, i} = post_loop({tests, running, first_iteration, i}, stop)
   attempt = if is_nil(running) do
     nil
   else
@@ -355,6 +313,53 @@ A continue reaches the predicate exactly once. A break skips it. The arithmetic 
   end
   recovered = if(is_nil(attempt), do: 0, else: attempt)
   temper_wrap((temper_wrap((temper_wrap((i * 100), 32) + temper_wrap((tests * 10), 32)), 32) + recovered), 32)
+end
+
+defp post_loop({tests, running, first_iteration, i}, stop) do
+  {tests, running} = if is_nil(running) do
+    {tests, running}
+  else
+    condition = true
+    {completed, tests, condition} = if first_iteration do
+      {true, tests, condition}
+    else
+      tests = temper_wrap((tests + 1), 32)
+      step = (try do (temper_wrap((try do div(12, temper_wrap((stop - tests), 32)) rescue ArithmeticError -&gt; throw(:temper_bubble) end), 32) &gt; 0) catch :temper_bubble -&gt; nil end)
+      if is_nil(step) do
+        {nil, tests, condition}
+      else
+        condition = step
+        {true, tests, condition}
+      end
+    end
+    if is_nil(completed) do
+      {tests, nil}
+    else
+      {tests, condition}
+    end
+  end
+  if (case running do nil -&gt; false; temper_result -&gt; temper_result end) do
+    first_iteration = false
+    i = temper_wrap((i + 1), 32)
+    case (
+      if (i &lt; 5) do
+        if (i === 3) do
+          {:break, 0, {tests, running, first_iteration, i}}
+        else
+          {:continue, 0, {tests, running, first_iteration, i}}
+        end
+      else
+        {:ok, {}}
+      end
+    ) do
+      {:ok, {}} -&gt;
+        post_loop({tests, running, first_iteration, i}, stop)
+      {:break, 0, temper_result} -&gt; temper_result
+      {:continue, 0, temper_result} -&gt; post_loop(temper_result, stop)
+    end
+  else
+    {tests, running, first_iteration, i}
+  end
 end</code></pre></td>
 </tr>
 </table>
@@ -483,35 +488,36 @@ The scanner advances past the current character before checking leading spaces. 
   end_ = 0
   leading = true
   i = 0
-  temper_loop = fn temper_recur, {i, start, leading, end_} -&gt;
-    if (byte_size(text) &gt; i) do
-      c = temper_get(text, i)
-      i = temper_step(text, i, 1)
-      {i, start, leading, end_} = if (leading and ((c === 13) and ((byte_size(text) &gt; i) and (temper_get(text, i) === 10)))) do
-        i = temper_step(text, i, 1)
-        {i, i, leading, end_}
-      else
-        if ((c === 32) or (c === 9)) do
-          if leading do
-            {i, i, leading, end_}
-          else
-            {i, start, leading, end_}
-          end
-        else
-          leading = false
-          {i, start, leading, i}
-        end
-      end
-      temper_recur.(temper_recur, {i, start, leading, end_})
-    else
-      {i, start, leading, end_}
-    end
-  end
-  {_, start, leading, end_} = temper_loop.(temper_loop, {i, start, leading, end_})
+  {_, start, leading, end_} = strip_spaces_loop({i, start, leading, end_}, text)
   if leading do
     ""
   else
     temper_slice(text, start, end_)
+  end
+end
+
+defp strip_spaces_loop({i, start, leading, end_}, text) do
+  if (byte_size(text) &gt; i) do
+    c = temper_get(text, i)
+    i = temper_step(text, i, 1)
+    {i, start, leading, end_} = if (leading and ((c === 13) and ((byte_size(text) &gt; i) and (temper_get(text, i) === 10)))) do
+      i = temper_step(text, i, 1)
+      {i, i, leading, end_}
+    else
+      if ((c === 32) or (c === 9)) do
+        if leading do
+          {i, i, leading, end_}
+        else
+          {i, start, leading, end_}
+        end
+      else
+        leading = false
+        {i, start, leading, i}
+      end
+    end
+    strip_spaces_loop({i, start, leading, end_}, text)
+  else
+    {i, start, leading, end_}
   end
 end</code></pre></td>
 </tr>
@@ -542,22 +548,7 @@ With `stop = 3`, the third test increments `tests` and then divides by zero. Two
   tests = 0
   runs = 0
   running = true
-  temper_loop = fn temper_recur, {tests, running, runs} -&gt;
-    {tests, running} = if is_nil(running) do
-      {tests, running}
-    else
-      tests = temper_wrap((tests + 1), 32)
-      running = (try do (temper_wrap((try do div(12, temper_wrap((stop - tests), 32)) rescue ArithmeticError -&gt; throw(:temper_bubble) end), 32) &gt; 3) catch :temper_bubble -&gt; nil end)
-      {tests, running}
-    end
-    if (case running do nil -&gt; false; temper_result -&gt; temper_result end) do
-      runs = temper_wrap((runs + 1), 32)
-      temper_recur.(temper_recur, {tests, running, runs})
-    else
-      {tests, running, runs}
-    end
-  end
-  {tests, running, runs} = temper_loop.(temper_loop, {tests, running, runs})
+  {tests, running, runs} = probe_loop({tests, running, runs}, stop)
   attempt = if is_nil(running) do
     nil
   else
@@ -565,6 +556,22 @@ With `stop = 3`, the third test increments `tests` and then divides by zero. Two
   end
   recovered = if(is_nil(attempt), do: 0, else: attempt)
   temper_wrap((temper_wrap((temper_wrap((tests * 100), 32) + temper_wrap((runs * 10), 32)), 32) + recovered), 32)
+end
+
+defp probe_loop({tests, running, runs}, stop) do
+  {tests, running} = if is_nil(running) do
+    {tests, running}
+  else
+    tests = temper_wrap((tests + 1), 32)
+    running = (try do (temper_wrap((try do div(12, temper_wrap((stop - tests), 32)) rescue ArithmeticError -&gt; throw(:temper_bubble) end), 32) &gt; 3) catch :temper_bubble -&gt; nil end)
+    {tests, running}
+  end
+  if (case running do nil -&gt; false; temper_result -&gt; temper_result end) do
+    runs = temper_wrap((runs + 1), 32)
+    probe_loop({tests, running, runs}, stop)
+  else
+    {tests, running, runs}
+  end
 end</code></pre></td>
 </tr>
 </table>
@@ -596,57 +603,7 @@ The right side updates the index and appends it to the log before division. A fa
   i = 0
   last = 0
   running = true
-  temper_loop = fn temper_recur, {i, last, running, state} -&gt;
-    {i, last, running, state} = if is_nil(running) do
-      {i, last, running, state}
-    else
-      condition = false
-      {i, completed, last, condition, state} = if (i &lt; 3) do
-        i = temper_wrap((i + 1), 32)
-        {step, state} = try do
-          text = to_string(i)
-          state = temper_builder_append(state, log, text)
-          quotient = (try do temper_wrap((try do div(12, temper_wrap((stop - i), 32)) rescue ArithmeticError -&gt; throw(:temper_bubble) end), 32) catch :temper_bubble -&gt; throw({:temper_bubble, state}) end)
-          {quotient, state}
-        catch
-          {:temper_bubble, state} -&gt;
-            {nil, state}
-        end
-        if is_nil(step) do
-          {i, nil, last, condition, state}
-        else
-          last = step
-          condition = (last &gt; 0)
-          {i, true, last, condition, state}
-        end
-      else
-        {i, true, last, condition, state}
-      end
-      if is_nil(completed) do
-        {i, last, nil, state}
-      else
-        {i, last, condition, state}
-      end
-    end
-    {resolved, state} = if is_nil(running) do
-      {false, state}
-    else
-      {running, state}
-    end
-    if resolved do
-      {running, state} = try do
-        state = temper_builder_append(state, log, "b")
-        {running, state}
-      catch
-        {:temper_bubble, state} -&gt;
-          {nil, state}
-      end
-      temper_recur.(temper_recur, {i, last, running, state})
-    else
-      {i, last, running, state}
-    end
-  end
-  {i, last, running, state} = temper_loop.(temper_loop, {i, last, running, state})
+  {i, last, running, state} = gated_loop({i, last, running, state}, log, stop)
   {attempt, state} = if is_nil(running) do
     {nil, state}
   else
@@ -658,6 +615,57 @@ The right side updates the index and appends it to the log before division. A fa
     {attempt, state}
   end
   {temper_wrap((temper_wrap((temper_wrap((i * 100), 32) + temper_wrap((last * 10), 32)), 32) + recovered), 32), state}
+end
+
+defp gated_loop({i, last, running, state}, log, stop) do
+  {i, last, running, state} = if is_nil(running) do
+    {i, last, running, state}
+  else
+    condition = false
+    {i, completed, last, condition, state} = if (i &lt; 3) do
+      i = temper_wrap((i + 1), 32)
+      {step, state} = try do
+        text = to_string(i)
+        state = temper_builder_append(state, log, text)
+        quotient = (try do temper_wrap((try do div(12, temper_wrap((stop - i), 32)) rescue ArithmeticError -&gt; throw(:temper_bubble) end), 32) catch :temper_bubble -&gt; throw({:temper_bubble, state}) end)
+        {quotient, state}
+      catch
+        {:temper_bubble, state} -&gt;
+          {nil, state}
+      end
+      if is_nil(step) do
+        {i, nil, last, condition, state}
+      else
+        last = step
+        condition = (last &gt; 0)
+        {i, true, last, condition, state}
+      end
+    else
+      {i, true, last, condition, state}
+    end
+    if is_nil(completed) do
+      {i, last, nil, state}
+    else
+      {i, last, condition, state}
+    end
+  end
+  {resolved, state} = if is_nil(running) do
+    {false, state}
+  else
+    {running, state}
+  end
+  if resolved do
+    {running, state} = try do
+      state = temper_builder_append(state, log, "b")
+      {running, state}
+    catch
+      {:temper_bubble, state} -&gt;
+        {nil, state}
+    end
+    gated_loop({i, last, running, state}, log, stop)
+  else
+    {i, last, running, state}
+  end
 end</code></pre></td>
 </tr>
 </table>
@@ -684,37 +692,7 @@ The comparison uses the old index. A normal exit performs four tests for three i
 <td valign="top"><pre><code>def counted(state, log, stop) do
   i = 0
   running = true
-  temper_loop = fn temper_recur, {i, running, state} -&gt;
-    {i, running, state} = if is_nil(running) do
-      {i, running, state}
-    else
-      t = i
-      i = temper_wrap((t + 1), 32)
-      {i, (t &lt; 3), state}
-    end
-    {resolved, state} = if is_nil(running) do
-      {false, state}
-    else
-      {running, state}
-    end
-    if resolved do
-      {running, state} = try do
-        text = to_string(i)
-        state = temper_builder_append(state, log, text)
-        value = (try do temper_wrap((try do div(12, temper_wrap((stop - i), 32)) rescue ArithmeticError -&gt; throw(:temper_bubble) end), 32) catch :temper_bubble -&gt; throw({:temper_bubble, state}) end)
-        text_2 = to_string(value)
-        state = temper_builder_append(state, log, (("=" &lt;&gt; text_2) &lt;&gt; ","))
-        {running, state}
-      catch
-        {:temper_bubble, state} -&gt;
-          {nil, state}
-      end
-      temper_recur.(temper_recur, {i, running, state})
-    else
-      {i, running, state}
-    end
-  end
-  {i, running, state} = temper_loop.(temper_loop, {i, running, state})
+  {i, running, state} = counted_loop({i, running, state}, log, stop)
   {attempt, state} = if is_nil(running) do
     {nil, state}
   else
@@ -726,6 +704,37 @@ The comparison uses the old index. A normal exit performs four tests for three i
     {attempt, state}
   end
   {temper_wrap((temper_wrap((i * 10), 32) + recovered), 32), state}
+end
+
+defp counted_loop({i, running, state}, log, stop) do
+  {i, running, state} = if is_nil(running) do
+    {i, running, state}
+  else
+    t = i
+    i = temper_wrap((t + 1), 32)
+    {i, (t &lt; 3), state}
+  end
+  {resolved, state} = if is_nil(running) do
+    {false, state}
+  else
+    {running, state}
+  end
+  if resolved do
+    {running, state} = try do
+      text = to_string(i)
+      state = temper_builder_append(state, log, text)
+      value = (try do temper_wrap((try do div(12, temper_wrap((stop - i), 32)) rescue ArithmeticError -&gt; throw(:temper_bubble) end), 32) catch :temper_bubble -&gt; throw({:temper_bubble, state}) end)
+      text_2 = to_string(value)
+      state = temper_builder_append(state, log, (("=" &lt;&gt; text_2) &lt;&gt; ","))
+      {running, state}
+    catch
+      {:temper_bubble, state} -&gt;
+        {nil, state}
+    end
+    counted_loop({i, running, state}, log, stop)
+  else
+    {i, running, state}
+  end
 end</code></pre></td>
 </tr>
 </table>
@@ -758,48 +767,7 @@ Depth 0 identifies the outer loop and depth 1 the inner loop. Each jump carries 
   row = 0
   seen = 0
   running = true
-  temper_loop = fn temper_recur, {row, seen, running} -&gt;
-    if ((case running do nil -&gt; false; temper_result -&gt; temper_result end) and (row &lt; 4)) do
-      row = temper_wrap((row + 1), 32)
-      running2 = true
-      temper_loop = fn temper_recur, {seen, running2} -&gt;
-        if ((case running2 do nil -&gt; false; temper_result -&gt; temper_result end) and (seen &lt; 10)) do
-          seen = temper_wrap((seen + 1), 32)
-          if (row &lt; 3) do
-            {:continue, 0, {row, seen, running}}
-          else
-            step = (try do (temper_wrap((try do div(12, limit) rescue ArithmeticError -&gt; throw(:temper_bubble) end), 32) &gt; 1) catch :temper_bubble -&gt; nil end)
-            if is_nil(step) do
-              running2 = nil
-              temper_recur.(temper_recur, {seen, running2})
-            else
-              if step do
-                {:break, 0, {row, seen, running}}
-              else
-                {:ok, {seen, running2}}
-              end
-            end
-          end
-        else
-          {:ok, {seen, running2}}
-        end
-      end
-      case temper_loop.(temper_loop, {seen, running2}) do
-        {:ok, {seen, running2}} -&gt;
-          running = if is_nil(running2) do
-            nil
-          else
-            running
-          end
-          temper_recur.(temper_recur, {row, seen, running})
-        {:continue, 0, temper_result} -&gt; temper_recur.(temper_recur, temper_result)
-        {:break, 0, temper_result} -&gt; temper_result
-      end
-    else
-      {row, seen, running}
-    end
-  end
-  {row, seen, running} = temper_loop.(temper_loop, {row, seen, running})
+  {row, seen, running} = jump_loop({row, seen, running}, limit)
   attempt = if is_nil(running) do
     nil
   else
@@ -807,6 +775,49 @@ Depth 0 identifies the outer loop and depth 1 the inner loop. Each jump carries 
   end
   recovered = if(is_nil(attempt), do: 0, else: attempt)
   temper_wrap((temper_wrap((temper_wrap((row * 100), 32) + temper_wrap((seen * 10), 32)), 32) + recovered), 32)
+end
+
+defp jump_loop({row, seen, running}, limit) do
+  if ((case running do nil -&gt; false; temper_result -&gt; temper_result end) and (row &lt; 4)) do
+    row = temper_wrap((row + 1), 32)
+    running2 = true
+    case jump_loop_2({seen, running2}, row, running, limit) do
+      {:ok, {seen, running2}} -&gt;
+        running = if is_nil(running2) do
+          nil
+        else
+          running
+        end
+        jump_loop({row, seen, running}, limit)
+      {:continue, 0, temper_result} -&gt; jump_loop(temper_result, limit)
+      {:break, 0, temper_result} -&gt; temper_result
+    end
+  else
+    {row, seen, running}
+  end
+end
+
+defp jump_loop_2({seen, running2}, row, running, limit) do
+  if ((case running2 do nil -&gt; false; temper_result -&gt; temper_result end) and (seen &lt; 10)) do
+    seen = temper_wrap((seen + 1), 32)
+    if (row &lt; 3) do
+      {:continue, 0, {row, seen, running}}
+    else
+      step = (try do (temper_wrap((try do div(12, limit) rescue ArithmeticError -&gt; throw(:temper_bubble) end), 32) &gt; 1) catch :temper_bubble -&gt; nil end)
+      if is_nil(step) do
+        running2 = nil
+        jump_loop_2({seen, running2}, row, running, limit)
+      else
+        if step do
+          {:break, 0, {row, seen, running}}
+        else
+          {:ok, {seen, running2}}
+        end
+      end
+    end
+  else
+    {:ok, {seen, running2}}
+  end
 end</code></pre></td>
 </tr>
 </table>
@@ -843,53 +854,7 @@ The inner test increments `checks` before it continues row one or breaks on row 
   checks = 0
   runs = 0
   running = true
-  temper_loop = fn temper_recur, {row, checks, runs, running} -&gt;
-    if ((case running do nil -&gt; false; temper_result -&gt; temper_result end) and (row &lt; 4)) do
-      row = temper_wrap((row + 1), 32)
-      running2 = true
-      temper_loop = fn temper_recur, {checks, running2, runs} -&gt;
-        if is_nil(running2) do
-          if (case running2 do nil -&gt; false; temper_result -&gt; temper_result end) do
-            runs = temper_wrap((runs + 1), 32)
-            temper_recur.(temper_recur, {checks, running2, runs})
-          else
-            {:ok, {checks, running2, runs}}
-          end
-        else
-          checks = temper_wrap((checks + 1), 32)
-          if (row === 1) do
-            {:continue, 0, {row, checks, runs, running}}
-          else
-            if (row === 3) do
-              {:break, 0, {row, checks, runs, running}}
-            else
-              running2 = (try do ((checks &lt; 3) and (temper_wrap((try do div(12, temper_wrap((stop - row), 32)) rescue ArithmeticError -&gt; throw(:temper_bubble) end), 32) &gt; 0)) catch :temper_bubble -&gt; nil end)
-              if (case running2 do nil -&gt; false; temper_result -&gt; temper_result end) do
-                runs = temper_wrap((runs + 1), 32)
-                temper_recur.(temper_recur, {checks, running2, runs})
-              else
-                {:ok, {checks, running2, runs}}
-              end
-            end
-          end
-        end
-      end
-      case temper_loop.(temper_loop, {checks, running2, runs}) do
-        {:ok, {checks, running2, runs}} -&gt;
-          running = if is_nil(running2) do
-            nil
-          else
-            running
-          end
-          temper_recur.(temper_recur, {row, checks, runs, running})
-        {:continue, 0, temper_result} -&gt; temper_recur.(temper_recur, temper_result)
-        {:break, 0, temper_result} -&gt; temper_result
-      end
-    else
-      {row, checks, runs, running}
-    end
-  end
-  {row, checks, runs, running} = temper_loop.(temper_loop, {row, checks, runs, running})
+  {row, checks, runs, running} = scan_loop({row, checks, runs, running}, stop)
   attempt = if is_nil(running) do
     nil
   else
@@ -897,6 +862,54 @@ The inner test increments `checks` before it continues row one or breaks on row 
   end
   recovered = if(is_nil(attempt), do: 0, else: attempt)
   temper_wrap((temper_wrap((temper_wrap((temper_wrap((row * 1000), 32) + temper_wrap((checks * 100), 32)), 32) + temper_wrap((runs * 10), 32)), 32) + recovered), 32)
+end
+
+defp scan_loop({row, checks, runs, running}, stop) do
+  if ((case running do nil -&gt; false; temper_result -&gt; temper_result end) and (row &lt; 4)) do
+    row = temper_wrap((row + 1), 32)
+    running2 = true
+    case scan_loop_2({checks, running2, runs}, row, running, stop) do
+      {:ok, {checks, running2, runs}} -&gt;
+        running = if is_nil(running2) do
+          nil
+        else
+          running
+        end
+        scan_loop({row, checks, runs, running}, stop)
+      {:continue, 0, temper_result} -&gt; scan_loop(temper_result, stop)
+      {:break, 0, temper_result} -&gt; temper_result
+    end
+  else
+    {row, checks, runs, running}
+  end
+end
+
+defp scan_loop_2({checks, running2, runs}, row, running, stop) do
+  if is_nil(running2) do
+    if (case running2 do nil -&gt; false; temper_result -&gt; temper_result end) do
+      runs = temper_wrap((runs + 1), 32)
+      scan_loop_2({checks, running2, runs}, row, running, stop)
+    else
+      {:ok, {checks, running2, runs}}
+    end
+  else
+    checks = temper_wrap((checks + 1), 32)
+    if (row === 1) do
+      {:continue, 0, {row, checks, runs, running}}
+    else
+      if (row === 3) do
+        {:break, 0, {row, checks, runs, running}}
+      else
+        running2 = (try do ((checks &lt; 3) and (temper_wrap((try do div(12, temper_wrap((stop - row), 32)) rescue ArithmeticError -&gt; throw(:temper_bubble) end), 32) &gt; 0)) catch :temper_bubble -&gt; nil end)
+        if (case running2 do nil -&gt; false; temper_result -&gt; temper_result end) do
+          runs = temper_wrap((runs + 1), 32)
+          scan_loop_2({checks, running2, runs}, row, running, stop)
+        else
+          {:ok, {checks, running2, runs}}
+        end
+      end
+    end
+  end
 end</code></pre></td>
 </tr>
 </table>
@@ -931,55 +944,57 @@ The outer loop encloses the entire protected expression. Both labelled jumps byp
   row = 0
   reads = 0
   misses = 0
-  temper_loop = fn temper_recur, {row, reads, misses} -&gt;
-    if (row &lt; 4) do
-      row = temper_wrap((row + 1), 32)
-      running = true
-      temper_loop = fn temper_recur, {reads, running} -&gt;
-        if ((case running do nil -&gt; false; temper_result -&gt; temper_result end) and (reads &lt; 6)) do
-          reads = temper_wrap((reads + 1), 32)
-          if (row === 1) do
-            {:continue, 0, {row, reads, misses}}
-          else
-            step = (try do (temper_wrap((try do div(12, divisor) rescue ArithmeticError -&gt; throw(:temper_bubble) end), 32) &gt; 0) catch :temper_bubble -&gt; nil end)
-            if is_nil(step) do
-              running = nil
-              temper_recur.(temper_recur, {reads, running})
-            else
-              if step do
-                {:break, 0, {row, reads, misses}}
-              else
-                {:ok, {reads, running}}
-              end
-            end
-          end
+  {row, reads, misses} = escape_loop({row, reads, misses}, divisor)
+  temper_wrap((temper_wrap((temper_wrap((row * 100), 32) + temper_wrap((reads * 10), 32)), 32) + misses), 32)
+end
+
+defp escape_loop({row, reads, misses}, divisor) do
+  if (row &lt; 4) do
+    row = temper_wrap((row + 1), 32)
+    running = true
+    case escape_loop_2({reads, running}, row, misses, divisor) do
+      {:ok, {reads, running}} -&gt;
+        attempt = if is_nil(running) do
+          nil
+        else
+          true
+        end
+        recovered = if(is_nil(attempt), do: false, else: attempt)
+        misses = if (not recovered) do
+          temper_wrap((misses + 1), 32)
+        else
+          misses
+        end
+        escape_loop({row, reads, misses}, divisor)
+      {:continue, 0, temper_result} -&gt; escape_loop(temper_result, divisor)
+      {:break, 0, temper_result} -&gt; temper_result
+    end
+  else
+    {row, reads, misses}
+  end
+end
+
+defp escape_loop_2({reads, running}, row, misses, divisor) do
+  if ((case running do nil -&gt; false; temper_result -&gt; temper_result end) and (reads &lt; 6)) do
+    reads = temper_wrap((reads + 1), 32)
+    if (row === 1) do
+      {:continue, 0, {row, reads, misses}}
+    else
+      step = (try do (temper_wrap((try do div(12, divisor) rescue ArithmeticError -&gt; throw(:temper_bubble) end), 32) &gt; 0) catch :temper_bubble -&gt; nil end)
+      if is_nil(step) do
+        running = nil
+        escape_loop_2({reads, running}, row, misses, divisor)
+      else
+        if step do
+          {:break, 0, {row, reads, misses}}
         else
           {:ok, {reads, running}}
         end
       end
-      case temper_loop.(temper_loop, {reads, running}) do
-        {:ok, {reads, running}} -&gt;
-          attempt = if is_nil(running) do
-            nil
-          else
-            true
-          end
-          recovered = if(is_nil(attempt), do: false, else: attempt)
-          misses = if (not recovered) do
-            temper_wrap((misses + 1), 32)
-          else
-            misses
-          end
-          temper_recur.(temper_recur, {row, reads, misses})
-        {:continue, 0, temper_result} -&gt; temper_recur.(temper_recur, temper_result)
-        {:break, 0, temper_result} -&gt; temper_result
-      end
-    else
-      {row, reads, misses}
     end
+  else
+    {:ok, {reads, running}}
   end
-  {row, reads, misses} = temper_loop.(temper_loop, {row, reads, misses})
-  temper_wrap((temper_wrap((temper_wrap((row * 100), 32) + temper_wrap((reads * 10), 32)), 32) + misses), 32)
 end</code></pre></td>
 </tr>
 </table>
