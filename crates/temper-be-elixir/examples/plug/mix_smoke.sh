@@ -81,6 +81,7 @@ cp "$fixture/cart_pipeline_cases.exs" test/cart_pipeline_test.exs
 cp "$fixture/session_load_cases.exs" test/session_load_test.exs
 cp "$fixture/cookie_store_cases.exs" test/cookie_store_test.exs
 cp "$fixture/session_commit_cases.exs" test/session_commit_test.exs
+cp "$fixture/ets_store_cases.exs" test/ets_store_test.exs
 cp "$fixture/session_pipeline_cases.exs" test/session_pipeline_test.exs
 cp "$fixture/session_overlap_cases.exs" test/session_overlap_test.exs
 cp "$fixture/session_handoff_cases.exs" test/session_handoff_test.exs
