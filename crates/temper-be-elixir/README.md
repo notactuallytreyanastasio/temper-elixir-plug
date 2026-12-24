@@ -1882,6 +1882,28 @@ The compiler generates host-facing callback modules from an optional
   A failed field assignment keeps earlier heap writes and skips the store
   whose right operand failed.
 
+  A fallible assignment updates the local only on success. For example,
+  the [Plug profile test](examples/plug/src/profile.test.temper) reads a
+  name before checking the revision.
+
+  ```temper
+  let ok = do {
+    name = readProfile(source).key;
+    revision = profileRevision(source);
+    true
+  } orelse do {
+    errors = errors + 1;
+    false
+  };
+  ```
+
+  A missing name skips the revision read. A malformed revision keeps
+  the newly read name and the previous revision. Both failures increment
+  `errors` once. The compiler places each subsequent read inside the
+  preceding success branch, then joins the live bindings before running
+  the shared fallback. A pure function can do this with ordinary Elixir
+  variables and tuples.
+
   For nullable results, a successful `null` and a failure need different
   representations. When the fallback updates a binding, the compiler
   tags successful nullable and nominal values inside the protected

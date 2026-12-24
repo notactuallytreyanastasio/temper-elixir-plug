@@ -1750,6 +1750,16 @@
       "to_change_id": "ea7789e6-0efd-46d7-a58b-5d79d2a3d1d5",
       "weight": 1.0
     },
+    "243f4305f48be4c6600e": {
+      "author": "Codex",
+      "created_at": "2026-12-24T02:12:54.356081613+00:00",
+      "edge_id": "243f4305f48be4c6600e",
+      "edge_type": "leads_to",
+      "from_change_id": "3844d777-9ced-4db4-802c-706777c6b661",
+      "rationale": "Reuse tagged successes for intermediate reads, including an explicitly null profile name.",
+      "to_change_id": "19495229-4f5a-4feb-a363-309947372021",
+      "weight": 1.0
+    },
     "24569d90a65ffaac5244": {
       "author": "Codex",
       "created_at": "2026-12-23T22:07:50.251307217+00:00",
@@ -7438,6 +7448,16 @@
       "from_change_id": "f19a6573-3619-40dc-a2a9-0aea7d7bcfa0",
       "rationale": "Replace remaining Plug.Test helpers",
       "to_change_id": "3b0fcf83-a7a6-44a7-856c-c5c0d01fd081",
+      "weight": 1.0
+    },
+    "9362a0b603e5cf748967": {
+      "author": "Codex",
+      "created_at": "2026-12-24T02:17:09.745137336+00:00",
+      "edge_id": "9362a0b603e5cf748967",
+      "edge_type": "leads_to",
+      "from_change_id": "19495229-4f5a-4feb-a363-309947372021",
+      "rationale": "Exercise each failure boundary separately and verify live bindings after recovery.",
+      "to_change_id": "620897b0-3b40-4df6-a2ee-2b7f1e519496",
       "weight": 1.0
     },
     "936340afa882865bf593": {
@@ -14481,6 +14501,20 @@
       "title": "Port Plug.RewriteOn and optimize exact singleton list branches",
       "updated_at": "2026-12-20T03:45:07.868207431+00:00"
     },
+    "19495229-4f5a-4feb-a363-309947372021": {
+      "author": "Codex",
+      "change_id": "19495229-4f5a-4feb-a363-309947372021",
+      "created_at": "2026-12-24T02:12:53.897391892+00:00",
+      "description": "In a straight-line protected value block evaluate a fallible initializer under recovery, then bind it only on success. Earlier effects and assignments survive later failures. Keep discarded effects in order with the next initializer. Reuse the nullable success representation and avoid heap cells for pure code. Branches within the protected prefix and unresolved type parameters remain open.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "e2d18f575352010f2702c48f5f27a824e5f2827d"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Branch after fallible local writes and join before a shared fallback",
+      "updated_at": "2026-12-24T02:12:53.897391892+00:00"
+    },
     "1972f74a-e704-4d43-bb95-251a7add087b": {
       "author": "Codex",
       "change_id": "1972f74a-e704-4d43-bb95-251a7add087b",
@@ -19631,6 +19665,20 @@
       "status": "completed",
       "title": "Select generated behaviours for native Plug consumers and reduce the upstream dependency surface",
       "updated_at": "2026-12-20T14:11:28.153938530+00:00"
+    },
+    "620897b0-3b40-4df6-a2ee-2b7f1e519496": {
+      "author": "Codex",
+      "change_id": "620897b0-3b40-4df6-a2ee-2b7f1e519496",
+      "created_at": "2026-12-24T02:17:09.429199702+00:00",
+      "description": "A malformed revision preserves a successfully decoded anonymous name and an earlier revision. A missing name skips the revision read. Six compiler cases check partial completion, loop tests, sibling reads, nullable writes, fallback failure and side effects. Strict CLI suite 13 passed, Clippy clean, 12 library and 10 functional tests passed, 91 interpreter matches and 2 host-specific passes with no deferred network cases. Existing files in all three Plug profiles regenerated unchanged before adding the new case.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "99da7abacd6fc9f263d567cc8ececef5c168c841"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "All 213 Plug cases on both targets pass with partial profile reads",
+      "updated_at": "2026-12-24T02:17:10.004585532+00:00"
     },
     "620fabf1-3bf9-4975-9586-48effc82c3ca": {
       "author": "Codex",
