@@ -5818,23 +5818,29 @@ end"#
                     return Err("expected cookie reader with opaque profiles, read, acceptance and fallback".into());
                 }
                 let (writer, _, _, output) = exported(write)?;
-                if !matches!((self.p.decls.type_params(writer), output.params),
+                let target_writer = format!("{}.{}", self.root, self.names.get(writer));
+                let writer = match (self.p.decls.type_params(writer), output.params) {
+                    ([b, r], [encode, mode, sign, encrypt])
+                        if opaque(output.result, *r)
+                        && self.host_callback(*encode).is_some_and(|encoder| {
+                            encoder.params.is_empty() && opaque(encoder.result, *b)
+                            && self.matches_callback(*sign, &[encoder.result], output.result)
+                            && self.matches_callback(*encrypt, &[encoder.result], output.result)
+                        })
+                        && self.matches_callback(*mode, &[], TypeId::BOOLEAN) => target_writer,
+                    // Earlier policies only select between two ready-to-run writers.
                     ([r], [TypeId::BOOLEAN, sign, encrypt]) if opaque(output.result, *r)
-                    && self.matches_callback(*sign, &[], output.result)
-                    && self.matches_callback(*encrypt, &[], output.result))
-                {
-                    return Err(
-                        "expected cookie writer with lazy signing and encryption callbacks".into(),
-                    );
-                }
+                        && self.matches_callback(*sign, &[], output.result)
+                        && self.matches_callback(*encrypt, &[], output.result) => format!(
+                            "(fn encode, mode, sign, encrypt ->\n    bytes = encode.()\n    {target_writer}(mode.(), fn -> sign.(bytes) end, fn -> encrypt.(bytes) end)\n  end)."
+                        ),
+                    _ => return Err("expected cookie writer with lazy signing and encryption callbacks sharing the serialized payload".into()),
+                };
                 let code = include_str!("cookie_store.ex")
                     .trim_end()
                     .replace(":temper_cookie_cache", &cookie_cache("cache"))
                     .replace("Temper.Portable.read_stored_cookie", &target)
-                    .replace(
-                        "Temper.Portable.write_stored_cookie",
-                        &format!("{}.{}", self.root, self.names.get(writer)),
-                    );
+                    .replace("Temper.Portable.write_stored_cookie", &writer);
                 return Ok(("put".into(), 4, code));
             }
             Binding::EtsStore { load, save, .. } => {

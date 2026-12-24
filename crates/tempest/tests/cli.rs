@@ -7270,11 +7270,7 @@ fn elixir_plug_string_and_branch_semantics() {
                 "basic_auth requires put_resp_header/3",
             ),
             ("readStoredCookie", "resolveStore", "expected cookie reader"),
-            (
-                "writeStoredCookie",
-                "resolveStore",
-                "expected cookie writer",
-            ),
+            ("serializeCookie", "resolveStore", "expected cookie writer"),
             (
                 r#""cookie": "Temper.Plug.Session.COOKIE""#,
                 r#""cookie": "Temper.Plug.Session.ETS""#,
@@ -16000,6 +15996,50 @@ fn elixir_upload_validates_policies_and_only_supervises_opted_in_services() {
             );
         }
     });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
+fn elixir_cookie_store_checks_payload_and_mode_callbacks() {
+    let source = include_str!("../../temper-be-elixir/examples/plug/src/store.temper");
+    let invalid = r#"
+export let wrongPayload<B, R>(encode: fn (): B, mode: fn (): Boolean,
+    sign: fn (B): R, encrypt: fn (R): R): R { sign(encode()) }
+export let eagerMode<B, R>(encode: fn (): B, mode: Boolean,
+    sign: fn (B): R, encrypt: fn (B): R): R { sign(encode()) }
+"#;
+    let store = r#"[{"kind":"cookie_store","module":"Temper.Store","function":"readStoredCookie","write":"serializeCookie"}]"#;
+    with_library(
+        "elixir-cookie-store",
+        &[("store.temper", source), ("invalid.temper", invalid)],
+        |dir| {
+            let root = Path::new(dir);
+            for (name, call) in [
+                ("serializeCookie", Some("Temper.A.serialize_cookie(")),
+                ("writeStoredCookie", Some("Temper.A.write_stored_cookie(")),
+                ("wrongPayload", None),
+                ("eagerMode", None),
+            ] {
+                fs::write(
+                    root.join("elixir.bindings.json"),
+                    store.replace("serializeCookie", name),
+                )
+                .unwrap();
+                let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+                if let Some(call) = call {
+                    assert_eq!(code, 0, "{out}{err}");
+                    let text = fs::read_to_string(root.join("temper.out/elixir/a/lib/bindings.ex"))
+                        .unwrap();
+                    assert!(text.contains(call), "{text}");
+                } else {
+                    assert!(
+                        code != 0 && format!("{out}{err}").contains("expected cookie writer"),
+                        "{out}{err}"
+                    );
+                }
+            }
+        },
+    );
 }
 
 #[cfg(feature = "elixir")]

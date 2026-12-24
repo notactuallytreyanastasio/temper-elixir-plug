@@ -29,15 +29,20 @@ end
 
 @impl true
 def put(conn, _sid, data, opts) do
-  binary = encode(data, opts.serializer)
-  base = conn.secret_key_base
-  signing = fn -> derive(base, opts.signing_salt, opts.key_opts) end
+  %{serializer: serializer, signing_salt: salt, key_opts: params} = opts
+  signing = fn -> derive(conn.secret_key_base, salt, params) end
 
   Temper.Portable.write_stored_cookie(
-    not is_nil(opts.encryption_salt),
-    fn -> Plug.Crypto.MessageVerifier.sign(binary, signing.()) end,
+    fn -> encode(data, serializer) end,
     fn ->
-      key = derive(base, opts.encryption_salt, opts.key_opts)
+      case opts do
+        %{encryption_salt: nil} -> false
+        %{encryption_salt: _} -> true
+      end
+    end,
+    fn binary -> Plug.Crypto.MessageVerifier.sign(binary, signing.()) end,
+    fn binary ->
+      key = derive(conn.secret_key_base, opts.encryption_salt, params)
       Plug.Crypto.MessageEncryptor.encrypt(binary, key, signing.())
     end
   )

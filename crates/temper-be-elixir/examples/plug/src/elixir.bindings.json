@@ -258,7 +258,7 @@
   },
   {
     "kind": "cookie_store", "module": "Temper.Plug.Session.COOKIE",
-    "function": "readStoredCookie", "write": "writeStoredCookie"
+    "function": "readStoredCookie", "write": "serializeCookie"
   },
   {
     "kind": "module_resolver", "module": "Temper.Plug.Session.Store",
