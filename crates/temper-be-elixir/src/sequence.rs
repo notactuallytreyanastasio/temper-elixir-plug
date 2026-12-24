@@ -92,12 +92,31 @@ fn stage_end(p: &Program, stmts: &[NodeId]) -> Option<usize> {
     let n = &p.nodes;
     let end = stmts
         .iter()
-        .rposition(|&s| matches!(n.get(s), Assign { .. } | If { .. }))
+        .rposition(|&s| {
+            matches!(
+                n.get(s),
+                Assign { .. }
+                    | If { .. }
+                    | While { .. }
+                    | DoWhile { .. }
+                    | Break { .. }
+                    | Continue { .. }
+                    | Return { .. }
+            )
+        })
         .map_or(0, |i| i + 1);
     for &s in &stmts[..end] {
         match n.get(s) {
             Let { init: Some(v), .. } | Assign { value: v, .. } if recoverable(p, n.ty(v)) => {}
             ExprStatement { .. } | SetField { .. } => {}
+            Break { .. } | Continue { .. } | Return { value: None } => {}
+            Return { value: Some(v) } if recoverable(p, n.ty(v)) => {}
+            While { body, .. } | DoWhile { body, .. } => {
+                let Block { stmts } = n.get(body) else {
+                    return None;
+                };
+                stage_end(p, n.list(stmts))?;
+            }
             If { then, els, .. } => {
                 for arm in [Some(then), els].into_iter().flatten() {
                     let Block { stmts } = n.get(arm) else {
@@ -165,7 +184,9 @@ fn total_arm(p: &Program, arm: NodeId) -> bool {
             | Let {
                 init: Some(value), ..
             }
+            | Return { value: Some(value) }
             | ExprStatement { expr: value } => crate::cse::total(p, value),
+            Break { .. } | Continue { .. } | Return { value: None } => true,
             If { cond, then, els } => {
                 crate::cse::total(p, cond)
                     && total_arm(p, then)
@@ -182,14 +203,14 @@ fn protected_arm(
     owner: DeclId,
     arm: Option<NodeId>,
     done: DeclId,
+    mut value: NodeId,
     joins: &mut HashSet<DeclId>,
 ) -> NodeId {
     let stmts = arm
         .map(|id| b.program().nodes.kids(id).to_vec())
         .unwrap_or_default();
     let end = stage_end(b.program(), &stmts).expect("validated recovery arm");
-    let success = b.bool_lit(true);
-    let mut value = b.as_nullable(success);
+
     if end < stmts.len() {
         let ty = b.nullable(TypeId::BOOLEAN);
         let tail = b.block_value(ty, &stmts[end..], value);
@@ -240,6 +261,55 @@ fn protected(
     result
 }
 
+// Carry the last successful test through the existing loop tuple. A
+// false test exits normally. A nil from the test or body exits without
+// evaluating another predicate, and skips the remaining protected work.
+fn protected_loop(
+    b: &mut Builder,
+    owner: DeclId,
+    stmt: NodeId,
+    done: DeclId,
+    joins: &mut HashSet<DeclId>,
+) -> NodeId {
+    let (label, cond, body, post) = match b.program().nodes.get(stmt) {
+        Node::While { label, cond, body } => (label, cond, body, false),
+        Node::DoWhile { label, cond, body } => (label, cond, body, true),
+        _ => unreachable!(),
+    };
+    let run = b.local(done);
+    let test = if crate::cse::total(b.program(), cond) {
+        let fallback = b.bool_lit(false);
+        let ready = b.coalesce(run, fallback);
+        b.and(ready, cond)
+    } else {
+        let ty = b.program().decls.get(done).ty;
+        let attempt = b.as_nullable(cond);
+        let failed = b.null(ty);
+        let checked = b.or_else(ty, attempt, failed);
+        let skipped = b.null(ty);
+        let stopped = b.is_null(run);
+        let next = b.if_value(ty, stopped, skipped, checked);
+        let update = b.assign(done, next);
+        let read = b.local(done);
+        let stop = b.bool_lit(false);
+        let value = b.coalesce(read, stop);
+        b.block_value(TypeId::BOOLEAN, &[update], value)
+    };
+    // A post-test loop enters its body with the preceding successful
+    // test (initially true). Keep that binding until an operation fails.
+    let body = if total_arm(b.program(), body) {
+        body
+    } else {
+        let success = b.local(done);
+        protected_arm(b, owner, Some(body), done, success, joins)
+    };
+    if post {
+        b.do_while(label, body, test)
+    } else {
+        b.while_loop(label, test, body)
+    }
+}
+
 fn emit_stages(
     b: &mut Builder,
     owner: DeclId,
@@ -252,6 +322,7 @@ fn emit_stages(
     let mut frames = Vec::new();
     let mut lines = Vec::new();
     let mut start = 0;
+    let mut exits = false;
     for (i, &stmt) in stmts.iter().enumerate() {
         let n = &b.program().nodes;
         let (rhs, binding) = match n.get(stmt) {
@@ -261,6 +332,12 @@ fn emit_stages(
             } => (v, Some((local, true))),
             Assign { local, value } => (value, Some((local, false))),
             If { cond, .. } => (cond, None),
+            Return { value: Some(v) } => (v, None),
+            While { .. }
+            | DoWhile { .. }
+            | Break { .. }
+            | Continue { .. }
+            | Return { value: None } => (b.bool_lit(true), None),
             _ => continue,
         };
         let prefix = &stmts[start..i];
@@ -271,7 +348,7 @@ fn emit_stages(
             let input = if prefix.is_empty() {
                 rhs
             } else {
-                b.block_value(n.ty(rhs), prefix, rhs)
+                b.block_value(b.program().nodes.ty(rhs), prefix, rhs)
             };
             let step = Attempt::new(b, owner, input, "step");
             lines.push(b.let_stmt(step.local, Some(step.expr)));
@@ -285,6 +362,33 @@ fn emit_stages(
             } else {
                 b.assign(local, accepted)
             });
+        } else if matches!(
+            b.program().nodes.get(stmt),
+            Break { .. } | Continue { .. } | Return { .. }
+        ) {
+            lines.push(
+                if let Return { value: Some(_) } = b.program().nodes.get(stmt) {
+                    b.return_stmt(Some(accepted))
+                } else {
+                    stmt
+                },
+            );
+            exits = true;
+            break;
+        } else if let While { cond, body, .. } | DoWhile { cond, body, .. } =
+            b.program().nodes.get(stmt)
+        {
+            if crate::cse::total(b.program(), cond) && total_arm(b.program(), body) {
+                lines.push(stmt);
+                continue;
+            }
+            let ty = b.nullable(TypeId::BOOLEAN);
+            let done = b.declare_made(DeclKind::Local, &["running"], owner, ty);
+            let initial = b.as_nullable(accepted);
+            lines.push(b.let_stmt(done, Some(initial)));
+            lines.push(protected_loop(b, owner, stmt, done, joins));
+            let read = b.local(done);
+            frames.push((std::mem::take(&mut lines), b.is_null(read)));
         } else if let If { then, els, .. } = b.program().nodes.get(stmt) {
             if total_arm(b.program(), then) && els.is_none_or(|arm| total_arm(b.program(), arm)) {
                 lines.push(b.if_stmt(accepted, then, els));
@@ -294,14 +398,19 @@ fn emit_stages(
             let done = b.declare_made(DeclKind::Local, &["completed"], owner, ty);
             joins.insert(done);
             lines.push(b.let_stmt(done, None));
-            let yes = protected_arm(b, owner, Some(then), done, joins);
-            let no = protected_arm(b, owner, els, done, joins);
+            let [yes, no] = [Some(then), els].map(|arm| {
+                let success = b.bool_lit(true);
+                let value = b.as_nullable(success);
+                protected_arm(b, owner, arm, done, value, joins)
+            });
             lines.push(b.if_stmt(accepted, yes, Some(no)));
             let read = b.local(done);
             frames.push((std::mem::take(&mut lines), b.is_null(read)));
         }
     }
-    lines.push(b.assign(target, value));
+    if !exits && !matches!(b.program().nodes.get(value), Local { local } if local == target) {
+        lines.push(b.assign(target, value));
+    }
     for (mut before, cond) in frames.into_iter().rev() {
         let nil = b.null(b.program().decls.get(target).ty);
         let miss = b.assign(target, nil);
@@ -716,10 +825,12 @@ fn scan(p: &Program, id: NodeId, mut owner: DeclId, found: &mut Scan) {
         Block { .. } => found.blocks.push((id, owner)),
         Error { value: None, .. } => found.errors.push(id),
         BlockValue { stmts, .. } => {
-            found.needed |=
-                p.nodes.list(stmts).iter().any(|&s| {
-                    matches!(p.nodes.get(s), Assign { .. } | SetField { .. } | If { .. })
-                });
+            found.needed |= p.nodes.list(stmts).iter().any(|&s| {
+                matches!(
+                    p.nodes.get(s),
+                    Assign { .. } | SetField { .. } | If { .. } | While { .. } | DoWhile { .. }
+                )
+            });
         }
         SetField { object, .. } if !matches!(p.nodes.get(object), Local { .. } | This {}) => {
             found.needed = true

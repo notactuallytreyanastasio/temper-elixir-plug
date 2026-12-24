@@ -9723,6 +9723,184 @@ test("earlier and later reads straddle a single write") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_value_blocks_recover_loop_writes() {
+    let source = r#"
+export let sum(values: List<Int>): Int {
+  var i = 0;
+  var total = 0;
+  let result = do {
+    while (i < values.length) {
+      let d = values[i];
+      i = i + 1;
+      total = total + 12 / d;
+    }
+    1
+  } orelse 0;
+  total * 100 + i * 10 + result
+}
+test("a failed read keeps completed iterations and skips remaining entries") {
+  assert(sum([]) == 1);
+  assert(sum([3, 2]) == 1021);
+  assert(sum([3, 2, 0, 1]) == 1030);
+  assert(sum([0, 2]) == 10);
+}
+
+let check(log: StringBuilder, i: Int, stop: Int): Boolean throws Bubble {
+  log.append("?");
+  if (stop == i) { bubble() }
+  i < 3
+}
+export let ordered(log: StringBuilder, stop: Int, divisor: Int): Int {
+  var i = 0;
+  var total = 0;
+  let result = do {
+    log.append("s");
+    while (check(log, i, stop)) {
+      log.append("b");
+      i = i + 1;
+      total = total + 12 / (divisor - i);
+    }
+    log.append("e");
+    total
+  } orelse do {
+    log.append("x");
+    i
+  };
+  result
+}
+test("failure stops further tests and runs recovery once") {
+  let log = new StringBuilder();
+  assert(ordered(log, 0, 4) == 0);
+  assert(ordered(log, 2, 4) == 2);
+  assert(ordered(log, 4, 2) == 2);
+  assert(ordered(log, 4, 4) == 22);
+  assert(log.toString() == "s?xs?b?b?xs?b?bxs?b?b?b?e");
+}
+
+export let post(log: StringBuilder, stop: Int, fail: Int): Int {
+  var n = 0;
+  let result = do {
+    do {
+      n = n + 1;
+      let value = 12 / (fail - n);
+      log.append("${value}");
+    } while (check(log, n, stop));
+    n
+  } orelse (n + 10);
+  result
+}
+test("post-test loops skip the condition after a failed body") {
+  let log = new StringBuilder();
+  assert(post(log, 4, 1) == 11);
+  assert(post(log, 1, 4) == 11);
+  assert(post(log, 4, 4) == 3);
+  assert(log.toString() == "4?4?6?12?");
+}
+
+export let nested(stop: Int): Int {
+  var row = 0;
+  var total = 0;
+  let value = do {
+    while (row < 2) {
+      row = row + 1;
+      var col = 0;
+      while (col < 2) {
+        col = col + 1;
+        total = total + 12 / (stop - row - col);
+      }
+    }
+    1
+  } orelse 0;
+  row * 1000 + total * 10 + value
+}
+test("nested failures skip the remaining outer iterations") {
+  assert(nested(3) == 1120);
+  assert(nested(4) == 2300);
+  assert(nested(5) == 2281);
+}
+
+export let jump(stop: Int): Int {
+  var n = 0;
+  var sum = 0;
+  let ok = do {
+    while (n < 5) {
+      n = n + 1;
+      if (n == 2) { continue; }
+      if (n == 4) { break; }
+      sum = sum + 12 / (stop - n);
+    }
+    1
+  } orelse 0;
+  n * 1000 + sum * 10 + ok
+}
+test("continue and break do not select the fallback") {
+  assert(jump(5) == 4091);
+  assert(jump(3) == 3060);
+  assert(jump(1) == 1000);
+}
+
+export let tail(n: Int): Int {
+  var i = 0;
+  let value = do {
+    while (i < 4) { i = i + 1; }
+    12 / n
+  } orelse i;
+  i * 10 + value
+}
+test("a total loop commits before a fallible tail") {
+  assert(tail(0) == 44);
+  assert(tail(2) == 46);
+}
+
+export let early(limit: Int, divisor: Int): Int {
+  var i = 0;
+  let result = do {
+    while (i < limit) {
+      i = i + 1;
+      if (i == 2) {
+        return 12 / divisor;
+      }
+    }
+    10
+  } orelse 20;
+  result + i
+}
+test("a successful return exits while a failed return expression recovers") {
+  assert(early(1, 0) == 11);
+  assert(early(3, 2) == 6);
+  assert(early(3, 0) == 22);
+}
+"#;
+    with_library(
+        "elixir-loop-recovery",
+        &[("expressions.temper", source)],
+        |dir| {
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            let text =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+            let tail = text
+                .split_once("def tail(")
+                .unwrap()
+                .1
+                .split_once("\n  end")
+                .unwrap()
+                .0;
+            assert!(!tail.contains("running"), "{tail}");
+            assert!(!text.contains("running = running"), "{text}");
+            assert!(text.contains("def sum(values) do"), "{text}");
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let (code, out, err) =
+                    tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                assert_eq!(code, 0, "{out}{err}");
+                assert!(out.ends_with("Tests passed: 14 of 14\n"), "{out}{err}");
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_value_blocks_recover_conditional_writes() {
     let source = r#"
 export let choose(flag: Boolean, a: Int, b: Int): Int {
