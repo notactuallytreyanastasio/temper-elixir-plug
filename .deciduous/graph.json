@@ -2110,6 +2110,16 @@
       "to_change_id": "079e0291-5f25-458d-b8c0-df7261ed2556",
       "weight": 1.0
     },
+    "2be3654250c28be62007": {
+      "author": "Codex",
+      "created_at": "2026-12-24T01:29:59.761722019+00:00",
+      "edge_id": "2be3654250c28be62007",
+      "edge_type": "leads_to",
+      "from_change_id": "e8bd3739-e3d1-4c46-b2c4-d29f43797e4c",
+      "rationale": "Move behavior out of a Plug compatibility adapter while testing the public API.",
+      "to_change_id": "3e49691b-e0a8-49c1-a146-157588cb93ff",
+      "weight": 1.0
+    },
     "2becebb16aaefee0404b": {
       "author": "Codex",
       "created_at": "2026-12-20T23:08:23.436591502+00:00",
@@ -10020,6 +10030,16 @@
       "to_change_id": "138cd4a6-f427-4741-9aba-dd95bf99c19a",
       "weight": 1.0
     },
+    "cac1a814c8f0b7b15094": {
+      "author": "Codex",
+      "created_at": "2026-12-24T01:30:00.196004778+00:00",
+      "edge_id": "cac1a814c8f0b7b15094",
+      "edge_type": "leads_to",
+      "from_change_id": "3e49691b-e0a8-49c1-a146-157588cb93ff",
+      "rationale": "Measure exact diagnostics, cached bypass, host ordering and invalid UTF-8 precedence.",
+      "to_change_id": "d618801e-57e5-468a-8cba-7b3c4773361b",
+      "weight": 1.0
+    },
     "cad32bd0a43d6d7b3599": {
       "author": "Codex",
       "created_at": "2026-12-20T03:13:27.322394167+00:00",
@@ -16852,6 +16872,20 @@
       "status": "completed",
       "title": "Exercise RFC 665 in a handwritten GenServer",
       "updated_at": "2026-12-19T17:59:05.023959013+00:00"
+    },
+    "3e49691b-e0a8-49c1-a146-157588cb93ff": {
+      "author": "Codex",
+      "change_id": "3e49691b-e0a8-49c1-a146-157588cb93ff",
+      "created_at": "2026-12-24T01:29:59.556062070+00:00",
+      "description": "Temper chooses whether to report an oversized query and formats the diagnostic lazily. Use generic size and limit values with host comparison and rendering callbacks to preserve Elixir term ordering and arbitrary precision. Count raw bytes before decoding and leave exception construction in Elixir. Older fetch_query manifests retain inline checks.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "739b220d1ad17f94edbc0391c4a7c3b32ab9a0d2"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Separate raw query measurement from the portable rejection policy",
+      "updated_at": "2026-12-24T01:29:59.556062070+00:00"
     },
     "3e8c3f10-831f-49e6-bcbe-6f4957f0311e": {
       "author": "Codex",
@@ -27234,6 +27268,20 @@
       "status": "pending",
       "title": "Reuse lazy cond for nested Boolean flag tests",
       "updated_at": "2026-12-23T23:19:13.808118085+00:00"
+    },
+    "d618801e-57e5-468a-8cba-7b3c4773361b": {
+      "author": "Codex",
+      "change_id": "d618801e-57e5-468a-8cba-7b3c4773361b",
+      "created_at": "2026-12-24T01:29:59.983999714+00:00",
+      "description": "209 interpreter and 209 generated tests passed, plus 219 direct comparisons, 460 host and 244 native Mix tests. Reference and both generated suites passed 565 tests and 76 doctests each. BEAM imports confirm query_length_error/4. Verified legacy manifest success and rejection, CLI signature rejection, strict Clippy and formatting. The replacement package was not rerun in this milestone.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "28172b449da171466931f2a34fa3f5d001e4e175"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Query rejection matches upstream across both generated connection profiles",
+      "updated_at": "2026-12-24T01:30:00.405340359+00:00"
     },
     "d64ff8be-0932-4691-9856-2405e7906823": {
       "author": "Codex",

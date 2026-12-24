@@ -266,7 +266,7 @@ It checks SHA-256 digests of nine Hex archives, Rebar3 and the upstream
 source archive, runs a [registry check](#signed-hex-registry),
 compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
-loads the compiled middleware application and runs its 207 generated tests
+loads the compiled middleware application and runs its 209 generated tests
 plus five [connected order client checks](order_client_cases.exs),
 eight [response delivery checks](order_delivery_cases.exs),
 two [idempotency key checks](key_policy_cases.exs),
@@ -457,7 +457,7 @@ still run concurrently.
 | conn/status_test.exs | 12 | All tests with Plug's test configuration |
 
 Each target runs the same 565 tests and 76 doctests. These are separate
-from the 218 local comparisons.
+from the 219 local comparisons.
 The query suite's `decode_pair` group calls its own helper built from the
 streaming API. Two local tests exercise the deprecated
 `Plug.Conn.Query.decode_pair/2` directly. The
@@ -2294,6 +2294,25 @@ per consumer. Malformed inputs return 400 and unsupported media returns
 415. The byte limit applies before decoding. The query `q=%CF%80` needs
 eight bytes, so a limit of seven returns 414. An empty query fits a zero
 limit. The comparisons include the full header sequence and body.
+
+The `fetch_query` binding selects [queryLengthError](src/query.temper)
+through the optional `length_error` setting. The adapter counts raw bytes
+and passes the size, limit and two callbacks to the generated function.
+
+```elixir
+if message = Temper.Middleware.query_length_error(size, limit, &Kernel.>/2, &String.Chars.to_string/1) do
+  raise Plug.Conn.InvalidQueryError, message: message, plug_status: 414
+end
+```
+
+Temper formats the diagnostic only when the comparison rejects the query.
+The callbacks preserve Elixir's comparisons for fractional limits and arbitrary-size
+integers, including values outside Temper's integer range. For `x=%FF`,
+a four-byte limit raises 414 before UTF-8 validation. A five-byte limit
+allows decoding to report 400. A cached query bypasses both checks.
+The [direct comparisons](compare.exs) verify the status and exact error
+text against Plug 1.18.1. Older manifests without `length_error` retain
+the inline Elixir check.
 
 ### Mounted applications and public URLs
 
