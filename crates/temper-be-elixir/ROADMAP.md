@@ -60,6 +60,9 @@ and key checks replace two more adapters for the HTTP method and query
 key presence. The [standalone check](tests/binary_entry.py) covers
 dynamic keys, nil values, missing fields and non-map errors. The compiler
 rejects invalid field names, mutable receivers and mismatched signatures.
+Struct entry bindings now generate both upload metadata lookups. They
+check the module before projecting the content type or encoding the
+filename. File reads and ownership transfer remain explicit host code.
 
 Prioritize observable behavior. The [request matrix](examples/plug/README.md#request-and-response-coverage)
 covers 101 parser inputs, [60 custom parser requests](examples/plug/README.md#custom-parser-chains),

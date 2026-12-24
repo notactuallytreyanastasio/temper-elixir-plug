@@ -3465,9 +3465,14 @@ paired workflow checks **1,308 live responses**.
 The [Temper handler](order_client/main.temper) selects a single file
 from the parsed body. A query parameter named `file` cannot substitute
 for an upload. The [connected methods](order_client/http/_connected/Connection/)
-accept Plug upload structs from either build. Only the filename crosses
-into Temper as URL-safe Base64 text. The response carries that value in
-`x-upload-name` and the original file bytes in the body.
+use the compiler's [struct entry binding](../../README.md#connected-classes)
+to read filenames and content types from either build's upload struct.
+The filename crosses into Temper as URL-safe Base64 text. The response
+carries that value in `x-upload-name` and the original bytes in the body.
+The [consumer check](order_contracts.exs) supplies a filename containing
+NUL and invalid UTF-8 bytes directly to the wrapper. It also verifies that
+a list and a plain map made from the same upload return no metadata.
+Reading the file and transferring ownership still use host operations.
 
 | Input | Response |
 | --- | --- |

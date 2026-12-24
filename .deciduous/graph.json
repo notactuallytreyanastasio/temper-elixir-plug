@@ -2450,6 +2450,16 @@
       "to_change_id": "d070ee1b-23be-42fc-8a5b-762d5c9b6ee0",
       "weight": 1.0
     },
+    "337a21bc7dbce7d718b7": {
+      "author": "Codex",
+      "created_at": "2026-12-24T01:23:39.105203654+00:00",
+      "edge_id": "337a21bc7dbce7d718b7",
+      "edge_type": "leads_to",
+      "from_change_id": "23a189eb-5236-4ee5-9e58-94a615a82738",
+      "rationale": "Reuse validated option captures to transform fields of allowed struct entries.",
+      "to_change_id": "ef7101db-9b57-4e19-a0a3-d1dfd49f5876",
+      "weight": 1.0
+    },
     "33b1070cb28c3ac5d05c": {
       "author": "Codex",
       "created_at": "2026-12-21T03:17:36.059297780+00:00",
@@ -9208,6 +9218,16 @@
       "from_change_id": "2f634c5c-b30d-47e6-bb15-030575624ff9",
       "rationale": "Test finality and recovery on both protocols",
       "to_change_id": "95924c73-5a3a-4b4e-b2ec-74390ea97c66",
+      "weight": 1.0
+    },
+    "b97e8479a20e8be85418": {
+      "author": "Codex",
+      "created_at": "2026-12-24T01:23:39.617811943+00:00",
+      "edge_id": "b97e8479a20e8be85418",
+      "edge_type": "leads_to",
+      "from_change_id": "ef7101db-9b57-4e19-a0a3-d1dfd49f5876",
+      "rationale": "Verify metadata, rejected entries and ownership in both Mix applications.",
+      "to_change_id": "e8bd3739-e3d1-4c46-b2c4-d29f43797e4c",
       "weight": 1.0
     },
     "b9b14fac3e78cd9a456a": {
@@ -28343,6 +28363,20 @@
       "title": "Diamond imports match interpreter setup and two request outputs",
       "updated_at": "2026-12-20T23:10:45.581681397+00:00"
     },
+    "e8bd3739-e3d1-4c46-b2c4-d29f43797e4c": {
+      "author": "Codex",
+      "change_id": "e8bd3739-e3d1-4c46-b2c4-d29f43797e4c",
+      "created_at": "2026-12-24T01:23:39.347011511+00:00",
+      "description": "458 host and 244 native Mix tests passed. Checked compiled metadata specs, invalid UTF-8 and NUL in filenames, plain maps, lists, missing keys, worker lifetimes and repeat ownership rejection. Three standalone interop checks and 12 Rust library tests passed along with strict Clippy and formatting. Middleware trees unchanged.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "43a55290760863a87c0a5500edf554eb214da083"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Generated upload metadata works across Plug connection profiles",
+      "updated_at": "2026-12-24T01:23:39.812373591+00:00"
+    },
     "e8becf24-e8e9-4d68-a667-b0245d2a238f": {
       "author": "Robert  Grayson",
       "change_id": "e8becf24-e8e9-4d68-a667-b0245d2a238f",
@@ -28783,6 +28817,20 @@
       "status": "completed",
       "title": "Reduce middleware dispatch overhead while retaining generic Temper semantics",
       "updated_at": "2026-12-20T00:48:32.286328103+00:00"
+    },
+    "ef7101db-9b57-4e19-a0a3-d1dfd49f5876": {
+      "author": "Codex",
+      "change_id": "ef7101db-9b57-4e19-a0a3-d1dfd49f5876",
+      "created_at": "2026-12-24T01:23:38.901056338+00:00",
+      "description": "Use an explicit module list and a dynamic key for immutable connected methods. Apply optional flat unary captures to matched fields. This lets Elixir encode arbitrary filename bytes before they enter Temper. Trust declared host field and conversion result types. Keep file IO and ownership operations explicit.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "4b830900409a7b306bd1446016b89b7d1efe8c5b"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Project connected struct entries only after matching their module and field",
+      "updated_at": "2026-12-24T01:23:38.901056338+00:00"
     },
     "ef7c938b-eb24-4902-8e84-9268f7bfb529": {
       "author": "Codex",

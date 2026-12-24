@@ -172,7 +172,7 @@ end
 ```
 
 The compiler emits a direct call when every argument appears as a whole
-numbered placeholder and the only other values are empty lists. Positional
+numbered placeholder and the only other values are empty lists or Boolean literals. Positional
 arguments can precede keyword options. Repeating or reordering placeholders
 uses the variables already bound by the wrapper. Elixir handles other
 expressions, including strings, arithmetic and nested calls. The [alias
@@ -380,6 +380,33 @@ def has_query_param(%__MODULE__{value: value}, input_key) do
   Elixir.Map.has_key?(value.query_params, input_key)
 end
 ```
+
+For a map containing multiple kinds of structs, `struct_entry` selects
+one field from an allowed struct. The [order client](examples/plug/order_client/http/main.temper)
+declares `public uploadType(key: String): String?;`. Its binding is
+
+```elixir
+Temper.Interop.struct_entry(:body_params, [Plug.Upload, OrderPlug.Upload], :content_type)
+```
+
+The generated method checks both the runtime module and the field.
+
+```elixir
+case value.body_params[input_key] do
+  %kind{content_type: entry} when kind in [Plug.Upload, OrderPlug.Upload] -> entry
+  _ -> nil
+end
+```
+
+The lookup uses Elixir's bracket access. Missing keys, unrelated structs
+and plain maps with the same fields yield `nil`. The host must supply
+the declared result type. An optional fourth argument can transform the
+matched field with a flat remote capture using `&1`. The filename binding
+uses `&Base.url_encode64(&1, padding: false)` so arbitrary bytes never
+need to be decoded as text. Only matching entries invoke the capture.
+The compiler checks the binding shape, including the module names and
+method signature. The host function remains responsible for accepting
+the field value, including `nil` if the struct allows it.
 
 The [class fixture](../temper-funtests/cases/types/connected/connected.temper.md)
 includes a mutable counter and an immutable doubler. The host constructor
