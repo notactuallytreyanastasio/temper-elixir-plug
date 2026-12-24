@@ -9723,6 +9723,30 @@ test("earlier and later reads straddle a single write") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_value_blocks_recover_tests_and_labelled_jumps() {
+    let source = include_str!("../../temper-be-elixir/examples/recovery/src/loops.temper");
+    with_library(
+        "elixir-loop-predicates",
+        &[("loops.temper", source)],
+        |dir| {
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            let text =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+            assert!(text.contains("def probe(stop) do"), "{text}");
+            assert!(text.contains("def jump(limit) do"), "{text}");
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let (code, out, err) =
+                    tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                assert_eq!(code, 0, "{out}{err}");
+                assert!(out.ends_with("Tests passed: 14 of 14\n"), "{out}{err}");
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_value_blocks_recover_loop_writes() {
     let source = r#"
 export let sum(values: List<Int>): Int {

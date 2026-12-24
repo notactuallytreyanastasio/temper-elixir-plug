@@ -85,6 +85,30 @@ fn recoverable(p: &Program, ty: TypeId) -> bool {
             ))
 }
 
+// A label wraps a loop in a block. Lowered post-tests can also have
+// a first-iteration flag in a second block. Keep those initializers
+// immediately before the loop and retain every declaration and label.
+fn loop_block(p: &Program, mut id: NodeId) -> Option<&[NodeId]> {
+    use Node::*;
+    let n = &p.nodes;
+    while let Block { stmts } = n.get(id) {
+        let stmts = n.list(stmts);
+        match stmts {
+            [child] if matches!(n.get(*child), Block { .. }) => id = *child,
+            [prefix @ .., last]
+                if matches!(n.get(*last), While { .. } | DoWhile { .. })
+                    && prefix
+                        .iter()
+                        .all(|&s| matches!(n.get(s), Let { init: Some(_), .. })) =>
+            {
+                return Some(stmts);
+            }
+            _ => break,
+        }
+    }
+    None
+}
+
 // A stage ends at a binding or a branch. Leave trailing effects in the
 // catch for the final value, and never split across an early exit.
 fn stage_end(p: &Program, stmts: &[NodeId]) -> Option<usize> {
@@ -102,11 +126,14 @@ fn stage_end(p: &Program, stmts: &[NodeId]) -> Option<usize> {
                     | Break { .. }
                     | Continue { .. }
                     | Return { .. }
-            )
+            ) || loop_block(p, s).is_some()
         })
         .map_or(0, |i| i + 1);
     for &s in &stmts[..end] {
         match n.get(s) {
+            Block { .. } => {
+                stage_end(p, loop_block(p, s)?)?;
+            }
             Let { init: Some(v), .. } | Assign { value: v, .. } if recoverable(p, n.ty(v)) => {}
             ExprStatement { .. } | SetField { .. } => {}
             Break { .. } | Continue { .. } | Return { value: None } => {}
@@ -221,6 +248,20 @@ fn protected_arm(
     b.block(&lines)
 }
 
+fn stage_tail(b: &mut Builder, body: NodeId, end: usize) -> (Vec<NodeId>, NodeId) {
+    let n = &b.program().nodes;
+    let Node::BlockValue { stmts, value } = n.get(body) else {
+        unreachable!()
+    };
+    let stmts = n.list(stmts).to_vec();
+    let tail = if end == stmts.len() && n.ty(body) == n.ty(value) {
+        value
+    } else {
+        b.block_value(n.ty(body), &stmts[end..], value)
+    };
+    (stmts, tail)
+}
+
 // Each successful stage commits its binding before entering the next.
 // All misses write the same sentinel and converge on one lazy fallback.
 fn protected(
@@ -231,22 +272,12 @@ fn protected(
     out: &mut Vec<NodeId>,
     joins: &mut HashSet<DeclId>,
 ) -> Attempt {
-    use Node::*;
     let Some(end) = end else {
         let result = Attempt::new(b, owner, body, "attempt");
         out.push(b.let_stmt(result.local, Some(result.expr)));
         return result;
     };
-    let n = &b.program().nodes;
-    let BlockValue { stmts, value } = n.get(body) else {
-        unreachable!()
-    };
-    let stmts = n.list(stmts).to_vec();
-    let tail = if end == stmts.len() && n.ty(body) == n.ty(value) {
-        value
-    } else {
-        b.block_value(n.ty(body), &stmts[end..], value)
-    };
+    let (stmts, tail) = stage_tail(b, body, end);
     let result = Attempt::new(b, owner, tail, "attempt");
     joins.insert(result.local);
     out.push(b.let_stmt(result.local, None));
@@ -259,6 +290,28 @@ fn protected(
         joins,
     ));
     result
+}
+
+// A loop condition has its own statement position on every test, including
+// the last one. Plan snapshots and lazy arms here for both kinds of loop.
+fn sequence_test(
+    b: &mut Builder,
+    owner: DeclId,
+    cond: NodeId,
+    joins: &mut HashSet<DeclId>,
+) -> bool {
+    let mut steps = Vec::new();
+    plan(b.program(), cond, owner, &mut steps);
+    if steps.is_empty() {
+        return false;
+    }
+    let mut test = Vec::new();
+    emit(b, steps.into_iter().rev(), &mut test, joins);
+    let value = b.moved(cond);
+    let ty = b.program().nodes.ty(value);
+    let wrapped = b.block_value(ty, &test, value);
+    b.replace_with(cond, wrapped);
+    true
 }
 
 // Carry the last successful test through the existing loop tuple. A
@@ -276,6 +329,7 @@ fn protected_loop(
         Node::DoWhile { label, cond, body } => (label, cond, body, true),
         _ => unreachable!(),
     };
+    sequence_test(b, owner, cond, joins);
     let run = b.local(done);
     let test = if crate::cse::total(b.program(), cond) {
         let fallback = b.bool_lit(false);
@@ -283,13 +337,31 @@ fn protected_loop(
         b.and(ready, cond)
     } else {
         let ty = b.program().decls.get(done).ty;
-        let attempt = b.as_nullable(cond);
-        let failed = b.null(ty);
-        let checked = b.or_else(ty, attempt, failed);
-        let skipped = b.null(ty);
-        let stopped = b.is_null(run);
-        let next = b.if_value(ty, stopped, skipped, checked);
-        let update = b.assign(done, next);
+        let update = if let Some(end) = stages(b.program(), cond, 0) {
+            // The predicate's result is already the next loop binding.
+            // Commit earlier writes in order, including on a false test.
+            let (stmts, tail) = stage_tail(b, cond, end);
+            let success = b.as_nullable(tail);
+            let value = if crate::cse::total(b.program(), tail) {
+                success
+            } else {
+                let failed = b.null(ty);
+                b.or_else(ty, success, failed)
+            };
+            let lines = emit_stages(b, owner, &stmts[..end], done, value, joins);
+            let evaluate = b.block(&lines);
+            let stopped = b.is_null(run);
+            let skip = b.block(&[]);
+            b.if_stmt(stopped, skip, Some(evaluate))
+        } else {
+            let attempt = b.as_nullable(cond);
+            let failed = b.null(ty);
+            let checked = b.or_else(ty, attempt, failed);
+            let skipped = b.null(ty);
+            let stopped = b.is_null(run);
+            let next = b.if_value(ty, stopped, skipped, checked);
+            b.assign(done, next)
+        };
         let read = b.local(done);
         let stop = b.bool_lit(false);
         let value = b.coalesce(read, stop);
@@ -323,6 +395,20 @@ fn emit_stages(
     let mut lines = Vec::new();
     let mut start = 0;
     let mut exits = false;
+    let expanded;
+    let stmts = if stmts
+        .iter()
+        .any(|&s| matches!(b.program().nodes.get(s), Block { .. }))
+    {
+        expanded = stmts
+            .iter()
+            .flat_map(|s| loop_block(b.program(), *s).unwrap_or(std::slice::from_ref(s)))
+            .copied()
+            .collect::<Vec<_>>();
+        &expanded[..]
+    } else {
+        stmts
+    };
     for (i, &stmt) in stmts.iter().enumerate() {
         let n = &b.program().nodes;
         let (rhs, binding) = match n.get(stmt) {
@@ -829,7 +915,7 @@ fn scan(p: &Program, id: NodeId, mut owner: DeclId, found: &mut Scan) {
                 matches!(
                     p.nodes.get(s),
                     Assign { .. } | SetField { .. } | If { .. } | While { .. } | DoWhile { .. }
-                )
+                ) || loop_block(p, s).is_some()
             });
         }
         SetField { object, .. } if !matches!(p.nodes.get(object), Local { .. } | This {}) => {
@@ -888,18 +974,7 @@ pub fn lower(p: Program) -> (Program, HashSet<DeclId>) {
             }
             match b.program().nodes.get(stmt) {
                 Node::While { cond, .. } | Node::DoWhile { cond, .. } => {
-                    // A condition runs on every test, including the final miss.
-                    // Keep snapshots and short-circuit arms in that same scope.
-                    plan(b.program(), cond, owner, &mut steps);
-                    if !steps.is_empty() {
-                        let mut test = Vec::new();
-                        emit(&mut b, steps.drain(..).rev(), &mut test, &mut joins);
-                        let value = b.moved(cond);
-                        let ty = b.program().nodes.ty(value);
-                        let wrapped = b.block_value(ty, &test, value);
-                        b.replace_with(cond, wrapped);
-                        changed = true;
-                    }
+                    changed |= sequence_test(&mut b, owner, cond, &mut joins);
                 }
                 Node::Let {
                     init: Some(value), ..

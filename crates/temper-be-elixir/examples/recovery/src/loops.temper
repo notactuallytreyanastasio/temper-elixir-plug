@@ -1,0 +1,151 @@
+export let probe(stop: Int): Int {
+  var tests = 0;
+  var runs = 0;
+  let status = do {
+    while (do {
+      tests += 1;
+      12 / (stop - tests) > 3
+    }) {
+      runs += 1;
+    }
+    1
+  } orelse 0;
+  tests * 100 + runs * 10 + status
+}
+test("failed and false predicates both commit their writes") {
+  assert(probe(1) == 100);
+  assert(probe(3) == 320);
+  assert(probe(6) == 101);
+}
+
+export let jump(limit: Int): Int {
+  var row = 0;
+  var seen = 0;
+  let ok = do {
+    outer: while (row < 4) {
+      row += 1;
+      while (seen < 10) {
+        seen += 1;
+        if (row < 3) { continue outer; }
+        if (12 / limit > 1) { break outer; }
+        break;
+      }
+    }
+    1
+  } orelse 0;
+  row * 100 + seen * 10 + ok
+}
+test("labelled jumps cross the inner loop without recovery") {
+  assert(jump(2) == 331);
+  assert(jump(0) == 330);
+  assert(jump(12) == 441);
+}
+
+export let gated(log: StringBuilder, stop: Int): Int {
+  var i = 0;
+  var last = 0;
+  let ok = do {
+    while (i < 3 && (do {
+      i += 1;
+      log.append("${i}");
+      last = 12 / (stop - i);
+      last > 0
+    })) {
+      log.append("b");
+    }
+    1
+  } orelse 0;
+  i * 100 + last * 10 + ok
+}
+test("a skipped right side and a failed write both stop the predicate") {
+  let log = new StringBuilder();
+  assert(gated(log, 3) == 420);
+  assert(gated(log, 4) == 421);
+  assert(log.toString() == "1b2b31b2b3b");
+}
+
+export let post(stop: Int): Int {
+  var i = 0;
+  var tests = 0;
+  let result = do {
+    outer: do {
+      i += 1;
+      while (i < 5) {
+        if (i == 3) { break outer; }
+        continue outer;
+      }
+    } while (do {
+      tests += 1;
+      12 / (stop - tests) > 0
+    });
+    1
+  } orelse 0;
+  i * 100 + tests * 10 + result
+}
+test("continue runs a post-test and break bypasses it") {
+  assert(post(1) == 110);
+  assert(post(2) == 220);
+  assert(post(4) == 321);
+}
+
+export let escape(divisor: Int): Int {
+  var row = 0;
+  var reads = 0;
+  var misses = 0;
+  outer: while (row < 4) {
+    row += 1;
+    let ok = do {
+      while (reads < 6) {
+        reads += 1;
+        if (row == 1) { continue outer; }
+        if (12 / divisor > 0) { break outer; }
+        break;
+      }
+      true
+    } orelse false;
+    if (!ok) { misses += 1; }
+  }
+  row * 100 + reads * 10 + misses
+}
+test("jumps beyond the recovery boundary and failures take different paths") {
+  assert(escape(1) == 220);
+  assert(escape(0) == 443);
+}
+
+export let counted(log: StringBuilder, stop: Int): Int {
+  var i = 0;
+  let result = do {
+    while (i++ < 3) {
+      log.append("${i}");
+      let value = 12 / (stop - i);
+      log.append("=${value},");
+    }
+    1
+  } orelse 0;
+  i * 10 + result
+}
+test("postfix uses the old value and a failed body skips the next increment") {
+  let log = new StringBuilder();
+  assert(counted(log, 2) == 20);
+  assert(counted(log, 4) == 41);
+  assert(log.toString() == "1=12,21=4,2=6,3=12,");
+}
+
+export let alternate(stop: Int): Int {
+  var i = 0;
+  var n = 0;
+  let ok = do {
+    while (do {
+      i += 1;
+      if (i > 1) { n = 12 / (stop - i); }
+      i < 3
+    }) {}
+    1
+  } orelse 0;
+  i * 100 + n * 10 + ok
+}
+test("an assignment inside a conditional predicate commits on success") {
+  assert(alternate(2) == 200);
+  assert(alternate(3) == 420);
+  assert(alternate(5) == 361);
+}
