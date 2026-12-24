@@ -3430,6 +3430,17 @@ end"#
     // Only describe values with a known, stable host representation. Propagate
     // an unsupported nested type to the whole spec instead of guessing a shape.
     pub(super) fn host_type(&self, ty: TypeId) -> Option<String> {
+        self.host_type_with(ty, &[])
+    }
+
+    pub(super) fn host_type_with(
+        &self,
+        ty: TypeId,
+        bindings: &[(TypeId, String)],
+    ) -> Option<String> {
+        if let Some((_, name)) = bindings.iter().find(|(param, _)| *param == ty) {
+            return Some(name.clone());
+        }
         match ty {
             TypeId::STRING => return Some("binary()".into()),
             TypeId::BOOLEAN => return Some("boolean()".into()),
@@ -3437,16 +3448,16 @@ end"#
             _ => {}
         }
         if let temper_tmpl::TypeData::Nullable(inner) = self.p.types.get(ty) {
-            return Some(format!("{} | nil", self.host_type(inner)?));
+            return Some(format!("{} | nil", self.host_type_with(inner, bindings)?));
         }
         match self.p.types.args(ty) {
             [item] if self.core_type(ty, "core.type List") => {
-                Some(format!("[{}]", self.host_type(*item)?))
+                Some(format!("[{}]", self.host_type_with(*item, bindings)?))
             }
             [left, right] if self.core_type(ty, "core.type Pair") => Some(format!(
                 "{{{}, {}}}",
-                self.host_type(*left)?,
-                self.host_type(*right)?
+                self.host_type_with(*left, bindings)?,
+                self.host_type_with(*right, bindings)?
             )),
             _ => None,
         }

@@ -45,18 +45,19 @@ fn directory(module: &Module) -> String {
     }
 }
 
+fn module_type(target: &str) -> Option<String> {
+    (crate::bindings::alias_name(target) && target.split('.').next() != Some("Elixir"))
+        .then(|| format!("Elixir.{target}.t()"))
+}
+
 fn mapped_type(path: &str, text: &str, parameter: &str) -> Result<String, String> {
     let types: std::collections::BTreeMap<String, String> =
         serde_json::from_str(text).map_err(|err| format!("{path}: {err}"))?;
-    let target = types
+    types
         .get(parameter)
-        .filter(|target| {
-            types.len() == 1
-                && crate::bindings::alias_name(target)
-                && target.split('.').next() != Some("Elixir")
-        })
-        .ok_or_else(|| format!("{path}: expected a module name for {parameter}"))?;
-    Ok(format!("Elixir.{target}.t()"))
+        .filter(|_| types.len() == 1)
+        .and_then(|target| module_type(target))
+        .ok_or_else(|| format!("{path}: expected a module name for {parameter}"))
 }
 
 impl crate::translate::Generator<'_> {
@@ -97,56 +98,65 @@ impl crate::translate::Generator<'_> {
             directory(self.current),
             self.p.name(decl)
         );
-        let file = self.p.host.files.iter().find(|file| file.path == path);
-        let pass_through = || {
-            let sig = self.p.signature(decl)?;
-            let [param] = self.p.decls.type_params(decl) else {
-                return None;
-            };
-            if sig.bubbles
-                || sig.optional.contains(&true)
-                || !self.p.decls.supers(*param).is_empty()
-                || !matches!(self.p.types.get(sig.result), temper_tmpl::TypeData::TypeParam { decl } if decl == *param)
-                || !sig.params.contains(&sig.result)
-            {
-                return None;
-            }
-            Some((sig, self.p.name(*param)))
+        let Some(sig) = self.p.signature(decl) else {
+            return Ok(String::new());
         };
-        let Some((sig, parameter)) = pass_through() else {
-            if file.is_some() {
+        let params = self.p.decls.type_params(decl);
+        let file = self.p.host.files.iter().find(|file| file.path == path);
+        let direct = !params.is_empty()
+            && !sig.bubbles
+            && !sig.optional.contains(&true)
+            && params.iter().all(|&param| {
+                self.p.decls.supers(param).is_empty()
+                    && sig.params.contains(&self.p.decls.get(param).ty)
+            });
+        let mut bindings = Vec::new();
+        let constraint = if let Some(file) = file {
+            // Explicit host contracts must bind every variable, including
+            // input-only types. Never splice arbitrary Elixir expressions.
+            let types: std::collections::BTreeMap<String, String> =
+                serde_json::from_str(&file.text).map_err(|err| format!("{path}: {err}"))?;
+            if !direct || types.len() != params.len() {
                 return Err(format!(
-                    "{path}: expected one unbounded type parameter shared by input and result"
+                    "{path}: expected one mapping per unbounded direct input type parameter"
                 ));
             }
+            for &param in params {
+                let key = self.p.name(param);
+                let ty = types
+                    .get(key)
+                    .and_then(|target| match target.as_str() {
+                        "pid()" => Some("pid()".to_owned()),
+                        _ => module_type(target),
+                    })
+                    .ok_or_else(|| format!("{path}: expected a module name or pid() for {key}"))?;
+                bindings.push((self.p.decls.get(param).ty, ty));
+            }
+            ""
+        } else if direct && params.len() == 1 && self.p.decls.get(params[0]).ty == sig.result {
+            bindings.push((sig.result, "t".to_owned()));
+            " when t: var"
+        } else {
             return Ok(self.connected_spec(decl, name, None).unwrap_or_default());
         };
-        let (ty, constraint) = if let Some(file) = file {
-            (mapped_type(&path, &file.text, parameter)?, "")
-        } else {
-            ("t".to_owned(), " when t: var")
+        let value = |ty| self.host_type_with(ty, &bindings);
+        let spec = || {
+            let args = sig
+                .params
+                .iter()
+                .map(|&ty| self.connected_argument(ty, &value))
+                .collect::<Option<Vec<_>>>()?;
+            Some(format!(
+                "@spec {name}({}) :: {}{constraint}\n",
+                args.join(", "),
+                value(sig.result)?
+            ))
         };
-        let value = |arg| {
-            if arg == sig.result {
-                Some(ty.clone())
-            } else {
-                self.host_type(arg)
-            }
-        };
-        let mut args = Vec::new();
-        for &arg in sig.params {
-            if let Some(concrete) = self.connected_argument(arg, &value) {
-                args.push(concrete);
-            } else if file.is_some() {
-                return Err(format!("{path}: unsupported parameter in connected spec"));
-            } else {
-                return Ok(String::new());
-            }
+        match spec() {
+            Some(spec) => Ok(spec),
+            None if file.is_some() => Err(format!("{path}: unsupported type in connected spec")),
+            None => Ok(String::new()),
         }
-        Ok(format!(
-            "@spec {name}({}) :: {ty}{constraint}\n",
-            args.join(", ")
-        ))
     }
 
     // A connected constructor normally has an opaque host result. Only
@@ -211,10 +221,7 @@ impl crate::translate::Generator<'_> {
         } else {
             "%__MODULE__{}"
         };
-        let value = |ty| match wrapper {
-            Some((param, target)) if ty == *param => Some(target.clone()),
-            _ => self.host_type(ty),
-        };
+        let value = |ty| self.host_type_with(ty, wrapper.map_or(&[][..], std::slice::from_ref));
         let mut args = Vec::new();
         if kind == DeclKind::Method {
             args.push(receiver.to_owned());

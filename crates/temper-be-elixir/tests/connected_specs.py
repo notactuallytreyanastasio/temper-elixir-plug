@@ -29,10 +29,15 @@ export let append<C>(data: C, text: String): C;
 @connected
 export let choose<T>(left: T, right: T, first: Boolean): T;
 @connected
+export let handoff<C, W>(conn: C, worker: W, cb: fn(C, W): Boolean): Boolean;
+@connected
+export let history<C>(conn: C, items: List<Pair<String, C?>>): List<Pair<String, C?>>;
+@connected
 export let unknown<T>(items: List<T>): Boolean;
 @connected
 export class Box<T>(private value: T) {
   public mapValue(cb: fn(T): T): T;
+  public history(): List<Pair<String, T?>>;
   public testValue(cb: fn(T): Boolean): Boolean;
 }
 @connected
@@ -59,9 +64,12 @@ export class Counter(private var value: Int) {
         "identity": "&Function.identity/1",
         "append": "fn data, text -> %{data | text: data.text <> text} end",
         "choose": "fn left, right, first -> if first, do: left, else: right end",
+        "handoff": "fn conn, worker, cb -> cb.(conn, worker) end",
+        "history": "fn _conn, items -> items end",
         "unknown": "fn items -> items == [] end",
         "Box/constructor": "fn data -> data end",
         "Box/mapValue": "fn value, cb -> cb.(value) end",
+        "Box/history": 'fn value -> [{"old", nil}, {"new", value}] end',
         "Box/testValue": "fn value, cb -> cb.(value) end",
         "Mutable/constructor": "&Elixir.Function.identity/1",
         "Mutable/read": "fn value -> {value, value} end",
@@ -76,6 +84,10 @@ export class Counter(private var value: Int) {
 
     command = [os.environ.get("TEMPER", "temper"), "build", "-w", str(root), "-b", "elixir"]
     for name, binding in [
+        ("handoff", '{"C":"Example.Data"}'),
+        ("handoff", '{"C":"Example.Data","X":"pid()"}'),
+        ("handoff", '{"C":"Example.Data","W":"pid() | nil"}'),
+        ("handoff", '{"C":"Example.Data","W":"Elixir.Hidden"}'),
         ("Label", '{"C":"Example"}'),
         ("Mutable", '{"T":"Example"}'),
         ("Box", '{"T":"Example"}'),
@@ -94,6 +106,8 @@ export class Counter(private var value: Int) {
         if name == "Box":
             (root / "_connected/Box/constructor.ex").write_text("&Elixir.Function.identity/1\n")
     (root / "_connected/Box.types.json").write_text('{"T":"Example.Data"}')
+    (root / "_connected/handoff.types.json").write_text('{"W":"pid()","C":"Example.Data"}')
+    (root / "_connected/history.types.json").write_text('{"C":"Example.Data"}')
     (root / "_connected/append.types.json").write_text('{"C":"Example.Data"}')
     subprocess.run(command, check=True, timeout=30)
     module = root / "temper.out/elixir/contracts/lib/main.ex"
@@ -111,7 +125,10 @@ specs =
   for {module, beam} <- Code.compile_file(hd(System.argv())), into: %{} do
     {:ok, entries} = Code.Typespec.fetch_specs(beam)
     signatures = Enum.map(entries, fn {{name, _}, [spec]} ->
-      Code.Typespec.spec_to_quoted(name, spec) |> Macro.to_string()
+      Code.Typespec.spec_to_quoted(name, spec)
+      |> Code.quoted_to_algebra()
+      |> Inspect.Algebra.format(:infinity)
+      |> IO.iodata_to_binary()
     end)
     {module, Enum.sort(signatures)}
   end
@@ -122,6 +139,8 @@ specs =
   "choose(t, t, boolean()) :: t when t: var",
   "count() :: integer()",
   "entries([{binary(), integer() | nil}]) :: [{binary(), integer() | nil}]",
+  "handoff(Example.Data.t(), pid(), (Example.Data.t(), pid() -> boolean())) :: boolean()",
+  "history(Example.Data.t(), [{binary(), Example.Data.t() | nil}]) :: [{binary(), Example.Data.t() | nil}]",
   "identity(t) :: t when t: var",
   "supply((-> binary())) :: binary()",
   "update(t, (t -> t)) :: t when t: var",
@@ -133,6 +152,7 @@ specs =
 ] = Map.fetch!(specs, Label)
 [] = Map.fetch!(specs, Counter)
 [
+  "history(t()) :: [{binary(), Example.Data.t() | nil}]",
   "map_value(t(), (Example.Data.t() -> Example.Data.t())) :: Example.Data.t()",
   "new(Example.Data.t()) :: t()",
   "test_value(t(), (Example.Data.t() -> boolean())) :: boolean()"
@@ -146,7 +166,11 @@ true = Contracts.check("π", 2, fn text, n -> byte_size(text) == n end)
 [{"a", nil}, {"b", 3}] = Contracts.entries([{"a", nil}, {"b", 3}])
 data = struct!(Example.Data)
 %{text: "ok"} = Contracts.append(data, "ok")
+true = Contracts.handoff(data, self(), fn item, worker -> item === data and worker == self() end)
+items = [{"old", nil}, {"new", data}]
+^items = Contracts.history(data, items)
 box = Box.new(data)
+^items = Box.history(box)
 %{text: "mapped"} = Box.map_value(box, &Contracts.append(&1, "mapped"))
 true = Box.test_value(box, &(&1.text == ""))
 %{text: ""} = data
