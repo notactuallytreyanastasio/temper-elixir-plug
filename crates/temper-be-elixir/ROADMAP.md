@@ -24,7 +24,7 @@ BEAM files. Fresh Mix consumers passed 465 host tests and 247 native
 tests with warnings treated as errors. The generated replacement also
 passed 565 tests and 76 doctests from the pinned Plug 1.18.1 suite.
 
-All 215 portable Plug tests pass in each of the interpreter and generated
+All 216 portable Plug tests pass in each of the interpreter and generated
 Elixir with strict warnings enabled. The [profile regression](examples/plug/src/profile.test.temper)
 checks a nullable JSON name with a fallback that counts invalid requests.
 An explicit null leaves the counter at zero. A missing field increments
@@ -407,8 +407,12 @@ native success tuple from `Map.fetch/2`. Six conditional recovery cases
 cover failing predicates, nested and sequential branches, an omitted
 `else`, short-circuit evaluation, a failed field store and a final loop
 test. The session fixture checks a generic nullable selection followed
-by another lookup. Loops and early exits within a protected prefix
-still need separate coverage.
+by another lookup. Seven protected loop cases check partial writes,
+failed predicates, post-test loops, nested failures, break and continue,
+a total loop followed by failure, and a fallible early return. The
+profile fixture checks the last accepted 64-bit revision in a batch.
+Loop predicates with their own local rebindings and labelled jumps
+across protected blocks need separate coverage.
 
 ## Collection coverage
 

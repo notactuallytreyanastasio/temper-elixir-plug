@@ -1915,6 +1915,19 @@ The compiler generates host-facing callback modules from an optional
   a successful lookup can select a null override. A later failed lookup
   keeps that null. If the first lookup fails, the initial value survives.
 
+  The [batch profile test](examples/plug/src/profile.test.temper) reads
+  revisions until the first malformed input. The count and last accepted
+  revision survive a failed read. If the predicate fails, the loop skips
+  the body. If the body fails, it skips the next predicate, including
+  the trailing test in a `do…while` loop.
+
+  A fallible loop carries a nullable boolean with its live variables.
+  A false test ends the loop normally. A failure sets the boolean to
+  `nil` and selects the enclosing fallback. The compiler omits this
+  binding for a loop whose test and body are both proven unable to fail.
+  A successful `return`, `break` or `continue` still takes its usual path.
+  If evaluating the return value fails, recovery runs instead.
+
   For nullable results, a successful `null` and a failure need different
   representations. When the fallback updates a binding, the compiler
   tags successful nullable, nominal and generic values inside the protected

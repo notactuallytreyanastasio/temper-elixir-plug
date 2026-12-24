@@ -6780,6 +6780,16 @@
       "to_change_id": "8324d6a7-9883-441b-bd3b-142e5de849e0",
       "weight": 1.0
     },
+    "85f1cc6eba93a44b5566": {
+      "author": "Codex",
+      "created_at": "2026-12-24T02:53:24.708987692+00:00",
+      "edge_id": "85f1cc6eba93a44b5566",
+      "edge_type": "leads_to",
+      "from_change_id": "fa52cd80-00ba-4df8-9dd5-74bb386c8976",
+      "rationale": "Reuse branch completion and stage the next iteration only after success.",
+      "to_change_id": "8189d2d5-ece1-449e-b0af-cee403191483",
+      "weight": 1.0
+    },
     "861f4ba563b687c61a0f": {
       "author": "Codex",
       "created_at": "2026-12-20T06:35:16.023175185+00:00",
@@ -8528,6 +8538,16 @@
       "from_change_id": "da107109-3594-4fc1-a245-5916b72ef12a",
       "rationale": "Move further request behavior into Temper without imposing state on the Elixir pipeline.",
       "to_change_id": "5ed1f733-dd13-4ae0-a0a3-9fedf9e4bcf3",
+      "weight": 1.0
+    },
+    "a8b43949defb69430517": {
+      "author": "Codex",
+      "created_at": "2026-12-24T02:56:13.729790896+00:00",
+      "edge_id": "a8b43949defb69430517",
+      "edge_type": "leads_to",
+      "from_change_id": "8189d2d5-ece1-449e-b0af-cee403191483",
+      "rationale": "Verify preserved bindings, skipped operations and exact callback traces.",
+      "to_change_id": "7550a7b1-4625-40dc-899f-4a2edc80b763",
       "weight": 1.0
     },
     "a8bdb072f4f0856286c4": {
@@ -21071,6 +21091,20 @@
       "title": "Both uploads finish independently on the upstream HTTP/2 listener",
       "updated_at": "2026-12-20T18:53:59.056578862+00:00"
     },
+    "7550a7b1-4625-40dc-899f-4a2edc80b763": {
+      "author": "Codex",
+      "change_id": "7550a7b1-4625-40dc-899f-4a2edc80b763",
+      "created_at": "2026-12-24T02:56:13.486620589+00:00",
+      "description": "Seven protected loop cases passed on each backend, including nested failures, a failed post-test body, break, continue and return. Eleven isolated profile tests passed on both targets. The new batch test retains 9007199254740993 after an invalid revision and skips later entries. Strict CLI suite 16 passed, Clippy clean, 91 shared interpreter comparisons, two host checks and no deferred network cases. Three profiles regenerated unchanged before adding the profile test.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "e4358878564546e1bec80cfc99d4aa143438f424"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "All 216 portable Plug cases pass per target including partial revision batches",
+      "updated_at": "2026-12-24T02:56:13.920573148+00:00"
+    },
     "7553e5b3-9ee7-4563-a1d9-5a6b69f0cef1": {
       "author": "Robert  Grayson",
       "change_id": "7553e5b3-9ee7-4563-a1d9-5a6b69f0cef1",
@@ -21920,6 +21954,20 @@
       "status": "completed",
       "title": "Share generated UTF-8 validation across Plug.Conn.Utils and query decoding",
       "updated_at": "2026-12-20T02:48:08.707883798+00:00"
+    },
+    "8189d2d5-ece1-449e-b0af-cee403191483": {
+      "author": "Codex",
+      "change_id": "8189d2d5-ece1-449e-b0af-cee403191483",
+      "created_at": "2026-12-24T02:53:24.423765717+00:00",
+      "description": "Use a nullable Boolean for a protected loop. A false predicate completes normally, nil propagates failure without another predicate, and a successful iteration keeps the prior true value. Preserve ordinary jumps and protect the return operand before exiting. Reuse the original loop when the test and body are total. Labelled cross-boundary jumps and local writes within protected loop predicates need more coverage.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "136e6255b97f39409125ffd59394e1b6bb4a8507"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Carry a failed loop test or body through the existing Elixir loop bindings",
+      "updated_at": "2026-12-24T02:53:24.423765717+00:00"
     },
     "81c014f2-10e2-46fc-94d3-679a1188b669": {
       "author": "Codex",
