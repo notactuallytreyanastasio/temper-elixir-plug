@@ -42,3 +42,30 @@ test("session lookup preserves null and uses a fallback only for absent keys") {
   assert(getEntry<String, String?>(entries, "present", "fallback") == "stored");
   assert(getEntry<String, String?>(entries, "missing", "fallback") == "fallback");
 }
+
+let sessionEntry<T>(entries: Map<String, T>, key: String, fallback: T): Pair<Boolean, T> {
+  var present = true;
+  let value = entries[key] orelse do {
+    present = false;
+    fallback
+  };
+  new Pair(present, value)
+}
+
+test("session overrides and absent keys can both return null with different presence") {
+  let stored = new Map<String, String?>([new Pair<String, String?>("theme", "dark")]);
+  let overrides = new Map<String, String?>([new Pair<String, String?>("theme", null)]);
+  let read(): Pair<Int, Map<String, String?>> { new Pair(42, stored) }
+  let loaded = loadSession<Int, String?>(true, read, 0, overrides);
+  let hit = sessionEntry<String?>(loaded.value, "theme", "default");
+  assert(hit.key);
+  assert(hit.value == null);
+  let miss = sessionEntry<String?>(loaded.value, "absent", null);
+  assert(!miss.key);
+  assert(miss.value == null);
+  let removed = removeEntry<String, String?>(loaded.value, "theme");
+  let after = sessionEntry<String?>(removed, "theme", "default");
+  assert(!after.key);
+  assert(after.value == "default");
+  assert(sessionEntry<String?>(stored, "theme", null).value == "dark");
+}
