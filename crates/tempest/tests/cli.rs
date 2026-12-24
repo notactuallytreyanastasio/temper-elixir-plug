@@ -13741,6 +13741,14 @@ fn elixir_query_bindings_check_decoder_ownership_and_opaque_types() {
         reject(
             source,
             &both.replace(
+                r#""query_module":"#,
+                r#""length_error":"queryParams","query_module":"#,
+            ),
+            "expected a query length check",
+        );
+        reject(
+            source,
+            &both.replace(
                 "query_module\":\"Temper.Query",
                 "query_module\":\"Temper.Other",
             ),

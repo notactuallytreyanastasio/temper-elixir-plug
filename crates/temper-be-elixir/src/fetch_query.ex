@@ -8,10 +8,8 @@ def fetch_query_params(
   limit = Keyword.get(opts, :length, 1_000_000)
   size = byte_size(raw)
 
-  if size > limit do
-    raise Plug.Conn.InvalidQueryError,
-      message: "maximum query string length is #{limit}, got a query with #{size} bytes",
-      plug_status: 414
+  if message = :temper_length_error do
+    raise Plug.Conn.InvalidQueryError, message: message, plug_status: 414
   end
 
   query =

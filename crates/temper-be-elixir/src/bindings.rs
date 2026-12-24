@@ -325,6 +325,7 @@ enum Binding {
         function: String,
     },
     FetchQuery {
+        length_error: Option<String>,
         module: String,
         function: String,
         query_module: String,
@@ -4632,14 +4633,38 @@ end"
                 }
                 return Ok(("decode".into(), 4, code));
             }
-            Binding::FetchQuery { query_module, .. } => {
+            Binding::FetchQuery {
+                query_module,
+                length_error,
+                ..
+            } => {
                 if !self.map_signature(binding, self.p.decls.type_params(decl), &sig) {
                     return Err(
                         "expected a generic query merge (Map<K, V>, Map<K, V>?): Map<K, V>".into(),
                     );
                 }
+                let check = if let Some(name) = length_error {
+                    let (check, _, _, signature) = exported(name)?;
+                    if !matches!((self.p.decls.type_params(check), signature.params),
+                        ([t], [size, limit, exceeds, render]) if opaque(*size, *t)
+                        && size == limit
+                        && self.matches_callback(*exceeds, &[*size; 2], TypeId::BOOLEAN)
+                        && self.matches_callback(*render, &[*size], TypeId::STRING)
+                        && self.p.types.nullable_of(TypeId::STRING) == Some(signature.result))
+                    {
+                        return Err("expected a query length check <T>(T, T, fn (T, T): Boolean, fn (T): String): String?".into());
+                    }
+                    format!(
+                        "{}.{}(size, limit, &Kernel.>/2, &String.Chars.to_string/1)",
+                        self.root,
+                        self.names.get(check)
+                    )
+                } else {
+                    r#"if(size > limit, do: "maximum query string length is #{limit}, got a query with #{size} bytes")"#.to_owned()
+                };
                 let code = profile
                     .template(include_str!("fetch_query.ex"))
+                    .replace(":temper_length_error", &check)
                     .trim_end()
                     .replace("Temper.Portable.query_params", &target)
                     .replace("Temper.Decoder.decode", &format!("{query_module}.decode"))
