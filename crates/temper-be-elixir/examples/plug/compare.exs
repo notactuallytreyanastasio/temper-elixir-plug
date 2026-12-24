@@ -482,6 +482,27 @@ defmodule PlugParityTest do
     assert [{:available, :new}] == :ets.lookup(table, :available)
   end
 
+  test "counted reservations accept the final candidate and stop on callback errors" do
+    table = :ets.new(:attempts, [:private])
+    candidate = fn -> :ets.update_counter(table, :tries, 1, {:tries, 0}) end
+    exhausted = fn count -> send(self(), {:exhausted, count}) end
+
+    assert Temper.Middleware.reserve_counted(candidate, &(&1 == 100), exhausted) == 100
+    assert [{:tries, 100}] == :ets.take(table, :tries)
+    refute_received {:exhausted, _}
+
+    assert {:exhausted, 100} =
+             Temper.Middleware.reserve_counted(candidate, fn _ -> false end, exhausted)
+
+    assert_received {:exhausted, 100}
+    assert [{:tries, 100}] == :ets.take(table, :tries)
+
+    assert catch_throw(Temper.Middleware.reserve_counted(candidate, &throw/1, exhausted)) == 1
+    assert [{:tries, 1}] == :ets.take(table, :tries)
+    refute_received {:exhausted, _}
+    :ets.delete(table)
+  end
+
   test "test request cookies preserve duplicate, short and unrelated header values" do
     for key <- ["id", "id2", "", "π", <<255>>] do
       headers = [
