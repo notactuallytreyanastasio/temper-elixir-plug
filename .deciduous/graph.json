@@ -4560,6 +4560,16 @@
       "to_change_id": "51876b58-950d-415d-b120-056ce160b01c",
       "weight": 1.0
     },
+    "5b223d6c5fa739af97f2": {
+      "author": "Codex",
+      "created_at": "2026-12-24T00:20:12.507347249+00:00",
+      "edge_id": "5b223d6c5fa739af97f2",
+      "edge_type": "leads_to",
+      "from_change_id": "622ba4d7-b9a8-4310-869a-83f48d6a3cdd",
+      "rationale": "Verify lazy cookie ordering and edge cases in both connection profiles",
+      "to_change_id": "54e51ad3-63a2-4f4e-95c4-7042c600b135",
+      "weight": 1.0
+    },
     "5b3ceabd4126ccb5d9de": {
       "author": "Robert  Grayson",
       "created_at": "2026-12-19T23:40:04.583389843+00:00",
@@ -8818,6 +8828,16 @@
       "from_change_id": "640dd4c7-817c-4e2b-970e-9fb7afee2412",
       "rationale": "A live map can retain unreachable handles even when old versions are collectible.",
       "to_change_id": "92810755-fb02-4a76-969d-f0e6b060d01d",
+      "weight": 1.0
+    },
+    "b44e2f05f2785508f370": {
+      "author": "Codex",
+      "created_at": "2026-12-24T00:17:42.231317035+00:00",
+      "edge_id": "b44e2f05f2785508f370",
+      "edge_type": "leads_to",
+      "from_change_id": "b9342cc6-60c5-4980-87c9-a45437cf57b5",
+      "rationale": "Use typed callbacks to remove another Plug policy branch from the adapter",
+      "to_change_id": "622ba4d7-b9a8-4310-869a-83f48d6a3cdd",
       "weight": 1.0
     },
     "b4893ffda72b14bc9386": {
@@ -17981,6 +18001,20 @@
       "title": "Port multipart header scanning and remove the remaining upstream reader dependency",
       "updated_at": "2026-12-20T11:45:16.216100717+00:00"
     },
+    "54e51ad3-63a2-4f4e-95c4-7042c600b135": {
+      "author": "Codex",
+      "change_id": "54e51ad3-63a2-4f4e-95c4-7042c600b135",
+      "created_at": "2026-12-24T00:20:12.298649011+00:00",
+      "description": "202 interpreter and 202 generated tests, 217 direct comparisons, 441 host and 232 native Mix tests passed. Reference, generated host and native each passed 565 upstream tests and 76 doctests on Plug 1.18.1. A separately rebuilt manifest without resolve passed all four session load cases. Binding rejection tests, formatting and strict Clippy passed. Private map representation and exception construction still belong to the host.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "11cabc9b95759d5374b2d38e632de83bb637bfd2"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Lazy session fetching agrees across generated profiles and legacy bindings",
+      "updated_at": "2026-12-24T00:20:12.922864807+00:00"
+    },
     "54f8f2e2-bb7e-4e50-ae78-01ab7e053ee1": {
       "author": "Codex",
       "change_id": "54f8f2e2-bb7e-4e50-ae78-01ab7e053ee1",
@@ -18961,6 +18995,20 @@
       "status": "completed",
       "title": "Both profiles emit the same cookie and session policies",
       "updated_at": "2026-12-23T23:21:56.732833058+00:00"
+    },
+    "622ba4d7-b9a8-4310-869a-83f48d6a3cdd": {
+      "author": "Codex",
+      "change_id": "622ba4d7-b9a8-4310-869a-83f48d6a3cdd",
+      "created_at": "2026-12-24T00:17:41.975330900+00:00",
+      "description": "Use Map.fetch to distinguish a missing entry from a present nil or false callback. Pass presence, completion and lazy effects over a single opaque connection type. Resolve missing and completed sessions without touching cookies. For pending entries decode cookies before invoking the host callback, preserving thrown values and BadFunctionError. Validate this optional resolver at compile time and keep old manifests working.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "d04d0752d03d84562019f0cd488acff503ae3716"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Keep session fetch sequencing in Temper with native Plug error behavior",
+      "updated_at": "2026-12-24T00:17:41.975330900+00:00"
     },
     "62441641-603d-4d8e-a733-d9277c62c62f": {
       "author": "Codex",

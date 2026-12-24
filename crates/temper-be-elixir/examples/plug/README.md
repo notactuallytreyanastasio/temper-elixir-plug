@@ -259,7 +259,7 @@ It checks SHA-256 digests of nine Hex archives, Rebar3 and the upstream
 source archive, runs a [registry check](#signed-hex-registry),
 compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
-loads the compiled middleware application and runs its 201 generated tests
+loads the compiled middleware application and runs its 202 generated tests
 plus five [connected order client checks](order_client_cases.exs),
 eight [response delivery checks](order_delivery_cases.exs),
 two [idempotency key checks](key_policy_cases.exs),
@@ -289,7 +289,7 @@ nine [error pipeline checks](error_pipeline_cases.exs),
 six [lazy stream checks](stream_pipeline_cases.exs),
 three [iodata checks](iodata_cases.exs),
 three [body relay checks](relay_pipeline_cases.exs),
-two [session load checks](session_load_cases.exs),
+four [session load checks](session_load_cases.exs),
 two [cookie store checks](cookie_store_cases.exs),
 three [session commit checks](session_commit_cases.exs),
 one [compiled session pipeline check](session_pipeline_cases.exs),
@@ -313,11 +313,11 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 230 tests include the same five order client checks, eight response delivery checks, two idempotency key checks,
+status overrides for 418 and 998. Its 232 tests include the same five order client checks, eight response delivery checks, two idempotency key checks,
 three order search checks, four order form checks, one order submission check, eight order state checks, two generated conditional order tests, four generated chunk sequencing tests, two generated response counter tests, one generated job transition test, four attachment lifecycle checks, nine job actor checks, nine TLS and credential checks, two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
-four route pipeline checks, five catalog checks, two saved search checks, five mounted application checks, fourteen static file checks, three form workflows, three correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, two session load checks, two cookie store checks, three session commit checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
+four route pipeline checks, five catalog checks, two saved search checks, five mounted application checks, fourteen static file checks, three form workflows, three correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, four session load checks, two cookie store checks, three session commit checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, twenty-two Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
@@ -2444,6 +2444,46 @@ snapshots and event order and checks for exactly one sent notification.
 
 ### Loading a session
 
+A connection can be unconfigured, already fetched or pending. Plug stores
+that distinction in a private map. The adapter uses `Map.fetch/2` because
+even a present `nil` counts as a configured entry. The [Temper resolver](src/sessions.temper)
+decides when to read cookies and call the entry.
+
+```temper
+export let resolveSession<T>(
+  conn: T, configured: Boolean, done: Boolean,
+  cookies: fn (T): T, fetch: fn (T): T, missing: fn (): T,
+): T {
+  if (!configured) {
+    missing()
+  } else if (done) {
+    conn
+  } else {
+    fetch(cookies(conn))
+  }
+}
+```
+
+The generated Elixir calls the cookie reader only on the pending path.
+
+```elixir
+def resolve_session(_, false, _, _, _, missing) do
+  missing.()
+end
+
+def resolve_session(conn, true, true, _, _, _) do
+  conn
+end
+
+def resolve_session(conn, true, false, cookies, fetch, _) do
+  fetch.(cookies.(conn))
+end
+```
+
+A missing entry raises `ArgumentError`. A present `nil`, `false` or `:error`
+raises `BadFunctionError` with the original term. A callback that throws
+after reading the decoded cookie runs once and its throw reaches the caller.
+
 The [Temper loader](src/sessions.temper) checks for a cookie before
 calling the store. It preserves the store identifier and overlays the
 connection's private values. An explicit `nil` replaces a stored value,
@@ -3937,7 +3977,7 @@ default to `true` when Plug's configuration is absent.
 | Plug.Conn.register_before_send | registerBeforeSend | Prepend a unary callback to the private list |
 | Plug.Conn callback phase | sendResponse, runCallbacks, responseStateError | Reduce over the connection and check the final state before delivery |
 | Plug.Conn.put_resp_cookie/3,4 and delete_resp_cookie/2,3 | cookieWire, cookieOptions, updateCookies | Select and validate the write in Temper, invoke Plug.Crypto when selected and update the connection |
-| Plug.Conn session operations | setEntry, removeEntry, storeSession, sessionAction | Normalize keys, fetch once, check connection state and retain opaque values |
+| Plug.Conn session operations | resolveSession, setEntry, removeEntry, storeSession, sessionAction | Normalize keys, fetch once, check connection state and retain opaque values |
 | Plug.Session.Store.get/1 | resolveStore | Convert configuration atoms to names and expand shorthand under Plug.Session |
 | Plug.Session.COOKIE | readStoredCookie, writeStoredCookie | Authenticate profiles in order, serialize terms and call Plug.Crypto |
 | Plug.Session.ETS | reserveRecord, loadRecord | Native ETS, timestamps and random session IDs |
@@ -5928,13 +5968,17 @@ before passing opaque host values into generated code.
   matching Plug. No second write or owner notification occurs. Omitting
   `reply` preserves the original three adapter patterns and their order.
 
-* `conn_session` checks both [session functions](src/sessions.temper)
+* `conn_session` checks the [session functions](src/sessions.temper)
   and requires generated cookie fetching in the same module. The
   [connection API](../../src/conn_session.ex) converts atom keys to
   strings and preserves present null values. Writes set the default
   instruction with `Map.put_new/3`. The generated selector uses `cond`
   to check renew, drop and ignore in that order. As in Plug 1.18.1,
   clearing a fetched session has no separate sent-state guard.
+  The optional `resolve` function controls [session fetching](#loading-a-session).
+  The compiler checks that both unary callbacks accept and return the
+  same unconstrained connection type and that the missing-session callback
+  can return that type without arguments. Older manifests use a local fallback.
   The optional `entries` object names [Temper functions](src/maps.temper)
   for `put` and `delete`. The compiler checks the generic key and value
   types and verifies an unconditional insertion or guarded removal before
