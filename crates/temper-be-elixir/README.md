@@ -1904,6 +1904,17 @@ The compiler generates host-facing callback modules from an optional
   the shared fallback. A pure function can do this with ordinary Elixir
   variables and tuples.
 
+  An `if` inside a protected block evaluates its condition once. If
+  the condition fails, neither arm runs. If the selected arm fails,
+  recovery sees earlier writes in that arm and skips the remaining
+  statements in the protected block. Nested branches share the same
+  fallback. When both arms are proven unable to fail, the generated
+  Elixir returns just the live bindings without a completion flag.
+
+  In the [session preference test](examples/plug/src/sessions.test.temper),
+  a successful lookup can select a null override. A later failed lookup
+  keeps that null. If the first lookup fails, the initial value survives.
+
   For nullable results, a successful `null` and a failure need different
   representations. When the fallback updates a binding, the compiler
   tags successful nullable, nominal and generic values inside the protected

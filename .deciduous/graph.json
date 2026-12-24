@@ -8700,6 +8700,16 @@
       "to_change_id": "cfb15d8c-c09b-4da0-ad91-2fe345f1b08f",
       "weight": 1.0
     },
+    "abe9f4ba60135ac6755b": {
+      "author": "Codex",
+      "created_at": "2026-12-24T02:31:59.005811042+00:00",
+      "edge_id": "abe9f4ba60135ac6755b",
+      "edge_type": "leads_to",
+      "from_change_id": "93ae01fa-342a-4e67-a742-24a6ac29d9d1",
+      "rationale": "Verify the chosen path, retained bindings and precise order of completed effects.",
+      "to_change_id": "fa52cd80-00ba-4df8-9dd5-74bb386c8976",
+      "weight": 1.0
+    },
     "ac5ffaecccbba6b1f964": {
       "author": "Codex",
       "created_at": "2026-12-20T01:25:48.148740677+00:00",
@@ -9058,6 +9068,16 @@
       "from_change_id": "d3342f02-b33f-4d39-8db4-0afb6b8ac300",
       "rationale": "Run the rewrite before computing state requirements so callers can drop redundant state arguments.",
       "to_change_id": "14b298b9-7d03-4ab6-a1f0-d2a719fb8455",
+      "weight": 1.0
+    },
+    "b3fff8887a3efbe3e8f0": {
+      "author": "Codex",
+      "created_at": "2026-12-24T02:29:19.356054947+00:00",
+      "edge_id": "b3fff8887a3efbe3e8f0",
+      "edge_type": "leads_to",
+      "from_change_id": "df41b03b-aed9-4c84-8013-31ebca523456",
+      "rationale": "Let a conditional choose the generic session entry while preserving nullable results and partial writes.",
+      "to_change_id": "93ae01fa-342a-4e67-a742-24a6ac29d9d1",
       "weight": 1.0
     },
     "b41d6773bafb702cf1a7": {
@@ -23288,6 +23308,20 @@
       "title": "Check pending job replies and stale handles across registry restarts",
       "updated_at": "2026-12-21T00:54:38.929437640+00:00"
     },
+    "93ae01fa-342a-4e67-a742-24a6ac29d9d1": {
+      "author": "Codex",
+      "change_id": "93ae01fa-342a-4e67-a742-24a6ac29d9d1",
+      "created_at": "2026-12-24T02:29:19.101767940+00:00",
+      "description": "Stage fallible conditions like fallible initializers. A failed predicate skips both arms. Each fallible arm reports completion alongside live bindings so failure skips the shared tail without reverting earlier writes. Elide the flag when both arms are total because Elixir can prove a constant success flag never equals nil. Loops and early exits inside the protected prefix still need separate coverage.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "d7b8acff5f0d10005a03e8859a0d6fa5303e42c9"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Keep one continuation and one fallback across protected conditional branches",
+      "updated_at": "2026-12-24T02:29:19.101767940+00:00"
+    },
     "942deca1-00d3-495c-8650-f2895421e9d9": {
       "author": "Codex",
       "change_id": "942deca1-00d3-495c-8650-f2895421e9d9",
@@ -30069,6 +30103,20 @@
       "status": "completed",
       "title": "Check multipart read failures after upload allocation",
       "updated_at": "2026-12-20T20:01:23.061508963+00:00"
+    },
+    "fa52cd80-00ba-4df8-9dd5-74bb386c8976": {
+      "author": "Codex",
+      "change_id": "fa52cd80-00ba-4df8-9dd5-74bb386c8976",
+      "created_at": "2026-12-24T02:31:58.776424234+00:00",
+      "description": "The session regression retains a null override or stored value after a failed confirmation and preserves the initial value when the selected key is missing. Six compiler cases cover nested and sequential branches, failed conditions, skipped arms, field effects and loop tests. All 15 CLI regressions and Clippy passed. Conformance passed 91 interpreter comparisons and two host checks without deferred network cases. Three Plug profiles regenerated unchanged before adding the session test.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "5407e765119fc8836c092216d8a08ab638aea1ef"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Conditional recovery preserves session values in 215 portable cases per target",
+      "updated_at": "2026-12-24T02:31:59.197060973+00:00"
     },
     "fb1fc2be-47ae-4a9e-93bf-12574dc4a851": {
       "author": "Codex",
