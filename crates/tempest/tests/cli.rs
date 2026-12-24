@@ -7269,7 +7269,11 @@ fn elixir_plug_string_and_branch_semantics() {
                 r#""connection": "Temper.Missing", "challenge""#,
                 "basic_auth requires put_resp_header/3",
             ),
-            ("readStoredCookie", "resolveStore", "expected cookie reader"),
+            (
+                "readDecodedCookie",
+                "resolveStore",
+                "expected cookie reader",
+            ),
             ("serializeCookie", "resolveStore", "expected cookie writer"),
             (
                 r#""cookie": "Temper.Plug.Session.COOKIE""#,
@@ -16003,6 +16007,10 @@ fn elixir_upload_validates_policies_and_only_supervises_opted_in_services() {
 fn elixir_cookie_store_checks_payload_and_mode_callbacks() {
     let source = include_str!("../../temper-be-elixir/examples/plug/src/store.temper");
     let invalid = r#"
+export let wrongDecoder<C, R, T>(profiles: List<C>, read: fn (C): R,
+    accepted: fn (R): Boolean, decode: fn (C): T, missing: fn (): T): T { missing() }
+export let wrongFallback<C, R, T>(profiles: List<C>, read: fn (C): R,
+    accepted: fn (R): Boolean, decode: fn (R): T, missing: fn (R): T): T { panic() }
 export let wrongPayload<B, R>(encode: fn (): B, mode: fn (): Boolean,
     sign: fn (B): R, encrypt: fn (R): R): R { sign(encode()) }
 export let eagerMode<B, R>(encode: fn (): B, mode: Boolean,
@@ -16014,6 +16022,39 @@ export let eagerMode<B, R>(encode: fn (): B, mode: Boolean,
         &[("store.temper", source), ("invalid.temper", invalid)],
         |dir| {
             let root = Path::new(dir);
+            for reader in ["readDecodedCookie", "wrongDecoder", "wrongFallback"] {
+                fs::write(
+                    root.join("elixir.bindings.json"),
+                    store.replace("readStoredCookie", reader),
+                )
+                .unwrap();
+                let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+                if reader == "readDecodedCookie" {
+                    assert_eq!(code, 0, "{out}{err}");
+                    let text =
+                        fs::read_to_string(root.join("temper.out/elixir/a/lib/main.ex")).unwrap();
+                    let body = text
+                        .split_once("def read_decoded_cookie(")
+                        .unwrap()
+                        .1
+                        .split_once("\n  end")
+                        .unwrap()
+                        .0;
+                    for item in [
+                        "Enum.find_value(",
+                        "{:ok, decode.(result)}",
+                        "nil -> missing.()",
+                    ] {
+                        assert!(body.contains(item), "{body}");
+                    }
+                    assert!(!body.contains(":temper_return"), "{body}");
+                } else {
+                    assert!(
+                        code != 0 && format!("{out}{err}").contains("expected cookie reader"),
+                        "{out}{err}"
+                    );
+                }
+            }
             for (name, call) in [
                 ("serializeCookie", Some("Temper.A.serialize_cookie(")),
                 ("writeStoredCookie", Some("Temper.A.write_stored_cookie(")),

@@ -1002,7 +1002,7 @@ defmodule Upstream do
 
       {_, cookie_store} = List.keyfind(modules, Temper.Plug.Session.COOKIE, 0)
       {:ok, {_, [imports: cookie_calls]}} = :beam_lib.chunks(cookie_store, [:imports])
-      for call <- [{Temper.Middleware, :read_stored_cookie, 4},
+      for call <- [{Temper.Middleware, :read_decoded_cookie, 5},
                    {Temper.Middleware, :serialize_cookie, 4},
                    {Plug.Crypto, :non_executable_binary_to_term, 1},
                    {Plug.Crypto.MessageVerifier, :verify, 2},

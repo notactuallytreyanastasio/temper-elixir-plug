@@ -5807,16 +5807,26 @@ end"#
                 return Ok(("get".into(), 1, code));
             }
             Binding::CookieStore { write, .. } => {
-                if !matches!((self.p.decls.type_params(decl), sig.params),
+                let reads = |c, r, profiles, read, accepted| {
+                    self.core_type(profiles, "core.type List")
+                        && matches!(self.p.types.args(profiles), [item] if opaque(*item, c)
+                            && self.matches_callback(read, &[*item], r))
+                        && self.matches_callback(accepted, &[r], TypeId::BOOLEAN)
+                };
+                let reader = match (self.p.decls.type_params(decl), sig.params) {
+                    ([c, r, t], [profiles, read, accepted, decode, missing])
+                        if opaque(sig.result, *t)
+                        && self.host_callback(*read).is_some_and(|f| opaque(f.result, *r)
+                            && reads(*c, f.result, *profiles, *read, *accepted)
+                            && self.matches_callback(*decode, &[f.result], sig.result))
+                        && self.matches_callback(*missing, &[], sig.result) => target,
                     ([c, r], [profiles, read, accepted, missing])
-                    if opaque(sig.result, *r) && *missing == sig.result
-                    && self.core_type(*profiles, "core.type List")
-                    && matches!(self.p.types.args(*profiles), [item] if opaque(*item, *c)
-                        && self.matches_callback(*read, &[*item], sig.result))
-                    && self.matches_callback(*accepted, &[sig.result], TypeId::BOOLEAN))
-                {
-                    return Err("expected cookie reader with opaque profiles, read, acceptance and fallback".into());
-                }
+                        if opaque(sig.result, *r) && *missing == sig.result
+                        && reads(*c, sig.result, *profiles, *read, *accepted) => format!(
+                            "(fn profiles, read, accepted, decode, missing ->\n    case {target}(profiles, read, accepted, :error) do\n      :error -> missing.()\n      result -> decode.(result)\n    end\n  end)."
+                        ),
+                    _ => return Err("expected cookie reader with opaque profiles, read, acceptance and fallback".into()),
+                };
                 let (writer, _, _, output) = exported(write)?;
                 let target_writer = format!("{}.{}", self.root, self.names.get(writer));
                 let writer = match (self.p.decls.type_params(writer), output.params) {
@@ -5839,7 +5849,7 @@ end"#
                 let code = include_str!("cookie_store.ex")
                     .trim_end()
                     .replace(":temper_cookie_cache", &cookie_cache("cache"))
-                    .replace("Temper.Portable.read_stored_cookie", &target)
+                    .replace("Temper.Portable.read_stored_cookie", &reader)
                     .replace("Temper.Portable.write_stored_cookie", &writer);
                 return Ok(("put".into(), 4, code));
             }

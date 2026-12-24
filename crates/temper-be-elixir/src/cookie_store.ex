@@ -22,9 +22,9 @@ def get(conn, cookie, opts) do
     [primary | opts.rotating_options],
     &authenticate(&1, cookie),
     &match?({:ok, _}, &1),
-    :error
+    &decode(&1, opts.serializer, opts.log),
+    fn -> decode(:error, opts.serializer, opts.log) end
   )
-  |> decode(opts.serializer, opts.log)
 end
 
 @impl true
@@ -103,11 +103,11 @@ defp derive(base, salt, params), do: Plug.Crypto.KeyGenerator.generate(base, sal
 defp authenticate(profile, cookie) do
   signing = derive(profile.secret_key_base, profile.signing_salt, profile.key_opts)
 
-  case profile.encryption_salt do
-    nil ->
+  case profile do
+    %{encryption_salt: nil} ->
       Plug.Crypto.MessageVerifier.verify(cookie, signing)
 
-    salt ->
+    %{encryption_salt: salt} ->
       key = derive(profile.secret_key_base, salt, profile.key_opts)
       Plug.Crypto.MessageEncryptor.decrypt(cookie, key, signing)
   end
