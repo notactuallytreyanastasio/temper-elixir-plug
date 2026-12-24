@@ -52,3 +52,18 @@ export let commitSession<T, I>(
     original
   }
 }
+
+// A completed fetch must leave even the cookie fields untouched. A pending
+// fetch sees the connection returned by the cookie reader exactly once.
+export let resolveSession<T>(
+  conn: T, configured: Boolean, done: Boolean,
+  cookies: fn (T): T, fetch: fn (T): T, missing: fn (): T,
+): T {
+  if (!configured) {
+    missing()
+  } else if (done) {
+    conn
+  } else {
+    fetch(cookies(conn))
+  }
+}

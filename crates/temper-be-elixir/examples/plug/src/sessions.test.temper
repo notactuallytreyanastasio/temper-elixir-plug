@@ -19,3 +19,16 @@ test("session loading keeps the store id and overlays even a null private value"
   assert(!fresh.value.has("only"));
   assert(fresh.value["local"] == "private");
 }
+
+test("session fetch is lazy and passes the cookie reader's result to the store") {
+  var calls = 0;
+  let cookies(n: Int): Int { calls += 1; n * 2 }
+  let fetch(n: Int): Int { calls += 10; n + 3 }
+  let missing(): Int { calls += 100; -1 }
+  assert(resolveSession<Int>(4, false, false, cookies, fetch, missing) == -1);
+  assert(calls == 100);
+  assert(resolveSession<Int>(4, true, true, cookies, fetch, missing) == 4);
+  assert(calls == 100);
+  assert(resolveSession<Int>(4, true, false, cookies, fetch, missing) == 11);
+  assert(calls == 111);
+}
