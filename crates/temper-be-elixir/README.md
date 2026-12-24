@@ -2454,12 +2454,68 @@ end
 The [public function](examples/plug/README.md#request-ids) keeps native
 callback arities. The compiler can also specialize functions reading an
 immutable list’s length or elements and calling ordinary stateless public
-functions. It declines this specialization for escaping callbacks,
-optional callback slots and unproved calls. Other parameters can have
-defaults. The compiler checks callback uses inside those expressions
-along with the rest of the body. Named scalar captures
+functions. It declines this specialization for escaping callbacks and
+unproved calls. The compiler checks callback uses inside live default
+expressions along with the rest of the body. Named scalar captures
 must be initialized and used only by callbacks with a closed calling
 convention. Existing private callback handling still applies independently.
+
+### Supplying an optional callback
+
+An [ETS record lookup](examples/plug/src/ets.temper) can skip the timestamp
+update when the caller only needs to read the data.
+
+```temper
+let skipTouch(): Void {}
+
+export let loadRecord<T>(record: T?, missing: T, touch: fn (): Void = skipTouch): T {
+  if (record == null) {
+    missing
+  } else {
+    touch();
+    record
+  }
+}
+```
+
+Elixir callers can use either arity. The Plug adapter supplies a callback
+that updates ETS, while a two-argument call uses the default.
+
+```elixir
+def load_record(record, missing, touch \\ nil) do
+  touch = (case touch do nil -> &skip_touch/0; temper_result -> temper_result end)
+  if is_nil(record) do
+    missing
+  else
+    touch.()
+    record
+  end
+end
+```
+
+The [generated ExUnit case](examples/plug/src/ets.test.temper) supplies
+a callback that increments a captured counter. Its private helper receives
+a known function. The compiler binds it directly to the resolved parameter
+and omits the unreachable default, even when another function forwards it.
+
+```elixir
+defp temper_callback_2_load_record(state, record, missing, touch) do
+  if is_nil(record) do
+    {missing, state}
+  else
+    {_, state} = touch.(state)
+    {record, state}
+  end
+end
+```
+
+If another default copies this callback into a parameter that expects
+a plain function, the compiler rejects the specialization. Direct calls
+can leave optional arguments out before a trailing block. The frontend
+fills those slots with typed omissions so their defaults still run.
+Explicit type arguments do not count toward the callback position.
+Calls through a member or a function value still require explicit
+arguments before a trailing callback when those positions would be skipped.
 
 ### Recovering from a failed callback
 

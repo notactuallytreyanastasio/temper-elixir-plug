@@ -840,6 +840,16 @@
       "to_change_id": "59576603-43d5-4028-b3f2-49e91d074c21",
       "weight": 1.0
     },
+    "10e2545a16262a90f157": {
+      "author": "Codex",
+      "created_at": "2026-12-23T23:57:16.978092268+00:00",
+      "edge_id": "10e2545a16262a90f157",
+      "edge_type": "leads_to",
+      "from_change_id": "e609ca35-b52b-45e7-ab73-5663dbc1acc2",
+      "rationale": "A negative callback test exposed the frontend gap before the backend could inspect the arguments.",
+      "to_change_id": "545c163d-969c-4eeb-b699-58bb6075c22e",
+      "weight": 1.0
+    },
     "111b1a3fef890ca3ffdd": {
       "author": "Codex",
       "created_at": "2026-12-20T11:12:54.361493965+00:00",
@@ -4360,6 +4370,16 @@
       "to_change_id": "a82ed689-cee1-4eb2-8a47-1c0d1f431baa",
       "weight": 1.0
     },
+    "57c35925a1bbec74426e": {
+      "author": "Codex",
+      "created_at": "2026-12-23T23:54:33.005875451+00:00",
+      "edge_id": "57c35925a1bbec74426e",
+      "edge_type": "leads_to",
+      "from_change_id": "18b72640-5968-4eea-8ab7-c873f9bd5582",
+      "rationale": "Verify optional callbacks against real session store behavior.",
+      "to_change_id": "e609ca35-b52b-45e7-ab73-5663dbc1acc2",
+      "weight": 1.0
+    },
     "57d5a160377d42eaa60d": {
       "author": "Codex",
       "created_at": "2026-12-20T04:19:48.638371743+00:00",
@@ -4720,6 +4740,16 @@
       "to_change_id": "52390559-00e9-4ed3-840b-45b00aecf038",
       "weight": 1.0
     },
+    "60a12e0c76a1ce78c81c": {
+      "author": "Codex",
+      "created_at": "2026-12-23T23:57:17.624278108+00:00",
+      "edge_id": "60a12e0c76a1ce78c81c",
+      "edge_type": "leads_to",
+      "from_change_id": "545c163d-969c-4eeb-b699-58bb6075c22e",
+      "rationale": "Check typed argument positions, live callbacks, and output stability.",
+      "to_change_id": "291795b8-c72e-4cd6-bccd-05826e90e665",
+      "weight": 1.0
+    },
     "60aedfe492a4aa7beaaf": {
       "author": "Codex",
       "created_at": "2026-12-20T10:23:30.224095401+00:00",
@@ -4788,6 +4818,16 @@
       "from_change_id": "baa08978-febc-42b8-9396-088edd5a4122",
       "rationale": "Advance shared language coverage after Plug optimization",
       "to_change_id": "1f00d8e6-942a-4820-b56d-21d41b83270d",
+      "weight": 1.0
+    },
+    "628ea2f53cb8f3f35fea": {
+      "author": "Codex",
+      "created_at": "2026-12-24T00:00:25.637475493+00:00",
+      "edge_id": "628ea2f53cb8f3f35fea",
+      "edge_type": "leads_to",
+      "from_change_id": "291795b8-c72e-4cd6-bccd-05826e90e665",
+      "rationale": "Recheck all shared cases on the final compiler.",
+      "to_change_id": "6f447f6e-8613-4569-b49c-a9917a75f322",
       "weight": 1.0
     },
     "62d6d8c1de6b4210260c": {
@@ -7318,6 +7358,16 @@
       "from_change_id": "3db1b875-14b4-44fc-852d-917ab2cf0d88",
       "rationale": "Separate branch rendering from operand grouping",
       "to_change_id": "2251bebc-f080-4520-865d-2ca6a8f8545e",
+      "weight": 1.0
+    },
+    "94df5714679a11da2b0e": {
+      "author": "Codex",
+      "created_at": "2026-12-23T23:54:32.163367179+00:00",
+      "edge_id": "94df5714679a11da2b0e",
+      "edge_type": "leads_to",
+      "from_change_id": "027158c4-ee52-482d-b8cc-81bae14d238b",
+      "rationale": "Extend the verified callback boundary to defaulted parameters.",
+      "to_change_id": "18b72640-5968-4eea-8ab7-c873f9bd5582",
       "weight": 1.0
     },
     "950c450b0ae4d56a21a6": {
@@ -13921,6 +13971,20 @@
       "title": "All eight HTTP programs compile and pass interpreter checks with the new runner",
       "updated_at": "2026-12-21T05:49:48.614216455+00:00"
     },
+    "18b72640-5968-4eea-8ab7-c873f9bd5582": {
+      "author": "Codex",
+      "change_id": "18b72640-5968-4eea-8ab7-c873f9bd5582",
+      "created_at": "2026-12-23T23:54:31.807891663+00:00",
+      "description": "Recognize nullable widening and use the frontend default metadata to eliminate only the supplied callback coalesce. Verify all uses of the resolved local, including uses in other defaults, before selecting the heap convention. Keep ordinary public defaults, avoid reference to a private default function from copied ExUnit code, and reject aliases that escape.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "75c39994e20954296953e7d6fa829a8bc14c8a59"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Bind a supplied optional callback directly in a private stateful helper",
+      "updated_at": "2026-12-23T23:54:31.807891663+00:00"
+    },
     "18b7b973-4b30-43ff-9ca3-c46f5716fbfb": {
       "author": "Codex",
       "change_id": "18b7b973-4b30-43ff-9ca3-c46f5716fbfb",
@@ -15053,6 +15117,20 @@
       "status": "completed",
       "title": "Verify order pipeline behavior after ambiguous acknowledgement and explicit client retry",
       "updated_at": "2026-12-21T02:36:42.441431671+00:00"
+    },
+    "291795b8-c72e-4cd6-bccd-05826e90e665": {
+      "author": "Codex",
+      "change_id": "291795b8-c72e-4cd6-bccd-05826e90e665",
+      "created_at": "2026-12-23T23:57:17.325372551+00:00",
+      "description": "The CLI exercised two omitted parameters before a block, one after it, and an explicit generic type argument followed by a skipped scalar and a capturing block. The generated ExUnit code and interpreter agreed. All 19 frontend translation tests passed, as did formatting and strict Clippy. Rebuilding the host and native Plug profiles produced identical library and test files to those already exercised.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "d3793e7524400d6d644d76c9773a82db6de236b6"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Direct callbacks after skipped defaults agree with the interpreter",
+      "updated_at": "2026-12-23T23:57:17.885506960+00:00"
     },
     "2945362b-3e9a-48b5-b6e9-5a0ccebd761e": {
       "author": "Codex",
@@ -17842,6 +17920,20 @@
       "title": "Use real std naming in shared Elixir conformance and resolve the next JSON operation",
       "updated_at": "2026-12-20T21:13:23.512132732+00:00"
     },
+    "545c163d-969c-4eeb-b699-58bb6075c22e": {
+      "author": "Codex",
+      "change_id": "545c163d-969c-4eeb-b699-58bb6075c22e",
+      "created_at": "2026-12-23T23:57:16.636904751+00:00",
+      "description": "Typing counted two syntax nodes per explicit type argument even though the interpreter passes neither. Keep the constructor class offset, discard type metadata when calculating positions and reapply it only to raw syntax. For direct function calls, populate skipped optional slots using their instantiated types. Calls through members and function values with gaps still need separate handling.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "d3793e7524400d6d644d76c9773a82db6de236b6"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Count runtime arguments when placing a trailing callback",
+      "updated_at": "2026-12-23T23:57:16.636904751+00:00"
+    },
     "547e54b5-ab75-4fee-a0dd-7d9d369980c7": {
       "author": "Codex",
       "change_id": "547e54b5-ab75-4fee-a0dd-7d9d369980c7",
@@ -19730,6 +19822,20 @@
       "status": "completed",
       "title": "Ask BEAM to inline private two-argument list constructors",
       "updated_at": "2026-12-20T08:58:45.024742635+00:00"
+    },
+    "6f447f6e-8613-4569-b49c-a9917a75f322": {
+      "author": "Codex",
+      "change_id": "6f447f6e-8613-4569-b49c-a9917a75f322",
+      "created_at": "2026-12-24T00:00:25.059015425+00:00",
+      "description": "The final locked conformance runner passed 11 unit and 10 functional tests, including 91 interpreter matches, two host-specific cases and one IR case. No network cases were deferred.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "d3793e7524400d6d644d76c9773a82db6de236b6"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "All 94 shared expectations hold after the generic trailing callback fix",
+      "updated_at": "2026-12-24T00:00:25.930060513+00:00"
     },
     "6f7d3104-bc28-4362-8149-b6002ae70947": {
       "author": "Codex",
@@ -27447,6 +27553,20 @@
       "status": "pending",
       "title": "Validate only the negotiated representation before serving a catalog GET or HEAD",
       "updated_at": "2026-12-20T22:47:34.681113926+00:00"
+    },
+    "e609ca35-b52b-45e7-ab73-5663dbc1acc2": {
+      "author": "Codex",
+      "change_id": "e609ca35-b52b-45e7-ab73-5663dbc1acc2",
+      "created_at": "2026-12-23T23:54:32.513539862+00:00",
+      "description": "The ETS adapter passes the hook explicitly. The compiler permits a default only for the checked zero-argument timestamp slot. A stateful hook test observed zero touches on misses and one on a hit. Required-hook manifests still compile. 201 tests per backend, 217 comparisons, 438 host and 230 native tests passed. Reference and both generated profiles passed 565 tests and 76 doctests each.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "a7326a4874aeebb2a25f384a7dafcc4b1ea28ba9"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "ETS timestamp callbacks are optional for read-only callers",
+      "updated_at": "2026-12-23T23:54:33.306614558+00:00"
     },
     "e63221d3-0bcf-4858-8934-2e90195a7e2f": {
       "author": "Codex",

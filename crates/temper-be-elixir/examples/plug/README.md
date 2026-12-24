@@ -259,7 +259,7 @@ It checks SHA-256 digests of nine Hex archives, Rebar3 and the upstream
 source archive, runs a [registry check](#signed-hex-registry),
 compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
-loads the compiled middleware application and runs its 200 generated tests
+loads the compiled middleware application and runs its 201 generated tests
 plus five [connected order client checks](order_client_cases.exs),
 eight [response delivery checks](order_delivery_cases.exs),
 two [idempotency key checks](key_policy_cases.exs),
@@ -5973,7 +5973,10 @@ before passing opaque host values into generated code.
 
 * `ets_store` implements Plug.Session.Store. The [Temper code](src/ets.temper)
   limits reservation to 100 attempts and refreshes the read timestamp only
-  for a hit. The [binding](../../src/ets_store.ex) uses OTP random bytes,
+  for a hit. The [timestamp hook](../../README.md#supplying-an-optional-callback)
+  defaults to a no-op for read-only callers. The Plug adapter always
+  passes a zero-argument function to update the timestamp on a hit.
+  The [binding](../../src/ets_store.ex) uses OTP random bytes,
   Base64 and atomic `:ets.insert_new/2` for new records. The caller owns
   the table. Local tests force collisions, check the exact retry limit and
   exercise 32 concurrent writes. The upstream runner checks BEAM imports
