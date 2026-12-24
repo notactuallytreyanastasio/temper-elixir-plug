@@ -69,3 +69,38 @@ test("session overrides and absent keys can both return null with different pres
   assert(after.value == "default");
   assert(sessionEntry<String?>(stored, "theme", null).value == "dark");
 }
+
+let sessionPreference<T>(
+  values: Map<String, T>, useOverride: Boolean, initial: T,
+): Pair<Boolean, T> {
+  var selected = initial;
+  let complete = do {
+    if (useOverride) {
+      selected = values["override"];
+    } else {
+      selected = values["stored"];
+    }
+    values["confirmed"];
+    true
+  } orelse false;
+  new Pair(complete, selected)
+}
+test("a failed confirmation keeps the selected session preference") {
+  let stored = new Map<String, String?>([new Pair<String, String?>("stored", "blue")]);
+  let overrides = new Map<String, String?>([new Pair<String, String?>("override", null)]);
+  let read(): Pair<Int, Map<String, String?>> { new Pair(7, stored) }
+  let loaded = loadSession<Int, String?>(true, read, 0, overrides);
+  let first = sessionPreference<String?>(loaded.value, true, "base");
+  assert(!first.key);
+  assert(first.value == null);
+  let second = sessionPreference<String?>(loaded.value, false, "base");
+  assert(!second.key);
+  assert(second.value == "blue");
+  let missing = sessionPreference<String?>(stored, true, "base");
+  assert(!missing.key);
+  assert(missing.value == "base");
+  let confirmed = setEntry<String, String?>(loaded.value, "confirmed", "yes");
+  let last = sessionPreference<String?>(confirmed, false, "base");
+  assert(last.key);
+  assert(last.value == "blue");
+}
