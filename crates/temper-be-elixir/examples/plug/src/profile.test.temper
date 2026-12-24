@@ -96,3 +96,34 @@ test("profile recovery preserves only completed reads") {
   }
   assert(errors == 2);
 }
+
+let readRevisions(inputs: List<String>, initial: Int64): Pair<Int, Int64> {
+  var accepted = 0;
+  var revision = initial;
+  let count = do {
+    while (accepted < inputs.length) {
+      revision = profileRevision(inputs[accepted]);
+      accepted = accepted + 1;
+    }
+    accepted
+  } orelse accepted;
+  new Pair(count, revision)
+}
+
+test("batch revision reads stop at the first invalid profile") {
+  let empty = readRevisions([], 7i64);
+  assert(empty.key == 0);
+  assert(empty.value == 7i64);
+  let first = readRevisions(['{}', '{"revision":5}'], 7i64);
+  assert(first.key == 0);
+  assert(first.value == 7i64);
+  let partial = readRevisions([
+    '{"revision":1}', '{"revision":9007199254740993}',
+    '{"revision":"bad"}', '{"revision":4}',
+  ], 0i64);
+  assert(partial.key == 2);
+  assert(partial.value == 9007199254740993i64);
+  let complete = readRevisions(['{"revision":0}', '{"revision":2}'], 5i64);
+  assert(complete.key == 2);
+  assert(complete.value == 2i64);
+}
