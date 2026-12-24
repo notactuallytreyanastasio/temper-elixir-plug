@@ -1,0 +1,16 @@
+test("query length accepts the exact limit without formatting") {
+  let exceeds: fn (Int, Int): Boolean = fn (size: Int, limit: Int): Boolean { size > limit };
+  let never: fn (Int): String = fn (number: Int): String { panic() };
+  assert(queryLengthError<Int>(0, 0, exceeds, never) == null);
+  assert(queryLengthError<Int>(64, 64, exceeds, never) == null);
+  assert(queryLengthError<Int>(1, 64, exceeds, never) == null);
+}
+
+test("query length reports limit before actual size") {
+  let exceeds: fn (Int, Int): Boolean = fn (size: Int, limit: Int): Boolean { size > limit };
+  let render: fn (Int): String = fn (number: Int): String { "${number}" };
+  assert(queryLengthError<Int>(65, 64, exceeds, render) ==
+    "maximum query string length is 64, got a query with 65 bytes");
+  assert(queryLengthError<Int>(0, -1, exceeds, render) ==
+    "maximum query string length is -1, got a query with 0 bytes");
+}

@@ -137,3 +137,12 @@ export let queryInsert<D, G, V>(
   let leaf = queryGroups<Pair<D, G>>(root, segments, initial, bytes, visit);
   record(leaf.key.key, leaf.key.value, leaf.value, value)
 }
+
+// Keep byte counts opaque so the adapter can compare arbitrary host limits.
+// Render only on rejection, before the decoder inspects the query.
+export let queryLengthError<T>(
+  size: T, limit: T, exceeds: fn (T, T): Boolean, render: fn (T): String,
+): String? {
+  if (!exceeds(size, limit)) { return null; }
+  "maximum query string length is ${render(limit)}, got a query with ${render(size)} bytes"
+}

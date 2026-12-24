@@ -1047,6 +1047,7 @@ defmodule Upstream do
           &match?({Plug.Conn, op, _} when op in [:read_part_headers, :read_part_body], &1)
         )
 
+      true = {Temper.Middleware, :query_length_error, 4} in imports
       true = {Temper.Middleware, :query_params, 2} in imports
       true = {Temper.Plug.Conn.Query, :decode, 4} in imports
       false = {Plug.Conn.Query, :decode, 4} in imports

@@ -2523,6 +2523,31 @@ defmodule PlugParityTest do
     end
   end
 
+  test "query limits preserve host comparisons and reject before decoding" do
+    for {raw, limit} <- [
+          {"a=b", 2.5},
+          {"a=b", 3.0},
+          {"a=b", nil},
+          {"a=b", :infinity},
+          {"a=b", 10_000_000_000_000_000_000},
+          {"", -10_000_000_000_000_000_000},
+          {"x=%FF", 4},
+          {"x=%FF", 5}
+        ] do
+      input = %{conn(:get, "/") | query_string: raw}
+
+      fetch = fn api ->
+        try do
+          api.fetch_query_params(input, length: limit)
+        rescue
+          error in Plug.Conn.InvalidQueryError -> {error.plug_status, error.message}
+        end
+      end
+
+      assert fetch.(Temper.Plug.Conn) === fetch.(Plug.Conn)
+    end
+  end
+
   test "query params preserve existing values and cached fetch ignores even invalid options" do
     for existing <- [
           %{},

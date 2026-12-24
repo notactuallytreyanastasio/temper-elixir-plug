@@ -185,6 +185,7 @@
   },
   {
     "kind": "fetch_query", "module": "Temper.Plug.Conn", "function": "queryParams",
+    "length_error": "queryLengthError",
     "query_module": "Temper.Plug.Conn.Query"
   },
   {
