@@ -6,6 +6,16 @@ and opt-in OTP actors. The integration tests compare what clients observe
 across upstream Plug 1.18.1 and the generated library, including response
 bodies, headers, failed writes and concurrent requests.
 
+**[Browse the Plug port in Temper](crates/temper-be-elixir/examples/plug/src)**
+or [build the replacement Mix package](crates/temper-be-elixir/examples/plug/README.md#replacement-package).
+Start with [middleware pipelines](crates/temper-be-elixir/examples/plug/src/callbacks.temper),
+[request bodies](crates/temper-be-elixir/examples/plug/src/body.temper) or
+[sessions](crates/temper-be-elixir/examples/plug/src/sessions.temper).
+The [bindings manifest](crates/temper-be-elixir/examples/plug/src/elixir.bindings.json)
+connects these functions to Elixir. Some adapters still use handwritten
+templates in the [compiler backend](crates/temper-be-elixir/src).
+The build generates the Elixir package locally.
+
 * [Elixir backend and examples](crates/temper-be-elixir/README.md)
 * [Plug integration tests](crates/temper-be-elixir/examples/plug/README.md)
 * [Verified coverage and remaining work](crates/temper-be-elixir/ROADMAP.md)
