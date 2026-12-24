@@ -9723,6 +9723,135 @@ test("earlier and later reads straddle a single write") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_value_blocks_commit_only_completed_assignments() {
+    let source = r#"
+export let progress(a: Int, b: Int): Int {
+  var count = 1;
+  let result = do {
+    count = 12 / a;
+    24 / b
+  } orelse count;
+  result * 10 + count
+}
+test("only successful writes reach the fallback") {
+  assert(progress(0, 0) == 11);
+  assert(progress(2, 0) == 66);
+  assert(progress(2, 3) == 86);
+}
+
+let read(log: StringBuilder, text: String, divisor: Int): Int throws Bubble {
+  log.append(text);
+  12 / divisor
+}
+export let many(log: StringBuilder, a: Int, b: Int, c: Int): Int {
+  var n = 1;
+  var m = 2;
+  let value = do {
+    n = n + 1;
+    let base = read(log, "a", a);
+    n = n + base;
+    log.append("!");
+    m = read(log, "b", b);
+    n = n + m;
+    read(log, "c", c)
+  } orelse do {
+    log.append("x");
+    n = n + 1;
+    0
+  };
+  n * 100 + m * 10 + value
+}
+test("a failure stops all later reads and runs the fallback once") {
+  let log = new StringBuilder();
+  assert(many(log, 0, 0, 0) == 320);
+  assert(many(log, 3, 0, 0) == 720);
+  assert(many(log, 3, 4, 0) == 1030);
+  assert(many(log, 3, 4, 6) == 932);
+  assert(log.toString() == "axa!bxa!bcxa!bc");
+}
+
+let maybe(mode: Int): String? throws Bubble {
+  if (mode == 0) { bubble() } else if (mode == 1) { null } else { "ok" }
+}
+export let names(a: Int, b: Int): String {
+  var saved: String? = "seed";
+  let text = do {
+    saved = maybe(a);
+    maybe(b)
+  } orelse saved;
+  "${saved}/${text}"
+}
+test("successful null assignment survives the next failure") {
+  assert(names(0, 2) == "seed/seed");
+  assert(names(1, 0) == "null/null");
+  assert(names(2, 0) == "ok/ok");
+  assert(names(1, 2) == "null/ok");
+}
+export let again(): Int {
+  var count = 0;
+  var last = 0;
+  while (do {
+    count = count + 1;
+    last = 12 / (3 - count);
+    last > 0
+  } orelse false) {}
+  count * 100 + last
+}
+test("a failed loop test keeps the previous iteration's binding") {
+  assert(again() == 312);
+}
+
+let resolve(a: Int, b: Int): Int throws Bubble {
+  var n = 3;
+  let result = do {
+    n = 18 / a;
+    n = n / b;
+    n
+  } orelse (10 / b);
+  result * 100 + n
+}
+test("a failed fallback bubbles to its caller") {
+  assert((resolve(0, 2) orelse -1) == 503);
+  assert((resolve(2, 0) orelse -1) == -1);
+  assert((resolve(2, 3) orelse -1) == 303);
+}
+let pack(x: Int, y: Int, z: Int): Int { x * 100 + y * 10 + z }
+export let ordered(a: Int, b: Int): Int {
+  var n = 2;
+  pack(n, (do {
+    n = 12 / a;
+    n = 6 / b;
+    n
+  } orelse n), n)
+}
+test("arguments before and after a recovered expression see different bindings") {
+  assert(ordered(0, 0) == 222);
+  assert(ordered(3, 0) == 244);
+  assert(ordered(3, 2) == 233);
+}
+"#;
+    with_library(
+        "elixir-protected-writes",
+        &[("expressions.temper", source)],
+        |dir| {
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            let text =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+            assert!(text.contains("def progress(a, b) do"), "{text}");
+            assert!(text.contains("def ordered(a, b) do"), "{text}");
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let (code, out, err) =
+                    tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                assert_eq!(code, 0, "{out}{err}");
+                assert!(out.ends_with("Tests passed: 12 of 12\n"), "{out}{err}");
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_value_blocks_distinguish_null_from_failure() {
     let source = r#"
 let read(mode: Int): String? throws Bubble {

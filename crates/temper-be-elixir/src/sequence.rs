@@ -20,6 +20,7 @@ enum Step {
         body: NodeId,
         fallback: NodeId,
         missed: Vec<Step>,
+        end: Option<usize>,
     },
     Statement(NodeId),
     Replace(NodeId, NodeId),
@@ -73,6 +74,154 @@ pub fn success_member(p: &Program, member: DeclId) -> bool {
         && p.name(d.owner) == SUCCESS
 }
 
+fn recoverable(p: &Program, ty: TypeId) -> bool {
+    p.types.contains(ty)
+        && (plain_success(ty)
+            || matches!(
+                p.types.get(ty),
+                temper_tmpl::TypeData::Nullable(_) | temper_tmpl::TypeData::Nominal { .. }
+            ))
+}
+
+// Stop at the last ordinary write. Later expressions can share the
+// original catch. Never split a declaration from uses in a later stage.
+fn stages(p: &Program, body: NodeId, start: usize) -> Option<usize> {
+    use Node::*;
+    let n = &p.nodes;
+    let BlockValue { stmts, .. } = n.get(body) else {
+        return None;
+    };
+    let rest = &n.list(stmts)[start..];
+    let end = rest
+        .iter()
+        .rposition(|&s| matches!(n.get(s), Assign { .. }))?
+        + 1;
+    for &s in &rest[..end] {
+        match n.get(s) {
+            Let { init: Some(v), .. } | Assign { value: v, .. } if recoverable(p, n.ty(v)) => {}
+            ExprStatement { .. } | SetField { .. } => {}
+            _ => return None,
+        }
+    }
+    Some(end)
+}
+
+struct Attempt {
+    expr: NodeId,
+    local: DeclId,
+    ty: TypeId,
+    field: Option<DeclId>,
+}
+
+impl Attempt {
+    fn new(b: &mut Builder, owner: DeclId, body: NodeId, name: &'static str) -> Self {
+        let (value, field) = success_value(b, owner, body, b.program().nodes.ty(body));
+        let ty = b.nullable(b.program().nodes.ty(value));
+        let local = b.declare_made(DeclKind::Local, &[name], owner, ty);
+        let success = b.as_nullable(value);
+        let expr = if crate::cse::total(b.program(), body) {
+            success
+        } else {
+            let failure = b.null(ty);
+            b.or_else(ty, success, failure)
+        };
+        Self {
+            expr,
+            local,
+            ty,
+            field,
+        }
+    }
+
+    fn split(&self, b: &mut Builder) -> (NodeId, NodeId) {
+        let test = b.local(self.local);
+        let cond = b.is_null(test);
+        let read = b.local(self.local);
+        let accepted = b.non_null(read);
+        let value = match self.field {
+            Some(field) => b.get_field(field, accepted),
+            None => accepted,
+        };
+        (cond, value)
+    }
+}
+
+// Each successful stage commits its binding before entering the next.
+// All misses write the same sentinel and converge on one lazy fallback.
+fn protected(
+    b: &mut Builder,
+    owner: DeclId,
+    body: NodeId,
+    end: Option<usize>,
+    out: &mut Vec<NodeId>,
+    joins: &mut HashSet<DeclId>,
+) -> Attempt {
+    use Node::*;
+    let Some(end) = end else {
+        let result = Attempt::new(b, owner, body, "attempt");
+        out.push(b.let_stmt(result.local, Some(result.expr)));
+        return result;
+    };
+    let n = &b.program().nodes;
+    let BlockValue { stmts, value } = n.get(body) else {
+        unreachable!()
+    };
+    let stmts = n.list(stmts).to_vec();
+    let tail = if end == stmts.len() && n.ty(body) == n.ty(value) {
+        value
+    } else {
+        b.block_value(n.ty(body), &stmts[end..], value)
+    };
+    let result = Attempt::new(b, owner, tail, "attempt");
+    joins.insert(result.local);
+    out.push(b.let_stmt(result.local, None));
+    let mut frames = Vec::new();
+    let mut lines = Vec::new();
+    let mut start = 0;
+    for (i, &stmt) in stmts[..end].iter().enumerate() {
+        let n = &b.program().nodes;
+        let (local, rhs, declare) = match n.get(stmt) {
+            Let {
+                local,
+                init: Some(v),
+            } => (local, v, true),
+            Assign { local, value } => (local, value, false),
+            _ => continue,
+        };
+        let prefix = &stmts[start..i];
+        start = i + 1;
+        if prefix.is_empty() && crate::cse::total(b.program(), rhs) {
+            lines.push(stmt);
+            continue;
+        }
+        let input = if prefix.is_empty() {
+            rhs
+        } else {
+            b.block_value(n.ty(rhs), prefix, rhs)
+        };
+        let step = Attempt::new(b, owner, input, "step");
+        lines.push(b.let_stmt(step.local, Some(step.expr)));
+        let (cond, accepted) = step.split(b);
+        frames.push((lines, cond));
+        lines = vec![if declare {
+            b.let_stmt(local, Some(accepted))
+        } else {
+            b.assign(local, accepted)
+        }];
+    }
+    lines.push(b.assign(result.local, result.expr));
+    for (mut before, cond) in frames.into_iter().rev() {
+        let nil = b.null(result.ty);
+        let miss = b.assign(result.local, nil);
+        let failed = b.block(&[miss]);
+        let success = b.block(&lines);
+        before.push(b.if_stmt(cond, failed, Some(success)));
+        lines = before;
+    }
+    out.extend(lines);
+    result
+}
+
 // Plan right to left so each operand knows whether another update follows.
 // Reverse the plan at emission. Never cross a lazy arm, closure or loop test.
 fn plan(p: &Program, id: NodeId, owner: DeclId, steps: &mut Vec<Step>) {
@@ -119,27 +268,23 @@ fn plan(p: &Program, id: NodeId, owner: DeclId, steps: &mut Vec<Step>) {
         OrElse { body, fallback } => {
             // Keep fallback writes outside the catch, on the miss path only.
             let ty = n.ty(id);
-            if n.ty(body) == ty
-                && p.types.contains(ty)
-                && (plain_success(ty)
-                    || matches!(
-                        p.types.get(ty),
-                        temper_tmpl::TypeData::Nullable(_) | temper_tmpl::TypeData::Nominal { .. }
-                    ))
-            {
+            let prefix = recovery_prefix(p, body);
+            if n.ty(body) == ty && recoverable(p, ty) {
+                let end = stages(p, body, prefix.unwrap_or(0));
                 let mut missed = Vec::new();
                 plan(p, fallback, owner, &mut missed);
-                if !missed.is_empty() {
+                if end.is_some() || !missed.is_empty() {
                     steps.push(Step::Recover {
                         expr: id,
                         owner,
                         body,
                         fallback,
                         missed,
+                        end,
                     });
                 }
             }
-            if let Some(end) = recovery_prefix(p, body) {
+            if let Some(end) = prefix {
                 steps.push(Step::RecoveryPrefix(body, end));
             }
         }
@@ -262,26 +407,14 @@ fn emit(
                 body,
                 fallback,
                 missed,
+                end,
             } => {
                 let ty = b.program().nodes.ty(expr);
-                let (value, field) = success_value(b, owner, body, ty);
-                let nullable = b.nullable(b.program().nodes.ty(value));
-                let attempt = b.declare_made(DeclKind::Local, &["attempt"], owner, nullable);
-                let success = b.as_nullable(value);
-                let failure = b.null(nullable);
-                let protected = b.or_else(nullable, success, failure);
-                out.push(b.let_stmt(attempt, Some(protected)));
+                let attempt = protected(b, owner, body, end, out, joins);
                 let result = b.declare_made(DeclKind::Local, &["recovered"], owner, ty);
                 joins.insert(result);
                 out.push(b.let_stmt(result, None));
-                let test = b.local(attempt);
-                let cond = b.is_null(test);
-                let read = b.local(attempt);
-                let accepted = b.non_null(read);
-                let accepted = match field {
-                    Some(field) => b.get_field(field, accepted),
-                    None => accepted,
-                };
+                let (cond, accepted) = attempt.split(b);
                 let arms = [(fallback, missed), (accepted, Vec::new())];
                 out.push(select(b, result, cond, arms, joins));
                 let read = b.local(result);
