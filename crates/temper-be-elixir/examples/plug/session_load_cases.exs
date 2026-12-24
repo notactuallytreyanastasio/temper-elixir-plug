@@ -33,6 +33,41 @@ defmodule Consumer.SessionLoadTest do
   @private %{"shared" => nil, "nested" => %{"new" => 2}, "flag" => false}
   @large Map.merge(@private, Map.new(1..40, &{"item#{&1}", &1}))
 
+  test "absent, completed and invalid fetch entries remain distinct" do
+    for {client, api, _} <- [@reference, @generated] do
+      conn = client.conn(:get, "/") |> api.put_req_header("cookie", "sid=abc")
+
+      assert_raise ArgumentError, "cannot fetch session without a configured session plug", fn ->
+        api.fetch_session(conn)
+      end
+
+      done = api.put_private(conn, :plug_session_fetch, :done)
+      assert api.fetch_session(done) === done
+
+      for invalid <- [nil, false, :error] do
+        pending = api.put_private(conn, :plug_session_fetch, invalid)
+        error = assert_raise BadFunctionError, fn -> api.fetch_session(pending) end
+        assert error.term === invalid
+      end
+    end
+  end
+
+  test "a custom fetch sees decoded cookies exactly once and can throw" do
+    for {client, api, _} <- [@reference, @generated] do
+      conn = client.conn(:get, "/") |> api.put_req_header("cookie", "sid=abc")
+
+      callback = fn ready ->
+        send(self(), {:decoded, ready.req_cookies})
+        throw(:unavailable)
+      end
+
+      pending = api.put_private(conn, :plug_session_fetch, callback)
+      assert catch_throw(api.fetch_session(pending)) == :unavailable
+      assert_received {:decoded, %{"sid" => "abc"}}
+      refute_received {:decoded, _}
+    end
+  end
+
   defp setup_conn({client, api, session}, cookie, overrides) do
     config = session.init(key: "sid", store: Consumer.SessionStore, stored: @stored)
     conn = client.conn(:get, "/account")
