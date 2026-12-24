@@ -259,7 +259,7 @@ It checks SHA-256 digests of nine Hex archives, Rebar3 and the upstream
 source archive, runs a [registry check](#signed-hex-registry),
 compiles five Mix consumers with local path dependencies,
 then runs local comparisons and four upstream variants. The default consumer
-loads the compiled middleware application and runs its 203 generated tests
+loads the compiled middleware application and runs its 204 generated tests
 plus five [connected order client checks](order_client_cases.exs),
 eight [response delivery checks](order_delivery_cases.exs),
 two [idempotency key checks](key_policy_cases.exs),
@@ -292,6 +292,7 @@ three [body relay checks](relay_pipeline_cases.exs),
 six [session load checks](session_load_cases.exs),
 two [cookie store checks](cookie_store_cases.exs),
 six [session commit checks](session_commit_cases.exs),
+three [ETS store checks](ets_store_cases.exs),
 one [compiled session pipeline check](session_pipeline_cases.exs),
 three [overlapping session checks](session_overlap_cases.exs),
 three [session upgrade checks](session_handoff_cases.exs),
@@ -313,11 +314,11 @@ reads, streamed uploads, worker and application restarts, form decoding with pat
 session round trip using generated request, cookie and session helpers. The reference VM sees only dependency BEAMs.
 
 The native consumer compiles a separate Mix dependency with Plug's test
-status overrides for 418 and 998. Its 237 tests include the same five order client checks, eight response delivery checks, two idempotency key checks,
+status overrides for 418 and 998. Its 240 tests include the same five order client checks, eight response delivery checks, two idempotency key checks,
 three order search checks, four order form checks, one order submission check, eight order state checks, two generated conditional order tests, four generated chunk sequencing tests, two generated response counter tests, one generated job transition test, four attachment lifecycle checks, nine job actor checks, nine TLS and credential checks, two request pipeline checks,
 six custom parser checks,
 nine multipart pipeline checks,
-four route pipeline checks, five catalog checks, two saved search checks, five mounted application checks, fourteen static file checks, three form workflows, three correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, six session load checks, two cookie store checks, six session commit checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
+four route pipeline checks, five catalog checks, two saved search checks, five mounted application checks, fourteen static file checks, three form workflows, three correlation checks, nine error pipeline checks, six lazy stream checks, three iodata checks, three body relay checks, six session load checks, two cookie store checks, six session commit checks, three ETS store checks, one compiled session pipeline check, three overlapping session checks, three session upgrade checks, six cart workflows, three Cowboy checks, five router checks,
 two MIME checks, sixteen multipart checks, seventeen CSRF checks, twenty-two Debugger checks, six connection cases, consolidated exception and Inspect dispatch and
 a negative type check. Elixir 1.18.3 diagnoses a host struct passed to
 `Temper.Plug.Conn.assign/3`. The test compiles that one invalid call inside
@@ -2544,6 +2545,37 @@ notification. Four more cases cover a raised exception, a thrown term,
 a malformed tuple and invalid session data. Each retries the original
 connection with a working cookie.
 
+### Reserving and replacing ETS records
+
+The [Temper write policy](src/ets.temper) accepts an opaque identifier.
+Only a missing identifier requests a new one. Existing identifiers include
+`false`, zero, empty binaries and references. The generated Elixir returns
+the identifier after the replacement succeeds.
+
+```elixir
+def save_record(id, reserve, replace) do
+  if is_nil(id) do
+    reserve.()
+  else
+    replace.(id)
+    id
+  end
+end
+```
+
+The [ETS tests](ets_store_cases.exs) force collisions without changing
+the random generator. The table uses the second element of each row as
+its key, so every candidate with the same payload conflicts with the
+existing row. After 100 attempts, `catch` sees `:error, :function_clause`
+and the occupied row is intact. The adapter supplies the arguments of
+Plug 1.18.1's failing `put_new/3` call. A separate counter test checks
+the retry limit in Temper.
+
+A second process can read a protected table. A miss returns an empty
+session. A hit tries to update the timestamp and raises `ArgumentError`.
+The test checks that this failure and rejected writes leave the original
+row unchanged.
+
 ### Session commit failures
 
 `Plug.Session.call/2` matches the store, store configuration and cookie key
@@ -4031,7 +4063,7 @@ default to `true` when Plug's configuration is absent.
 | Plug.Conn session operations | resolveSession, getEntry, setEntry, removeEntry, storeSession, sessionAction | Normalize keys, fetch once, check connection state and retain opaque values |
 | Plug.Session.Store.get/1 | resolveStore | Convert configuration atoms to names and expand shorthand under Plug.Session |
 | Plug.Session.COOKIE | readStoredCookie, writeStoredCookie | Authenticate profiles in order, serialize terms and call Plug.Crypto |
-| Plug.Session.ETS | reserveRecord, loadRecord | Native ETS, timestamps and random session IDs |
+| Plug.Session.ETS | reserveRecord, loadRecord, saveRecord | Native ETS, timestamps and random session IDs |
 | Plug.Session.init/1 and call/2 | getEntry, loadSession, commitSession | Resolve the store, supply native callbacks and register the commit at fetch time |
 | Plug.Conn.fetch_cookies/1,2 and get_cookies/1, get_resp_cookies/1 | requestCookies, responseCookies, resolveCookies, readCookieValues | Project headers and response metadata, check fetch state and call Plug.Crypto |
 | Plug.Conn.Cookies.decode/1 | decodeCookies | Accept a binary and return a native map |
@@ -6075,11 +6107,14 @@ before passing opaque host values into generated code.
   for a hit. The [timestamp hook](../../README.md#supplying-an-optional-callback)
   defaults to a no-op for read-only callers. The Plug adapter always
   passes a zero-argument function to update the timestamp on a hit.
+  The optional [`save` function](#reserving-and-replacing-ets-records)
+  receives a nullable identifier and lazy reservation and replacement
+  callbacks. Older manifests retain a local dispatch function.
   The [binding](../../src/ets_store.ex) uses OTP random bytes,
   Base64 and atomic `:ets.insert_new/2` for new records. The caller owns
   the table. Local tests force collisions, check the exact retry limit and
   exercise 32 concurrent writes. The upstream runner checks BEAM imports
-  for both portable functions and excludes calls to Plug.Session.ETS.
+  for all three portable functions and excludes calls to Plug.Session.ETS.
 
 * `cookie_store` implements Plug.Session.Store. The [Temper policy](src/store.temper)
   tries the current profile before any configured rotation profiles.

@@ -2680,6 +2680,16 @@
       "to_change_id": "9e6ae8ba-6265-4915-8067-5d5a80a643a2",
       "weight": 1.0
     },
+    "37e0e3e300de072fd708": {
+      "author": "Codex",
+      "created_at": "2026-12-24T00:34:35.339932669+00:00",
+      "edge_id": "37e0e3e300de072fd708",
+      "edge_type": "leads_to",
+      "from_change_id": "bb593163-7cff-409f-b9c9-1d79929d337e",
+      "rationale": "Verify the storage effects reached by session commits",
+      "to_change_id": "6e4c0a9c-7725-427f-be94-31ac92a4b2d1",
+      "weight": 1.0
+    },
     "382727d40b1c0efe41bc": {
       "author": "Codex",
       "created_at": "2026-12-20T01:53:36.599347083+00:00",
@@ -9860,6 +9870,16 @@
       "to_change_id": "ef5d8702-fe72-4c87-8577-9be223bfb49a",
       "weight": 1.0
     },
+    "ca1ee33f8a83e8e68721": {
+      "author": "Codex",
+      "created_at": "2026-12-24T00:37:23.061994342+00:00",
+      "edge_id": "ca1ee33f8a83e8e68721",
+      "edge_type": "leads_to",
+      "from_change_id": "6e4c0a9c-7725-427f-be94-31ac92a4b2d1",
+      "rationale": "Verify effects, raw catch reason and normalized exception against Plug",
+      "to_change_id": "2789fae7-5d50-4533-8646-79359117b687",
+      "weight": 1.0
+    },
     "ca6a8cb8aa3cbbde5483": {
       "author": "Codex",
       "created_at": "2026-12-20T02:34:15.924773451+00:00",
@@ -15098,6 +15118,20 @@
       "title": "Lower immutable list operations to native Elixir callbacks",
       "updated_at": "2026-12-19T23:27:53.737783159+00:00"
     },
+    "2789fae7-5d50-4533-8646-79359117b687": {
+      "author": "Codex",
+      "change_id": "2789fae7-5d50-4533-8646-79359117b687",
+      "created_at": "2026-12-24T00:37:22.862064618+00:00",
+      "description": "One of three real ETS comparisons failed before the fix. All three passed on generated host, native and legacy profiles. Passed 204 tests per backend, 217 direct comparisons, 451 host and 240 native Mix tests. Reference, host and native each passed 565 upstream tests and 76 doctests. Checked all three policy imports, CLI rejection cases, formatting and Clippy. The error argument 100 follows pinned Plug and needs review when upgrading the retry policy.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "634f10cbb80e8bc658c949713c233ee62f57afa5"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "ETS store parity verified for protected tables, opaque keys and exhausted reservations",
+      "updated_at": "2026-12-24T00:37:23.255483067+00:00"
+    },
     "27c49097-fcd7-42f8-a5d9-b6b03a812f03": {
       "author": "Codex",
       "change_id": "27c49097-fcd7-42f8-a5d9-b6b03a812f03",
@@ -19932,6 +19966,20 @@
       "status": "pending",
       "title": "Keep participating capture keys beside the native group map",
       "updated_at": "2026-12-20T22:09:32.143901814+00:00"
+    },
+    "6e4c0a9c-7725-427f-be94-31ac92a4b2d1": {
+      "author": "Codex",
+      "change_id": "6e4c0a9c-7725-427f-be94-31ac92a4b2d1",
+      "created_at": "2026-12-24T00:34:35.064292678+00:00",
+      "description": "Only nil allocates an identifier. Passing a false, zero or opaque key invokes replacement exactly once. A keypos-2 ETS table forced every fresh candidate to collide. The old adapter raised a constructed exception struct, whereas Plug reports raw :function_clause. Use a private put_new/3 error boundary with the Plug 1.18.1 exhaustion arguments. Temper controls retries and ETS retains atomic insert_new and timestamp updates.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "c97e66b47ba746d13feb2834c906b930d0a9bf14"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Use a nullable identifier for ETS writes and preserve OTP failure semantics",
+      "updated_at": "2026-12-24T00:34:35.064292678+00:00"
     },
     "6f09af26-ca43-4ffe-bc76-7400ae69abbd": {
       "author": "Codex",
