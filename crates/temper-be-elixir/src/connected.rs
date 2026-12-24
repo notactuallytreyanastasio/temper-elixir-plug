@@ -1,6 +1,10 @@
 //! Remove selected reference bodies before analysis. A host callback can
 //! have completely different dependencies and effects from its fallback.
+use std::collections::HashMap;
 use temper_tmpl::{Builder, DeclId, DeclKind, Module, Node, Program, TypeId, host};
+
+// No entry means no evidence. None records conflicting host types.
+pub(crate) type HostTypes = HashMap<TypeId, Option<String>>;
 
 pub fn lower(p: &Program) -> Option<Program> {
     let mut replacements = vec![];
@@ -178,61 +182,97 @@ impl crate::translate::Generator<'_> {
         Ok(self.connected_spec(decl, name, None).unwrap_or_default())
     }
 
-    // Only propagate exact type arguments at calls to explicitly mapped
-    // host functions. A differently named caller parameter can occupy any slot.
-    pub(super) fn connected_caller_spec(
-        &self,
-        decl: DeclId,
-        body: temper_tmpl::NodeId,
-    ) -> Option<String> {
+    // Link callee type parameters to the caller parameters actually supplied
+    // at each call. Each parameter can acquire a type and then a conflict at
+    // most once, so recursive cycles settle without relying on source order.
+    fn infer_host_types(&self) -> HostTypes {
+        let p = self.p;
+        let mut callers: HashMap<TypeId, Vec<TypeId>> = HashMap::new();
+        let mut pending = Vec::new();
+        for module in &p.modules {
+            for item in module.all_items() {
+                match p.nodes.get(item) {
+                    Node::BodilessFunction { decl, .. } if host::is_user_connected(p, decl) => {
+                        let path = format!("{}/{}.types.json", directory(module), p.name(decl));
+                        if let Some(file) = p.host.files.iter().find(|file| file.path == path)
+                            && let Ok(bindings) = self.mapped_inputs(decl, &path, &file.text)
+                        {
+                            pending.extend(bindings.into_iter().map(|(ty, name)| (ty, Some(name))));
+                        }
+                    }
+                    Node::Class { decl, members }
+                        if host::uses_host(p, decl, &[crate::BACKEND.name]) =>
+                    {
+                        let members = p.nodes.list(members);
+                        let mutable = self.has_mutable_field(members);
+                        if let Ok(Some((ty, name))) =
+                            self.connected_wrapper(module, decl, mutable, members)
+                        {
+                            pending.push((ty, Some(name)));
+                        }
+                    }
+                    Node::Function { decl, body, .. } if !p.decls.type_params(decl).is_empty() => {
+                        temper_tmpl::analysis::walk(p, body, &mut |node| {
+                            let (callee, args) = match p.nodes.get(node) {
+                                Node::CallFunction {
+                                    callee, type_args, ..
+                                } => (callee, type_args),
+                                Node::New {
+                                    ctor, type_args, ..
+                                } => (p.decls.get(ctor).owner, type_args),
+                                _ => return,
+                            };
+                            let formal = p.decls.type_params(callee);
+                            let actual = p.types.args_of(args);
+                            if formal.len() != actual.len() {
+                                return;
+                            }
+                            for (&param, &ty) in formal.iter().zip(actual) {
+                                if p.decls
+                                    .type_params(decl)
+                                    .iter()
+                                    .any(|&d| p.decls.get(d).ty == ty)
+                                {
+                                    callers.entry(p.decls.get(param).ty).or_default().push(ty);
+                                }
+                            }
+                        });
+                    }
+                    _ => {}
+                }
+            }
+        }
+        let mut resolved = HostTypes::new();
+        while let Some((ty, mut target)) = pending.pop() {
+            if let Some(previous) = resolved.get(&ty) {
+                if previous.is_none() || previous == &target {
+                    continue;
+                }
+                target = None;
+            }
+            if let Some(next) = callers.get(&ty) {
+                pending.extend(next.iter().map(|&caller| (caller, target.clone())));
+            }
+            resolved.insert(ty, target);
+        }
+        resolved
+    }
+
+    pub(super) fn connected_caller_spec(&self, decl: DeclId) -> Option<String> {
         if !self.direct_type_inputs(decl) || self.p.host.files.is_empty() {
             return None;
         }
-        let p = self.p;
-        let params = p.decls.type_params(decl);
-        let mut bindings = std::collections::HashMap::new();
-        let mut conflict = false;
-        temper_tmpl::analysis::walk(p, body, &mut |node| {
-            let Node::CallFunction {
-                callee, type_args, ..
-            } = p.nodes.get(node)
-            else {
-                return;
-            };
-            let actual = p.types.args_of(type_args);
-            if actual.is_empty() || !host::uses_host(p, callee, &[crate::BACKEND.name]) {
-                return;
-            }
-            let Some(module) = p
-                .modules
-                .iter()
-                .find(|m| m.decl == p.decls.get(callee).owner)
-            else {
-                return;
-            };
-            let path = format!("{}/{}.types.json", directory(module), p.name(callee));
-            let Some(file) = p.host.files.iter().find(|file| file.path == path) else {
-                return;
-            };
-            let Ok(mapped) = self.mapped_inputs(callee, &path, &file.text) else {
-                conflict = true;
-                return;
-            };
-            if mapped.len() != actual.len() {
-                conflict = true;
-                return;
-            }
-            for (&ty, (_, target)) in actual.iter().zip(mapped) {
-                if params.iter().any(|&param| p.decls.get(param).ty == ty) {
-                    let previous = bindings.entry(ty).or_insert_with(|| target.clone());
-                    conflict |= *previous != target;
-                }
-            }
-        });
-        if conflict || bindings.len() != params.len() {
-            return None;
-        }
-        let bindings = bindings.into_iter().collect::<Vec<_>>();
+        let resolved = self.host_types.get_or_init(|| self.infer_host_types());
+        let bindings = self
+            .p
+            .decls
+            .type_params(decl)
+            .iter()
+            .map(|&param| {
+                let ty = self.p.decls.get(param).ty;
+                Some((ty, resolved.get(&ty)?.clone()?))
+            })
+            .collect::<Option<Vec<_>>>()?;
         self.bound_spec(decl, self.names.get(decl), &bindings, "")
     }
 
@@ -240,11 +280,12 @@ impl crate::translate::Generator<'_> {
     // identity captures let us tie the stored value to its input type.
     pub(super) fn connected_wrapper(
         &self,
+        module: &Module,
         class: DeclId,
         mutable: bool,
         members: &[temper_tmpl::NodeId],
     ) -> Result<Option<(TypeId, String)>, String> {
-        let base = format!("{}/{}", directory(self.current), self.p.name(class));
+        let base = format!("{}/{}", directory(module), self.p.name(class));
         let path = format!("{base}.types.json");
         let files = &self.p.host.files;
         let Some(file) = files.iter().find(|file| file.path == path) else {

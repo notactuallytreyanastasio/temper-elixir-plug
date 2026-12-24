@@ -59,6 +59,7 @@ pub(crate) struct Modules {
     alias_root: bool,
 }
 pub struct Generator<'a> {
+    pub host_types: &'a std::cell::OnceCell<crate::connected::HostTypes>,
     pub runs_type_errors: bool,
     pub ordered_maps: &'a maps::MapOrder,
     pub assigned: &'a HashSet<DeclId>,
@@ -515,7 +516,7 @@ impl Generator<'_> {
                     }
                     if !function.threaded
                         && visibility == "def"
-                        && let Some(spec) = self.connected_caller_spec(decl, body)
+                        && let Some(spec) = self.connected_caller_spec(decl)
                     {
                         defs.push(spec.trim_end().to_owned());
                     }

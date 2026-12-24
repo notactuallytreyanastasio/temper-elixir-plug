@@ -59,6 +59,17 @@ export let partial<C, U>(input: C, other: U): Pair<C, U> { new Pair<C, U>(append
 export let conflicting<T>(first: T, second: T, cb: fn(T, T): Boolean): Boolean {
   handoff<T, T>(first, second, cb)
 }
+let inspectBox<T>(v: T): List<Pair<String, T?>> { new Box<T>(v).history() }
+export let inspectWrapped<T>(v: T): List<Pair<String, T?>> { inspectBox<T>(v) }
+export let throughConflict<T>(first: T, second: T, cb: fn(T, T): Boolean): Boolean {
+  conflicting<T>(first, second, cb)
+}
+export let recursive<T>(input: T, n: Int): T {
+  if (n <= 0) { append<T>(input, "ok") } else { recursive<T>(input, n - 1) }
+}
+export let unbound<T>(input: T, n: Int): T {
+  if (n <= 0) { input } else { unbound<T>(input, n - 1) }
+}
 """)
     for name, expression in {
         "upper": "&String.upcase/1",
@@ -149,6 +160,8 @@ specs =
   "handoff(Example.Data.t(), pid(), (Example.Data.t(), pid() -> boolean())) :: boolean()",
   "history(Example.Data.t(), [{binary(), Example.Data.t() | nil}]) :: [{binary(), Example.Data.t() | nil}]",
   "identity(t) :: t when t: var",
+  "inspect_wrapped(Example.Data.t()) :: [{binary(), Example.Data.t() | nil}]",
+  "recursive(Example.Data.t(), integer()) :: Example.Data.t()",
   "relay(pid(), Example.Data.t(), (Example.Data.t(), pid() -> boolean())) :: boolean()",
   "supply((-> binary())) :: binary()",
   "update(t, (t -> t)) :: t when t: var",
@@ -178,6 +191,9 @@ true = Contracts.handoff(data, self(), fn item, worker -> item === data and work
 true = Contracts.relay(self(), data, fn item, worker -> item === data and worker == self() end)
 items = [{"old", nil}, {"new", data}]
 ^items = Contracts.history(data, items)
+^items = Contracts.inspect_wrapped(data)
+%{text: "ok"} = Contracts.recursive(data, 3)
+:ok = Contracts.unbound(:ok, 3)
 box = Box.new(data)
 ^items = Box.history(box)
 %{text: "mapped"} = Box.map_value(box, &Contracts.append(&1, "mapped"))

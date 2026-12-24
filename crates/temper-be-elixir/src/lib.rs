@@ -146,6 +146,7 @@ fn generate(
         .filter(|m| imports::Imports::has_startup(&p, m))
         .map(|m| imports::Imports::module_name(m, &root))
         .collect::<Result<Vec<_>, _>>()?;
+    let host_types = std::cell::OnceCell::new();
     for (index, module) in p.modules.iter().enumerate() {
         let entry = index == entry_index;
         let alias = if entry {
@@ -198,6 +199,7 @@ fn generate(
             });
         }
         let analysis = translate::Generator {
+            host_types: &host_types,
             runs_type_errors: settled.is_some(),
             current: module,
             imports: &imports,

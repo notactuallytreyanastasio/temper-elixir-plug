@@ -408,14 +408,19 @@ impl Generator<'_> {
         candidates
     }
 
+    pub(crate) fn has_mutable_field(&self, members: &[NodeId]) -> bool {
+        let p = self.p;
+        members.iter().any(|&id| {
+            matches!(p.nodes.get(id),
+            Node::Field { decl } if self.mutable(decl))
+        })
+    }
+
     // The host owns one opaque value. Keep references and the shared heap
     // in the wrapper so a host method can only replace its own value.
     fn connected_class(&self, class: DeclId, members: &[NodeId]) -> Result<Vec<String>, String> {
         let p = self.p;
-        let mutable = members.iter().any(|&id| {
-            matches!(p.nodes.get(id),
-            Node::Field { decl } if self.mutable(decl))
-        });
+        let mutable = self.has_mutable_field(members);
         let identity = self.effects.needs_identity(class);
         let keys = match (mutable, identity) {
             (true, _) => ":temper_id",
@@ -423,7 +428,7 @@ impl Generator<'_> {
             (false, false) => ":value",
         };
         let mut defs = vec![format!("defstruct [{keys}]")];
-        let wrapper = self.connected_wrapper(class, mutable, members)?;
+        let wrapper = self.connected_wrapper(self.current, class, mutable, members)?;
         if let Some((_, target)) = &wrapper {
             let id = if identity {
                 "temper_id: reference(), "
