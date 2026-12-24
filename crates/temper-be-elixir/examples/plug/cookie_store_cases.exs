@@ -21,6 +21,48 @@ defmodule Consumer.CookieStoreTest do
     end
   end
 
+  defmodule Encoder do
+    def encode(value) do
+      send(self(), {:encode, value})
+
+      case value do
+        :throw -> throw(:stopped)
+        :invalid -> :error
+        bytes -> {:ok, bytes}
+      end
+    end
+  end
+
+  test "missing writer fields fail before the serializer runs" do
+    for store <- @stores do
+      opts = store.init(signing_salt: "current", serializer: Encoder)
+
+      for field <- [:serializer, :signing_salt, :key_opts] do
+        invalid = Map.delete(opts, field)
+        error = assert_raise MatchError, fn -> store.put(@conn, nil, "value", invalid) end
+        assert error.term === invalid
+        refute_received {:encode, _}
+      end
+    end
+  end
+
+  test "encoding happens once before mode selection or connection access" do
+    for store <- @stores do
+      opts = store.init(signing_salt: "current", serializer: Encoder)
+      invalid = Map.delete(opts, :encryption_salt)
+      error = assert_raise CaseClauseError, fn -> store.put(%{}, nil, "ok", invalid) end
+      assert error.term === invalid
+      assert_received {:encode, "ok"}
+
+      assert catch_throw(store.put(%{}, nil, :throw, invalid)) == :stopped
+      assert_received {:encode, :throw}
+      error = assert_raise MatchError, fn -> store.put(%{}, nil, :invalid, invalid) end
+      assert error.term == :error
+      assert_received {:encode, :invalid}
+      refute_received {:encode, _}
+    end
+  end
+
   defp issue(bytes, opts) do
     config = Plug.Session.COOKIE.init([serializer: Codec] ++ opts)
     Plug.Session.COOKIE.put(@conn, nil, bytes, config)
