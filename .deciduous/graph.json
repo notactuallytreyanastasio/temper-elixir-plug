@@ -4620,6 +4620,16 @@
       "to_change_id": "8eba351c-f6b4-4a5f-8702-f556e5a59922",
       "weight": 1.0
     },
+    "5ba3beaf7a723fccf2dd": {
+      "author": "Codex",
+      "created_at": "2026-12-24T01:06:36.117859619+00:00",
+      "edge_id": "5ba3beaf7a723fccf2dd",
+      "edge_type": "leads_to",
+      "from_change_id": "cd0f5fb3-f877-427f-ba19-88fa675f7fc4",
+      "rationale": "Verify inferred contracts and suppression on incomplete evidence",
+      "to_change_id": "cda7e8a7-f100-4fa8-92d4-ccc9b5f5a7a6",
+      "weight": 1.0
+    },
     "5c38cbcf9ccb50752a7f": {
       "author": "Codex",
       "created_at": "2026-12-20T01:09:47.971260085+00:00",
@@ -12518,6 +12528,16 @@
       "from_change_id": "fd7d71ed-9d73-422f-b704-970c25411a40",
       "rationale": "The corrected live slice and all earlier failure, recovery and owner cases matched upstream.",
       "to_change_id": "077a5a7a-b75f-4ec3-afda-9131a33416ea",
+      "weight": 1.0
+    },
+    "fbad6964deeb910708aa": {
+      "author": "Codex",
+      "created_at": "2026-12-24T01:05:44.152741413+00:00",
+      "edge_id": "fbad6964deeb910708aa",
+      "edge_type": "leads_to",
+      "from_change_id": "21bbd2af-56d2-4ef4-ad4f-73bc7c03b8af",
+      "rationale": "Reuse host declarations in public callers without duplicating mappings",
+      "to_change_id": "cd0f5fb3-f877-427f-ba19-88fa675f7fc4",
       "weight": 1.0
     },
     "fbb894014afab39d819c": {
@@ -26556,6 +26576,20 @@
       "title": "All three Plug getters migrated with standalone validation and live Cowboy coverage",
       "updated_at": "2026-12-21T02:46:17.928102562+00:00"
     },
+    "cd0f5fb3-f877-427f-ba19-88fa675f7fc4": {
+      "author": "Codex",
+      "change_id": "cd0f5fb3-f877-427f-ba19-88fa675f7fc4",
+      "created_at": "2026-12-24T01:05:43.850131750+00:00",
+      "description": "Match actual type IDs to mapped callee parameters in declaration order, including calls inside callbacks. Resolve the contract in the callee module. Emit only for public unthreaded functions with complete, consistent evidence for all unbounded direct inputs. Skip partial, conflicting, bubbling, optional and unsupported cases. No inference through intermediate wrappers or constructors in this pass.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "118bc8821849e53f3421ee2995abc3e41d8bb736"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Propagate explicit host contracts into directly calling Temper exports",
+      "updated_at": "2026-12-24T01:05:43.850131750+00:00"
+    },
     "cd5a8a07-5d14-41b7-806b-6ec3115db196": {
       "author": "Codex",
       "change_id": "cd5a8a07-5d14-41b7-806b-6ec3115db196",
@@ -26596,6 +26630,20 @@
       "status": "completed",
       "title": "Matched 30 delivery inputs and 720 responses including 192 single-send repairs",
       "updated_at": "2026-12-21T04:04:07.612832801+00:00"
+    },
+    "cda7e8a7-f100-4fa8-92d4-ccc9b5f5a7a6": {
+      "author": "Codex",
+      "change_id": "cda7e8a7-f100-4fa8-92d4-ccc9b5f5a7a6",
+      "created_at": "2026-12-24T01:06:35.898817137+00:00",
+      "description": "Host passed 458 tests and native passed 244, including exact BEAM checks for connection types, worker pid and nullable fields. Standalone spec checks verified reversed type parameter order, callbacks and omission on conflicting or partial bindings. Both middleware library and test trees were unchanged. Strict Clippy and formatting passed.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "ef5303100f2c67648e2c28e6cefd374cfa0d17a0"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Eight generated public order client contracts verified in both Mix profiles",
+      "updated_at": "2026-12-24T01:06:36.300662646+00:00"
     },
     "ce01b60f-9b87-4628-9c26-2c6ba2cccdc2": {
       "author": "Codex",

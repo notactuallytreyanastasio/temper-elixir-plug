@@ -40,7 +40,10 @@ The upload handoff uses explicit mappings for both the connection and
 worker. The [contract check](examples/plug/order_contracts.exs) verifies
 the connection type, `pid()` and the Boolean result in each Mix profile.
 Nested substitutions cover lists, nullable values, pairs and callback
-signatures in the compiled BEAM checks.
+signatures in the compiled BEAM checks. The compiler propagates
+consistent mappings at direct connected calls to eight public order
+client functions. Transitive calls through other Temper functions
+and connected constructors still need coverage.
 
 [Connected aliases](README.md#connected-functions) select namespaced and
 canonical Plug modules without rewriting Elixir expressions. The Mix

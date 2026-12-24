@@ -206,6 +206,23 @@ export let transferUpload<C, W>(conn: C, key: String, worker: W): Boolean;
 @spec transfer_upload(Elixir.Plug.Conn.t(), binary(), pid()) :: boolean()
 ```
 
+A public Temper function can inherit the mapping from a connected
+function it calls. In [the order client](examples/plug/order_client/main.temper),
+`queueAttachment<C, W>` calls `transferUpload<C, W>` inside a callback.
+The compiler follows the resolved type arguments, so the caller needs
+no second mapping file. The host build emits
+
+```elixir
+@spec queue_attachment(Elixir.Plug.Conn.t(), pid()) :: Elixir.Plug.Conn.t()
+```
+
+The native build substitutes `Temper.Plug.Conn.t()` in both positions.
+Inference requires a consistent mapping for every type parameter, even
+when the caller and callee declare them in different orders. It covers
+direct connected function calls in the body, including nested callbacks.
+It skips constructors, indirect calls and calls through another Temper
+function. Partial or conflicting evidence leaves the caller without a spec.
+
 Without an explicit mapping the compiler omits unsupported specs,
 including unresolved type parameters, optional or bubbling signatures
 and mutable wrappers with explicit state. These declarations
