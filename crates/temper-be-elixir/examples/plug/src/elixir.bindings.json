@@ -252,7 +252,7 @@
   },
   {
     "kind": "plug_session", "module": "Temper.Plug.Session",
-    "function": "commitSession", "load": "loadSession", "connection": "Temper.Plug.Conn",
+    "function": "commitSession", "load": "loadSession", "get": "getEntry", "connection": "Temper.Plug.Conn",
     "resolver": "Temper.Plug.Session.Store",
     "ets": "Temper.Plug.Session.ETS", "cookie": "Temper.Plug.Session.COOKIE"
   },

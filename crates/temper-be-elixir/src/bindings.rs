@@ -528,6 +528,7 @@ enum Binding {
         function: String,
     },
     PlugSession {
+        get: Option<String>,
         load: Option<String>,
         resolver: Option<String>,
         ets: Option<String>,
@@ -3603,6 +3604,25 @@ end"#
             None => format!("{fallback}: Plug.Keys"),
         };
         let exported = |function: &str| self.exported_binding(m, function);
+        // Both session adapters accept opaque host terms. Require a direct
+        // lookup to keep the distinction between a missing key and stored nil.
+        let session_lookup = |name: Option<&str>| -> Result<String, String> {
+            let Some(name) = name else {
+                return Ok("Map.get".to_owned());
+            };
+            let (decl, params, body, sig) = exported(name)?;
+            if !matches!(sig.params, [map, key, fallback]
+                        if self.generic_map(self.p.decls.type_params(decl), *map)
+                            && self.p.types.args(*map) == [*key, *fallback]
+                            && sig.result == *fallback)
+                || !self.direct_map_lookup(params, body)
+            {
+                return Err(format!(
+                    "expected a generic session map lookup using getOr for {name}"
+                ));
+            }
+            Ok(format!("{}.{}", self.root, self.names.get(decl)))
+        };
         let path_splitter = |split: &str| -> Result<String, String> {
             let (path, _, _, parts) = exported(split)?;
             if !self.p.decls.type_params(path).is_empty()
@@ -5847,6 +5867,7 @@ end"#
             }
             Binding::PlugSession {
                 connection,
+                get,
                 load,
                 ets,
                 cookie,
@@ -5940,6 +5961,10 @@ end"#
                     .trim_end()
                     .replace("Temper.Connection", connection)
                     .replace("Temper.Portable.load_session", &loader)
+                    .replace(
+                        "Temper.Portable.get_entry",
+                        &session_lookup(get.as_deref())?,
+                    )
                     .replace("Temper.Portable.commit_session", &target)
                     .replace("Temper.Store.resolve(opts)", &store);
                 return Ok(("call".into(), 2, code));
@@ -5967,24 +5992,7 @@ end"#
                             .into(),
                     );
                 }
-                // Host values include atoms, nil and arbitrary nested terms.
-                // Require the same exact body proof used for native Map lowering.
-                let get = if let Some(name) = entries.as_ref().and_then(|e| e.get.as_ref()) {
-                    let (decl, params, body, sig) = exported(name)?;
-                    if !matches!(sig.params, [map, key, fallback]
-                        if self.generic_map(self.p.decls.type_params(decl), *map)
-                            && self.p.types.args(*map) == [*key, *fallback]
-                            && sig.result == *fallback)
-                        || !self.direct_map_lookup(params, body)
-                    {
-                        return Err(format!(
-                            "expected a generic session map lookup using getOr for {name}"
-                        ));
-                    }
-                    format!("{}.{}", self.root, self.names.get(decl))
-                } else {
-                    "Map.get".to_owned()
-                };
+                let get = session_lookup(entries.as_ref().and_then(|e| e.get.as_deref()))?;
                 let (put, delete) = if let Some(entries) = entries {
                     let entry = |name: &str, operation| -> Result<String, String> {
                         let (decl, params, body, sig) = exported(name)?;

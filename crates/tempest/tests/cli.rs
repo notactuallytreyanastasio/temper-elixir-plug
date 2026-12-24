@@ -16244,6 +16244,10 @@ export let confused<T, I>(original: T, id: I, absent: I, hasId: Boolean,
                 r#""connection":"Temper.Conn""#,
                 r#""connection":"Temper.Conn","load":"loadSession""#,
             );
+            let store_lookup = loader.replace(
+                r#""load":"loadSession""#,
+                r#""load":"loadSession","get":"getEntry""#,
+            );
             let entries = binding.replace(
                 r#""action":"sessionAction""#,
                 r#""action":"sessionAction","entries":{"put":"setEntry","delete":"removeEntry"}"#,
@@ -16257,6 +16261,15 @@ export let confused<T, I>(original: T, id: I, absent: I, hasId: Boolean,
                 r#""action":"sessionAction","resolve":"resolveSession""#,
             );
             for (manifest, reason) in [
+                (
+                    store_lookup.replace("getEntry", "ignoreMap"),
+                    "generic session map lookup",
+                ),
+                (
+                    store_lookup.replace("getEntry", "missing"),
+                    "expected an exported top-level function",
+                ),
+                (store_lookup, "plug_session requires put_private/3"),
                 (
                     lookup.replace("getEntry", "ignoreMap"),
                     "generic session map lookup",

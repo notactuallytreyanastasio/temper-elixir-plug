@@ -1,5 +1,5 @@
 defp commit_session(conn, sid, config) do
-  case conn.private[:plug_session_info] do
+  case Temper.Portable.get_entry(conn.private, :plug_session_info, nil) do
     action when action in [nil, :ignore] ->
       conn
 
@@ -13,7 +13,8 @@ defp commit_session(conn, sid, config) do
         fn -> Temper.Connection.delete_resp_cookie(conn, config.key, config.cookie_opts) end,
         fn fresh ->
           id = if fresh, do: nil, else: sid
-          value = config.store.put(conn, id, conn.private.plug_session, config.store_config)
+          data = Temper.Portable.get_entry(conn.private, :plug_session, nil)
+          value = config.store.put(conn, id, data, config.store_config)
           Temper.Connection.put_resp_cookie(conn, config.key, value, config.cookie_opts)
         end
       )
