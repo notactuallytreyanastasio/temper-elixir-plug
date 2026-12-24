@@ -33,6 +33,40 @@ defmodule Consumer.SessionLoadTest do
   @private %{"shared" => nil, "nested" => %{"new" => 2}, "flag" => false}
   @large Map.merge(@private, Map.new(1..40, &{"item#{&1}", &1}))
 
+  test "session reads distinguish invalid private maps from missing sessions" do
+    for {client, api, _} <- [@reference, @generated] do
+      conn = client.conn(:get, "/")
+
+      for invalid <- [nil, false, [plug_session: %{}], {:not, :a_map}] do
+        broken = %{conn | private: invalid}
+        error = assert_raise BadMapError, fn -> api.get_session(broken) end
+        assert error.term === invalid
+        assert_raise BadMapError, fn -> api.get_session(broken, :key, :default) end
+      end
+
+      for private <- [%{}, %{plug_session: nil}, %{plug_session: false}] do
+        assert_raise ArgumentError, "session not fetched, call fetch_session/2", fn ->
+          api.get_session(%{conn | private: private}, :key, :default)
+        end
+      end
+    end
+  end
+
+  test "session defaults apply only to absent keys, including on large maps" do
+    token = make_ref()
+    entries = Map.merge(@large, %{"nil" => nil, "false" => false, <<255>> => token})
+
+    for {client, api, _} <- [@reference, @generated] do
+      conn = client.conn(:get, "/") |> api.put_private(:plug_session, entries)
+      assert api.get_session(conn, nil, token) === nil
+      assert api.get_session(conn, false, token) === false
+      assert api.get_session(conn, <<255>>, nil) === token
+      assert api.get_session(conn, "missing", token) === token
+      assert api.get_session(conn, :missing) === nil
+      assert api.get_session(conn) === entries
+    end
+  end
+
   test "absent, completed and invalid fetch entries remain distinct" do
     for {client, api, _} <- [@reference, @generated] do
       conn = client.conn(:get, "/") |> api.put_req_header("cookie", "sid=abc")
