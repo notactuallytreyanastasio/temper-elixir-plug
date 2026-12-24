@@ -4,7 +4,7 @@ use std::collections::HashSet;
 use temper_tmpl::{Builder, DeclId, DeclKind, Node, NodeId, Program, analysis::walk};
 
 enum Step {
-    Snapshot(NodeId, DeclId),
+    Snapshot(NodeId, DeclId, &'static str),
     ShortCircuit {
         expr: NodeId,
         owner: DeclId,
@@ -25,7 +25,7 @@ enum Step {
 
 // Plan right to left so each operand knows whether another update follows.
 // Reverse the plan at emission. Never cross a lazy arm, closure or loop test.
-fn plan(p: &Program, id: NodeId, steps: &mut Vec<Step>) -> Option<DeclId> {
+fn plan(p: &Program, id: NodeId, owner: DeclId, steps: &mut Vec<Step>) {
     use Node::*;
     let n = &p.nodes;
     match n.get(id) {
@@ -33,60 +33,45 @@ fn plan(p: &Program, id: NodeId, steps: &mut Vec<Step>) -> Option<DeclId> {
             // Only lift straight-line prefixes. Declaration IDs keep shadowed
             // names distinct. Leave discarded Void wrappers to copies::lower.
             if matches!(n.get(value), VoidLit {}) {
-                return None;
+                return;
             }
-            let mut owner = None;
-            let mut prefix = Vec::new();
-            for &stmt in n.list(stmts) {
-                let rhs = match n.get(stmt) {
-                    Assign { local, value } => {
-                        owner = Some(p.decls.get(local).owner);
-                        value
+            // Build privately so unsupported statements cannot leave a partial
+            // plan. The tail executes last, after each initializer and store.
+            let mut inner = Vec::new();
+            plan(p, value, owner, &mut inner);
+            let mut changed = !inner.is_empty();
+            for &stmt in n.list(stmts).iter().rev() {
+                inner.push(Step::Statement(stmt));
+                let before = inner.len();
+                match n.get(stmt) {
+                    Assign { value, .. } => {
+                        changed = true;
+                        plan(p, value, owner, &mut inner);
                     }
                     SetField { object, value, .. } => {
-                        // Hoisting a nested write to the receiver local ahead
-                        // of the store would change which object gets updated.
-                        let Local { local } = n.get(object) else {
-                            return None;
-                        };
-                        let mut rebound = false;
-                        walk(p, value, &mut |child| {
-                            rebound |= matches!(n.get(child), Assign { local: target, .. } if target == local);
-                        });
-                        if rebound {
-                            return None;
-                        }
-                        owner = Some(p.decls.get(local).owner);
-                        value
+                        changed = true;
+                        plan_store(p, object, value, owner, &mut inner);
                     }
                     Let {
                         init: Some(init), ..
-                    } => init,
-                    ExprStatement { expr } => expr,
-                    _ => return None,
-                };
-                prefix.push((stmt, rhs));
+                    } => plan(p, init, owner, &mut inner),
+                    ExprStatement { expr } => plan(p, expr, owner, &mut inner),
+                    _ => return,
+                }
+                changed |= inner.len() != before;
             }
-            // Plan privately so a pure block stays an expression. Reverse
-            // emission runs each initializer before its write, then the tail.
-            let mut inner = Vec::new();
-            owner = plan(p, value, &mut inner).or(owner);
-            for (stmt, rhs) in prefix.into_iter().rev() {
-                inner.push(Step::Statement(stmt));
-                owner = plan(p, rhs, &mut inner).or(owner);
+            if !changed {
+                return;
             }
-            let scope = owner?;
             steps.push(Step::Replace(id, value));
             steps.extend(inner);
-            Some(scope)
         }
         IfValue { cond, then, els } => {
             let mut yes = Vec::new();
             let mut no = Vec::new();
-            let yes_scope = plan(p, then, &mut yes);
-            let no_scope = plan(p, els, &mut no);
-            let scope = yes_scope.or(no_scope);
-            if let Some(owner) = scope {
+            plan(p, then, owner, &mut yes);
+            plan(p, els, owner, &mut no);
+            if !yes.is_empty() || !no.is_empty() {
                 steps.push(Step::Select {
                     expr: id,
                     owner,
@@ -94,14 +79,14 @@ fn plan(p: &Program, id: NodeId, steps: &mut Vec<Step>) -> Option<DeclId> {
                     arms: [(then, yes), (els, no)],
                 });
             }
-            plan(p, cond, steps).or(scope)
+            plan(p, cond, owner, steps);
         }
         And { left, right } | Or { left, right } => {
             // Only the left operand runs unconditionally. Keep the right
             // operand's plan isolated until the branch has been selected.
             let mut taken = Vec::new();
-            let scope = plan(p, right, &mut taken);
-            if let Some(owner) = scope {
+            plan(p, right, owner, &mut taken);
+            if !taken.is_empty() {
                 steps.push(Step::ShortCircuit {
                     expr: id,
                     owner,
@@ -111,7 +96,7 @@ fn plan(p: &Program, id: NodeId, steps: &mut Vec<Step>) -> Option<DeclId> {
                     taken,
                 });
             }
-            plan(p, left, steps).or(scope)
+            plan(p, left, owner, steps);
         }
         Op { .. }
         | CallMethod { .. }
@@ -122,9 +107,9 @@ fn plan(p: &Program, id: NodeId, steps: &mut Vec<Step>) -> Option<DeclId> {
         | AsNullable { .. }
         | NonNull { .. }
         | GetField { .. } => {
-            let mut owner = None;
+            let before = steps.len();
             for &child in n.kids(id).iter().rev() {
-                if let Some(scope) = owner
+                if steps.len() != before
                     && !matches!(n.get(child), GetModuleLet {target} if !p.decls.get(target).facts.contains(temper_tmpl::Facts::VAR))
                     && !matches!(
                         n.get(child),
@@ -139,13 +124,33 @@ fn plan(p: &Program, id: NodeId, steps: &mut Vec<Step>) -> Option<DeclId> {
                             | FunctionRef { .. }
                     )
                 {
-                    steps.push(Step::Snapshot(child, scope));
+                    steps.push(Step::Snapshot(child, owner, "before"));
                 }
-                owner = plan(p, child, steps).or(owner);
+                plan(p, child, owner, steps);
             }
-            owner
         }
-        _ => None,
+        _ => {}
+    }
+}
+
+// The receiver is evaluated before the RHS, even when that RHS rebinds
+// the receiver local. Emission reverses this plan within the selected arm.
+fn plan_store(p: &Program, object: NodeId, value: NodeId, owner: DeclId, steps: &mut Vec<Step>) {
+    plan(p, value, owner, steps);
+    let snapshot = match p.nodes.get(object) {
+        Node::This {} => false,
+        Node::Local { local } => {
+            let mut rebound = false;
+            walk(p, value, &mut |child| {
+                rebound |= matches!(p.nodes.get(child), Node::Assign { local: target, .. } if target == local);
+            });
+            rebound
+        }
+        _ => true,
+    };
+    if snapshot {
+        steps.push(Step::Snapshot(object, owner, "receiver"));
+        plan(p, object, owner, steps);
     }
 }
 
@@ -217,9 +222,9 @@ fn emit(
                 let read = b.local(name);
                 b.replace_with(expr, read);
             }
-            Step::Snapshot(expr, owner) => {
+            Step::Snapshot(expr, owner, hint) => {
                 let ty = b.program().nodes.ty(expr);
-                let name = b.declare_made(DeclKind::Local, &["before"], owner, ty);
+                let name = b.declare_made(DeclKind::Local, &[hint], owner, ty);
                 let original = b.moved(expr);
                 out.push(b.let_stmt(name, Some(original)));
                 let read = b.local(name);
@@ -371,25 +376,51 @@ fn recovery_prefix(b: &mut Builder, stmt: NodeId, out: &mut Vec<NodeId>) {
     }
 }
 
+// Temporaries belong to the innermost function, even when the receiver
+// is a call or a local captured from another scope.
+#[derive(Default)]
+struct Scan {
+    blocks: Vec<(NodeId, DeclId)>,
+    errors: Vec<NodeId>,
+    needed: bool,
+}
+fn scan(p: &Program, id: NodeId, mut owner: DeclId, found: &mut Scan) {
+    use Node::*;
+    match p.nodes.get(id) {
+        Function { decl, .. }
+        | Method { decl, .. }
+        | Test { decl, .. }
+        | FunctionLiteral { decl, .. } => owner = decl,
+        Block { .. } => found.blocks.push((id, owner)),
+        Error { value: None, .. } => found.errors.push(id),
+        BlockValue { stmts, .. } => {
+            found.needed |= p
+                .nodes
+                .list(stmts)
+                .iter()
+                .any(|&s| matches!(p.nodes.get(s), Assign { .. } | SetField { .. }));
+        }
+        SetField { object, .. } if !matches!(p.nodes.get(object), Local { .. } | This {}) => {
+            found.needed = true
+        }
+        _ => {}
+    }
+    for &child in p.nodes.kids(id) {
+        scan(p, child, owner, found);
+    }
+}
+
 pub fn lower(p: Program) -> (Program, HashSet<DeclId>) {
     let mut joins = HashSet::new();
-    let mut blocks = Vec::new();
-    let mut needed = false;
-    let mut errors = vec![];
+    let mut found = Scan::default();
     for root in p.modules.iter().flat_map(|m| m.roots()) {
-        walk(&p, root, &mut |id| match p.nodes.get(id) {
-            Node::Block { .. } => blocks.push(id),
-            Node::Error { value: None, .. } => errors.push(id),
-            Node::BlockValue { stmts, .. }
-                if p.nodes.list(stmts).iter().any(|&s| {
-                    matches!(p.nodes.get(s), Node::Assign { .. } | Node::SetField { .. })
-                }) =>
-            {
-                needed = true
-            }
-            _ => {}
-        });
+        scan(&p, root, DeclId::NONE, &mut found);
     }
+    let Scan {
+        blocks,
+        errors,
+        needed,
+    } = found;
     if !needed && errors.is_empty() {
         return (p, joins);
     }
@@ -402,7 +433,7 @@ pub fn lower(p: Program) -> (Program, HashSet<DeclId>) {
         let failure = b.bubble(b.program().nodes.ty(error));
         b.replace_with(error, failure);
     }
-    for block in blocks.into_iter().rev() {
+    for (block, owner) in blocks.into_iter().rev() {
         let stmts = b.program().nodes.kids(block).to_vec();
         let mut out = vec![];
         for &stmt in &stmts {
@@ -422,7 +453,7 @@ pub fn lower(p: Program) -> (Program, HashSet<DeclId>) {
                 Node::While { cond, .. } | Node::DoWhile { cond, .. } => {
                     // A condition runs on every test, including the final miss.
                     // Keep snapshots and short-circuit arms in that same scope.
-                    plan(b.program(), cond, &mut steps);
+                    plan(b.program(), cond, owner, &mut steps);
                     if !steps.is_empty() {
                         let mut test = Vec::new();
                         emit(&mut b, steps.drain(..).rev(), &mut test, &mut joins);
@@ -442,7 +473,14 @@ pub fn lower(p: Program) -> (Program, HashSet<DeclId>) {
                 | Node::If { cond: value, .. }
                 | Node::SetModuleLet { value, .. }
                 | Node::InitLet { value, .. } => {
-                    plan(b.program(), value, &mut steps);
+                    plan(b.program(), value, owner, &mut steps);
+                }
+                Node::SetField { object, value, .. }
+                    if !matches!(b.program().nodes.get(object), Node::This {})
+                        || (owner != DeclId::NONE
+                            && b.program().decls.get(owner).kind != DeclKind::Constructor) =>
+                {
+                    plan_store(b.program(), object, value, owner, &mut steps);
                 }
                 _ => {}
             }

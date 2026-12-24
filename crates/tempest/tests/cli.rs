@@ -9723,6 +9723,124 @@ test("earlier and later reads straddle a single write") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_value_blocks_sequence_field_receivers() {
+    let source = r#"
+export class Counter(public var count: Int) {
+  public store(x: Int): Int {
+    var n = x;
+    this.count = n++;
+    n
+  }
+}
+let pick(p: Counter, log: StringBuilder): Counter {
+  log.append("P");
+  p
+}
+let record(log: StringBuilder, n: Int): Int { log.append("${n}"); n }
+let pack(a: Int, b: Int, c: Int): Int { a * 100 + b * 10 + c }
+export let write(p: Counter, log: StringBuilder, flag: Boolean): Int {
+  var n = 1;
+  pack(record(log, p.count), if (flag) {
+    pick(p, log).count = record(log, n++);
+    record(log, p.count)
+  } else { 0 }, record(log, n))
+}
+test("receiver before changing right operand") {
+  let p = new Counter(3);
+  let log = new StringBuilder();
+  assert(write(p, log, true) == 312);
+  assert(log.toString() == "3P112");
+  assert(p.count == 1);
+}
+test("skipped receiver and value have no effects") {
+  let p = new Counter(3);
+  let log = new StringBuilder();
+  assert(write(p, log, false) == 301);
+  assert(log.toString() == "31");
+  assert(p.count == 3);
+}
+export let switchTarget(p: Counter, q: Counter, flag: Boolean): Int {
+  var target = p;
+  let result = if (flag) {
+    target.count = if (flag) { target = q; 7 } else { 0 };
+    target.count
+  } else { 0 };
+  pack(p.count, q.count, result)
+}
+test("a rebind inside the value does not redirect the write") {
+  let p = new Counter(2);
+  let q = new Counter(4);
+  assert(switchTarget(p, q, true) == 744);
+  assert(p.count == 7);
+  assert(q.count == 4);
+}
+export let direct(p: Counter, log: StringBuilder): Int {
+  var n = 3;
+  pick(p, log).count = record(log, n++);
+  p.count * 10 + n
+}
+test("ordinary stores sequence the receiver before the right operand") {
+  let p = new Counter(2);
+  let log = new StringBuilder();
+  assert(direct(p, log) == 34);
+  assert(log.toString() == "P3");
+}
+export let increment(p: Counter, log: StringBuilder, enabled: Boolean): Boolean {
+  enabled && pick(p, log).count++ == 2
+}
+test("postfix receiver evaluated once per selected path") {
+  let p = new Counter(2);
+  let log = new StringBuilder();
+  assert(!increment(p, log, false));
+  assert(increment(p, log, true));
+  assert(p.count == 3);
+  assert(log.toString() == "P");
+}
+test("method writes also sequence their right operand") {
+  let p = new Counter(2);
+  assert(p.store(8) == 9);
+  assert(p.count == 8);
+}
+export let loopWrite(p: Counter, log: StringBuilder): Int {
+  var checks = 0;
+  while (if (checks < 2) {
+    pick(p, log).count = record(log, p.count + 1);
+    checks++;
+    true
+  } else { false }) {}
+  p.count
+}
+test("a receiver in a loop test stays inside the repeated branch") {
+  let p = new Counter(2);
+  let log = new StringBuilder();
+  assert(loopWrite(p, log) == 4);
+  assert(log.toString() == "P3P4");
+}
+"#;
+    with_library("elixir-receivers", &[("fields.temper", source)], |dir| {
+        let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+        assert_eq!(code, 0, "{out}{err}");
+        let text =
+            fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        let write = text
+            .split_once("def write(")
+            .unwrap()
+            .1
+            .split_once("\n  end")
+            .unwrap()
+            .0;
+        assert_eq!(write.matches("pick(state, p, log)").count(), 1, "{write}");
+        assert!(write.contains("Counter.count(state, receiver,"), "{write}");
+        if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            let (code, out, err) = tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            assert!(out.ends_with("Tests passed: 14 of 14\n"), "{out}{err}");
+        }
+    });
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_value_blocks_sequence_outer_writes() {
     let source = r#"
 let pack(x: Int, y: Int, z: Int): Int { x * 100 + y * 10 + z }
