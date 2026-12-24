@@ -7609,6 +7609,11 @@ fn elixir_plug_string_and_branch_semantics() {
             ("parsesBody", "parserParams", "expected methods"),
             ("acceptsMedia", "parsesBody", "expected accepts"),
             (
+                "resolveParser",
+                "parserParams",
+                "expected a parser resolver",
+            ),
+            (
                 "Temper.Plug.Parsers.URLENCODED",
                 "Missing.Form",
                 "requires a form_parser",

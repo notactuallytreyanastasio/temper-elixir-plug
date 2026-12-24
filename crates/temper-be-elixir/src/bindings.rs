@@ -214,6 +214,7 @@ enum Binding {
         callback: String,
     },
     PlugParsers {
+        resolve: Option<String>,
         unsupported_media: Option<String>,
         too_large: Option<String>,
         module: String,
@@ -3991,6 +3992,7 @@ end"
                 return Ok((callback.clone(), 1, text));
             }
             Binding::PlugParsers {
+                resolve,
                 unsupported_media,
                 too_large,
                 connection,
@@ -4036,8 +4038,35 @@ end"
                         "not match?({:next, _}, current)",
                         "invoke_parser(current, step, media)",
                     );
+                let resolver = if let Some(name) = resolve {
+                    let (resolver, _, _, signature) = exported(name)?;
+                    if !matches!((self.p.decls.type_params(resolver), signature.params),
+                        ([t], [TypeId::STRING, original, json, multipart, form, upper, expand])
+                        if opaque(signature.result, *t)
+                        && [*original, *json, *multipart, *form] == [signature.result; 4]
+                        && self.matches_callback(*upper, &[TypeId::STRING], TypeId::STRING)
+                        && self.matches_callback(*expand, &[TypeId::STRING], signature.result))
+                    {
+                        return Err("expected a parser resolver with four opaque modules, uppercase and expansion callbacks".into());
+                    }
+                    format!(
+                        r#"defp parser_module(name) do
+  {}.{}(
+    Atom.to_string(name), name, :temper_json, :temper_multipart, :temper_form,
+    &String.upcase/1, &Module.concat(Plug.Parsers, &1)
+  )
+end"#,
+                        self.root,
+                        self.names.get(resolver)
+                    )
+                } else {
+                    include_str!("legacy_parser_module.ex")
+                        .trim_end()
+                        .to_owned()
+                };
                 let code = profile
                     .parser_contract(media)
+                    .replace(":temper_parser_module", &resolver)
                     .trim_end()
                     .replace(
                         "Temper.Connection.fetch_query_params",
