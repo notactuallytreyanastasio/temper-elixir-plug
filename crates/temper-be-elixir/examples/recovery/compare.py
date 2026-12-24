@@ -15,7 +15,13 @@ def function(text, start, end):
 
 
 def comparison(name, title, note):
-    if name == "stripSpaces":
+    if name == "scanBatches":
+        plug = root.parent / "plug"
+        profiles = (plug / "src/profile.test.temper").read_text()
+        compiled = (plug / "temper.out/elixir/middleware/test/main_test.exs").read_text()
+        left = function(profiles, "let scanBatches(", "\n}")
+        right = function(compiled, "  defp scan_batches(", "\n  end")
+    elif name == "stripSpaces":
         plug = root.parent / "plug"
         tokens = (plug / "src/token.temper").read_text()
         compiled = (plug / "temper.out/elixir/middleware/lib/main.ex").read_text()
@@ -40,10 +46,15 @@ def comparison(name, title, note):
 
 intro = """# Loop predicates and labelled jumps
 
-These tables pair [runnable Temper](src/loops.temper) and the [Plug header scanner](../plug/src/token.temper) with complete functions
-from the generated Elixir library. Only the outer module indentation changes.
+These tables pair [runnable Temper](src/loops.temper), the [Plug header scanner](../plug/src/token.temper)
+and the [Plug revision scanner](../plug/src/profile.test.temper) with complete functions
+from the generated Elixir library and tests. Only the outer module indentation changes.
 The compiler emits shared helpers such as `temper_wrap/2` elsewhere in the module.
 
+* [Direct jumps](#direct-jumps)
+* [Three nested loops](#three-nested-loops)
+* [Plug revision batches](#plug-revision-batches)
+* [Post-test jumps](#post-test-jumps)
 * [Returning a tuple once](#returning-a-tuple-once)
 * [Keeping the latest state](#keeping-the-latest-state)
 * [Plug header whitespace](#plug-header-whitespace)
@@ -59,13 +70,27 @@ binary on your path, run
 
 ```sh
 TEMPER_STRICT_WARNINGS=1 temper test -w . -b interp -b elixir
-temper build -w ../plug -b elixir
+temper test -w ../plug -b elixir
 python3 compare.py
 ```
 """
 
 sections = [
     intro,
+    comparison("skip", "Direct jumps",
+               "A local `continue outer` tail-calls the loop with the updated index. "
+               "`break outer` returns that index. Neither path needs a tag or an exception."),
+    comparison("relay", "Three nested loops",
+               "The innermost loop can continue the middle loop at depth 1 or jump to the outer "
+               "loop at depth 0. The middle loop handles its own continue and forwards the other "
+               "results unchanged. The first call with stop 2 logs `11122122`."),
+    comparison("scanBatches", "Plug revision batches",
+               "A stale revision skips the rest of its batch. A match ends the whole search. "
+               "Both results carry the latest revision. The normal path still checks for a "
+               "failed parse, which returns the last accepted revision and false."),
+    comparison("post", "Post-test jumps",
+               "A continue reaches the predicate exactly once. A break skips it. "
+               "The arithmetic recovery handles division by zero independently of the jumps."),
     comparison("reorder", "Returning a tuple once",
                "Only the outer conditional binds `{x, y}`. Every path returns that order, "
                "even when it writes `y` first or leaves one value unchanged. "
