@@ -217,11 +217,27 @@ no second mapping file. The host build emits
 ```
 
 The native build substitutes `Temper.Plug.Conn.t()` in both positions.
-Inference requires a consistent mapping for every type parameter, even
-when the caller and callee declare them in different orders. It covers
-direct connected function calls in the body, including nested callbacks.
-It skips constructors, indirect calls and calls through another Temper
-function. Partial or conflicting evidence leaves the caller without a spec.
+A caller can also inherit a mapping through another Temper function.
+For example, the order client delegates search to a separate module.
+
+```temper
+export let searchOrders<C>(conn: C): C { search<C>(conn) }
+```
+
+```elixir
+@spec search_orders(Elixir.Plug.Conn.t()) :: Elixir.Plug.Conn.t()
+
+def search_orders(conn) do
+  Temper.Orders.Search.search(conn)
+end
+```
+
+The compiler follows resolved type arguments back from mapped functions
+and immutable wrappers with identity constructors. It follows named calls
+inside callbacks, across modules and through recursive functions. Calls
+through function values supply no evidence. Each type parameter needs a
+consistent mapping, even if the caller and callee declare them in different
+orders. Missing or conflicting mappings leave the caller without a spec.
 
 Without an explicit mapping the compiler omits unsupported specs,
 including unresolved type parameters, optional or bubbling signatures

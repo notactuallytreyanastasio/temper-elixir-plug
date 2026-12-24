@@ -41,9 +41,10 @@ worker. The [contract check](examples/plug/order_contracts.exs) verifies
 the connection type, `pid()` and the Boolean result in each Mix profile.
 Nested substitutions cover lists, nullable values, pairs and callback
 signatures in the compiled BEAM checks. The compiler propagates
-consistent mappings at direct connected calls to eight public order
-client functions. Transitive calls through other Temper functions
-and connected constructors still need coverage.
+consistent mappings through named Temper functions and mapped identity
+constructors to twelve public order client functions. Regression tests
+cover recursive calls with and without a mapped input, private helpers
+and conflicts across calls. Calls through function values remain unresolved.
 
 [Connected aliases](README.md#connected-functions) select namespaced and
 canonical Plug modules without rewriting Elixir expressions. The Mix
