@@ -1,7 +1,7 @@
 //! Lower local updates inside expressions to statements.
 //! Elixir rebindings in one argument are not visible to sibling arguments.
 use std::collections::HashSet;
-use temper_tmpl::{Builder, DeclId, DeclKind, Node, NodeId, Program, analysis::walk};
+use temper_tmpl::{Builder, DeclId, DeclKind, Node, NodeId, Program, TypeId, analysis::walk};
 
 enum Step {
     Snapshot(NodeId, DeclId, &'static str),
@@ -12,6 +12,14 @@ enum Step {
         right: NodeId,
         is_or: bool,
         taken: Vec<Step>,
+    },
+    RecoveryPrefix(NodeId, usize),
+    Recover {
+        expr: NodeId,
+        owner: DeclId,
+        body: NodeId,
+        fallback: NodeId,
+        missed: Vec<Step>,
     },
     Statement(NodeId),
     Replace(NodeId, NodeId),
@@ -65,6 +73,30 @@ fn plan(p: &Program, id: NodeId, owner: DeclId, steps: &mut Vec<Step>) {
             }
             steps.push(Step::Replace(id, value));
             steps.extend(inner);
+        }
+        OrElse { body, fallback } => {
+            // A scalar success can never be nil. Use that fact to keep a
+            // fallback with writes outside the catch, on the miss path only.
+            if matches!(
+                n.ty(id),
+                TypeId::INT32 | TypeId::INT64 | TypeId::BOOLEAN | TypeId::STRING | TypeId::FLOAT64
+            ) && n.ty(body) == n.ty(id)
+            {
+                let mut missed = Vec::new();
+                plan(p, fallback, owner, &mut missed);
+                if !missed.is_empty() {
+                    steps.push(Step::Recover {
+                        expr: id,
+                        owner,
+                        body,
+                        fallback,
+                        missed,
+                    });
+                }
+            }
+            if let Some(end) = recovery_prefix(p, body) {
+                steps.push(Step::RecoveryPrefix(body, end));
+            }
         }
         IfValue { cond, then, els } => {
             let mut yes = Vec::new();
@@ -178,6 +210,33 @@ fn emit(
 ) {
     for step in steps {
         match step {
+            Step::RecoveryPrefix(body, end) => lift_prefix(b, body, end, out),
+            Step::Recover {
+                expr,
+                owner,
+                body,
+                fallback,
+                missed,
+            } => {
+                let ty = b.program().nodes.ty(expr);
+                let nullable = b.nullable(ty);
+                let attempt = b.declare_made(DeclKind::Local, &["attempt"], owner, nullable);
+                let success = b.as_nullable(body);
+                let failure = b.null(nullable);
+                let protected = b.or_else(nullable, success, failure);
+                out.push(b.let_stmt(attempt, Some(protected)));
+                let result = b.declare_made(DeclKind::Local, &["recovered"], owner, ty);
+                joins.insert(result);
+                out.push(b.let_stmt(result, None));
+                let test = b.local(attempt);
+                let cond = b.is_null(test);
+                let read = b.local(attempt);
+                let accepted = b.non_null(read);
+                let arms = [(fallback, missed), (accepted, Vec::new())];
+                out.push(select(b, result, cond, arms, joins));
+                let read = b.local(result);
+                b.replace_with(expr, read);
+            }
             Step::Statement(stmt) => out.push(stmt),
             Step::Replace(expr, result) => b.replace_with(expr, result),
             Step::Select {
@@ -331,47 +390,36 @@ fn fallback_assignment(b: &mut Builder, stmt: NodeId, earlier: &[NodeId]) -> Opt
 // An orelse expression always enters its body. Move only leading local
 // assignments that cannot bubble out of the try, so the fallback and
 // subsequent statements see the new bindings even if a later call fails.
-fn recovery_prefix(b: &mut Builder, stmt: NodeId, out: &mut Vec<NodeId>) {
+fn recovery_prefix(p: &Program, body: NodeId) -> Option<usize> {
     use Node::*;
-    let n = &b.program().nodes;
-    let ExprStatement { expr } = n.get(stmt) else {
-        return;
+    let n = &p.nodes;
+    let BlockValue { stmts, .. } = n.get(body) else {
+        return None;
     };
-    let OrElse { body, .. } = n.get(expr) else {
-        return;
-    };
-    let BlockValue { stmts, value } = n.get(body) else {
-        return;
-    };
-    let mut end = 0;
+    let mut end = None;
     for (i, &s) in n.list(stmts).iter().enumerate() {
-        let rhs = match n.get(s) {
-            Let { init: None, .. } => continue,
-            Let { init: Some(v), .. } | Assign { value: v, .. } => v,
+        match n.get(s) {
+            Let { init: None, .. } => {}
+            Let { init: Some(v), .. } if crate::cse::total(p, v) => {}
+            Assign { value, .. } if crate::cse::total(p, value) => end = Some(i + 1),
             _ => break,
-        };
-        if !matches!(
-            n.get(rhs),
-            Local { .. }
-                | BoolLit { .. }
-                | StringLit { .. }
-                | Int32Lit { .. }
-                | Int64Lit { .. }
-                | Float64Lit { .. }
-                | Null {}
-        ) {
-            break;
-        }
-        if matches!(n.get(s), Assign { .. }) {
-            end = i + 1;
         }
     }
-    if end != 0 {
-        let (prefix, rest) = n.list(stmts).split_at(end);
-        out.extend_from_slice(prefix);
+    end
+}
+
+fn lift_prefix(b: &mut Builder, body: NodeId, end: usize, out: &mut Vec<NodeId>) {
+    let n = &b.program().nodes;
+    let Node::BlockValue { stmts, value } = n.get(body) else {
+        unreachable!()
+    };
+    let (prefix, rest) = n.list(stmts).split_at(end);
+    out.extend_from_slice(prefix);
+    if rest.is_empty() && n.ty(value) == n.ty(body) {
+        b.replace_with(body, value);
+    } else {
         let rest = rest.to_vec();
-        let ty = n.ty(body);
-        let remaining = b.block_value(ty, &rest, value);
+        let remaining = b.block_value(n.ty(body), &rest, value);
         b.replace_with(body, remaining);
     }
 }
@@ -444,7 +492,12 @@ pub fn lower(p: Program) -> (Program, HashSet<DeclId>) {
                 changed = true;
                 continue;
             }
-            recovery_prefix(&mut b, stmt, &mut out);
+            if let Node::ExprStatement { expr } = b.program().nodes.get(stmt)
+                && let Node::OrElse { body, .. } = b.program().nodes.get(expr)
+                && let Some(end) = recovery_prefix(b.program(), body)
+            {
+                lift_prefix(&mut b, body, end, &mut out);
+            }
             if let Some(write) = fallback_assignment(&mut b, stmt, &out) {
                 b.replace_with(stmt, write);
                 changed = true;

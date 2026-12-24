@@ -1651,8 +1651,8 @@ end"#
         }
     }
 
-    // Tagged templates group their append calls in a nested block. Only
-    // declarations and discarded expressions are safe without a local join.
+    // Prefixes can update the threaded heap. A write to a plain outer
+    // local requires an explicit join from sequence::lower.
     fn expression_prefix(&self, stmts: Kids) -> bool {
         let nodes = &self.p.nodes;
         nodes
@@ -1665,6 +1665,10 @@ end"#
         match self.p.nodes.get(stmt) {
             Node::Let { .. } | Node::ExprStatement { .. } => true,
             Node::Assign { local, .. } => self.threaded && self.effects.cells.contains(&local),
+            Node::SetField { object, .. } => {
+                self.threaded
+                    && matches!(self.p.nodes.get(object), Node::Local { .. } | Node::This {})
+            }
             Node::Return { .. } => self.threaded,
             Node::Block { stmts } => self.expression_prefix(stmts),
             // An await in a protected conditional moves its dispatch into
@@ -2113,9 +2117,7 @@ end"#
                 self.eval(value, lines)
             }
             IsNull { value } => Ok(format!("is_nil({})", self.eval(value, lines)?)),
-            // Keep statements inside the selected expression arm. Rebinding
-            // an outer local needs an explicit result at the join, so only
-            // introduce fresh locals and evaluate discarded expressions.
+            // Keep statements inside the selected expression arm.
             BlockValue { stmts, value } if self.expression_prefix(stmts) => {
                 let mut bindings = self
                     .p

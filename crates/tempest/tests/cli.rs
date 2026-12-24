@@ -9723,6 +9723,154 @@ test("earlier and later reads straddle a single write") {
 
 #[cfg(feature = "elixir")]
 #[test]
+fn elixir_value_blocks_recover_completed_writes() {
+    let source = r#"
+export let recover(n: Int, divisor: Int): Int {
+  var count = n;
+  let value = do {
+    count = count + 1;
+    12 / divisor
+  } orelse do {
+    count = count + 2;
+    count
+  };
+  value * 10 + count
+}
+test("recovery") {
+  assert(recover(3, 2) == 64);
+  assert(recover(3, 0) == 66);
+}
+let observe(log: StringBuilder, value: Int): Int {
+  log.append("${value}");
+  value
+}
+let pack(a: Int, b: Int, c: Int): Int { a * 100 + b * 10 + c }
+export let ordered(log: StringBuilder, divisor: Int): Int {
+  var n = 1;
+  pack(observe(log, n), (do {
+    n = n + 1;
+    observe(log, n);
+    6 / divisor
+  } orelse do {
+    n = n + 2;
+    observe(log, n)
+  }), observe(log, n))
+}
+test("earlier reads and completed log writes survive a failure") {
+  let log = new StringBuilder();
+  assert(ordered(log, 2) == 132);
+  assert(ordered(log, 0) == 144);
+  assert(log.toString() == "1221244");
+}
+export let gated(enabled: Boolean, divisor: Int): Int {
+  var n = 1;
+  let ok = enabled && (do {
+    n = n + 1;
+    (4 / divisor) == 7
+  } orelse do {
+    n = n + 2;
+    true
+  });
+  if (ok) { n } else { n + 10 }
+}
+test("false is a success and skipped expressions do not write") {
+  assert(gated(false, 0) == 11);
+  assert(gated(true, 1) == 12);
+  assert(gated(true, 0) == 4);
+}
+export let repeated(): Int {
+  var n = 0;
+  while (do {
+    n = n + 1;
+    (4 / (3 - n)) > 0
+  } orelse do {
+    n = n + 4;
+    false
+  }) {}
+  n
+}
+test("each loop test observes the recovered binding") {
+  assert(repeated() == 7);
+}
+export let lazyFallback(divisor: Int): Int {
+  var n = 1;
+  let result = (8 / divisor) orelse n++;
+  result * 10 + n
+}
+test("fallback increments only after failure") {
+  assert(lazyFallback(2) == 41);
+  assert(lazyFallback(0) == 12);
+}
+export class Box(public var value: Int) {}
+export let update(box: Box, divisor: Int): Int {
+  let value = do {
+    box.value = box.value + 1;
+    box.value = 10 / divisor;
+    box.value
+  } orelse do {
+    box.value = box.value + 2;
+    box.value
+  };
+  value * 10 + box.value
+}
+test("a failed store preserves the preceding write") {
+  let box = new Box(1);
+  assert(update(box, 0) == 44);
+  assert(box.value == 4);
+  assert(update(box, 2) == 55);
+  assert(box.value == 5);
+}
+export let readPrefix(divisor: Int): Int {
+  var n = 1;
+  let value = do {
+    let old = n;
+    n = old + 2;
+    n = n * 2;
+    10 / divisor
+  } orelse n;
+  value * 10 + n
+}
+test("fallback reads the last completed binding without writing") {
+  assert(readPrefix(0) == 66);
+  assert(readPrefix(2) == 56);
+}
+let lookup(item: List<String>): String throws Bubble {
+  if (item.length == 0) { bubble() } else { item[0] }
+}
+export let recoverText(item: List<String>): String {
+  var mark = "start";
+  let text = lookup(item) orelse do {
+    mark = "miss";
+    "fallback"
+  };
+  "${mark}/${text}"
+}
+test("empty strings are successful values") {
+  assert(recoverText([""]) == "start/");
+  assert(recoverText([]) == "miss/fallback");
+}
+"#;
+    with_library(
+        "elixir-recovery-writes",
+        &[("expressions.temper", source)],
+        |dir| {
+            let (code, out, err) = tempest(&["build", "-w", dir, "-b", "elixir"]);
+            assert_eq!(code, 0, "{out}{err}");
+            let text =
+                fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+            assert!(text.contains("def recover(n, divisor) do"), "{text}");
+            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+                let (code, out, err) =
+                    tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
+                assert_eq!(code, 0, "{out}{err}");
+                assert!(out.ends_with("Tests passed: 16 of 16\n"), "{out}{err}");
+            }
+        },
+    );
+}
+
+#[cfg(feature = "elixir")]
+#[test]
 fn elixir_value_blocks_sequence_field_receivers() {
     let source = r#"
 export class Counter(public var count: Int) {
