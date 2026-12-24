@@ -1882,6 +1882,19 @@ The compiler generates host-facing callback modules from an optional
   A failed field assignment keeps earlier heap writes and skips the store
   whose right operand failed.
 
+  For nullable results, a successful `null` and a failure need different
+  representations. When the fallback updates a binding, the compiler
+  tags successful nullable and nominal values inside the protected
+  expression. For example, the generated code for a nullable string is
+
+  ```elixir
+  attempt = (try do {:ok, read(mode)} catch :temper_bubble -> nil end)
+  ```
+
+  Only the failure path runs the fallback. The success path extracts
+  `elem(attempt, 1)`, which can itself be `nil`. The tuple stays local
+  to the expression. It adds no public type or runtime module.
+
   Early returns of nullable locals and literals can share a lazy `cond`.
   When an `if` arm ends in a direct return and has no alternative work,
   the compiler can put the remaining statements on the miss path. A

@@ -7570,6 +7570,16 @@
       "to_change_id": "ad2585e0-8eb9-42d0-977a-d52bda429713",
       "weight": 1.0
     },
+    "95abca2bb5ddf142bf49": {
+      "author": "Codex",
+      "created_at": "2026-12-24T02:08:13.832214377+00:00",
+      "edge_id": "95abca2bb5ddf142bf49",
+      "edge_type": "leads_to",
+      "from_change_id": "15f3809f-2e11-44cb-b79f-ae24734d8245",
+      "rationale": "Verify both the returned null and the count of invalid payloads.",
+      "to_change_id": "3844d777-9ced-4db4-802c-706777c6b661",
+      "weight": 1.0
+    },
     "95c6a200dac8867f0a00": {
       "author": "Codex",
       "created_at": "2026-12-21T01:38:49.933433012+00:00",
@@ -10408,6 +10418,16 @@
       "from_change_id": "e00acb8e-83db-409e-811d-0a89f39916c2",
       "rationale": "Check actual BEAM imports and direct failure precedence",
       "to_change_id": "d33a8c6e-de33-4076-8cfe-2a0673300d72",
+      "weight": 1.0
+    },
+    "d0cdd17376714cc57238": {
+      "author": "Codex",
+      "created_at": "2026-12-24T02:04:36.163181003+00:00",
+      "edge_id": "d0cdd17376714cc57238",
+      "edge_type": "leads_to",
+      "from_change_id": "67c4baa0-f6ad-4be6-87b2-a3683bfa9e55",
+      "rationale": "A nullable success cannot share the previous nil sentinel with failure.",
+      "to_change_id": "15f3809f-2e11-44cb-b79f-ae24734d8245",
       "weight": 1.0
     },
     "d0e2fe8bfc8c2a0cbd53": {
@@ -14180,6 +14200,20 @@
       "title": "Select validated native exception constructors and preserve host dispatch",
       "updated_at": "2026-12-20T14:19:58.056065344+00:00"
     },
+    "15f3809f-2e11-44cb-b79f-ae24734d8245": {
+      "author": "Codex",
+      "change_id": "15f3809f-2e11-44cb-b79f-ae24734d8245",
+      "created_at": "2026-12-24T02:04:35.810419700+00:00",
+      "description": "Use a compiler-made single-field value rendered as {:ok, result} for nullable and nominal successes only when fallback statements need sequencing. Reserve nil for a failed attempt. The typed expression keeps effect ordering and identity intact without adding a public runtime type. Continue to use unboxed non-null scalars.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "6a8d741d796f1bae901d749a302b37905debe5d3"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Distinguish a successful null from failure at recovery joins",
+      "updated_at": "2026-12-24T02:04:35.810419700+00:00"
+    },
     "160cc92a-92c7-480c-a97d-1a1c027aae09": {
       "author": "Codex",
       "change_id": "160cc92a-92c7-480c-a97d-1a1c027aae09",
@@ -16626,6 +16660,20 @@
       "status": "completed",
       "title": "Resolve immutable class imports across directory modules",
       "updated_at": "2026-12-20T17:15:47.739859641+00:00"
+    },
+    "3844d777-9ced-4db4-802c-706777c6b661": {
+      "author": "Codex",
+      "change_id": "3844d777-9ced-4db4-802c-706777c6b661",
+      "created_at": "2026-12-24T02:08:13.634486875+00:00",
+      "description": "All 212 portable Plug tests passed on both targets with strict warnings. Five additional compiler fixtures passed on both, including nested recovery, empty lists and mutable aliases. The user-defined RecoverySuccess class remains distinct from the compiler tag. Twelve CLI regressions, Clippy and the full conformance suite passed with 91 interpreter matches and no deferred network cases. Before adding the new profile test, generated files matched across three Plug profiles.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "379ec9ea76c288bb06258cdde070d38c4411939c"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Plug distinguishes anonymous JSON profiles from missing names across 424 portable test runs",
+      "updated_at": "2026-12-24T02:08:14.023632449+00:00"
     },
     "39002512-acb0-4faa-967c-832fee979324": {
       "author": "Codex",

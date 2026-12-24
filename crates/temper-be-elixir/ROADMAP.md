@@ -24,6 +24,12 @@ BEAM files. Fresh Mix consumers passed 465 host tests and 247 native
 tests with warnings treated as errors. The generated replacement also
 passed 565 tests and 76 doctests from the pinned Plug 1.18.1 suite.
 
+All 212 portable Plug tests pass in each of the interpreter and generated
+Elixir with strict warnings enabled. The [profile regression](examples/plug/src/profile.test.temper)
+checks a nullable JSON name with a fallback that counts invalid requests.
+An explicit null leaves the counter at zero. A missing field increments
+it once even though both paths ultimately return null.
+
 ## Next Plug work
 
 The frontend preserves concrete signatures on uncalled host-only exports.
@@ -385,9 +391,12 @@ that rebind the receiver, method writes, postfix increments and repeated
 loop tests. Eight recovery cases cover non-bubbling local prefixes,
 lazy scalar fallbacks, sibling argument order, repeated conditions,
 false and empty-string successes, log writes and a failed field store.
-Open cases include joining ordinary local writes after a potentially
-bubbling operation in the protected block and fallbacks requiring
-binding joins for nullable or non-scalar results.
+Five additional cases cover successful nulls, null fallbacks with
+shared writes, empty lists, mutable object identity and nested recovery.
+When the protected and result types agree, nullable and nominal values
+use a tagged success if the fallback needs a binding join. Open cases
+include ordinary local writes after a potentially bubbling operation
+in the protected block and joins for unresolved type parameters.
 
 ## Collection coverage
 
