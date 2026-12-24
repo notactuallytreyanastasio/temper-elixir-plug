@@ -3350,6 +3350,16 @@
       "to_change_id": "b41ca08b-c2f8-4417-893c-865ffc4852de",
       "weight": 1.0
     },
+    "4446d3a2d42d0ba8df98": {
+      "author": "Codex",
+      "created_at": "2026-12-24T01:50:21.331293985+00:00",
+      "edge_id": "4446d3a2d42d0ba8df98",
+      "edge_type": "leads_to",
+      "from_change_id": "a7fad9d7-14b4-4239-8b21-fa6a15ceff24",
+      "rationale": "Preserve observable write ordering in expressions as well as in request pipelines.",
+      "to_change_id": "5f003535-7045-4308-8a3a-a1699607725c",
+      "weight": 1.0
+    },
     "4457d0f40715809d37a7": {
       "author": "Codex",
       "created_at": "2026-12-20T05:49:21.591945601+00:00",
@@ -6658,6 +6668,16 @@
       "from_change_id": "59f3bb9d-ec28-48c0-b844-5fb19e00c169",
       "rationale": "Separate request lifetime from file processing",
       "to_change_id": "bded74b4-7398-47f8-8e3a-04c50061239a",
+      "weight": 1.0
+    },
+    "84a3f1f4cddd0c4aa41f": {
+      "author": "Codex",
+      "created_at": "2026-12-24T01:50:21.761907613+00:00",
+      "edge_id": "84a3f1f4cddd0c4aa41f",
+      "edge_type": "leads_to",
+      "from_change_id": "5f003535-7045-4308-8a3a-a1699607725c",
+      "rationale": "Check evaluation counts, aliases, skipped paths, repeated tests and generated Plug output.",
+      "to_change_id": "3710f4b2-e646-474c-bcff-2e99881474a0",
       "weight": 1.0
     },
     "84aed5d5b6b7a33f429b": {
@@ -16492,6 +16512,20 @@
       "title": "48 redirects, 48 binary replays and 48 same-connection follow-ups agree",
       "updated_at": "2026-12-21T04:49:36.395623375+00:00"
     },
+    "3710f4b2-e646-474c-bcff-2e99881474a0": {
+      "author": "Codex",
+      "change_id": "3710f4b2-e646-474c-bcff-2e99881474a0",
+      "created_at": "2026-12-24T01:50:21.544218265+00:00",
+      "description": "Originally BlockValue translation failed for computed receivers and a method assigning a postfix result. Seven new cases now pass in both backends. Eight targeted CLI tests, 12 unit tests and 10 functional tests passed, including 91 shared parity cases, two host-specific cases and no deferred network cases. All three generated Plug library and test trees were unchanged. Strict Clippy and formatting passed. Recovery inside value blocks remains open.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "e6cbcba948ee765e56416a2366a0331aabe89870"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Computed field assignments and local rebinding match interpreter evaluation order",
+      "updated_at": "2026-12-24T01:50:21.950191999+00:00"
+    },
     "3749ec85-255f-4c09-9063-e49d61852a05": {
       "author": "Codex",
       "change_id": "3749ec85-255f-4c09-9063-e49d61852a05",
@@ -19260,6 +19294,20 @@
       "status": "completed",
       "title": "Generated cookie writes match Plug across option errors and valid writes",
       "updated_at": "2026-12-23T23:15:55.533734093+00:00"
+    },
+    "5f003535-7045-4308-8a3a-a1699607725c": {
+      "author": "Codex",
+      "change_id": "5f003535-7045-4308-8a3a-a1699607725c",
+      "created_at": "2026-12-24T01:50:21.122001367+00:00",
+      "description": "Compute the lexical owner during the block scan. Snapshot computed receivers and local receivers that the right operand reassigns. Evaluate the receiver first and pass the latest state into the write. Keep repeated tests and lazy arms separate. Constructor initialization and recovery boundaries retain their existing paths.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "e6cbcba948ee765e56416a2366a0331aabe89870"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Scope field receiver snapshots to the enclosing function and selected branch",
+      "updated_at": "2026-12-24T01:50:21.122001367+00:00"
     },
     "5f0460f2-1d21-4732-9666-8060a686607d": {
       "author": "Codex",

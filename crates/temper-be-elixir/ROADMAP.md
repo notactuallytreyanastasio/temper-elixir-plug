@@ -379,8 +379,10 @@ names, logging order, nested short-circuit paths, the final failed loop
 test and direct assignment. The Plug quoted-token scanner exercises this
 lowering with repeated escapes, a trailing backslash and Unicode input.
 Field updates through local receivers also cover aliases, independent
-objects, skipped writes and reads on both sides of a write. Effectful
-receivers and recovery inside value blocks remain open.
+objects, skipped writes and reads on both sides of a write. Seven more
+interpreter and Elixir cases check computed receivers, right operands
+that rebind the receiver, method writes, postfix increments and repeated
+loop tests. Recovery inside value blocks remains open.
 
 ## Collection coverage
 

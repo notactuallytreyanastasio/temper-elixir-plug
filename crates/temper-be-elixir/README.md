@@ -1806,7 +1806,7 @@ The compiler generates host-facing callback modules from an optional
   `p.count++ + q.count++` adds 2 and 3 and leaves the counter at 4.
 
   A value block can contain initialized locals, expression statements,
-  local assignments and field writes through a local receiver. The compiler
+  local assignments and field writes through a local or computed receiver. The compiler
   keeps those operations inside the chosen arm. For example, the following
   call passes `1, 3, 2` when `flag` is true and `1, 5, 4` otherwise.
 
@@ -1833,8 +1833,31 @@ The compiler generates host-facing callback modules from an optional
   When the full expression assigns an existing local, each arm can write
   that local directly. The [Plug token scanner](examples/plug/src/token.temper)
   uses this form to advance past an escaped character while updating the
-  accumulated text and slice start. The pass leaves closures, recovery
-  boundaries and writes that rebind the receiver during evaluation alone.
+  accumulated text and slice start.
+
+  A field assignment evaluates its receiver once before the value.
+  In the [receiver regression](../tempest/tests/cli.rs), the call to
+  `pick` appends a marker to the log and returns a mutable counter.
+
+  ```temper
+  pick(p, log).count = record(log, n++);
+  ```
+
+  The selected branch of the generated Elixir keeps the receiver while
+  `record` updates the shared state.
+
+  ```elixir
+  {receiver, state} = pick(state, p, log)
+  t = n
+  n = temper_wrap((t + 1), 32)
+  {record, state} = record(state, log, t)
+  {nil, state} = Counter.count(state, receiver, record)
+  ```
+
+  If the right operand reassigns the receiver variable, the original
+  object receives the write. Later reads use the new binding. A skipped
+  branch does neither operation. The pass keeps temporaries inside the
+  enclosing function and leaves recovery boundaries intact.
 
   Early returns of nullable locals and literals can share a lazy `cond`.
   When an `if` arm ends in a direct return and has no alternative work,
