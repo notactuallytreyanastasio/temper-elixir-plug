@@ -3100,6 +3100,16 @@
       "to_change_id": "f3641b22-8f09-42ed-840d-c69c195501c6",
       "weight": 1.0
     },
+    "3d7b21c829ba39572ddf": {
+      "author": "Codex",
+      "created_at": "2026-12-24T12:39:46.216915007+00:00",
+      "edge_id": "3d7b21c829ba39572ddf",
+      "edge_type": "leads_to",
+      "from_change_id": "ed55a873-779c-4412-b1e5-276295d1b486",
+      "rationale": "Checked private calls, live arguments, module ownership and generated Elixir",
+      "to_change_id": "823006a7-cf9e-47ce-9ecc-1c3fe3570eca",
+      "weight": 1.0
+    },
     "3e200f8eec33e77fbe66": {
       "author": "Codex",
       "created_at": "2026-12-20T21:04:35.344687333+00:00",
@@ -10018,6 +10028,16 @@
       "from_change_id": "da1adc65-b354-4701-8d50-f92ed64e0352",
       "rationale": "Reuses the same short-circuiting Temper loop for unary functions and module descriptors.",
       "to_change_id": "9de6e39d-45a6-436d-98b4-c25181d954ee",
+      "weight": 1.0
+    },
+    "c6a5938b12d1ca605c8e": {
+      "author": "Codex",
+      "created_at": "2026-12-24T12:30:51.664256556+00:00",
+      "edge_id": "c6a5938b12d1ca605c8e",
+      "edge_type": "leads_to",
+      "from_change_id": "d0c531ef-d20a-445f-a192-228f4961ca15",
+      "rationale": "Keep structured exits while replacing anonymous self-application",
+      "to_change_id": "ed55a873-779c-4412-b1e5-276295d1b486",
       "weight": 1.0
     },
     "c6f63602b953ef886fc9": {
@@ -22105,6 +22125,20 @@
       "title": "Verify 120 rolling session requests per Mix consumer",
       "updated_at": "2026-12-20T20:51:38.379174697+00:00"
     },
+    "823006a7-cf9e-47ce-9ecc-1c3fe3570eca": {
+      "author": "Codex",
+      "change_id": "823006a7-cf9e-47ce-9ecc-1c3fe3570eca",
+      "created_at": "2026-12-24T12:39:45.919634282+00:00",
+      "description": "Verified 31 library helpers and 24 test helpers with no anonymous self-application. All 217 Plug tests and 12 recovery tests pass for both the interpreter and strict Elixir. The CLI covers a class receiver, nested callbacks, two loops with a source name collision, shared writes and labelled jumps.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "4799ffb9c90beb8cb34b19666527a15c19ed1a46"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Named private helpers replace all 55 anonymous Plug loops",
+      "updated_at": "2026-12-24T12:39:46.511337886+00:00"
+    },
     "823720f0-8d65-41af-b724-8952732233bc": {
       "author": "Codex",
       "change_id": "823720f0-8d65-41af-b724-8952732233bc",
@@ -29346,6 +29380,19 @@
       "status": "completed",
       "title": "Fuse literal split and identity join only for an unshared result",
       "updated_at": "2026-12-20T06:45:09.283342427+00:00"
+    },
+    "ed55a873-779c-4412-b1e5-276295d1b486": {
+      "author": "Codex",
+      "change_id": "ed55a873-779c-4412-b1e5-276295d1b486",
+      "created_at": "2026-12-24T12:30:51.316745114+00:00",
+      "description": "Pass changing bindings in the existing loop state and collect invariant arguments from declarations, receiver reads, captured cell keys and outer jump payloads. Allocate helper names per emitted module and keep a closure when the capture proof fails.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Lift Elixir loops to private functions with explicit invariant arguments",
+      "updated_at": "2026-12-24T12:30:51.316745114+00:00"
     },
     "edeb81f7-2fa4-4fd2-834b-751541d4d7c9": {
       "author": "Codex",

@@ -430,6 +430,13 @@ handlers in these twelve cases and in the post-test fixture. The
 returns distinct results for a stale batch, a match and normal exhaustion.
 Jumps embedded in arbitrary expressions still require a separate proof.
 
+The generated Plug library uses 31 private loop helpers and its ExUnit
+module uses 24. Neither file needs anonymous self-application.
+The inner revision scanner receives the outer batch index and recovery flag
+so both jumps can return them. The helper regression covers a collision with
+a user-defined function, two loops in one function, a method receiver and
+a callback that captures an invariant argument.
+
 ## Collection coverage
 
 The shared deque and dense bit vector cases pass. The Myers diff fixture

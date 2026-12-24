@@ -1784,8 +1784,16 @@ The compiler generates host-facing callback modules from an optional
   grows the vector, while clearing a missing bit leaves the length alone.
   Both collections use the existing state argument and support aliases.
 - Local assignments, conditionals, early returns, `while` and `do … while`
-  are supported. Tail-recursive loops carry updated bindings. Labelled
-  jumps preserve the target loop’s state. A `do … while` with a
+  are supported. Loops become named private functions in the enclosing
+  Elixir module. The first argument holds the changing bindings, including
+  the heap when needed. Later arguments hold fixed inputs. For example,
+  [`skip_loop(i, stop)`](examples/recovery/README.md#direct-jumps)
+  advances `i` and passes `stop` unchanged. A single output that already
+  matches the caller’s return value can be returned directly.
+  The compiler checks helper names against source declarations and
+  earlier helpers, including enclosing loops. It keeps anonymous recursion
+  when the arguments cannot be named safely or a BEAM limit would be
+  exceeded. Labelled jumps preserve the target loop’s state. A `do … while` with a
   `continue` targeting it uses a first-iteration flag. The condition runs
   after a normal iteration or a `continue`, and a `break` skips it.
   A pre-tested loop whose body always jumps or returns can compile
