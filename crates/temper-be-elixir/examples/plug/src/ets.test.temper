@@ -40,3 +40,10 @@ test("only absent identifiers reserve and replacements run once") {
   assert(saveRecord<Int>(7, reserve, replace) == 7);
   assert(calls == 28);
 }
+
+test("reservation reports the rejected candidate count") {
+  let generate(): Int { 7 }
+  let reject(key: Int): Boolean { false }
+  let report(attempts: Int): Int { attempts }
+  assert(reserveCounted<Int>(generate, reject, report) == 100);
+}

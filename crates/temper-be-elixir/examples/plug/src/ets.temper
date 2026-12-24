@@ -2,20 +2,27 @@
 export let reserveRecord<T>(
   candidate: fn (): T, claim: fn (T): Boolean, exhausted: fn (): T,
 ): T {
-  tryReserve<T>(100, candidate, claim, exhausted)
+  reserveCounted<T>(candidate, claim, fn (attempts: Int): T { exhausted() })
+}
+
+// The error callback observes the number of rejected candidates.
+export let reserveCounted<T>(
+  candidate: fn (): T, claim: fn (T): Boolean, exhausted: fn (Int): T,
+): T {
+  tryReserve<T>(0, candidate, claim, exhausted)
 }
 
 let tryReserve<T>(
-  remaining: Int, candidate: fn (): T, claim: fn (T): Boolean, exhausted: fn (): T,
+  attempts: Int, candidate: fn (): T, claim: fn (T): Boolean, exhausted: fn (Int): T,
 ): T {
-  if (remaining <= 0) {
-    exhausted()
+  if (attempts >= 100) {
+    exhausted(attempts)
   } else {
     let key = candidate();
     if (claim(key)) {
       key
     } else {
-      tryReserve<T>(remaining - 1, candidate, claim, exhausted)
+      tryReserve<T>(attempts + 1, candidate, claim, exhausted)
     }
   }
 }
