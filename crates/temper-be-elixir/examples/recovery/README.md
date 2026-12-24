@@ -11,6 +11,7 @@ The compiler emits shared helpers such as `temper_wrap/2` elsewhere in the modul
 * [A short-circuited predicate](#a-short-circuited-predicate)
 * [Postfix in the predicate](#postfix-in-the-predicate)
 * [Labelled jumps](#labelled-jumps)
+* [Jumping from a predicate](#jumping-from-a-predicate)
 * [Leaving the recovery boundary](#leaving-the-recovery-boundary)
 
 To reproduce the comparisons from this directory with the local Tempest
@@ -476,6 +477,94 @@ Depth 0 identifies the outer loop and depth 1 the inner loop. Each jump carries 
   end
   recovered = if(is_nil(attempt), do: 0, else: attempt)
   temper_wrap((temper_wrap((temper_wrap((row * 100), 32) + temper_wrap((seen * 10), 32)), 32) + recovered), 32)
+end</code></pre></td>
+</tr>
+</table>
+
+## Jumping from a predicate
+
+The inner test increments `checks` before it continues row one or breaks on row three. Both jumps carry that increment to the outer loop. `scan(4)` returns `3411` after one body execution. `scan(1)` returns `3301` without entering the body. Only `scan(2)` takes the fallback, returning `2200`.
+
+<table>
+<tr><th>Temper</th><th>Generated Elixir</th></tr>
+<tr>
+<td valign="top"><pre><code>export let scan(stop: Int): Int {
+  var row = 0;
+  var checks = 0;
+  var runs = 0;
+  let ok = do {
+    outer: while (row &lt; 4) {
+      row += 1;
+      while (do {
+        checks += 1;
+        if (row == 1) { continue outer; }
+        if (row == 3) { break outer; }
+        checks &lt; 3 &amp;&amp; 12 / (stop - row) &gt; 0
+      }) {
+        runs += 1;
+      }
+    }
+    1
+  } orelse 0;
+  row * 1000 + checks * 100 + runs * 10 + ok
+}</code></pre></td>
+<td valign="top"><pre><code>def scan(stop) do
+  row = 0
+  checks = 0
+  runs = 0
+  running = true
+  temper_loop = fn temper_recur, {row, checks, runs, running} -&gt;
+    if ((case running do nil -&gt; false; temper_result -&gt; temper_result end) and (row &lt; 4)) do
+      {row, checks, runs, running} = try do
+        row = temper_wrap((row + 1), 32)
+        running2 = true
+        temper_loop = fn temper_recur, {checks, running2, runs} -&gt;
+          {checks, running2} = if is_nil(running2) do
+            {checks, running2}
+          else
+            checks = temper_wrap((checks + 1), 32)
+            if (row === 1) do
+              throw({:temper_continue, 0, {row, checks, runs, running}})
+            end
+            if (row === 3) do
+              throw({:temper_break, 0, {row, checks, runs, running}})
+            end
+            running2 = (try do ((checks &lt; 3) and (temper_wrap((try do div(12, temper_wrap((stop - row), 32)) rescue ArithmeticError -&gt; throw(:temper_bubble) end), 32) &gt; 0)) catch :temper_bubble -&gt; nil end)
+            {checks, running2}
+          end
+          if (case running2 do nil -&gt; false; temper_result -&gt; temper_result end) do
+            runs = temper_wrap((runs + 1), 32)
+            temper_recur.(temper_recur, {checks, running2, runs})
+          else
+            {checks, running2, runs}
+          end
+        end
+        {checks, running2, runs} = temper_loop.(temper_loop, {checks, running2, runs})
+        if is_nil(running2) do
+          {row, checks, runs, nil}
+        else
+          {row, checks, runs, running}
+        end
+      catch
+        {:temper_continue, 0, next} -&gt; next
+      end
+      temper_recur.(temper_recur, {row, checks, runs, running})
+    else
+      {row, checks, runs, running}
+    end
+  end
+  {row, checks, runs, running} = try do
+    temper_loop.(temper_loop, {row, checks, runs, running})
+  catch
+    {:temper_break, 0, result} -&gt; result
+  end
+  attempt = if is_nil(running) do
+    nil
+  else
+    1
+  end
+  recovered = if(is_nil(attempt), do: 0, else: attempt)
+  temper_wrap((temper_wrap((temper_wrap((temper_wrap((row * 1000), 32) + temper_wrap((checks * 100), 32)), 32) + temper_wrap((runs * 10), 32)), 32) + recovered), 32)
 end</code></pre></td>
 </tr>
 </table>

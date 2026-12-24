@@ -51,6 +51,7 @@ The compiler emits shared helpers such as `temper_wrap/2` elsewhere in the modul
 * [A short-circuited predicate](#a-short-circuited-predicate)
 * [Postfix in the predicate](#postfix-in-the-predicate)
 * [Labelled jumps](#labelled-jumps)
+* [Jumping from a predicate](#jumping-from-a-predicate)
 * [Leaving the recovery boundary](#leaving-the-recovery-boundary)
 
 To reproduce the comparisons from this directory with the local Tempest
@@ -92,6 +93,12 @@ sections = [
                "Depth 0 identifies the outer loop and depth 1 the inner loop. "
                "Each jump carries the bindings of its target. "
                "`jump(2)` returns `331`, `jump(0)` returns `330` and `jump(12)` returns `441`."),
+    comparison("scan", "Jumping from a predicate",
+               "The inner test increments `checks` before it continues row one or breaks on row three. "
+               "Both jumps carry that increment to the outer loop. "
+               "`scan(4)` returns `3411` after one body execution. "
+               "`scan(1)` returns `3301` without entering the body. "
+               "Only `scan(2)` takes the fallback, returning `2200`."),
     comparison("escape", "Leaving the recovery boundary",
                "The outer loop encloses the entire protected expression. "
                "Both labelled jumps bypass the fallback. Division by zero instead "

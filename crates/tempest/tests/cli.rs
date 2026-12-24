@@ -9752,7 +9752,7 @@ fn elixir_value_blocks_recover_tests_and_labelled_jumps() {
                 let (code, out, err) =
                     tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
                 assert_eq!(code, 0, "{out}{err}");
-                assert!(out.ends_with("Tests passed: 18 of 18\n"), "{out}{err}");
+                assert!(out.ends_with("Tests passed: 20 of 20\n"), "{out}{err}");
             }
         },
     );

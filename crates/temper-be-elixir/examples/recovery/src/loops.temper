@@ -196,3 +196,29 @@ test("the last state follows the selected branch") {
   assert(record(log, false, true) == 15);
   assert(log.toString() == "ABAC");
 }
+
+export let scan(stop: Int): Int {
+  var row = 0;
+  var checks = 0;
+  var runs = 0;
+  let ok = do {
+    outer: while (row < 4) {
+      row += 1;
+      while (do {
+        checks += 1;
+        if (row == 1) { continue outer; }
+        if (row == 3) { break outer; }
+        checks < 3 && 12 / (stop - row) > 0
+      }) {
+        runs += 1;
+      }
+    }
+    1
+  } orelse 0;
+  row * 1000 + checks * 100 + runs * 10 + ok
+}
+test("jumps from a predicate carry the writes before the jump") {
+  assert(scan(4) == 3411);
+  assert(scan(2) == 2200);
+  assert(scan(1) == 3301);
+}
