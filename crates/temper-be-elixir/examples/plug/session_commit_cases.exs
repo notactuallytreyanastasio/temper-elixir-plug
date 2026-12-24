@@ -144,6 +144,62 @@ defmodule Consumer.SessionCommitTest do
     records
   end
 
+  test "session configuration is matched before installing a fetch callback" do
+    for {client, _, session} <- [@reference, @generated] do
+      conn = client.conn(:get, "/")
+      config = %{store: CommitProbe, store_config: :unused, key: "sid"}
+
+      for invalid <- [nil, [], %{} | Enum.map(Map.keys(config), &Map.delete(config, &1))] do
+        error = assert_raise MatchError, fn -> session.call(conn, invalid) end
+        assert error.term === invalid
+      end
+
+      pending = session.call(conn, config)
+      assert is_function(pending.private.plug_session_fetch, 1)
+      assert trace([]) == []
+    end
+  end
+
+  test "before-send removal of session data writes nil and preserves renewal order" do
+    for {client, api, session} <- [@reference, @generated], action <- [:write, :renew] do
+      table = :ets.new(:sessions, [:private])
+      :ets.insert(table, {"old", @old})
+      config = session.init(key: "sid", store: CommitProbe, probe: {table, :none})
+
+      sent =
+        client.conn(:get, "/")
+        |> client.put_req_cookie("sid", "old")
+        |> session.call(config)
+        |> api.fetch_session()
+        |> api.put_private(:plug_session_info, action)
+        |> api.register_before_send(fn conn ->
+          %{conn | private: Map.delete(conn.private, :plug_session)}
+        end)
+        |> api.send_resp(200, "ok")
+
+      id = if action == :renew, do: "new", else: "old"
+      assert sent.resp_cookies["sid"].value == id
+      assert :ets.tab2list(table) == [{id, nil}]
+      assert trace([]) == if(action == :renew, do: [:delete, :put, :sent], else: [:put, :sent])
+      :ets.delete(table)
+    end
+  end
+
+  test "commit rejects invalid private fields before touching the store" do
+    for {client, api, session} <- [@reference, @generated] do
+      config = session.init(key: "sid", store: CommitProbe, probe: {:unused, :none})
+      loaded = client.conn(:get, "/") |> session.call(config) |> api.fetch_session()
+      [commit | _] = loaded.private.before_send
+
+      for invalid <- [nil, false, [plug_session_info: :ignore]] do
+        error = assert_raise BadMapError, fn -> commit.(%{loaded | private: invalid}) end
+        assert error.term === invalid
+      end
+
+      assert trace([]) == []
+    end
+  end
+
   test "later failures preserve store changes even when the client receives no cookie" do
     for action <- [:read, :ignore, :write, :renew, :drop],
         fault <- [:none, :before_store, :after_store, :delivery] do
