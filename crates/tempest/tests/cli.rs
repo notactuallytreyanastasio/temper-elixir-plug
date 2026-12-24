@@ -9560,7 +9560,23 @@ export let once(n: Int): Int {
   }
   i
 }
+export let split(n: Int): Int {
+  var i = n;
+  outer: while (i < 3) {
+    if (i == 1) {
+      i += 4;
+      break outer;
+    } else {
+      i += 8;
+      break outer;
+    }
+  }
+  i
+}
 test("a terminal loop evaluates its test and preserves state on both exits") {
+  assert(split(1) == 5);
+  assert(split(2) == 10);
+  assert(split(3) == 3);
   assert(once(1) == 4);
   assert(once(3) == 4);
   assert(once(7) == 8);
@@ -9571,6 +9587,8 @@ test("a terminal loop evaluates its test and preserves state on both exits") {
         assert_eq!(code, 0, "{out}{err}");
         let text =
             fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
+        assert!(!text.contains(":temper_continue"), "{text}");
+        assert!(!text.contains(":temper_break"), "{text}");
         // Only the two outer loops can repeat. A jump out of the inner
         // loop and an unconditional break need no recursive binding.
         assert_eq!(text.matches("fn temper_recur,").count(), 2, "{text}");
@@ -9738,6 +9756,21 @@ fn elixir_value_blocks_recover_tests_and_labelled_jumps() {
                 fs::read_to_string(Path::new(dir).join("temper.out/elixir/a/lib/main.ex")).unwrap();
             assert!(text.contains("def probe(stop) do"), "{text}");
             assert!(text.contains("def jump(limit) do"), "{text}");
+            assert!(!text.contains(":temper_break"), "{text}");
+            assert!(!text.contains(":temper_continue"), "{text}");
+            assert!(text.contains("{:continue, 1,"), "{text}");
+            assert!(text.contains("{:break, 0,"), "{text}");
+            let skip = text
+                .split_once("def skip(")
+                .unwrap()
+                .1
+                .split_once("\n  end")
+                .unwrap()
+                .0;
+            assert!(skip.contains("temper_recur.(temper_recur, i)"), "{skip}");
+            for tag in ["throw(", "catch", ":continue", ":break"] {
+                assert!(!skip.contains(tag), "{skip}");
+            }
             let reorder = text
                 .split_once("def reorder(")
                 .unwrap()
@@ -9752,7 +9785,7 @@ fn elixir_value_blocks_recover_tests_and_labelled_jumps() {
                 let (code, out, err) =
                     tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
                 assert_eq!(code, 0, "{out}{err}");
-                assert!(out.ends_with("Tests passed: 20 of 20\n"), "{out}{err}");
+                assert!(out.ends_with("Tests passed: 24 of 24\n"), "{out}{err}");
             }
         },
     );

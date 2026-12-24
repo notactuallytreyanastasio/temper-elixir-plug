@@ -222,3 +222,47 @@ test("jumps from a predicate carry the writes before the jump") {
   assert(scan(2) == 2200);
   assert(scan(1) == 3301);
 }
+
+export let skip(stop: Int): Int {
+  var i = 0;
+  outer: while (i < 5) {
+    i += 1;
+    if (i < stop) { continue outer; }
+    break outer;
+  }
+  i
+}
+test("local jumps return bindings or tail call the loop") {
+  assert(skip(0) == 1);
+  assert(skip(3) == 3);
+  assert(skip(9) == 5);
+}
+
+export let relay(log: StringBuilder, stop: Int): Int {
+  var row = 0;
+  var count = 0;
+  outer: while (row < 3) {
+    row += 1;
+    var column = 0;
+    middle: while (column < 2) {
+      column += 1;
+      while (count < 9) {
+        count += 1;
+        log.append("${row}${column}");
+        if (column == 1) { continue middle; }
+        if (row == stop) { break outer; }
+        continue outer;
+      }
+      log.append("x");
+    }
+    log.append("y");
+  }
+  count
+}
+test("three loops relay distinct targets and the latest log") {
+  let log = new StringBuilder();
+  assert(relay(log, 2) == 4);
+  assert(log.toString() == "11122122");
+  assert(relay(log, 4) == 6);
+  assert(log.toString() == "11122122111221223132");
+}
