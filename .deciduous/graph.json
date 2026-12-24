@@ -1860,6 +1860,16 @@
       "to_change_id": "1263f8db-0f21-4ccf-baca-d8eded2bb6f9",
       "weight": 1.0
     },
+    "276bd8fa415ce90eedde": {
+      "author": "Codex",
+      "created_at": "2026-12-24T01:01:39.922151304+00:00",
+      "edge_id": "276bd8fa415ce90eedde",
+      "edge_type": "leads_to",
+      "from_change_id": "47e635a5-fa38-497a-849b-f8aecd85f795",
+      "rationale": "Extend type-aware host interop to multi-parameter functions",
+      "to_change_id": "6c58a1bf-8fda-4908-87d4-15b252b82f26",
+      "weight": 1.0
+    },
     "277d6bc51f258757b31a": {
       "author": "Codex",
       "created_at": "2026-12-20T07:07:15.339086648+00:00",
@@ -11500,6 +11510,16 @@
       "to_change_id": "c2313ab4-29ae-48ee-995f-76a2d7787c85",
       "weight": 1.0
     },
+    "e76216b9bb02c5aebc32": {
+      "author": "Codex",
+      "created_at": "2026-12-24T01:02:52.939868050+00:00",
+      "edge_id": "e76216b9bb02c5aebc32",
+      "edge_type": "leads_to",
+      "from_change_id": "6c58a1bf-8fda-4908-87d4-15b252b82f26",
+      "rationale": "Check compiled contracts against the concrete struct in both applications",
+      "to_change_id": "21bbd2af-56d2-4ef4-ad4f-73bc7c03b8af",
+      "weight": 1.0
+    },
     "e76936eef6c9275321f7": {
       "author": "Codex",
       "created_at": "2026-12-20T21:33:59.153304032+00:00",
@@ -14750,6 +14770,20 @@
       "status": "completed",
       "title": "Derive Access error callbacks from a single operation table and keep message policy in Temper",
       "updated_at": "2026-12-20T16:07:32.550645342+00:00"
+    },
+    "21bbd2af-56d2-4ef4-ad4f-73bc7c03b8af": {
+      "author": "Codex",
+      "change_id": "21bbd2af-56d2-4ef4-ad4f-73bc7c03b8af",
+      "created_at": "2026-12-24T01:02:52.713470364+00:00",
+      "description": "Standalone BEAM checks passed for multi-parameter callbacks, nested nullable pairs and lists, immutable methods and invalid mappings. Connected alias checks, strict Clippy and formatting passed. Rebuilt middleware library and test trees matched the verified host and native outputs. Both consumers verified transfer_upload/3 in the BEAM, passing 458 host and 244 native tests. Specifications describe host inputs without runtime validation.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "7e12c1ebbf96939ef75b89d7bedf62a104317da5"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Compiled upload specs name the selected connection and pid worker in both consumers",
+      "updated_at": "2026-12-24T01:02:53.161915387+00:00"
     },
     "21e82727-f10d-423d-84ec-686755ccc10e": {
       "author": "Codex",
@@ -19914,6 +19948,20 @@
       "status": "completed",
       "title": "Keep multipart field policy in Temper and stream through two generic cursor loops",
       "updated_at": "2026-12-20T02:59:13.334499178+00:00"
+    },
+    "6c58a1bf-8fda-4908-87d4-15b252b82f26": {
+      "author": "Codex",
+      "change_id": "6c58a1bf-8fda-4908-87d4-15b252b82f26",
+      "created_at": "2026-12-24T01:01:39.573704653+00:00",
+      "description": "Plug.Upload.give_away/3 requires a pid. Allow complete explicit type maps for unbounded direct inputs even when the result is concrete. Restrict mappings to checked module names and the literal pid() type. Reuse the substitution recursively for lists, nullable values, pairs and callback parameters. Keep implicit generic inference limited to a single pass-through variable and omit unsupported declarations.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "0b2e549b4ad818a488e644a49bf5f6eb8a6170f2"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Describe both the connection and worker in upload handoff specs",
+      "updated_at": "2026-12-24T01:01:39.573704653+00:00"
     },
     "6cd649e1-0d0c-4c9c-bdcb-ed5770ce6897": {
       "author": "Codex",

@@ -152,9 +152,11 @@ generated Temper orders and middleware. The transport build maps `OrderPlug` to
 `Plug` through [connected aliases](../../README.md#connected-functions).
 The side-by-side build maps it to `Temper.Plug`. Both compile identical
 Elixir host expressions. The [connection contract check](order_contracts.exs)
-compares the compiled `put_header/3` and `halt/1` specs with the connection
-struct created by the consumer. It also checks the original and updated
-headers and halt flags. It checks the wrapper type and 16 compiled signatures
+compares the compiled `put_header/3`, `halt/1` and `transfer_upload/3` specs
+with the connection struct created by the consumer. The upload spec also
+requires a `pid()` worker and returns `boolean()`, matching the public
+Temper wrapper around `Plug.Upload.give_away/2`. It also checks the original and updated
+headers and halt flags. It checks the wrapper type and 20 compiled signatures
 by count, with exact checks on the constructor, query parser, before-send
 callback and response method. A request to `/orders?name=tea` starts with
 no `x-name` response header. The callback adds `x-name: tea` on delivery

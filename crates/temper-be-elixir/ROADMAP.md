@@ -36,6 +36,11 @@ wrappers and unresolved generic types. [Plug consumers](examples/plug/order_cont
 check concrete connection types for query parsing, header updates, halts,
 response delivery and before-send callbacks. A single
 unbounded parameter shared by inputs and result can also remain generic.
+The upload handoff uses explicit mappings for both the connection and
+worker. The [contract check](examples/plug/order_contracts.exs) verifies
+the connection type, `pid()` and the Boolean result in each Mix profile.
+Nested substitutions cover lists, nullable values, pairs and callback
+signatures in the compiled BEAM checks.
 
 [Connected aliases](README.md#connected-functions) select namespaced and
 canonical Plug modules without rewriting Elixir expressions. The Mix

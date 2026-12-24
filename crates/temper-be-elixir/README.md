@@ -188,9 +188,27 @@ for both the input and result, independently of aliases in the function
 body. It checks the signature, parameter name and module syntax. The
 consumer must provide the named type. This setting adds no runtime checks.
 
-The compiler omits the entire spec when a type has no supported mapping,
-including a nested type parameter. It also skips optional or bubbling
-signatures and mutable wrappers with explicit state. These declarations
+For connected functions, explicit mappings can also cover several
+unbounded type parameters. Each must occur directly as an input and have
+a mapping. The [upload handoff](examples/plug/order_client/http/_connected/transferUpload.types.json)
+uses `{"C":"Plug.Conn","W":"pid()"}` for the connection and worker.
+The compiler checks module names and accepts the literal built-in type
+`pid()`. It rejects extra names, incomplete mappings and arbitrary Elixir
+expressions. Bindings also apply inside lists, nullable values, pairs
+and callback inputs and results.
+
+```temper
+@connected
+export let transferUpload<C, W>(conn: C, key: String, worker: W): Boolean;
+```
+
+```elixir
+@spec transfer_upload(Elixir.Plug.Conn.t(), binary(), pid()) :: boolean()
+```
+
+Without an explicit mapping the compiler omits unsupported specs,
+including unresolved type parameters, optional or bubbling signatures
+and mutable wrappers with explicit state. These declarations
 describe the host contract without adding runtime checks. The
 [BEAM test](tests/connected_specs.py) reads the compiled specs with
 `Code.Typespec.fetch_specs/1` and calls the wrappers from Elixir.
