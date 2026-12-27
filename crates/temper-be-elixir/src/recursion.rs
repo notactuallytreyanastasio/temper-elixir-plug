@@ -10,19 +10,95 @@ pub(crate) struct Frame {
     pub outputs: Vec<DeclId>,
 }
 
+pub(super) struct Guard {
+    pattern: String,
+    test: String,
+    // The first call evaluates an invariant bound outside the guard.
+    bound: Option<(String, String)>,
+}
+
 pub(super) enum Recursion {
     Private {
         name: String,
-        extra: String,
+        args: Vec<String>,
+        guard: Option<Guard>,
         slot: usize,
     },
     Anonymous,
 }
 
+fn invocation<'a>(name: &str, state: &'a str, args: impl Iterator<Item = &'a str>) -> String {
+    let params = std::iter::once(state)
+        .chain(args)
+        .collect::<Vec<_>>()
+        .join(", ");
+    format!("{name}({params})")
+}
+
 impl Recursion {
+    pub(super) fn guarded(
+        &self,
+        g: &Generator,
+        state: &str,
+        body: &str,
+        tagged: bool,
+    ) -> Option<String> {
+        let Self::Private {
+            name,
+            args,
+            guard: Some(guard),
+            slot,
+        } = self
+        else {
+            return None;
+        };
+        let head = self.call(&guard.pattern);
+        let entry = invocation(
+            name,
+            state,
+            args.iter()
+                .map(String::as_str)
+                .chain(guard.bound.iter().map(|(_, expr)| expr.as_str())),
+        );
+        // The terminal clause forwards the entire tuple without rebuilding it.
+        let result = if state.starts_with('{') {
+            "bindings"
+        } else {
+            state
+        };
+        let base = invocation(
+            name,
+            result,
+            std::iter::repeat_n("_", args.len() + usize::from(guard.bound.is_some())),
+        );
+        let done = if tagged {
+            format!("{{:ok, {result}}}")
+        } else {
+            result.to_owned()
+        };
+        g.loop_defs.borrow_mut()[*slot].1 = format!(
+            "defp {head} when {} do
+{}
+end
+
+defp {base}, do: {done}",
+            guard.test,
+            indent(body)
+        );
+        Some(entry)
+    }
+
     pub(super) fn call(&self, state: &str) -> String {
         match self {
-            Self::Private { name, extra, .. } => format!("{name}({state}{extra})"),
+            Self::Private {
+                name, args, guard, ..
+            } => {
+                let bound = guard
+                    .as_ref()
+                    .and_then(|g| g.bound.as_ref())
+                    .map(|(param, _)| param.as_str());
+                invocation(name, state, args.iter().map(String::as_str).chain(bound))
+            }
             Self::Anonymous => format!("temper_recur.(temper_recur, {state})"),
         }
     }
@@ -45,6 +121,155 @@ impl Recursion {
 }
 
 impl Generator<'_> {
+    // Do not put arbitrary expressions in guards. A failed guard falls
+    // through to the exit clause, losing exceptions and pending writes.
+    fn guard_local(&self, id: NodeId) -> Option<DeclId> {
+        let Node::Local { local } = self.p.nodes.get(id) else {
+            return None;
+        };
+        (!self.effects.cells.contains(&local) && !self.ordered_maps.locals.contains(&local))
+            .then_some(local)
+    }
+
+    fn guard_operand(&self, id: NodeId) -> Option<String> {
+        match self.p.nodes.get(id) {
+            Node::Int32Lit { value } => Some(value.to_string()),
+            Node::Int64Lit { value } => Some(value.to_string()),
+            _ => Some(self.names.get(self.guard_local(id)?).into()),
+        }
+    }
+
+    fn guard_condition(&self, id: NodeId) -> Option<String> {
+        use Node::*;
+        let nodes = &self.p.nodes;
+        match nodes.get(id) {
+            Local { .. } if nodes.ty(id) == temper_tmpl::TypeId::BOOLEAN => self.guard_operand(id),
+            Coalesce { left, right }
+                if matches!(nodes.get(right), BoolLit { value: false })
+                    && nodes.ty(id) == temper_tmpl::TypeId::BOOLEAN =>
+            {
+                Some(format!(
+                    "{} === true",
+                    self.names.get(self.guard_local(left)?)
+                ))
+            }
+            And { left, right } | Or { left, right } => {
+                let op = if matches!(nodes.get(id), And { .. }) {
+                    "and"
+                } else {
+                    "or"
+                };
+                Some(format!(
+                    "({}) {op} ({})",
+                    self.guard_condition(left)?,
+                    self.guard_condition(right)?
+                ))
+            }
+            Op { op, args, .. } => {
+                let name = op.info()?.name;
+                if let ("Boolean.not", [test]) = (name, nodes.list(args)) {
+                    return Some(format!("not ({})", self.guard_condition(*test)?));
+                }
+                let (ty, op) = name.split_once('.')?;
+                if !matches!(ty, "Int32" | "Int64") {
+                    return None;
+                }
+                let [a, b] = nodes.list(args) else {
+                    return None;
+                };
+                let symbol = match op {
+                    "lt" => "<",
+                    "le" => "<=",
+                    "gt" => ">",
+                    "ge" => ">=",
+                    "eq" => "===",
+                    _ => return None,
+                };
+                Some(format!(
+                    "{} {symbol} {}",
+                    self.guard_operand(*a)?,
+                    self.guard_operand(*b)?
+                ))
+            }
+            _ => None,
+        }
+    }
+
+    // A guarded clause has no implicit exit path. A straight-line write
+    // before any read can discard its old slot in this clause only.
+    fn loop_pattern(&self, cond: NodeId, body: NodeId, outputs: &[DeclId]) -> String {
+        let mut read = HashSet::new();
+        let mut dead = HashSet::new();
+        for stmt in std::iter::once(cond).chain(self.p.nodes.kids(body).iter().copied()) {
+            let mut control = false;
+            walk(self.p, stmt, &mut |n| match self.p.nodes.get(n) {
+                Node::Local { local } => {
+                    read.insert(local);
+                }
+                Node::Assign { .. } if n != stmt => control = true,
+                Node::Break { .. } | Node::Continue { .. } | Node::Return { .. } => control = true,
+                _ => {}
+            });
+            if control {
+                break;
+            }
+            if let Node::Assign { local, .. } = self.p.nodes.get(stmt)
+                && !read.contains(&local)
+                && !self.ordered_maps.locals.contains(&local)
+            {
+                dead.insert(local);
+            }
+        }
+        self.binding_result(
+            outputs
+                .iter()
+                .map(|&d| {
+                    if dead.contains(&d) {
+                        "_"
+                    } else {
+                        self.names.get(d)
+                    }
+                })
+                .collect(),
+        )
+    }
+
+    fn loop_guard(&self, id: NodeId, outputs: &[DeclId], arity: usize) -> Option<Guard> {
+        let nodes = &self.p.nodes;
+        let Node::While { cond, body, .. } = nodes.get(id) else {
+            return None;
+        };
+        if let Node::CallMethod {
+            receiver,
+            method,
+            args: indices,
+            ..
+        } = nodes.get(cond)
+            && self.qname(method) == "core.type String.hasIndex()"
+            && let [index] = nodes.list(indices)
+        {
+            // Only a fixed receiver can share its byte length across calls.
+            // Evaluate byte_size at entry, so a bad receiver still raises.
+            let local = self.guard_local(receiver)?;
+            let text = self.names.get(local);
+            if arity >= 254 || outputs.contains(&local) {
+                return None;
+            }
+            let i = self.guard_operand(*index)?;
+            let size = self.fresh_local("byte_count");
+            return Some(Guard {
+                pattern: self.loop_pattern(cond, body, outputs),
+                test: format!("{i} < {size}"),
+                bound: Some((size, format!("byte_size({text})"))),
+            });
+        }
+        Some(Guard {
+            test: self.guard_condition(cond)?,
+            pattern: self.loop_pattern(cond, body, outputs),
+            bound: None,
+        })
+    }
+
     fn invariants(&self, id: NodeId, outputs: &[DeclId]) -> Option<Vec<String>> {
         let mut bound: HashSet<_> = outputs.iter().copied().collect();
         let mut reads = vec![];
@@ -111,11 +336,12 @@ impl Generator<'_> {
         // their parent's name. This also keeps definitions in source order.
         let slot = defs.len();
         defs.push((name.clone(), String::new()));
-        let extra = if args.is_empty() {
-            String::new()
-        } else {
-            format!(", {}", args.join(", "))
-        };
-        Recursion::Private { name, extra, slot }
+        let guard = self.loop_guard(id, outputs, args.len());
+        Recursion::Private {
+            name,
+            args,
+            guard,
+            slot,
+        }
     }
 }

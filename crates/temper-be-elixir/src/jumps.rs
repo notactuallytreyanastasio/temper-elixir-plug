@@ -288,6 +288,9 @@ impl Generator<'_> {
             } else {
                 self.flow(nodes.kids(body), &recur, Some(target))?
             };
+            if let Some(call) = recursion.guarded(self, state, &yes, tagged) {
+                return Ok((String::new(), call));
+            }
             lines.push(conditional(&test, &yes, &target.finish(state)));
             let check = self.flow_from(
                 &[prelude, &[value]].concat(),

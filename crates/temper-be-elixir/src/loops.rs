@@ -1,6 +1,13 @@
 use super::{Code, DeclId, Generator, Kids, Node, NodeId, indent};
 use temper_tmpl::analysis::walk;
 
+fn break_handler(depth: usize, call: &str) -> String {
+    format!(
+        "try do\n{}\ncatch\n  {{:temper_break, {depth}, result}} -> result\nend",
+        indent(call)
+    )
+}
+
 impl Generator<'_> {
     // A labelled jump carries the target's bindings as they stand at
     // the jump site, including writes made inside intervening loops.
@@ -113,6 +120,12 @@ impl Generator<'_> {
         } else {
             step
         };
+        if let Some(mut call) = recursion.guarded(self, &state, &yes, false) {
+            if breaks {
+                call = break_handler(depth, &call);
+            }
+            return Ok((String::new(), output, call));
+        }
         // Unlike an argument, the loop test has a dedicated statement
         // position. Updated locals reach both the body and the exit tuple.
         let test = match self.p.nodes.get(cond) {
@@ -152,10 +165,7 @@ impl Generator<'_> {
             recursion.emit(self, &state, &lines.join("\n"))
         };
         if breaks {
-            call = format!(
-                "try do\n{}\ncatch\n  {{:temper_break, {depth}, result}} -> result\nend",
-                indent(&call)
-            );
+            call = break_handler(depth, &call);
         }
         Ok((prefix, output, call))
     }
