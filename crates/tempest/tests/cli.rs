@@ -9790,13 +9790,15 @@ fn elixir_value_blocks_recover_tests_and_labelled_jumps() {
             ] {
                 assert!(text.contains(clause), "{clause} missing in {text}");
             }
-            for name in [
-                "probe_loop",
-                "scan_loop_2",
-                "post_loop",
-                "counted_loop",
-                "gated_loop",
-            ] {
+            for name in ["probe_loop", "post_loop", "counted_loop", "gated_loop"] {
+                let prefix = format!("defp {name}(");
+                let head = text
+                    .lines()
+                    .find(|line| line.trim_start().starts_with(&prefix))
+                    .unwrap();
+                assert!(head.ends_with(" when not is_nil(running) do"), "{head}");
+            }
+            for name in ["scan_loop_2", "changing_items_loop", "until_rejected_loop"] {
                 let prefix = format!("defp {name}(");
                 let head = text
                     .lines()
@@ -9804,6 +9806,16 @@ fn elixir_value_blocks_recover_tests_and_labelled_jumps() {
                     .unwrap();
                 assert!(!head.contains(" when "), "{head}");
             }
+            assert!(
+                text.contains("prefix_count_loop(i, items, accept, length(items))"),
+                "{text}"
+            );
+            assert!(
+                text.contains(
+                    "defp prefix_count_loop(i, items, accept, item_count) when i < item_count do"
+                ),
+                "{text}"
+            );
             assert!(
                 text.contains("defp relay_loop_2({column, count, state}, log, row, stop)"),
                 "{text}"
@@ -9821,11 +9833,34 @@ fn elixir_value_blocks_recover_tests_and_labelled_jumps() {
             assert_eq!(reorder.matches(" = if ").count(), 1, "{reorder}");
             assert!(reorder.contains("{7, y}"), "{reorder}");
             assert!(reorder.contains("{x, 8}"), "{reorder}");
-            if temper_be_testkit::tool("ELIXIR", "elixir").is_some() {
+            if let Some(elixir) = temper_be_testkit::tool("ELIXIR", "elixir") {
+                let trace = Command::new(elixir)
+                    .current_dir(dir)
+                    .args([
+                        "-r",
+                        "temper.out/elixir/a/lib/main.ex",
+                        "-e",
+                        r#"
+                      check = fn x -> IO.write(x); x < 3 end
+                      0 = Temper.A.prefix_count([], check)
+                      2 = Temper.A.prefix_count([1, 2], check)
+                      1 = Temper.A.prefix_count([2, 3, 1], check)
+                      3 = Temper.A.until_rejected(check)
+                      :raised = try do
+                        Temper.A.prefix_count([1], fn _ -> raise "bad item" end)
+                      rescue
+                        RuntimeError -> :raised
+                      end
+                    "#,
+                    ])
+                    .output()
+                    .unwrap();
+                assert!(trace.status.success(), "{trace:?}");
+                assert_eq!(trace.stdout, b"12230123");
                 let (code, out, err) =
                     tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
                 assert_eq!(code, 0, "{out}{err}");
-                assert!(out.ends_with("Tests passed: 28 of 28\n"), "{out}{err}");
+                assert!(out.ends_with("Tests passed: 32 of 32\n"), "{out}{err}");
             }
         },
     );

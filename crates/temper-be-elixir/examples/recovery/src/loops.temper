@@ -308,3 +308,42 @@ test("zero iterations retain the initial value") {
   assert(overwrite(0) == -1);
   assert(overwrite(5) == 4);
 }
+
+export let prefixCount(items: List<Int>, accept: fn (Int): Boolean): Int {
+  var i = 0;
+  while (i < items.length && accept(items[i])) {
+    i += 1;
+  }
+  i
+}
+
+export let untilRejected(accept: fn (Int): Boolean): Int {
+  var i = 0;
+  while (accept(i)) { i += 1; }
+  i
+}
+
+test("the bound short-circuits before the callback and rejected items stop the scan") {
+  let check(item: Int): Boolean {
+    item < 3
+  }
+  assert(prefixCount([], check) == 0);
+  assert(prefixCount([1, 2], check) == 2);
+  assert(prefixCount([2, 3, 1], check) == 1);
+  assert(untilRejected(check) == 3);
+}
+
+export let changingItems(values: List<Int>): Int {
+  var items = values;
+  var i = 0;
+  while (i < items.length) {
+    i += 1;
+    items = [];
+  }
+  i
+}
+
+test("a replaced list uses the current length") {
+  assert(changingItems([]) == 0);
+  assert(changingItems([1, 2, 3]) == 1);
+}
