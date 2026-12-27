@@ -10,7 +10,15 @@ pub(crate) struct Frame {
     pub outputs: Vec<DeclId>,
 }
 
+// Work that must run after the guard succeeds, inside the helper.
+enum Residual {
+    Right(NodeId),
+    Assign(DeclId, NodeId),
+    Block(DeclId, NodeId),
+}
+
 pub(super) struct Guard {
+    residual: Option<Residual>,
     pattern: String,
     test: String,
     // The first call evaluates an invariant bound outside the guard.
@@ -42,7 +50,7 @@ impl Recursion {
         state: &str,
         body: &str,
         tagged: bool,
-    ) -> Option<String> {
+    ) -> Result<Option<String>, String> {
         let Self::Private {
             name,
             args,
@@ -50,8 +58,35 @@ impl Recursion {
             slot,
         } = self
         else {
-            return None;
+            return Ok(None);
         };
+        let mut lines = Vec::new();
+        if let Some(residual) = &guard.residual {
+            let test = match *residual {
+                Residual::Right(expr) => g.eval(expr, &mut lines)?,
+                Residual::Assign(local, value) => {
+                    let rhs = g.eval(value, &mut lines)?;
+                    let flag = g.names.get(local);
+                    lines.push(format!("{flag} = {rhs}"));
+                    flag.to_owned()
+                }
+                Residual::Block(local, block) => {
+                    lines.push(g.branch(block, "", None)?);
+                    g.names.get(local).to_owned()
+                }
+            };
+            let exit = if tagged {
+                format!("{{:ok, {state}}}")
+            } else {
+                state.into()
+            };
+            lines.push(format!(
+                "if {test} do\n{}\nelse\n  {exit}\nend",
+                indent(body)
+            ));
+        } else {
+            lines.push(body.into());
+        }
         let head = self.call(&guard.pattern);
         let entry = invocation(
             name,
@@ -83,9 +118,9 @@ end
 
 defp {base}, do: {done}",
             guard.test,
-            indent(body)
+            indent(&lines.join("\n"))
         );
-        Some(entry)
+        Ok(Some(entry))
     }
 
     pub(super) fn call(&self, state: &str) -> String {
@@ -234,39 +269,159 @@ impl Generator<'_> {
         )
     }
 
-    fn loop_guard(&self, id: NodeId, outputs: &[DeclId], arity: usize) -> Option<Guard> {
+    // Match the failure gate emitted by sequence::protected_loop. On
+    // nil the old test writes nil (or does nothing), then exits. Only
+    // the non-nil arm may perform the next test and commit its writes.
+    fn recovery_gate(&self, cond: NodeId, outputs: &[DeclId]) -> Option<(String, Residual)> {
+        use Node::*;
         let nodes = &self.p.nodes;
-        let Node::While { cond, body, .. } = nodes.get(id) else {
+        let BlockValue { stmts, value } = nodes.get(cond) else {
             return None;
         };
-        if let Node::CallMethod {
-            receiver,
-            method,
-            args: indices,
-            ..
-        } = nodes.get(cond)
-            && self.qname(method) == "core.type String.hasIndex()"
-            && let [index] = nodes.list(indices)
+        let Coalesce { left, right } = nodes.get(value) else {
+            return None;
+        };
+        let flag = self.guard_local(left)?;
+        if !outputs.contains(&flag)
+            || !matches!(nodes.get(right), BoolLit { value: false })
+            || nodes.ty(value) != temper_tmpl::TypeId::BOOLEAN
         {
-            // Only a fixed receiver can share its byte length across calls.
-            // Evaluate byte_size at entry, so a bad receiver still raises.
-            let local = self.guard_local(receiver)?;
-            let text = self.names.get(local);
-            if arity >= 254 || outputs.contains(&local) {
-                return None;
+            return None;
+        }
+        let [update] = nodes.list(stmts) else {
+            return None;
+        };
+        let (check, residual) = match nodes.get(*update) {
+            Assign { local, value } if local == flag => {
+                let IfValue { cond, then, els } = nodes.get(value) else {
+                    return None;
+                };
+                if !matches!(nodes.get(then), Null {}) {
+                    return None;
+                }
+                (cond, Residual::Assign(flag, els))
             }
-            let i = self.guard_operand(*index)?;
-            let size = self.fresh_local("byte_count");
+            If {
+                cond,
+                then,
+                els: Some(arm),
+            } if nodes.kids(then).is_empty() => (cond, Residual::Block(flag, arm)),
+            _ => return None,
+        };
+        let IsNull { value } = nodes.get(check) else {
+            return None;
+        };
+        if self.guard_local(value)? != flag {
+            return None;
+        }
+        Some((format!("not is_nil({})", self.names.get(flag)), residual))
+    }
+
+    fn loop_guard(&self, id: NodeId, outputs: &[DeclId], arity: usize) -> Option<Guard> {
+        use Node::*;
+        let nodes = &self.p.nodes;
+        let While { cond, body, .. } = nodes.get(id) else {
+            return None;
+        };
+        if let Some(test) = self.guard_condition(cond) {
             return Some(Guard {
+                test,
                 pattern: self.loop_pattern(cond, body, outputs),
-                test: format!("{i} < {size}"),
-                bound: Some((size, format!("byte_size({text})"))),
+                bound: None,
+                residual: None,
             });
         }
+        // A predicate jump needs the enclosing flow emitter. Never lower
+        // it as an ordinary residual expression.
+        let mut jumps = false;
+        walk(self.p, cond, &mut |n| {
+            jumps |= matches!(nodes.get(n), Break { .. } | Continue { .. } | Return { .. })
+        });
+        if jumps {
+            return None;
+        }
+        let pattern = self.binding_result(outputs.iter().map(|&d| self.names.get(d)).collect());
+        if let Some((test, work)) = self.recovery_gate(cond, outputs) {
+            return Some(Guard {
+                test,
+                pattern,
+                bound: None,
+                residual: Some(work),
+            });
+        }
+        // Only the left side of && is always evaluated. Keep callbacks,
+        // indexing and other short-circuited operations in the clause body.
+        let (prefix, residual) = match nodes.get(cond) {
+            And { left, right } => (left, Some(Residual::Right(right))),
+            _ => (cond, None),
+        };
+        let pattern = if residual.is_some() {
+            pattern
+        } else {
+            self.loop_pattern(cond, body, outputs)
+        };
+        if let Some(test) = self.guard_condition(prefix) {
+            return Some(Guard {
+                test,
+                pattern,
+                bound: None,
+                residual,
+            });
+        }
+        // Evaluate an invariant size at entry (outside the guard) so a
+        // bad host argument still raises. Reassigned inputs stay dynamic.
+        if arity >= 254 {
+            return None;
+        }
+        let (index, receiver, param, operation) = match nodes.get(prefix) {
+            CallMethod {
+                receiver,
+                method,
+                args,
+                ..
+            } if self.qname(method) == "core.type String.hasIndex()" => {
+                let [index] = nodes.list(args) else {
+                    return None;
+                };
+                (*index, receiver, "byte_count", "byte_size")
+            }
+            Op { op, args, .. } if op.info()?.name == "Int32.lt" => {
+                let [index, end] = nodes.list(args) else {
+                    return None;
+                };
+                let CallMethod {
+                    receiver,
+                    method,
+                    args,
+                    ..
+                } = nodes.get(*end)
+                else {
+                    return None;
+                };
+                if !nodes.list(args).is_empty()
+                    || !matches!(
+                        self.qname(method).as_str(),
+                        "core.type List.get length()" | "core.type Listed.get length()"
+                    )
+                    || !self.core_type(nodes.ty(receiver), "core.type List")
+                {
+                    return None;
+                }
+                (*index, receiver, "item_count", "length")
+            }
+            _ => return None,
+        };
+        let local = self.guard_local(receiver)?;
+        if outputs.contains(&local) {
+            return None;
+        }
+        let cursor = self.guard_operand(index)?;
+        let size = self.fresh_local(param);
         Some(Guard {
-            test: self.guard_condition(cond)?,
-            pattern: self.loop_pattern(cond, body, outputs),
-            bound: None,
+            test: format!("{cursor} < {size}"),
+            pattern,
+            residual,
+            bound: Some((size, format!("{operation}({})", self.names.get(local)))),
         })
     }
 

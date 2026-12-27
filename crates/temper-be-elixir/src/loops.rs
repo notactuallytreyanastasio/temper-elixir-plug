@@ -120,7 +120,7 @@ impl Generator<'_> {
         } else {
             step
         };
-        if let Some(mut call) = recursion.guarded(self, &state, &yes, false) {
+        if let Some(mut call) = recursion.guarded(self, &state, &yes, false)? {
             if breaks {
                 call = break_handler(depth, &call);
             }
@@ -150,10 +150,14 @@ impl Generator<'_> {
             }
             _ => self.eval(cond, &mut lines)?,
         };
-        lines.push(format!(
-            "if {test} do\n{}\nelse\n  {state}\nend",
-            indent(&yes)
-        ));
+        if outputs.is_empty() && matches!(self.p.nodes.get(cond), Node::BoolLit { value: true }) {
+            lines.push(yes);
+        } else {
+            lines.push(format!(
+                "if {test} do\n{}\nelse\n  {state}\nend",
+                indent(&yes)
+            ));
+        }
         let (prefix, mut call) = if once {
             let expr = if lines.len() == 1 {
                 lines.pop().unwrap()
