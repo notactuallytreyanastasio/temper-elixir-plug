@@ -6,6 +6,9 @@ from the generated Elixir library and tests. Each function appears with its priv
 The compiler emits shared helpers such as `temper_wrap/2` elsewhere in the module.
 
 * [Direct jumps](#direct-jumps)
+* [Fixed string bounds](#fixed-string-bounds)
+* [Changing string bounds](#changing-string-bounds)
+* [First write](#first-write)
 * [Three nested loops](#three-nested-loops)
 * [Plug revision batches](#plug-revision-batches)
 * [Post-test jumps](#post-test-jumps)
@@ -49,18 +52,121 @@ The changing index and fixed stop value become explicit arguments of `skip_loop/
   skip_loop(i, stop)
 end
 
-defp skip_loop(i, stop) do
-  if (i &lt; 5) do
-    i = temper_wrap((i + 1), 32)
-    if (i &lt; stop) do
-      skip_loop(i, stop)
-    else
-      i
-    end
+defp skip_loop(i, stop) when i &lt; 5 do
+  i = temper_wrap((i + 1), 32)
+  if (i &lt; stop) do
+    skip_loop(i, stop)
   else
     i
   end
+end
+
+defp skip_loop(i, _), do: i</code></pre></td>
+</tr>
+</table>
+
+## Fixed string bounds
+
+The caller takes the byte length once. The guard compares the byte cursor with that fixed bound. The body still advances by a Unicode code point, so counting `aé猫` from 7 yields 10. The name `byte_count_2` avoids a collision.
+
+<table>
+<tr><th>Temper</th><th>Generated Elixir</th></tr>
+<tr>
+<td valign="top"><pre><code>export let measure(text: String, byteCount: Int): Int {
+  var i = String.begin;
+  var count = byteCount;
+  while (text.hasIndex(i)) {
+    i = text.next(i);
+    count += 1;
+  }
+  count
+}</code></pre></td>
+<td valign="top"><pre><code>def measure(text, byte_count) do
+  i = 0
+  count = byte_count
+  {_, count} = measure_loop({i, count}, text, byte_size(text))
+  count
+end
+
+defp measure_loop({i, count}, text, byte_count_2) when i &lt; byte_count_2 do
+  i = temper_step(text, i, 1)
+  count = temper_wrap((count + 1), 32)
+  measure_loop({i, count}, text, byte_count_2)
+end
+
+defp measure_loop(bindings, _, _), do: bindings</code></pre></td>
+</tr>
+</table>
+
+## Changing string bounds
+
+The body replaces the input with an empty string. The next test reads the new byte length, so even `shorten("abc")` counts just one character.
+
+<table>
+<tr><th>Temper</th><th>Generated Elixir</th></tr>
+<tr>
+<td valign="top"><pre><code>export let shorten(input: String): Int {
+  var text = input;
+  var i = String.begin;
+  var count = 0;
+  while (text.hasIndex(i)) {
+    count += 1;
+    i = text.next(i);
+    text = "";
+  }
+  count
+}</code></pre></td>
+<td valign="top"><pre><code>def shorten(input) do
+  text = input
+  i = 0
+  count = 0
+  {count, _, _} = shorten_loop({count, i, text})
+  count
+end
+
+defp shorten_loop({count, i, text}) do
+  if (byte_size(text) &gt; i) do
+    count = temper_wrap((count + 1), 32)
+    i = temper_step(text, i, 1)
+    text = ""
+    shorten_loop({count, i, text})
+  else
+    {count, i, text}
+  end
 end</code></pre></td>
+</tr>
+</table>
+
+## First write
+
+The recursive clause ignores the previous `last` because the first write replaces it. The exit clause returns the entire tuple. This preserves the initial -1 if the loop never runs.
+
+<table>
+<tr><th>Temper</th><th>Generated Elixir</th></tr>
+<tr>
+<td valign="top"><pre><code>export let overwrite(n: Int): Int {
+  var i = 0;
+  var last = -1;
+  while (i &lt; n) {
+    last = i;
+    i += 1;
+  }
+  last
+}</code></pre></td>
+<td valign="top"><pre><code>def overwrite(n) do
+  i = 0
+  last = -1
+  {last, _} = overwrite_loop({last, i}, n)
+  last
+end
+
+defp overwrite_loop({_, i}, n) when i &lt; n do
+  last = i
+  i = temper_wrap((i + 1), 32)
+  overwrite_loop({last, i}, n)
+end
+
+defp overwrite_loop(bindings, _), do: bindings</code></pre></td>
 </tr>
 </table>
 
@@ -99,54 +205,50 @@ The helper `relay_loop_2/4` receives the outer row for jumps and the log for wri
   {count, state}
 end
 
-defp relay_loop({row, count, state}, log, stop) do
-  if (row &lt; 3) do
-    row = temper_wrap((row + 1), 32)
-    column = 0
-    case relay_loop_2({column, count, state}, log, row, stop) do
-      {:ok, {_, count, state}} -&gt;
-        state = temper_builder_append(state, log, "y")
-        relay_loop({row, count, state}, log, stop)
-      {:break, 0, temper_result} -&gt; temper_result
-      {:continue, 0, temper_result} -&gt; relay_loop(temper_result, log, stop)
-    end
-  else
-    {row, count, state}
+defp relay_loop({row, count, state}, log, stop) when row &lt; 3 do
+  row = temper_wrap((row + 1), 32)
+  column = 0
+  case relay_loop_2({column, count, state}, log, row, stop) do
+    {:ok, {_, count, state}} -&gt;
+      state = temper_builder_append(state, log, "y")
+      relay_loop({row, count, state}, log, stop)
+    {:break, 0, temper_result} -&gt; temper_result
+    {:continue, 0, temper_result} -&gt; relay_loop(temper_result, log, stop)
   end
 end
 
-defp relay_loop_2({column, count, state}, log, row, stop) do
-  if (column &lt; 2) do
-    column = temper_wrap((column + 1), 32)
-    case (
-      if (count &lt; 9) do
-        count = temper_wrap((count + 1), 32)
-        text = to_string(row)
-        text_2 = to_string(column)
-        state = temper_builder_append(state, log, (text &lt;&gt; text_2))
-        if (column === 1) do
-          {:continue, 1, {column, count, state}}
-        else
-          if (row === stop) do
-            {:break, 0, {row, count, state}}
-          else
-            {:continue, 0, {row, count, state}}
-          end
-        end
+defp relay_loop(bindings, _, _), do: bindings
+
+defp relay_loop_2({column, count, state}, log, row, stop) when column &lt; 2 do
+  column = temper_wrap((column + 1), 32)
+  case (
+    if (count &lt; 9) do
+      count = temper_wrap((count + 1), 32)
+      text = to_string(row)
+      text_2 = to_string(column)
+      state = temper_builder_append(state, log, (text &lt;&gt; text_2))
+      if (column === 1) do
+        {:continue, 1, {column, count, state}}
       else
-        {:ok, {count, state}}
+        if (row === stop) do
+          {:break, 0, {row, count, state}}
+        else
+          {:continue, 0, {row, count, state}}
+        end
       end
-    ) do
-      {:ok, {count, state}} -&gt;
-        state = temper_builder_append(state, log, "x")
-        relay_loop_2({column, count, state}, log, row, stop)
-      {:continue, 1, temper_result} -&gt; relay_loop_2(temper_result, log, row, stop)
-      temper_result -&gt; temper_result
+    else
+      {:ok, {count, state}}
     end
-  else
-    {:ok, {column, count, state}}
+  ) do
+    {:ok, {count, state}} -&gt;
+      state = temper_builder_append(state, log, "x")
+      relay_loop_2({column, count, state}, log, row, stop)
+    {:continue, 1, temper_result} -&gt; relay_loop_2(temper_result, log, row, stop)
+    temper_result -&gt; temper_result
   end
-end</code></pre></td>
+end
+
+defp relay_loop_2(bindings, _, _, _), do: {:ok, bindings}</code></pre></td>
 </tr>
 </table>
 
@@ -458,7 +560,7 @@ end</code></pre></td>
 
 ## Plug header whitespace
 
-The scanner advances past the current character before checking leading spaces. The innermost branch places the advanced index directly in the start slot. The loop receives one tuple in the order `{i, start, leading, end_}`.
+The caller passes the byte length once. The scanner advances past the current character before checking leading spaces. The innermost branch places the advanced index directly in the start slot. The loop receives one tuple in the order `{i, start, leading, end_}`.
 
 <table>
 <tr><th>Temper</th><th>Generated Elixir</th></tr>
@@ -488,7 +590,7 @@ The scanner advances past the current character before checking leading spaces. 
   end_ = 0
   leading = true
   i = 0
-  {_, start, leading, end_} = strip_spaces_loop({i, start, leading, end_}, text)
+  {_, start, leading, end_} = strip_spaces_loop({i, start, leading, end_}, text, byte_size(text))
   if leading do
     ""
   else
@@ -496,30 +598,28 @@ The scanner advances past the current character before checking leading spaces. 
   end
 end
 
-defp strip_spaces_loop({i, start, leading, end_}, text) do
-  if (byte_size(text) &gt; i) do
-    c = temper_get(text, i)
+defp strip_spaces_loop({i, start, leading, end_}, text, byte_count) when i &lt; byte_count do
+  c = temper_get(text, i)
+  i = temper_step(text, i, 1)
+  {i, start, leading, end_} = if (leading and ((c === 13) and ((byte_size(text) &gt; i) and (temper_get(text, i) === 10)))) do
     i = temper_step(text, i, 1)
-    {i, start, leading, end_} = if (leading and ((c === 13) and ((byte_size(text) &gt; i) and (temper_get(text, i) === 10)))) do
-      i = temper_step(text, i, 1)
-      {i, i, leading, end_}
-    else
-      if ((c === 32) or (c === 9)) do
-        if leading do
-          {i, i, leading, end_}
-        else
-          {i, start, leading, end_}
-        end
-      else
-        leading = false
-        {i, start, leading, i}
-      end
-    end
-    strip_spaces_loop({i, start, leading, end_}, text)
+    {i, i, leading, end_}
   else
-    {i, start, leading, end_}
+    if ((c === 32) or (c === 9)) do
+      if leading do
+        {i, i, leading, end_}
+      else
+        {i, start, leading, end_}
+      end
+    else
+      leading = false
+      {i, start, leading, i}
+    end
   end
-end</code></pre></td>
+  strip_spaces_loop({i, start, leading, end_}, text, byte_count)
+end
+
+defp strip_spaces_loop(bindings, _, _), do: bindings</code></pre></td>
 </tr>
 </table>
 
@@ -777,48 +877,44 @@ Depth 0 identifies the outer loop and depth 1 the inner loop. Each jump carries 
   temper_wrap((temper_wrap((temper_wrap((row * 100), 32) + temper_wrap((seen * 10), 32)), 32) + recovered), 32)
 end
 
-defp jump_loop({row, seen, running}, limit) do
-  if ((case running do nil -&gt; false; temper_result -&gt; temper_result end) and (row &lt; 4)) do
-    row = temper_wrap((row + 1), 32)
-    running2 = true
-    case jump_loop_2({seen, running2}, row, running, limit) do
-      {:ok, {seen, running2}} -&gt;
-        running = if is_nil(running2) do
-          nil
-        else
-          running
-        end
-        jump_loop({row, seen, running}, limit)
-      {:continue, 0, temper_result} -&gt; jump_loop(temper_result, limit)
-      {:break, 0, temper_result} -&gt; temper_result
-    end
-  else
-    {row, seen, running}
+defp jump_loop({row, seen, running}, limit) when (running === true) and (row &lt; 4) do
+  row = temper_wrap((row + 1), 32)
+  running2 = true
+  case jump_loop_2({seen, running2}, row, running, limit) do
+    {:ok, {seen, running2}} -&gt;
+      running = if is_nil(running2) do
+        nil
+      else
+        running
+      end
+      jump_loop({row, seen, running}, limit)
+    {:continue, 0, temper_result} -&gt; jump_loop(temper_result, limit)
+    {:break, 0, temper_result} -&gt; temper_result
   end
 end
 
-defp jump_loop_2({seen, running2}, row, running, limit) do
-  if ((case running2 do nil -&gt; false; temper_result -&gt; temper_result end) and (seen &lt; 10)) do
-    seen = temper_wrap((seen + 1), 32)
-    if (row &lt; 3) do
-      {:continue, 0, {row, seen, running}}
+defp jump_loop(bindings, _), do: bindings
+
+defp jump_loop_2({seen, running2}, row, running, limit) when (running2 === true) and (seen &lt; 10) do
+  seen = temper_wrap((seen + 1), 32)
+  if (row &lt; 3) do
+    {:continue, 0, {row, seen, running}}
+  else
+    step = (try do (temper_wrap((try do div(12, limit) rescue ArithmeticError -&gt; throw(:temper_bubble) end), 32) &gt; 1) catch :temper_bubble -&gt; nil end)
+    if is_nil(step) do
+      running2 = nil
+      jump_loop_2({seen, running2}, row, running, limit)
     else
-      step = (try do (temper_wrap((try do div(12, limit) rescue ArithmeticError -&gt; throw(:temper_bubble) end), 32) &gt; 1) catch :temper_bubble -&gt; nil end)
-      if is_nil(step) do
-        running2 = nil
-        jump_loop_2({seen, running2}, row, running, limit)
+      if step do
+        {:break, 0, {row, seen, running}}
       else
-        if step do
-          {:break, 0, {row, seen, running}}
-        else
-          {:ok, {seen, running2}}
-        end
+        {:ok, {seen, running2}}
       end
     end
-  else
-    {:ok, {seen, running2}}
   end
-end</code></pre></td>
+end
+
+defp jump_loop_2(bindings, _, _, _), do: {:ok, bindings}</code></pre></td>
 </tr>
 </table>
 
@@ -864,25 +960,23 @@ The inner test increments `checks` before it continues row one or breaks on row 
   temper_wrap((temper_wrap((temper_wrap((temper_wrap((row * 1000), 32) + temper_wrap((checks * 100), 32)), 32) + temper_wrap((runs * 10), 32)), 32) + recovered), 32)
 end
 
-defp scan_loop({row, checks, runs, running}, stop) do
-  if ((case running do nil -&gt; false; temper_result -&gt; temper_result end) and (row &lt; 4)) do
-    row = temper_wrap((row + 1), 32)
-    running2 = true
-    case scan_loop_2({checks, running2, runs}, row, running, stop) do
-      {:ok, {checks, running2, runs}} -&gt;
-        running = if is_nil(running2) do
-          nil
-        else
-          running
-        end
-        scan_loop({row, checks, runs, running}, stop)
-      {:continue, 0, temper_result} -&gt; scan_loop(temper_result, stop)
-      {:break, 0, temper_result} -&gt; temper_result
-    end
-  else
-    {row, checks, runs, running}
+defp scan_loop({row, checks, runs, running}, stop) when (running === true) and (row &lt; 4) do
+  row = temper_wrap((row + 1), 32)
+  running2 = true
+  case scan_loop_2({checks, running2, runs}, row, running, stop) do
+    {:ok, {checks, running2, runs}} -&gt;
+      running = if is_nil(running2) do
+        nil
+      else
+        running
+      end
+      scan_loop({row, checks, runs, running}, stop)
+    {:continue, 0, temper_result} -&gt; scan_loop(temper_result, stop)
+    {:break, 0, temper_result} -&gt; temper_result
   end
 end
+
+defp scan_loop(bindings, _), do: bindings
 
 defp scan_loop_2({checks, running2, runs}, row, running, stop) do
   if is_nil(running2) do
@@ -948,53 +1042,49 @@ The outer loop encloses the entire protected expression. Both labelled jumps byp
   temper_wrap((temper_wrap((temper_wrap((row * 100), 32) + temper_wrap((reads * 10), 32)), 32) + misses), 32)
 end
 
-defp escape_loop({row, reads, misses}, divisor) do
-  if (row &lt; 4) do
-    row = temper_wrap((row + 1), 32)
-    running = true
-    case escape_loop_2({reads, running}, row, misses, divisor) do
-      {:ok, {reads, running}} -&gt;
-        attempt = if is_nil(running) do
-          nil
-        else
-          true
-        end
-        recovered = if(is_nil(attempt), do: false, else: attempt)
-        misses = if (not recovered) do
-          temper_wrap((misses + 1), 32)
-        else
-          misses
-        end
-        escape_loop({row, reads, misses}, divisor)
-      {:continue, 0, temper_result} -&gt; escape_loop(temper_result, divisor)
-      {:break, 0, temper_result} -&gt; temper_result
-    end
-  else
-    {row, reads, misses}
+defp escape_loop({row, reads, misses}, divisor) when row &lt; 4 do
+  row = temper_wrap((row + 1), 32)
+  running = true
+  case escape_loop_2({reads, running}, row, misses, divisor) do
+    {:ok, {reads, running}} -&gt;
+      attempt = if is_nil(running) do
+        nil
+      else
+        true
+      end
+      recovered = if(is_nil(attempt), do: false, else: attempt)
+      misses = if (not recovered) do
+        temper_wrap((misses + 1), 32)
+      else
+        misses
+      end
+      escape_loop({row, reads, misses}, divisor)
+    {:continue, 0, temper_result} -&gt; escape_loop(temper_result, divisor)
+    {:break, 0, temper_result} -&gt; temper_result
   end
 end
 
-defp escape_loop_2({reads, running}, row, misses, divisor) do
-  if ((case running do nil -&gt; false; temper_result -&gt; temper_result end) and (reads &lt; 6)) do
-    reads = temper_wrap((reads + 1), 32)
-    if (row === 1) do
-      {:continue, 0, {row, reads, misses}}
+defp escape_loop(bindings, _), do: bindings
+
+defp escape_loop_2({reads, running}, row, misses, divisor) when (running === true) and (reads &lt; 6) do
+  reads = temper_wrap((reads + 1), 32)
+  if (row === 1) do
+    {:continue, 0, {row, reads, misses}}
+  else
+    step = (try do (temper_wrap((try do div(12, divisor) rescue ArithmeticError -&gt; throw(:temper_bubble) end), 32) &gt; 0) catch :temper_bubble -&gt; nil end)
+    if is_nil(step) do
+      running = nil
+      escape_loop_2({reads, running}, row, misses, divisor)
     else
-      step = (try do (temper_wrap((try do div(12, divisor) rescue ArithmeticError -&gt; throw(:temper_bubble) end), 32) &gt; 0) catch :temper_bubble -&gt; nil end)
-      if is_nil(step) do
-        running = nil
-        escape_loop_2({reads, running}, row, misses, divisor)
+      if step do
+        {:break, 0, {row, reads, misses}}
       else
-        if step do
-          {:break, 0, {row, reads, misses}}
-        else
-          {:ok, {reads, running}}
-        end
+        {:ok, {reads, running}}
       end
     end
-  else
-    {:ok, {reads, running}}
   end
-end</code></pre></td>
+end
+
+defp escape_loop_2(bindings, _, _, _), do: {:ok, bindings}</code></pre></td>
 </tr>
 </table>

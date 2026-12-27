@@ -18,8 +18,14 @@ def function(text, start, end):
 def generated(text, visibility, name):
     # Keep each helper verbatim, including the nested-loop definitions.
     parts = [function(text, f"  {visibility} {name}(", "\n  end")]
-    for match in re.finditer(rf"^  defp {name}_loop(?:_\d+)?\(", text, re.M):
-        parts.append(function(text, match.group(), "\n  end"))
+    for match in re.finditer(rf"^  defp {name}_loop(?:_\d+)?\(.*$", text, re.M):
+        # A guard and its single-line exit share a name and arity.
+        head = match.group()
+        if head.endswith(" do"):
+            parts.append(function(text[match.start():], head, "\n  end"))
+        else:
+            assert ", do: " in head, head
+            parts.append(dedent(head))
     return "\n\n".join(parts)
 
 
@@ -61,6 +67,9 @@ from the generated Elixir library and tests. Each function appears with its priv
 The compiler emits shared helpers such as `temper_wrap/2` elsewhere in the module.
 
 * [Direct jumps](#direct-jumps)
+* [Fixed string bounds](#fixed-string-bounds)
+* [Changing string bounds](#changing-string-bounds)
+* [First write](#first-write)
 * [Three nested loops](#three-nested-loops)
 * [Plug revision batches](#plug-revision-batches)
 * [Post-test jumps](#post-test-jumps)
@@ -89,6 +98,17 @@ sections = [
     comparison("skip", "Direct jumps",
                "The changing index and fixed stop value become explicit arguments of `skip_loop/2`. A local `continue outer` tail-calls that helper. "
                "`break outer` returns that index. Neither path needs a tag or an exception."),
+    comparison("measure", "Fixed string bounds",
+               "The caller takes the byte length once. The guard compares the byte cursor "
+               "with that fixed bound. The body still advances by a Unicode code point, "
+               "so counting `aé猫` from 7 yields 10. The name `byte_count_2` avoids a collision."),
+    comparison("shorten", "Changing string bounds",
+               "The body replaces the input with an empty string. The next test reads "
+               "the new byte length, so even `shorten(\"abc\")` counts just one character."),
+    comparison("overwrite", "First write",
+               "The recursive clause ignores the previous `last` because the first write "
+               "replaces it. The exit clause returns the entire tuple. This preserves "
+               "the initial -1 if the loop never runs."),
     comparison("relay", "Three nested loops",
                "The helper `relay_loop_2/4` receives the outer row for jumps and the log for writes. The innermost loop can continue the middle loop at depth 1 or jump to the outer "
                "loop at depth 0. The middle loop handles its own continue and forwards the other "
@@ -108,7 +128,7 @@ sections = [
                "The final tuple also carries the state returned by the selected log append. "
                "The tests check both the numeric result and the accumulated text `ABAC`."),
     comparison("stripSpaces", "Plug header whitespace",
-               "The scanner advances past the current character before checking leading spaces. "
+               "The caller passes the byte length once. The scanner advances past the current character before checking leading spaces. "
                "The innermost branch places the advanced index directly in the start slot. "
                "The loop receives one tuple in the order `{i, start, leading, end_}`."),
     comparison("probe", "A failed predicate",
