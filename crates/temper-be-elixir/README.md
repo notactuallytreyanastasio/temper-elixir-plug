@@ -1788,7 +1788,19 @@ The compiler generates host-facing callback modules from an optional
   Elixir module. The first argument holds the changing bindings, including
   the heap when needed. Later arguments hold fixed inputs. For example,
   [`skip_loop(i, stop)`](examples/recovery/README.md#direct-jumps)
-  advances `i` and passes `stop` unchanged. A single output that already
+  advances `i` and passes `stop` unchanged. For an eligible pre-test, a
+  guarded clause executes the body and a second clause returns the current
+  bindings. Guards support direct integer comparisons, Boolean locals and
+  combinations of these tests. Recovery flags defaulting to false use
+  `running === true`. Post-tests, writes, callbacks and fallible operations
+  stay in the function body because a failed guard selects the next clause.
+  The [Plug header scanner](examples/recovery/README.md#plug-header-whitespace)
+  passes `byte_size(text)` at entry and compares the cursor to that fixed
+  bound. The cursor still advances by Unicode code point. A loop that
+  [replaces the text](examples/recovery/README.md#changing-string-bounds)
+  checks the current string on every iteration.
+
+  A single output that already
   matches the caller’s return value can be returned directly.
   The compiler checks helper names against source declarations and
   earlier helpers, including enclosing loops. It keeps anonymous recursion

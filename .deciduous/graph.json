@@ -8150,6 +8150,16 @@
       "to_change_id": "168d4cdb-c245-4fb4-80a6-dde39dd75091",
       "weight": 1.0
     },
+    "a038e718141737352bdf": {
+      "author": "Codex",
+      "created_at": "2026-12-27T17:57:45.300830240+00:00",
+      "edge_id": "a038e718141737352bdf",
+      "edge_type": "leads_to",
+      "from_change_id": "86ed7454-7325-4fbf-ab6a-f5d9b09d99ef",
+      "rationale": "Validate guard dispatch with portable tests and the isolated replacement",
+      "to_change_id": "7be462f6-15c4-43a2-a72f-a7578c243577",
+      "weight": 1.0
+    },
     "a054810677c44c1a6141": {
       "author": "Codex",
       "created_at": "2026-12-23T21:21:29.369679532+00:00",
@@ -8438,6 +8448,16 @@
       "from_change_id": "c25aafa0-e00c-4977-8b1b-3970b4cf6e2c",
       "rationale": "Verified top-level, generator and host traces",
       "to_change_id": "aeb701ae-9a55-471d-b4b4-0941c733ef88",
+      "weight": 1.0
+    },
+    "a5fb02a2483b90501a3b": {
+      "author": "Codex",
+      "created_at": "2026-12-27T17:44:34.726756976+00:00",
+      "edge_id": "a5fb02a2483b90501a3b",
+      "edge_type": "leads_to",
+      "from_change_id": "823006a7-cf9e-47ce-9ecc-1c3fe3570eca",
+      "rationale": "Use the existing private functions for guard dispatch",
+      "to_change_id": "86ed7454-7325-4fbf-ab6a-f5d9b09d99ef",
       "weight": 1.0
     },
     "a5fddfa158ea98887854": {
@@ -21826,6 +21846,20 @@
       "title": "Port multipart content-header parsing and form-data extraction",
       "updated_at": "2026-12-20T12:00:32.586642251+00:00"
     },
+    "7be462f6-15c4-43a2-a72f-a7578c243577": {
+      "author": "Codex",
+      "change_id": "7be462f6-15c4-43a2-a72f-a7578c243577",
+      "created_at": "2026-12-27T17:57:44.946618195+00:00",
+      "description": "Guarded 19 of 31 Plug library loops and 19 of 24 ExUnit loops. Twelve scanners pass a fixed byte bound on entry. Check mutable strings, UTF-8, first writes, labelled exits and failure paths with strict warnings. Verified 217 Plug and 14 recovery cases per target, 91 conformance matches, two host passes, 362 exports, six Cowboy tests, 565 upstream tests and 76 doctests.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "42cbd879d63695cd48d791eac56e57a96c3e7cdc"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Guarded loop clauses pass the full upstream Plug suite and Cowboy",
+      "updated_at": "2026-12-27T17:57:45.669358158+00:00"
+    },
     "7c138501-8b9d-4c92-9193-bd7fd693f14b": {
       "author": "Codex",
       "change_id": "7c138501-8b9d-4c92-9193-bd7fd693f14b",
@@ -22535,6 +22569,19 @@
       "status": "completed",
       "title": "Verify incremental relays over both HTTP versions and at every adapter failure position",
       "updated_at": "2026-12-20T20:34:49.463259407+00:00"
+    },
+    "86ed7454-7325-4fbf-ab6a-f5d9b09d99ef": {
+      "author": "Codex",
+      "change_id": "86ed7454-7325-4fbf-ab6a-f5d9b09d99ef",
+      "created_at": "2026-12-27T17:44:34.449941336+00:00",
+      "description": "Keep post-tests, writes, callbacks, failure recovery and captured cell reads in expression position. Emit a terminal clause returning the current bindings, including the success tag for nested loop exits.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Emit guarded private loop clauses only for proven total pre-tests",
+      "updated_at": "2026-12-27T17:44:34.449941336+00:00"
     },
     "871f390e-cbc2-41a3-9936-aae86b4c93cb": {
       "author": "Codex",

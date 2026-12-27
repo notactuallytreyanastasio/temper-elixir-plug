@@ -432,6 +432,13 @@ Jumps embedded in arbitrary expressions still require a separate proof.
 
 The generated Plug library uses 31 private loop helpers and its ExUnit
 module uses 24. Neither file needs anonymous self-application.
+Guarded clauses cover 19 helpers in the library and 19 in ExUnit.
+Two more recovery tests bring the fixture to fourteen. They check
+[fixed](examples/recovery/README.md#fixed-string-bounds) and
+[changing](examples/recovery/README.md#changing-string-bounds) string
+bounds, multibyte characters, a name collision and a
+[first write](examples/recovery/README.md#first-write) that discards
+an old value only when an iteration actually starts.
 The inner revision scanner receives the outer batch index and recovery flag
 so both jumps can return them. The helper regression covers a collision with
 a user-defined function, two loops in one function, a method receiver and
