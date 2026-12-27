@@ -1794,6 +1794,13 @@ The compiler generates host-facing callback modules from an optional
   combinations of these tests. Recovery flags defaulting to false use
   `running === true`. Post-tests, writes, callbacks and fallible operations
   stay in the function body because a failed guard selects the next clause.
+  In a short-circuit conjunction, the compiler can guard the left bound
+  alone. The [multipart reader](examples/plug/LOOPS.md#multipart-token)
+  calls its byte callback only after that bound succeeds. An unchanged
+  immutable list can pass its length once on entry. For a protected
+  predicate, the compiler can guard against an earlier failure while
+  keeping the next test and its writes inside the helper. This requires
+  the nil check and the result to refer to the same recovery flag.
   The [Plug header scanner](examples/recovery/README.md#plug-header-whitespace)
   passes `byte_size(text)` at entry and compares the cursor to that fixed
   bound. The cursor still advances by Unicode code point. A loop that

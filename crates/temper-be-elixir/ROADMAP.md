@@ -432,8 +432,15 @@ Jumps embedded in arbitrary expressions still require a separate proof.
 
 The generated Plug library uses 31 private loop helpers and its ExUnit
 module uses 24. Neither file needs anonymous self-application.
-Guarded clauses cover 19 helpers in the library and 19 in ExUnit.
-Two more recovery tests bring the fixture to fourteen. They check
+Guarded clauses cover 29 library helpers and all 24 in ExUnit.
+[The remaining 17 comparisons](examples/plug/LOOPS.md) show ten bounds
+before short-circuited work, two fixed list lengths and three recovery
+checks. The stream callback stays in the helper body. The coroutine
+has no condition to guard.
+The sixteen recovery tests include
+[callback traces](examples/recovery/README.md#short-circuit-callbacks)
+and a [replaced list](examples/recovery/README.md#changing-list-bounds).
+They also check
 [fixed](examples/recovery/README.md#fixed-string-bounds) and
 [changing](examples/recovery/README.md#changing-string-bounds) string
 bounds, multibyte characters, a name collision and a

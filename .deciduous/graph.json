@@ -3280,6 +3280,16 @@
       "to_change_id": "94792105-a7fb-4ddc-91c1-18f6eb60516e",
       "weight": 1.0
     },
+    "41575a7639c9456e44fd": {
+      "author": "Codex",
+      "created_at": "2026-12-27T19:48:12.754232226+00:00",
+      "edge_id": "41575a7639c9456e44fd",
+      "edge_type": "leads_to",
+      "from_change_id": "7be462f6-15c4-43a2-a72f-a7578c243577",
+      "rationale": "Extend guarded dispatch to the remaining Plug helpers",
+      "to_change_id": "77945b8a-9e45-4744-ab6c-51c2ed3ae4f1",
+      "weight": 1.0
+    },
     "416ee1b3aaba2ed5e996": {
       "author": "Codex",
       "created_at": "2026-12-20T14:51:56.665349640+00:00",
@@ -9970,6 +9980,16 @@
       "to_change_id": "68c1c79a-49c3-4167-b785-216823d6eb77",
       "weight": 1.0
     },
+    "c5088992d00216b5d035": {
+      "author": "Codex",
+      "created_at": "2026-12-27T19:59:15.031298620+00:00",
+      "edge_id": "c5088992d00216b5d035",
+      "edge_type": "leads_to",
+      "from_change_id": "77945b8a-9e45-4744-ab6c-51c2ed3ae4f1",
+      "rationale": "Compare all 17 generated helpers and test the isolated replacement",
+      "to_change_id": "24b94ad5-784d-40a8-be2a-4632ac2cddb3",
+      "weight": 1.0
+    },
     "c52ae95dbbd15fd5f8ae": {
       "author": "Codex",
       "created_at": "2026-12-21T02:29:55.751424934+00:00",
@@ -15602,6 +15622,20 @@
       "status": "completed",
       "title": "Opt into local actors and expose the mailbox through struct clauses",
       "updated_at": "2026-12-19T21:32:21.425260391+00:00"
+    },
+    "24b94ad5-784d-40a8-be2a-4632ac2cddb3": {
+      "author": "Codex",
+      "change_id": "24b94ad5-784d-40a8-be2a-4632ac2cddb3",
+      "created_at": "2026-12-27T19:59:14.711104471+00:00",
+      "description": "Ten bounds guard short-circuited readers, two use fixed list lengths and three bypass failed iterations. The coroutine needs no condition and the streaming callback stays in the body. Verified 217 Plug and 16 recovery cases per target, exact callback traces and exception propagation, 91 conformance matches, two host-specific passes, 362 exports, six Cowboy tests, 565 upstream cases and 76 doctests.",
+      "metadata": {
+        "branch": "elixir-backend",
+        "commit": "6d61aa96fa9c1574ccb515b999ff68d3c0c9084b"
+      },
+      "node_type": "outcome",
+      "status": "completed",
+      "title": "Guarded 53 of 55 Plug helpers while preserving callback order and recovery",
+      "updated_at": "2026-12-27T19:59:15.268467259+00:00"
     },
     "24bd384b-3bff-4dfa-bcde-6a0d80190d9f": {
       "author": "Codex",
@@ -21400,6 +21434,19 @@
       "status": "completed",
       "title": "Pass the invocation heap through closed private lists of event handlers",
       "updated_at": "2026-12-20T08:28:03.135380413+00:00"
+    },
+    "77945b8a-9e45-4744-ab6c-51c2ed3ae4f1": {
+      "author": "Codex",
+      "change_id": "77945b8a-9e45-4744-ab6c-51c2ed3ae4f1",
+      "created_at": "2026-12-27T19:48:12.583338152+00:00",
+      "description": "Move only the left bound of short-circuited tests into guards. Pass fixed list lengths at entry. Recognize the protected-loop nil gate by declaration identity, leaving evaluation and recovery in order. Keep opaque callbacks out of guards.",
+      "metadata": {
+        "branch": "elixir-backend"
+      },
+      "node_type": "decision",
+      "status": "pending",
+      "title": "Split safe loop preconditions from residual tests and recovery writes",
+      "updated_at": "2026-12-27T19:48:12.583338152+00:00"
     },
     "77b479a4-df1e-42cb-bdb7-0b2bae6d71e3": {
       "author": "Codex",
