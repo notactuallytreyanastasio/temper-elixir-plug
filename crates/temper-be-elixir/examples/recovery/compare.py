@@ -15,10 +15,22 @@ def function(text, start, end):
     return dedent(text[begin:finish])
 
 
+def snake(name):
+    return re.sub(r"([A-Z])", r"_\1", name).lower()
+
+
 def generated(text, visibility, name):
     # Keep each helper verbatim, including the nested-loop definitions.
     parts = [function(text, f"  {visibility} {name}(", "\n  end")]
-    for match in re.finditer(rf"^  defp {name}_loop(?:_\d+)?\(.*$", text, re.M):
+    helpers = generated_helpers(text, rf"{name}_loop(?:_\d+)?")
+    if helpers:
+        parts.append(helpers)
+    return "\n\n".join(parts)
+
+
+def generated_helpers(text, pattern):
+    parts = []
+    for match in re.finditer(rf"^  defp {pattern}\(.*$", text, re.M):
         # A guard and its single-line exit share a name and arity.
         head = match.group()
         if head.endswith(" do"):
@@ -44,7 +56,11 @@ def comparison(name, title, note):
         right = generated(compiled, "defp", "strip_spaces")
     else:
         left = function(source, f"export let {name}(", "\n}")
-        right = generated(output, "def", name)
+        right = generated(output, "def", snake(name))
+    return table(title, note, left, right)
+
+
+def table(title, note, left, right):
     return f"""## {title}
 
 {note}
@@ -66,6 +82,10 @@ and the [Plug revision scanner](../plug/src/profile.test.temper) with complete f
 from the generated Elixir library and tests. Each function appears with its private loop helpers. Only the outer module indentation changes.
 The compiler emits shared helpers such as `temper_wrap/2` elsewhere in the module.
 
+* [The remaining 17 Plug helpers](../plug/LOOPS.md)
+* [Short-circuit callbacks](#short-circuit-callbacks)
+* [Callback predicates](#callback-predicates)
+* [Changing list bounds](#changing-list-bounds)
 * [Direct jumps](#direct-jumps)
 * [Fixed string bounds](#fixed-string-bounds)
 * [Changing string bounds](#changing-string-bounds)
@@ -95,6 +115,13 @@ python3 compare.py
 
 sections = [
     intro,
+    comparison("prefixCount", "Short-circuit callbacks",
+               "The caller passes the list length once. The guard protects the indexed read "
+               "and callback. The CLI checks the exact callback trace and a raised exception."),
+    comparison("untilRejected", "Callback predicates",
+               "The callback decides whether to run each iteration, including the last check."),
+    comparison("changingItems", "Changing list bounds",
+               "The body replaces the list, so the next iteration reads its current length."),
     comparison("skip", "Direct jumps",
                "The changing index and fixed stop value become explicit arguments of `skip_loop/2`. A local `continue outer` tail-calls that helper. "
                "`break outer` returns that index. Neither path needs a tag or an exception."),
@@ -159,3 +186,72 @@ sections = [
                "increments the failure count. Compare `escape(1) == 220` with `escape(0) == 443`."),
 ]
 (root / "README.md").write_text("\n".join(sections))
+
+# Each case starts from a real Plug source declaration. Keep helper clauses
+# next to the caller, including the generated coroutine used by streamResponse.
+plug = root.parent / "plug"
+lib = (plug / "temper.out/elixir/middleware/lib/main.ex").read_text()
+tests = (plug / "temper.out/elixir/middleware/test/main_test.exs").read_text()
+cases = [
+    ("Multipart token", "multipart_content", "multipartTokenEnd",
+     "The guard checks the byte offset. Only an in-range offset reaches the byte callback."),
+    ("Multipart content", "multipart_content", "multipartContent",
+     "The slash scan stops at the size boundary without calling the reader again."),
+    ("Multipart parameters", "multipart_content", "multipartParameter",
+     "All three scans check the offset first. Reader calls and escape handling stay in source order."),
+    ("Cookie segments", "cookies", "cookieSegment",
+     "Whitespace and delimiter checks run after the byte bound. The trailing scan also uses a fixed bound."),
+    ("Media parameters", "media", "addParam",
+     "The equals sign check stays in the body. An invalid key can still return early."),
+    ("Media types", "media", "mediaType",
+     "The media character classifier runs only for valid positions."),
+    ("Route segments", "routes", "routeSegment",
+     "The guard checks the cursor before calling the route classifier."),
+    ("Revision reads", "profile.test", "readRevisions",
+     "A failed iteration returns the partial result without re-running the predicate."),
+    ("Revision batches", "profile.test", "scanBatches",
+     "Both loops guard on their own failure flag. The parser and the labelled jumps remain in the body."),
+    ("Status order", "middleware.test", "standard HTTP statuses are ordered and distinct",
+     "The caller computes the fixed list length once. Each iteration still runs its assertion."),
+    ("Cipher order", "ssl.test", "Plug profile order keeps the strong entries first",
+     "The for-loop also passes the list length as an invariant argument."),
+    ("Response stream", "stream", "streamResponse",
+     "The streaming decision is a callback. It must run before requesting a chunk. "
+     "The generated coroutine has an unconditional loop, so it needs no guard."),
+]
+
+
+def plug_comparison(title, file, name, note):
+    text = (plug / f"src/{file}.temper").read_text()
+    compiled = tests if file.endswith(".test") else lib
+    if " " in name:
+        left = function(text, f'test("{name}")', "\n}")
+        caller = function(compiled, f'  test "{name}" do', "\n  end")
+        helper = re.search(r"test_loop_\d+", caller).group()
+        right = caller + "\n\n" + generated_helpers(compiled, helper)
+    else:
+        start = ("export " if f"export let {name}" in text else "") + f"let {name}"
+        left = function(text, start, "\n}")
+        visibility = "def" if start.startswith("export") else "defp"
+        slug = snake(name)
+        right = generated(compiled, visibility, slug)
+        if name == "streamResponse":
+            right += "\n\n" + generated_helpers(lib, "converted_coroutine_loop")
+    return table(title, f"[Source](src/{file}.temper) · {note}", left, right)
+
+
+links = "\n".join(f"* [{t}](#{t.lower().replace(' ', '-')})" for t, *_ in cases)
+overview = f"""# Plug loops in Temper and Elixir
+
+These examples cover the 17 loop helpers that previously lacked guards.
+Ten now check a cursor bound before evaluating the rest of a predicate.
+Two take a fixed list length and three stop on a failed recovery flag.
+The final example shows the callback and coroutine that need no guard.
+
+{links}
+
+Run the [comparison generator](../recovery/compare.py) after
+[building the examples](../recovery/README.md). Each table shows the
+generated caller followed by its private helpers.
+"""
+(plug / "LOOPS.md").write_text("\n".join([overview, *(plug_comparison(*case) for case in cases)]))

@@ -5,6 +5,10 @@ and the [Plug revision scanner](../plug/src/profile.test.temper) with complete f
 from the generated Elixir library and tests. Each function appears with its private loop helpers. Only the outer module indentation changes.
 The compiler emits shared helpers such as `temper_wrap/2` elsewhere in the module.
 
+* [The remaining 17 Plug helpers](../plug/LOOPS.md)
+* [Short-circuit callbacks](#short-circuit-callbacks)
+* [Callback predicates](#callback-predicates)
+* [Changing list bounds](#changing-list-bounds)
 * [Direct jumps](#direct-jumps)
 * [Fixed string bounds](#fixed-string-bounds)
 * [Changing string bounds](#changing-string-bounds)
@@ -30,6 +34,101 @@ TEMPER_STRICT_WARNINGS=1 temper test -w . -b interp -b elixir
 temper test -w ../plug -b elixir
 python3 compare.py
 ```
+
+## Short-circuit callbacks
+
+The caller passes the list length once. The guard protects the indexed read and callback. The CLI checks the exact callback trace and a raised exception.
+
+<table>
+<tr><th>Temper</th><th>Generated Elixir</th></tr>
+<tr>
+<td valign="top"><pre><code>export let prefixCount(items: List&lt;Int&gt;, accept: fn (Int): Boolean): Int {
+  var i = 0;
+  while (i &lt; items.length &amp;&amp; accept(items[i])) {
+    i += 1;
+  }
+  i
+}</code></pre></td>
+<td valign="top"><pre><code>def prefix_count(items, accept) do
+  i = 0
+  prefix_count_loop(i, items, accept, length(items))
+end
+
+defp prefix_count_loop(i, items, accept, item_count) when i &lt; item_count do
+  if accept.(temper_at(items, i)) do
+    i = temper_wrap((i + 1), 32)
+    prefix_count_loop(i, items, accept, item_count)
+  else
+    i
+  end
+end
+
+defp prefix_count_loop(i, _, _, _), do: i</code></pre></td>
+</tr>
+</table>
+
+## Callback predicates
+
+The callback decides whether to run each iteration, including the last check.
+
+<table>
+<tr><th>Temper</th><th>Generated Elixir</th></tr>
+<tr>
+<td valign="top"><pre><code>export let untilRejected(accept: fn (Int): Boolean): Int {
+  var i = 0;
+  while (accept(i)) { i += 1; }
+  i
+}</code></pre></td>
+<td valign="top"><pre><code>def until_rejected(accept) do
+  i = 0
+  until_rejected_loop(i, accept)
+end
+
+defp until_rejected_loop(i, accept) do
+  if accept.(i) do
+    i = temper_wrap((i + 1), 32)
+    until_rejected_loop(i, accept)
+  else
+    i
+  end
+end</code></pre></td>
+</tr>
+</table>
+
+## Changing list bounds
+
+The body replaces the list, so the next iteration reads its current length.
+
+<table>
+<tr><th>Temper</th><th>Generated Elixir</th></tr>
+<tr>
+<td valign="top"><pre><code>export let changingItems(values: List&lt;Int&gt;): Int {
+  var items = values;
+  var i = 0;
+  while (i &lt; items.length) {
+    i += 1;
+    items = [];
+  }
+  i
+}</code></pre></td>
+<td valign="top"><pre><code>def changing_items(values) do
+  items = values
+  i = 0
+  {i, _} = changing_items_loop({i, items})
+  i
+end
+
+defp changing_items_loop({i, items}) do
+  if (i &lt; length(items)) do
+    i = temper_wrap((i + 1), 32)
+    items = []
+    changing_items_loop({i, items})
+  else
+    {i, items}
+  end
+end</code></pre></td>
+</tr>
+</table>
 
 ## Direct jumps
 
@@ -297,13 +396,9 @@ A stale revision skips the rest of its batch. A match ends the whole search. Bot
   {current, recovered}
 end
 
-defp scan_batches_loop({running, batch, candidate, current}, groups, target) do
-  running = if is_nil(running) do
-    nil
-  else
-    (try do (batch &lt; length(groups)) catch :temper_bubble -&gt; nil end)
-  end
-  if (case running do nil -&gt; false; temper_result -&gt; temper_result end) do
+defp scan_batches_loop({running, batch, candidate, current}, groups, target) when not is_nil(running) do
+  running = (try do (batch &lt; length(groups)) catch :temper_bubble -&gt; nil end)
+  if running do
     step = (try do {:ok, temper_at(groups, batch)} catch :temper_bubble -&gt; nil end)
     if is_nil(step) do
       running = nil
@@ -330,36 +425,34 @@ defp scan_batches_loop({running, batch, candidate, current}, groups, target) do
   end
 end
 
-defp scan_batches_loop_2({running2, candidate, index, current}, inputs, running, batch, target) do
-  {running2, candidate, index} = if is_nil(running2) do
-    {running2, candidate, index}
+defp scan_batches_loop(bindings, _, _), do: bindings
+
+defp scan_batches_loop_2({running2, candidate, index, current}, inputs, running, batch, target) when not is_nil(running2) do
+  condition = false
+  step = (try do (index &lt; length(inputs)) catch :temper_bubble -&gt; nil end)
+  {running2, candidate, index, _} = if is_nil(step) do
+    {nil, candidate, index, condition}
   else
-    condition = false
-    step = (try do (index &lt; length(inputs)) catch :temper_bubble -&gt; nil end)
-    if is_nil(step) do
-      {nil, candidate, index}
-    else
-      {completed, candidate, index, condition} = if step do
-        step = (try do Temper.Middleware.profile_revision(temper_at(inputs, index)) catch :temper_bubble -&gt; nil end)
-        if is_nil(step) do
-          {nil, candidate, index, condition}
-        else
-          candidate = step
-          index = temper_wrap((index + 1), 32)
-          condition = true
-          {true, candidate, index, condition}
-        end
+    {completed, candidate, index, condition} = if step do
+      step = (try do Temper.Middleware.profile_revision(temper_at(inputs, index)) catch :temper_bubble -&gt; nil end)
+      if is_nil(step) do
+        {nil, candidate, index, condition}
       else
+        candidate = step
+        index = temper_wrap((index + 1), 32)
+        condition = true
         {true, candidate, index, condition}
       end
-      if is_nil(completed) do
-        {nil, candidate, index}
-      else
-        {condition, candidate, index}
-      end
+    else
+      {true, candidate, index, condition}
+    end
+    if is_nil(completed) do
+      {nil, candidate, index, condition}
+    else
+      {condition, candidate, index, condition}
     end
   end
-  if (case running2 do nil -&gt; false; temper_result -&gt; temper_result end) do
+  if running2 do
     if (candidate &lt;= current) do
       {:continue, 0, {running, batch, candidate, current}}
     else
@@ -373,7 +466,9 @@ defp scan_batches_loop_2({running2, candidate, index, current}, inputs, running,
   else
     {:ok, {running2, candidate, index, current}}
   end
-end</code></pre></td>
+end
+
+defp scan_batches_loop_2(bindings, _, _, _, _), do: {:ok, bindings}</code></pre></td>
 </tr>
 </table>
 
@@ -417,30 +512,26 @@ A continue reaches the predicate exactly once. A break skips it. The arithmetic 
   temper_wrap((temper_wrap((temper_wrap((i * 100), 32) + temper_wrap((tests * 10), 32)), 32) + recovered), 32)
 end
 
-defp post_loop({tests, running, first_iteration, i}, stop) do
-  {tests, running} = if is_nil(running) do
-    {tests, running}
+defp post_loop({tests, running, first_iteration, i}, stop) when not is_nil(running) do
+  condition = true
+  {completed, tests, condition} = if first_iteration do
+    {true, tests, condition}
   else
-    condition = true
-    {completed, tests, condition} = if first_iteration do
+    tests = temper_wrap((tests + 1), 32)
+    step = (try do (temper_wrap((try do div(12, temper_wrap((stop - tests), 32)) rescue ArithmeticError -&gt; throw(:temper_bubble) end), 32) &gt; 0) catch :temper_bubble -&gt; nil end)
+    if is_nil(step) do
+      {nil, tests, condition}
+    else
+      condition = step
       {true, tests, condition}
-    else
-      tests = temper_wrap((tests + 1), 32)
-      step = (try do (temper_wrap((try do div(12, temper_wrap((stop - tests), 32)) rescue ArithmeticError -&gt; throw(:temper_bubble) end), 32) &gt; 0) catch :temper_bubble -&gt; nil end)
-      if is_nil(step) do
-        {nil, tests, condition}
-      else
-        condition = step
-        {true, tests, condition}
-      end
-    end
-    if is_nil(completed) do
-      {tests, nil}
-    else
-      {tests, condition}
     end
   end
-  if (case running do nil -&gt; false; temper_result -&gt; temper_result end) do
+  running = if is_nil(completed) do
+    nil
+  else
+    condition
+  end
+  if running do
     first_iteration = false
     i = temper_wrap((i + 1), 32)
     case (
@@ -462,7 +553,9 @@ defp post_loop({tests, running, first_iteration, i}, stop) do
   else
     {tests, running, first_iteration, i}
   end
-end</code></pre></td>
+end
+
+defp post_loop(bindings, _), do: bindings</code></pre></td>
 </tr>
 </table>
 
@@ -658,21 +751,18 @@ With `stop = 3`, the third test increments `tests` and then divides by zero. Two
   temper_wrap((temper_wrap((temper_wrap((tests * 100), 32) + temper_wrap((runs * 10), 32)), 32) + recovered), 32)
 end
 
-defp probe_loop({tests, running, runs}, stop) do
-  {tests, running} = if is_nil(running) do
-    {tests, running}
-  else
-    tests = temper_wrap((tests + 1), 32)
-    running = (try do (temper_wrap((try do div(12, temper_wrap((stop - tests), 32)) rescue ArithmeticError -&gt; throw(:temper_bubble) end), 32) &gt; 3) catch :temper_bubble -&gt; nil end)
-    {tests, running}
-  end
-  if (case running do nil -&gt; false; temper_result -&gt; temper_result end) do
+defp probe_loop({tests, running, runs}, stop) when not is_nil(running) do
+  tests = temper_wrap((tests + 1), 32)
+  running = (try do (temper_wrap((try do div(12, temper_wrap((stop - tests), 32)) rescue ArithmeticError -&gt; throw(:temper_bubble) end), 32) &gt; 3) catch :temper_bubble -&gt; nil end)
+  if running do
     runs = temper_wrap((runs + 1), 32)
     probe_loop({tests, running, runs}, stop)
   else
     {tests, running, runs}
   end
-end</code></pre></td>
+end
+
+defp probe_loop(bindings, _), do: bindings</code></pre></td>
 </tr>
 </table>
 
@@ -717,44 +807,35 @@ The right side updates the index and appends it to the log before division. A fa
   {temper_wrap((temper_wrap((temper_wrap((i * 100), 32) + temper_wrap((last * 10), 32)), 32) + recovered), 32), state}
 end
 
-defp gated_loop({i, last, running, state}, log, stop) do
-  {i, last, running, state} = if is_nil(running) do
-    {i, last, running, state}
-  else
-    condition = false
-    {i, completed, last, condition, state} = if (i &lt; 3) do
-      i = temper_wrap((i + 1), 32)
-      {step, state} = try do
-        text = to_string(i)
-        state = temper_builder_append(state, log, text)
-        quotient = (try do temper_wrap((try do div(12, temper_wrap((stop - i), 32)) rescue ArithmeticError -&gt; throw(:temper_bubble) end), 32) catch :temper_bubble -&gt; throw({:temper_bubble, state}) end)
-        {quotient, state}
-      catch
-        {:temper_bubble, state} -&gt;
-          {nil, state}
-      end
-      if is_nil(step) do
-        {i, nil, last, condition, state}
-      else
-        last = step
-        condition = (last &gt; 0)
-        {i, true, last, condition, state}
-      end
+defp gated_loop({i, last, running, state}, log, stop) when not is_nil(running) do
+  condition = false
+  {i, completed, last, condition, state} = if (i &lt; 3) do
+    i = temper_wrap((i + 1), 32)
+    {step, state} = try do
+      text = to_string(i)
+      state = temper_builder_append(state, log, text)
+      quotient = (try do temper_wrap((try do div(12, temper_wrap((stop - i), 32)) rescue ArithmeticError -&gt; throw(:temper_bubble) end), 32) catch :temper_bubble -&gt; throw({:temper_bubble, state}) end)
+      {quotient, state}
+    catch
+      {:temper_bubble, state} -&gt;
+        {nil, state}
+    end
+    if is_nil(step) do
+      {i, nil, last, condition, state}
     else
+      last = step
+      condition = (last &gt; 0)
       {i, true, last, condition, state}
     end
-    if is_nil(completed) do
-      {i, last, nil, state}
-    else
-      {i, last, condition, state}
-    end
-  end
-  {resolved, state} = if is_nil(running) do
-    {false, state}
   else
-    {running, state}
+    {i, true, last, condition, state}
   end
-  if resolved do
+  {running, state} = if is_nil(completed) do
+    {nil, state}
+  else
+    {condition, state}
+  end
+  if running do
     {running, state} = try do
       state = temper_builder_append(state, log, "b")
       {running, state}
@@ -766,7 +847,9 @@ defp gated_loop({i, last, running, state}, log, stop) do
   else
     {i, last, running, state}
   end
-end</code></pre></td>
+end
+
+defp gated_loop(bindings, _, _), do: bindings</code></pre></td>
 </tr>
 </table>
 
@@ -806,20 +889,11 @@ The comparison uses the old index. A normal exit performs four tests for three i
   {temper_wrap((temper_wrap((i * 10), 32) + recovered), 32), state}
 end
 
-defp counted_loop({i, running, state}, log, stop) do
-  {i, running, state} = if is_nil(running) do
-    {i, running, state}
-  else
-    t = i
-    i = temper_wrap((t + 1), 32)
-    {i, (t &lt; 3), state}
-  end
-  {resolved, state} = if is_nil(running) do
-    {false, state}
-  else
-    {running, state}
-  end
-  if resolved do
+defp counted_loop({i, running, state}, log, stop) when not is_nil(running) do
+  t = i
+  i = temper_wrap((t + 1), 32)
+  running = (t &lt; 3)
+  if running do
     {running, state} = try do
       text = to_string(i)
       state = temper_builder_append(state, log, text)
@@ -835,7 +909,9 @@ defp counted_loop({i, running, state}, log, stop) do
   else
     {i, running, state}
   end
-end</code></pre></td>
+end
+
+defp counted_loop(bindings, _, _), do: bindings</code></pre></td>
 </tr>
 </table>
 

@@ -1,5 +1,8 @@
 # Plug interoperability
 
+[Compare Temper with generated Elixir loop helpers](LOOPS.md) for
+multipart parsing, headers, routing, revision scans, ExUnit and streaming.
+
 The example targets [Plug 1.18.1](https://github.com/elixir-plug/plug/tree/v1.18.1).
 The code under `src` runs with either the Temper interpreter or the Elixir
 backend. From this directory, run the following with the experimental
