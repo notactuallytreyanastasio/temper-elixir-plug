@@ -266,3 +266,45 @@ test("three loops relay distinct targets and the latest log") {
   assert(relay(log, 4) == 6);
   assert(log.toString() == "11122122111221223132");
 }
+
+export let measure(text: String, byteCount: Int): Int {
+  var i = String.begin;
+  var count = byteCount;
+  while (text.hasIndex(i)) {
+    i = text.next(i);
+    count += 1;
+  }
+  count
+}
+
+export let shorten(input: String): Int {
+  var text = input;
+  var i = String.begin;
+  var count = 0;
+  while (text.hasIndex(i)) {
+    count += 1;
+    i = text.next(i);
+    text = "";
+  }
+  count
+}
+test("only fixed strings share a byte bound and the cursor still advances by code point") {
+  assert(measure("", 7) == 7);
+  assert(measure("aé猫", 7) == 10);
+  assert(shorten("abc") == 1);
+  assert(shorten("") == 0);
+}
+
+export let overwrite(n: Int): Int {
+  var i = 0;
+  var last = -1;
+  while (i < n) {
+    last = i;
+    i += 1;
+  }
+  last
+}
+test("zero iterations retain the initial value") {
+  assert(overwrite(0) == -1);
+  assert(overwrite(5) == 4);
+}

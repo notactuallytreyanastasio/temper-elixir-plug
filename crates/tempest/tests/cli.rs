@@ -7115,7 +7115,9 @@ fn elixir_plug_string_and_branch_semantics() {
                 && !ssl.contains(":temper_return"),
             "{ssl}"
         );
-        assert!(text.contains("{start, _} = multipart_field_loop({start, i}, prefix, extended)"));
+        assert!(text.contains(
+            "{start, _} = multipart_field_loop({start, i}, prefix, extended, byte_size(prefix))"
+        ));
         assert!(text.contains("read_while(advance.(current), pending, advance)"));
         assert!(text.contains("def run_steps(current, [], _, _), do: current"));
         assert!(text.contains("if halted.(current) do"));
@@ -9776,7 +9778,32 @@ fn elixir_value_blocks_recover_tests_and_labelled_jumps() {
             assert!(skip.contains("skip_loop(i, stop)"), "{skip}");
             assert!(!skip.contains("i = skip_loop("), "{skip}");
             assert!(!text.contains("temper_recur."), "{text}");
-            assert!(text.contains("defp skip_loop(i, stop)"), "{text}");
+            for clause in [
+                "defp skip_loop(i, stop) when i < 5 do",
+                "defp skip_loop(i, _), do: i",
+                "defp jump_loop_2(bindings, _, _, _), do: {:ok, bindings}",
+                "measure_loop({i, count}, text, byte_size(text))",
+                "defp measure_loop({i, count}, text, byte_count_2) when i < byte_count_2 do",
+                "defp shorten_loop({count, i, text}) do",
+                "defp overwrite_loop({_, i}, n) when i < n do",
+                "defp overwrite_loop(bindings, _), do: bindings",
+            ] {
+                assert!(text.contains(clause), "{clause} missing in {text}");
+            }
+            for name in [
+                "probe_loop",
+                "scan_loop_2",
+                "post_loop",
+                "counted_loop",
+                "gated_loop",
+            ] {
+                let prefix = format!("defp {name}(");
+                let head = text
+                    .lines()
+                    .find(|line| line.trim_start().starts_with(&prefix))
+                    .unwrap();
+                assert!(!head.contains(" when "), "{head}");
+            }
             assert!(
                 text.contains("defp relay_loop_2({column, count, state}, log, row, stop)"),
                 "{text}"
@@ -9798,7 +9825,7 @@ fn elixir_value_blocks_recover_tests_and_labelled_jumps() {
                 let (code, out, err) =
                     tempest(&["test", "-w", dir, "-b", "interp", "-b", "elixir"]);
                 assert_eq!(code, 0, "{out}{err}");
-                assert!(out.ends_with("Tests passed: 24 of 24\n"), "{out}{err}");
+                assert!(out.ends_with("Tests passed: 28 of 28\n"), "{out}{err}");
             }
         },
     );
